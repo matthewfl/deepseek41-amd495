@@ -1,0 +1,24 @@
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/llm-server/ds41-adaptive-runtime/build-asan
+[1/21] Building CXX object CMakeFiles/ds41_core.dir/src/native_formats.cpp.o
+[2/21] Building CXX object CMakeFiles/ds41-native-formats-test.dir/tests/native_formats.cpp.o
+[3/21] Building CXX object CMakeFiles/ds41-tensor-probe.dir/src/tensor_probe.cpp.o
+[4/21] Building CXX object CMakeFiles/ds41-swiglu-fixture.dir/src/swiglu_fixture.cpp.o
+[5/21] Building CXX object CMakeFiles/ds41-native-fixture.dir/src/native_fixture.cpp.o
+[6/21] Building CXX object CMakeFiles/ds41-expert-probe.dir/src/expert_probe.cpp.o
+[7/21] Building CXX object CMakeFiles/ds41-store-concurrent-test.dir/tests/store_concurrent.cpp.o
+[8/21] Building CXX object CMakeFiles/ds41-cache-probe.dir/src/cache_probe.cpp.o
+[9/21] Building CXX object CMakeFiles/ds41_core.dir/src/expert_store.cpp.o
+[10/21] Building CXX object CMakeFiles/ds41-cache-test.dir/tests/expert_cache.cpp.o
+[11/21] Building CXX object CMakeFiles/ds41_core.dir/src/expert_cache.cpp.o
+[12/21] Linking CXX static library libds41_core.a
+[13/21] Linking CXX executable ds41-swiglu-fixture
+[14/21] Linking CXX executable ds41-store-concurrent-test
+[15/21] Linking CXX executable ds41-native-formats-test
+[16/21] Linking CXX executable ds41-expert-probe
+[17/21] Linking CXX executable ds41-native-fixture
+[18/21] Linking CXX executable ds41-tensor-probe
+[19/21] Linking CXX executable ds41-cache-test
+[20/21] Linking CXX executable ds41-cache-probe

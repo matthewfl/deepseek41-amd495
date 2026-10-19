@@ -36,6 +36,19 @@ int main(int argc, char **argv) {
     for (std::size_t i = 0; i < scales.size(); ++i)
       scales[i] = static_cast<std::uint8_t>(124 + i % 7);
     auto y = reference_fp4_linear(q, weights, scales, O);
+    constexpr std::size_t D = 35;
+    std::vector<std::uint8_t> dense(D * K),
+        dense_scales(((D + 31) / 32) * (K / 32));
+    for (auto &b : dense) {
+      random = random * 1664525u + 1013904223u;
+      b = static_cast<std::uint8_t>((random % 101) | ((random >> 24) & 128));
+    }
+    for (std::size_t i = 0; i < dense_scales.size(); ++i)
+      dense_scales[i] = static_cast<std::uint8_t>(123 + i % 7);
+    auto dense_y = reference_fp8_linear(q, dense, dense_scales, D);
+    write(root / "dense_weights.fp8", dense);
+    write(root / "dense_scales.e8m0", dense_scales);
+    write(root / "dense_output.bf16", dense_y);
     std::vector<float> midpoint;
     for (int code = 0; code < 126; ++code) {
       float a = e4m3_to_float(static_cast<std::uint8_t>(code)),

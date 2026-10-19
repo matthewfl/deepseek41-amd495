@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "fp8_dense_outputs": 245,
+  "fp8_dense_bf16_exact": true,
+  "fp8_dense_nmse": 0.0,
+  "torch_version": "2.8.0+cpu",
+  "activation_values_exact": 672,
+  "activation_scales_exact": 21,
+  "midpoint_rounding_cases_exact": 252,
+  "fp4_projection_outputs": 133,
+  "bf16_output_exact": true,
+  "output_nmse": 0.0,
+  "output_max_abs_error": 0.0,
+  "scope": "CPU PyTorch independent quantization and packed FP4 operator comparison; not full model or NVIDIA TileLang bit parity"
+}

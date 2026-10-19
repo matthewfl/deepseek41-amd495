@@ -25,6 +25,10 @@ Activations quantize_activations(std::span<const std::uint16_t> bf16,
 std::vector<std::uint16_t> reference_fp4_linear(
     const Activations &input, std::span<const std::uint8_t> packed_weights,
     std::span<const std::uint8_t> weight_scales, std::size_t outputs);
+// Dense checkpoint FP8 matrices use one scale per 32x32 weight tile.
+std::vector<std::uint16_t> reference_fp8_linear(
+    const Activations &input, std::span<const std::uint8_t> weights,
+    std::span<const std::uint8_t> weight_scales, std::size_t outputs);
 // Gate/up are BF16 projection outputs. Preserve official F32 clamp/SiLU,
 // routing multiply, then BF16 conversion before the down activation quantizer.
 std::vector<std::uint16_t>

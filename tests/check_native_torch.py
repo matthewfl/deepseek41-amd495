@@ -36,4 +36,13 @@ with tempfile.TemporaryDirectory() as temp:
  output=read('output.bf16',torch.bfloat16).reshape(R,O)
  error=(output.float()-reference.float());nmse=float(error.square().sum()/reference.float().square().sum().clamp_min(1e-30))
  assert torch.isfinite(output.float()).all() and nmse<1e-6,(nmse,float(error.abs().max()))
- print(json.dumps({'status':'PASS','torch_version':torch.__version__,'activation_values_exact':R*K,'activation_scales_exact':R*K//32,'midpoint_rounding_cases_exact':len(midpoint),'fp4_projection_outputs':R*O,'bf16_output_exact':bool(torch.equal(output.view(torch.int16),reference.view(torch.int16))),'output_nmse':nmse,'output_max_abs_error':float(error.abs().max()),'scope':'CPU PyTorch independent quantization and packed FP4 operator comparison; not full model or NVIDIA TileLang bit parity'},indent=2))
+ dense=read('dense_weights.fp8',torch.float8_e4m3fn).float().reshape(35,K//32,32)
+ ds=read('dense_scales.e8m0',torch.uint8).int().reshape(2,K//32)-127
+ dense_scale=torch.ldexp(torch.ones(2,K//32),ds).repeat_interleave(32,dim=0)[:35]
+ dp=torch.einsum('rgi,ogi->rog',codes.float(),dense)
+ dense_ref=(dp*scale.unsqueeze(1)*dense_scale.unsqueeze(0)).sum(-1).to(torch.bfloat16)
+ dense_out=read('dense_output.bf16',torch.bfloat16).reshape(R,35)
+ de=dense_out.float()-dense_ref.float()
+ dnmse=float(de.square().sum()/dense_ref.float().square().sum().clamp_min(1e-30))
+ assert torch.isfinite(dense_out.float()).all() and dnmse<1e-6,(dnmse,float(de.abs().max()))
+ print(json.dumps({'status':'PASS','fp8_dense_outputs':R*35,'fp8_dense_bf16_exact':bool(torch.equal(dense_out.view(torch.int16),dense_ref.view(torch.int16))),'fp8_dense_nmse':dnmse,'torch_version':torch.__version__,'activation_values_exact':R*K,'activation_scales_exact':R*K//32,'midpoint_rounding_cases_exact':len(midpoint),'fp4_projection_outputs':R*O,'bf16_output_exact':bool(torch.equal(output.view(torch.int16),reference.view(torch.int16))),'output_nmse':nmse,'output_max_abs_error':float(error.abs().max()),'scope':'CPU PyTorch independent quantization and packed FP4 operator comparison; not full model or NVIDIA TileLang bit parity'},indent=2))

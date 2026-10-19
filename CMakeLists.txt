@@ -23,7 +23,7 @@ add_executable(ds41-store-concurrent-test tests/store_concurrent.cpp)
 target_link_libraries(ds41-store-concurrent-test PRIVATE ds41_core)
 add_test(NAME native-reader COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_reader.py -v)
 set_tests_properties(native-reader PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
- ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>")
+ ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>;DS41_TENSOR_PROBE=$<TARGET_FILE:ds41-tensor-probe>")
 add_executable(ds41-cache-test tests/expert_cache.cpp)
 target_link_libraries(ds41-cache-test PRIVATE ds41_core)
 add_test(NAME expert-cache COMMAND ds41-cache-test)
@@ -81,3 +81,18 @@ if(DS41_GPU_PROBES)
     VERBATIM)
   add_custom_target(native-device-test DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-device-test)
 endif()
+
+if(DS41_GPU_PROBES)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-fp8-probe
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_fp8_probe.hip
+      -x none $<TARGET_FILE:ds41_core> -lsqlite3 -lcrypto -pthread
+      -o ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-fp8-probe
+    DEPENDS ds41_core src/hip/native_fp8_probe.hip src/hip/native_kernels.cuh src/hip/probe_util.cuh
+    VERBATIM)
+  add_custom_target(native-fp8-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-fp8-probe)
+endif()
+
+add_executable(ds41-tensor-probe src/tensor_probe.cpp)
+target_link_libraries(ds41-tensor-probe PRIVATE ds41_core)

@@ -255,6 +255,49 @@ ExpertStore::ExpertStore(const std::filesystem::path &catalog,
           ? std::filesystem::path(metadata(raw, "source_root"))
           : override_root);
 }
+TensorSlice ExpertStore::read_tensor(const std::string &name,
+                                     std::size_t offset, std::size_t bytes,
+                                     std::stop_token stop) const {
+  if (stop.stop_requested())
+    fail("tensor read cancelled");
+  auto q = prepare(
+      impl_->db.get(),
+      "SELECT t.dtype,t.shape,t.offset,t.bytes,s.name,s.bytes,s.mtime_ns,"
+      "s.data_start,s.header_sha256 FROM tensors t JOIN shards s ON "
+      "s.name=t.shard WHERE t.name=?");
+  sqlite3_bind_text(q.get(), 1, name.c_str(), -1, SQLITE_TRANSIENT);
+  if (sqlite3_step(q.get()) != SQLITE_ROW)
+    fail("tensor not found: " + name);
+  TensorSlice out;
+  out.name = name;
+  out.dtype = text(q.get(), 0);
+  out.shape = text(q.get(), 1);
+  out.source_identity = impl_->identity;
+  out.tensor_bytes = integer(q.get(), 3);
+  Range r;
+  r.offset = integer(q.get(), 2);
+  r.shard = text(q.get(), 4);
+  r.shard_bytes = integer(q.get(), 5);
+  r.mtime = integer(q.get(), 6);
+  r.data_start = integer(q.get(), 7);
+  r.header_hash = text(q.get(), 8);
+  if (r.offset < r.data_start || r.offset > r.shard_bytes ||
+      out.tensor_bytes > r.shard_bytes - r.offset)
+    fail("tensor range outside shard");
+  if (offset > out.tensor_bytes)
+    fail("tensor slice offset out of range");
+  if (!bytes)
+    bytes = out.tensor_bytes - offset;
+  if (bytes > out.tensor_bytes - offset || bytes > 256ull * 1024 * 1024)
+    fail("tensor slice outside range or allocation bound");
+  out.slice_offset = offset;
+  auto fd = impl_->file(r);
+  out.data.resize(bytes);
+  read_exact(fd->value, out.data.data(), bytes, r.offset + offset, stop);
+  check_stat(fd->value, r.shard_bytes, r.mtime);
+  out.sha256 = sha256(out.data.data(), out.data.size());
+  return out;
+}
 ExpertStore::~ExpertStore() = default;
 const std::string &ExpertStore::source_identity() const {
   return impl_->identity;

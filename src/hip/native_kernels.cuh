@@ -78,6 +78,30 @@ __global__ void fp4_matvec(const std::uint8_t *x, const std::uint8_t *xs,
   }
 }
 
+__global__ void fp8_matvec(const std::uint8_t *x, const std::uint8_t *xs,
+                           const std::uint8_t *w, const std::uint8_t *ws,
+                           std::uint16_t *y, int M, int K) {
+  int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32,
+      lane = int(threadIdx.x) % 32;
+  if (row >= M)
+    return;
+  float total = 0;
+  for (int group = 0; group < K / 32; ++group) {
+    int k = group * 32 + lane;
+    float partial = fp8(x[k]) * fp8(w[std::size_t(row) * K + k]);
+    for (int offset = 16; offset; offset /= 2)
+      partial += __shfl_down(partial, offset, 32);
+    if (lane == 0)
+      total = fmaf(partial * scale8(xs[group]),
+                   scale8(ws[std::size_t(row / 32) * (K / 32) + group]), total);
+  }
+  if (lane == 0) {
+    unsigned bits = __float_as_uint(total);
+    bits += 0x7fff + ((bits >> 16) & 1);
+    y[row] = std::uint16_t(bits >> 16);
+  }
+}
+
 __global__ void swiglu(const std::uint16_t *gate, const std::uint16_t *up,
                        std::uint16_t *hidden, int size, float routing,
                        float limit) {

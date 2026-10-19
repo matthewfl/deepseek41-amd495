@@ -128,6 +128,40 @@ std::vector<std::uint16_t> reference_fp4_linear(
     }
   return result;
 }
+std::vector<std::uint16_t> reference_fp8_linear(
+    const Activations &input, std::span<const std::uint8_t> weights,
+    std::span<const std::uint8_t> scales, std::size_t outputs) {
+  if (!input.rows || !input.cols || input.cols % 32 || !outputs ||
+      input.values.size() != product(input.rows, input.cols) ||
+      input.scales.size() != input.values.size() / 32 ||
+      weights.size() != product(outputs, input.cols) ||
+      scales.size() !=
+          product(outputs / 32 + (outputs % 32 != 0), input.cols / 32))
+    throw std::invalid_argument("invalid native FP8 linear shape");
+  std::vector<std::uint16_t> result(product(input.rows, outputs));
+  for (std::size_t row = 0; row < input.rows; ++row)
+    for (std::size_t out = 0; out < outputs; ++out) {
+      float total = 0;
+      for (std::size_t group = 0; group < input.cols / 32; ++group) {
+        float partial = 0;
+        for (std::size_t lane = 0; lane < 32; ++lane) {
+          auto k = group * 32 + lane;
+          float a = e4m3_to_float(input.values[row * input.cols + k]);
+          float w = e4m3_to_float(weights[out * input.cols + k]);
+          if (!std::isfinite(a) || !std::isfinite(w))
+            throw std::invalid_argument("invalid FP8 code");
+          partial = std::fma(a, w, partial);
+        }
+        total = std::fma(
+            partial *
+                e8m0_to_float(input.scales[row * (input.cols / 32) + group]),
+            e8m0_to_float(scales[(out / 32) * (input.cols / 32) + group]),
+            total);
+      }
+      result[row * outputs + out] = float_to_bf16(total);
+    }
+  return result;
+}
 std::vector<std::uint16_t>
 reference_swiglu(std::span<const std::uint16_t> gate,
                  std::span<const std::uint16_t> up, std::size_t rows,

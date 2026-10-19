@@ -1,0 +1,8 @@
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/llm-server/ds41-adaptive-runtime/build
+[1/5] Building CXX object CMakeFiles/ds41-tensor-probe.dir/src/tensor_probe.cpp.o
+[2/5] Building CXX object CMakeFiles/ds41-native-formats-test.dir/tests/native_formats.cpp.o
+[3/5] Linking CXX executable ds41-tensor-probe
+[4/5] Linking CXX executable ds41-native-formats-test

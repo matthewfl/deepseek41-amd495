@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "tensor": "layers.0.attn.wq_a.weight",
+      "bytes": 6553600,
+      "offset": 0,
+      "tensor_bytes": 6553600,
+      "sha256": "a729c0867367336208eceea20a1972eab655e2a143f7299e5c69dd0e1aac984b",
+      "independent_header_read_exact": true
+    },
+    {
+      "tensor": "layers.0.attn.wq_a.scale",
+      "bytes": 6400,
+      "offset": 0,
+      "tensor_bytes": 6400,
+      "sha256": "4909da08f5d035d4e6261164db2a759faad63571dee44255243cf7037b19e864",
+      "independent_header_read_exact": true
+    },
+    {
+      "tensor": "layers.1.engram.embed.weight",
+      "bytes": 256,
+      "offset": 31604736,
+      "tensor_bytes": 98305579008,
+      "sha256": "fe4e11796498a6ca99bd19a439009111f23ba236c6f73dc4fda4ebc5f5144cf8",
+      "independent_header_read_exact": true
+    },
+    {
+      "tensor": "layers.1.engram.embed.scale",
+      "bytes": 8,
+      "offset": 987648,
+      "tensor_bytes": 3072049344,
+      "sha256": "64d293b2a7fe0c0ba7a916f29574239bb4ea5f97fa104a9fd3ae7783409c0f1f",
+      "independent_header_read_exact": true
+    }
+  ]
+}

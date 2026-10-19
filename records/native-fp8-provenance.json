@@ -1,0 +1,12 @@
+{
+  "parent_commit": "4d80b6fbc7828ab4f2beaf0c6f3f0798423fff02",
+  "sha256": {
+    "src/expert_store.cpp": "27a1319512b387e60bb7babdab83e3b559f4a0b3e2a438727224397fe9661e75",
+    "src/native_formats.cpp": "89c516824c0af9426f79929c08dc78b4dce89d79f2f747f556ab4c35308e4450",
+    "src/hip/native_kernels.cuh": "c6bc8b8fae6aab24d20f64a0c5d351e60259e1388bdc4b3b4c497a0d90f52300",
+    "src/hip/native_fp8_probe.hip": "fccad7efed78afefc156371c80d408b1ad8f6583116532eedb334bbc0b49e82d",
+    "src/native_fixture.cpp": "14216a5c178a2cdb1594e3e9e01208f34f30f908a53959ef6c8568d6627f580a",
+    "tests/check_native_torch.py": "3012b4a0bd06320046de63bc827d560a2f19bc3bf665606feffed83878d78b4e",
+    "build/ds41-native-fp8-probe": "65de6403abd4a4d253bba9c6962cafcaeb1e9d046551bc4653b16f22e6f67a65"
+  }
+}

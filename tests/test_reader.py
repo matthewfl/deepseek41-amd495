@@ -93,6 +93,36 @@ class NativeReaderTests(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn('header hash', run.stderr)
 
+    def tensor_probe(self, name, offset=0, size=0):
+        return subprocess.run([os.environ['DS41_TENSOR_PROBE'], str(self.db),
+                               name, str(offset), str(size)], capture_output=True,
+                               text=True, timeout=15)
+
+    def test_tensor_full_and_slices(self):
+        name='layers.0.ffn.experts.0.w1.weight'
+        data=self.expected[name]
+        for offset,size in [(0,0),(1,5),(len(data)-1,1),(len(data),0)]:
+            run=self.tensor_probe(name,offset,size)
+            self.assertEqual(run.returncode,0,run.stderr)
+            result=json.loads(run.stdout)
+            expected=data[offset:offset+size] if size else data[offset:]
+            self.assertEqual(result['sha256'],hashlib.sha256(expected).hexdigest())
+            self.assertEqual(result['bytes'],len(expected))
+            self.assertEqual(result['tensor_bytes'],len(data))
+            self.assertEqual(result['offset'],offset)
+
+    def test_tensor_invalid_ranges_and_unknown(self):
+        name='layers.0.ffn.experts.0.w1.weight'
+        for offset,size in [(len(self.expected[name])+1,0),(1,len(self.expected[name])),(0,2**63)]:
+            self.assertNotEqual(self.tensor_probe(name,offset,size).returncode,0)
+        self.assertNotEqual(self.tensor_probe('absent').returncode,0)
+
+    def test_tensor_corrupt_bounds(self):
+        name='layers.0.ffn.experts.0.w1.weight'
+        with sqlite3.connect(self.db) as db:
+            db.execute('UPDATE tensors SET offset=9223372036854775807 WHERE name=?',(name,))
+        self.assertNotEqual(self.tensor_probe(name).returncode,0)
+
     def test_concurrent_shared_store(self):
         result = subprocess.run([os.environ['DS41_CONCURRENT_TEST'], str(self.db)],
                                 capture_output=True, text=True, timeout=15)
