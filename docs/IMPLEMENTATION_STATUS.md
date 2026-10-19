@@ -2320,3 +2320,28 @@ before the next verification snapshot, obsolete compact identity is absent,
 and frozen/native replay still matches. This qualifies the remap mechanism;
 automatic compact quality selection and uninterrupted-sequence quality remain
 unproven.
+
+## Layer-36 first divergence is inside MoE, not HC arithmetic
+
+`records/layer36-native-control-replay.json` captures both inputs and outputs of
+layer-36 HC methods, normalization, attention and FFN across baseline/probe/native
+repeat. Attention and HC intermediates agree until the MoE result. The first
+changed node is `ffn:0:output:0`: 28 BF16 values differ, max absolute error 4.
+That then changes 11 HC-post outputs (max 64). Probe-returning-native and native
+repeat again have identical logits to one another. The exact changed counts
+vary with instrumentation, so these are localization observations, not a fixed
+error bound.
+
+The saved `cache/layer36-native-controls.pt` supports a standalone replay with
+no model/expert loading. `records/layer36-control-component.json` completed 60
+HC evaluations: both HC-mixing calls, pre-collapse and post-expansion, five
+repeats each under default and stable BLAS flags. Every captured output and
+repeat matched exactly. Actual norm epsilon and HC settings come from the
+released inference/config.json (including norm_eps 1e-20), not guessed defaults.
+
+The next capture adds the router and shared-expert outputs, plus router weights
+and actual routing configuration to a new bounded case. Its full-model trace
+and model-free component replay are queued/running under the shared lock, each
+with a 600-second cap. `records/layer36-native-gate-replay.json` and
+`records/layer36-gate-component.json` are pending. No router/kernel replacement
+is justified until that evidence is inspected.
