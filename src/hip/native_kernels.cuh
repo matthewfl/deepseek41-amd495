@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <hip/hip_runtime.h>
+#include <type_traits>
 namespace ds41::gpu {
 __device__ float fp8(unsigned x) {
   unsigned sign = x & 128, e = (x & 127) >> 3, m = x & 7;
@@ -107,6 +108,35 @@ __global__ void fp8_matvec(const std::uint8_t *x, const std::uint8_t *xs,
     unsigned bits = __float_as_uint(total);
     bits += 0x7fff + ((bits >> 16) & 1);
     y[row] = std::uint16_t(bits >> 16);
+  }
+}
+
+__device__ inline float as_float(float x) { return x; }
+__device__ inline float as_float(std::uint16_t x) {
+  return __uint_as_float(unsigned(x) << 16);
+}
+template <class Input, class Output>
+__global__ void bf16_linear(const Input *x, const std::uint16_t *w, Output *y,
+                            int M, int K) {
+  int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32;
+  int lane = int(threadIdx.x) % 32;
+  if (row >= M)
+    return;
+  const auto token = std::size_t(blockIdx.y);
+  float total = 0;
+  for (int k = lane; k < K; k += 32)
+    total = fmaf(as_float(x[token * K + k]),
+                 as_float(w[std::size_t(row) * K + k]), total);
+  for (int offset = 16; offset; offset /= 2)
+    total += __shfl_down(total, offset, 32);
+  if (lane == 0) {
+    if constexpr (std::is_same_v<Output, float>)
+      y[token * M + row] = total;
+    else {
+      unsigned bits = __float_as_uint(total);
+      bits += 0x7fff + ((bits >> 16) & 1);
+      y[token * M + row] = std::uint16_t(bits >> 16);
+    }
   }
 }
 

@@ -4,6 +4,7 @@ Calls enqueue work on the caller's current stream. Packed weights remain in
 original checkpoint formats. These initial kernels prioritize fidelity; batched
 GEMV is not an optimized prefill GEMM implementation.
 """
+
 import ctypes
 import math
 from pathlib import Path
@@ -12,12 +13,29 @@ import torch
 
 class NativeOps:
     def __init__(self, library=None):
-        self.library = ctypes.CDLL(str(library or Path(__file__).resolve().parents[1] / 'build/libds41_native_ffi.so'))
+        self.library = ctypes.CDLL(
+            str(
+                library
+                or Path(__file__).resolve().parents[1] / "build/libds41_native_ffi.so"
+            )
+        )
         pointer = ctypes.c_void_p
-        self.library.ds41_activation_quant.argtypes = [pointer, pointer, pointer, ctypes.c_int, pointer]
+        self.library.ds41_activation_quant.argtypes = [
+            pointer,
+            pointer,
+            pointer,
+            ctypes.c_int,
+            pointer,
+        ]
         self.library.ds41_activation_quant.restype = ctypes.c_int
-        self.library.ds41_linear.argtypes = [pointer] * 5 + [ctypes.c_int] * 4 + [pointer]
+        self.library.ds41_linear.argtypes = (
+            [pointer] * 5 + [ctypes.c_int] * 4 + [pointer]
+        )
         self.library.ds41_linear.restype = ctypes.c_int
+        self.library.ds41_bf16_linear.argtypes = (
+            [pointer] * 3 + [ctypes.c_int] * 5 + [pointer]
+        )
+        self.library.ds41_bf16_linear.restype = ctypes.c_int
         self.library.ds41_hip_error.argtypes = [ctypes.c_int]
         self.library.ds41_hip_error.restype = ctypes.c_char_p
 
@@ -28,50 +46,131 @@ class NativeOps:
     @staticmethod
     def _validate(tensors):
         if torch.is_grad_enabled() and any(t.requires_grad for t in tensors):
-            raise ValueError('native operators currently support inference only')
+            raise ValueError("native operators currently support inference only")
         device = tensors[0].device
-        if device.type != 'cuda' or device.index != torch.cuda.current_device():
-            raise ValueError('native operators require tensors on the current GPU')
+        if device.type != "cuda" or device.index != torch.cuda.current_device():
+            raise ValueError("native operators require tensors on the current GPU")
         stream = torch.cuda.current_stream(device)
         for tensor in tensors:
             if tensor.device != device or not tensor.is_contiguous():
-                raise ValueError('native operands must be contiguous and on the same GPU')
+                raise ValueError(
+                    "native operands must be contiguous and on the same GPU"
+                )
             tensor.record_stream(stream)
         return stream.cuda_stream
 
     def quantize(self, x):
         if x.dtype != torch.bfloat16 or x.ndim < 1 or not x.numel() or x.shape[-1] % 32:
-            raise ValueError('quantization requires nonempty BF16 rows with width divisible by 32')
+            raise ValueError(
+                "quantization requires nonempty BF16 rows with width divisible by 32"
+            )
         if x.numel() // 32 > (2**31 - 1) // 32:
-            raise ValueError('activation exceeds kernel indexing limit')
+            raise ValueError("activation exceeds kernel indexing limit")
         stream = self._validate([x])
         values = torch.empty(x.shape, dtype=torch.float8_e4m3fn, device=x.device)
-        scales = torch.empty((*x.shape[:-1], x.shape[-1] // 32), dtype=torch.uint8, device=x.device)
-        self._check(self.library.ds41_activation_quant(x.data_ptr(), values.data_ptr(), scales.data_ptr(), x.numel() // 32, stream))
+        scales = torch.empty(
+            (*x.shape[:-1], x.shape[-1] // 32), dtype=torch.uint8, device=x.device
+        )
+        self._check(
+            self.library.ds41_activation_quant(
+                x.data_ptr(),
+                values.data_ptr(),
+                scales.data_ptr(),
+                x.numel() // 32,
+                stream,
+            )
+        )
         return values, scales
 
     def linear(self, values, activation_scales, weights, weight_scales, *, bits):
         if bits not in (4, 8) or values.ndim < 1 or weights.ndim != 2:
-            raise ValueError('invalid native linear rank/format')
+            raise ValueError("invalid native linear rank/format")
         inputs = values.shape[-1]
         outputs = weights.shape[0]
         rows = math.prod(values.shape[:-1])
-        if not inputs or inputs % 32 or not outputs or outputs > 2**31-4 or inputs > 2**31-1 or not 0 < rows <= 65535:
-            raise ValueError('native linear dimensions exceed kernel limits')
+        if (
+            not inputs
+            or inputs % 32
+            or not outputs
+            or outputs > 2**31 - 4
+            or inputs > 2**31 - 1
+            or not 0 < rows <= 65535
+        ):
+            raise ValueError("native linear dimensions exceed kernel limits")
         if values.dtype != torch.float8_e4m3fn:
-            raise ValueError('activations must be E4M3 FP8')
+            raise ValueError("activations must be E4M3 FP8")
         if weights.shape[1] != inputs // (2 if bits == 4 else 1):
-            raise ValueError('native weight dimensions do not match input')
+            raise ValueError("native weight dimensions do not match input")
         if bits == 8 and weights.dtype != torch.float8_e4m3fn:
-            raise ValueError('dense weights must be E4M3 FP8')
-        if bits == 4 and weights.dtype not in (torch.int8, torch.uint8, torch.float4_e2m1fn_x2):
-            raise ValueError('expert weights must be packed E2M1 bytes')
+            raise ValueError("dense weights must be E4M3 FP8")
+        if bits == 4 and weights.dtype not in (
+            torch.int8,
+            torch.uint8,
+            torch.float4_e2m1fn_x2,
+        ):
+            raise ValueError("expert weights must be packed E2M1 bytes")
         scale_types = (torch.uint8, torch.float8_e8m0fnu)
         expected_as = (*values.shape[:-1], inputs // 32)
         expected_ws = (outputs if bits == 4 else (outputs + 31) // 32, inputs // 32)
-        if activation_scales.dtype not in scale_types or weight_scales.dtype not in scale_types or tuple(activation_scales.shape) != expected_as or tuple(weight_scales.shape) != expected_ws:
-            raise ValueError('invalid native scale layout')
+        if (
+            activation_scales.dtype not in scale_types
+            or weight_scales.dtype not in scale_types
+            or tuple(activation_scales.shape) != expected_as
+            or tuple(weight_scales.shape) != expected_ws
+        ):
+            raise ValueError("invalid native scale layout")
         stream = self._validate([values, activation_scales, weights, weight_scales])
-        output = torch.empty((*values.shape[:-1], outputs), dtype=torch.bfloat16, device=values.device)
-        self._check(self.library.ds41_linear(values.data_ptr(), activation_scales.data_ptr(), weights.data_ptr(), weight_scales.data_ptr(), output.data_ptr(), rows, outputs, inputs, bits, stream))
+        output = torch.empty(
+            (*values.shape[:-1], outputs), dtype=torch.bfloat16, device=values.device
+        )
+        self._check(
+            self.library.ds41_linear(
+                values.data_ptr(),
+                activation_scales.data_ptr(),
+                weights.data_ptr(),
+                weight_scales.data_ptr(),
+                output.data_ptr(),
+                rows,
+                outputs,
+                inputs,
+                bits,
+                stream,
+            )
+        )
+        return output
+
+    def bf16_linear(self, x, weight, *, output_dtype=torch.bfloat16):
+        if (
+            x.dtype not in (torch.bfloat16, torch.float32)
+            or weight.dtype != torch.bfloat16
+            or output_dtype not in (torch.bfloat16, torch.float32)
+        ):
+            raise ValueError("invalid native BF16 dense input/output dtype")
+        if x.ndim < 1 or weight.ndim != 2 or x.shape[-1] != weight.shape[1]:
+            raise ValueError("invalid native BF16 dense shape")
+        inputs, outputs = x.shape[-1], weight.shape[0]
+        rows = math.prod(x.shape[:-1])
+        if (
+            not 0 < inputs <= 2**31 - 33
+            or not 0 < outputs <= 2**31 - 4
+            or not 0 < rows <= 65535
+        ):
+            raise ValueError("native BF16 dense dimensions exceed kernel limits")
+        stream = self._validate([x, weight])
+        output = torch.empty(
+            (*x.shape[:-1], outputs), dtype=output_dtype, device=x.device
+        )
+        self._check(
+            self.library.ds41_bf16_linear(
+                x.data_ptr(),
+                weight.data_ptr(),
+                output.data_ptr(),
+                rows,
+                outputs,
+                inputs,
+                x.dtype == torch.float32,
+                output_dtype == torch.float32,
+                stream,
+            )
+        )
         return output

@@ -33,6 +33,36 @@ EXPORT int ds41_linear(const std::uint8_t *x, const std::uint8_t *xs,
   }
   return int(hipGetLastError());
 }
+EXPORT int ds41_bf16_linear(const void *x, const std::uint16_t *w, void *y,
+                            int rows, int outputs, int inputs, int input_f32,
+                            int output_f32, void *stream) {
+  if (!x || !w || !y || rows <= 0 || rows > 65535 || outputs <= 0 ||
+      outputs > INT_MAX - 3 || inputs <= 0 || inputs > INT_MAX - 32 ||
+      (input_f32 != 0 && input_f32 != 1) ||
+      (output_f32 != 0 && output_f32 != 1))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (input_f32 && output_f32) {
+    hipLaunchKernelGGL((ds41::gpu::bf16_linear<float, float>), grid, block, 0,
+                       st, static_cast<const float *>(x), w,
+                       static_cast<float *>(y), outputs, inputs);
+  } else if (input_f32) {
+    hipLaunchKernelGGL((ds41::gpu::bf16_linear<float, std::uint16_t>), grid,
+                       block, 0, st, static_cast<const float *>(x), w,
+                       static_cast<std::uint16_t *>(y), outputs, inputs);
+  } else if (output_f32) {
+    hipLaunchKernelGGL((ds41::gpu::bf16_linear<std::uint16_t, float>), grid,
+                       block, 0, st, static_cast<const std::uint16_t *>(x), w,
+                       static_cast<float *>(y), outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::bf16_linear<std::uint16_t, std::uint16_t>),
+                       grid, block, 0, st,
+                       static_cast<const std::uint16_t *>(x), w,
+                       static_cast<std::uint16_t *>(y), outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
 EXPORT const char *ds41_hip_error(int status) {
   return hipGetErrorString(hipError_t(status));
 }

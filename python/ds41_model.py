@@ -1,0 +1,334 @@
+"""Released text target assembly using native storage and streamed experts.
+
+One model per process, as required by the official module's global attention
+state. This initial execution host implements exact target mode. It does not
+implement MTP scheduling, mixed tiers, concurrent request contexts or HTTP yet.
+The attention sequence adapts DeepSeek inference/model.py under the MIT license
+retained in third_party/licenses/DeepSeek-MIT.txt.
+"""
+
+from contextlib import contextmanager
+import functools
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import threading
+import torch
+import torch.nn.functional as F
+from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding
+from ds41_dense import Bf16Dense, Bf16Head, GroupedOutputProjection
+from ds41_gpu_experts import CachedMoE, GpuExpertPool
+import ds41_official_kernels as kernels
+
+
+class F32Dense(torch.nn.Module):
+    def __init__(self, weight):
+        super().__init__()
+        self.register_buffer("weight", weight)
+
+    def forward(self, x):
+        return F.linear(x, self.weight)
+
+
+class NativeAttention(torch.nn.Module):
+    """Official target attention sequence with native grouped output weights."""
+
+    def __init__(self, base, helpers):
+        super().__init__()
+        self.base, self.helpers = base, helpers
+
+    def forward(self, x, start_pos):
+        base = self.base
+        b, s, _ = x.shape
+        frequencies = base.freqs_cis[start_pos : start_pos + s]
+        rd = base.rope_head_dim
+        qr = base.q_norm(base.wq_a(x))
+        q = base.wq_b(qr).unflatten(-1, (base.n_local_heads, base.head_dim))
+        self.helpers.apply_rotary_emb(q[..., -rd:], frequencies)
+        kv, indices = base._window_kv(x, frequencies, start_pos)
+        if base.compress_ratio:
+            compressed, selected = base._compress_kv(x, qr, start_pos, kv.shape[1])
+            kv = torch.cat([kv, compressed], dim=1)
+            indices = torch.cat([indices, selected], dim=-1)
+        output = kernels.sparse_attn(q, kv, base.attn_sink, indices, base.softmax_scale)
+        self.helpers.apply_rotary_emb(output[..., -rd:], frequencies, True)
+        # GroupedOutputProjection performs the original block32 activation
+        # quantization internally; no extra BF16 weight expansion is needed.
+        output = base.wo_a(output.reshape(b, s, base.n_local_groups, -1))
+        return base.wo_b(output.flatten(2))
+
+
+@contextmanager
+def _skeleton(module):
+    """Materialize real runtime buffers while keeping large weights on meta."""
+    originals = {}
+
+    def meta(original):
+        @functools.wraps(original)
+        def initialize(self, *args, **kwargs):
+            with torch.device("meta"):
+                original(self, *args, **kwargs)
+
+        return initialize
+
+    for cls in (
+        module.Linear,
+        module.ParallelEmbedding,
+        module.ParallelEngramEmbedding,
+        module.ParallelHead,
+        module.Gate,
+    ):
+        originals[cls] = cls.__init__
+        cls.__init__ = meta(cls.__init__)
+    originals[module.MoE] = module.MoE.__init__
+
+    def sparse_moe(self, layer_id, args):
+        torch.nn.Module.__init__(self)
+        self.dim = args.dim
+        self.layer_id = layer_id
+        self.gate = module.Gate(layer_id, args)
+        self.shared_experts = module.Expert(
+            args.dim, args.moe_inter_dim, swiglu_limit=args.swiglu_limit
+        )
+        # Routed weights belong to the GPU expert pool, not 15,360 modules.
+        self.experts = torch.nn.ModuleList()
+
+    module.MoE.__init__ = sparse_moe
+    try:
+        yield
+    finally:
+        for cls, original in originals.items():
+            cls.__init__ = original
+
+
+def _replace(root, path, value):
+    parent, name = path.rsplit(".", 1) if "." in path else ("", path)
+    target = root.get_submodule(parent) if parent else root
+    setattr(target, name, value)
+
+
+class TargetRuntime:
+    def __init__(
+        self,
+        catalog,
+        *,
+        max_context=128,
+        dense_budget=16 << 30,
+        expert_budget=8 << 30,
+        cpu_expert_budget=256 << 20,
+        progress=None,
+    ):
+        self._call_lock = threading.RLock()
+        self._closed = False
+        self._state = []
+        self.position = 0
+        self._failed = False
+        self.checkpoint = NativeCheckpoint(catalog)
+        self.device = torch.cuda.current_device()
+        self._stream = torch.cuda.current_stream(self.device).cuda_stream
+        self.disk_embeddings = []
+        self.model = None
+        self.pool = None
+        self.dense_budget = dense_budget
+        self.dense_bytes = 0
+        self.loaded_tensors = 0
+        self.progress = progress or (lambda message: None)
+        root = Path(self.checkpoint.metadata["source_root"])
+        sys.path.insert(0, str(root / "inference"))
+        sys.modules["kernel"] = kernels
+        spec = importlib.util.spec_from_file_location(
+            "ds41_official_target_runtime", root / "inference/model.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        self.helpers = module
+        config = json.loads((root / "inference/config.json").read_text())
+        # Explicit first-stage text target. No silent attempt to run draft or
+        # vision paths whose state/scheduling has not yet been integrated.
+        config.update(
+            max_seq_len=max_context,
+            max_batch_size=1,
+            temperature=0,
+            dspark_block_size=0,
+            dspark_target_layer_ids=(),
+            vision_n_layers=0,
+        )
+        self.args = module.ModelArgs(**config)
+        from transformers import AutoTokenizer
+
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            root, local_files_only=True, trust_remote_code=False
+        )
+        try:
+            self.progress("constructing official target skeleton and runtime buffers")
+            with torch.cuda.device(self.device), torch.device(
+                f"cuda:{self.device}"
+            ), module.set_dtype(torch.bfloat16), _skeleton(module):
+                self.model = module.Transformer(self.args, self.tokenizer)
+                # Capture runtime buffers before native weights become buffers;
+                # cloning named_buffers after binding would duplicate the model.
+                self._state = [
+                    (value, value.clone()) for _, value in self.model.named_buffers()
+                ]
+            self.pool = GpuExpertPool(
+                self.checkpoint, gpu_budget=expert_budget, cpu_budget=cpu_expert_budget
+            )
+            # Replace disk tables before enumerating parameters: these arrays
+            # must never be admitted as resident tensors.
+            for layer in self.model.layers:
+                if layer.engram is not None:
+                    disk = DiskEngramEmbedding(
+                        self.checkpoint, f"layers.{layer.layer_id}.engram.embed"
+                    )
+                    layer.engram.embed = disk
+                    self.disk_embeddings.append(disk)
+            for name, child in list(self.model.named_modules()):
+                if not isinstance(child, module.Linear):
+                    continue
+                if child.bias is not None:
+                    raise NotImplementedError("biased native linear adapter")
+                prefix = name
+                info = self.checkpoint.info(prefix + ".weight")
+                self.progress("loading " + prefix)
+                if info["dtype"] in ("I8", "F8_E4M3"):
+                    amount = (
+                        info["bytes"] + self.checkpoint.info(prefix + ".scale")["bytes"]
+                    )
+                    self._admit(amount)
+                    value = self.checkpoint.linear(prefix, max_bytes=amount)
+                    self.dense_bytes += amount
+                    self.loaded_tensors += 2
+                    if name.endswith(".wo_a"):
+                        attention = self.model.get_submodule(name.rsplit(".", 1)[0])
+                        value = GroupedOutputProjection(value, attention.n_local_groups)
+                elif info["dtype"] == "BF16":
+                    value = Bf16Dense(
+                        self._tensor(prefix + ".weight"),
+                        output_dtype=child.weight.dtype,
+                    )
+                elif info["dtype"] == "F32":
+                    if child.weight.dtype != torch.float32:
+                        raise ValueError("unexpected F32 linear arithmetic contract")
+                    value = F32Dense(self._tensor(prefix + ".weight"))
+                else:
+                    raise ValueError("unsupported native dense dtype: " + info["dtype"])
+                _replace(self.model, name, value)
+            for name, child in list(self.model.named_modules()):
+                if isinstance(child, module.ParallelHead):
+                    _replace(self.model, name, Bf16Head(self._tensor(name + ".weight")))
+            for name, parameter in list(self.model.named_parameters()):
+                tensor = self._tensor(name)
+                if tensor.shape != parameter.shape or tensor.dtype != parameter.dtype:
+                    raise ValueError("native parameter contract mismatch: " + name)
+                _replace(
+                    self.model, name, torch.nn.Parameter(tensor, requires_grad=False)
+                )
+            for layer in self.model.layers:
+                original = layer.ffn
+                layer.ffn = CachedMoE(
+                    original.gate,
+                    original.shared_experts,
+                    self.pool,
+                    family="main",
+                    layer=layer.layer_id,
+                    dim=self.args.dim,
+                )
+                layer.attn = NativeAttention(layer.attn, module)
+            # Check every reachable tensor, not only named Parameters: native
+            # storage modules deliberately register immutable buffers.
+            for name, tensor in list(self.model.named_parameters()) + list(
+                self.model.named_buffers()
+            ):
+                if tensor.device.type == "meta":
+                    raise RuntimeError("unmaterialized model tensor: " + name)
+            self.model.eval()
+            torch.cuda.empty_cache()
+            self.progress(
+                f"target loaded: {self.dense_bytes} native dense payload bytes"
+            )
+        except BaseException:
+            self.close()
+            raise
+
+    def _admit(self, amount):
+        if amount < 0 or self.dense_bytes + amount > self.dense_budget:
+            raise MemoryError("native dense budget exceeded")
+
+    def _tensor(self, name):
+        info = self.checkpoint.info(name)
+        self._admit(info["bytes"])
+        tensor = self.checkpoint.tensor(name, max_bytes=info["bytes"])
+        self.dense_bytes += info["bytes"]
+        self.loaded_tensors += 1
+        return tensor
+
+    def _check_context(self):
+        if self._closed:
+            raise RuntimeError("target runtime is closed")
+        if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
+            raise RuntimeError("initial target runner requires its owning CUDA stream")
+
+    @torch.inference_mode()
+    def reset(self):
+        with self._call_lock:
+            self._check_context()
+            with torch.cuda.device(self.device), torch.device(f"cuda:{self.device}"):
+                for value, initial in self._state:
+                    value.copy_(initial)
+                self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
+            self.position = 0
+            self._failed = False
+
+    @torch.inference_mode()
+    def forward(self, ids, start_pos=0):
+        with self._call_lock:
+            self._check_context()
+            if self._failed:
+                raise RuntimeError("reset the failed target context before reuse")
+            if (
+                ids.ndim != 2
+                or ids.shape[0] != 1
+                or not ids.shape[1]
+                or start_pos != self.position
+                or start_pos + ids.shape[1] > self.args.max_seq_len
+            ):
+                raise ValueError(
+                    "target request exceeds context/batch or has a discontinuous position"
+                )
+            if start_pos and ids.shape[1] != 1:
+                raise ValueError(
+                    "initial official decode path accepts one position at a time"
+                )
+            try:
+                with torch.cuda.device(self.device), torch.device(
+                    f"cuda:{self.device}"
+                ):
+                    result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
+            except BaseException:
+                self._failed = True
+                raise
+            self.position += ids.shape[1]
+            return result
+
+    def close(self):
+        with self._call_lock:
+            if self._closed:
+                return
+            self._closed = True
+            for disk in self.disk_embeddings:
+                disk.close()
+            if self.pool is not None:
+                self.pool.close()
+            with torch.cuda.device(self.device):
+                torch.cuda.current_stream().synchronize()
+                self.model = None
+                self._state = []
+                self.pool = None
+                if hasattr(self, "helpers"):
+                    self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
+                    self.helpers.precompute_freqs_cis.cache_clear()
+                    self.helpers.get_window_topk_idxs.cache_clear()
+                torch.cuda.empty_cache()
+            self.checkpoint.close()

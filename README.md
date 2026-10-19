@@ -2,7 +2,7 @@
 
 Experimental implementation of the [adaptive runtime plan](docs/ADAPTIVE_RUNTIME_PLAN.md) for the AMD 495. Preserve official BF16/FP8/FP4 encodings, stream Engram from NVMe, and use native MTP with a dynamically sized expert cache. The intended server supports live expert promotion, server-owned idle requantization, multiple streams and an OpenAI-compatible HTTP API.
 
-Implementation is in progress. This repository is not yet a token-serving model runtime. The qualified Lucebox baseline remains in `/home/llm-server/llm-lab` and is unchanged.
+Implementation is in progress. An experimental exact-FP4 text target now generates tokens; adaptive serving, MTP and the HTTP API are not finished. The qualified Lucebox baseline remains in `/home/llm-server/llm-lab` and is unchanged.
 
 See [implementation status](docs/IMPLEMENTATION_STATUS.md) for requirements, evidence and outstanding work. Build/test commands and source-catalog usage are added with their implementation.
 
@@ -74,3 +74,14 @@ Set `DS41_TORCH_PYTHON` to select another compatible ROCm Python interpreter. Th
 The execution-host loader and NVMe-backed embedding are in `python/ds41_checkpoint.py`. `NativeCheckpoint.tensor(..., max_bytes=...)` requires an admitted size and preserves source bytes through bounded chunks. `NativeCheckpoint.linear(...)` loads a native FP4/FP8 projection. `DiskEngramEmbedding` provides bounded concurrent lookup with no resident table parameters. Aggregate model/GPU admission remains to be connected; these modules are not a complete model server.
 
 `python/ds41_gpu_experts.py` adds the exact-FP4 GPU expert pool and `CachedMoE` adapter. It uses native asynchronous CPU loading, explicit GPU payload reservations, pinned leases and completion events, with LRU retirement and optional allocator reclaim. The released two-token MoE test passes using a two-expert cache for 11 selected experts. This pool is a component of the future adaptive runtime; mixed tiers and the aggregate model/KV/memory governor remain pending.
+
+## Released target correctness runner
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDS41_GPU_PROBES=ON
+cmake --build build --target native-ffi ds41_store_ffi native-expert-probe -j32
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tools/smoke_target.py --catalog cache/official-1017.sqlite
+```
+
+This is a foreground correctness smoke with a small 8 GiB expert cache, 128-token context limit and no MTP/vision. It generated `Paris.` and EOS for the included prompt. It is eager reference execution, not a performance recommendation or an HTTP server. `python/ds41_model.py` assembles the target and provides reset/position/unload handling. Full adaptive-plan work remains in progress.
