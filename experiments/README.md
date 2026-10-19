@@ -151,3 +151,18 @@ adding `--project-symbol ds41_fp4_integer_project2`. This runs paired A/B/B/A
 timings and checks each output against native BF16 bits. Both variants pass
 correctness but regress down projection, so neither is integrated. Records:
 `integer-parallel2-component.json` and `integer-parallel4-component.json`.
+
+## Existing low-tier codec comparison
+
+`check_low_tier_codecs.py` calls existing ggml IQ1/IQ2 CPU quantizers through
+ctypes and compares them with the current ROCmFP2S codec. It reads only eight
+rows from each of nine actual source FP4 matrices (three experts/layers), uses
+uniform feature importance and measures weight reconstruction NMSE. It reuses
+the installed ggml-base CPU library; its binary hash is recorded. No code from
+that library is copied or modified, and no GPU/model is loaded.
+
+Run with `PYTHONPATH=python timeout 600 .venv-reference/bin/python
+experiments/check_low_tier_codecs.py`. The expanded screen is saved in
+`records/low-tier-codec-expanded-screen.json`. It is not a full-expert quality
+screen, calibrated-input study, GPU backend or serving approval. IQ1 is an
+existing codebook quantization family, not an official/native FP1 format.

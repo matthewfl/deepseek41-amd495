@@ -2841,3 +2841,29 @@ It does not complete quality-weighted tier allocation. Seven retention tests
 pass, including a dominant layer excluding a rare layer under the old policy,
 tiny/zero capacities, multiple floor rounds and input validation. Evidence:
 `records/layer-retention-floor-unit.stderr`. No throughput gain is claimed.
+
+### Existing low-tier codecs: small real-weight reconstruction screen
+
+The vendored ROCmFP snapshot has no FP1 codec. Instead of creating a new one
+without evidence, a small CPU screen reuses existing ggml IQ1/IQ2 encoders and
+decoders from the installed ggml-base library, identified by binary hash. It
+compares the first eight rows of all three matrices for experts (0,0), (36,76)
+and (39,383), decoded from the official FP4 source, with uniform importance.
+
+| Codec | Bits/weight including metadata | Mean weight NMSE across nine slices |
+| --- | ---: | ---: |
+| IQ1_S | 1.5625 | 0.2414 |
+| IQ1_M | 1.75 | 0.2078 |
+| IQ2_XXS | 2.0625 | 0.1243 |
+| IQ2_XS | 2.3125 | 0.0953 |
+| ROCmFP2S | 2.5 | 0.0925 |
+| IQ2_S | 2.5625 | 0.0689 |
+
+IQ2_S merits a complete-FFN/calibrated-input comparison: its reconstruction NMSE
+is lower than FP2S in these slices for a small metadata cost. IQ2_XS gives similar
+error at fewer bits. The smaller IQ1 formats have substantially higher error in
+this uniform screen. These are not token disagreement rates, held-out expert
+NMSE, representative model quality or a basis for automatic publication. They
+do not reject every possible activation-aware use of IQ1. No serving codec or
+acceptance limit changed. Evidence: `records/low-tier-codec-expanded-screen.json`;
+the initial IQ1-only screen is also retained. All CPU jobs exited successfully.
