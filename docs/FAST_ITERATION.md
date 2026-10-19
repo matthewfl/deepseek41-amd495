@@ -643,3 +643,59 @@ not changed. Test decoding separately and exhaustively, then compare complete
 operator timings at realistic expert occupancy. Larger tiles can trade decoding
 reuse against register/LDS pressure; a tile winner may change after the decoder
 improves. These findings do not establish final adaptive-runtime acceptance.
+
+### Prefill route occupancy and admission reservations
+
+The production grouped expert path splits long prompts at8192rows by default.
+At384experts/top6 this gives roughly128routes per expert, rather than the1024
+routes/expert in the prior bounded screen. Comparing identical resident32-expert
+inputs at matched occupancies (683/2731/5462tokens per call) gives204.67/155.10/
+157.24ms for the same5462tokens. Outputs are exact across chunk choices. This
+supports explicitly testing the existing32768-row configuration; the full batch
+adds little here. It is not a new global prefill rate. Artifact:
+`records/synthetic-moe-native-prefill-chunks.{json,log}`.
+
+Larger chunks retain more intermediates. A separate32768-token random resident
+screen measured first-call Torch allocation deltas of1,015,813,120bytes for8192
+chunks and3,056,613,376bytes for one32768chunk. Both stay below the conservative
+planned reservations and match outputs exactly. This screen's32-expert occupancy
+is higher than the real384-expert model; it validates tensor memory and chunk
+consistency, not full-model performance or total driver physical memory.
+Artifact: `records/synthetic-moe-large-chunk-memory.{json,log}`.
+
+`ds41_routed_workspace` estimates the compiled FFN's live phases, route/sort
+scratch, shared-expert pointwise work, retained output chunks and vendor scratch.
+Request admission reserves the greater of this estimate and the existing generic
+workspace reserve before allowing the expert cache to grow. With64Kcontext the
+8192configuration estimates1.684GiB (below the existing2GiB), while32768estimates
+4.109GiB. Larger workspaces are not permanently reserved during later decode.
+Four CPU tests cover admission forwarding, the disabled path, scaling and native
+indexing limits; seven pressure-policy tests pass. This is reservation planning,
+not an allocator guarantee or complete long-prefill/concurrency pressure proof.
+Defaults remain8192; larger batches stay explicit.
+
+The native initial-prefill pilot now accepts the packed decoder and a shorter
+inference deadline, plus optional per-module CPU submission and GPU stream-span
+measurements. Stream spans include host/IO idle and must not be labeled kernel
+busy time. Direct suffix attention calls are outside those module hooks; HC/norm
+are also outside the regions. Profiling now sums only Chrome kernel records.
+An offline audit of the preserved old decode trace corrects18658/268.468ms to
+18457/267.781ms actual kernels; original evidence is preserved. See
+`records/decode-profile-aggregation-audit.json`. No old inference was rerun.
+
+The first real native-precision64Kpilot with pair decoding,32768expert chunks,
+2048dense/attention tiles and fused control was stopped early via SIGALRM at
+126.64seconds. It had submitted layers0..8 and entered layer9, so it clearly did
+not justify waiting for a full benchmark. There is no completed TPS result.
+The configured180second deadline was not reached; its handler's text is generic,
+and the report records the explicit operator cutoff. Cleanup completed normally
+under GDB. This is a native-FP4 pilot, not directly comparable to the old external
+FP2S result. Evidence: `records/native-initial-65536-pair-large-chunks.{json,log}`.
+
+The interruption stack is in grouped attention output's per-group vendor adapter.
+That stack alone does not establish its total fraction. Attention currently
+loops8groups and synchronizes activation-scale checks for each chunk; this gives
+a concrete bounded operator candidate to compare against one grouped BMM. The
+first pilot's module measurements were collected only at successful prefill end,
+so they were lost at interruption. The harness now retains completed CPU regions
+as it goes; this fixes a diagnostic gap rather than inventing missing attribution.

@@ -16,6 +16,7 @@ import time
 import torch
 from ds41_native import NativeOps
 from ds41_routed_wmma import RoutedWmma
+from ds41_routed_workspace import routed_ffn_workspace
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--bits", type=int, choices=(2, 4), default=2)
@@ -26,12 +27,21 @@ p.add_argument(
     "--tiles", type=int, nargs="+", choices=(64, 128, 256), default=(128, 64)
 )
 p.add_argument("--decoders", nargs="+", choices=("scalar", "pair"), default=("scalar",))
+p.add_argument(
+    "--chunk-tokens",
+    type=int,
+    nargs="+",
+    default=(0,),
+    help="0 runs the full input; positive values compare sliced FFN batches",
+)
 p.add_argument("--compare-gemv", action="store_true")
 p.add_argument("--compare-batched-gemv", action="store_true")
 p.add_argument("--report", type=Path, default=Path("records/synthetic-moe.json"))
 a = p.parse_args()
-if not 6 <= a.experts <= 64 or not 1 <= a.tokens <= 8192 or not 1 <= a.repeats <= 10:
+if not 6 <= a.experts <= 64 or not 1 <= a.tokens <= 32768 or not 1 <= a.repeats <= 10:
     p.error("bounded expert/token/repeat counts required")
+if any(chunk < 0 or chunk > 32768 for chunk in a.chunk_tokens):
+    p.error("chunk tokens must be0..32768")
 if a.compare_batched_gemv and not a.compare_gemv:
     p.error("batched GEMV comparison requires sequential GEMV")
 if a.compare_gemv and a.tokens > 5:
@@ -99,47 +109,80 @@ try:
                     for name in ("w1", "w3", "w2")
                 )
 
-                def call():
-                    return backend.ffn(*projections, x, indices, routing, shared=shared)
+                for chunk_size in a.chunk_tokens:
+                    chunk = min(a.tokens, chunk_size or a.tokens)
 
-                started = time.monotonic()
-                output = call()
-                torch.cuda.synchronize()
-                first = time.monotonic() - started
-                if expected is None:
-                    expected = output.clone()
-                assert torch.equal(
-                    output, expected
-                ), "route tile changed tested BF16 outputs"
-                gpu = []
-                wall = []
-                for _ in range(a.repeats):
-                    start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(
-                        enable_timing=True
-                    )
+                    def call():
+                        if chunk == a.tokens:
+                            return backend.ffn(
+                                *projections, x, indices, routing, shared=shared
+                            )
+                        return torch.cat(
+                            [
+                                backend.ffn(
+                                    *projections,
+                                    x[first : first + chunk].contiguous(),
+                                    indices[first : first + chunk].contiguous(),
+                                    routing[first : first + chunk].contiguous(),
+                                    shared=shared[first : first + chunk].contiguous()
+                                )
+                                for first in range(0, a.tokens, chunk)
+                            ],
+                            dim=0,
+                        )
+
                     torch.cuda.synchronize()
+                    torch.cuda.reset_peak_memory_stats()
+                    initial_allocated = torch.cuda.memory_allocated()
                     started = time.monotonic()
-                    start.record()
                     output = call()
-                    end.record()
-                    end.synchronize()
-                    wall.append(time.monotonic() - started)
-                    gpu.append(start.elapsed_time(end))
-                ops_count = a.tokens * 6 * 3 * 5120 * 2304 * 2
-                case = dict(
-                    route_tile=tile,
-                    fp4_decode=decoder,
-                    first_call_seconds=first,
-                    median_gpu_ms=statistics.median(gpu),
-                    median_wall_ms=statistics.median(wall) * 1000,
-                    output_exact=True,
-                    bf16_matmul_flops=ops_count,
-                    effective_bf16_tflops=ops_count / (statistics.median(gpu) * 1e9),
-                    scope="FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution",
-                )
-                report["cases"].append(case)
-                save()
-                print(json.dumps(case), flush=True)
+                    torch.cuda.synchronize()
+                    first = time.monotonic() - started
+                    peak_delta = torch.cuda.max_memory_allocated() - initial_allocated
+                    reservation = routed_ffn_workspace(
+                        chunk, 5120, 2304, 6, context_rows=a.tokens
+                    )
+                    assert peak_delta <= reservation, (peak_delta, reservation)
+                    if expected is None:
+                        expected = output.clone()
+                    assert torch.equal(
+                        output, expected
+                    ), "route tile changed tested BF16 outputs"
+                    gpu = []
+                    wall = []
+                    for _ in range(a.repeats):
+                        start, end = torch.cuda.Event(
+                            enable_timing=True
+                        ), torch.cuda.Event(enable_timing=True)
+                        torch.cuda.synchronize()
+                        started = time.monotonic()
+                        start.record()
+                        output = call()
+                        end.record()
+                        end.synchronize()
+                        wall.append(time.monotonic() - started)
+                        gpu.append(start.elapsed_time(end))
+                    ops_count = a.tokens * 6 * 3 * 5120 * 2304 * 2
+                    case = dict(
+                        route_tile=tile,
+                        fp4_decode=decoder,
+                        chunk_tokens=chunk,
+                        chunk_calls=(a.tokens + chunk - 1) // chunk,
+                        first_call_torch_peak_delta_bytes=peak_delta,
+                        planned_workspace_bytes=reservation,
+                        memory_scope="Torch allocated delta; excludes weights/source tensors and driver/compiler allocations; shared matmul excluded",
+                        first_call_seconds=first,
+                        median_gpu_ms=statistics.median(gpu),
+                        median_wall_ms=statistics.median(wall) * 1000,
+                        output_exact=True,
+                        bf16_matmul_flops=ops_count,
+                        effective_bf16_tflops=ops_count
+                        / (statistics.median(gpu) * 1e9),
+                        scope="FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution",
+                    )
+                    report["cases"].append(case)
+                    save()
+                    print(json.dumps(case), flush=True)
         if a.compare_gemv:
             from ds41_routed_gemv import RoutedGemv
 

@@ -190,7 +190,10 @@ class MemoryController:
         return self.last
 
     def admit(self):
-        upcoming = self.runtime._contexts.bytes_per_context + self.workspace_reserve
+        from ds41_routed_workspace import runtime_routed_workspace
+
+        workspace = max(self.workspace_reserve, runtime_routed_workspace(self.runtime))
+        upcoming = self.runtime._contexts.bytes_per_context + workspace
         result = self.tick(upcoming=upcoming, force=True)
         if not result["decision"]["allow_admission"]:
             raise MemoryPressureError("memory pressure: new request admission paused")

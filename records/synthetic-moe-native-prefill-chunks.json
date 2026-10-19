@@ -1,0 +1,52 @@
+{
+  "status": "pass",
+  "scope": "Routed FFN occupancy with a bounded random weight pool.\n\n32 resident experts and5462tokens/top6 approximate1024routes per expert, as in\n65536tokens/top6 over384experts. This is a component experiment, not model TPS,\nfull working-set IO or quality. Source packed precision and BF16 compute remain\nunchanged between tile choices. Small token counts test decode/verification\noccupancy instead; they do not represent the prefill workload described above.\nNo checkpoint weights are loaded.\n",
+  "bits": 4,
+  "experts": 32,
+  "tokens": 5462,
+  "topk": 6,
+  "expected_routes_per_expert": 1024.125,
+  "cases": [
+    {
+      "route_tile": 128,
+      "fp4_decode": "pair",
+      "chunk_tokens": 683,
+      "chunk_calls": 8,
+      "first_call_seconds": 2.383084279999821,
+      "median_gpu_ms": 204.5985870361328,
+      "median_wall_ms": 204.67105500028993,
+      "output_exact": true,
+      "bf16_matmul_flops": 2319565455360,
+      "effective_bf16_tflops": 11.337152856047616,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    },
+    {
+      "route_tile": 128,
+      "fp4_decode": "pair",
+      "chunk_tokens": 2731,
+      "chunk_calls": 2,
+      "first_call_seconds": 0.16378031599924725,
+      "median_gpu_ms": 155.0460968017578,
+      "median_wall_ms": 155.10458999960974,
+      "output_exact": true,
+      "bf16_matmul_flops": 2319565455360,
+      "effective_bf16_tflops": 14.960489191326113,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    },
+    {
+      "route_tile": 128,
+      "fp4_decode": "pair",
+      "chunk_tokens": 5462,
+      "chunk_calls": 1,
+      "first_call_seconds": 0.15032153699939954,
+      "median_gpu_ms": 157.21905517578125,
+      "median_wall_ms": 157.24472100009734,
+      "output_exact": true,
+      "bf16_matmul_flops": 2319565455360,
+      "effective_bf16_tflops": 14.753717052723495,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    }
+  ],
+  "preparation_seconds": 0.33194733600066684,
+  "weight_bytes": 601620480
+}

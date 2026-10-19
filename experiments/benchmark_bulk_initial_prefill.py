@@ -31,6 +31,9 @@ p.add_argument("--native-hc-split", action="store_true")
 p.add_argument("--smoke-hc-split-compare", action="store_true")
 p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
+p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
+p.add_argument("--prefill-op-timing", action="store_true")
+p.add_argument("--inference-seconds", type=int, default=600)
 p.add_argument("--routed-small-batches", action="store_true")
 p.add_argument(
     "--profile-decode",
@@ -56,6 +59,10 @@ p.add_argument(
 )
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if not 1 <= a.inference_seconds <= 600:
+    p.error("inference seconds must be1..600")
+if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
+    p.error("FP4 decoder requires routed WMMA")
 if a.routed_small_batches and not a.routed_wmma:
     p.error("small routed batches require routed WMMA")
 if a.decode_lru and not a.warm_fixed_base:
@@ -95,6 +102,8 @@ report = dict(
     fused_hc=a.fused_hc,
     native_hc_split=a.native_hc_split,
     routed_wmma=a.routed_wmma,
+    routed_fp4_decode=a.routed_fp4_decode,
+    prefill_op_timing=a.prefill_op_timing,
     routed_small_batches=a.routed_small_batches,
     profile_decode_requested=a.profile_decode,
     decode_lru=a.decode_lru,
@@ -230,13 +239,15 @@ runtime = TargetRuntime(
 )
 handles = []
 watchdog = InferenceDeadline(
-    600, event_path=path.with_name(path.stem + "-deadline.json")
+    a.inference_seconds, event_path=path.with_name(path.stem + "-deadline.json")
 )
-report["hard_inference_timeout_seconds"] = 600
+report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
     if a.routed_wmma:
         runtime.enable_routed_wmma(
-            chunk_rows=a.routed_chunk_rows, small_batches=a.routed_small_batches
+            chunk_rows=a.routed_chunk_rows,
+            small_batches=a.routed_small_batches,
+            fp4_decode=a.routed_fp4_decode,
         )
     if store is not None:
 
@@ -297,10 +308,10 @@ try:
 
     # Startup verification/weight warming is excluded; inference is capped at600s.
     def deadline(signum, frame):
-        raise TimeoutError("600-second inference budget exhausted")
+        raise TimeoutError(f"{a.inference_seconds}-second inference budget exhausted")
 
     signal.signal(signal.SIGALRM, deadline)
-    signal.alarm(600)
+    signal.alarm(a.inference_seconds)
     watchdog.arm()
     torch.cuda.reset_peak_memory_stats()
     report["memory_before_inference"] = memory_sample()
@@ -417,7 +428,7 @@ try:
             torch.cuda.reset_peak_memory_stats()
             report["memory_before_inference"] = memory_sample()
             save()
-            signal.alarm(600)
+            signal.alarm(a.inference_seconds)
             watchdog.arm()
         ids = torch.tensor([encoded[: a.tokens]], device="cuda")
         report.update(
@@ -475,6 +486,54 @@ try:
                     layer.register_forward_hook(post),
                 ]
             )
+        op_events = []
+        if a.prefill_op_timing:
+            report["prefill_operator_timing_scope"] = (
+                "module callbacks; GPU stream spans include host/IO idle, not kernel busy time; "
+                "suffix attention is called directly and is not covered; HC/norm are outside these regions; "
+                "CPU submissions are retained if inference is interrupted"
+            )
+
+            def timed_hooks(layer_id, name):
+                active = []
+
+                def before(module, inputs):
+                    start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(
+                        enable_timing=True
+                    )
+                    start.record()
+                    active.append(
+                        (time.monotonic(), start, end, runtime.pool.stats()["loads"])
+                    )
+
+                def after(module, inputs, output):
+                    began, start, end, loads = active.pop()
+                    end.record()
+                    values = dict(
+                        layer=layer_id,
+                        operator=name,
+                        cpu_submission_seconds=time.monotonic() - began,
+                        expert_loads=runtime.pool.stats()["loads"] - loads,
+                    )
+                    report.setdefault("prefill_operator_timings", []).append(values)
+                    op_events.append((values, start, end))
+
+                return before, after
+
+            for layer in runtime.model.layers:
+                for name, child in (
+                    ("attention", layer.attn),
+                    ("ffn", layer.ffn),
+                    ("engram", layer.engram),
+                ):
+                    if child is not None:
+                        before, after = timed_hooks(layer.layer_id, name)
+                        handles.extend(
+                            (
+                                child.register_forward_pre_hook(before),
+                                child.register_forward_hook(after),
+                            )
+                        )
         torch.cuda.synchronize()
         prefill_started = time.monotonic()
         token, logits, _ = runtime.forward(ids, 0)
@@ -490,6 +549,15 @@ try:
                 key: value - prefill_io[key] for key, value in process_io().items()
             },
         )
+        if a.prefill_op_timing:
+            report["prefill_operator_timings"] = [
+                dict(values, gpu_stream_span_seconds=start.elapsed_time(end) / 1000)
+                for values, start, end in op_events
+            ]
+            report["prefill_operator_timing_scope"] = (
+                "module callbacks; GPU stream spans include host/IO idle, not kernel busy time; "
+                "suffix attention is called directly and is not covered; HC/norm are outside these regions"
+            )
         for handle in handles:
             handle.remove()
         handles = []
@@ -573,15 +641,17 @@ try:
             ) as target:
                 shutil.copyfileobj(source, target)
             trace.unlink()
+            with gzip.open(str(trace) + ".gz", "rt") as source:
+                events = json.load(source)["traceEvents"]
             kernels = [
                 event
-                for event in profile.events()
-                if event.device_type == torch.autograd.DeviceType.CUDA
+                for event in events
+                if event.get("cat") == "kernel" and event.get("ph") == "X"
             ]
             groups = defaultdict(lambda: dict(count=0, gpu_us=0.0))
             for event in kernels:
-                groups[event.name]["count"] += 1
-                groups[event.name]["gpu_us"] += event.device_time_total
+                groups[event["name"]]["count"] += 1
+                groups[event["name"]]["gpu_us"] += event["dur"]
             report["decode_profile"] = dict(
                 scope="one extra profiled decode; excluded from timed TPS/output IDs; GPU sums are not elapsed time",
                 input_position=profile_position,
@@ -589,7 +659,8 @@ try:
                 instrumented_seconds=profile_seconds,
                 expert_loads=runtime.pool.stats()["loads"] - profile_loads,
                 kernel_count=len(kernels),
-                summed_gpu_kernel_ms=sum(e.device_time_total for e in kernels) / 1000,
+                summed_gpu_kernel_ms=sum(e["dur"] for e in kernels) / 1000,
+                aggregation="Chrome kernel records only; GPU user annotations excluded",
                 trace=str(trace) + ".gz",
                 kernel_groups=sorted(
                     [dict(kernel=name, **values) for name, values in groups.items()],
