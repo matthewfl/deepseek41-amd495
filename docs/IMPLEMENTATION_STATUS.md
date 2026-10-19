@@ -2959,3 +2959,30 @@ capture: forty cohort targets, 69 retained samples, empty staging, quality-ranke
 native-only controller and correct Paris completion. It serves only native
 versions, so no real promotion or lower-tier approval is claimed. The server
 stopped cleanly. Evidence: `records/quality-upgrade-{ctest,calibration,http}*`.
+
+### Quality-ranked active-sequence promotion qualification
+
+The released-model fixture passes through the startup-enabled quality-ranked
+controller with combined native kernels and stable routing. One genuinely routed
+expert is explicitly placed in the existing FP2S test format; its synthetic error
+hint is consumed, automatic native staging occurs, and the accepted request stays
+active. Native publication and retention-hint remapping happen before the next
+transaction freezes its version view. Frozen native replay and promoted native
+logits are exact, ending at precision epoch two. This qualifies the lifecycle and
+callback wiring, not real error-based ranking between multiple experts (covered
+by unit tests), an actual NVMe miss, or acceptable compact-model quality.
+
+The mixed fixture retains the Paris top token but changes total variation by
+about 0.206 and KL by 0.141 on that position. This is direct evidence that a top-1
+match alone does not approve a compact replacement. Lower-tier publication remains
+explicitly configured for this test only. Evidence:
+`records/quality-ranked-active-promotion.json`. The process exited successfully.
+
+An isolated two-prompt HC-only compiled experiment is now running under a
+600-second cap. It keeps the current combined native kernels and stable source
+router, patches HC mixes on the main-block instances only, separates warmup /
+compilation from timed runs, uses teacher-forced continuations, and compares
+distribution metrics plus exact repeatability within each mode. No serving mode
+or compiler compatibility guard is changed. Earlier component evidence showed
+substantial HC reduction-fusion gains, but this current model experiment has no
+result yet. Logs: `records/hc-only-target.{jsonl,stderr}`.

@@ -17,7 +17,15 @@ from ds41_quality import distribution_metrics
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--auto-promote", action="store_true")
+p.add_argument("--quality-ranked", action="store_true")
+p.add_argument(
+    "--native-linear-kernel",
+    choices=("reference", "fp4_integer_fp8_tiled"),
+    default="reference",
+)
 a = p.parse_args()
+if a.quality_ranked and not a.auto_promote:
+    p.error("quality ranking requires automatic native promotion")
 runtime = service = None
 try:
     with tempfile.TemporaryDirectory(
@@ -30,8 +38,18 @@ try:
             sidecars=SidecarStore(root),
             route_journal=RouteJournal(max_pending=2560) if a.auto_promote else None,
             retention_policy=RequestRetention() if a.auto_promote else None,
-            native_promotions=a.auto_promote,
+            native_promotions=a.auto_promote and not a.quality_ranked,
+            stable_routing=a.quality_ranked,
+            native_linear_kernel=a.native_linear_kernel,
         )
+        estimated = []
+        if a.quality_ranked:
+
+            def estimate(version):
+                estimated.append(version)
+                return 0.25  # Explicit synthetic hint for lifecycle qualification.
+
+            runtime.enable_native_promotions(quality_estimator=estimate)
         ids = torch.tensor(
             [
                 runtime.tokenizer.encode(
@@ -69,6 +87,9 @@ try:
         assert compact in observed, "compact expert was not used in real routing"
         assert runtime.last_precision_epoch == 1
         if a.auto_promote:
+            if a.quality_ranked:
+                assert compact in estimated, "active compact version was not scored"
+                assert runtime.native_promotions.quality_errors == 0
             assert runtime.native_promotions.staged == 1
             assert selected in runtime.precision_transitions.pending
             assert runtime.precision_manifest.snapshot().version(selected) == compact
@@ -113,6 +134,9 @@ try:
                 dict(
                     status="PASS",
                     automatic_native_promotion=a.auto_promote,
+                    quality_ranked=a.quality_ranked,
+                    quality_hint_is_synthetic_fixture=a.quality_ranked,
+                    native_linear_kernel=a.native_linear_kernel,
                     native_retention_remapped_before_next_transaction=bool(
                         native_hint_checks
                     ),
