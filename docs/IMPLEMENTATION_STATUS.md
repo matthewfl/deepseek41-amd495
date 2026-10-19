@@ -1532,3 +1532,30 @@ It remains initial-prefill-only and disabled by default. The synchronized
 four-prompt target screen is running with this actual mode asserted; factual,
 distribution and decode-selection gates are unchanged. Full-model quality and
 performance remain unproven.
+
+## Synchronized grouped expert-prefill target screen passes, speed gain modest
+
+The grouped four-prompt native/vendor/native screen exits zero with completed-
+device timing (`records/target-expert-grouped.json`). France and Japan retain
+expected text/EOS and identical tested distributions. Counting retains all top
+predictions with zero mean TV against its first native pass; code retains all
+top predictions with mean TV 0.003293. Repeated native counting itself has TV
+0.0001518, so strict full-model bit parity is not established. This is twelve
+teacher-forced positions, not a general model-quality/perplexity qualification.
+
+The opt-in mode executes 1,263 transient projections, none in decode. Maximum
+charged workspace is 99,339,268 bytes under the 128 MiB cap. Warm vendor/reference
+prefill is 3.006/2.891 TPS for counting (0/1 expert loads respectively) and
+2.892/2.876 TPS for code (1/0 expert loads). Capital-prefill rates slightly
+regress, about 2.50–2.52 versus 2.55 TPS. Decode is about 1.61–1.62 TPS.
+These are single warm comparisons with small cache differences; no robust large
+speedup is claimed. Cold runs are explicitly much slower in the record and
+must not be compared with warm vendor runs as an optimization gain.
+
+The grouped decomposition resolves this small screen's flat-GEMM failure, but
+absolute performance remains poor. No default/HTTP flag is changed. Next address
+larger expert batches without exceeding the workspace cap (bounded row chunks
+rather than declining the whole batch), validate arithmetic across row shapes,
+and then profile a larger qualified workload. Short-prompt expert acceleration
+alone has not met the useful-prefill/decode goal. Automatic adaptive tier policy,
+accepted speculative sample capture and idle orchestration remain unfinished.
