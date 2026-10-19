@@ -18,11 +18,14 @@ p.add_argument("--oracle", action="store_true")
 p.add_argument("--grouped", action="store_true")
 p.add_argument("--native-reduction", action="store_true")
 p.add_argument("--double", action="store_true")
+p.add_argument("--rows", type=int, nargs="*", default=[])
 a = p.parse_args()
 if a.double and (a.grouped or a.bounded):
     p.error("double prototype has separate workspace")
-if a.grouped and a.bounded:
-    p.error("grouped prototype has separate unintegrated workspace")
+if any(rows < 1 for rows in a.rows):
+    p.error("row counts must be positive")
+if a.native_reduction and not a.grouped:
+    p.error("native reduction requires grouped mode")
 data = torch.load(a.case, map_location="cpu", weights_only=True)
 checkpoint = NativeCheckpoint(a.catalog)
 ops = NativeOps()
@@ -50,7 +53,11 @@ try:
         matrices, ops, data["source_identity"], limit=config["swiglu_limit"]
     )
 
-    executor = TransientFp4Projection(32 << 20) if a.bounded else None
+    executor = (
+        TransientFp4Projection((128 if a.grouped else 32) << 20, grouped=a.grouped)
+        if a.bounded
+        else None
+    )
 
     def projection(dense, value):
         if executor is not None:
@@ -104,8 +111,10 @@ try:
 
     records = []
     with torch.inference_mode(), vendor_math():
-        for rows in sorted(set((1, x.shape[0]))):
-            inputs, weights = x[:rows].contiguous(), routing[:rows].contiguous()
+        for rows in sorted(set((1, x.shape[0], *a.rows))):
+            repeats = (rows + x.shape[0] - 1) // x.shape[0]
+            inputs = x.repeat(repeats, 1)[:rows].contiguous()
+            weights = routing.repeat(repeats, 1)[:rows].contiguous()
             expected = reference(inputs, weights)
             actual = candidate(inputs, weights)
             replay = candidate(inputs, weights)
@@ -168,7 +177,8 @@ try:
                 captured_rows=x.shape[0],
                 float64_projection_oracle=oracle_records,
                 grouped_prototype=a.grouped,
-                native_reduction=a.native_reduction,
+                native_reduction=a.native_reduction or (a.bounded and a.grouped),
+                additional_rows_repeat_captured_inputs=bool(a.rows),
                 double_prototype=a.double,
                 bounded_projection=None if executor is None else executor.stats(),
                 records=records,

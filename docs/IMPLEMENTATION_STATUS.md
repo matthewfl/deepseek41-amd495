@@ -1559,3 +1559,31 @@ rather than declining the whole batch), validate arithmetic across row shapes,
 and then profile a larger qualified workload. Short-prompt expert acceleration
 alone has not met the useful-prefill/decode goal. Automatic adaptive tier policy,
 accepted speculative sample capture and idle orchestration remain unfinished.
+
+## Budget-selected row chunks extend grouped expert batches
+
+Grouped projections now expand a weight once and process bounded row chunks,
+reusing scratch before the next chunk. The configured maximum is 32 rows;
+affordable chunk size is calculated from the logical workspace budget, including
+the full returned output and a conservative copy charge for noncontiguous input.
+Thus a tighter cap can select smaller chunks before declining the operation.
+No source/expanded-weight cache is introduced. Per-row K-group accumulation and
+one BF16 output rounding remain unchanged. Partial output is never published
+if a later activation chunk fails its representability check.
+
+The full actual expert test remains exact versus native and replay at 1/9/31/
+32/33/128 rows (`records/fp4-expert-chunked.json`). Additional row counts repeat
+the original nine captured vectors/routing weights; this is not a larger unique
+sample distribution. Complete-FFN speedups are about 2.44x at 31 rows, 2.53x at
+32, 1.99x at 33 and 2.90x at 128. Peak charged workspace is 122,142,724 bytes,
+below 128 MiB. These timings include transient conversions and completed GPU
+work; they remain component results, not model TPS.
+
+A separate test verifies 10,465 exact outputs with noncontiguous inputs/tails,
+a seven-row budget-selected chunk size (five chunks for 33 rows), unpublished
+late-chunk failure and math-flag restoration (`records/grouped-chunks.json`).
+The existing flat resource checks and grouped leased-expert eviction/scope/
+decode checks pass after the refactor (`records/transient-projection-after-chunks.json`,
+`records/pool-vendor-after-chunks.json`). The earlier four-prompt target screen
+predates this refactor; a larger model workload still needs quality/performance
+validation. Defaults and HTTP launch options are unchanged.

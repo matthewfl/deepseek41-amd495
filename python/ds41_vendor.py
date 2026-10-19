@@ -227,11 +227,17 @@ class TransientFp4Projection:
     Stream-aware Torch allocation handles queued derived-weight GEMM uses.
     """
 
-    def __init__(self, budget, *, min_rows=5, reserve=2 << 30, grouped=False):
+    def __init__(
+        self, budget, *, min_rows=5, reserve=2 << 30, grouped=False, chunk_rows=32
+    ):
         self.budget = operator.index(budget)
         if type(grouped) is not bool:
             raise ValueError("grouped selection must be boolean")
         self.grouped = grouped
+        self.chunk_rows = operator.index(chunk_rows)
+        if not 1 <= self.chunk_rows <= 128:
+            raise ValueError("invalid transient row chunk")
+        self.chunks = 0
         self.min_rows = operator.index(min_rows)
         self.reserve = operator.index(reserve)
         if self.budget < 0 or self.min_rows < 2 or self.reserve < 0:
@@ -256,14 +262,27 @@ class TransientFp4Projection:
             raise ValueError("native FP4 projection and BF16 inputs required")
         n, packed_k = dense.weight.shape
         k = packed_k * 2
+        if not n or not k or k % 32:
+            raise ValueError("invalid transient FP4 matrix geometry")
         if x.shape[-1] != k or x.device != dense.weight.device:
             raise ValueError("invalid transient FP4 projection operands")
         rows = math.prod(x.shape[:-1])
-        charge = n * k * 2 + 4 + 20 * rows * k + 32 * rows * (k // 32) + 2 * rows * n
         if self.grouped:
-            charge += 4 * n * k + 4 * (k // 32) * rows * n
+            fixed_charge = 6 * n * k + 4 + 2 * rows * n
+            if not x.is_contiguous():
+                fixed_charge += 2 * rows * k
+            per_row = 20 * k + 32 * (k // 32) + 4 * (k // 32) * n + 2 * n
+            affordable = max(0, (self.budget - fixed_charge) // per_row)
+            working_rows = min(rows, self.chunk_rows, affordable)
+            charge = fixed_charge + working_rows * per_row
+        else:
+            working_rows = rows
+            charge = (
+                n * k * 2 + 4 + 20 * rows * k + 32 * rows * (k // 32) + 2 * rows * n
+            )
         if (
             not self.active
+            or working_rows < 1
             or rows < self.min_rows
             or charge > self.budget
             or not self.allow_admission
@@ -280,20 +299,54 @@ class TransientFp4Projection:
         if free + unused < charge + self.reserve:
             self.fallbacks += 1
             return None
+        self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
         weight = dense.ops.expand_fp4_bf16(
             dense.weight, dense.scale, max_bytes=n * k * 2 + 4
         )
         if weight is None:
             self.fallbacks += 1
             return None
+        flat = x.reshape(rows, k)
+        if self.grouped:
+            output = torch.empty((rows, n), device=x.device, dtype=torch.bfloat16)
+            with vendor_math():
+                for begin in range(0, rows, working_rows):
+                    end = min(rows, begin + working_rows)
+                    activation = self._activation(dense, flat[begin:end])
+                    if activation is None:
+                        self.fallbacks += 1
+                        return None
+                    partials = torch.bmm(
+                        activation.reshape(end - begin, k // 32, 32).transpose(0, 1),
+                        weight.reshape(n, k // 32, 32).permute(1, 2, 0),
+                        out_dtype=torch.float32,
+                    )
+                    output[begin:end].copy_(dense.ops.ordered_groups(partials))
+                    self.chunks += 1
+                    # Release references before the next RHS allocation. Stream
+                    # ordering protects queued reads while allocator blocks reuse.
+                    del partials, activation
+            output = output.reshape(*x.shape[:-1], n)
+        else:
+            activation = self._activation(dense, flat)
+            if activation is None:
+                self.fallbacks += 1
+                return None
+            output = vendor_linear(activation, weight).reshape(*x.shape[:-1], n)
+        self.calls += 1
+        self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
+        return output
+
+    @staticmethod
+    def _activation(dense, x):
         values, scales = dense.ops.quantize(x.contiguous())
         if bool((scales > 246).any()):
-            self.fallbacks += 1
             return None
+        rows, k = x.shape
         factor = torch.ldexp(
             torch.ones_like(scales, dtype=torch.float32), scales.int() - 127
         )
-        activation = (
+        return (
             (
                 values.float().reshape(rows, k // 32, 32)
                 * factor.reshape(rows, k // 32, 1)
@@ -301,19 +354,6 @@ class TransientFp4Projection:
             .reshape(rows, k)
             .to(torch.bfloat16)
         )
-        if self.grouped:
-            with vendor_math():
-                partials = torch.bmm(
-                    activation.reshape(rows, k // 32, 32).transpose(0, 1),
-                    weight.reshape(n, k // 32, 32).permute(1, 2, 0),
-                    out_dtype=torch.float32,
-                )
-            output = dense.ops.ordered_groups(partials).reshape(*x.shape[:-1], n)
-        else:
-            output = vendor_linear(activation, weight).reshape(*x.shape[:-1], n)
-        self.calls += 1
-        self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
-        return output
 
     @contextmanager
     def scope(self, enabled):
@@ -330,6 +370,8 @@ class TransientFp4Projection:
             active=self.active,
             min_rows=self.min_rows,
             grouped=self.grouped,
+            chunk_rows=self.chunk_rows if self.grouped else None,
+            chunks=self.chunks,
             calls=self.calls,
             fallbacks=self.fallbacks,
             peak_workspace_bytes=self.peak_workspace_bytes,
