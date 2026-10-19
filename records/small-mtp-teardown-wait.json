@@ -1,0 +1,11 @@
+{
+  "pid": 3027102,
+  "state": "Name:\tpython\nState:\tD (disk sleep)\nTgid:\t3027102\nNgid:\t0\nPid:\t3027102\nPPid:\t3027101\nTracerPid:\t0\nUid:\t1001\t1001\t1001\t1001\nGid:\t1001\t1001\t1001\t1001\nFDSize:\t0\nGroups:\t983 987 1001 \nNStgid:\t3027102\nNSpid:\t3027102\nNSpgid:\t3027101\nNSsid:\t3027094\nKthread:\t0\nThreads:\t1\nSigQ:\t1/769317\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000001001000\nSigCgt:\t0000000100000000\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff\nCpus_allowed_list:\t0-31\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t107\nnonvoluntary_ctxt_switches:\t15\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+  "wchan": "__synchronize_srcu",
+  "gpu": {
+    "/sys/class/drm/card0/device/gpu_busy_percent": "0",
+    "/sys/class/drm/card0/device/mem_info_gtt_used": "83841024",
+    "/sys/class/drm/card0/device/mem_info_vram_used": "470392832",
+    "/sys/class/drm/card0/device/mem_info_gtt_total": "171798691840"
+  }
+}

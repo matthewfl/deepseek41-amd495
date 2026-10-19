@@ -1,0 +1,44 @@
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[W1019 13:18:52.415802099 HIPCachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 5368709120 bytes (free: 11089551360, total: 171798691840).
+[W1019 13:18:52.596697720 HIPCachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 5368709120 bytes (free: 11924217856, total: 171798691840).
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/benchmark_bulk_initial_prefill.py", line 367, in <module>
+    token, logits, _ = runtime.forward(ids, 0)
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/python/ds41_model.py", line 1618, in forward
+    result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/python/ds41_suffix_prefill.py", line 91, in __call__
+    h, pre = layer(h, 0, pre, None)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1884, in _call_impl
+    return inner()
+           ^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1832, in inner
+    result = forward_call(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/inference/model.py", line 988, in forward
+    x = self.hc_post(x, residual, attn_post, attn_comb)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/inference/model.py", line 967, in hc_post
+    y = post.unsqueeze(-1) * x.unsqueeze(-2) + torch.sum(comb.unsqueeze(-1) * residual.unsqueeze(-2), dim=2)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/utils/_device.py", line 122, in __torch_function__
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 5.00 GiB. GPU 0 has a total capacity of 160.00 GiB of which 11.11 GiB is free. Of the allocated memory 38.91 GiB is allocated by PyTorch, and 4.85 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

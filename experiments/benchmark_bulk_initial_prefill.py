@@ -472,6 +472,11 @@ try:
         )
 except BaseException as error:
     report.update(status="failed", error=repr(error))
+    report["failure_memory"] = memory_sample()
+    if "prefill_started" in locals():
+        report["elapsed_since_prefill_start_seconds"] = (
+            time.monotonic() - prefill_started
+        )
     save()
     raise
 finally:

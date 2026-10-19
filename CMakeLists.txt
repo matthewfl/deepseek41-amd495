@@ -201,6 +201,14 @@ if(DS41_GPU_PROBES)
     DEPENDS src/hip/routed_gemv.hip VERBATIM)
   add_custom_target(routed-gemv-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gemv_probe.so)
 
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_indexer_score_probe.so
+    COMMAND ${DS41_HIPCC} -std=c++17 -O3 --offload-arch=gfx1151 -shared -fPIC -fvisibility=hidden
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/indexer_score.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_indexer_score_probe.so
+    DEPENDS src/hip/indexer_score.hip VERBATIM)
+  add_custom_target(indexer-score-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_indexer_score_probe.so)
+
   find_path(DS41_DLPACK_INCLUDE dlpack.h HINTS
     "${CMAKE_CURRENT_SOURCE_DIR}/../llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/include/ATen"
     "${CMAKE_CURRENT_SOURCE_DIR}/.venv-reference/lib/python3.12/site-packages/torch/include/ATen")

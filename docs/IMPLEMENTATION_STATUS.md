@@ -3414,3 +3414,54 @@ including ring wraps, preserve exact window state and the next12draft outputs
 against the full-seed reference. This is real GPU operator-flow evidence, still
 not released full-model MTP/suffix qualification. Evidence:
 `records/suffix-mtp-draft-attention.log`.
+
+### Remaining64K HC allocation and new isolated candidates
+
+The next128GiB-budget64K trial passed the same matched-attention startup gate
+exactly, then failed in layer0 `Block.hc_post`, before producing a prefill result.
+The eager expression forms a float32 `[65536,4,4,5120]` product (~20GiB), plus
+reduction/add temporaries. Torch reported38.91GiB allocated when another5GiB
+allocation failed. This is a distinct workspace problem from query/FFN storage;
+no64K speed is claimed. Preserved evidence:
+`records/external-initial-65536-hc-oom.{json,log}`.
+
+`python/ds41_hc_fused.py` and `experiments/check_fused_hc.py` prepare an isolated
+Inductor fusion of the existing HC pre/post expressions. Precision-cast emulation
+is enabled (also disabling FP contraction in this installed Inductor); projection,
+normalization and Sinkhorn remain separate. Full-size allocation/numerical tests
+are prepared but **not yet run**, and the candidate is not selected by the runtime.
+
+An independent fused index-score candidate reuses Gufo's cached-key-fragment,
+16-query/128-key WMMA design. The original source, clean revision, hash and MIT
+license are preserved in `third_party/gufo`. The standalone variant uses native
+BF16 inputs, explicit BF16 dot/product rounding and a BF16 score output, without
+the `[queries,heads,keys]` intermediate. Its separate library builds successfully;
+`experiments/check_fused_indexer_score.py` prepares correctness/workspace/timing
+comparisons including late queries at65536. **No GPU result or runtime selection
+is claimed yet.** It does not change KV precision or indexer source updates.
+
+### Compositional MTP test rejection and teardown diagnostic
+
+The first8-layer random native-weight Transformer probe rejected the suffix/MTP
+combination: feature NMSE0.00504, initial-logit NMSE0.000139 and max-cache
+NMSE0.01481. Draft token IDs matched, but that does not override the failed gate.
+See `records/suffix-mtp-transformer-batch-math-failure.log`. Vendor batch-dependent
+projections remain a possible confound, not an established cause. The revised
+probe fixes row-control/BF16 projection arithmetic, writes results before gates,
+and completes a full-reference repeat before asserting. That rerun remains pending.
+This failed experiment prevents claiming full-model qualification from the earlier
+passing feature-position and draft-tail component tests.
+
+After its assertion, process3027102 remained in uninterruptible kernel teardown
+at `__synchronize_srcu`; the GPU was idle with ~84MB GTT usage. No competing GPU
+probe was allowed through the suite lock. Unprivileged kernel stack/log access
+was denied. A root diagnostic notification was sent requesting:
+
+```sh
+sudo sh -c 'cat /proc/3027102/stack; dmesg -T | tail -n 200' > /home/llm-server/ds41-adaptive-runtime/records/root-gpu-teardown.log
+```
+
+No reboot/reset has been requested or performed. The observed state is recorded
+in `records/small-mtp-teardown-wait.json`; recheck the actual PID/handle before
+assuming it is still live. CPU preparation continues; GPU probes wait for teardown
+or a diagnosed recovery. Manual launch/no autostart remains unchanged.
