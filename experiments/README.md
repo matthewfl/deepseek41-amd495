@@ -166,3 +166,14 @@ experiments/check_low_tier_codecs.py`. The expanded screen is saved in
 `records/low-tier-codec-expanded-screen.json`. It is not a full-expert quality
 screen, calibrated-input study, GPU backend or serving approval. IQ1 is an
 existing codebook quantization family, not an official/native FP1 format.
+
+`check_low_tier_ffn.py` extends this to complete actual layer-36 expert 76.
+It uses four captured rows for feature importance and five other rows for the
+screen, retaining the native FP8 activation quantizer and BF16 output boundaries.
+Decoded F32 projections are an offline oracle, not an IQ GPU serving backend.
+The decoded-native control must first agree closely with the native FFN (the
+current case is exact). Existing IQ encoders run with up to 32 CPU workers.
+Run with the native Python wrapper and shared GPU lock under `timeout 600`.
+`records/low-tier-ffn-ablation.jsonl` contains six codec/fitting combinations and
+single/two-projection ablations. Single-request coverage is insufficient for
+quality approval, and there are no inference TPS claims.

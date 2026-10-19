@@ -2867,3 +2867,31 @@ NMSE, representative model quality or a basis for automatic publication. They
 do not reject every possible activation-aware use of IQ1. No serving codec or
 acceptance limit changed. Evidence: `records/low-tier-codec-expanded-screen.json`;
 the initial IQ1-only screen is also retained. All CPU jobs exited successfully.
+
+### Complete expert low-tier screen and projection ablations
+
+Existing IQ2 encoders are now tested on complete layer-36 expert 76, using four
+captured routed rows for importance and five disjoint rows for evaluation. Native
+FP8 activation quantization and BF16 projection/hidden boundaries are retained.
+Decoded F32 matrix products provide an offline quantization-quality oracle;
+the decoded-native control matches native expert output exactly in this case.
+This is not a native IQ GPU kernel or a server format change.
+
+| Codec | Expert payload bytes | Uniform full-FFN NMSE | Fitted full-FFN NMSE |
+| --- | ---: | ---: | ---: |
+| ROCmFP2S | 11,059,200 | 0.2274 | 0.2242 |
+| IQ2_XS | 10,229,760 | 0.2698 | 0.2624 |
+| IQ2_S | 11,335,680 | 0.1809 | 0.1899 |
+
+IQ2_S improves this case versus FP2S, but four-row diagonal importance does not
+improve its held-out error. Single/two-projection ablations isolate compounding:
+uniform IQ2_S only on gate `w1` gives 0.0513, only `w3` 0.0593, only down `w2`
+0.0674, and `w1+w3` 0.1108. No tested subset satisfies the current 0.05 local
+ceiling. None has sufficient independent-request coverage for approval anyway.
+No acceptance threshold is loosened. These observations motivate richer
+calibration/global policy evaluation rather than automatically publishing an
+apparently improved weight codec. The original FP4 expert is 18,800,640 bytes;
+mixed-projection payload estimates use native packed bytes for untouched parts.
+Evidence: `records/low-tier-ffn-ablation.jsonl`; the initial whole-expert-only
+screen is retained in `records/low-tier-ffn-screen.jsonl`. All jobs exited
+successfully and no full model load or benchmark was needed.
