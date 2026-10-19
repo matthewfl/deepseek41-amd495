@@ -2475,3 +2475,26 @@ A CPU integration test verifies evaluation visibility after another idle poll,
 atomic file contents/temporary cleanup and nonfinite rejection serialization.
 All 18 core groups pass. This does not authorize a compact candidate or add
 automatic downgrade policy; the tested FP2S quality gate still rejects it.
+
+## Combined MTP adapter passes; smaller cache is running
+
+`records/combined-grouped-mtp.json` passes two interleaved longer-prompt requests
+with target/MTP token equivalence and actual dense/expert grouped calls. This
+qualifies the short adapter combination, not HTTP transport, broad quality or
+sustained MTP throughput. The 1 GiB paired experiment has acquired the lock and
+is running; its memory/performance outcome remains pending.
+
+## Separate rocWMMA packed-FP4 decode feasibility probe
+
+`experiments/fp4_wmma.hip` compiles successfully against the existing local
+rocWMMA checkout at revision 48b7db12a9ade97f0b7ab2ff9321ba0cbb4e5b77. It uses
+small LDS tiles to unpack source E2M1 weights, broadcasts raw E4M3 activations
+through BF16 matrix primitives, and applies native per-group scaling/FMA order.
+It does not retain expanded expert matrices. Within-group association differs,
+so correctness and model fidelity cannot be inferred from matching formats.
+
+The standalone probe has its own `build/libds41_fp4_wmma_probe.so`; the production
+FFI library and serving dispatch remain untouched. A synthetic exact-ones gate
+and realistic-dimension GPU-event comparison are queued behind the cache test,
+with a 600-second cap. Build stdout/stderr are recorded; no GPU speed or quality
+claim is available yet. See `experiments/README.md` for reproduction commands.
