@@ -94,3 +94,16 @@ requires `__builtin_amdgcn_sudot4` with signed operands, as used by the existing
 runtime Q8 path; `__builtin_amdgcn_sdot4` requires an unavailable target feature.
 Records: `fp4-integer-group-proof.json`, `sdot4-component.json`, and
 `fp4-integer-component.json`, with adjacent build/error logs.
+
+`check_fp4_integer_ffn.py` loads one actual layer-36 expert plus saved routed
+inputs from `cache/gate36-replay-case.pt`, not a complete model. Captured inputs
+(repeated where needed) and random inputs pass bitwise at 1/3/9/32 rows. Complete
+FFN wall-time speedups are 1.60x/1.86x/1.86x/1.92x on captured inputs; this includes
+quantization, preparation, allocations, SwiGLU and routing. Evidence is
+`records/fp4-integer-ffn.json`. This is one expert, not broad model quality.
+
+`check_fp4_integer_target.py` uses a test-local FP4 adapter for a short native
+model A/B/B/A replay with stable routing. It compares complete logits and reports
+expert loads separately from warm timings. Run either with the native Python
+wrapper under the shared GPU lock and `timeout 600`. Neither changes production
+runtime options or the loaded native FFI library.

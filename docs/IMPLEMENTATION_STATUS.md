@@ -2564,3 +2564,12 @@ one synthetic run and not end-to-end TPS. Nonfinite inputs, complete FFNs and
 model replay are not qualified, and no serving dispatch is enabled. Details and
 reproduction commands are in `experiments/README.md`; evidence is
 `records/fp4-integer-component.json`. Production FFI was not rebuilt.
+
+The next complete-FFN check passes for actual layer-36 expert 76. Captured routed
+inputs (nine distinct rows, repeated at 32) and random BF16 inputs match native
+outputs and repeats bitwise at 1/3/9/32 rows. Captured complete-FFN wall-time
+speedups are 1.60x/1.86x/1.86x/1.92x including quantization, temporary allocation,
+SwiGLU and routing; random cases range 1.67x–1.98x. This is still one expert, not
+model throughput. Evidence: `records/fp4-integer-ffn.json`. A 600-second-capped
+short source-model replay is now running with a test-local adapter and stable
+routing; `records/fp4-integer-target.jsonl` is pending, not accepted evidence yet.

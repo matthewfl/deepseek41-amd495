@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "layer": 36,
+  "expert": 76,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "captured_rows": 9,
+  "library_sha256": "fe3259e1763bc4bde65c6a8a4b9187614b3ca28623dcf62dfdbe0599dc842d99",
+  "records": [
+    {
+      "kind": "captured",
+      "rows": 1,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 5120,
+      "native_wall_ms": 0.6492932501714677,
+      "candidate_wall_ms": 0.4069817019626498,
+      "speedup": 1.595386836902696
+    },
+    {
+      "kind": "captured",
+      "rows": 3,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 15360,
+      "native_wall_ms": 1.9619719998445362,
+      "candidate_wall_ms": 1.0535454493947327,
+      "speedup": 1.8622566316163192
+    },
+    {
+      "kind": "captured",
+      "rows": 9,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 46080,
+      "native_wall_ms": 5.544792948057875,
+      "candidate_wall_ms": 2.9777635470964015,
+      "speedup": 1.8620662320433627
+    },
+    {
+      "kind": "captured",
+      "rows": 32,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 163840,
+      "native_wall_ms": 18.913837347645313,
+      "candidate_wall_ms": 9.84609909937717,
+      "speedup": 1.9209472865087998
+    },
+    {
+      "kind": "random",
+      "rows": 1,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 5120,
+      "native_wall_ms": 0.6402188970241696,
+      "candidate_wall_ms": 0.384036498144269,
+      "speedup": 1.6670782597951455
+    },
+    {
+      "kind": "random",
+      "rows": 3,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 15360,
+      "native_wall_ms": 1.8780122511088848,
+      "candidate_wall_ms": 0.9994172491133213,
+      "speedup": 1.8791073025556135
+    },
+    {
+      "kind": "random",
+      "rows": 9,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 46080,
+      "native_wall_ms": 5.253805103711784,
+      "candidate_wall_ms": 2.806835505180061,
+      "speedup": 1.8717894561387016
+    },
+    {
+      "kind": "random",
+      "rows": 32,
+      "bitwise_differences": 0,
+      "replay_differences": 0,
+      "elements": 163840,
+      "native_wall_ms": 17.684318852843717,
+      "candidate_wall_ms": 8.922603749670088,
+      "speedup": 1.981968419644052
+    }
+  ],
+  "scope": "One actual source expert, captured/repeated and random BF16 inputs; complete FFN wall time includes quantization, preparation, allocations, SwiGLU and routing. No model TPS or serving dispatch qualification."
+}
