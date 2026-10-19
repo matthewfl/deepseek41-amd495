@@ -19,6 +19,8 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--tokens", type=int, default=8192)
 p.add_argument("--decode", type=int, default=16)
 p.add_argument("--expert-gib", type=int, default=96)
+p.add_argument("--expert-io-workers", type=int, default=4)
+p.add_argument("--expert-prefetch", type=int, default=8)
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--stable-index-ties", action="store_true")
 p.add_argument("--fused-index-scores", action="store_true")
@@ -59,6 +61,8 @@ p.add_argument(
 )
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if not (1 <= a.expert_io_workers <= 32 and 1 <= a.expert_prefetch <= 32):
+    p.error("expert IO workers and prefetch limit must be1..32")
 if not 1 <= a.inference_seconds <= 600:
     p.error("inference seconds must be1..600")
 if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
@@ -94,6 +98,8 @@ report = dict(
     requested_tokens=a.tokens,
     decode_tokens=a.decode,
     expert_gib=a.expert_gib,
+    expert_io_workers=a.expert_io_workers,
+    expert_prefetch=a.expert_prefetch,
     indexer_workspace_mib=a.indexer_workspace_mib,
     stable_index_ties=a.stable_index_ties,
     fused_index_scores=a.fused_index_scores,
@@ -219,6 +225,8 @@ runtime = TargetRuntime(
     max_context=a.tokens + a.decode + int(a.profile_decode),
     sidecars=store,
     expert_budget=a.expert_gib << 30,
+    expert_io_workers=a.expert_io_workers,
+    expert_prefetch_limit=a.expert_prefetch,
     context_budget=4 << 30,
     stable_routing=True,
     ordered_hc=True,

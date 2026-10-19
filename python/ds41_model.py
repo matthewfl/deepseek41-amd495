@@ -374,6 +374,8 @@ class TargetRuntime:
         dense_budget=16 << 30,
         expert_budget=8 << 30,
         cpu_expert_budget=256 << 20,
+        expert_io_workers=4,
+        expert_prefetch_limit=8,
         compiled_math=False,
         fused_hc=False,
         native_hc_split=False,
@@ -409,6 +411,10 @@ class TargetRuntime:
         mtp=False,
         progress=None,
     ):
+        expert_io_workers = operator.index(expert_io_workers)
+        expert_prefetch_limit = operator.index(expert_prefetch_limit)
+        if not (1 <= expert_io_workers <= 32 and 1 <= expert_prefetch_limit <= 32):
+            raise ValueError("expert IO workers and prefetch limit must be1..32")
         if native_linear_kernel not in (
             "reference",
             "fp8_tiled",
@@ -714,6 +720,8 @@ class TargetRuntime:
                 self.checkpoint,
                 gpu_budget=expert_budget,
                 cpu_budget=cpu_expert_budget,
+                workers=expert_io_workers,
+                prefetch_limit=expert_prefetch_limit,
                 sidecars=sidecars,
                 vendor_workspace=expert_vendor_workspace,
                 vendor_grouped=expert_vendor_grouped,

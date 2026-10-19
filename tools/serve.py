@@ -24,6 +24,8 @@ def main():
     p.add_argument("--port", type=int, default=8041)
     p.add_argument("--max-context", type=int, default=2048)
     p.add_argument("--expert-gib", type=int, default=32)
+    p.add_argument("--expert-io-workers", type=int, default=4)
+    p.add_argument("--expert-prefetch", type=int, default=8)
     p.add_argument("--context-mib", type=int, default=256)
     p.add_argument("--max-active", type=int, default=4)
     p.add_argument("--queue-capacity", type=int, default=16)
@@ -202,6 +204,8 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if not (1 <= a.expert_io_workers <= 32 and 1 <= a.expert_prefetch <= 32):
+        p.error("expert IO workers and prefetch limit must be1..32")
     if a.dense_decode and (
         not a.grouped_decode_cache_mib or a.grouped_decode_mode != "autotune"
     ):
@@ -336,6 +340,8 @@ def main():
                 ),
                 max_context=a.max_context,
                 expert_budget=a.expert_gib << 30,
+                expert_io_workers=a.expert_io_workers,
+                expert_prefetch_limit=a.expert_prefetch,
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 fused_hc=a.fused_hc,

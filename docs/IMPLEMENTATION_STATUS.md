@@ -2,6 +2,16 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Latest real native64Kpilot was stopped early after126.64s at layer9 because
+latency was clearly below the requested goal; it has no completed TPS result.
+Fast isolation now separates expert-layer cold/load/dispatch costs from resident
+compute. A real384-expert layer on random64Kinputs replays in~1.9s resident;
+first-load calls include storage and first-use setup. Increased IO concurrency
+shows a candidate acquisition benefit on separate cold layers. A count-only CPU
+prefetch budget defect is fixed and validated with real384-expert streaming.
+Manual IO worker/window controls are available; defaults are unchanged. These
+are diagnostics and component fixes, not complete adaptive-runtime acceptance.
+
 Latest native-FP4 prefill component: packed-pair decoding reduces the full-sized
 random routed FFN screen from201.68to150.27ms (1.34x), with unchanged source
 weights and exact outputs. All65536byte/scale combinations match the original

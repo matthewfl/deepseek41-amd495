@@ -699,3 +699,69 @@ a concrete bounded operator candidate to compare against one grouped BMM. The
 first pilot's module measurements were collected only at successful prefill end,
 so they were lost at interruption. The harness now retains completed CPU regions
 as it goes; this fixes a diagnostic gap rather than inventing missing attribution.
+
+### Isolated real streamed expert-layer timing
+
+`benchmark_streamed_moe.py` runs one real384-expert native layer on random64K
+inputs through the actual cache/upload/registration/FFN path. It loads no model,
+KV, attention, router, shared expert or Engram. Pool residency is8GiB and CPU
+cache256MiB. The first call includes first-use tracing/cache setup; it is not a
+pure storage benchmark. Host phase counters measure submission/waits, not GPU
+kernel busy time.
+
+With4workers/window8, the first observed call took7.341s:3.858s acquisition,
+0.131s descriptors and3.037s dispatch submission. Process read_bytes increased
+by6,432,911,360bytes. Resident replay took1.955s with zero expert loads and zero
+disk reads, and outputs match exactly. With the OS page cache warm, a fresh
+4-worker pool took4.374s (1.004s acquisition);32workers/window8 took4.179s
+(0.807s acquisition). Resident runs stay~1.95s. This does not support a large
+worker-count speedup; comparing the original cold4-worker run directly to warm
+32workers would confound page-cache state. All original artifacts are preserved
+under `records/streamed-moe-*`.
+
+The initial32worker/window32 trial failed because count-only prefetch tried to
+reserve more native payload bytes than the256MiB CPU cache could hold. Optional
+lookahead now accounts for pending payload bytes before requesting more and
+stops on the native cache's specific capacity errors. Integrity/read errors still
+propagate; demand execution is never skipped. Repeated keys are not double
+charged. Six CPU tests cover bounds, existing pending/GPU hits, duplicate keys,
+capacity races and integrity-error propagation. The actual32/window32 case now
+loads all384experts and exactly replays resident output, while recording budget
+skips. Prefetch defaults have not been increased. Failure and fixed reports are
+separate: `streamed-moe-workers32-window32-{failure,fixed}.{json,log}`.
+
+### Grouped prefill output-projection candidate
+
+A bounded grouped BMM candidate borrows the existing dense weight cache and
+native FP8 activation decoder. It checks cache admission, workspace, physical
+headroom, viewability and overflow before returning output, and does not create
+a second persistent weight cache. It remains isolated from model serving while
+more consequential bottlenecks are investigated.
+
+At the real8192x4096/8group shape,128rows improve from3.47to2.11ms and2048rows
+from22.47to17.98ms in the first screen. Strided input and pressure/zero-budget
+fallback checks pass; observed numerical NMSE is0..6.66e-10 rather than exact at
+larger sizes, reflecting vendor accumulation changes. Both interleaved and
+contiguous batch-major activation layouts were then measured. At2048rows they
+take~17.3–18.4ms; the explicit transpose/copy does not produce a large additional
+gain under the128MiB scratch cap. This is an operator candidate, not a new runtime
+or quality approval. Artifacts: `records/grouped-prefill-{probe,layout-probe}`.
+A single interruption stack is insufficient to claim this projection dominates
+full prefill; the next attribution must distinguish compute, first-use work and
+actual storage stalls.
+
+A further cold-data screen compared32workers/window32 on layer20 with4workers/
+window8 on layer21. Both incurred6.5–6.7GBactual disk reads. Acquisition measured
+2.254s versus3.817s, respectively; whole first calls5.709s versus7.307s and warm
+calls1.931s versus1.885s. These are different layers in the same geometry, not a
+strict same-payload/disk-state A/B, but support an explicit higher-concurrency
+configuration. They do not establish model TPS or a pure NVMe bandwidth number.
+Artifacts: `records/streamed-moe-workers32-layer20` and
+`records/streamed-moe-workers4-layer21`.
+
+Runtime/manual serving and the initial-prefill harness now expose
+`--expert-io-workers 32 --expert-prefetch 32`. The prefetch byte guard keeps that
+window within the actual CPU cache budget. Defaults remain4workers/window8;
+no service is started automatically. IO worker counts appear in pool stats.
+Native-environment help and the real-allocation injected-pressure regression pass.
+Broader concurrent/adaptive pressure and complete500/10TPS acceptance remain open.

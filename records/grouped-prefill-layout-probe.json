@@ -1,0 +1,183 @@
+{
+  "status": "pass",
+  "scope": "Grouped prefill BMM vs per-group dense adapter, with bounded random weights.\n\nIncludes QAT/copies/dispatch. No model/checkpoint IO or model TPS/quality claim.\n",
+  "cases": [
+    {
+      "rows": 128,
+      "layout": "contiguous",
+      "variant": "interleaved",
+      "nmse": 0.0,
+      "wall_ms": {
+        "per_group": 3.8195120014279382,
+        "batched": 2.2021909990144195
+      },
+      "speedup": 1.734414500439491,
+      "operator": {
+        "calls": 4,
+        "fallbacks": 0,
+        "chunks": 4,
+        "peak_workspace_bytes": 14942208,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": false,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 128,
+      "layout": "contiguous",
+      "variant": "batch_major",
+      "nmse": 0.0,
+      "wall_ms": {
+        "per_group": 3.8043929998821113,
+        "batched": 2.413931000774028
+      },
+      "speedup": 1.5760156353525563,
+      "operator": {
+        "calls": 4,
+        "fallbacks": 0,
+        "chunks": 4,
+        "peak_workspace_bytes": 23330816,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": true,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 128,
+      "layout": "strided",
+      "variant": "interleaved",
+      "nmse": 0.0,
+      "wall_ms": {
+        "per_group": 4.000652999820886,
+        "batched": 2.1428410000225995
+      },
+      "speedup": 1.8669854645205564,
+      "operator": {
+        "calls": 8,
+        "fallbacks": 0,
+        "chunks": 8,
+        "peak_workspace_bytes": 23330816,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": false,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 128,
+      "layout": "strided",
+      "variant": "batch_major",
+      "nmse": 0.0,
+      "wall_ms": {
+        "per_group": 3.6125820006418508,
+        "batched": 2.2995219987933524
+      },
+      "speedup": 1.5710143249499293,
+      "operator": {
+        "calls": 8,
+        "fallbacks": 0,
+        "chunks": 8,
+        "peak_workspace_bytes": 31719424,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": true,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 2048,
+      "layout": "contiguous",
+      "variant": "interleaved",
+      "nmse": 1.700519169922643e-10,
+      "wall_ms": {
+        "per_group": 23.985237001397763,
+        "batched": 18.079972000123234
+      },
+      "speedup": 1.3266191452749085,
+      "operator": {
+        "calls": 12,
+        "fallbacks": 0,
+        "chunks": 16,
+        "peak_workspace_bytes": 119537664,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": false,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 2048,
+      "layout": "contiguous",
+      "variant": "batch_major",
+      "nmse": 6.657613904614834e-10,
+      "wall_ms": {
+        "per_group": 20.469283999773324,
+        "batched": 17.408751999028027
+      },
+      "speedup": 1.1758042162307887,
+      "operator": {
+        "calls": 12,
+        "fallbacks": 0,
+        "chunks": 24,
+        "peak_workspace_bytes": 93323264,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": true,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 2048,
+      "layout": "strided",
+      "variant": "interleaved",
+      "nmse": 6.657613904614834e-10,
+      "wall_ms": {
+        "per_group": 20.632464000300388,
+        "batched": 17.295431998718414
+      },
+      "speedup": 1.192942969093183,
+      "operator": {
+        "calls": 16,
+        "fallbacks": 0,
+        "chunks": 32,
+        "peak_workspace_bytes": 119537664,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": false,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    },
+    {
+      "rows": 2048,
+      "layout": "strided",
+      "variant": "batch_major",
+      "nmse": 6.657613904614834e-10,
+      "wall_ms": {
+        "per_group": 20.38109400018584,
+        "batched": 18.38907300043502
+      },
+      "speedup": 1.1083263413932665,
+      "operator": {
+        "calls": 16,
+        "fallbacks": 0,
+        "chunks": 40,
+        "peak_workspace_bytes": 126877696,
+        "workspace_budget_bytes": 134217728,
+        "batch_major": true,
+        "persistent_weight_owner": "shared_dense_vendor_cache",
+        "activation": "native_fp8_qat_bf16_decode",
+        "active": true
+      }
+    }
+  ],
+  "pressure_and_zero_budget_fallback": true
+}

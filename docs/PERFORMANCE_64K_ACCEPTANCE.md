@@ -2,6 +2,12 @@
 
 The adaptive runtime must measure **at least 500 tokens/s full uncached prefill and 10 tokens/s decode after at least 65,536 input tokens**. Short warm component tests do not satisfy either requirement. Use the frozen source-review prompt, zero reused prefix, at least 128 generated tokens, actual decode-forward count excluding the first prefill-supplied token, and a fresh-server confirmation. Each benchmark request is limited to 600 seconds. Manual launch only.
 
+A later native-FP4 pilot using packed decoding and32768-row expert chunks was
+stopped after126.64s at layer9. It produced no completed prefill/decode TPS.
+One-layer random-data isolation and byte-bounded prefetch now guide the next
+iteration; see `docs/FAST_ITERATION.md`. The native pilot and the completed
+external-FP2S diagnostic below use different expert representations.
+
 Latest completed adaptive64K diagnostic:215.24prefill TPS and0.846strict decode
 TPS with the experimental unapproved external FP2S base. Later fused/grouped
 changes have component evidence; they do not yet have completed64K acceptance.

@@ -175,7 +175,11 @@ class GpuExpertPool:
         self.prefetch_limit = prefetch_limit
         self.prefetch_window = prefetch_limit
         self.prefetch_enabled = True
-        self.cpu = checkpoint.store.cache(cpu_budget, workers=workers)
+        self.prefetch_budget_skips = 0
+        self.io_workers = operator.index(workers)
+        if not 1 <= self.io_workers <= 32:
+            raise ValueError("expert IO workers must be1..32")
+        self.cpu = checkpoint.store.cache(cpu_budget, workers=self.io_workers)
         self.ops = NativeOps()
         self.compiled_executor = None
         self.routed_wmma = None
@@ -427,12 +431,41 @@ class GpuExpertPool:
                 raise RuntimeError("GPU expert pool is closed")
             if not self.prefetch_enabled:
                 return
-            for key in map(self._key, keys):
-                if key in self._versions or key in self._pending:
+            keys = [
+                key
+                for key in map(self._key, keys)
+                if key not in self._versions and key not in self._pending
+            ]
+            if not keys:
+                return
+            # Lookahead is best effort. Ready futures pin their CPU payloads,
+            # so a count-only window can exceed the cache's byte reservation.
+            budget = self.cpu.stats()["budget_bytes"]
+            charged = sum(self._bytes(key) for key in self._pending)
+            for key in keys:
+                if key in self._pending:
                     continue
                 if len(self._pending) >= self.prefetch_window:
                     break
-                self._pending[key] = self.cpu.request(key)
+                size = self._bytes(key)
+                if charged + size > budget:
+                    self.prefetch_budget_skips += 1
+                    break
+                try:
+                    future = self.cpu.request(key)
+                except RuntimeError as error:
+                    # Pressure/external pins can consume headroom since the
+                    # sample. Demand reads still report failure if necessary;
+                    # source-integrity and other errors must never be hidden.
+                    if str(error) not in (
+                        "expert cache budget is pinned or reserved",
+                        "expert load exceeds budget or queue limit",
+                    ):
+                        raise
+                    self.prefetch_budget_skips += 1
+                    break
+                self._pending[key] = future
+                charged += size
 
     def set_prefetch_enabled(self, enabled, *, limit=None):
         """Bound known-route lookahead, or stop it; demand IO remains available."""
@@ -803,6 +836,7 @@ class GpuExpertPool:
                     for v in self._versions.values()
                 ),
                 "prefetch_slots": len(self._pending),
+                "io_workers": self.io_workers,
                 "prefetch_enabled": self.prefetch_enabled,
                 "prefetch_window": self.prefetch_window if self.prefetch_enabled else 0,
                 "hits": self.hits,

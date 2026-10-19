@@ -1,0 +1,10 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 48320]
+[Detaching after vfork from child process 48323]
+{"label": "cold_pool", "seconds": 7.3407020070008, "expert_loads": 384, "host_phase_seconds": {"acquire": 3.8576088560002972, "descriptors": 0.13113704300121753, "dispatch": 3.036947634000171}, "process_io_delta": {"rchar": 8185953802, "wchar": 129934063, "syscr": 10308, "syscw": 120, "read_bytes": 6432911360, "write_bytes": 4096, "cancelled_write_bytes": 4096}, "finite": true, "warm_replay_exact": false}
+{"label": "warm_pool", "seconds": 1.9551217470016127, "expert_loads": 0, "host_phase_seconds": {"acquire": 0.0009644609999668319, "descriptors": 0.00882649599952856, "dispatch": 1.641573655000684}, "process_io_delta": {"rchar": 176, "wchar": 1045, "syscr": 3, "syscw": 1, "read_bytes": 0, "write_bytes": 4096, "cancelled_write_bytes": 0}, "finite": true, "warm_replay_exact": true}
+[Inferior 1 (process 48233) exited normally]
