@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "dense_tensor_bytes_exact": 1024,
+  "bounded_chunk_reads": 4,
+  "engram_output_values_exact": 2560,
+  "engram_unique_rows_read": 4,
+  "engram_payload_bytes": 1056,
+  "invalid_ids_zero": true,
+  "duplicate_ids_deduplicated": true,
+  "oversized_inputs_rejected_before_io": true,
+  "scope": "Synthetic native checkpoint, bounded loader and disk-backed Engram module vs independently constructed resident embedding; not released-model quality or throughput"
+}

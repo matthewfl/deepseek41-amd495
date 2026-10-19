@@ -34,6 +34,7 @@ def main():
         help="diagnostic owner Python stack interval 1..600; zero disables",
     )
     p.add_argument("--compiled-math", action="store_true")
+    p.add_argument("--batched-engram", action="store_true", help="bounded native Engram row batches for long prefills")
     p.add_argument(
         "--fused-sparse-attention",
         action="store_true",
@@ -198,6 +199,7 @@ def main():
                 dense_vendor_grouped=a.dense_prefill_gemm,
                 bulk_prefill_gemm=a.bulk_prefill_gemm,
                 fused_sparse_attention=a.fused_sparse_attention,
+                batched_engram=a.batched_engram,
                 dense_vendor_budget=(
                     (a.dense_prefill_cache_mib << 20)
                     if (a.dense_prefill_gemm or a.bulk_prefill_gemm)

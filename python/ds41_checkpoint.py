@@ -153,7 +153,7 @@ class DiskEngramEmbedding(torch.nn.Module):
     here; OS page caching remains under Linux control. IO workers only read
     native bytes; dequantization runs on the calling device after the reads.
     """
-    def __init__(self, checkpoint, prefix, *, workers=4, max_indices=4096, max_inflight_lookups=4):
+    def __init__(self, checkpoint, prefix, *, workers=4, max_indices=4096, max_inflight_lookups=4, batched_rows=False):
         super().__init__()
         self.checkpoint, self.prefix = checkpoint, prefix
         weight, scale = checkpoint.info(prefix+'.weight'), checkpoint.info(prefix+'.scale')
@@ -164,9 +164,14 @@ class DiskEngramEmbedding(torch.nn.Module):
             raise ValueError('invalid Engram row/scale geometry')
         workers, max_indices = operator.index(workers), operator.index(max_indices)
         max_inflight_lookups = operator.index(max_inflight_lookups)
-        if not 1 <= workers <= 32 or not 1 <= max_indices <= 65536 or not 1 <= max_inflight_lookups <= 16:
+        if type(batched_rows) is not bool:
+            raise ValueError('batched_rows must be boolean')
+        self.batched_rows = batched_rows
+        max_allowed = (4 << 20) if batched_rows else 65536
+        if not 1 <= workers <= 32 or not 1 <= max_indices <= max_allowed or not 1 <= max_inflight_lookups <= 16:
             raise ValueError('invalid Engram IO limits')
         self.max_indices = max_indices
+        self.workers = workers
         self._admission = threading.BoundedSemaphore(max_inflight_lookups)
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers, thread_name_prefix='engram-io')
         self._closed = False
@@ -197,6 +202,8 @@ class DiskEngramEmbedding(torch.nn.Module):
             raise ValueError('Engram lookup batch exceeds admitted index count')
         flattened = indices.detach().cpu().reshape(-1).tolist()
         valid = sorted({i for i in flattened if 0 <= i < self.num_embeddings})
+        if self.batched_rows:
+            return self._forward_batched(indices, flattened, valid)
         with self._lock:
             if self._closed:
                 raise RuntimeError('Engram IO is closed')
@@ -227,6 +234,43 @@ class DiskEngramEmbedding(torch.nn.Module):
         lookup = {row:i for i, row in enumerate(valid)}
         remap = torch.tensor([lookup.get(row,len(valid)) for row in flattened], dtype=torch.int64, device=indices.device)
         return table.index_select(0, remap).reshape(*indices.shape, self.dim)
+
+    def _read_batched(self, rows):
+        weight = self.checkpoint.store.read_rows(self.prefix+'.weight', self.dim, rows, workers=self.workers)
+        scale = self.checkpoint.store.read_rows(self.prefix+'.scale', self.dim//32, rows, workers=self.workers)
+        if weight.metadata['source_identity'] != self.checkpoint.metadata['source_identity'] or scale.metadata['source_identity'] != self.checkpoint.metadata['source_identity']:
+            raise RuntimeError('Engram source identity changed')
+        with self.checkpoint._statistics_lock:
+            self.checkpoint.payload_bytes += weight.metadata['bytes'] + scale.metadata['bytes']
+            self.checkpoint.read_calls += 2
+        with self._lock:
+            self.rows_read += len(rows)
+        return weight, scale
+
+    def _forward_batched(self, indices, flattened, valid):
+        # A borrowed lookup slot protects shutdown while CPU batches run. One
+        # future per chunk replaces per-row Python/native/catalog operations.
+        with self._lock:
+            if self._closed:
+                raise RuntimeError('Engram IO is closed')
+        decoded = []
+        for begin in range(0, len(valid), 65536):
+            with self._lock:
+                if self._closed:
+                    raise RuntimeError('Engram IO is closed')
+                future = self._pool.submit(self._read_batched, valid[begin:begin+65536])
+            weight_owner, scale_owner = future.result()
+            values = weight_owner.tensor(device=indices.device).view(torch.float8_e4m3fn).reshape(-1, self.dim)
+            scales = scale_owner.tensor(device=indices.device).reshape(-1, self.dim//32)
+            if bool((scales == 255).any()):
+                raise ValueError('invalid Engram E8M0 scale code')
+            multiplier = torch.ldexp(torch.ones_like(scales, dtype=torch.float32), scales.int()-127)
+            decoded.append((values.float().reshape(-1,self.dim//32,32)*multiplier.unsqueeze(-1)).flatten(1).to(torch.bfloat16))
+        zero = torch.zeros((1, self.dim), dtype=torch.bfloat16, device=indices.device)
+        table = torch.cat([*decoded, zero], dim=0)
+        lookup = {row:i for i,row in enumerate(valid)}
+        remap = torch.tensor([lookup.get(row,len(valid)) for row in flattened], dtype=torch.int64, device=indices.device)
+        return table.index_select(0,remap).reshape(*indices.shape,self.dim)
 
     def close(self):
         with self._lock:

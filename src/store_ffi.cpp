@@ -72,6 +72,16 @@ void *ds41_tensor_read(void *store, const char *name, std::size_t offset,
         (*static_cast<Store *>(store))->read_tensor(name, offset, bytes));
   });
 }
+void *ds41_tensor_rows_read(void *store, const char *name, size_t row_bytes,
+                            const uint64_t *rows, size_t count,
+                            size_t workers) noexcept {
+  return guard([&]() -> void * {
+    if (!store || !name || !rows || !count || count > 65536)
+      throw std::invalid_argument("invalid row batch arguments");
+    return new ds41::TensorSlice((*static_cast<Store *>(store))->read_rows(
+        name, row_bytes, std::span<const std::uint64_t>(rows, count), workers));
+  });
+}
 void ds41_tensor_release(void *handle) noexcept {
   delete static_cast<ds41::TensorSlice *>(handle);
 }

@@ -260,6 +260,7 @@ class TargetRuntime:
         dense_vendor_grouped=False,
         bulk_prefill_gemm=False,
         fused_sparse_attention=False,
+        batched_engram=False,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
@@ -294,6 +295,8 @@ class TargetRuntime:
         if type(stable_routing) is not bool or (stable_routing and compiled_math):
             raise ValueError("stable routing requires boolean/uncompiled execution")
         self.stable_routing = stable_routing
+        if type(batched_engram) is not bool:
+            raise ValueError("batched_engram must be boolean")
         if type(fused_sparse_attention) is not bool or (
             fused_sparse_attention and compiled_math
         ):
@@ -507,7 +510,10 @@ class TargetRuntime:
             for layer in self.model.layers:
                 if layer.engram is not None:
                     disk = DiskEngramEmbedding(
-                        self.checkpoint, f"layers.{layer.layer_id}.engram.embed"
+                        self.checkpoint, f"layers.{layer.layer_id}.engram.embed",
+                        batched_rows=batched_engram,
+                        workers=32 if batched_engram else 4,
+                        max_indices=min(4 << 20, max(4096, max_context * 24)) if batched_engram else 4096,
                     )
                     layer.engram.embed = disk
                     self.disk_embeddings.append(disk)

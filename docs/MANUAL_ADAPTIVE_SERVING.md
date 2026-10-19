@@ -223,3 +223,8 @@ Experimental compiled sparse attention is available with
 launcher environment. It is restricted to gfx1151 wave32 and uses compiled
 TileLang GPU attention with eager host control. This changes floating-point
 accumulation order; full-model quality and64Kthroughput remain unqualified.
+
+Add `--batched-engram` for bounded native NVMe row gathers and long initial
+prefill index admission. This preserves table precision and tested BF16 lookup
+values. Each native gather is capped at65,536rows, with at most32reader workers;
+aggregate prompt indices remain bounded by configured context and hash columns.

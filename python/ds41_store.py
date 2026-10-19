@@ -25,6 +25,7 @@ class _Library:
         signatures = {
             'store_abi_version': ([], C.c_uint32), 'store_error': ([], C.c_char_p), 'store_open': ([C.c_char_p], p),
             'store_close': ([p], None), 'tensor_read': ([p, C.c_char_p, size, size], p),
+            'tensor_rows_read': ([p, C.c_char_p, size, C.POINTER(C.c_uint64), size, size], p),
             'tensor_release': ([p], None), 'tensor_get_view': ([p, C.POINTER(_View)], integer),
             'cache_open': ([p, size, size], p), 'cache_close': ([p], None),
             'cache_request': ([p, integer, integer, integer], p),
@@ -161,6 +162,28 @@ class NativeStore(_Owned):
         view = _View()
         lib.checked(lib.tensor_get_view(owner._get(), C.byref(view)))
         return TensorSlice(owner, view)
+
+    def read_rows(self, name, row_bytes, rows, *, workers=1):
+        """Ordered gathered byte rows; shape/count belong to the packed result."""
+        if not isinstance(name, str) or '\x00' in name:
+            raise ValueError('invalid tensor name')
+        values = []
+        for row in rows:
+            if len(values) == 65536:
+                raise ValueError('row batch requires 1..65536 indices')
+            values.append(_size(row))
+        if not values:
+            raise ValueError('row batch requires 1..65536 indices')
+        indices = (C.c_uint64 * len(values))(*values)
+        lib = self._library
+        handle = self._call(lib.tensor_rows_read, name.encode(), _size(row_bytes),
+                            indices, len(values), _size(workers))
+        owner = _Owned(lib, handle, lib.tensor_release)
+        view = _View()
+        lib.checked(lib.tensor_get_view(owner._get(), C.byref(view)))
+        part = TensorSlice(owner, view)
+        part.metadata["sha256_scope"] = "row_batch"
+        return part
 
     def cache(self, budget_bytes, workers=2):
         workers = operator.index(workers)

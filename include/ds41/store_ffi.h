@@ -27,6 +27,10 @@ void *ds41_store_open(const char *catalog) DS41_NOEXCEPT;
 void ds41_store_close(void *store) DS41_NOEXCEPT;
 void *ds41_tensor_read(void *store, const char *name, size_t offset,
                        size_t bytes) DS41_NOEXCEPT;
+/* Gathered rows use U8 [count,row_bytes] metadata and own their output. */
+void *ds41_tensor_rows_read(void *store, const char *name, size_t row_bytes,
+                            const uint64_t *rows, size_t count,
+                            size_t workers) DS41_NOEXCEPT;
 void ds41_tensor_release(void *slice) DS41_NOEXCEPT;
 int ds41_tensor_get_view(void *slice, Ds41TensorView *view) DS41_NOEXCEPT;
 void *ds41_cache_open(void *store, size_t budget, size_t workers) DS41_NOEXCEPT;

@@ -1,3 +1,4 @@
+import hashlib
 """Host ABI tests: ownership, pinned snapshots, bounded reads and concurrency."""
 import concurrent.futures
 import gc
@@ -94,5 +95,37 @@ class StoreFfiTests(unittest.TestCase):
    store.close()
    results=[job.result() for job in jobs]
   self.assertTrue(all(x is None or x==self.expected['embed.weight'] for x in results))
+
+ def test_row_batch_preserves_order_duplicates_and_ownership(self):
+  raw=self.expected['embed.weight']
+  rows=[2,0,2,1]
+  expected=b''.join(raw[i*16:(i+1)*16] for i in rows)
+  for workers in (1,4,32):
+   part=self.store.read_rows('embed.weight',16,rows,workers=workers)
+   self.assertEqual(part.read_bytes(),expected)
+   self.assertEqual(part.metadata['shape'],[4,16])
+   self.assertEqual(part.metadata['dtype'],'U8')
+   self.assertEqual(part.metadata['sha256'],hashlib.sha256(expected).hexdigest())
+  self.store.close()
+  self.assertEqual(part.read_bytes(),expected)
+ def test_row_batch_rejects_invalid_geometry_before_reads(self):
+  for width,rows,workers in ((0,[0],1),(3,[0],1),(16,[99999],1),(16,[0],0),(16,[0],33),(2**21,[0],1)):
+   with self.assertRaises(RuntimeError):
+    self.store.read_rows('embed.weight',width,rows,workers=workers)
+  for rows in ([],[-1],[0]*65537):
+   with self.assertRaises(ValueError):self.store.read_rows('embed.weight',16,rows)
+ def test_row_batch_rechecks_source_after_cached_open(self):
+  self.store.read_rows('embed.weight',16,[0])
+  path=self.db.parent/'weights/weights.safetensors'
+  st=path.stat()
+  os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns+1000000))
+  with self.assertRaisesRegex(RuntimeError,'changed'):
+   self.store.read_rows('embed.weight',16,[0,1],workers=4)
+ def test_row_batch_concurrent_calls(self):
+  def read(i):return self.store.read_rows('embed.weight',16,[i%3,0],workers=2).read_bytes()
+  with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+   values=list(pool.map(read,range(12)))
+  raw=self.expected['embed.weight']
+  self.assertEqual(values,[raw[(i%3)*16:(i%3+1)*16]+raw[:16] for i in range(12)])
 
 if __name__=='__main__':unittest.main()

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <memory>
 #include <stop_token>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -56,6 +57,12 @@ public:
   TensorSlice read_tensor(const std::string &name, std::size_t offset = 0,
                           std::size_t bytes = 0,
                           std::stop_token stop = {}) const;
+  // Ordered byte rows (including duplicates), returned as an owned U8 matrix.
+  // Validate metadata once per bounded batch, not once per small disk row.
+  TensorSlice read_rows(const std::string &name, std::size_t row_bytes,
+                        std::span<const std::uint64_t> rows,
+                        std::size_t workers = 1,
+                        std::stop_token stop = {}) const;
   const std::string &source_identity() const;
   std::size_t expert_bytes(ExpertId id) const;
 

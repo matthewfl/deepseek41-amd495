@@ -1,0 +1,1 @@
+[{"case": "duplicate_masked_real_rows", "exact": true, "shape": [1, 6, 256]}, {"case": "native_batch_boundary", "indices": 65540, "shape": [1, 65540, 256], "sampled_rows_exact": true}, {"case": "closed_lookup", "rejected": true}]

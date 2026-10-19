@@ -1,6 +1,8 @@
 #include "ds41/expert_store.hpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <thread>
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -191,6 +193,31 @@ struct ExpertStore::Impl {
     }
     return out;
   }
+  Range tensor(const std::string &name) const {
+  auto q = prepare(
+      db.get(),
+      "SELECT t.dtype,t.shape,t.offset,t.bytes,s.name,s.bytes,s.mtime_ns,"
+      "s.data_start,s.header_sha256 FROM tensors t JOIN shards s ON "
+      "s.name=t.shard WHERE t.name=?");
+  sqlite3_bind_text(q.get(), 1, name.c_str(), -1, SQLITE_TRANSIENT);
+  if (sqlite3_step(q.get()) != SQLITE_ROW)
+    fail("tensor not found: " + name);
+  Range r;
+  r.part.name = name;
+  r.part.dtype = text(q.get(), 0);
+  r.part.shape = text(q.get(), 1);
+  r.part.bytes = integer(q.get(), 3);
+  r.offset = integer(q.get(), 2);
+  r.shard = text(q.get(), 4);
+  r.shard_bytes = integer(q.get(), 5);
+  r.mtime = integer(q.get(), 6);
+  r.data_start = integer(q.get(), 7);
+  r.header_hash = text(q.get(), 8);
+  if (r.offset < r.data_start || r.offset > r.shard_bytes ||
+      r.part.bytes > r.shard_bytes - r.offset)
+    fail("tensor range outside shard");
+  return r;
+  }
   std::shared_ptr<Fd> file(const Range &r) const {
     std::lock_guard<std::mutex> lock(mutex);
     auto found = files.find(r.shard);
@@ -260,30 +287,13 @@ TensorSlice ExpertStore::read_tensor(const std::string &name,
                                      std::stop_token stop) const {
   if (stop.stop_requested())
     fail("tensor read cancelled");
-  auto q = prepare(
-      impl_->db.get(),
-      "SELECT t.dtype,t.shape,t.offset,t.bytes,s.name,s.bytes,s.mtime_ns,"
-      "s.data_start,s.header_sha256 FROM tensors t JOIN shards s ON "
-      "s.name=t.shard WHERE t.name=?");
-  sqlite3_bind_text(q.get(), 1, name.c_str(), -1, SQLITE_TRANSIENT);
-  if (sqlite3_step(q.get()) != SQLITE_ROW)
-    fail("tensor not found: " + name);
+  const auto r = impl_->tensor(name);
   TensorSlice out;
   out.name = name;
-  out.dtype = text(q.get(), 0);
-  out.shape = text(q.get(), 1);
+  out.dtype = r.part.dtype;
+  out.shape = r.part.shape;
   out.source_identity = impl_->identity;
-  out.tensor_bytes = integer(q.get(), 3);
-  Range r;
-  r.offset = integer(q.get(), 2);
-  r.shard = text(q.get(), 4);
-  r.shard_bytes = integer(q.get(), 5);
-  r.mtime = integer(q.get(), 6);
-  r.data_start = integer(q.get(), 7);
-  r.header_hash = text(q.get(), 8);
-  if (r.offset < r.data_start || r.offset > r.shard_bytes ||
-      out.tensor_bytes > r.shard_bytes - r.offset)
-    fail("tensor range outside shard");
+  out.tensor_bytes = r.part.bytes;
   if (offset > out.tensor_bytes)
     fail("tensor slice offset out of range");
   if (!bytes)
@@ -294,6 +304,59 @@ TensorSlice ExpertStore::read_tensor(const std::string &name,
   auto fd = impl_->file(r);
   out.data.resize(bytes);
   read_exact(fd->value, out.data.data(), bytes, r.offset + offset, stop);
+  check_stat(fd->value, r.shard_bytes, r.mtime);
+  out.sha256 = sha256(out.data.data(), out.data.size());
+  return out;
+}
+TensorSlice ExpertStore::read_rows(const std::string &name,
+                                   std::size_t row_bytes,
+                                   std::span<const std::uint64_t> rows,
+                                   std::size_t workers,
+                                   std::stop_token stop) const {
+  if (stop.stop_requested()) fail("row read cancelled");
+  constexpr std::size_t max_bytes = 256ull * 1024 * 1024;
+  if (!row_bytes || row_bytes > 1024 * 1024 || rows.empty() ||
+      rows.size() > 65536 || !workers || workers > 32 ||
+      rows.size() > max_bytes / row_bytes)
+    fail("invalid row batch geometry or worker limit");
+  const auto r = impl_->tensor(name);
+  if (r.part.bytes % row_bytes) fail("row width does not divide tensor");
+  for (const auto row : rows)
+    if (row >= r.part.bytes / row_bytes) fail("row index outside tensor");
+  auto fd = impl_->file(r);
+  TensorSlice out;
+  out.name = name;
+  out.dtype = "U8";
+  out.shape = "[" + std::to_string(rows.size()) + "," +
+              std::to_string(row_bytes) + "]";
+  out.source_identity = impl_->identity;
+  out.tensor_bytes = rows.size() * row_bytes;
+  out.data.resize(out.tensor_bytes);
+  std::atomic<std::size_t> next{0};
+  std::atomic<bool> failed{false};
+  std::mutex error_mutex;
+  std::exception_ptr error;
+  auto read = [&] {
+    try {
+      while (!failed.load(std::memory_order_relaxed)) {
+        const auto index = next.fetch_add(1, std::memory_order_relaxed);
+        if (index >= rows.size()) break;
+        read_exact(fd->value, out.data.data() + index * row_bytes, row_bytes,
+                   r.offset + rows[index] * row_bytes, stop);
+      }
+    } catch (...) {
+      std::lock_guard lock(error_mutex);
+      if (!error) error = std::current_exception();
+      failed.store(true, std::memory_order_relaxed);
+    }
+  };
+  if (workers == 1) read();
+  else {
+    std::vector<std::jthread> threads;
+    for (std::size_t i = 0; i < std::min(workers, rows.size()); ++i)
+      threads.emplace_back(read);
+  }
+  if (error) std::rethrow_exception(error);
   check_stat(fd->value, r.shard_bytes, r.mtime);
   out.sha256 = sha256(out.data.data(), out.data.size());
   return out;
