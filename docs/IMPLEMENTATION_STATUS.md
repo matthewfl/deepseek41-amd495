@@ -146,3 +146,44 @@ The target provides context reset, position checks, failed-request reset require
 The installed Transformers tokenizer emits a model-type configuration warning. Tokenization is local, the configured compressed vocabulary validates, and execution uses the explicit official model implementation rather than Transformers AutoModel; this warning did not prevent generation and currently requires no root package change. It is recorded verbatim in the smoke stderr.
 
 These results establish the first complete main-target execution path, not completion of the adaptive plan. Full teacher/quality screens and longer-context correctness, properly compiled execution, realistic cache configurations, MTP, live mixed tiers, server-owned quantization, Linux pressure control, multiple request contexts and HTTP API integration remain required. The working Lucebox baseline remains unchanged.
+
+
+### Inductor qualification and warm decode profile
+
+The native operators now have torch.library CUDA implementations and FakeTensor
+shape contracts (`ds41_torch_ops.py`). `ds41_compiled.py` provides stateless,
+fullgraph Inductor regions; weight buffers are inputs, not captured constants.
+Compilation errors propagate. CPU IO and cache scheduling remain outside graphs;
+CUDA graph capture is disabled. `TargetRuntime.set_compiled_math(True)` enables
+only the qualified expert and RMS regions after resetting the context.
+
+The released-target short screen preserves all logits exactly for three output
+steps (`Paris.` and EOS), with zero timed expert loads for both configurations.
+Eager decode was 1.635 TPS and compiled decode 1.621 TPS: compilation alone has
+not improved throughput. These short warm-cache measurements are diagnostic,
+not sustained performance acceptance. Evidence: `records/compiled-target-safe.json`.
+
+Experimental HC fusion reduces the small component from roughly 1.1 ms to
+0.07 ms and three kernels. It is explicitly gated behind `experimental_hc`,
+excluded from the default compiled regions, and NOT accepted for inference:
+whole-target logits drift substantially (NMSE about 0.34–0.45 in the HC-only
+screen), and the third output changes from EOS. Local actual-model HC checks
+show only a few differing BF16 elements, but this does not establish whole-model
+fidelity or explain the amplification. Preserve the failed diagnostic alongside
+the component speedups; component allclose is insufficient acceptance evidence.
+See `compiled-regions-diagnostic.log`, `compiled-hc-actual.json`, and the four
+`compiled-math*.json` strategy experiments in `records/`.
+
+A separate eager warm decode profile has zero expert loads, 27,209 GPU events,
+547.1 ms summed kernel duration and a 726.4 ms GPU span. Native FP8 matvecs take
+198.4 ms and FP4 matvecs 161.0 ms; one stock F32 SGEMM family takes 104.8 ms.
+The next performance priority is efficient native matrix execution, alongside
+reducing fragmented reference operations. The profiler records actual N/K and
+row counts, native payload bytes, and per-shape GPU time. Logical weight bytes
+are not measured DRAM traffic. Profiling timing is not a TPS benchmark.
+Evidence: `records/target-decode-profile.json` and the Perfetto-compatible
+`records/target-decode-trace.json.gz`.
+
+MTP, real lower-precision codecs/kernels, adaptive idle quantization, aggregate
+pressure control, independent request contexts, HTTP integration and useful
+end-to-end throughput remain unfinished. No completion notification is warranted.

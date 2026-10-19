@@ -85,3 +85,25 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 ```
 
 This is a foreground correctness smoke with a small 8 GiB expert cache, 128-token context limit and no MTP/vision. It generated `Paris.` and EOS for the included prompt. It is eager reference execution, not a performance recommendation or an HTTP server. `python/ds41_model.py` assembles the target and provides reset/position/unload handling. Full adaptive-plan work remains in progress.
+
+
+## Compiled-region qualification
+
+`TargetRuntime(..., compiled_math=True)` or `set_compiled_math(True)` enables
+fullgraph Inductor expert/RMS regions. This is partial compilation, with CPU
+cache policy and reference attention/HC outside the graphs. The short released
+model screen retains exact logits but shows no speedup; it is not a recommended
+performance configuration. Experimental HC fusion fails whole-target fidelity
+and is disabled by default. See the implementation status and saved diagnostics.
+
+Run the qualification explicitly (compilation may take longer than timed work):
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock \
+  scripts/native-python.sh tests/check_compiled_target.py \
+    --catalog cache/official-1017.sqlite
+```
+
+`tools/profile_target_decode.py --catalog cache/official-1017.sqlite` records a
+warm one-token eager profile and native matrix dimensions. The saved
+`records/target-decode-trace.json.gz` can be opened in Perfetto.

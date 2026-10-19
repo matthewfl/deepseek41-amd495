@@ -1,0 +1,8 @@
+/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/compile_fx.py:321: UserWarning: TensorFloat32 tensor cores for float32 matrix multiplication available but not enabled. Consider setting `torch.set_float32_matmul_precision('high')` for better performance.
+  warnings.warn(
+USDT:2026-10-18 22:35:26 2919827:2919827 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-18 22:35:26 2919827:2919827 SyncActivityProfilerHandler.cpp:59] profiler_stop
+USDT:2026-10-18 22:35:46 2919827:2919827 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-18 22:35:46 2919827:2919827 SyncActivityProfilerHandler.cpp:59] profiler_stop
+USDT:2026-10-18 22:35:47 2919827:2919827 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-18 22:35:47 2919827:2919827 SyncActivityProfilerHandler.cpp:59] profiler_stop

@@ -117,6 +117,7 @@ class TargetRuntime:
         dense_budget=16 << 30,
         expert_budget=8 << 30,
         cpu_expert_budget=256 << 20,
+        compiled_math=False,
         progress=None,
     ):
         self._call_lock = threading.RLock()
@@ -144,6 +145,19 @@ class TargetRuntime:
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
         self.helpers = module
+        self._compiled_math = None
+        self.compiled_math_enabled = False
+        self.compiled_regions = ()
+        self._eager_math = {
+            (cls, name): getattr(cls, name)
+            for cls, name in (
+                (module.RMSNorm, "forward"),
+                (module.Expert, "forward"),
+                (module.Block, "hc_mixes"),
+                (module.Block, "hc_pre"),
+                (module.Block, "hc_post"),
+            )
+        }
         config = json.loads((root / "inference/config.json").read_text())
         # Explicit first-stage text target. No silent attempt to run draft or
         # vision paths whose state/scheduling has not yet been integrated.
@@ -244,6 +258,8 @@ class TargetRuntime:
                 if tensor.device.type == "meta":
                     raise RuntimeError("unmaterialized model tensor: " + name)
             self.model.eval()
+            if compiled_math:
+                self.set_compiled_math(True)
             torch.cuda.empty_cache()
             self.progress(
                 f"target loaded: {self.dense_bytes} native dense payload bytes"
@@ -269,6 +285,78 @@ class TargetRuntime:
             raise RuntimeError("target runtime is closed")
         if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
+
+    def set_compiled_math(self, enabled, *, regions=None):
+        """Switch only at an idle reset boundary; no silent eager fallback."""
+        with self._call_lock:
+            self._check_context()
+            if self.position or self._failed:
+                raise RuntimeError("reset before changing target math execution")
+            torch.cuda.current_stream(self.device).synchronize()
+            if enabled and self._compiled_math is None:
+                from ds41_compiled import CompiledMath
+
+                self._compiled_math = CompiledMath()
+            math = self._compiled_math
+            regions = (
+                set(("expert", "rms") if regions is None else regions)
+                if enabled
+                else set()
+            )
+            if not regions <= set(("expert", "rms", "experimental_hc")):
+                raise ValueError("invalid compiled region")
+            self.pool.set_compiled_executor(
+                math.expert if "expert" in regions else None
+            )
+            for (cls, name), function in self._eager_math.items():
+                setattr(cls, name, function)
+            if regions:
+
+                def norm_forward(norm, x):
+                    return math.rms_norm(x, norm.weight, norm.eps)
+
+                def expert_forward(expert, x, weights=None):
+                    return math.expert(
+                        x,
+                        1.0 if weights is None else weights,
+                        expert.w1.weight,
+                        expert.w1.scale,
+                        expert.w3.weight,
+                        expert.w3.scale,
+                        expert.w2.weight,
+                        expert.w2.scale,
+                        expert.swiglu_limit,
+                        expert.w1.bits,
+                    )
+
+                def mixes(block, x, fn, scale, base):
+                    return math.hc_mixes(
+                        x,
+                        fn,
+                        scale,
+                        base,
+                        block.norm_eps,
+                        block.hc_mult,
+                        block.hc_sinkhorn_iters,
+                        block.hc_eps,
+                    )
+
+                def pre(block, x, weights):
+                    return math.hc_pre(x, weights)
+
+                def post(block, x, residual, weights, comb):
+                    return math.hc_post(x, residual, weights, comb)
+
+                if "rms" in regions:
+                    self.helpers.RMSNorm.forward = norm_forward
+                if "expert" in regions:
+                    self.helpers.Expert.forward = expert_forward
+                if "experimental_hc" in regions:
+                    self.helpers.Block.hc_mixes = mixes
+                    self.helpers.Block.hc_pre = pre
+                    self.helpers.Block.hc_post = post
+            self.compiled_math_enabled = bool(regions)
+            self.compiled_regions = tuple(sorted(regions))
 
     @torch.inference_mode()
     def reset(self):

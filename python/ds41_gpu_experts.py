@@ -24,8 +24,22 @@ class NativeExpertModule(torch.nn.Module):
         if not math.isfinite(limit) or limit < 0:
             raise ValueError("invalid SwiGLU limit")
         self.limit = limit
+        self.compiled_executor = None
 
     def forward(self, x, routing=1.0):
+        if self.compiled_executor is not None:
+            return self.compiled_executor(
+                x,
+                routing,
+                self.w1.weight,
+                self.w1.scale,
+                self.w3.weight,
+                self.w3.scale,
+                self.w2.weight,
+                self.w2.scale,
+                self.limit,
+                self.w1.bits,
+            )
         gate = self.w1(x).float()
         up = self.w3(x).float()
         if self.limit > 0:
@@ -122,6 +136,7 @@ class GpuExpertPool:
         self.prefetch_limit = prefetch_limit
         self.cpu = checkpoint.store.cache(cpu_budget, workers=workers)
         self.ops = NativeOps()
+        self.compiled_executor = None
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
         self._versions = OrderedDict()
@@ -249,6 +264,7 @@ class GpuExpertPool:
                         )
                         matrices[name] = (weight, scale)
                     module = NativeExpertModule(matrices, self.ops, identity)
+                    module.compiled_executor = self.compiled_executor
                 version = _Version(module, size, epoch, pins=1)
                 lease = ExpertLease(self, version)
                 with self._lock:
@@ -281,6 +297,19 @@ class GpuExpertPool:
                 if reserved:
                     with self._lock:
                         self._reserved -= size
+
+    def set_compiled_executor(self, executor):
+        with self._load_lock, self._lock:
+            if any(
+                v.pins or any(not e.query() for e in v.events)
+                for v in self._versions.values()
+            ):
+                raise RuntimeError(
+                    "cannot change expert execution while versions are in use"
+                )
+            self.compiled_executor = executor
+            for version in self._versions.values():
+                version.module.compiled_executor = executor
 
     def set_budget(self, bytes, *, reclaim=True):
         bytes = operator.index(bytes)

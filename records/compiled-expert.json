@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "backend": "inductor",
+  "fullgraph": true,
+  "cudagraphs": false,
+  "bf16_outputs_exact": 5120,
+  "compile_first_call_s": 2.8281373070785776,
+  "eager_median_ms": 0.7098699808120728,
+  "compiled_median_ms": 0.7079600095748901,
+  "speedup": 1.0026978518720704,
+  "gpu_kernel_count": 7,
+  "gpu_kernel_names": [
+    "ds41::gpu::activation_quant(unsigned short const*, unsigned char*, unsigned char*, int) [clone .kd]",
+    "ds41::gpu::fp4_matvec(unsigned char const*, unsigned char const*, unsigned char const*, unsigned char const*, unsigned short*, int, int) [clone .kd]",
+    "ds41::gpu::activation_quant(unsigned short const*, unsigned char*, unsigned char*, int) [clone .kd]",
+    "ds41::gpu::fp4_matvec(unsigned char const*, unsigned char const*, unsigned char const*, unsigned char const*, unsigned short*, int, int) [clone .kd]",
+    "triton_poi_fused__to_copy_activation_quant_clamp_clamp_max_mul_silu_0.kd",
+    "ds41::gpu::activation_quant(unsigned short const*, unsigned char*, unsigned char*, int) [clone .kd]",
+    "ds41::gpu::fp4_matvec(unsigned char const*, unsigned char const*, unsigned char const*, unsigned char const*, unsigned short*, int, int) [clone .kd]"
+  ],
+  "scope": "One resident released expert, real fullgraph Inductor and GPU profile; excludes expert IO and full-model execution"
+}
