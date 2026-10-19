@@ -137,6 +137,10 @@ try:
     assert not io_only["decision"]["allow_background"]
     assert not sample_bank.paused, "IO-only stalls suppressed non-IO input capture"
     assert not pool.prefetch_enabled
+    assert io_only["dense_vendor"][
+        "allow_admission"
+    ], "IO-only stalls disabled foreground GEMM"
+    assert dense_cache.linear(dense, dense_input) is not None
 
     class BrokenProbe:
         def sample(self, **gpu):
@@ -183,6 +187,8 @@ try:
                 transition_pause_calls=transition_observer.pauses,
                 sample_transactions=staged.stats(),
                 io_only_capture_allowed=True,
+                io_only_foreground_dense_allowed=True,
+                io_only_snapshot=io_only,
                 scope="Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim",
             ),
             indent=2,

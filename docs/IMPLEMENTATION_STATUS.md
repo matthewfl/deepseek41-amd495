@@ -2613,9 +2613,9 @@ Evidence: `records/integer-fp4-mtp.json`. All jobs exited successfully. Concurre
 HTTP, combined grouped-prefill execution and longer contexts still need their
 own profile qualification.
 
-### Integrated HTTP diagnostic in progress
+### Integrated HTTP diagnostic and foreground admission fix
 
-The manual integer-profile server is running with MTP, both grouped prefill
+The manual integer-profile server ran with MTP, both grouped prefill
 paths, a 1 GiB dense cache, retention and sampling every 16 observations. The
 HTTP client now logs phase/request durations and checks the advertised native
 kernel profile. HTTP backend metrics expose that profile; calibration reports
@@ -2629,7 +2629,21 @@ read 85,745,881,088 bytes from storage since startup (not a per-request count),
 and the expert pool reported 5,294 loads, 99,530,588,160 resident payload bytes
 and no evictions. A loader thread was observed in `folio_wait_bit_common`.
 This establishes substantial storage activity, not its exact fraction of request
-latency. The second sequential reference and concurrent comparison are still
-pending; no combined HTTP pass is claimed. Both processes retain their
-600-second caps. Evidence so far: `records/integer-http-live.stderr`,
+latency. The second sequential reference completed in 65.13 seconds, then the
+concurrent comparison began. The run was intentionally stopped after finding
+the policy defect below; no combined HTTP pass is claimed. The client was
+terminated and the server shut down cleanly within their 600-second caps.
+Evidence: `records/integer-http-live.stderr`,
 `records/integer-http-mid-metrics.json` and `records/integer-http-process-io.txt`.
+
+The live snapshot `records/integer-http-prefixed-policy-metrics.json` proves
+that IO-only pressure disabled foreground dense GEMM: request admission was
+allowed and memory pressure false, but the dense cache had admission false,
+zero candidate calls/builds and 11,758 fallbacks. This run did not exercise the
+requested dense-prefill configuration. The controller now admits foreground
+dense compute using `allow_admission && !pressured`, matching expert projection;
+background quantization, precision transitions and prefetch still pause under
+IO contention. The injected real-allocation regression verifies foreground
+dense execution under IO-only pressure, while memory pressure and missing
+telemetry still disable/reclaim it. The probe passes; its final rerun adds the
+IO snapshot to JSON evidence. Whole-model HTTP with this fix needs a new run.

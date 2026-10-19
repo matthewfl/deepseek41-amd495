@@ -115,7 +115,11 @@ class MemoryController:
             cache = getattr(self.runtime, "dense_vendor", None)
             if cache is not None:
                 cache.set_admission(
-                    decision.allow_background, reclaim=decision.pressured
+                    # Derived dense weights serve current requests and use GPU
+                    # compute, not background checkpoint IO. IO contention
+                    # alone must not force slow reference prefill kernels.
+                    decision.allow_admission and not decision.pressured,
+                    reclaim=decision.pressured,
                 )
             transitions = getattr(self.runtime, "precision_transitions", None)
             if transitions is not None:
