@@ -5,7 +5,7 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 | Requirement | State | Evidence or next gate |
 | --- | --- | --- |
 | Native tensor catalog and exact expert reads | Component implemented | 96,085 tensors/48 shards; native main/MTP expert reads independently hash-checked; malformed catalog/source and concurrent-reader tests pass |
-| Native BF16 FP8 FP4 kernels | Pending | Independent arithmetic references and hardware component timings |
+| Native BF16 FP8 FP4 kernels | Native format and FP4 GEMV components implemented | CPU/PyTorch formats and native FP8 activation quantization agree; real expert gate/up/down GPU projections exact on tested inputs. Batched/optimized operators and FP8 dense path remain pending |
 | Routing collection and locality simulation | Pending | Real routing traces, cache capacity curves and combined NVMe traffic |
 | Async expert cache and actual memory reclamation | CPU component implemented | Immutable leases/epochs, deduplicated loads, cancellation, LRU and budget shrink pass; real native payloads return process RSS. GPU slabs/events and pressure controller remain pending |
 | Official-precision target execution and disk-backed Engram | Pending | Teacher-fidelity evaluation and complete model generation |
@@ -42,3 +42,13 @@ The scheduler still needs to retain leases through actual GPU completion, implem
 ## Native operator semantics discovered
 
 [Native operator contract](NATIVE_OPERATOR_CONTRACT.md) records the official activation quantization and scale behavior. In particular, native FP4 experts internally consume block-quantized FP8 activations even though the surrounding hidden-state interface is BF16. Their gated intermediate is routed/scaled before BF16 conversion and the down-projection activation quantizer. The next operator implementation must preserve these details; a BF16 dense GEMM alone is not an exact substitute. No GPU-native operator or full-model fidelity claim is made by the current storage/cache tests.
+
+## Native format and GPU operator components
+
+`native_formats` provides BF16 round-to-nearest-even conversion, E4M3 encode/decode, E8M0 scale decoding, E2M1 FP4 decoding, official per32 FP8 activation quantization and a scalar FP4 linear oracle. C++ tests cover all finite BF16 round trips, every FP8 encoding and halfway ties, native FP4 values, scales, activation blocks and projection checks. Release and ASan/UBSan builds pass all four test groups.
+
+The independent CPU PyTorch 2.8 reference comparison matches all672activationcodes,21scales,252FP8midpointcases and133BF16projectionoutputs exactly. It runs in the isolated `.venv-reference`; the old lab ROCm PyTorch environment fails to import due to missing `libmpi_cxx.so.40` and was left untouched. NumPy is not required by these checks. The CPU reference environment is a test dependency, not a serving requirement.
+
+The HIP probe reads actual main layer0expert0 native FP4 matrices/scales and executes official-style FP8 activation quantization plus a per32-scaled F32-reduction GEMV with BF16 output. Gate/up each check2304outputs and down checks5120; all9728outputs match the scalar reference bit-for-bit on the fixed random BF16 input vectors. Quantization codes/scales also match exactly. No weights are requantized or expanded into a resident BF16 expert collection.
+
+31-sample GPU-event medians: gate0.171078ms, down0.157638ms, up0.163758ms; activation quantization0.00552ms per tested vector. These are first reference kernels and warm resident single-projection measurements, excluding disk/allocation/upload. They are not optimized GEMM, full-expert/model timings or inference TPS, and do not establish NVIDIA TileLang bit parity. Source/content and binary fingerprints are in `records/native-operator-provenance.json`. Batched execution, complete gated expert arithmetic, native FP8 dense projections and native full-model teacher checks still need implementation.

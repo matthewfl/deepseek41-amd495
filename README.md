@@ -40,3 +40,17 @@ ctest --test-dir build-asan --output-on-failure
 ```
 
 The cache core currently owns CPU payload buffers. It supports async loading, immutable version leases, explicit publication/snapshots, deduplication, cancellation and budget shrink. The lower-tier promotion tests use synthetic representations; native GPU kernels, actual FP1/FP2 quantization, MTP and HTTP token generation remain to be implemented.
+
+## Native precision component validation
+
+```sh
+python3.12 -m venv .venv-reference
+.venv-reference/bin/python -m pip install -r requirements/reference.txt
+.venv-reference/bin/python tests/check_native_torch.py --fixture build/ds41-native-fixture
+cmake -S . -B build -DDS41_GPU_PROBES=ON
+cmake --build build --target native-gpu-probe -j32
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  build/ds41-native-gpu-probe cache/official-1017.sqlite w1
+```
+
+Use `w2` or `w3` for the down/up projection checks. GPU probes are explicit manual commands; they are not started by the CPU test suite or any service. See `docs/NATIVE_OPERATOR_CONTRACT.md` for the official activation/scale semantics and `records/native-gpu-w*.json` for the real-weight checks. The current kernels are numerical reference components, not a completed serving engine.

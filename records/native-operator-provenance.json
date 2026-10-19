@@ -1,0 +1,32 @@
+{
+  "source_sha256": {
+    "CMakeLists.txt": "31ed69ed72f448c2ba3bb4fe2e097715bce435d9f559e44bcd9c153e082bb31e",
+    "include/ds41/expert_store.hpp": "6131664cdc38628ba82584f5a0564619e4df16e67655eb03ee45c7cea581f2d6",
+    "include/ds41/expert_cache.hpp": "4af89a0a5f12c83c59f292c4a6adf67138a39194fe469fa46d4f6b6fa1f5b626",
+    "include/ds41/native_formats.hpp": "90a7abc37e35bd92c0201e650214e8022e4d92af715933e0a4ab9b24a608ede7",
+    "src/expert_store.cpp": "b5802eb92793edf40f4c83b1a2e3ecc8d38a50685c86b3a18951336f80e9c779",
+    "src/expert_cache.cpp": "529b0f092468d7f120dbfb7fdb5a3804daf5fafc55c7f9554d310b68ea23f1fc",
+    "src/native_formats.cpp": "1a88fc8e6b0903d395de1725f173228a55072067c31d5d666003a323ec07c380",
+    "src/hip/native_probe.hip": "501906dc3271bbe9ae889024944fe48b22102830271781c66416f4c1980496c9"
+  },
+  "gpu_binary_sha256": "7384195f2882110a2d59637d05ec97c2ace18edf9448b6d3275103939ef7da01",
+  "cpu_library_sha256": "21fe68cc963b48edde8231ee39161202d01bfb1afcbcee6e9f57630d57ec1c35",
+  "gpu_build_flags": [
+    "-std=c++20",
+    "-O3",
+    "--offload-arch=gfx1151",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "-fdenormal-fp-math=ieee"
+  ],
+  "hip_compiler_version": [
+    "HIP version: 7.2.53211-9999",
+    "AMD clang version 22.0.0git (/srcdest/rocm-llvm f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+    "Target: x86_64-pc-linux-gnu",
+    "Thread model: posix",
+    "InstalledDir: /opt/rocm/lib/llvm/bin"
+  ],
+  "native_gpu_outputs_checked": 9728,
+  "native_gpu_outputs_exact": 9728,
+  "scope": "Content fingerprints bind local component build and measured kernels. No full model, routing, MTP, alternate quantizer or NVIDIA TileLang bit-equivalence claim."
+}

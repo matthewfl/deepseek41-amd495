@@ -9,7 +9,7 @@ find_package(Threads REQUIRED)
 if(NOT TARGET SQLite3::SQLite3)
   add_library(SQLite3::SQLite3 ALIAS SQLite::SQLite3)
 endif()
-add_library(ds41_core src/expert_store.cpp src/expert_cache.cpp)
+add_library(ds41_core src/expert_store.cpp src/expert_cache.cpp src/native_formats.cpp)
 target_include_directories(ds41_core PUBLIC include)
 target_link_libraries(ds41_core PRIVATE SQLite3::SQLite3 OpenSSL::Crypto PUBLIC Threads::Threads)
 target_compile_options(ds41_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
@@ -34,4 +34,23 @@ option(DS41_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OF
 if(DS41_SANITIZE)
   target_compile_options(ds41_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
   target_link_options(ds41_core PUBLIC -fsanitize=address,undefined)
+endif()
+
+add_executable(ds41-native-formats-test tests/native_formats.cpp)
+target_link_libraries(ds41-native-formats-test PRIVATE ds41_core)
+add_test(NAME native-formats COMMAND ds41-native-formats-test)
+add_executable(ds41-native-fixture src/native_fixture.cpp)
+target_link_libraries(ds41-native-fixture PRIVATE ds41_core)
+option(DS41_GPU_PROBES "Build small HIP native-format probes" OFF)
+if(DS41_GPU_PROBES)
+  find_program(DS41_HIPCC hipcc HINTS /opt/rocm/bin REQUIRED)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-gpu-probe
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_probe.hip
+      -x none $<TARGET_FILE:ds41_core> -lsqlite3 -lcrypto -pthread
+      -o ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-gpu-probe
+    DEPENDS ds41_core src/hip/native_probe.hip include/ds41/native_formats.hpp
+    VERBATIM)
+  add_custom_target(native-gpu-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-gpu-probe)
 endif()
