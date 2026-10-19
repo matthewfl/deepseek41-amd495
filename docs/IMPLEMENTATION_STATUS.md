@@ -2144,3 +2144,34 @@ actually execute the candidate, rather than accepting a cumulative counter from
 an earlier run. A finite-logit assertion runs outside the timed interval.
 These diagnostic edits are not loaded in the already-running grouped source-math
 screen. All 17 core groups still pass; the live screen remains pending.
+
+## Grouped FP8 full-target screen: faster, but repeatability gate failed
+
+`records/target-dense-grouped-source.json` completed with REPLAY_DIFF. On the
+57/55-token teacher-forced prompts, warmed grouped prefill measured 4.113/4.066
+TPS versus final native 3.095/3.083 TPS (about 33%/32% faster). Later decode
+remained about 1.60 TPS. Cold first-reference timings are not a fair speed
+comparison: they loaded 4146/974 experts; the warmed grouped runs loaded 1/0
+and final references loaded zero. All ten greedy decisions matched across modes.
+
+This is not numerical acceptance. The candidate changed code-prompt probability
+mass (mean TV 0.0285, KL 0.00719); counting TV was 1.50e-6 with saturated winners.
+Within-candidate repeats also drifted, and the counting native-reference repeat
+drifted too. That prevents attributing every difference to grouped dots, but
+cross-mode error is larger than the observed within-mode differences. Preserve
+the failed gate and do not promote or call this a quality pass.
+
+A follow-up uses `--stable-blas`: deterministic/full-accumulation BLAS flags
+scoped around both reference and candidate runs, retaining the original model
+control operators rather than enabling the known problematic replacement
+control profile. This isolates whether global BLAS selection explains replay
+drift. It is running with per-run checkpoints and the 600-second cap;
+`records/target-dense-grouped-stable.json` remains pending. No runtime default
+is changed by this test flag.
+
+Review also added conservative charge for a possible whole-input copy when
+reshaping noncontiguous tensors. The expanded GPU cache test passes exact
+noncontiguous output, workspace admission/fallback, slicing, flag restoration
+and reclamation (`records/grouped-dense-cache-noncontiguous.json`). All 17 core
+groups pass. This accounting edit was not loaded by the earlier source screen;
+the follow-up includes it.

@@ -192,7 +192,11 @@ class DenseVendorCache:
         working_rows = self.chunk_rows
         charge = 0
         if self.grouped:
+            # reshape may materialize the entire noncontiguous input, beyond
+            # the per-chunk quantizer temporaries. Charge it conservatively.
             output_bytes = rows * (end - start) * 2
+            if not x.is_contiguous():
+                output_bytes += rows * k * 2
             row_bytes = (end - start) * ((k // 32) * 4 + 2) + k * 16
             working_rows = min(
                 32, self.chunk_rows, (self.workspace - output_bytes) // row_bytes
@@ -272,7 +276,9 @@ class DenseVendorCache:
             peak_workspace_bytes=self.peak_workspace,
             conversion="native_fp8_bf16",
             conversion_workspace_bytes=4,
-            activation_chunk_rows=self.chunk_rows,
+            activation_chunk_rows=(
+                min(32, self.chunk_rows) if self.grouped else self.chunk_rows
+            ),
         )
 
     def close(self):

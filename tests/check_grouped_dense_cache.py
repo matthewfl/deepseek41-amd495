@@ -30,6 +30,12 @@ try:
         torch.are_deterministic_algorithms_enabled(),
         torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction,
     )
+    noncontiguous = torch.randn(33, 256, device="cuda", dtype=torch.bfloat16)[:, ::2]
+    assert not noncontiguous.is_contiguous()
+    assert torch.equal(cache.linear(dense, noncontiguous), dense(noncontiguous))
+    assert (
+        cache.stats()["peak_workspace_bytes"] <= cache.stats()["workspace_budget_bytes"]
+    )
     extreme = x.clone()
     extreme[-1].fill_(torch.finfo(torch.bfloat16).max)
     assert cache.linear(dense, extreme) is None
