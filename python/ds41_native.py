@@ -8,6 +8,7 @@ to Q8; it is never selected automatically.
 """
 
 import ctypes
+import hashlib
 import math
 import operator
 from pathlib import Path
@@ -89,11 +90,14 @@ class NativeOps:
             "mxfp4_q8",
             "fp4_integer",
             "fp4_integer_fp8_tiled",
+            "fp4_integer_fp8_vector",
         ):
             raise ValueError("unknown native linear kernel")
-        if name in ("fp4_integer", "fp4_integer_fp8_tiled") and not hasattr(
-            self, "integer_fp4_library"
-        ):
+        if name in (
+            "fp4_integer",
+            "fp4_integer_fp8_tiled",
+            "fp4_integer_fp8_vector",
+        ) and not hasattr(self, "integer_fp4_library"):
             library = ctypes.CDLL(
                 str(
                     Path(__file__).resolve().parents[1] / "build/libds41_integer_fp4.so"
@@ -108,7 +112,26 @@ class NativeOps:
             )
             library.ds41_fp4_integer_project.restype = ctypes.c_int
             self.integer_fp4_library = library
+        if name == "fp4_integer_fp8_vector" and not hasattr(self, "fp8_vector_library"):
+            path = Path(__file__).resolve().parents[1] / "build/libds41_fp8_vector.so"
+            library = ctypes.CDLL(str(path))
+            library.ds41_fp8_vector.argtypes = (
+                [ctypes.c_void_p] * 5 + [ctypes.c_int] * 4 + [ctypes.c_void_p]
+            )
+            library.ds41_fp8_vector.restype = ctypes.c_int
+            self.fp8_vector_library = library
+            self.fp8_vector_identity = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.fp8_vector_calls = self.fp8_vector_fallbacks = 0
         self.linear_kernel = name
+
+    def kernel_stats(self):
+        return dict(
+            profile=self.linear_kernel,
+            fp8_vector_selected=self.linear_kernel == "fp4_integer_fp8_vector",
+            fp8_vector_calls=getattr(self, "fp8_vector_calls", 0),
+            fp8_vector_fallbacks=getattr(self, "fp8_vector_fallbacks", 0),
+            fp8_vector_library_sha256=getattr(self, "fp8_vector_identity", None),
+        )
 
     def _check(self, status):
         if status:
@@ -456,7 +479,8 @@ class NativeOps:
         # path. Source activation/weight formats and output shape are unchanged.
         if (
             bits == 4
-            and self.linear_kernel in ("fp4_integer", "fp4_integer_fp8_tiled")
+            and self.linear_kernel
+            in ("fp4_integer", "fp4_integer_fp8_tiled", "fp4_integer_fp8_vector")
             and values.numel() <= (2**31 - 1)
             and values.numel() * 3 <= (16 << 20)
             and outputs <= 2**31 - 16
@@ -485,11 +509,36 @@ class NativeOps:
                 )
             )
             return output
+        if bits == 8 and self.linear_kernel == "fp4_integer_fp8_vector":
+            if (
+                outputs >= 2048
+                and inputs <= 8192
+                and rows <= 16
+                and not (values.data_ptr() % 4 or weights.data_ptr() % 4)
+            ):
+                self._check(
+                    self.fp8_vector_library.ds41_fp8_vector(
+                        values.data_ptr(),
+                        activation_scales.data_ptr(),
+                        weights.data_ptr(),
+                        weight_scales.data_ptr(),
+                        output.data_ptr(),
+                        rows,
+                        outputs,
+                        inputs,
+                        4,
+                        stream,
+                    )
+                )
+                self.fp8_vector_calls += 1
+                return output
+            self.fp8_vector_fallbacks += 1
         function = (
             self.library.ds41_linear_tiled
             if bits == 8
             and inputs <= 8192
-            and self.linear_kernel in ("fp8_tiled", "fp4_integer_fp8_tiled")
+            and self.linear_kernel
+            in ("fp8_tiled", "fp4_integer_fp8_tiled", "fp4_integer_fp8_vector")
             else self.library.ds41_linear
         )
         self._check(

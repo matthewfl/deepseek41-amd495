@@ -3232,3 +3232,51 @@ runtime objective. Released-model compact eligibility, global quality validation
 an effective allocation objective across tiers, additional low-bit formats,
 long-context qualification and good sustained throughput remain unfinished. No new
 prefill/decode speed claim follows from these correctness checks.
+
+### FP8 vector projection: measured dominant cost and opt-in integration
+
+A fresh warm decode profile uses integer FP4, tiled FP8, stable source routing and
+ordered HC, with zero expert loads. FP8 dense projections consume 166.69 ms of
+366.88 ms summed GPU kernel time (45.4%); integer FP4 projections consume 84.23 ms.
+The trace has 28,049 kernels across a 548.29 ms GPU span. Profiling changes host
+timing, so these are bottleneck measurements, not unprofiled TPS. The profiler now
+accepts named profiles/output prefixes and maps both integer FP4 and tiled/vector
+FP8 events to validated host shapes. Evidence: `records/current-decode-profile.json`
+and `records/current-decode-trace.json.gz`.
+
+The new projection reads four adjacent E4M3 bytes in one word per lane and assigns
+eight lanes per output. Three width-eight shuffle stages on each component map to
+the original width-32 offsets 16/8/4; local `(p0+p2)+(p1+p3)` preserves offsets 2/1.
+The same ascending group-scale FMA and BF16 rounding follow. Original packed weights,
+activations and scale layouts stay unchanged. No persistent repack or temporary
+weight/activation buffer is needed. The separate strict-math library shares source
+between the experiment and runtime; production native FFI is not rebuilt.
+
+The synthetic probe compares tiles 1/2/4/8 against the current tiled FP8 kernel.
+The runtime-library screen passes 48 cases, including all byte codes, NaNs, signed
+zeros, varied/extreme scale codes, tails and multiple rows. Larger single-row
+matrices improve roughly 1.4–2.1x; 1,024x4,096 single-row is around parity or worse.
+The opt-in `fp4_integer_fp8_vector` profile therefore uses tile four only for
+N>=2,048, K<=8,192, rows<=16 and aligned storage, retaining existing fallbacks.
+NativeOps' full type/shape/scale/device/stream/inference checks run first. Boundary,
+unaligned, invalid-operand, nondefault-stream and reset checks pass. Integer FP4
+dispatch remains exact with the new combined profile.
+
+The first isolated model adapter patched only the expert-pool operator instance,
+so its candidate call count was zero. That run is preserved under
+`fp8-vector-target-inactive-adapter` and is not candidate-performance evidence.
+The adapter was corrected to cover dense instances and now requires nonzero actual
+candidate calls. The isolated replay then improves counting decode about 2.24 to
+2.58 TPS and tiny prefill about 3.89 to 5.03 TPS, with exact logits and no warm loads.
+
+The actual runtime profile reproduces the gain with complete validation: counting
+prefill 5.028/5.075 versus 3.857/3.923 TPS, decode 2.570/2.574 versus 2.241/2.235.
+Paris prefill 4.584/4.563 versus 3.531/3.609, decode 2.600/2.580 versus 2.236/2.246.
+Runs are A/B/B/A, stop at source EOS and have exact logits and zero warm expert loads.
+Actual dense dispatch counts are 1,260 per counting candidate and 630 per Paris
+candidate. This is roughly 15% strict decode improvement on these tiny contexts,
+not a long-context or broad quality result. Interleaved MTP factual token equivalence
+also passes. All 20 CTest groups, 15 serving tests and eight calibration/completion
+tests pass. Full HTTP/adaptive qualification is still running; no completion or
+sustained-throughput claim is made. Evidence: `records/fp8-vector-{runtime-component,
+dispatch,integer-dispatch,target,integrated-target,mtp}` and build/unit logs.

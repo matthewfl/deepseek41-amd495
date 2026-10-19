@@ -123,6 +123,9 @@ class TargetBackend:
         result["native_linear_kernel"] = getattr(
             self.runtime, "native_linear_kernel", "reference"
         )
+        native_stats = getattr(self.runtime, "native_kernel_stats", None)
+        if native_stats is not None:
+            result["native_operators"] = native_stats()
         hc = getattr(self.runtime, "hc_projection", None)
         result["hc_projection"] = hc.stats() if hc is not None else dict(mode="source")
         result["routing"] = dict(

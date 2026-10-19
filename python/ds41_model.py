@@ -272,6 +272,7 @@ class TargetRuntime:
             "mxfp4_q8",
             "fp4_integer",
             "fp4_integer_fp8_tiled",
+            "fp4_integer_fp8_vector",
         ):
             raise ValueError("unknown native linear kernel")
         if route_journal is not None and not isinstance(route_journal, RouteJournal):
@@ -655,6 +656,12 @@ class TargetRuntime:
             raise RuntimeError("target runtime is closed")
         if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
+
+    def native_kernel_stats(self):
+        return dict(
+            dense=self.checkpoint.native_kernel_stats(),
+            experts=self.pool.ops.kernel_stats(),
+        )
 
     def set_native_linear_kernel(self, name):
         with self._call_lock:

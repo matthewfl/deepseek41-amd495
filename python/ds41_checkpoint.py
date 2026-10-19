@@ -107,6 +107,10 @@ class NativeCheckpoint:
             else:
                 self._native_ops.set_linear_kernel(name)
 
+    def native_kernel_stats(self):
+        with self._statistics_lock:
+            return None if self._native_ops is None else self._native_ops.kernel_stats()
+
     def stats(self):
         with self._statistics_lock:
             return {'payload_bytes': self.payload_bytes, 'read_calls': self.read_calls}

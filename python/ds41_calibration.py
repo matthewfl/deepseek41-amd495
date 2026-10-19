@@ -282,7 +282,16 @@ class ExpertCalibration:
                         Path(self.pool.ops.integer_fp4_library._name).read_bytes()
                     ).hexdigest()
                     if self.pool.ops.linear_kernel
-                    in ("fp4_integer", "fp4_integer_fp8_tiled")
+                    in (
+                        "fp4_integer",
+                        "fp4_integer_fp8_tiled",
+                        "fp4_integer_fp8_vector",
+                    )
+                    else None
+                ),
+                fp8_vector_library_sha256=(
+                    getattr(self.pool.ops, "fp8_vector_identity", None)
+                    if self.pool.ops.linear_kernel == "fp4_integer_fp8_vector"
                     else None
                 ),
             ),

@@ -8,6 +8,11 @@ import httpx
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--expect-local-refinements", action="store_true")
 parser.add_argument("--expect-initial-tiers", action="store_true")
+parser.add_argument(
+    "--expect-native-kernel",
+    choices=("fp4_integer_fp8_tiled", "fp4_integer_fp8_vector"),
+    default="fp4_integer_fp8_tiled",
+)
 args = parser.parse_args()
 base = "http://127.0.0.1:18041"
 deadline = time.monotonic() + 180
@@ -40,7 +45,9 @@ for _ in range(40):
     time.sleep(0.1)
 assert metrics["admitted"] == 0, metrics
 backend = metrics["backend"]
-assert backend["native_linear_kernel"] == "fp4_integer_fp8_tiled", backend
+assert backend["native_linear_kernel"] == args.expect_native_kernel, backend
+if args.expect_native_kernel == "fp4_integer_fp8_vector":
+    assert backend["native_operators"]["dense"]["fp8_vector_calls"] > 0, backend
 assert backend["native_promotions"]["quality_ranked"], backend
 assert backend["native_promotions"]["direction"] == "native_only", backend
 assert backend["native_promotions"]["staged"] == 0, backend
@@ -72,6 +79,7 @@ print(
             completion=completion,
             expected_local_refinements=args.expect_local_refinements,
             expected_initial_tiers=args.expect_initial_tiers,
+            expected_native_kernel=args.expect_native_kernel,
             metrics=metrics,
             scope="Actual manual HTTP initialization and one short MTP request, focused capture and native-only policy wiring. No compact versions active, so no actual promotion or model quality approval.",
         ),

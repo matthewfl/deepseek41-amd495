@@ -20,7 +20,13 @@ parser.add_argument("--expect-ordered-hc", action="store_true")
 parser.add_argument("--expect-focused-capture", action="store_true")
 parser.add_argument(
     "--expect-native-kernel",
-    choices=("reference", "fp8_tiled", "fp4_integer", "fp4_integer_fp8_tiled"),
+    choices=(
+        "reference",
+        "fp8_tiled",
+        "fp4_integer",
+        "fp4_integer_fp8_tiled",
+        "fp4_integer_fp8_vector",
+    ),
 )
 args = parser.parse_args()
 base = args.base_url.rstrip("/")
@@ -215,6 +221,9 @@ if args.expect_adaptive:
 generation = stats["backend"]["generation"]
 if args.expect_native_kernel:
     assert stats["backend"]["native_linear_kernel"] == args.expect_native_kernel, stats
+    if args.expect_native_kernel == "fp4_integer_fp8_vector":
+        dense_ops = stats["backend"]["native_operators"]["dense"]
+        assert dense_ops["fp8_vector_calls"] > 0, dense_ops
 expected_mode = "native_mtp_greedy" if args.mode_label == "mtp" else "target_greedy"
 assert generation["mode"] == expected_mode, generation
 if args.mode_label == "mtp":

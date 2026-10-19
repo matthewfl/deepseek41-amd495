@@ -1,0 +1,200 @@
+{"progress": {"mode": "reference", "prompt": "Count from one to twenty, separated by commas:", "tokens": [223, 19, 14, 223, 20, 14], "prefill_tokens": 10, "prefill_tps": 3.8389711001161575, "decode_tps": 2.24191481133103, "step_seconds": [2.6048646210692823, 0.4467553599970415, 0.44628065696451813, 0.4432009810116142, 0.44614806899335235, 0.44785132503602654], "expert_loads": 0, "vector_calls": 0, "logits_exact": true}}
+{"progress": {"mode": "vector", "prompt": "Count from one to twenty, separated by commas:", "tokens": [223, 19, 14, 223, 20, 14], "prefill_tokens": 10, "prefill_tps": 5.034878790253487, "decode_tps": 2.5805898148198736, "step_seconds": [1.9861451321048662, 0.3822738389717415, 0.3890993020031601, 0.3869332130998373, 0.3909162669442594, 0.3883189329644665], "expert_loads": 0, "vector_calls": 1260, "logits_exact": true}}
+{"progress": {"mode": "vector", "prompt": "Count from one to twenty, separated by commas:", "tokens": [223, 19, 14, 223, 20, 14], "prefill_tokens": 10, "prefill_tps": 5.02901905162905, "decode_tps": 2.578016478762031, "step_seconds": [1.9884593590395525, 0.3866958860307932, 0.3894013579702005, 0.38619608397129923, 0.38983042200561613, 0.3873518279287964], "expert_loads": 0, "vector_calls": 1260, "logits_exact": true}}
+{"progress": {"mode": "reference", "prompt": "Count from one to twenty, separated by commas:", "tokens": [223, 19, 14, 223, 20, 14], "prefill_tokens": 10, "prefill_tps": 3.8910161882106213, "decode_tps": 2.240009455379821, "step_seconds": [2.570022718049586, 0.44524023204576224, 0.4478548150509596, 0.4450088649755344, 0.4494102419121191, 0.4446192809846252], "expert_loads": 0, "vector_calls": 0, "logits_exact": true}}
+{"progress": {"mode": "reference", "prompt": "The capital of France is", "tokens": [11111, 16, 1], "prefill_tokens": 5, "prefill_tps": 3.5235915178880575, "decode_tps": 2.2378566920694305, "step_seconds": [1.419006707961671, 0.44694558705668896, 0.446766690001823], "expert_loads": 0, "vector_calls": 0, "logits_exact": true}}
+{"progress": {"mode": "vector", "prompt": "The capital of France is", "tokens": [11111, 16, 1], "prefill_tokens": 5, "prefill_tps": 4.570213799381295, "decode_tps": 2.5588423156812596, "step_seconds": [1.0940407209564, 0.39356410899199545, 0.3880393480649218], "expert_loads": 0, "vector_calls": 630, "logits_exact": true}}
+{"progress": {"mode": "vector", "prompt": "The capital of France is", "tokens": [11111, 16, 1], "prefill_tokens": 5, "prefill_tps": 4.505095540326895, "decode_tps": 2.591032849310751, "step_seconds": [1.1098543760599568, 0.38850919995456934, 0.38338375405874103], "expert_loads": 0, "vector_calls": 630, "logits_exact": true}}
+{"progress": {"mode": "reference", "prompt": "The capital of France is", "tokens": [11111, 16, 1], "prefill_tokens": 5, "prefill_tps": 3.6197697536145186, "decode_tps": 2.24459410429804, "step_seconds": [1.3813033259939402, 0.4458916219882667, 0.44513807294424623], "expert_loads": 0, "vector_calls": 0, "logits_exact": true}}
+{
+  "status": "PASS",
+  "records": [
+    {
+      "mode": "reference",
+      "prompt": "Count from one to twenty, separated by commas:",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "prefill_tokens": 10,
+      "prefill_tps": 3.8389711001161575,
+      "decode_tps": 2.24191481133103,
+      "step_seconds": [
+        2.6048646210692823,
+        0.4467553599970415,
+        0.44628065696451813,
+        0.4432009810116142,
+        0.44614806899335235,
+        0.44785132503602654
+      ],
+      "expert_loads": 0,
+      "vector_calls": 0,
+      "logits_exact": true
+    },
+    {
+      "mode": "vector",
+      "prompt": "Count from one to twenty, separated by commas:",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "prefill_tokens": 10,
+      "prefill_tps": 5.034878790253487,
+      "decode_tps": 2.5805898148198736,
+      "step_seconds": [
+        1.9861451321048662,
+        0.3822738389717415,
+        0.3890993020031601,
+        0.3869332130998373,
+        0.3909162669442594,
+        0.3883189329644665
+      ],
+      "expert_loads": 0,
+      "vector_calls": 1260,
+      "logits_exact": true
+    },
+    {
+      "mode": "vector",
+      "prompt": "Count from one to twenty, separated by commas:",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "prefill_tokens": 10,
+      "prefill_tps": 5.02901905162905,
+      "decode_tps": 2.578016478762031,
+      "step_seconds": [
+        1.9884593590395525,
+        0.3866958860307932,
+        0.3894013579702005,
+        0.38619608397129923,
+        0.38983042200561613,
+        0.3873518279287964
+      ],
+      "expert_loads": 0,
+      "vector_calls": 1260,
+      "logits_exact": true
+    },
+    {
+      "mode": "reference",
+      "prompt": "Count from one to twenty, separated by commas:",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "prefill_tokens": 10,
+      "prefill_tps": 3.8910161882106213,
+      "decode_tps": 2.240009455379821,
+      "step_seconds": [
+        2.570022718049586,
+        0.44524023204576224,
+        0.4478548150509596,
+        0.4450088649755344,
+        0.4494102419121191,
+        0.4446192809846252
+      ],
+      "expert_loads": 0,
+      "vector_calls": 0,
+      "logits_exact": true
+    },
+    {
+      "mode": "reference",
+      "prompt": "The capital of France is",
+      "tokens": [
+        11111,
+        16,
+        1
+      ],
+      "prefill_tokens": 5,
+      "prefill_tps": 3.5235915178880575,
+      "decode_tps": 2.2378566920694305,
+      "step_seconds": [
+        1.419006707961671,
+        0.44694558705668896,
+        0.446766690001823
+      ],
+      "expert_loads": 0,
+      "vector_calls": 0,
+      "logits_exact": true
+    },
+    {
+      "mode": "vector",
+      "prompt": "The capital of France is",
+      "tokens": [
+        11111,
+        16,
+        1
+      ],
+      "prefill_tokens": 5,
+      "prefill_tps": 4.570213799381295,
+      "decode_tps": 2.5588423156812596,
+      "step_seconds": [
+        1.0940407209564,
+        0.39356410899199545,
+        0.3880393480649218
+      ],
+      "expert_loads": 0,
+      "vector_calls": 630,
+      "logits_exact": true
+    },
+    {
+      "mode": "vector",
+      "prompt": "The capital of France is",
+      "tokens": [
+        11111,
+        16,
+        1
+      ],
+      "prefill_tokens": 5,
+      "prefill_tps": 4.505095540326895,
+      "decode_tps": 2.591032849310751,
+      "step_seconds": [
+        1.1098543760599568,
+        0.38850919995456934,
+        0.38338375405874103
+      ],
+      "expert_loads": 0,
+      "vector_calls": 630,
+      "logits_exact": true
+    },
+    {
+      "mode": "reference",
+      "prompt": "The capital of France is",
+      "tokens": [
+        11111,
+        16,
+        1
+      ],
+      "prefill_tokens": 5,
+      "prefill_tps": 3.6197697536145186,
+      "decode_tps": 2.24459410429804,
+      "step_seconds": [
+        1.3813033259939402,
+        0.4458916219882667,
+        0.44513807294424623
+      ],
+      "expert_loads": 0,
+      "vector_calls": 0,
+      "logits_exact": true
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "library_sha256": "4df465b8e781c4c9dd9519007848fb41e8c108ecba2f6a9e432c707cb4c3e3c9",
+  "scope": "Two short teacher-forced prompts, stop at reference EOS, matched warm A/B/B/A against current integer-FP4/tiled-FP8/ordered-HC. Not long-context, MTP, adaptive or sustained quality/throughput acceptance."
+}

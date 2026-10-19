@@ -51,7 +51,13 @@ def main():
     )
     p.add_argument(
         "--native-linear-kernel",
-        choices=("reference", "fp8_tiled", "fp4_integer", "fp4_integer_fp8_tiled"),
+        choices=(
+            "reference",
+            "fp8_tiled",
+            "fp4_integer",
+            "fp4_integer_fp8_tiled",
+            "fp4_integer_fp8_vector",
+        ),
         default="reference",
     )
     p.add_argument(

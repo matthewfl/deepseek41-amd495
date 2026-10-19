@@ -9,7 +9,9 @@ torch.manual_seed(4950421)
 reference = NativeOps()
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
-    "--profile", choices=("fp4_integer", "fp4_integer_fp8_tiled"), default="fp4_integer"
+    "--profile",
+    choices=("fp4_integer", "fp4_integer_fp8_tiled", "fp4_integer_fp8_vector"),
+    default="fp4_integer",
 )
 args = parser.parse_args()
 candidate = NativeOps(linear_kernel=args.profile)

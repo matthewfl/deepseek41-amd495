@@ -107,6 +107,23 @@ delays; it is correctness evidence, not a throughput recommendation or broad
 quality qualification. No idle evaluation or precision publication occurred.
 The profile remains experimental and does not change defaults.
 
+`--native-linear-kernel fp4_integer_fp8_vector` retains integer FP4 experts and
+uses a vector FP8 projection for aligned inputs with at least 2,048 outputs,
+K<=8,192 and at most 16 flattened rows. Other FP8 shapes use the existing tiled
+or reference fallback. No weight repacking, expansion, extra projection workspace
+or precision change is introduced. Build its separate library first:
+`cmake --build build --target fp8-vector -j32`. Do not rebuild a loaded library.
+This profile requires uncompiled control math, like the other nonreference profiles.
+
+Short warm A/B/B/A target checks with stable routing and ordered HC match logits
+exactly and measure about 2.57–2.60 decode TPS versus 2.24 for the previous combined
+profile. The 5/10-token prefills measure about 4.56–5.08 versus 3.53–3.92 TPS.
+These are tiny warm native-format checks, not long-context or sustained rates.
+Interleaved MTP token equivalence and operator checks pass; the full combined HTTP
+qualification is still running. Inspect `/metrics` `native_operators.dense` for
+actual calls/fallbacks and library identity; dense and expert operator instances
+are separate. All defaults remain unchanged.
+
 `--retain-experts` uses accepted per-request prefill/recent-decode routes to
 prefer resident experts during eviction. Preferences are soft: pressure can still
 reclaim them, while live GPU leases/events remain protected. This does not change

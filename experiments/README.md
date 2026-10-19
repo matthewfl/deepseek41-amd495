@@ -1,5 +1,16 @@
 # Isolated kernel experiments
 
+`fp8_vector_projection.hip` includes the runtime source of the adjacent-byte FP8
+projection. Build the opt-in runtime library with
+`cmake --build build --target fp8-vector -j32`, then run
+`experiments/check_fp8_vector.py --library build/libds41_fp8_vector.so` under the
+shared GPU lock and a 600-second timeout using `scripts/native-python.sh`.
+The probe sweeps four register tiles, requires bitwise output equality, and reports
+preallocated GPU-event projection times without quantization or model IO.
+`check_fp8_vector_target.py --runtime-dispatch` exercises the actual profile in a
+matched two-prompt warm target replay and requires nonzero dense dispatch counts.
+Small-matrix regressions are retained in the records and excluded by runtime guards.
+
 These are not serving backends. Do not rebuild a shared library while a probe
 process has loaded it. The production native FFI library is unchanged.
 
