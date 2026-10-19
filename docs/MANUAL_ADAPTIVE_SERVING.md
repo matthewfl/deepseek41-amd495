@@ -99,4 +99,8 @@ and measures roughly 4.49–4.58 TPS on two short prompts. Cross-mode probabilit
 differences remain (about 3% TV on the code prompt); this is experimental, not
 broad quality certification. The 1 GiB cache preserves local reuse without the
 12 GiB experiment's unused inter-request capacity. Decode remains native.
-Combined HTTP with these newest flags still needs live qualification.
+Combined HTTP with these flags, `--native-linear-kernel fp4_integer`, MTP,
+retention and sampling every 16 observations passes two-stream equivalence and
+disconnect cleanup (`records/integer-http-fixed-live.json`). Long concurrent
+requests took about 71–74 seconds; this is protocol qualification, not good
+latency. The later bounded IO-prefetch policy still needs its own model test.

@@ -45,6 +45,7 @@ try:
     )
     dense_input = torch.ones((5, 128), device="cuda", dtype=torch.bfloat16)
     assert dense_cache.linear(dense, dense_input) is not None
+
     torch.cuda.synchronize()
     before = torch.cuda.memory_allocated()
     before_reserved = torch.cuda.memory_reserved()
@@ -136,11 +137,36 @@ try:
     assert io_only["decision"]["reason"] == "io_pressure"
     assert not io_only["decision"]["allow_background"]
     assert not sample_bank.paused, "IO-only stalls suppressed non-IO input capture"
-    assert not pool.prefetch_enabled
+    assert pool.prefetch_enabled
+    assert pool.prefetch_window == min(2, pool.prefetch_limit)
+    pool.prefetch([("main", 0, expert) for expert in range(10, 15)])
+    assert 0 < pool.stats()["prefetch_slots"] <= 2
     assert io_only["dense_vendor"][
         "allow_admission"
     ], "IO-only stalls disabled foreground GEMM"
     assert dense_cache.linear(dense, dense_input) is not None
+
+    class QuietProbe:
+        def sample(self, **gpu):
+            return MemorySample(available=1 << 40, **gpu)
+
+    controller.probe = QuietProbe()
+    quiet = controller.tick(force=True)
+    assert quiet["decision"]["allow_background"]
+    assert pool.prefetch_window == pool.prefetch_limit
+    pool.prefetch([("main", 0, expert) for expert in range(10, 15)])
+    assert pool.stats()["prefetch_slots"] == 5
+    pool.set_prefetch_enabled(True, limit=2)
+    assert pool.stats()["prefetch_slots"] == 2
+    pool.set_prefetch_enabled(True)
+    assert pool.prefetch_window == pool.prefetch_limit
+    for limit in (0, pool.prefetch_limit + 1):
+        try:
+            pool.set_prefetch_enabled(True, limit=limit)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid prefetch window accepted")
 
     class BrokenProbe:
         def sample(self, **gpu):
@@ -188,6 +214,8 @@ try:
                 sample_transactions=staged.stats(),
                 io_only_capture_allowed=True,
                 io_only_foreground_dense_allowed=True,
+                io_only_prefetch_window=2,
+                prefetch_shrink_and_restore_checked=True,
                 io_only_snapshot=io_only,
                 scope="Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim",
             ),

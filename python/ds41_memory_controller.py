@@ -139,7 +139,13 @@ class MemoryController:
                     staged = getattr(self.runtime, "sample_transactions", None)
                     if staged is not None:
                         staged.clear_pending()
-            pool.set_prefetch_enabled(decision.allow_background)
+            if decision.reason == "io_pressure" and decision.allow_admission:
+                # These reads are for experts already selected by the current
+                # layer, not idle quantization or guessed future routes. Keep
+                # a small pipeline rather than serializing every demand miss.
+                pool.set_prefetch_enabled(True, limit=min(2, pool.prefetch_limit))
+            else:
+                pool.set_prefetch_enabled(decision.allow_background)
             changed = decision.budget != stats["budget_bytes"]
             if changed:
                 pool.set_budget(

@@ -1,0 +1,15 @@
+{"stage": "waiting_for_readiness", "elapsed_seconds": 1.2200325727462769e-06, "thread": 139810893555584}
+{"stage": "ready", "elapsed_seconds": 25.30411098303739, "thread": 139810893555584}
+{"stage": "plain_completion_pass", "elapsed_seconds": 55.23440714797471, "thread": 139810893555584}
+{"stage": "stream_completion_pass", "elapsed_seconds": 62.00379411200993, "thread": 139810893555584}
+{"stage": "chat_completion_pass", "elapsed_seconds": 103.61929187399801, "thread": 139810893555584}
+{"stage": "chat_request_started", "elapsed_seconds": 103.61933230306022, "thread": 139810893555584}
+{"stage": "chat_request_finished", "elapsed_seconds": 212.3934340120759, "thread": 139810893555584, "request_seconds": 108.77409966906998}
+{"stage": "chat_request_started", "elapsed_seconds": 212.39348694100045, "thread": 139810893555584}
+{"stage": "chat_request_finished", "elapsed_seconds": 269.5346967129735, "thread": 139810893555584, "request_seconds": 57.1412076120032}
+{"stage": "sequential_references_pass", "elapsed_seconds": 269.53475258196704, "thread": 139810893555584}
+{"stage": "chat_request_started", "elapsed_seconds": 269.53626139007974, "thread": 139810841192128}
+{"stage": "chat_request_started", "elapsed_seconds": 269.53643979807384, "thread": 139810832799424}
+{"stage": "chat_request_finished", "elapsed_seconds": 341.0247374139726, "thread": 139810841192128, "request_seconds": 71.48847581399605}
+{"stage": "chat_request_finished", "elapsed_seconds": 343.1747650189791, "thread": 139810832799424, "request_seconds": 73.6383244220633}
+{"stage": "concurrent_equivalence_pass", "elapsed_seconds": 343.2506587470416, "thread": 139810893555584}

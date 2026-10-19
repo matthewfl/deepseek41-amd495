@@ -172,6 +172,7 @@ class GpuExpertPool:
         if self.budget < 0 or not 1 <= prefetch_limit <= 32:
             raise ValueError("invalid expert residency limits")
         self.prefetch_limit = prefetch_limit
+        self.prefetch_window = prefetch_limit
         self.prefetch_enabled = True
         self.cpu = checkpoint.store.cache(cpu_budget, workers=workers)
         self.ops = NativeOps()
@@ -211,17 +212,21 @@ class GpuExpertPool:
             for key in map(self._key, keys):
                 if key in self._versions or key in self._pending:
                     continue
-                if len(self._pending) >= self.prefetch_limit:
+                if len(self._pending) >= self.prefetch_window:
                     break
                 self._pending[key] = self.cpu.request(key)
 
-    def set_prefetch_enabled(self, enabled):
-        """Stop speculative IO; demand loads remain available in exact mode."""
+    def set_prefetch_enabled(self, enabled, *, limit=None):
+        """Bound known-route lookahead, or stop it; demand IO remains available."""
+        limit = self.prefetch_limit if limit is None else operator.index(limit)
+        if not 1 <= limit <= self.prefetch_limit:
+            raise ValueError("prefetch window exceeds configured capacity")
         with self._lock:
+            self.prefetch_window = limit
             self.prefetch_enabled = bool(enabled)
-            pending = [] if enabled else list(self._pending.items())
-            if not enabled:
-                self._pending.clear()
+            pending = list(self._pending.items())[limit if enabled else 0 :]
+            for key, _ in pending:
+                del self._pending[key]
         for key, future in pending:
             try:
                 self.cpu.cancel_load(key)
@@ -547,6 +552,7 @@ class GpuExpertPool:
                 ),
                 "prefetch_slots": len(self._pending),
                 "prefetch_enabled": self.prefetch_enabled,
+                "prefetch_window": self.prefetch_window if self.prefetch_enabled else 0,
                 "hits": self.hits,
                 "loads": self.loads,
                 "evictions": self.evictions,

@@ -2702,3 +2702,32 @@ GPU work. These snapshots are advisory, not a GPU runtime profile. Two tests
 cover a blocked owner, bounded metadata, absent finished threads, prompt sampler
 shutdown even with a 600-second interval and invalid intervals. Evidence:
 `records/owner-stack-unit.stderr`. The running server predates this option.
+
+### Combined integer-profile HTTP pass; bounded IO lookahead
+
+The fixed run finishes PASS (`records/integer-http-fixed-live.json`). Standard
+OpenAI JSON/SSE completion/chat, two concurrent responses matching sequential
+references, disconnect cleanup and adaptive staging cleanup all pass. Peak
+contexts are three (base plus two requests); admission retries are zero.
+Metrics prove 2,440 dense and 8,436 expert grouped calls, with 1,395 committed
+samples and no remaining sample transactions/reservations. Concurrent long
+requests took 71.49/73.64 seconds; sequential references 108.77/57.14 seconds.
+These cold/mixed-working-set observations are not controlled TPS comparisons or
+good-latency acceptance. Idle calibration stayed paused for pressure; no actual
+idle tuning or quality-approved tier changes are established. The server was
+explicitly stopped and exited cleanly. Adjacent logs/final metrics are saved.
+This server predates the later idle fairness/reporting changes and the following
+prefetch change.
+
+Known-route prefetch now has an effective window separate from its configured
+maximum. IO-only pressure permits at most two outstanding expert prefetches,
+while memory pressure, recovery holds and missing telemetry still disable them.
+These are experts already selected by the current routed layer; idle work and
+precision transitions remain paused for IO contention. Quiet operation restores
+the configured window. Shrinking a window cancels/closes excess pending loads;
+invalid windows are rejected. The real-allocation controller probe passes IO
+window bounds, shrinking five pending loads to two, restoration, and existing
+memory/telemetry safeguards. Evidence:
+`records/bounded-io-prefetch-controller.json`. This is safety/behavior evidence,
+not a measured throughput improvement or whole-model qualification of the new
+window policy.
