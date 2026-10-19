@@ -21,6 +21,24 @@ __device__ unsigned short bf16(float value) {
   return bits>>16;
 }
 
+__device__ unsigned short fp4_bits(unsigned code,unsigned scale) {
+  const unsigned m=code&7,sign=(code&8)<<12;
+  if(!m && scale!=255)return sign;
+  const unsigned base=m<2?m*0x3f00u:(m+252u)*64u;
+  const int result=int(base)+(int(scale)-127)*128;
+  if(result>=128&&result<0x7f80&&scale!=255)return unsigned(result)|sign;
+  return bf16(__uint_as_float((base|sign)<<16)*ds41::gpu::scale8(scale));
+}
+__device__ unsigned short fp2_scale_bits(unsigned meta) {
+  const unsigned value=meta&127,e=value>>3,m=value&7;
+  if(value==127)return 0x7fc0;
+  const unsigned bits=e?((e+119)<<7)|(m<<4):bf16(float(m)*(1.0f/1024));
+  return bits|((meta&128)<<8);
+}
+__device__ unsigned pick(unsigned t0,unsigned t1,unsigned codes) {
+  return __builtin_amdgcn_perm(t1,t0,codes*0x202u+0x01000100u);
+}
+
 template<int Bits,int BN>
 __global__ __launch_bounds__(256) void project(
  const unsigned long long *wp,const unsigned long long *sp,
@@ -37,30 +55,34 @@ __global__ __launch_bounds__(256) void project(
   __shared__ __align__(16) unsigned short sw[BM*Stride];
   __shared__ __align__(16) unsigned short sx[BN*Stride];
   V8 acc[2][NF]={};
-  constexpr float levels[8]={0,.5f,1,1.5f,2,3,4,6};
   for(int kb=0;kb<k;kb+=BK) {
     const int row=tid/2,group=(kb/32)+(tid&1);
-    float scale0=0,scale1=0;
-    if constexpr(Bits==4) scale0=ds41::gpu::scale8(sc[std::size_t(m0+row)*(k/32)+group]);
-    else {
-      const auto *block=w+(std::size_t(m0+row)*(k/32)+group)*10;
-      const unsigned a=block[8],b=block[9];
-      scale0=ds41::gpu::fp8(a&127)*.5f*(a&128?-1:1);
-      scale1=ds41::gpu::fp8(b&127)*.5f*(b&128?-1:1);
-    }
-    #pragma unroll
-    for(int j=0;j<32;++j) {
-      float value;
-      if constexpr(Bits==4) {
-        const unsigned byte=w[std::size_t(m0+row)*(k/2)+group*16+j/2];
-        const unsigned code=(byte>>(4*(j&1)))&15;
-        value=(code&8?-levels[code&7]:levels[code&7])*scale0;
-      } else {
-        const auto *block=w+(std::size_t(m0+row)*(k/32)+group)*10;
-        const int code=(block[j/4]>>(2*(j&3)))&3;
-        value=float(code-1)*(j<16?scale0:scale1);
+    auto *dest=reinterpret_cast<unsigned*>(sw+row*Stride+(tid&1)*32);
+    if constexpr(Bits==4) {
+      const unsigned scale=sc[std::size_t(m0+row)*(k/32)+group];
+      const uint4 raw=*reinterpret_cast<const uint4*>(w+std::size_t(m0+row)*(k/2)+group*16);
+      const unsigned words[4]={raw.x,raw.y,raw.z,raw.w};
+      #pragma unroll
+      for(int p=0;p<16;++p) {
+        const unsigned byte=(words[p/4]>>(8*(p&3)))&255;
+        dest[p]=unsigned(fp4_bits(byte&15,scale))|(unsigned(fp4_bits(byte>>4,scale))<<16);
       }
-      sw[row*Stride+(tid&1)*32+j]=bf16(value);
+    } else {
+      const auto *raw=reinterpret_cast<const unsigned short*>(w+(std::size_t(m0+row)*(k/32)+group)*10);
+      const unsigned words[2]={unsigned(raw[0])|(unsigned(raw[1])<<16),unsigned(raw[2])|(unsigned(raw[3])<<16)};
+      const unsigned meta=raw[4];
+      #pragma unroll
+      for(int half=0;half<2;++half) {
+        const unsigned scale=fp2_scale_bits((meta>>(8*half))&255);
+        const unsigned twice=(scale&0x7fff)?scale+128:scale;
+        const unsigned t0=(scale^0x8000u)|((scale&0x8000u)<<16);
+        const unsigned t1=scale|(twice<<16);
+        #pragma unroll
+        for(int p=0;p<8;++p) {
+          const unsigned pair=(words[half]>>(4*p))&15;
+          dest[half*8+p]=pick(t0,t1,(pair&3)|((pair>>2)<<16));
+        }
+      }
     }
     #pragma unroll
     for(int slot=tid;slot<BN*(BK/8);slot+=256) {

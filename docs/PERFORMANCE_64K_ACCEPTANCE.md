@@ -119,3 +119,10 @@ numbers exclude route preparation, input quantization and model execution and
 are not64K/model rates. Packed decoding and prefetching still need comparison
 with the original optimized implementation before rejecting or promoting it.
 Evidence: `records/routed-wmma-probe.json`.
+
+Packed BF16 decoding replaces per-element floating-point table work in the
+routed prototype. The same12cases still pass with unchanged error.128-route
+component times improve from6.34→4.65ms(native gate),5.02→3.33ms(compact gate),
+6.27→4.75ms(native down). Earlier results are preserved in
+`records/routed-wmma-v0.json`. This is still an isolated projection; prefetching,
+route preparation, complete FFN and host integration remain pending.

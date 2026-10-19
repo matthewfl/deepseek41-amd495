@@ -14,7 +14,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 1.5295809134840965e-05
+      "seconds": 1.073980238288641e-05
     },
     {
       "bits": 4,
@@ -29,7 +29,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 1.5195808373391628e-05
+      "seconds": 1.1407793499529361e-05
     },
     {
       "bits": 4,
@@ -44,7 +44,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 1.5547778457403182e-05
+      "seconds": 1.0981806553900242e-05
     },
     {
       "bits": 4,
@@ -59,7 +59,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 1.545578707009554e-05
+      "seconds": 1.0957801714539528e-05
     },
     {
       "bits": 2,
@@ -74,7 +74,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 1.2001791037619115e-05
+      "seconds": 7.833819836378098e-06
     },
     {
       "bits": 2,
@@ -89,7 +89,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 1.224579755216837e-05
+      "seconds": 8.111796341836453e-06
     },
     {
       "bits": 4,
@@ -104,7 +104,7 @@
       "nmse": 5.697419758199374e-10,
       "different": 573,
       "finite": true,
-      "seconds": 0.009357920405454934
+      "seconds": 0.005398515192791819
     },
     {
       "bits": 4,
@@ -119,7 +119,7 @@
       "nmse": 5.697419758199374e-10,
       "different": 573,
       "finite": true,
-      "seconds": 0.006338187609799206
+      "seconds": 0.0046473917784169315
     },
     {
       "bits": 2,
@@ -134,7 +134,7 @@
       "nmse": 3.632990297486316e-10,
       "different": 481,
       "finite": true,
-      "seconds": 0.008405724191106856
+      "seconds": 0.0035879808012396095
     },
     {
       "bits": 2,
@@ -149,7 +149,7 @@
       "nmse": 3.632990297486316e-10,
       "different": 481,
       "finite": true,
-      "seconds": 0.005017408402636647
+      "seconds": 0.0033285605954006315
     },
     {
       "bits": 4,
@@ -164,7 +164,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 0.008744047395884991
+      "seconds": 0.0057672237977385524
     },
     {
       "bits": 4,
@@ -179,7 +179,7 @@
       "nmse": 0.0,
       "different": 0,
       "finite": true,
-      "seconds": 0.006271548615768552
+      "seconds": 0.004746772395446896
     }
   ]
 }
