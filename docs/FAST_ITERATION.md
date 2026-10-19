@@ -828,3 +828,13 @@ Manual serving and the initial-prefill pilot accept `--engram-prefetch-mib 512`
 with batched Engram IO; default0 retains existing execution. Runtime exposes
 `set_engram_prefetch(bytes, min_tokens=1024)`. No service/autostart is enabled.
 Final500/10TPS, cold mixed-IO benefit and broad adaptive acceptance remain open.
+
+A capability-only follow-up finds installed liburing2.15 and an enabled kernel
+io_uring interface. An unprivileged eight-entry queue opens/closes successfully;
+no root change or new package is needed. This probe reads no checkpoint data and
+establishes no IO performance. Artifact: `records/io-uring-capability.json`.
+Batched submission is a candidate for reducing the~1.3million small read calls
+per cold Engram lookup; it must retain source validation, ordered rows, bounded
+memory and completion/drain lifetime before integration. Cold mixed-IO testing
+must also account for contention with exact expert streaming rather than
+extrapolating the warm synthetic-lead result.
