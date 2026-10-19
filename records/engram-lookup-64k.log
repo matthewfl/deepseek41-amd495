@@ -1,0 +1,9 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+{"layer": 14, "repeat": 0, "seconds": 18.156769818999237, "unique_rows": 651227, "output_bytes": 805306368, "read_range": [0, 20], "process_io_delta": {"rchar": 172561538, "wchar": 50932934, "syscr": 1302711, "syscw": 75, "read_bytes": 5706358784, "write_bytes": 131072, "cancelled_write_bytes": 4096}, "replay_exact": false}
+{"layer": 14, "repeat": 1, "seconds": 1.2630525559998205, "unique_rows": 651227, "output_bytes": 805306368, "read_range": [20, 40], "process_io_delta": {"rchar": 171929783, "wchar": 253184, "syscr": 1302556, "syscw": 21, "read_bytes": 0, "write_bytes": 299008, "cancelled_write_bytes": 0}, "replay_exact": true}
+[Inferior 1 (process 51023) exited normally]

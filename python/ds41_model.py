@@ -646,6 +646,7 @@ class TargetRuntime:
         self.device = torch.cuda.current_device()
         self._stream = torch.cuda.current_stream(self.device).cuda_stream
         self.disk_embeddings = []
+        self.engram_prefetch = None
         self.model = None
         self.pool = None
         self.dense_budget = dense_budget
@@ -1119,6 +1120,42 @@ class TargetRuntime:
             )
             return self._external_base_provenance.copy()
 
+    def set_engram_prefetch(self, budget=512 << 20, *, min_tokens=1024):
+        """Bind request-scoped raw-row lookahead only at a clean boundary."""
+        budget = operator.index(budget)
+        if not 0 <= budget <= 1 << 30:
+            raise ValueError("Engram prefetch budget must be0..1024MiB")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+                or getattr(getattr(self, "engram_prefetch", None), "active", False)
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing Engram prefetch"
+                )
+            replacement = None
+            if budget:
+                from ds41_engram_prefetch import EngramPrefetch
+
+                if self.model.engram_hash is None:
+                    raise RuntimeError("Engram prefetch requires hash state")
+                disks = {
+                    layer: self.model.layers[layer].engram.embed
+                    for layer in self.args.engram_layer_ids
+                }
+                replacement = EngramPrefetch(
+                    self.model.engram_hash, disks, budget=budget, min_tokens=min_tokens
+                )
+            previous = getattr(self, "engram_prefetch", None)
+            self.engram_prefetch = replacement
+            if previous is not None:
+                previous.close()
+
     def enable_routed_wmma(
         self,
         *,
@@ -1200,6 +1237,9 @@ class TargetRuntime:
             fused_hc=dict(
                 enabled=self.fused_hc_enabled,
                 operator=None if self.fused_hc is None else self.fused_hc.stats(),
+            ),
+            engram_prefetch=(
+                None if self.engram_prefetch is None else self.engram_prefetch.stats()
             ),
             external_base=getattr(self, "_external_base_provenance", None),
             attention_query_chunks=[
@@ -2123,6 +2163,11 @@ class TargetRuntime:
                         if self.dense_vendor is not None
                         else nullcontext()
                     ),
+                    (
+                        self.engram_prefetch.scope(start_pos, ids.shape[1])
+                        if getattr(self, "engram_prefetch", None) is not None
+                        else nullcontext()
+                    ),
                 ):
                     self.model.head.all_positions = full_logits
                     if start_pos and ids.shape[1] > 1:
@@ -2177,6 +2222,9 @@ class TargetRuntime:
             if self._closed:
                 return
             self._closed = True
+            if self.engram_prefetch is not None:
+                self.engram_prefetch.close()
+                self.engram_prefetch = None
             for disk in self.disk_embeddings:
                 disk.close()
             if self.precision_transitions is not None:

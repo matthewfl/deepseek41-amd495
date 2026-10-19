@@ -1,0 +1,365 @@
+{
+  "status": "pass",
+  "scope": "Short released-target replay with request-scoped raw Engram prefetch.\n\nChecks integration/state, not text quality, long-context throughput or MTP speed.\n",
+  "loaded_seconds": 9.063232589000108,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prefetch": {
+    "budget_bytes": 8388608,
+    "min_tokens": 1,
+    "peak_reserved_bytes": 2127872,
+    "calls": 1,
+    "denied": 0,
+    "active": false,
+    "allow_admission": true,
+    "active_charge_bytes": 0,
+    "last": [
+      {
+        "layer": 1,
+        "charge_bytes": 1063936,
+        "unique_rows": 48,
+        "consumed": 1,
+        "closed": true,
+        "cancelled": false,
+        "ready_at_consume": true,
+        "wait_seconds": 3.0499995773425326e-06,
+        "read_seconds": 0.008182035000572796,
+        "error": null
+      },
+      {
+        "layer": 14,
+        "charge_bytes": 1063936,
+        "unique_rows": 48,
+        "consumed": 1,
+        "closed": true,
+        "cancelled": false,
+        "ready_at_consume": true,
+        "wait_seconds": 1.869999323389493e-06,
+        "read_seconds": 0.004367123001429718,
+        "error": null
+      }
+    ]
+  },
+  "comparison": {
+    "tokens_exact": true,
+    "logits_exact": true,
+    "all_cache_bytes_exact": true
+  },
+  "disabled_replay_exact": true,
+  "operator_stats": {
+    "chunk_control": {
+      "mode": "row_hc_engram_and_rms",
+      "version": 3,
+      "implementation_sha256": "f2acd4f38a06ab76decd0fe399f704bfa8ccd09fd362b0362401f383205cb56f"
+    },
+    "routed_execution": null,
+    "grouped_decode": null,
+    "hc_split": {
+      "enabled": true,
+      "operator": {
+        "mode": "gufo_hc4_split",
+        "library_sha256": "f7154f167dc3966309c884884f1eaff61f955a0422857e6846d3ce345c9a732a",
+        "decode_only": false,
+        "calls": 240,
+        "fallbacks": 0,
+        "arithmetic": "Torch reduction order"
+      }
+    },
+    "index_scores": {
+      "enabled": false,
+      "operator": null
+    },
+    "index_selector": {
+      "enabled": false,
+      "operator": null
+    },
+    "fused_hc": {
+      "enabled": true,
+      "operator": {
+        "backend": "inductor",
+        "eager_precision_casts": true,
+        "reduction_order": "ascending_hc_left_fold",
+        "fullgraph": true,
+        "dynamic": true,
+        "cudagraphs": false,
+        "pre_calls": 243,
+        "post_calls": 240,
+        "scope": "HC pre/post only; original projection/normalization/Sinkhorn"
+      }
+    },
+    "engram_prefetch": null,
+    "external_base": null,
+    "attention_query_chunks": [
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": null
+      }
+    ],
+    "dense": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 630,
+      "fp8_vector_fallbacks": 1200,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "experts": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 0,
+      "fp8_vector_fallbacks": 0,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "routed_wmma": {
+      "enabled": false,
+      "batches": 0,
+      "small_batches": false,
+      "small_gemv": false,
+      "fp4_decode": null,
+      "small_gemv_batches": 0,
+      "small_batch_calls": 0,
+      "decode_enabled": false,
+      "decode_batches": 0,
+      "gemv_calls": 0,
+      "projections": 0
+    },
+    "indexers": [],
+    "suffix_prefill": null,
+    "attention": null,
+    "selected_kv": null
+  }
+}

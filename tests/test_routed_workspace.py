@@ -37,6 +37,20 @@ class RoutedWorkspaceTests(unittest.TestCase):
         )
         controller.tick.assert_called_once_with(upcoming=expected, force=True)
 
+    def test_engram_raw_prefetch_is_reserved_in_addition_to_gpu_workspace(self):
+        controller = MemoryController.__new__(MemoryController)
+        controller.runtime = self.runtime(32768)
+        controller.runtime.engram_prefetch = SimpleNamespace(budget=512 << 20)
+        controller.workspace_reserve = 2 << 30
+        controller.tick = Mock(return_value={"decision": {"allow_admission": True}})
+        controller.admit()
+        expected = (
+            controller.runtime._contexts.bytes_per_context
+            + runtime_routed_workspace(controller.runtime)
+            + (512 << 20)
+        )
+        controller.tick.assert_called_once_with(upcoming=expected, force=True)
+
     def test_disabled_path_retains_existing_reservation(self):
         runtime = self.runtime(8192)
         runtime.pool.routed_wmma = None

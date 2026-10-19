@@ -2,6 +2,14 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Engram prefetch is now an explicit request-scoped option. Actual64Klookup
+isolation measured18.16s cold versus1.26s warm for651227rows. Bounded raw-row
+lookahead reuses the unchanged native decoder; warm component overlap, real GPU
+row/batch-boundary checks, short released-model exact replay and pressure pause/
+recovery pass. Select manually with `--engram-prefetch-mib 512 --batched-engram`.
+Cold mixed IO with expert streaming and real long-context TPS are not yet proven.
+See `docs/FAST_ITERATION.md` for evidence, scope and current outstanding gates.
+
 Latest real native64Kpilot was stopped early after126.64s at layer9 because
 latency was clearly below the requested goal; it has no completed TPS result.
 Fast isolation now separates expert-layer cold/load/dispatch costs from resident

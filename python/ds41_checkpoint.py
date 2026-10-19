@@ -5,6 +5,7 @@ its original source-path/header/stat checks. No model-size mapping or table
 preload is used. The caller owns dense GPU tensors and their memory budget.
 """
 import concurrent.futures
+from contextlib import contextmanager
 import json
 import math
 import operator
@@ -186,6 +187,8 @@ class DiskEngramEmbedding(torch.nn.Module):
         self._closed = False
         self._lock = threading.Lock()
         self.rows_read = 0
+        self._prepared = set()
+        self._bound_prepared = None
 
     def _row(self, row):
         weight = self.checkpoint.read(self.prefix+'.weight', row*self.dim, self.dim).read_bytes()
@@ -196,9 +199,88 @@ class DiskEngramEmbedding(torch.nn.Module):
             self.rows_read += 1
         return weight, scale
 
+    def prepare(self, indices, *, max_bytes, executor=None):
+        """Return a bounded request-owned raw lookup, or None on byte admission.
+
+        The caller must close it (or use it as a context manager). No GPU work
+        occurs in the reader thread. This never preloads an entire Engram table.
+        """
+        from ds41_engram_prefetch import PreparedEngramRows
+
+        if not self.batched_rows:
+            raise ValueError("Engram prefetch requires batched row IO")
+        max_bytes = operator.index(max_bytes)
+        if max_bytes < 0:
+            raise ValueError("negative Engram prefetch budget")
+        if (
+            indices.dtype not in (torch.int32, torch.int64)
+            or not 0 < indices.numel() <= self.max_indices
+        ):
+            raise ValueError("invalid Engram prefetch indices")
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Engram IO is closed")
+        ids_cpu = indices.detach().to(device="cpu", copy=True).contiguous()
+        unique = ids_cpu.unique(sorted=True)
+        unique = unique[(unique >= 0) & (unique < self.num_embeddings)]
+        charge = (
+            unique.numel() * (self.dim + self.dim // 32 + 48)
+            + ids_cpu.numel() * ids_cpu.element_size()
+            + (1 << 20)
+        )
+        if charge > max_bytes:
+            return None
+        valid = unique.tolist()
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Engram IO is closed")
+            if not self._admission.acquire(blocking=False):
+                raise RuntimeError("Engram IO lookup queue is saturated")
+            job = PreparedEngramRows(self, ids_cpu, valid, charge)
+            self._prepared.add(job)
+            try:
+                job.start(self._pool if executor is None else executor)
+            except BaseException:
+                self._prepared.discard(job)
+                self._admission.release()
+                raise
+        return job
+
+    @contextmanager
+    def bind_prepared(self, job):
+        if job.disk is not self or job.closed:
+            raise ValueError("prepared Engram owner is invalid")
+        with self._lock:
+            if self._closed or self._bound_prepared is not None:
+                raise RuntimeError("Engram IO is closed or already bound")
+            self._bound_prepared = (threading.get_ident(), job)
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._bound_prepared = None
+
     def forward(self, indices):
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Engram IO is closed")
+        bound = self._bound_prepared
+        if (
+            bound is not None
+            and bound[0] == threading.get_ident()
+            and not bound[1].closed
+        ):
+            job = bound[1]
+            if not job.matches(indices.detach().cpu()):
+                raise ValueError("prepared Engram IDs differ from foreground input")
+            try:
+                with job.borrow() as parts:
+                    flattened = job.ids_cpu.reshape(-1).tolist()
+                    return self._decode_batched(indices, flattened, job.valid, parts)
+            finally:
+                job.close()
         if not self._admission.acquire(blocking=False):
-            raise RuntimeError('Engram IO lookup queue is saturated')
+            raise RuntimeError("Engram IO lookup queue is saturated")
         try:
             return self._lookup(indices)
         finally:
@@ -257,31 +339,56 @@ class DiskEngramEmbedding(torch.nn.Module):
         return weight, scale
 
     def _forward_batched(self, indices, flattened, valid):
-        # A borrowed lookup slot protects shutdown while CPU batches run. One
-        # future per chunk replaces per-row Python/native/catalog operations.
-        with self._lock:
-            if self._closed:
-                raise RuntimeError('Engram IO is closed')
+        def batches():
+            for begin in range(0, len(valid), 65536):
+                with self._lock:
+                    if self._closed:
+                        raise RuntimeError("Engram IO is closed")
+                    future = self._pool.submit(
+                        self._read_batched, valid[begin : begin + 65536]
+                    )
+                yield future.result()
+
+        return self._decode_batched(indices, flattened, valid, batches())
+
+    def _decode_batched(self, indices, flattened, valid, batches):
         decoded = []
-        for begin in range(0, len(valid), 65536):
-            with self._lock:
-                if self._closed:
-                    raise RuntimeError('Engram IO is closed')
-                future = self._pool.submit(self._read_batched, valid[begin:begin+65536])
-            weight_owner, scale_owner = future.result()
-            values = weight_owner.tensor(device=indices.device).view(torch.float8_e4m3fn).reshape(-1, self.dim)
-            scales = scale_owner.tensor(device=indices.device).reshape(-1, self.dim//32)
+        for weight_owner, scale_owner in batches:
+            values = (
+                weight_owner.tensor(device=indices.device)
+                .view(torch.float8_e4m3fn)
+                .reshape(-1, self.dim)
+            )
+            scales = scale_owner.tensor(device=indices.device).reshape(
+                -1, self.dim // 32
+            )
             if bool((scales == 255).any()):
-                raise ValueError('invalid Engram E8M0 scale code')
-            multiplier = torch.ldexp(torch.ones_like(scales, dtype=torch.float32), scales.int()-127)
-            decoded.append((values.float().reshape(-1,self.dim//32,32)*multiplier.unsqueeze(-1)).flatten(1).to(torch.bfloat16))
+                raise ValueError("invalid Engram E8M0 scale code")
+            multiplier = torch.ldexp(
+                torch.ones_like(scales, dtype=torch.float32), scales.int() - 127
+            )
+            decoded.append(
+                (
+                    values.float().reshape(-1, self.dim // 32, 32)
+                    * multiplier.unsqueeze(-1)
+                )
+                .flatten(1)
+                .to(torch.bfloat16)
+            )
         zero = torch.zeros((1, self.dim), dtype=torch.bfloat16, device=indices.device)
         table = torch.cat([*decoded, zero], dim=0)
-        lookup = {row:i for i,row in enumerate(valid)}
-        remap = torch.tensor([lookup.get(row,len(valid)) for row in flattened], dtype=torch.int64, device=indices.device)
-        return table.index_select(0,remap).reshape(*indices.shape,self.dim)
+        lookup = {row: i for i, row in enumerate(valid)}
+        remap = torch.tensor(
+            [lookup.get(row, len(valid)) for row in flattened],
+            dtype=torch.int64,
+            device=indices.device,
+        )
+        return table.index_select(0, remap).reshape(*indices.shape, self.dim)
 
     def close(self):
         with self._lock:
             self._closed = True
+            prepared = list(self._prepared)
+        for job in prepared:
+            job.close(cancel=True)
         self._pool.shutdown(wait=True, cancel_futures=True)

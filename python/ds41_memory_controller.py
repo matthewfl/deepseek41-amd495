@@ -44,6 +44,10 @@ class MemoryController:
         cache = getattr(self.runtime, "grouped_decode", None)
         return None if cache is None else cache.stats()
 
+    def _engram_prefetch_stats(self):
+        prefetch = getattr(self.runtime, "engram_prefetch", None)
+        return None if prefetch is None else prefetch.stats()
+
     def _derived_caches(self):
         return [
             cache
@@ -89,6 +93,9 @@ class MemoryController:
                 pool.set_prefetch_enabled(False)
                 for cache in self._derived_caches():
                     cache.set_admission(False, reclaim=True)
+                prefetch = getattr(self.runtime, "engram_prefetch", None)
+                if prefetch is not None:
+                    prefetch.set_admission(False, reclaim=True)
                 pool.collect(reclaim=True)
                 self.policy.last_pressure = now
                 self.last = dict(
@@ -110,6 +117,7 @@ class MemoryController:
                     dense_vendor=self._dense_vendor_stats(),
                     grouped_decode=self._grouped_decode_stats(),
                     expert_vendor=self._expert_vendor_stats(),
+                    engram_prefetch=self._engram_prefetch_stats(),
                     torch_allocated_bytes=torch.cuda.memory_allocated(),
                     torch_reserved_bytes=torch.cuda.memory_reserved(),
                 )
@@ -132,6 +140,12 @@ class MemoryController:
                     # compute, not background checkpoint IO. IO contention
                     # alone must not force slow reference prefill kernels.
                     decision.allow_admission and not decision.pressured,
+                    reclaim=decision.pressured,
+                )
+            prefetch = getattr(self.runtime, "engram_prefetch", None)
+            if prefetch is not None:
+                prefetch.set_admission(
+                    decision.allow_background and not decision.pressured,
                     reclaim=decision.pressured,
                 )
             transitions = getattr(self.runtime, "precision_transitions", None)
@@ -186,6 +200,7 @@ class MemoryController:
                 dense_vendor=self._dense_vendor_stats(),
                 grouped_decode=self._grouped_decode_stats(),
                 expert_vendor=self._expert_vendor_stats(),
+                engram_prefetch=self._engram_prefetch_stats(),
             )
         return self.last
 
@@ -193,6 +208,9 @@ class MemoryController:
         from ds41_routed_workspace import runtime_routed_workspace
 
         workspace = max(self.workspace_reserve, runtime_routed_workspace(self.runtime))
+        prefetch = getattr(self.runtime, "engram_prefetch", None)
+        if prefetch is not None:
+            workspace += prefetch.budget
         upcoming = self.runtime._contexts.bytes_per_context + workspace
         result = self.tick(upcoming=upcoming, force=True)
         if not result["decision"]["allow_admission"]:

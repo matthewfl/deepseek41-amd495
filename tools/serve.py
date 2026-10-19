@@ -24,6 +24,7 @@ def main():
     p.add_argument("--port", type=int, default=8041)
     p.add_argument("--max-context", type=int, default=2048)
     p.add_argument("--expert-gib", type=int, default=32)
+    p.add_argument("--engram-prefetch-mib", type=int, default=0)
     p.add_argument("--expert-io-workers", type=int, default=4)
     p.add_argument("--expert-prefetch", type=int, default=8)
     p.add_argument("--context-mib", type=int, default=256)
@@ -204,6 +205,10 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if not 0 <= a.engram_prefetch_mib <= 1024 or (
+        a.engram_prefetch_mib and not a.batched_engram
+    ):
+        p.error("Engram prefetch requires batched Engram and0..1024MiB")
     if not (1 <= a.expert_io_workers <= 32 and 1 <= a.expert_prefetch <= 32):
         p.error("expert IO workers and prefetch limit must be1..32")
     if a.dense_decode and (
@@ -386,6 +391,8 @@ def main():
                 ),
             )
             try:
+                if a.engram_prefetch_mib:
+                    backend.runtime.set_engram_prefetch(a.engram_prefetch_mib << 20)
                 if a.routed_wmma:
                     backend.runtime.enable_routed_wmma(
                         chunk_rows=a.routed_chunk_rows,

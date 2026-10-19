@@ -1,0 +1,15 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{
+  "status": "PASS",
+  "max_inflight_lookups": 1,
+  "excess_lookup_rejected": true,
+  "running_read_drained": true,
+  "queued_reads_canceled": 3,
+  "shutdown_and_lookup_both_returned": true,
+  "scope": "Deterministic admission/close race with one running and three queued native Engram reads; no GPU benchmark"
+}
+[Inferior 1 (process 52998) exited normally]

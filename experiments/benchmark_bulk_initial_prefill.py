@@ -19,6 +19,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--tokens", type=int, default=8192)
 p.add_argument("--decode", type=int, default=16)
 p.add_argument("--expert-gib", type=int, default=96)
+p.add_argument("--engram-prefetch-mib", type=int, default=0)
 p.add_argument("--expert-io-workers", type=int, default=4)
 p.add_argument("--expert-prefetch", type=int, default=8)
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
@@ -61,6 +62,8 @@ p.add_argument(
 )
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if not 0 <= a.engram_prefetch_mib <= 1024:
+    p.error("Engram prefetch must be0..1024MiB")
 if not (1 <= a.expert_io_workers <= 32 and 1 <= a.expert_prefetch <= 32):
     p.error("expert IO workers and prefetch limit must be1..32")
 if not 1 <= a.inference_seconds <= 600:
@@ -98,6 +101,7 @@ report = dict(
     requested_tokens=a.tokens,
     decode_tokens=a.decode,
     expert_gib=a.expert_gib,
+    engram_prefetch_mib=a.engram_prefetch_mib,
     expert_io_workers=a.expert_io_workers,
     expert_prefetch=a.expert_prefetch,
     indexer_workspace_mib=a.indexer_workspace_mib,
@@ -251,6 +255,8 @@ watchdog = InferenceDeadline(
 )
 report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
+    if a.engram_prefetch_mib:
+        runtime.set_engram_prefetch(a.engram_prefetch_mib << 20)
     if a.routed_wmma:
         runtime.enable_routed_wmma(
             chunk_rows=a.routed_chunk_rows,

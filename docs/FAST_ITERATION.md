@@ -765,3 +765,66 @@ window within the actual CPU cache budget. Defaults remain4workers/window8;
 no service is started automatically. IO worker counts appear in pool stats.
 Native-environment help and the real-allocation injected-pressure regression pass.
 Broader concurrent/adaptive pressure and complete500/10TPS acceptance remain open.
+
+### Real Engram lookup isolation and request-scoped prefetch
+
+`benchmark_engram_lookup.py` builds the official hash state/token map for the
+frozen64Kprefix without loading the model/core weights. Layer14 has651227unique
+rows. Its first lookup takes18.157s versus1.263s warm, with exact805306368-byte
+BF16 output replay. Native row spans sum~17.24s on the first call; weight and scale
+reads account for~2.82/2.89GBphysical IO, while useful raw payload is~172MB.
+This establishes substantial storage amplification/stall cost, not raw SSD
+bandwidth or full-model TPS. Artifact: `records/engram-lookup-64k.{json,log}`.
+The derived actual hash IDs are in `cache/engram-real-prefix-65536.pt` (not Git).
+
+`PreparedEngramRows` now reads only the request's selected native FP8/E8M0 rows
+into bounded CPU owners before the foreground embedding is reached. The reader
+thread never touches the GPU; consumption uses the unchanged BF16 decoder. It
+owns its lookup permit through draining/consumption, validates the foreground
+IDs, propagates source/scale errors and releases all owners. Interrupted close
+waits for native reads to finish before freeing buffers/permits. No full Engram
+table, new quantization, or persistent selected-row cache is introduced.
+
+`EngramPrefetch` hooks the actual hash module inside one serialized initial
+forward. Its single reader queue prioritizes the first Engram layer, then the
+second; nonzero-position and small forwards bypass it. All bindings/read owners
+are cleaned on normal/error exit, and request/context transitions cannot reuse
+old IDs. The default512MiB total admission budget charges raw bytes, CPU IDs and
+metadata. The64Kcomponent needs433628312planned bytes for both row sets. Current
+required rows remain valid if optional admission is paused. Memory admission
+reserves the CPU budget in addition to routed GPU workspace; IO-only/memory
+pressure and missing telemetry pause new prefetch. The generic foreground dense
+cache remains available under IO-only pressure.
+
+Eleven CPU component/scope tests pass in~0.02s, covering masks, duplicates, byte
+denial, wrong IDs, source/scale failures, interrupted close, nested/active owners,
+forward errors, request isolation and paused fallback. Five workspace-admission
+checks pass. Actual GPU lookups match direct results exactly for masked rows and
+65540consecutive rows across the native batch boundary, with no foreground
+reread. The legacy shutdown regression still passes. Evidence:
+`records/prepared-engram-gpu.{json,log}` and
+`records/engram-prefetch-legacy-shutdown.log`.
+
+A warm-filesystem ABBA test holds synthetic GEMM lead work identical and verifies
+both actual Engram outputs exactly: serial3.432/3.426s versus prefetch2.499/2.383s.
+Foreground lookup portions fall from2.354/2.309s to1.041/0.981s; both jobs are
+already ready when consumed. Timed disk reads are zero in all cases. This proves
+warm component overlap, not cold NVMe mixed-load behavior or model TPS. GPU lead
+work is synthetic and explicitly not an actual Transformer block. Artifact:
+`records/engram-overlap-64k.{json,log}`. Cold mixed IO can contend with expert
+streaming and must be measured before assuming an end-to-end speedup.
+
+A short actual released40-layer target check enables/disables the prefetch API
+at clean boundaries. Token decisions, F32 logits and every cache byte match the
+unprefetched baseline exactly; both layer1/14 jobs are consumed and released.
+This uses two input positions and no MTP, so it does not qualify long-context
+throughput, learned MTP acceptance or broad model quality. Evidence:
+`records/engram-prefetch-runtime.{json,log}`. Real-allocation pressure regression
+also verifies IO/memory/telemetry pause, recovery and consumption of already
+prepared required rows: `records/memory-controller-engram-prefetch.log`.
+Sixteen serving regressions and seven pressure-policy tests pass.
+
+Manual serving and the initial-prefill pilot accept `--engram-prefetch-mib 512`
+with batched Engram IO; default0 retains existing execution. Runtime exposes
+`set_engram_prefetch(bytes, min_tokens=1024)`. No service/autostart is enabled.
+Final500/10TPS, cold mixed-IO benefit and broad adaptive acceptance remain open.
