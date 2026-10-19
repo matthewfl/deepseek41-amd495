@@ -1490,3 +1490,16 @@ BF16 mm/bmm FP32-output calls execute on this GPU in a local capability probe.
 The prototype uses existing vendor GEMM and Python reduction, with separate
 unintegrated workspace; no performance or quality result is assumed until its
 oracle and full-FFN records are inspected.
+
+## Grouped vendor GEMM restores exact captured expert outputs
+
+The 32-K-block vendor BF16/FP32-output prototype matches all 87,552 float64-
+rounded projection outputs and the complete nine-row captured FFN exactly.
+Replay is also exact (`records/fp4-expert-grouped-oracle.json`, zero exit).
+With Python ordered group reduction it takes 4.78 ms for the nine-row expert
+versus 5.48 ms native, only about 1.15x faster; single-row execution regresses.
+This establishes a promising arithmetic decomposition in this case, not general
+kernel parity, global quality or a useful deployment speedup. Next replace
+Python's per-group reduction launches with a small ordered native reduction,
+validate against more inputs/oracles and rerun the full-target factual and
+distribution gate. The faster flat-GEMM prefill path remains unqualified.
