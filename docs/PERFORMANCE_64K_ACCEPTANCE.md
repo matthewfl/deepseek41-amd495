@@ -250,3 +250,20 @@ no prompt/KVprefix reuse is allowed. Startup and inference have separate timing,
 and each inference request is capped at600s. The initial64Kpilot requests16tokens;
 it cannot satisfy the128-token/fresh-server acceptance requirement even if its
 provisional rates look promising. Source/library fingerprints accompany results.
+
+## Full warming descriptor failure and correction
+
+The first resident pilot completed canonical verification but stopped during
+weight warming before any smoke/prefill/decode inference. Its last progress
+checkpoint had1152experts warmed; no TPS exists. Each native mapping retained an
+open descriptor after `mmap`, making the4096descriptor limit inadequate for tens
+of thousands of projection mappings. Evidence is preserved as
+`records/external-initial-65536-fd-failure.{json,log}`.
+
+The mapping now closes its descriptor after a successful `mmap`; the kernel VMA
+retains file lifetime. Open/mmap failures also include their system error text.
+A GPU regression holds256live DLPack mappings under a73descriptor soft limit,
+with descriptor count9→9, and verifies data after creator closure and file unlink.
+The real mapped/native cache regression still passes. No root change or higher
+user descriptor limit is needed for this fix. Evidence:
+`records/mapped-descriptor-limit.{json,log}`.

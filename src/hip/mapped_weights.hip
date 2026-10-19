@@ -14,6 +14,8 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <cerrno>
+#include <cstring>
 
 #define API extern "C" __attribute__((visibility("default")))
 namespace {
@@ -62,7 +64,10 @@ API void *ds41_mapped_open(const char *path,uint64_t offset,std::size_t bytes) n
     if (!path || !bytes || bytes>(8ull<<30)) throw std::invalid_argument("invalid mapping range");
     auto state=std::make_shared<Mapping>();
     state->fd=open(path,O_RDONLY|O_CLOEXEC);
-    if(state->fd<0) throw std::runtime_error("cannot open mapped weight file");
+    if(state->fd<0) {
+      const int code=errno;
+      throw std::runtime_error(std::string("cannot open mapped weight file: ")+std::strerror(code));
+    }
     struct stat stat{};
     if(fstat(state->fd,&stat) || !S_ISREG(stat.st_mode) || stat.st_size<0 ||
        offset>uint64_t(stat.st_size) || bytes>uint64_t(stat.st_size)-offset)
@@ -73,7 +78,15 @@ API void *ds41_mapped_open(const char *path,uint64_t offset,std::size_t bytes) n
     state->bytes=bytes;
     state->mapped=(state->delta+bytes+page-1)/page*page;
     state->host=mmap(nullptr,state->mapped,PROT_READ|PROT_WRITE,MAP_PRIVATE,state->fd,off_t(aligned));
-    if(state->host==MAP_FAILED) throw std::runtime_error("mmap weight range failed");
+    if(state->host==MAP_FAILED) {
+      const int code=errno;
+      throw std::runtime_error(std::string("mmap weight range failed: ")+std::strerror(code));
+    }
+    // mmap owns its kernel file reference. One retained descriptor per expert
+    // projection exhausts RLIMIT_NOFILE long before a full base is resident.
+    const int mapped_fd=state->fd;
+    state->fd=-1;
+    (void)::close(mapped_fd);
     check(hipGetDevice(&state->device));
     check(hipHostRegister(state->host,state->mapped,hipHostRegisterPortable|hipHostRegisterMapped));
     state->registered=true;

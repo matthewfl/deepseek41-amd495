@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "live_mappings": 256,
+  "soft_descriptor_limit": 73,
+  "descriptors_before": 9,
+  "descriptors_with_live_mappings": 9,
+  "descriptor_growth": 0,
+  "data_survived_descriptor_close_and_unlink": true,
+  "library_sha256": "b6ee87b448eb3f4d8847c68dec5a32a1b45db6cea690f0bb832933f12f772f09",
+  "scope": "small real HIP/DLPack mappings under restricted process FD limit; not full-base residency or throughput"
+}
