@@ -111,6 +111,46 @@ __global__ void fp8_matvec(const std::uint8_t *x, const std::uint8_t *xs,
   }
 }
 
+// Parallelize independent 32-value groups while retaining the reference's
+// lane reduction tree and ascending group FMA accumulation order.
+// Candidate only: explicit ABI entry point, not the default dispatch.
+template <int Bits>
+__global__ void grouped_matvec(const std::uint8_t *x, const std::uint8_t *xs,
+                              const std::uint8_t *w, const std::uint8_t *ws,
+                              std::uint16_t *y, int M, int K) {
+  const int row = blockIdx.x, lane = threadIdx.x % 32;
+  const int warp = threadIdx.x / 32, groups = K / 32;
+  const auto token = std::size_t(blockIdx.y);
+  __shared__ float partials[256];
+  constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+  for (int group = warp; group < groups; group += 4) {
+    const int k = group * 32 + lane;
+    float weight;
+    if constexpr (Bits == 4) {
+      unsigned code = (unsigned(w[std::size_t(row) * (K / 2) + k / 2]) >>
+                       (4 * (k & 1))) & 15;
+      weight = (code & 8) ? -table[code & 7] : table[code & 7];
+    } else {
+      weight = fp8(w[std::size_t(row) * K + k]);
+    }
+    float partial = fp8(x[token * K + k]) * weight;
+    for (int offset = 16; offset; offset /= 2)
+      partial += __shfl_down(partial, offset, 32);
+    if (lane == 0)
+      partials[group] = partial * scale8(xs[token * groups + group]);
+  }
+  __syncthreads();
+  if (threadIdx.x == 0) {
+    float total = 0;
+    for (int group = 0; group < groups; ++group)
+      total = fmaf(partials[group],
+                   scale8(ws[std::size_t(Bits == 4 ? row : row / 32) * groups + group]), total);
+    unsigned bits = __float_as_uint(total);
+    bits += 0x7fff + ((bits >> 16) & 1);
+    y[token * M + row] = std::uint16_t(bits >> 16);
+  }
+}
+
 __device__ inline float as_float(float x) { return x; }
 __device__ inline float as_float(std::uint16_t x) {
   return __uint_as_float(unsigned(x) << 16);

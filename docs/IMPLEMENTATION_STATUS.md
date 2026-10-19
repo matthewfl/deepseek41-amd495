@@ -187,3 +187,22 @@ Evidence: `records/target-decode-profile.json` and the Perfetto-compatible
 MTP, real lower-precision codecs/kernels, adaptive idle quantization, aggregate
 pressure control, independent request contexts, HTTP integration and useful
 end-to-end throughput remain unfinished. No completion notification is warranted.
+
+
+### Rejected independent-group matrix parallelization
+
+An explicit experimental `ds41_linear_grouped` ABI parallelizes four independent
+32-value groups per output row, then uses the reference ascending-group FMA
+order. It retains native packed weights and scale layouts. It is not selected
+by NativeOps or any runtime default. It supports K up to 8192 and uses bounded
+shared scratch; unsupported dimensions fail admission.
+
+`tests/check_grouped_matvec.py` compares exact BF16 outputs on random native
+FP4/FP8 weights with varying scales, realistic profiled shapes and non-aligned
+output tails, for one and seven input rows. All 14 cases pass bitwise. Matched
+allocation-free C-ABI timing shows realistic shapes slower: reference/candidate
+speed ratios 0.59–0.88. Tiny fixtures are near parity and do not justify runtime
+selection. Keep this as a rejected component experiment, not a model speedup.
+The result rules out this particular four-warp/shared-partials design; it does
+not rule out better parallel matrix kernels. Evidence: `records/grouped-matvec.json`.
+The test runs in seconds and avoids a full-model load.

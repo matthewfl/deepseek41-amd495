@@ -66,3 +66,22 @@ EXPORT int ds41_bf16_linear(const void *x, const std::uint16_t *w, void *y,
 EXPORT const char *ds41_hip_error(int status) {
   return hipGetErrorString(hipError_t(status));
 }
+
+EXPORT int ds41_linear_grouped(const std::uint8_t *x, const std::uint8_t *xs,
+                               const std::uint8_t *w, const std::uint8_t *ws,
+                               std::uint16_t *y, int rows, int outputs, int inputs,
+                               int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || inputs <= 0 || inputs > 8192 || inputs % 32 ||
+      (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::grouped_matvec<4>), dim3(outputs, rows),
+                       dim3(128), 0, st, x, xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::grouped_matvec<8>), dim3(outputs, rows),
+                       dim3(128), 0, st, x, xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
