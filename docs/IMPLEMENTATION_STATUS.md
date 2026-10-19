@@ -2,6 +2,16 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Small-model MTP/control integration now passes with batched chunk indexing:
+actual runtime forward/draft/transaction/context methods and both greedy
+verifiers match exact logits, features and cache bytes through acceptance,
+rejection, EOS, truncation, injected failures and two interleaved contexts.
+The random resident three-layer/one-draft fixture takes~4–5seconds and avoids
+released checkpoint loading. Evidence: `records/chunk-mtp-transactions.json`.
+It does not qualify streamed experts, released-model quality, learned acceptance
+rate or64K performance. Released-weight integration and final acceptance remain
+open; see `docs/FAST_ITERATION.md` for the next bounded test.
+
 Late-chunk indexing: optional `--batched-chunk-index` batches ratio1 source/index
 work while preserving causal masks and sequential window/attention updates.
 The random full-sized64K/5row block measured14.92to6.64ms versus the prior

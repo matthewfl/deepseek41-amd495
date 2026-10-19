@@ -281,3 +281,35 @@ These checks do not establish full-model quality, accepted MTP-token rate,
 checkpoint/rollback integration, pressure/concurrency behavior or500/10model TPS.
 The large gain warrants the next short integrated correctness gate before a
 final64K acceptance run; it does not warrant converting block rates into model TPS.
+
+## Fast target/MTP transaction integration
+
+`experiments/check_chunk_mtp_transactions.py` uses the official small Transformer
+with random resident native-format weights and actual `TargetRuntime` forward,
+draft, transaction, context-switch and greedy-verification methods. The fixture
+is in `experiments/small_mtp_fixture.py`. It bypasses the released-weight loader
+and streamed expert pool; no checkpoint tensors are read. Shapes are three128dim
+target layers, one draft layer, a24token prefix, candidate-source/consumer
+indexers and a third layer that reuses their state. This is control integration,
+not released-model quality, constructor/shutdown qualification or throughput.
+
+`records/chunk-mtp-transactions.json` records successful exact comparisons for:
+
+- Five-position chunk versus sequential logits, target features and all mutable
+  target/draft cache bytes; draft computation is replayed after rollback.
+- Constructed all-match, first/third rejection, two-token output limit and first
+  EOS cases through both actual greedy verifiers. Constructed proposals control
+  branch coverage; five accepted proposals is not a trained acceptance rate.
+- An error injected after consumer index writes, requiring complete target/draft
+  restoration, request failure recovery, transaction cleanup and chunk-state unwind.
+- Two interleaved request contexts, using an actual random-model draft on the
+  second request; inactive cache bytes stay untouched and the second request's
+  result matches its sequential verification reference.
+
+The probe takes roughly4–5seconds, with32KiB of mutable state per context, and
+ends with no outstanding checkpoints/transactions. Both batched source and
+consumer paths execute. This supplies a quick regression before a larger gate.
+The next released-weight integration probe can also start from synthetic resident
+KV past a512token prefix instead of performing an initial prefill: it can check
+actual projection/expert/MTP loading and rollback while clearly excluding text
+quality and full-prefill TPS. A full real-prompt64K gate remains necessary later.
