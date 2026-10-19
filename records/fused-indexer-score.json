@@ -16,13 +16,15 @@
       "max_abs_error": 0.0,
       "head_intermediate_bytes": 17544,
       "fused_output_bytes": 4386,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 0.04814999923110008,
+          "min_gpu_ms": 0.04876000061631203,
           "extra_peak_bytes": 40448
         },
         "fused": {
-          "min_gpu_ms": 0.012120000086724758,
+          "min_gpu_ms": 0.020390000194311142,
           "extra_peak_bytes": 4608
         }
       }
@@ -41,13 +43,15 @@
       "max_abs_error": 0.0,
       "head_intermediate_bytes": 134112,
       "fused_output_bytes": 16764,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 0.0480399988591671,
+          "min_gpu_ms": 0.04320099949836731,
           "extra_peak_bytes": 285184
         },
         "fused": {
-          "min_gpu_ms": 0.02281999960541725,
+          "min_gpu_ms": 0.014240000396966934,
           "extra_peak_bytes": 16896
         }
       }
@@ -66,13 +70,15 @@
       "max_abs_error": 1.52587890625e-05,
       "head_intermediate_bytes": 2138240,
       "fused_output_bytes": 33410,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 0.07688000053167343,
+          "min_gpu_ms": 0.06616000086069107,
           "extra_peak_bytes": 4311040
         },
         "fused": {
-          "min_gpu_ms": 0.08919999748468399,
+          "min_gpu_ms": 0.0803999975323677,
           "extra_peak_bytes": 33792
         }
       }
@@ -91,13 +97,15 @@
       "max_abs_error": 0.0,
       "head_intermediate_bytes": 1052672,
       "fused_output_bytes": 16448,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 0.06074000149965286,
+          "min_gpu_ms": 0.05926100164651871,
           "extra_peak_bytes": 2122240
         },
         "fused": {
-          "min_gpu_ms": 0.0857200026512146,
+          "min_gpu_ms": 0.08904000371694565,
           "extra_peak_bytes": 16896
         }
       }
@@ -116,13 +124,15 @@
       "max_abs_error": 0.00048828125,
       "head_intermediate_bytes": 134217728,
       "fused_output_bytes": 2097152,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 4.4737138748168945,
+          "min_gpu_ms": 4.417643070220947,
           "extra_peak_bytes": 270532608
         },
         "fused": {
-          "min_gpu_ms": 1.2674410343170166,
+          "min_gpu_ms": 1.2276610136032104,
           "extra_peak_bytes": 2097152
         }
       }
@@ -141,14 +151,43 @@
       "max_abs_error": 0.0009765625,
       "head_intermediate_bytes": 536870912,
       "fused_output_bytes": 8388608,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 17.670696258544922,
+          "min_gpu_ms": 17.768291473388672,
           "extra_peak_bytes": 1082130432
         },
         "fused": {
-          "min_gpu_ms": 4.737005233764648,
+          "min_gpu_ms": 4.915722846984863,
           "extra_peak_bytes": 8388608
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "rows": 128,
+      "keys": 65536,
+      "heads": 32,
+      "first": 65536,
+      "ratio": 1,
+      "fp4_qat": true,
+      "exact_values": 8388217,
+      "values": 8388608,
+      "finite_nmse": 3.6082317689256627e-11,
+      "max_abs_error": 0.0009765625,
+      "head_intermediate_bytes": 536870912,
+      "fused_output_bytes": 16777216,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
+      "timings": {
+        "reference": {
+          "min_gpu_ms": 17.48647117614746,
+          "extra_peak_bytes": 1090519040
+        },
+        "fused": {
+          "min_gpu_ms": 5.81841516494751,
+          "extra_peak_bytes": 16777216
         }
       }
     },
@@ -166,13 +205,15 @@
       "max_abs_error": 0.0,
       "head_intermediate_bytes": 31992,
       "fused_output_bytes": 7998,
+      "selected_ids_exact": true,
+      "different_selected_slots": 0,
       "timings": {
         "reference": {
-          "min_gpu_ms": 0.055319998413324356,
+          "min_gpu_ms": 0.058400001376867294,
           "extra_peak_bytes": 72704
         },
         "fused": {
-          "min_gpu_ms": 0.0142000000923872,
+          "min_gpu_ms": 0.021320000290870667,
           "extra_peak_bytes": 8192
         }
       }
@@ -181,9 +222,9 @@
   "backend": {
     "library_sha256": "0be47e9409ca2278ad6cffe31460afe4ce511470814dc133b028ee96b5da08c1",
     "mode": "fused_bf16_wmma_head_scores",
-    "calls": 42,
+    "calls": 48,
     "max_output_bytes": 536870912,
-    "peak_output_bytes": 8388608,
+    "peak_output_bytes": 16777216,
     "scope": "score output only; input/candidate/topk memory remains caller-owned"
   }
 }

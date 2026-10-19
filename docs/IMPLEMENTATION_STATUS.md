@@ -3613,3 +3613,26 @@ measure switching back to ordinary LRU after prefill, with load counts and exact
 same-weight token/logit checks. It must not attribute an IO-policy change to a
 kernel speedup. The observed17 loads in one profiled token alone do not establish
 steady-state cold-load frequency over a long conversation.
+
+### GPU qualification of deterministic selection and actual indexer geometry
+
+The first compiled priority expression hit an Inductor signed-int32 range error
+on literal4294967295. Replacing inverse-index OR with shifted-score minus index
+preserves the same ordering without that literal. Failure logs are retained;
+there is no eager fallback. The corrected GPU selector exactly matches stable
+argsort in all three tested shapes, including128queries×65536keys/top512;
+that case takes3.606ms per warm GPU region and64MiB priority storage.
+`records/index-topk-gpu.{json,log}` contains the pass.
+
+The production priority selector also passes the small native Transformer replay
+probe: full/suffix/repeated-full logits, features, caches, MTP seed/draft and
+three target continuations are exact (`records/suffix-mtp-priority-index.{json,log}`).
+This validates the generalized short/decode indexer paths in that controlled
+model; full released-model and quality qualification remain outstanding.
+
+The fused index-score component now includes actual32-head,65536-key geometry.
+At128queries it measures17.486→5.818ms, extra allocation1090519040→16777216bytes.
+391of8388608 BF16 scores differ, NMSE3.61e-11; the selected IDs are identical
+on this random FP4-QAT sample. All eight component cases pass. This is still an
+unwired experimental operator, not a whole-model speed/quality result. Evidence:
+`records/fused-indexer-score.json` and`records/fused-indexer-score-32heads.log`.

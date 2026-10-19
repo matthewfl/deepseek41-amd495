@@ -15,7 +15,10 @@ def priority_keys(score):
     bits = torch.where((bits & 0x7FFF) == 0, 0, bits)
     ordered = torch.where((bits & 0x8000) != 0, (~bits) & 0xFFFF, bits ^ 0x8000)
     positions = torch.arange(score.shape[-1], device=score.device, dtype=torch.int64)
-    return (ordered.to(torch.int64) << 32) | (0xFFFFFFFF - positions)
+    # Subtracting positions preserves the same ordering as OR-ing their inverse.
+    # Avoid an unsigned 0xffffffff literal: Inductor's range propagation can
+    # incorrectly attempt to represent that literal as signed int32 on ROCm.
+    return (ordered.to(torch.int64) << 32) - positions
 
 
 class StableIndexTopK:
