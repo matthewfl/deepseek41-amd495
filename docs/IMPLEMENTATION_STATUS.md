@@ -734,3 +734,57 @@ The tile study is finished; these modest gains do not justify an extended tile-
 size search. Larger matrix/MoE/attention work and native MTP are still needed.
 Automatic adaptive policy/idle scheduling and broader quality evaluation also
 remain incomplete. Twelve core CTest groups pass; no completion notice is due.
+
+
+### Request transactions and verified rollback groundwork for native MTP
+
+`ContextBank` now saves/restores active request buffers with opaque bank-owned
+handles. Snapshot clones count against the same payload budget as live contexts,
+with an independent checkpoint-count limit (32 default). Admission precedes
+allocation; publication follows complete cloning. Saved position, failure flag,
+request generation and last precision epoch restore together. Reset/release
+invalidate associated handles. A handle from another bank/context or an older
+request generation is rejected. This payload accounting still excludes immutable
+reset templates, Python metadata and unrelated model/workspace allocation.
+
+`TargetRuntime.begin_transaction()` captures one immutable precision view.
+`forward()` automatically uses that view while the context's transaction is open;
+explicit mismatched transaction/snapshot arguments are rejected. Rollback restores
+KV, compressed/index cache, compressor partial-group buffers and Engram token
+history, then clears per-forward shared attention aliases. Commit releases the
+checkpoint. An injected failed operation can be rolled back; failed work cannot
+be committed. Context switching preserves separate transaction metadata. Operator/
+compiled-mode changes are blocked while any saved request state exists. Request
+state counts/charges are available in memory-controller metrics.
+
+Provisional forwards suppress input sampling so rejected speculative vectors do
+not enter calibration. Physical cache loads/hits/IO remain counted as actual work.
+There is no deferred accepted-sample flush yet: future MTP orchestration must
+replay/commit accepted observations deliberately, rather than claiming complete
+sampling integration. Greedy target state is covered; RNG/sampling correction,
+draft feature ownership and complete MTP rollback still require integration.
+
+Three CPU checkpoint tests pass for every supplied mutable buffer, metadata,
+unchanged live pointers, shared admission, checkpoint limits, foreign handles,
+context isolation and reset/release invalidation. The released-target test starts
+at a five-token prefix (an incomplete ratio-2 compressor group), explores a wrong
+branch, injects a partial buffer mutation/failure, restores, and reproduces three
+reference logit vectors exactly. Commit releases 5,472,768 active GPU bytes;
+provisional sampling is unchanged and normal collection resumes afterward.
+Evidence: `records/target-transactions.json`.
+
+Small original-Transformer tests separately cross the eight-position attention
+ring boundary and partial compressor groups for ratios 0/1/2. Each wrong-branch
+rollback reproduces three teacher-forced output vectors exactly. These use tiny
+random weights rather than loading a full model. Evidence:
+`records/transaction-small-r0.json`, `-r1.json`, `-r2.json`. Twelve core CTest groups
+and eight HTTP protocol checks remain passing. The real-target test is short
+context; these checks do not establish long-context MTP acceptance or TPS.
+
+Source inspection confirms this checkpoint uses three DSpark stages, a trained
+block size of five, noise token 128799, target features from layers 37/38/39 and
+Markov rank 256. Its forward_spec interface is block drafting with a Markov bias
+and confidence head, not simply an ordinary autoregressive draft. These details
+must guide native loading/verification. Native MTP weights and draft execution
+are NOT loaded yet. Automatic adaptive orchestration, broader quality evaluation,
+remaining serving semantics and good throughput also remain unfinished.

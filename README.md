@@ -330,3 +330,23 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
   scripts/native-python.sh tests/check_target_tiled.py \
     --catalog cache/official-1017.sqlite
 ```
+
+
+## Request transaction rollback
+
+`begin_transaction()`, `rollback_transaction(handle)` and
+`commit_transaction(handle)` preserve request buffers and a frozen precision
+view. Checkpoint payload shares the context budget; reset/release invalidate old
+handles. Provisional input sampling is suppressed. This is groundwork for native
+DSpark/MTP, whose draft weights and acceptance loop are not loaded yet.
+
+```sh
+PYTHONPATH=python .venv-reference/bin/python tests/check_context_checkpoints.py
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_target_transactions.py \
+    --catalog cache/official-1017.sqlite
+```
+
+The full-model check verifies wrong-branch and partial-failure recovery with exact
+logit replay. Small original-model checks additionally cover window wrap and
+compression ratios 0/1/2. These are correctness checks, not speculation speedups.

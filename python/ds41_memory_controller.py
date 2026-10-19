@@ -28,6 +28,10 @@ class MemoryController:
         self.cpu_ceiling = runtime.pool.cpu.stats()["budget_bytes"]
         self.cpu_reduced = False
 
+    def _request_state_stats(self):
+        state = getattr(self.runtime, "_contexts", None)
+        return state.stats() if hasattr(state, "stats") else None
+
     def tick(self, *, upcoming=0, force=False):
         now = time.monotonic()
         if not force and now < self.next_poll:
@@ -70,6 +74,7 @@ class MemoryController:
                     pool=pool.stats(),
                     cpu_cache=pool.cpu.stats(),
                     samples=None if samples is None else samples.stats(),
+                    request_state=self._request_state_stats(),
                     torch_allocated_bytes=torch.cuda.memory_allocated(),
                     torch_reserved_bytes=torch.cuda.memory_reserved(),
                 )
@@ -118,6 +123,7 @@ class MemoryController:
                 torch_reserved_bytes=torch.cuda.memory_reserved(),
                 cpu_cache=pool.cpu.stats(),
                 samples=None if samples is None else samples.stats(),
+                request_state=self._request_state_stats(),
             )
         return self.last
 

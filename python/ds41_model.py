@@ -142,6 +142,7 @@ class TargetRuntime:
         self._call_lock = threading.RLock()
         self._closed = False
         self._contexts = None
+        self._transactions = {}
         self.sample_bank = sample_bank
         self.precision_manifest = PrecisionManifest()
         self.precision_transitions = None
@@ -345,6 +346,8 @@ class TargetRuntime:
     def set_native_linear_kernel(self, name):
         with self._call_lock:
             self._check_context()
+            if self._contexts.saved:
+                raise RuntimeError("finish request checkpoints before changing kernels")
             if (
                 self.position
                 or self._failed
@@ -378,6 +381,10 @@ class TargetRuntime:
                     "reset every request context before changing target math execution"
                 )
             torch.cuda.current_stream(self.device).synchronize()
+            if self._contexts is not None and self._contexts.saved:
+                raise RuntimeError(
+                    "finish request checkpoints before changing compiled math"
+                )
             if enabled and self.native_linear_kernel != "reference":
                 raise RuntimeError(
                     "compiled regions currently require reference native kernels"
@@ -463,14 +470,17 @@ class TargetRuntime:
                 raise KeyError(key)
             previous = self._contexts.contexts[self._contexts.active]
             previous.position, previous.failed = self.position, self._failed
+            previous.last_precision_epoch = self.last_precision_epoch
             context = self._contexts.activate(key)
             self.position, self._failed = context.position, context.failed
+            self.last_precision_epoch = context.last_precision_epoch
             self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
 
     def release_context(self, key):
         with self._call_lock:
             self._check_context()
             self._contexts.release(key)
+            self._transactions.pop(key, None)
 
     @torch.inference_mode()
     def reset(self):
@@ -478,12 +488,59 @@ class TargetRuntime:
             self._check_context()
             with torch.cuda.device(self.device), torch.device(f"cuda:{self.device}"):
                 self._contexts.reset()
+                self._transactions.pop(self._contexts.active, None)
                 self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
             self.position = 0
             self._failed = False
+            self.last_precision_epoch = None
 
     @torch.inference_mode()
-    def forward(self, ids, start_pos=0, *, precision_snapshot=None):
+    def begin_transaction(self):
+        with self._call_lock:
+            self._check_context()
+            key = self._contexts.active
+            if self._failed:
+                raise RuntimeError("cannot checkpoint a failed request")
+            if key in self._transactions:
+                raise RuntimeError("request transaction already open")
+            if self.precision_transitions is not None:
+                self.precision_transitions.poll()
+            context = self._contexts.contexts[key]
+            context.position, context.failed = self.position, self._failed
+            context.last_precision_epoch = self.last_precision_epoch
+            handle = self._contexts.save(self.precision_manifest.snapshot())
+            self._transactions[key] = handle
+            return handle
+
+    @torch.inference_mode()
+    def rollback_transaction(self, handle):
+        with self._call_lock:
+            self._check_context()
+            if self._transactions.get(self._contexts.active) != handle:
+                raise ValueError("transaction is not active for this request")
+            try:
+                self._contexts.restore(handle)
+                self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
+            except BaseException:
+                self._failed = True
+                self._contexts.contexts[self._contexts.active].failed = True
+                raise
+            context = self._contexts.contexts[self._contexts.active]
+            self.position, self._failed = context.position, context.failed
+            self.last_precision_epoch = context.last_precision_epoch
+
+    def commit_transaction(self, handle):
+        with self._call_lock:
+            self._check_context()
+            if self._transactions.get(self._contexts.active) != handle:
+                raise ValueError("transaction is not active for this request")
+            if self._failed:
+                raise RuntimeError("rollback failed work before committing")
+            self._contexts.discard(handle)
+            del self._transactions[self._contexts.active]
+
+    @torch.inference_mode()
+    def forward(self, ids, start_pos=0, *, precision_snapshot=None, transaction=None):
         with self._call_lock:
             self._check_context()
             if self._failed:
@@ -506,13 +563,26 @@ class TargetRuntime:
                 precision_snapshot, PrecisionSnapshot
             ):
                 raise ValueError("immutable PrecisionSnapshot required")
-            if precision_snapshot is None and self.precision_transitions is not None:
-                self.precision_transitions.poll()
-            snapshot = precision_snapshot or self.precision_manifest.snapshot()
+            active_transaction = self._transactions.get(self._contexts.active)
+            if transaction is not None and transaction != active_transaction:
+                raise ValueError("transaction is not active for this request")
+            if active_transaction is not None:
+                if precision_snapshot is not None:
+                    raise ValueError("an open transaction owns its precision snapshot")
+                snapshot = self._contexts._valid_saved(active_transaction).precision
+            else:
+                if (
+                    precision_snapshot is None
+                    and self.precision_transitions is not None
+                ):
+                    self.precision_transitions.poll()
+                snapshot = precision_snapshot or self.precision_manifest.snapshot()
             self._expert_view.snapshot = snapshot
             self._expert_view.observer = (
                 self.sample_bank
-                if self.sample_bank is not None and not self.sample_bank.paused
+                if active_transaction is None
+                and self.sample_bank is not None
+                and not self.sample_bank.paused
                 else None
             )
             self._expert_view.request_id = self._contexts.contexts[
@@ -526,6 +596,7 @@ class TargetRuntime:
                     result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
             except BaseException:
                 self._failed = True
+                self._contexts.contexts[self._contexts.active].failed = True
                 raise
             finally:
                 self._expert_view.snapshot = None
@@ -533,6 +604,9 @@ class TargetRuntime:
                 self._expert_view.request_id = None
             self.last_precision_epoch = snapshot.epoch
             self.position += ids.shape[1]
+            context = self._contexts.contexts[self._contexts.active]
+            context.position, context.failed = self.position, self._failed
+            context.last_precision_epoch = self.last_precision_epoch
             return result
 
     def close(self):
@@ -551,6 +625,7 @@ class TargetRuntime:
                 torch.cuda.current_stream().synchronize()
                 self.model = None
                 self._expert_view = None
+                self._transactions.clear()
                 self._state = []
                 if self._contexts is not None:
                     self._contexts.close()
