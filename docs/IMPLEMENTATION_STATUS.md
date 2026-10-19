@@ -1858,3 +1858,27 @@ process limit. An earlier launch was interrupted during model construction to
 fix run-to-run journal isolation and produced no usable measurements. Inspect
 `records/request-retention-benchmark-8g.json` and process completion before
 claiming a performance result. RUNNING/partial artifacts are not acceptance.
+
+## Provisional expert-input sample staging
+
+`SampleTransactions` now owns separate bounded sample reservoirs for speculative
+verification. The parent SampleBank cannot see provisional vectors. Rollback
+clears staged vectors, commit re-admits them through parent priority/split/pause
+checks, and abort/close release the reservoir. Reservoir quotas total at most
+16 MiB (1 MiB per transaction); exhausted quotas skip sampling without blocking
+generation. This is conservative payload/metadata accounting rather than RSS.
+Pause checks clear staged payload and avoid new vector copies. SampleBank now
+has a clear operation that preserves independent pause reasons.
+
+The runtime integrates this observer at verification boundaries, synchronizes
+before accepted publication, and clears staged data on failed forwards,
+rollback, reset, context release and shutdown. Previously speculation disabled
+input sampling entirely. Four new CPU tests cover commit-only publication,
+rollback/replay/abort, quota/pause lazy-copy behavior and request binding. All
+16 CTest groups pass, including the newly registered retention policy tests.
+
+Real-model validation of this new integration remains pending the active GPU
+benchmark. `tests/check_routes_runtime.py --samples` now checks provisional
+invisibility, accepted publication and lifecycle cleanup. These component tests
+do not qualify actual MTP verification sampling, idle orchestration or automatic
+mixed-precision quality decisions. No default sampling configuration changed.

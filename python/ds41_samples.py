@@ -237,11 +237,16 @@ class SampleBank:
         with self.lock:
             self.pause_reasons.add(reason)
             if clear:
-                self.slots.clear()
-                self.buckets.clear()
-                self.content.clear()
-                self.heap.clear()
-                self.used = 0
+                self.clear()
+
+    def clear(self):
+        """Release retained vectors without changing independent pause reasons."""
+        with self.lock:
+            self.slots.clear()
+            self.buckets.clear()
+            self.content.clear()
+            self.heap.clear()
+            self.used = 0
 
     def resume(self, *, reason="manual"):
         with self.lock:

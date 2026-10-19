@@ -21,6 +21,13 @@ add_test(NAME calibration-policy COMMAND ${Python3_EXECUTABLE} -m unittest disco
 set_tests_properties(calibration-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
+add_test(NAME sample-transactions COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_sample_transactions.py -v)
+set_tests_properties(sample-transactions PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+add_test(NAME request-retention COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_request_retention.py -v)
+set_tests_properties(request-retention PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+
 add_test(NAME route-locality COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_locality.py -v)
 set_tests_properties(route-locality PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)

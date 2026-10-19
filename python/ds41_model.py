@@ -24,6 +24,7 @@ from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding, NativeLinear
 from ds41_vendor import DenseVendorCache, vendor_math
 from ds41_routes import RouteJournal
 from ds41_retention import RequestRetention
+from ds41_sample_transactions import SampleTransactions
 from ds41_contexts import ContextBank
 from ds41_draft_attention import NativeDraftAttention
 from ds41_expert_versions import (
@@ -304,6 +305,9 @@ class TargetRuntime:
         self._contexts = None
         self._transactions = {}
         self.sample_bank = sample_bank
+        self.sample_transactions = (
+            SampleTransactions(sample_bank) if sample_bank is not None else None
+        )
         self.route_journal = route_journal
         self.retention_policy = retention_policy
         self.precision_manifest = PrecisionManifest()
@@ -794,6 +798,8 @@ class TargetRuntime:
             self._release_retention(key)
             self._contexts.release(key)
             handle = self._transactions.pop(key, None)
+            if self.sample_transactions is not None and handle is not None:
+                self.sample_transactions.abort(handle)
             if self.route_journal is not None and handle is not None:
                 self.route_journal.abort(handle)
 
@@ -805,6 +811,8 @@ class TargetRuntime:
                 self._release_retention(self._contexts.active)
                 self._contexts.reset()
                 handle = self._transactions.pop(self._contexts.active, None)
+                if self.sample_transactions is not None and handle is not None:
+                    self.sample_transactions.abort(handle)
                 if self.route_journal is not None and handle is not None:
                     self.route_journal.abort(handle)
                 self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
@@ -901,6 +909,8 @@ class TargetRuntime:
                 except BaseException:
                     self._contexts.discard(handle)
                     raise
+            if self.sample_transactions is not None:
+                self.sample_transactions.begin(handle, context.request_id)
             self._transactions[key] = handle
             return handle
 
@@ -922,6 +932,8 @@ class TargetRuntime:
             self.last_precision_epoch = context.last_precision_epoch
             if self.route_journal is not None:
                 self.route_journal.rollback(handle)
+            if self.sample_transactions is not None:
+                self.sample_transactions.rollback(handle)
 
     def commit_transaction(self, handle):
         with self._call_lock:
@@ -934,6 +946,10 @@ class TargetRuntime:
                 torch.cuda.current_stream(self.device).synchronize()
                 self.route_journal.commit(handle)
                 self._refresh_retention()
+            if self.sample_transactions is not None:
+                if self.route_journal is None:
+                    torch.cuda.current_stream(self.device).synchronize()
+                self.sample_transactions.commit(handle)
             self._contexts.discard(handle)
             del self._transactions[self._contexts.active]
 
@@ -988,13 +1004,13 @@ class TargetRuntime:
                     self.precision_transitions.poll()
                 snapshot = precision_snapshot or self.precision_manifest.snapshot()
             self._expert_view.snapshot = snapshot
-            self._expert_view.observer = (
-                self.sample_bank
-                if active_transaction is None
-                and self.sample_bank is not None
-                and not self.sample_bank.paused
-                else None
-            )
+            self._expert_view.observer = None
+            if self.sample_bank is not None and not self.sample_bank.paused:
+                self._expert_view.observer = (
+                    self.sample_bank
+                    if active_transaction is None
+                    else self.sample_transactions.observer(active_transaction)
+                )
             self._expert_view.request_id = self._contexts.contexts[
                 self._contexts.active
             ].request_id
@@ -1046,6 +1062,11 @@ class TargetRuntime:
                         self.route_journal.abort(trace_handle)
                     else:
                         self.route_journal.rollback(trace_handle)
+                if (
+                    self.sample_transactions is not None
+                    and active_transaction is not None
+                ):
+                    self.sample_transactions.rollback(active_transaction)
                 self._failed = True
                 self._contexts.contexts[self._contexts.active].failed = True
                 raise
@@ -1092,6 +1113,8 @@ class TargetRuntime:
                     for handle in self._transactions.values():
                         self.route_journal.abort(handle)
                 self._transactions.clear()
+                if self.sample_transactions is not None:
+                    self.sample_transactions.close()
                 if self.retention_policy is not None:
                     self.retention_policy.requests.clear()
                 self._state = []

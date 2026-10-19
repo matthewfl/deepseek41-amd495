@@ -6,20 +6,24 @@ import torch
 from ds41_model import TargetRuntime
 from ds41_routes import RouteJournal
 from ds41_retention import RequestRetention
+from ds41_samples import SampleBank
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--samples", action="store_true")
 p.add_argument("--retention", action="store_true")
 p.add_argument("--pending", type=int, default=8192)
 a = p.parse_args()
 journal = RouteJournal(max_pending=a.pending)
 policy = RequestRetention() if a.retention else None
+bank = SampleBank(budget_bytes=16 << 20, sample_every=1) if a.samples else None
 r = TargetRuntime(
     a.catalog,
     max_context=128,
     expert_budget=24 << 30,
     route_journal=journal,
     retention_policy=policy,
+    sample_bank=bank,
 )
 try:
     assert (
@@ -46,13 +50,27 @@ try:
         count == min(prompt.shape[1], journal.staging_per_layer)
         for count in journal.stats()["retained_by_layer"]
     )
+    if bank is not None:
+        bank.clear()
     handle = r.begin_transaction()
     r.forward(known.reshape(1, 1), r.position)
     assert journal.stats()["committed"] == baseline
+    if bank is not None:
+        assert bank.stats()["retained"] == 0
+        assert r.sample_transactions.stats()["charged_bytes"] > 0
     assert journal.stats()["pending"] == r.args.n_layers
     r.rollback_transaction(handle)
     r.commit_transaction(handle)
     assert journal.stats()["committed"] == baseline and journal.stats()["pending"] == 0
+    if bank is not None:
+        assert bank.stats()["retained"] == 0
+        assert r.sample_transactions.stats()["charged_bytes"] == 0
+        handle = r.begin_transaction()
+        r.forward(known.reshape(1, 1), r.position)
+        assert bank.stats()["retained"] == 0
+        r.commit_transaction(handle)
+        assert bank.stats()["retained"] > 0
+        assert r.sample_transactions.stats()["reserved_bytes"] == 0
     handle = r.begin_transaction()
     r.forward(known.reshape(1, 1), r.position)
     r.reset()
@@ -69,6 +87,8 @@ try:
     if policy is not None:
         assert not policy.requests
     assert journal.stats()["pending"] == 0 and journal.stats()["transactions"] == 0
+    if bank is not None:
+        assert r.sample_transactions.stats()["reserved_bytes"] == 0
     assert len({row["request_hash"] for row in journal.snapshot()}) == 2
     r.begin_transaction()
     r.close()
@@ -81,6 +101,9 @@ try:
             dict(
                 status="PASS",
                 retention_enabled=a.retention,
+                sample_transactions=(
+                    r.sample_transactions.stats() if bank is not None else None
+                ),
                 routes=journal.stats(),
                 rollback_reset_release_close=True,
                 independent_request_identities=True,
