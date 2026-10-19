@@ -4,6 +4,7 @@ Includes selection, sparse attention and both output projections. Excludes query
 projections, RoPE, cache updates, HC, experts and all checkpoint/disk behavior.
 """
 
+import argparse
 import json
 from pathlib import Path
 import statistics
@@ -20,7 +21,13 @@ from ds41_official_kernels import fp4_act_quant
 
 torch.set_num_threads(32)
 torch.manual_seed(4951017)
-path = Path("records/attention-output-chain.json")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--graph-native", action="store_true")
+parser.add_argument(
+    "--report", type=Path, default=Path("records/attention-output-chain.json")
+)
+args = parser.parse_args()
+path = args.report
 report = dict(status="running", scope=__doc__, context=65536, cases=[])
 
 
@@ -46,8 +53,11 @@ def timing(call):
 
 save()
 backend = None
+execution_stream = torch.cuda.Stream()
 try:
-    with torch.inference_mode():
+    # Build stream-owned score/cache objects on the same nondefault stream used
+    # for capture and eager comparisons. Capture must not bypass ownership guards.
+    with torch.inference_mode(), torch.cuda.stream(execution_stream):
         prepared = time.monotonic()
         ops = NativeOps(linear_kernel="fp4_integer_fp8_vector")
 
@@ -123,10 +133,53 @@ try:
             case["wall_speedup"] = (
                 case["native"]["wall_ms"] / case["autotuned"]["wall_ms"]
             )
+            if args.graph_native:
+                grouped.decode_executor = None
+                reference = chain()
+                torch.cuda.synchronize()
+                graph = torch.cuda.CUDAGraph()
+                began = time.monotonic()
+                with torch.cuda.graph(graph, stream=torch.cuda.current_stream()):
+                    graph_output = chain()
+                torch.cuda.synchronize()
+                capture_seconds = time.monotonic() - began
+
+                def replay():
+                    graph.replay()
+                    # Retain independent result lifetime, as the runtime would
+                    # need to do before the next replay overwrites graph output.
+                    return graph_output.clone()
+
+                actual, measured = timing(replay)
+                assert torch.equal(actual, reference)
+                case["graph_native"] = dict(
+                    **measured,
+                    capture_seconds=capture_seconds,
+                    speedup_over_native=case["native"]["wall_ms"] / measured["wall_ms"],
+                    original_input_exact=True,
+                )
+                # Replay must consume changed GPU inputs rather than freezing
+                # attention/query values or silently returning a captured result.
+                q.neg_()
+                iq.neg_()
+                iw.neg_()
+                changed_reference = chain()
+                changed_actual = replay()
+                torch.cuda.synchronize()
+                assert torch.equal(changed_actual, changed_reference)
+                assert not torch.equal(changed_reference, reference)
+                case["graph_native"]["changed_input_exact"] = True
+                case["graph_native"]["output_storage_independent"] = (
+                    changed_actual.data_ptr() != graph_output.data_ptr()
+                )
+                assert case["graph_native"]["output_storage_independent"]
+                del graph, graph_output
             report["cases"].append(case)
             save()
             print(json.dumps(case), flush=True)
         report["backend"] = backend.stats()
+        backend.close()
+        backend = None
         report["status"] = "component_pass"
         report["model_quality_approved"] = False
         save()
@@ -136,4 +189,5 @@ except BaseException as error:
     raise
 finally:
     if backend is not None:
-        backend.close()
+        with torch.cuda.stream(execution_stream):
+            backend.close()

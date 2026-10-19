@@ -158,3 +158,28 @@ checked exactly in the probe. CPU tests cover selective bindings/detach and
 fingerprint changes. Model numerical/quality and full64K performance approval
 remain pending. A small budget may churn derived matrices across40layers;
 cache hit/build/eviction and pressure statistics must accompany model results.
+
+## Graph replay screen: working, small gain on this chain
+
+Run `experiments/check_attention_output_chain.py --graph-native --report
+records/attention-output-chain-graph.json` under the suite lock/native launcher.
+The stream-owned score/derived-cache objects are created, used and closed on
+one nondefault stream; capture does not bypass their ownership checks. The
+initial harness run caught a teardown on the wrong stream, which was corrected
+before the final successful run. Success is recorded after cache cleanup.
+
+Graph replay of the unchanged native chain measured3.107to3.001ms at1row
+(1.035x), and7.507to7.226ms at5rows (1.039x). Graph output is cloned into
+independent storage and that copy is included in timing. Original inputs and
+changed query/index inputs both match eager execution exactly. Capture itself
+took~2ms with warm compiler caches. The grouped compute adapter measured
+1.40x/1.57x in the same run, a more useful gain.
+
+This is a negative prioritization result: do not add native-chain graph replay
+to production merely because capture works. It removes little of this chain's
+cost. It does not test graphing the adapter, expert loading, changing logical
+positions, ring writes, variable context, concurrent requests or the whole model.
+The full-model decode trace available for inspection predates HC split/index
+fusions; its thousands of eager HC sum/div launches are not evidence of today's
+launch count. A larger combined-block test should use the current fused paths
+before choosing the next host-overhead target.

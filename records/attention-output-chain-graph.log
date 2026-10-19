@@ -1,0 +1,10 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 27474]
+[Detaching after vfork from child process 27476]
+{"rows": 1, "nmse": 0.0, "first_autotuned_seconds": 0.17302442300024268, "measurements": {"native": [{"gpu_ms": 3.1201119422912598, "wall_ms": 3.1350720000773435}, {"gpu_ms": 3.0657920837402344, "wall_ms": 3.0789430002187146}], "autotuned": [{"gpu_ms": 2.189352035522461, "wall_ms": 2.2028309995221207}, {"gpu_ms": 2.229280948638916, "wall_ms": 2.2473409999292926}]}, "native": {"gpu_ms": 3.092952013015747, "wall_ms": 3.107007500148029}, "autotuned": {"gpu_ms": 2.2093164920806885, "wall_ms": 2.2250859997257066}, "wall_speedup": 1.3963538939758013, "graph_native": {"gpu_ms": 2.9904420375823975, "wall_ms": 3.0013120003786753, "capture_seconds": 0.001696261000688537, "speedup_over_native": 1.0352164319324408, "original_input_exact": true, "changed_input_exact": true, "output_storage_independent": true}}
+{"rows": 5, "nmse": 0.0, "first_autotuned_seconds": 0.13753952800016123, "measurements": {"native": [{"gpu_ms": 7.5509748458862305, "wall_ms": 7.565934999547608}, {"gpu_ms": 7.430274963378906, "wall_ms": 7.4476150002737995}], "autotuned": [{"gpu_ms": 4.81321382522583, "wall_ms": 4.832044000067981}, {"gpu_ms": 4.739532947540283, "wall_ms": 4.758402999868849}]}, "native": {"gpu_ms": 7.490624904632568, "wall_ms": 7.506774999910704}, "autotuned": {"gpu_ms": 4.776373386383057, "wall_ms": 4.795223499968415}, "wall_speedup": 1.565469263311741, "graph_native": {"gpu_ms": 7.216084957122803, "wall_ms": 7.226294999782112, "capture_seconds": 0.0019875210000463994, "speedup_over_native": 1.0388138043267052, "original_input_exact": true, "changed_input_exact": true, "output_storage_independent": true}}
+[Inferior 1 (process 27403) exited normally]
