@@ -57,16 +57,24 @@ assert chat.choices[0].message.content
 # Concurrent requests share the owner while preserving request state.
 def run(prompt):
     return (
-        client.completions.create(
-            model="ds41-adaptive", prompt=prompt, max_tokens=2, temperature=0
+        client.chat.completions.create(
+            model="ds41-adaptive",
+            messages=[dict(role="user", content=prompt)],
+            max_tokens=12,
+            temperature=0,
         )
         .choices[0]
-        .text
+        .message.content
     )
 
 
-prompts = ["The capital of France is", "The capital of Japan is"]
-expected = [" Paris.", " Tokyo."]
+# Short factual completions can end before four contexts coexist. Use longer
+# generations and require exact agreement with sequential responses instead.
+prompts = [
+    "List the integers from 1 to 30, separated by commas.",
+    "Write a Python function that returns the larger of two integers.",
+]
+expected = [run(prompt) for prompt in prompts]
 peak_contexts = peak_admitted = 0
 with concurrent.futures.ThreadPoolExecutor(max_workers=args.streams) as pool:
     futures = [pool.submit(run, prompts[i % 2]) for i in range(args.streams)]
@@ -128,6 +136,7 @@ print(
             streamed_completion=text,
             chat_content=chat.choices[0].message.content,
             simultaneous_completions=simultaneous,
+            sequential_concurrency_references=expected,
             usage=plain.usage.model_dump(),
             scheduler=stats,
             mode_label=args.mode_label,

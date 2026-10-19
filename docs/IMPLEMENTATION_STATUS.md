@@ -1265,3 +1265,14 @@ checkpoints, zero pinned expert versions and zero in-flight expert events.
 A retry with these allocation-owned metrics is running separately. These are
 ownership/completion checks, not evidence that all model allocations are freed:
 weights and intentionally cached experts remain resident while serving.
+
+The allocation-owned retry also reports a peak of four total contexts, so the
+short factual workload genuinely does not demonstrate four coexisting request
+contexts. No four-stream acceptance is claimed. The assertion is retained;
+`records/http-mtp-four-counted-live.stderr` records this failure. The concurrency
+portion now uses 12-token counting/code chat requests, first obtaining sequential
+reference responses and then requiring the concurrent responses to match them
+exactly. This provides a longer overlap opportunity while keeping the separate
+factual JSON/SSE assertions. The longer test is running against the same live
+four-capacity server; server logs therefore span both attempts. Cancellation
+and post-release checks remain required after the concurrency assertion passes.
