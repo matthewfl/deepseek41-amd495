@@ -244,6 +244,11 @@ class ExpertCalibration:
                     Path(self.pool.ops.library._name).read_bytes()
                 ).hexdigest(),
                 linear_kernel=self.pool.ops.linear_kernel,
+                hc_projection=dict(
+                    getattr(
+                        self.pool.ops, "hc_projection_identity", dict(mode="source")
+                    )
+                ),
                 integer_library_sha256=(
                     hashlib.sha256(
                         Path(self.pool.ops.integer_fp4_library._name).read_bytes()

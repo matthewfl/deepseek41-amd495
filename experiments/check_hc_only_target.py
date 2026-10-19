@@ -9,13 +9,20 @@ from types import MethodType
 import torch
 import torch.nn.functional as F
 from ds41_model import TargetRuntime
-from ds41_compiled import CompiledMath, hc_mixes_packed, hc_packed4
+from ds41_compiled import (
+    CompiledMath,
+    hc_mixes_packed,
+    hc_packed4,
+    hc_mixes as source_hc_mixes,
+)
 from ds41_official_kernels import hc_split_sinkhorn
 from ds41_quality import distribution_metrics
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
-    "--variant", choices=("full", "strict", "split_strict", "ordered"), default="full"
+    "--variant",
+    choices=("full", "strict", "split_strict", "ordered", "integrated"),
+    default="full",
 )
 args = parser.parse_args()
 r = TargetRuntime(
@@ -24,6 +31,7 @@ r = TargetRuntime(
     expert_budget=96 << 30,
     stable_routing=True,
     native_linear_kernel="fp4_integer_fp8_tiled",
+    ordered_hc=args.variant == "integrated",
 )
 compiled = CompiledMath(hc_strategy="short_reduction")
 strict_options = {
@@ -108,7 +116,21 @@ def select(enabled):
     for block in blocks:
         if "hc_mixes" in block.__dict__:
             delattr(block, "hc_mixes")
-        if enabled:
+        if args.variant == "integrated" and not enabled:
+            block.hc_mixes = MethodType(
+                lambda block, x, fn, scale, base: source_hc_mixes(
+                    x,
+                    fn,
+                    scale,
+                    base,
+                    block.norm_eps,
+                    block.hc_mult,
+                    block.hc_sinkhorn_iters,
+                    block.hc_eps,
+                ),
+                block,
+            )
+        elif enabled and args.variant != "integrated":
             block.hc_mixes = MethodType(mixes, block)
 
 
@@ -128,6 +150,7 @@ try:
                 r.reset()
                 select(mode == "compiled_hc")
                 before = r.pool.stats()["loads"]
+                before_hc = 0 if r.hc_projection is None else r.hc_projection.calls
                 logits, times, tokens = [], [], []
                 value = ids
                 for step in range(6):
@@ -155,6 +178,11 @@ try:
                         (len(times) - 1) / sum(times[1:]) if len(times) > 1 else 0
                     ),
                     expert_loads=r.pool.stats()["loads"] - before,
+                    runtime_hc_calls=(
+                        0
+                        if r.hc_projection is None
+                        else r.hc_projection.calls - before_hc
+                    ),
                 )
 
             warmups = []
@@ -176,7 +204,7 @@ try:
                 previous["reference"], previous["compiled_hc"]
             )
             exact = torch.equal(previous["reference"], previous["compiled_hc"])
-            if args.variant == "ordered" and not exact:
+            if args.variant in ("ordered", "integrated") and not exact:
                 print(
                     json.dumps(
                         dict(status="NUMERICAL_DRIFT", prompt=prompt, quality=quality)

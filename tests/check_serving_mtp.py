@@ -14,6 +14,7 @@ p.add_argument("--plain-capitals", action="store_true")
 p.add_argument("--grouped-prefill", action="store_true")
 p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--source-math", action="store_true")
+p.add_argument("--ordered-hc", action="store_true")
 p.add_argument(
     "--native-linear-kernel",
     choices=("reference", "fp4_integer", "fp4_integer_fp8_tiled"),
@@ -31,6 +32,7 @@ b = TargetBackend(
     native_linear_kernel=a.native_linear_kernel,
     deterministic_math=not a.source_math,
     stable_routing=a.stable_routing,
+    ordered_hc=a.ordered_hc,
     dense_vendor_grouped=a.grouped_prefill,
     dense_vendor_budget=(12 << 30) if a.grouped_prefill else 0,
     expert_vendor_grouped=a.grouped_prefill,
@@ -101,9 +103,15 @@ try:
     if a.grouped_prefill:
         assert b.runtime.dense_vendor.calls > 0, "dense candidate never executed"
         assert b.runtime.pool.transient_fp4.calls > 0, "expert candidate never executed"
+    if a.ordered_hc:
+        assert b.runtime.hc_projection.calls > 0, "ordered HC candidate never executed"
     result = dict(
         status="PASS" if output == reference else "TOKEN_DIFF",
         native_linear_kernel=a.native_linear_kernel,
+        ordered_hc=a.ordered_hc,
+        hc_projection=(
+            None if b.runtime.hc_projection is None else b.runtime.hc_projection.stats()
+        ),
         reference=reference,
         speculative=output,
         remaining=[s.remaining for s in active],

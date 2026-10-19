@@ -130,3 +130,13 @@ retention and sampling every 16 observations passes two-stream equivalence and
 disconnect cleanup (`records/integer-http-fixed-live.json`). Long concurrent
 requests took about 71–74 seconds; this is protocol qualification, not good
 latency. The later bounded IO-prefetch policy still needs its own model test.
+
+`--ordered-hc` optionally accelerates the source-F32 HC projection while keeping
+the original normalization and Sinkhorn operations. Build its separate library
+with `cmake --build build --target ordered-hc -j32` before launch, and do not
+rebuild a loaded library. It requires `--stable-routing` and uncompiled source
+control math. The checked fast path covers 1..128 rows with the released HC
+shape; larger, strided, unaligned or reduced-precision inputs use source BLAS.
+The short integrated screen preserves exact logits and measures about 2.23–2.25
+TPS decode with the combined native kernel profile. Interleaved MTP passes;
+long-context and complete HTTP qualification of this option remain pending.

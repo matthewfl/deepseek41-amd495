@@ -88,6 +88,8 @@ class TargetBackend:
         result["native_linear_kernel"] = getattr(
             self.runtime, "native_linear_kernel", "reference"
         )
+        hc = getattr(self.runtime, "hc_projection", None)
+        result["hc_projection"] = hc.stats() if hc is not None else dict(mode="source")
         result["routing"] = dict(
             stable_ties=native_control
             or bool(getattr(self.runtime, "stable_routing", False)),

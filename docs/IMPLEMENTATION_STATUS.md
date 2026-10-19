@@ -3021,3 +3021,28 @@ short target-only qualification, not MTP, concurrency, adaptive or broad model
 acceptance. The runner's legacy `compiled_hc` row label identifies the candidate;
 root `variant=ordered` means a HIP projection with eager original normalization.
 No new serving option is enabled yet. Evidence: `records/hc-ordered-target.jsonl`.
+
+### Opt-in ordered HC runtime integration
+
+The ordered projection now has a separate `ordered-hc` CMake library and a small
+`OrderedHCProjection` adapter. `TargetRuntime(ordered_hc=True)` and manual
+`--ordered-hc` attach it to main/MTP HC blocks with stable source routing and
+uncompiled source control math. Existing defaults remain unchanged. Source F32
+weights, normalization and Sinkhorn are preserved; unsupported geometry/storage
+or reduced-precision matmul settings fall back to source BLAS. The adapter
+records calls/fallbacks and its binary identity in metrics and calibration
+fingerprints. Production native FFI was not rebuilt.
+
+The actual adapter passes exact source output checks for every row count 1..128
+on both saved HC sets (256 cases), plus oversized/unaligned/strided/dtype and TF32
+fallback checks. All 18 CTest groups and 12 serving component tests pass.
+The integrated two-prompt A/B/B/A screen proves zero warm expert loads and exact
+source logits/within-mode repeats; candidate runs record 480/240 actual backend
+calls. Decode is about 2.23–2.25 versus 1.96–1.98 TPS with combined native kernels.
+This is short warm target evidence, not sustained or long-context throughput.
+
+Two interleaved MTP factual requests also pass target-only token equivalence and
+Paris/Tokyo answers. They execute 972 ordered HC calls without fallback. This
+does not yet qualify every MTP shape, full HTTP/adaptive behavior or broader
+quality. All processes exited successfully. Evidence:
+`records/ordered-hc-{dispatch,integrated-target,mtp}` and unit/CTest/build logs.

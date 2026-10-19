@@ -161,6 +161,13 @@ if(DS41_GPU_PROBES)
       -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so
     DEPENDS src/hip/integer_fp4.hip src/hip/native_kernels.cuh)
   add_custom_target(integer-fp4 DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_ordered_hc.so
+    COMMAND ${DS41_HIPCC} -std=c++17 -O3 --offload-arch=gfx1151 -shared -fPIC
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/hc_ordered_projection.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_ordered_hc.so
+    DEPENDS src/hip/hc_ordered_projection.hip VERBATIM)
+  add_custom_target(ordered-hc DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_ordered_hc.so)
 endif()
 
 set_target_properties(ds41_core PROPERTIES POSITION_INDEPENDENT_CODE ON)

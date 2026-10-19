@@ -34,6 +34,11 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--ordered-hc",
+        action="store_true",
+        help="experimental ordered source-F32 HC projection",
+    )
+    p.add_argument(
         "--mtp",
         action="store_true",
         help="experimental native greedy speculation; reserves resident draft weights",
@@ -97,6 +102,8 @@ def main():
         p.error("expert prefill GEMM currently requires uncompiled native execution")
     if a.stable_routing and a.compiled_math:
         p.error("stable routing is not qualified with compiled math")
+    if a.ordered_hc and (not a.stable_routing or a.compiled_math):
+        p.error("ordered HC requires stable routing and uncompiled source control math")
     if a.mtp and a.compiled_math:
         p.error("MTP currently requires eager control math")
     if a.compiled_math and a.native_linear_kernel != "reference":
@@ -135,6 +142,7 @@ def main():
                 compiled_math=a.compiled_math,
                 speculation=a.mtp,
                 stable_routing=a.stable_routing,
+                ordered_hc=a.ordered_hc,
                 dense_vendor_grouped=a.dense_prefill_gemm,
                 dense_vendor_budget=(
                     (a.dense_prefill_cache_mib << 20) if a.dense_prefill_gemm else 0

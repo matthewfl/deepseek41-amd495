@@ -69,6 +69,22 @@ def native_hc_mixes(block, x, hc_fn, hc_scale, hc_base):
     )
 
 
+def ordered_hc_mixes(block, x, hc_fn, hc_scale, hc_base):
+    value = x.flatten(2).float()
+    normalization = torch.rsqrt(value.square().mean(-1, keepdim=True) + block.norm_eps)
+    projected = block._ordered_hc.linear(value, hc_fn)
+    if projected is None:
+        projected = F.linear(value, hc_fn)
+    return kernels.hc_split_sinkhorn(
+        projected * normalization,
+        hc_scale,
+        hc_base,
+        block.hc_mult,
+        block.hc_sinkhorn_iters,
+        block.hc_eps,
+    )
+
+
 @contextmanager
 def attention_chunk(helpers, length):
     """Per-position cross-layer state for nonzero-position target chunks.
@@ -246,6 +262,7 @@ class TargetRuntime:
         dense_vendor_prefill_only=True,
         deterministic_math=False,
         stable_routing=False,
+        ordered_hc=False,
         mtp=False,
         progress=None,
     ):
@@ -273,6 +290,14 @@ class TargetRuntime:
         if type(stable_routing) is not bool or (stable_routing and compiled_math):
             raise ValueError("stable routing requires boolean/uncompiled execution")
         self.stable_routing = stable_routing
+        if type(ordered_hc) is not bool or (
+            ordered_hc and (not stable_routing or compiled_math or deterministic_math)
+        ):
+            raise ValueError(
+                "ordered HC requires stable source routing and uncompiled source control math"
+            )
+        self.ordered_hc_enabled = ordered_hc
+        self.hc_projection = None
         if mtp and compiled_math:
             raise ValueError(
                 "native DSpark currently requires uncompiled reference math"
@@ -435,6 +460,14 @@ class TargetRuntime:
                 )
             # Replace disk tables before enumerating parameters: these arrays
             # must never be admitted as resident tensors.
+            if ordered_hc:
+                from ds41_hc import OrderedHCProjection
+
+                self.hc_projection = OrderedHCProjection(self.pool.ops)
+                module.Block.hc_mixes = ordered_hc_mixes
+                self._eager_math[(module.Block, "hc_mixes")] = ordered_hc_mixes
+                for block in list(self.model.layers) + list(self.model.mtp):
+                    block._ordered_hc = self.hc_projection
             for layer in self.model.layers:
                 if layer.engram is not None:
                     disk = DiskEngramEmbedding(
@@ -736,6 +769,8 @@ class TargetRuntime:
                 raise RuntimeError(
                     "native DSpark currently requires uncompiled reference math"
                 )
+            if enabled and self.ordered_hc_enabled:
+                raise RuntimeError("ordered HC is not qualified with compiled regions")
             if enabled and self.deterministic_math:
                 raise RuntimeError(
                     "deterministic control profile is not qualified with compiled math"
