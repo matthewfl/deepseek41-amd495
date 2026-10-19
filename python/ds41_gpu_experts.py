@@ -493,14 +493,24 @@ class CachedMoE(torch.nn.Module):
         weights, indices = self.gate(
             flat, None if image_mask is None else image_mask.flatten()
         )
-        selected = sorted(set(indices.detach().cpu().reshape(-1).tolist()))
+        cpu_indices = indices.detach().cpu()
+        selected = sorted(set(cpu_indices.reshape(-1).tolist()))
+        observing = getattr(self.pool, "observer", None) is not None
+        positions = {}
+        if observing:
+            for position, choices in enumerate(cpu_indices.tolist()):
+                for expert in choices:
+                    positions.setdefault(expert, []).append(position)
         output = torch.zeros_like(flat, dtype=torch.float32)
         keys = [(self.family, self.layer, expert) for expert in selected]
         for offset, key in enumerate(keys):
             self.pool.prefetch(keys[offset : offset + self.pool.prefetch_limit])
             row, slot = torch.where(indices == key[2])
             with self.pool.acquire(key, wait_for_inflight=True) as lease:
-                contribution = lease.execute(flat[row], weights[row, slot, None])
+                expert_input, routing = flat[row], weights[row, slot, None]
+                contribution = lease.execute(expert_input, routing)
+                if observing:
+                    self.pool.observe(key, expert_input, routing, positions[key[2]])
             output[row] += contribution.float()
         output += self.shared_experts(flat)
         return output.to(x.dtype).reshape(shape)

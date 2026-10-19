@@ -10,6 +10,7 @@ from ds41_codec import TextCodec
 from ds41_http import create_app
 from ds41_scheduler import Scheduler
 from ds41_serving_backend import TargetBackend
+from ds41_samples import SampleBank
 
 
 def main():
@@ -24,12 +25,16 @@ def main():
     p.add_argument("--max-active", type=int, default=4)
     p.add_argument("--queue-capacity", type=int, default=16)
     p.add_argument("--compiled-math", action="store_true")
+    p.add_argument("--sample-mib", type=int, default=0)
+    p.add_argument("--sample-every", type=int, default=1024)
     a = p.parse_args()
     if (
         min(a.max_context, a.expert_gib, a.context_mib, a.max_active, a.queue_capacity)
         < 1
     ):
         p.error("context, memory and queue limits must be positive")
+    if a.sample_mib < 0 or a.sample_every < 1:
+        p.error("sample memory must be nonnegative and sample interval positive")
     # Shared with the lab: do not collide with profiling/benchmark jobs.
     with open("/home/llm-server/llm-lab/run/suite.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -46,6 +51,13 @@ def main():
                 expert_budget=a.expert_gib << 30,
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
+                sample_bank=(
+                    None
+                    if not a.sample_mib
+                    else SampleBank(
+                        budget_bytes=a.sample_mib << 20, sample_every=a.sample_every
+                    )
+                ),
             )
 
         scheduler = Scheduler(

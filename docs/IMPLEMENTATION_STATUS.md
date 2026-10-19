@@ -582,3 +582,65 @@ task-quality screens are needed before assigning a quality threshold. The
 observation also reinforces why locally close compiled arithmetic needs whole-
 model validation. Automatic adaptive policy, native MTP and good prefill/decode
 throughput remain unfinished; the goal is still active.
+
+
+### Bounded actual-input reservoir and optional serving collection
+
+`SampleBank` retains BF16 input bytes, routing weight, expert identity, opaque
+request hash, token position, prefill/decode phase, precision epoch and capture
+age. It uses a global byte/metadata charge and per-expert/per-split limits rather
+than allocating a reservoir for all 15,360 experts. Random priorities replace
+lower-priority samples. The default library budget is 256 MiB, with 32 rows per
+expert/split. Conservative accounting includes 1,024 metadata bytes per vector;
+this is not a hard RSS limit. A serialized producer can temporarily hold a small
+extra row and conversion scratch. Consumers must account for sample snapshots
+they retain outside the bank.
+
+Request hashes determine training versus validation membership (80/20). Context
+creation gets an opaque UUID, context switches preserve it, and reset creates a
+new request identity. Exact input-byte duplicates for the same expert are rejected
+across retained splits, including repeated prefixes in different requests. This
+prevents duplicate retained examples from masquerading as held-out observations;
+it is not a guarantee against semantic overlap or duplicates after eviction or
+clearing. No raw prompt text/token IDs are stored by this reservoir.
+
+`CachedMoE` reuses the existing CPU routing-ID read to map expert rows to token
+positions. Optional capture happens after successful expert submission and
+stores detached CPU bytes, not GPU tensor references or autograd graphs. A
+random-phase stride preselects batch rows at marginal rate 1/N before per-row
+priority admission/copy, avoiding a Python hash and GPU copy for every input
+vector. This systematic batch sampling is not independent Bernoulli sampling;
+validation must account for request grouping/correlation. At N=1024, a 100,000-row
+batch preselects at most 98 rows. A CPU adapter check verifies decoded samples
+match their recorded source positions, and at most 98 copies occur (32 retained).
+
+Capture is off in the launcher by default. `--sample-mib 256 --sample-every 1024`
+enables it on the shared model for all request contexts. The pressure controller
+pauses capture, clears bank-owned data on memory pressure/missing telemetry, and
+reports counts/charges under `/metrics.backend.samples`. IO pressure pauses
+without clearing. Pressure and manual pause reasons are independent for both
+sampling and version staging, so recovery does not undo an operator's pause.
+The controller still runs between non-preemptible model steps.
+
+A real-target dense-capture screen uses two prompts and a 16 MiB bank. From 2,400
+routed-row observations it retains 1,489 vectors across 826 experts: 1,049 training
+and 440 validation rows, charged at 16,772,096 bytes. It rejects 684 duplicate
+inputs and reports no capture errors. Retained request sets and cross-split input
+bytes are disjoint per expert. Turning collection off and replaying both prompts
+reproduces every logit exactly (Paris/Tokyo first tokens). Clearing removes all
+bank-owned charges; no claim of immediate OS RSS release is made. Evidence:
+`records/target-samples.json`. This deliberately dense screen does not measure
+normal-rate overhead or establish sufficient coverage for any quantizer.
+
+Seven reservoir CPU tests, two CPU tensor-capture checks and context identity
+checks pass. All eleven core CTest groups and eight HTTP checks pass. Real
+pressure reclamation clears the sample bank (`memory-controller-samples.json`),
+and live version staging/eviction continues to pass with independent pause
+reasons (`live-expert-versions-sampling.json`).
+
+The next calibration layer must use genuinely separate request/input sets,
+minimum coverage, canonical reference outputs and held-out acceptance before
+publishing revised quantization. None of that is implied by collected vectors.
+Automatic quality-gated tier policy, calibration/refinement workers, FP1, native
+MTP and good prefill/decode performance remain unfinished. No completion notice
+has been sent.

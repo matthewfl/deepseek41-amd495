@@ -48,7 +48,10 @@ class MemoryController:
                 # contexts/expert precision, pause new work and stop prefetch.
                 transitions = getattr(self.runtime, "precision_transitions", None)
                 if transitions is not None:
-                    transitions.pause()
+                    transitions.pause(reason="pressure")
+                samples = getattr(self.runtime, "sample_bank", None)
+                if samples is not None:
+                    samples.pause(clear=True, reason="pressure")
                 pool.set_prefetch_enabled(False)
                 pool.collect(reclaim=True)
                 self.policy.last_pressure = now
@@ -66,6 +69,7 @@ class MemoryController:
                     error=str(exc),
                     pool=pool.stats(),
                     cpu_cache=pool.cpu.stats(),
+                    samples=None if samples is None else samples.stats(),
                     torch_allocated_bytes=torch.cuda.memory_allocated(),
                     torch_reserved_bytes=torch.cuda.memory_reserved(),
                 )
@@ -81,9 +85,15 @@ class MemoryController:
             transitions = getattr(self.runtime, "precision_transitions", None)
             if transitions is not None:
                 if decision.allow_background:
-                    transitions.resume()
+                    transitions.resume(reason="pressure")
                 else:
-                    transitions.pause()
+                    transitions.pause(reason="pressure")
+            samples = getattr(self.runtime, "sample_bank", None)
+            if samples is not None:
+                if decision.allow_background:
+                    samples.resume(reason="pressure")
+                else:
+                    samples.pause(clear=decision.pressured, reason="pressure")
             pool.set_prefetch_enabled(decision.allow_background)
             changed = decision.budget != stats["budget_bytes"]
             if changed:
@@ -107,6 +117,7 @@ class MemoryController:
                 torch_allocated_bytes=torch.cuda.memory_allocated(),
                 torch_reserved_bytes=torch.cuda.memory_reserved(),
                 cpu_cache=pool.cpu.stats(),
+                samples=None if samples is None else samples.stats(),
             )
         return self.last
 

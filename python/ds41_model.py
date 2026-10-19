@@ -128,11 +128,13 @@ class TargetRuntime:
         compiled_math=False,
         context_budget=256 << 20,
         sidecars=None,
+        sample_bank=None,
         progress=None,
     ):
         self._call_lock = threading.RLock()
         self._closed = False
         self._contexts = None
+        self.sample_bank = sample_bank
         self.precision_manifest = PrecisionManifest()
         self.precision_transitions = None
         self._expert_view = None
@@ -476,6 +478,15 @@ class TargetRuntime:
                 self.precision_transitions.poll()
             snapshot = precision_snapshot or self.precision_manifest.snapshot()
             self._expert_view.snapshot = snapshot
+            self._expert_view.observer = (
+                self.sample_bank
+                if self.sample_bank is not None and not self.sample_bank.paused
+                else None
+            )
+            self._expert_view.request_id = self._contexts.contexts[
+                self._contexts.active
+            ].request_id
+            self._expert_view.start_position = start_pos
             try:
                 with torch.cuda.device(self.device), torch.device(
                     f"cuda:{self.device}"
@@ -486,6 +497,8 @@ class TargetRuntime:
                 raise
             finally:
                 self._expert_view.snapshot = None
+                self._expert_view.observer = None
+                self._expert_view.request_id = None
             self.last_precision_epoch = snapshot.epoch
             self.position += ids.shape[1]
             return result

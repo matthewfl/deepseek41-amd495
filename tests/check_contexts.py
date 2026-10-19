@@ -12,8 +12,10 @@ class ContextTests(unittest.TestCase):
         module.register_buffer("weight", torch.ones(8))
         original_weight = module.weight
         bank = ContextBank([(module, "cache", module.cache.clone())], budget=64)
+        original_request = bank.contexts[0].request_id
         module.cache.fill_(3)
         other = bank.create()
+        self.assertNotEqual(bank.contexts[other].request_id, original_request)
         with self.assertRaises(MemoryError):
             bank.create()
         bank.contexts[0].position = 5
@@ -25,7 +27,9 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(module.cache.sum().item(), 24)
         self.assertEqual(bank.contexts[0].position, 5)
         self.assertIs(module.weight, original_weight)
+        self.assertEqual(bank.contexts[0].request_id, original_request)
         bank.reset()
+        self.assertNotEqual(bank.contexts[0].request_id, original_request)
         self.assertEqual(module.cache.sum().item(), 0)
         self.assertEqual(bank.contexts[0].position, 0)
         bank.activate(other)

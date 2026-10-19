@@ -28,11 +28,17 @@ class VersionTransitions:
         self.pool, self.manifest, self.max_pending = pool, manifest, max_pending
         self.lock = threading.RLock()
         self.pending = {}
-        self.paused = self.closed = False
+        self.pause_reasons = set()
+        self.closed = False
         self.executor = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="ds41-promotion"
         )
         self.published = self.failed = self.cancelled = 0
+
+    @property
+    def paused(self):
+        with self.lock:
+            return bool(self.pause_reasons)
 
     def stage(self, target):
         if not isinstance(target, ExpertVersion):
@@ -118,19 +124,19 @@ class VersionTransitions:
                     del self.pending[key]
         return results
 
-    def pause(self):
+    def pause(self, *, reason="manual"):
         with self.lock:
-            self.paused = True
+            self.pause_reasons.add(reason)
             for job in self.pending.values():
                 job.cancelled.set()
                 job.future.cancel()
         return self.poll()
 
-    def resume(self):
+    def resume(self, *, reason="manual"):
         with self.lock:
             if self.closed:
                 raise RuntimeError("version staging closed")
-            self.paused = False
+            self.pause_reasons.discard(reason)
 
     def close(self):
         with self.lock:

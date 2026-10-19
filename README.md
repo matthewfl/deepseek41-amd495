@@ -265,3 +265,28 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 
 The tracing command loads the model once and captures bounded short-prompt CPU
 layer tensors; it is a numerical diagnosis, not a TPS benchmark.
+
+
+## Optional actual-input collection
+
+```sh
+./scripts/serve.sh --sample-mib 256 --sample-every 1024
+```
+
+Sampling is off unless enabled. One bounded reservoir serves all request contexts;
+request-based training/validation splits, retained-input deduplication and
+per-expert limits support future held-out calibration. Pressure pauses collection
+and can clear it. Counts are available in `/metrics.backend.samples`; raw vectors
+are not exposed there. Collection alone does not approve a quantized version.
+Normal-rate overhead still needs benchmarking.
+
+```sh
+PYTHONPATH=python .venv-reference/bin/python tests/check_sample_capture.py
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_target_samples.py \
+    --catalog cache/official-1017.sqlite
+```
+
+The full-model check uses deliberately dense sampling, validates retained split
+separation and reproduces all logits with sampling disabled. It is not a TPS or
+quantization-quality benchmark.

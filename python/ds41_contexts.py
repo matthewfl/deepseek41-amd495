@@ -4,7 +4,8 @@ The caller serializes activation and GPU submission on one owning stream.
 Switching rebinds module buffers, without copying whole KV caches per token.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import uuid
 import torch
 
 
@@ -13,6 +14,7 @@ class RequestContext:
     buffers: tuple
     position: int = 0
     failed: bool = False
+    request_id: str = field(default_factory=lambda: uuid.uuid4().hex)
 
 
 class ContextBank:
@@ -58,6 +60,7 @@ class ContextBank:
             value.copy_(initial)
         context.position = 0
         context.failed = False
+        context.request_id = uuid.uuid4().hex
 
     def release(self, key):
         if key == 0:

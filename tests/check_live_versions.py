@@ -107,6 +107,11 @@ try:
         cancelled_results = transitions.pause()
         assert cancelled_results[0]["status"] == "cancelled"
         assert manifest.snapshot().version(key) == native
+        transitions.pause(reason="pressure")
+        transitions.resume(reason="pressure")
+        assert transitions.paused, "pressure recovery overrode manual pause"
+        transitions.resume()
+        assert not transitions.paused
         transitions.close()
         transitions = None
         torch.cuda.synchronize()

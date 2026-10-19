@@ -9,6 +9,7 @@ from ds41_checkpoint import NativeCheckpoint
 from ds41_gpu_experts import GpuExpertPool
 from ds41_memory_controller import MemoryController, MemoryPressureError
 from ds41_pressure import BudgetPolicy, LinuxMemory, MemorySample
+from ds41_samples import SampleBank
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
@@ -39,18 +40,24 @@ try:
     class TransitionObserver:
         pauses = 0
 
-        def pause(self):
+        def pause(self, *, reason="manual"):
             self.pauses += 1
 
-        def resume(self):
+        def resume(self, *, reason="manual"):
             pass
 
     transition_observer = TransitionObserver()
+    sample_bank = SampleBank(sample_every=1)
+    sample_bank.offer(
+        ("main", 0, 0), "request", 0, 0, 32, lambda: (b"\0" * 64, 1.0), phase="prefill"
+    )
+    assert sample_bank.stats()["retained"] == 1
     runtime = SimpleNamespace(
         pool=pool,
         device=torch.cuda.current_device(),
         _contexts=SimpleNamespace(bytes_per_context=5472768),
         precision_transitions=transition_observer,
+        sample_bank=sample_bank,
     )
     policy = BudgetPolicy(ceiling=3 * size, floor=size)
     controller = MemoryController(runtime, policy=policy, probe=Probe())
@@ -61,6 +68,7 @@ try:
     assert pressured["pool"]["over_budget_bytes"] == size
     assert pressured["pool"]["pinned_versions"] == 2
     assert after <= before - size, (before, after)
+    assert sample_bank.paused and sample_bank.stats()["charged_bytes"] == 0
     assert transition_observer.pauses >= 1
     assert not pressured["pool"]["prefetch_enabled"]
     assert pressured["pool"]["prefetch_slots"] == 0

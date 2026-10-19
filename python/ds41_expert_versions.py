@@ -91,6 +91,9 @@ class SnapshotExpertPool:
     def __init__(self, pool):
         self.pool = pool
         self.snapshot = None
+        self.observer = None
+        self.request_id = None
+        self.start_position = 0
 
     @property
     def prefetch_limit(self):
@@ -103,6 +106,24 @@ class SnapshotExpertPool:
         # be added separately; demand reload already preserves the same version.
         native = [key for key in keys if self.snapshot.version(key).artifact is None]
         self.pool.prefetch(native)
+
+    def observe(self, key, inputs, routing, positions):
+        if self.observer is None:
+            return
+        if self.snapshot is None or self.request_id is None:
+            raise RuntimeError("sampling outside a bound request")
+        from ds41_sample_capture import capture_inputs
+
+        capture_inputs(
+            self.observer,
+            key,
+            self.request_id,
+            [self.start_position + p for p in positions],
+            self.snapshot.epoch,
+            inputs,
+            routing,
+            phase="prefill" if self.start_position == 0 else "decode",
+        )
 
     def acquire(self, key, *, wait_for_inflight=False):
         if self.snapshot is None:
