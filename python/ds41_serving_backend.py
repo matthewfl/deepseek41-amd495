@@ -1,9 +1,11 @@
 """Owning-thread target adapter for the serving scheduler (greedy text mode)."""
 
-from dataclasses import dataclass
+from collections import deque
+from dataclasses import dataclass, field
 import torch
 from ds41_model import TargetRuntime
 from ds41_memory_controller import MemoryController
+from ds41_speculation import verify_batched_greedy
 
 
 @dataclass
@@ -11,10 +13,22 @@ class Sequence:
     context: int
     ids: torch.Tensor
     position: int = 0
+    remaining: int = 0
+    hidden: torch.Tensor | None = None
+    pending: deque = field(default_factory=deque)
 
 
 class TargetBackend:
-    def __init__(self, catalog, *, memory_controller=True, **runtime_options):
+    def __init__(
+        self, catalog, *, memory_controller=True, speculation=False, **runtime_options
+    ):
+        if type(speculation) is not bool:
+            raise ValueError("speculation must be boolean")
+        if speculation:
+            if runtime_options.get("compiled_math", False):
+                raise ValueError("speculation currently requires eager control math")
+            runtime_options["mtp"] = True
+        self.speculation = speculation
         self.runtime = TargetRuntime(catalog, **runtime_options)
         self.memory = MemoryController(self.runtime) if memory_controller else None
 
@@ -31,16 +45,41 @@ class TargetBackend:
             self.memory.admit()
         tensor = torch.tensor([ids], device=f"cuda:{runtime.device}", dtype=torch.int64)
         key = runtime.create_context()
-        return Sequence(key, tensor), len(ids)
+        return Sequence(key, tensor, remaining=max_tokens), len(ids)
 
     def step(self, sequence):
         runtime = self.runtime
         runtime.activate_context(sequence.context)
-        token, _, _ = runtime.forward(sequence.ids, sequence.position)
-        sequence.position += sequence.ids.shape[1]
-        sequence.ids = token.reshape(1, 1)
-        token_id = int(token.item())
-        return token_id, token_id == runtime.tokenizer.eos_token_id
+        eos = runtime.tokenizer.eos_token_id
+        if sequence.remaining < 1:
+            raise ValueError("sequence output budget exhausted")
+        if sequence.pending:
+            token_id = sequence.pending.popleft()
+        elif self.speculation and sequence.hidden is not None:
+            proposals, _, _ = runtime.draft(sequence.ids, sequence.hidden)
+            block = verify_batched_greedy(
+                runtime,
+                sequence.ids,
+                sequence.hidden,
+                proposals,
+                max_tokens=sequence.remaining,
+                eos_id=eos,
+            )
+            sequence.position = runtime.position
+            sequence.ids = block.next_token.reshape(1, 1)
+            sequence.hidden = block.last_hidden
+            sequence.pending.extend(block.tokens)
+            token_id = sequence.pending.popleft()
+        else:
+            token, _, hidden = runtime.forward(sequence.ids, sequence.position)
+            sequence.position += sequence.ids.shape[1]
+            sequence.ids = token.reshape(1, 1)
+            token_id = int(token.item())
+            if self.speculation and token_id != eos and sequence.remaining > 1:
+                runtime.seed_draft(hidden, 0)
+                sequence.hidden = hidden[:, -1:].contiguous()
+        sequence.remaining -= 1
+        return token_id, token_id == eos
 
     def release(self, sequence):
         self.runtime.activate_context(0)

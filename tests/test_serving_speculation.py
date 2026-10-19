@@ -1,0 +1,89 @@
+"""Serving budget, buffered acceptance and cancellation without GPU inference."""
+
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+import torch
+from ds41_serving_backend import TargetBackend, Sequence
+
+
+class FakeRuntime:
+    def __init__(self):
+        self.position = 0
+        self.active = None
+        self.events = []
+        self.tokenizer = SimpleNamespace(eos_token_id=99)
+
+    def activate_context(self, key):
+        self.active = key
+        self.events.append(("activate", key))
+
+    def forward(self, ids, position):
+        self.position = position + ids.shape[1]
+        self.events.append(("forward", position))
+        return torch.tensor([10]), None, torch.zeros(1, ids.shape[1], 2)
+
+    def seed_draft(self, hidden, position):
+        self.events.append(("seed", position))
+
+    def draft(self, ids, hidden):
+        self.events.append(("draft", self.active))
+        return torch.tensor([[10, 11, 12, 13, 14, 15]]), None, None
+
+    def release_context(self, key):
+        self.events.append(("release", key))
+
+
+class ServingSpeculationTests(unittest.TestCase):
+    def backend(self):
+        backend = TargetBackend.__new__(TargetBackend)
+        backend.runtime = FakeRuntime()
+        backend.speculation = True
+        return backend
+
+    def test_accepted_block_drains_one_token_per_step(self):
+        backend = self.backend()
+        sequence = Sequence(7, torch.tensor([[1, 2, 3]]), remaining=3)
+        self.assertEqual(backend.step(sequence), (10, False))
+
+        def verify(runtime, known, hidden, proposals, *, max_tokens, eos_id):
+            self.assertEqual(max_tokens, 2)
+            self.assertEqual(runtime.active, 7)
+            runtime.position += 2
+            return SimpleNamespace(
+                tokens=(11, 12),
+                next_token=torch.tensor([12]),
+                last_hidden=torch.zeros(1, 1, 2),
+            )
+
+        with patch(
+            "ds41_serving_backend.verify_batched_greedy", side_effect=verify
+        ) as verifier:
+            self.assertEqual(backend.step(sequence), (11, False))
+            self.assertEqual(backend.step(sequence), (12, False))
+            self.assertEqual(verifier.call_count, 1)
+            with self.assertRaises(ValueError):
+                backend.step(sequence)
+        self.assertEqual(sequence.remaining, 0)
+        self.assertEqual(sequence.position, 5)
+        self.assertEqual(
+            [x for x in backend.runtime.events if x[0] == "seed"], [("seed", 0)]
+        )
+
+    def test_cancel_releases_context_with_buffered_tokens(self):
+        backend = self.backend()
+        sequence = Sequence(8, torch.tensor([[1]]), remaining=2)
+        sequence.pending.extend([11, 12])
+        backend.release(sequence)
+        self.assertEqual(backend.runtime.events, [("activate", 0), ("release", 8)])
+
+    def test_single_output_does_not_seed_or_draft(self):
+        backend = self.backend()
+        sequence = Sequence(4, torch.tensor([[1]]), remaining=1)
+        self.assertEqual(backend.step(sequence), (10, False))
+        self.assertIsNone(sequence.hidden)
+        self.assertFalse(any(x[0] in ("seed", "draft") for x in backend.runtime.events))
+
+
+if __name__ == "__main__":
+    unittest.main()

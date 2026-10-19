@@ -1127,3 +1127,28 @@ The diagnostic's separate raw-topk stage still demonstrates the original
 nondeterminism. Stable tie selection defines behavior at a cutoff tie and is an
 explicit numerical policy, not proof of bit parity with the released topk.
 Default serving remains unchanged; full-model replay/quality must be rerun.
+
+## Stable router full-model replay screen passes
+
+After stable tie ordering, the two-prompt reference/vendor/vendor/reference
+screen passes all within-mode logit replay checks, including five teacher-forced
+positions per prompt. Warm vendor prefill measures 4.13–4.59 TPS versus
+2.87–2.91 controlled-reference TPS, with zero expert loads on those warm runs.
+Warm decode is about 1.76–1.78 TPS for both. Across modes all ten top predictions
+match, but distributions differ (code prompt KL 0.0212, TV 0.0405). This proves
+the bounded replay screen, not broader quality acceptance or released-kernel
+bit parity. The optional vendor profile remains off by default. Evidence:
+`records/target-vendor-stable-routing.json`; the process exits successfully.
+
+## Optional speculative serving adapter (component checks)
+
+`TargetBackend(speculation=True)` now loads native MTP and uses the existing
+batched greedy verifier after initial target prefill/seed. Only verified target
+tokens enter a bounded per-sequence pending block; the scheduler still receives
+one token per step. Remaining output budget bounds verification. Request context
+activation precedes both generation and pending-token delivery. Cancellation
+releases the context even with buffered accepted tokens. Compiled control math
+is rejected for this experimental path. The manual CLI does not expose it yet.
+Three CPU/mock tests cover block draining, output exhaustion, single-output
+requests and cancellation. These do not qualify real MTP HTTP serving;
+released-model streaming/concurrency/EOS/error tests remain required.
