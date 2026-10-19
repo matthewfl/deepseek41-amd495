@@ -35,6 +35,11 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--stable-index-ties",
+        action="store_true",
+        help="experimental deterministic score/index priorities; requires bounded index scoring",
+    )
+    p.add_argument(
         "--fused-hc",
         action="store_true",
         help="experimental compiled HC pre/post; standalone memory/numerical qualification pending",
@@ -140,6 +145,8 @@ def main():
     a = p.parse_args()
     if a.fused_hc and a.compiled_math:
         p.error("select fused HC separately from the compiled-math control profile")
+    if a.stable_index_ties and (not a.indexer_workspace_mib or a.compiled_math):
+        p.error("stable index ties require indexer workspace and separate control math")
     if (
         min(a.max_context, a.expert_gib, a.context_mib, a.max_active, a.queue_capacity)
         < 1
@@ -232,6 +239,7 @@ def main():
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 fused_hc=a.fused_hc,
+                stable_index_ties=a.stable_index_ties,
                 speculation=a.mtp,
                 stable_routing=a.stable_routing,
                 ordered_hc=a.ordered_hc,

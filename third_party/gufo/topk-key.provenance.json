@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/gufo-org/gufo",
+  "revision": "89d6185532ff6d5de0336000fc6ad62e869b82b6",
+  "source_path": "src/models/deepseek_v4_flash/kernels/rocm/detail/ds4_rocm_indexer_topk.hip.hpp",
+  "source_sha256": "48503b2df3e2a367dee1aa2ef1b9208ac545d8425cd27b89b9cf756009be5805",
+  "preserved_lines": [
+    31,
+    50
+  ],
+  "preserved_sha256": "4c63a6fee4a820173bc424dde3fc1bb766d2f39127d8ef3830ff622b651b94e9",
+  "license": "MIT",
+  "adaptation": "Same score/index lexicographic priority convention; BF16 ordered16-bit score plus32-bit inverse index fits positive48-bit Torch int64 keys; signed zeros normalized."
+}

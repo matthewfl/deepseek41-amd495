@@ -18,6 +18,7 @@ for batch, rows, keys, heads, first, ratio, qat in (
     (1, 32, 257, 64, 0, 2, True),
     (1, 128, 8192, 64, 65536, 1, True),
     (1, 128, 32768, 64, 65536, 1, True),
+    (1, 128, 65536, 32, 65536, 1, True),
     (1, 31, 129, 4, 17, 2, False),
 ):
     q = torch.randn(batch, rows, heads, 128, device="cuda", dtype=torch.bfloat16) * 0.2
@@ -64,6 +65,22 @@ for batch, rows, keys, heads, first, ratio, qat in (
             max_abs_error=float(error.abs().max()),
             head_intermediate_bytes=batch * rows * heads * keys * 2,
             fused_output_bytes=batch * rows * keys * 2,
+        )
+        selected_expected = (
+            expected.topk(min(512, keys), dim=-1, sorted=False).indices.sort(-1).values
+        )
+        selected_actual = (
+            actual.topk(min(512, keys), dim=-1, sorted=False).indices.sort(-1).values
+        )
+        selected_expected = torch.where(
+            selected_expected < lengths, selected_expected, -1
+        )
+        selected_actual = torch.where(selected_actual < lengths, selected_actual, -1)
+        record["selected_ids_exact"] = bool(
+            torch.equal(selected_expected, selected_actual)
+        )
+        record["different_selected_slots"] = int(
+            (selected_expected != selected_actual).sum()
         )
         timings = {}
         for name, fn in (("reference", reference), ("fused", candidate)):

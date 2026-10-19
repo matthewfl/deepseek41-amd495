@@ -64,6 +64,10 @@ add_test(NAME native-inference-deadline COMMAND ${Python3_EXECUTABLE} -m unittes
 set_tests_properties(native-inference-deadline PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
+add_test(NAME native-debugger-launcher COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_native_launcher.py -v)
+set_tests_properties(native-debugger-launcher PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ TIMEOUT 60)
+
 add_test(NAME source-verification-proof COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_source_proof.py -v)
 set_tests_properties(source-verification-proof PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)

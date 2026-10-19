@@ -1,5 +1,5 @@
 {
-  "status": "running",
+  "status": "failed",
   "scope": "Small official Transformer: full/suffix MTP features, cache state and later draft.\n\nRandom native FP8/FP4 weights, no released model loading and no TPS claim.\n",
   "cases": [
     {
@@ -221,5 +221,6 @@
     "executed_query_rows": 1672,
     "last_layer": 7,
     "last_feature_first": 249
-  }
+  },
+  "status_correction": "Historical run exited 1 at a numerical assertion; intermediate running status corrected; measured values unchanged."
 }

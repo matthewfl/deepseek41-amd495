@@ -3551,3 +3551,33 @@ not model TPS. `records/fused-hc.{json,log}` contains the new result; the earlie
 nonordered fusion evidence is preserved as`records/fused-hc-tree-sum.{json,log}`.
 The component gate now requires exact tested values, not only small NMSE.
 The whole-model gate remains unchanged and must pass before long inference.
+
+### Post-reboot continuation: exact HC and deterministic index selection
+
+The ordered HC implementation passed the whole-model 128-token startup comparison:
+all 129280 logits match exactly at both teacher-forced positions with matched
+64-row dense projections. The resumed 65536-token trial has entered prefill and
+passed the former layer-zero allocation failure. Its final rates remain pending;
+see `records/external-initial-65536-ordered-hc.json`. This is a 16-output diagnostic,
+not the required 128-output acceptance run, and external FP2S quality remains
+unapproved.
+
+The small random native Transformer isolation test identified unstable index
+boundary ties: replacing index selection with stable descending score ordering
+(lower index wins ties) makes full, suffix and repeated-full outputs, cache state,
+MTP seed/draft, and three target continuations exactly equal. Evidence:
+`records/suffix-mtp-stable-index.{json,log}`. This diagnostic uses scoped stable
+argsort; it is neither released-model qualification nor a fast selection kernel.
+
+An opt-in `--stable-index-ties` serving/benchmark path now packs the original BF16
+score and inverse index into unique positive 48-bit priorities, then selects and
+returns ascending indices. It follows Gufo's documented key ordering without
+requantizing the scores. The priority mapping is compiled by Inductor; selection
+uses Torch top-k. It also covers short prefill and single-position decode, with
+local continuation candidate coordinates and original cache/RoPE offsets. Default
+selection is unchanged. Clean-context guards prevent changing selection midstream.
+Four ordering tests (including every non-NaN BF16 code and 65536-key ties), four
+indexer-flow tests and five runtime-control tests pass on CPU. GPU qualification
+is pending; `experiments/check_index_topk.py` and the Transformer probe's
+`--stable-index-ties --selector-implementation priority` exercise that next without
+loading the full checkpoint. This mode is experimental and is not yet a speed claim.

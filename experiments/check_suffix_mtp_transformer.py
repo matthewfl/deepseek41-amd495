@@ -9,6 +9,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+from unittest.mock import patch
 import torch
 import ds41_official_kernels as kernels
 from ds41_draft_attention import NativeDraftAttention
@@ -21,6 +22,10 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--checkpoint", type=Path, required=True)
 p.add_argument(
     "--report", type=Path, default=Path("records/suffix-mtp-transformer.json")
+)
+p.add_argument("--stable-index-ties", action="store_true")
+p.add_argument(
+    "--selector-implementation", choices=("argsort", "priority"), default="argsort"
 )
 a = p.parse_args()
 sys.path.insert(0, str(a.checkpoint / "inference"))
@@ -110,6 +115,33 @@ with torch.inference_mode():
                 dim=-2,
             )
 
+    def stable_topk(value, k, dim=-1, largest=True, sorted=True, *, out=None):
+        if out is not None:
+            raise NotImplementedError("diagnostic stable topk has no out argument")
+        indices = value.argsort(dim=dim, descending=largest, stable=True).narrow(
+            dim, 0, k
+        )
+        return torch.return_types.topk((value.gather(dim, indices), indices))
+
+    class StableQueryIndexer(QueryTiledIndexer):
+        # Test-only replacement inside an indexer call, including its source
+        # fallback. It isolates tie selection; it is not a fast serving kernel.
+        def __call__(self, *args, **kwargs):
+            with patch.object(torch.Tensor, "topk", stable_topk):
+                return super().__call__(*args, **kwargs)
+
+        def suffix(self, *args, **kwargs):
+            with patch.object(torch.Tensor, "topk", stable_topk):
+                return super().suffix(*args, **kwargs)
+
+    from ds41_index_topk import StableIndexTopK
+
+    priority_selector = (
+        StableIndexTopK()
+        if a.stable_index_ties and a.selector_implementation == "priority"
+        else None
+    )
+
     # Keep row arithmetic fixed while testing dependency scheduling. Vendor
     # batch-shape changes are an independent numerical experiment.
     for name, child in list(model.named_modules()):
@@ -131,8 +163,21 @@ with torch.inference_mode():
         base.wo_a = Grouped(base.wo_a, base.n_local_groups, base.o_lora_rank)
         if layer.layer_id < args.n_layers:
             if base.indexer is not None:
-                base.indexer.forward = QueryTiledIndexer(
-                    base.indexer, m, workspace_bytes=16 << 20, max_rows=16
+                scorer_type = (
+                    StableQueryIndexer
+                    if a.stable_index_ties and priority_selector is None
+                    else QueryTiledIndexer
+                )
+                base.indexer.forward = scorer_type(
+                    base.indexer,
+                    m,
+                    workspace_bytes=16 << 20,
+                    max_rows=16,
+                    **(
+                        {"selector": priority_selector}
+                        if priority_selector is not None
+                        else {}
+                    )
                 )
             layer.attn = NativeAttention(base, m)
         else:
@@ -241,6 +286,8 @@ with torch.inference_mode():
                 dict(
                     status="running",
                     scope=__doc__,
+                    stable_index_ties=a.stable_index_ties,
+                    selector_implementation=a.selector_implementation,
                     cases=results,
                     suffix=suffix.stats(),
                 ),
@@ -248,24 +295,38 @@ with torch.inference_mode():
             )
             + "\n"
         )
-    for row in results:
-        assert (
-            row["initial_features"]["nmse"] < 1e-5
-            and row["initial_logits"]["nmse"] < 1e-5
-        )
-        assert row["cache_max_nmse"] < 1e-5
-        assert all(x["nmse"] < 1e-5 for x in row["draft_seed"])
-        assert row["draft_logits"]["nmse"] < 1e-5 and row["draft_ids_equal"]
-        assert all(
-            x["logits"]["nmse"] < 1e-5 and x["features"]["nmse"] < 1e-5
-            for x in row["continuation"]
-        )
-        if row["mode"] == "full_repeat":
-            assert row["initial_features"]["exact"]
-            assert row["initial_logits"]["exact"]
+    try:
+        for row in results:
+            assert (
+                row["initial_features"]["nmse"] < 1e-5
+                and row["initial_logits"]["nmse"] < 1e-5
+            )
+            assert row["cache_max_nmse"] < 1e-5
+            assert all(x["nmse"] < 1e-5 for x in row["draft_seed"])
+            assert row["draft_logits"]["nmse"] < 1e-5 and row["draft_ids_equal"]
+            assert all(
+                x["logits"]["nmse"] < 1e-5 and x["features"]["nmse"] < 1e-5
+                for x in row["continuation"]
+            )
+            if row["mode"] == "full_repeat":
+                assert row["initial_features"]["exact"]
+                assert row["initial_logits"]["exact"]
+    except AssertionError:
+        failed = json.loads(a.report.read_text())
+        failed["status"] = "failed"
+        failed["failure"] = "numerical comparison assertion"
+        a.report.write_text(json.dumps(failed, indent=2) + "\n")
+        raise
     a.report.write_text(
         json.dumps(
-            dict(status="pass", scope=__doc__, cases=results, suffix=suffix.stats()),
+            dict(
+                status="pass",
+                scope=__doc__,
+                stable_index_ties=a.stable_index_ties,
+                selector_implementation=a.selector_implementation,
+                cases=results,
+                suffix=suffix.stats(),
+            ),
             indent=2,
         )
         + "\n"

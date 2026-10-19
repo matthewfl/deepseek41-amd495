@@ -7,6 +7,7 @@ not HTTP/template-equivalent acceptance. Experimental bulk/fused numerics.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 import signal
@@ -19,6 +20,7 @@ p.add_argument("--tokens", type=int, default=8192)
 p.add_argument("--decode", type=int, default=16)
 p.add_argument("--expert-gib", type=int, default=96)
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
+p.add_argument("--stable-index-ties", action="store_true")
 p.add_argument("--dense-chunk-rows", type=int, default=128)
 p.add_argument("--attention-prefill-chunk-rows", type=int, default=0)
 p.add_argument("--smoke-attention-compare", action="store_true")
@@ -39,6 +41,8 @@ p.add_argument("--external-store", type=Path, default=Path("cache/external-base"
 p.add_argument("--warm-fixed-base", action="store_true")
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if a.stable_index_ties and not a.indexer_workspace_mib:
+    p.error("stable index ties require bounded index scoring")
 if a.smoke_attention_compare and (
     a.smoke_tokens < 2 or not a.attention_prefill_chunk_rows
 ):
@@ -52,10 +56,14 @@ if not 1 <= a.tokens <= 65553 or not 2 <= a.decode <= 128:
 path = a.report or Path(f"records/bulk-initial-{a.tokens}.json")
 report = dict(
     status="loading",
+    debugger_gdb=os.environ.get("DS41_GDB_ATTACHED") == "1",
+    torch_version=torch.__version__,
+    hip_version=torch.version.hip,
     requested_tokens=a.tokens,
     decode_tokens=a.decode,
     expert_gib=a.expert_gib,
     indexer_workspace_mib=a.indexer_workspace_mib,
+    stable_index_ties=a.stable_index_ties,
     dense_chunk_rows=a.dense_chunk_rows,
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
     fused_hc=a.fused_hc,
@@ -113,6 +121,8 @@ report["execution_source_sha256"] = {
     for path in (
         Path(__file__),
         Path("python/ds41_model.py"),
+        Path("python/ds41_indexer.py"),
+        Path("python/ds41_index_topk.py"),
         Path("python/ds41_hc_fused.py"),
         Path("python/ds41_compiled.py"),
         Path("python/ds41_gpu_experts.py"),
@@ -168,6 +178,7 @@ runtime = TargetRuntime(
     dense_vendor_budget=1 << 30,
     expert_vendor_workspace=512 << 20,
     indexer_workspace=a.indexer_workspace_mib << 20,
+    stable_index_ties=a.stable_index_ties,
     dense_prefill_chunk_rows=a.dense_chunk_rows,
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
 )

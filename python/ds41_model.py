@@ -309,6 +309,7 @@ class TargetRuntime:
         fused_sparse_attention=False,
         batched_engram=False,
         indexer_workspace=0,
+        stable_index_ties=False,
         suffix_prefill=False,
         dense_prefill_chunk_rows=128,
         attention_prefill_chunk_rows=0,
@@ -366,6 +367,14 @@ class TargetRuntime:
             )
         self.fused_hc = None
         self.fused_hc_enabled = False
+        if type(stable_index_ties) is not bool or (
+            stable_index_ties and (not indexer_workspace or compiled_math)
+        ):
+            raise ValueError(
+                "stable index ties require bounded index scoring and separate host control"
+            )
+        self.index_selector = None
+        self.stable_index_ties = False
         self.query_indexers = []
         if type(suffix_prefill) is not bool or (
             suffix_prefill and (not indexer_workspace or compiled_math)
@@ -784,6 +793,8 @@ class TargetRuntime:
                 self.set_compiled_math(True)
             if fused_hc:
                 self.set_fused_hc(True)
+            if stable_index_ties:
+                self.set_stable_index_ties(True)
             torch.cuda.empty_cache()
             self.progress(
                 f"target loaded: {self.dense_bytes} native dense payload bytes"
@@ -934,6 +945,12 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            index_selector=dict(
+                enabled=self.stable_index_ties,
+                operator=(
+                    None if self.index_selector is None else self.index_selector.stats()
+                ),
+            ),
             fused_hc=dict(
                 enabled=self.fused_hc_enabled,
                 operator=None if self.fused_hc is None else self.fused_hc.stats(),
@@ -1151,6 +1168,35 @@ class TargetRuntime:
                 if isinstance(child, NativeLinear) and child.bits == 8:
                     child.vendor_cache = self.dense_vendor if budget else None
 
+    def set_stable_index_ties(self, enabled):
+        """Select unique score/index priorities only with empty request state."""
+        if type(enabled) is not bool:
+            raise ValueError("stable index tie selection must be boolean")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing index ties"
+                )
+            if self.compiled_math_enabled or not self.query_indexers:
+                raise RuntimeError(
+                    "index tie selection requires bounded index scoring and separate control"
+                )
+            torch.cuda.current_stream(self.device).synchronize()
+            if enabled and self.index_selector is None:
+                from ds41_index_topk import StableIndexTopK
+
+                self.index_selector = StableIndexTopK()
+            for scorer in self.query_indexers:
+                scorer.selector = self.index_selector if enabled else None
+            self.stable_index_ties = enabled
+
     def set_fused_hc(self, enabled):
         """Select compiled pre/post at a clean boundary; keep HC mixes unchanged."""
         if type(enabled) is not bool:
@@ -1197,6 +1243,10 @@ class TargetRuntime:
             self._check_context()
             if getattr(self, "fused_hc_enabled", False):
                 raise RuntimeError("disable fused HC before changing compiled regions")
+            if getattr(self, "stable_index_ties", False):
+                raise RuntimeError(
+                    "disable stable index ties before changing compiled regions"
+                )
             if (
                 self.position
                 or self._failed

@@ -14,12 +14,17 @@ from ds41_official_kernels import fp4_act_quant
 
 
 class QueryTiledIndexer:
-    def __init__(self, base, helpers, *, workspace_bytes=2 << 30, max_rows=128):
+    def __init__(
+        self, base, helpers, *, workspace_bytes=2 << 30, max_rows=128, selector=None
+    ):
         self.base = weakref.ref(base)
         self.helpers = helpers
         self.original = base.forward.__func__
         self.workspace = operator.index(workspace_bytes)
         self.max_rows = operator.index(max_rows)
+        if selector is not None and not callable(selector):
+            raise TypeError("index selector must be callable")
+        self.selector = selector
         if not 16 << 20 <= self.workspace <= 4 << 30 or not 1 <= self.max_rows <= 512:
             raise ValueError("invalid indexer workspace/query tile")
         self.calls = self.fallbacks = self.tiles = self.peak_workspace = 0
@@ -30,23 +35,37 @@ class QueryTiledIndexer:
         base = self.base()
         if base is None:
             raise RuntimeError("indexer owner was released")
-        if start_pos != 0 or x.shape[1] <= self.max_rows:
+        if self.selector is None and (start_pos != 0 or x.shape[1] <= self.max_rows):
             self.fallbacks += 1
             return self.original(base, x, qr, latent, start_pos, offset)
         assert base.freqs_cis is not None
         if self.helpers.world_size != 1:
             raise ValueError("query tiled indexer requires single-device execution")
         b, sequence, _ = x.shape
+        if start_pos and sequence != 1:
+            raise ValueError("continued index scoring requires one logical position")
         ratio, rd = base.compress_ratio, base.rope_head_dim
         if base.owns_k and latent is not None:
-            frequencies = base.freqs_cis[: sequence - sequence % ratio : ratio]
+            frequencies = (
+                base.freqs_cis[: sequence - sequence % ratio : ratio]
+                if start_pos == 0
+                else base.freqs_cis[start_pos + 1 - ratio].unsqueeze(0)
+            )
             k = base.k_norm(base.wk(latent))
             self.helpers.apply_rotary_emb(k[..., -rd:], frequencies)
             fp4_act_quant(k, self.helpers.fp4_block_size, True)
-            base.k_cache[:b, : k.size(1)] = k
+            begin = start_pos // ratio
+            base.k_cache[:b, begin : begin + k.size(1)] = k
         if base.owns_k:
             self.helpers.shared_attn.index_k = base.k_cache
-        return self._queries(base, x, qr, 0, offset)
+        return self._queries(
+            base,
+            x,
+            qr,
+            start_pos,
+            offset,
+            candidate_first=start_pos if start_pos else 0,
+        )
 
     @torch.inference_mode()
     def suffix(self, x, qr, first, offset=0):
@@ -68,7 +87,7 @@ class QueryTiledIndexer:
         self.suffix_calls += 1
         return result
 
-    def _queries(self, base, x, qr, first, offset):
+    def _queries(self, base, x, qr, first, offset, *, candidate_first=0):
         b, sequence, _ = x.shape
         ratio, rd = base.compress_ratio, base.rope_head_dim
         end_position = first + sequence
@@ -116,11 +135,16 @@ class QueryTiledIndexer:
             elif base.uses_candidates:
                 score.masked_fill_(
                     ~self.helpers.shared_attn.candidates[
-                        :, first + begin : first + end
+                        :,
+                        first + begin - candidate_first : first + end - candidate_first,
                     ],
                     -torch.inf,
                 )
-            idx = score.topk(topk, dim=-1, sorted=False).indices.sort(dim=-1).values
+            idx = (
+                score.topk(topk, dim=-1, sorted=False).indices.sort(dim=-1).values
+                if self.selector is None
+                else self.selector(score, topk)
+            )
             result[:, begin:end] = torch.where(idx < lengths, idx + offset, -1).int()
             self.tiles += 1
             self.peak_workspace = max(self.peak_workspace, (end - begin) * per_row)
@@ -137,6 +161,7 @@ class QueryTiledIndexer:
             calls=self.calls,
             suffix_calls=self.suffix_calls,
             fallbacks=self.fallbacks,
+            stable_selection=self.selector is not None,
             tiles=self.tiles,
             peak_score_workspace_charge=self.peak_workspace,
         )
