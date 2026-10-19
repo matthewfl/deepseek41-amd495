@@ -2757,3 +2757,12 @@ Early owner-stack samples from that server include startup checkpoint reads and
 an expert acquisition waiting in `ds41_store.result/_call`. These are sparse
 Python snapshots, not a time-fraction profile, but confirm the diagnostic can
 distinguish source reads from projection work. Full run results remain pending.
+
+Inspection identifies six blocking copies per source expert upload in
+`GpuExpertPool.acquire_version` / `TensorSlice.tensor`. A random-data component
+probe now compares these with nonblocking copies followed by one completion
+wait, retaining every CPU source until that wait. It uses actual six-part
+dimensions, byte checks and A/B/B/A wall timings; it is queued behind the active
+HTTP run and combined-profile dispatch check. No runtime copy semantics have
+changed, and no performance result is claimed. Native-owner lifetime handling
+would require separate qualification before any integration.

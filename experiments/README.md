@@ -126,3 +126,13 @@ reads in the measured runs. This demonstrates CPU-cache/read/copy/compute
 overlap on warm pages, not cold NVMe bandwidth or model throughput. Run under
 the shared GPU lock with the native Python wrapper and `timeout 600`.
 Evidence: `records/expert-lookahead-component.json`.
+
+## Source expert upload synchronization
+
+`check_expert_upload.py` compares six blocking pageable CPU-to-GPU copies with
+six nonblocking copies and one completion wait. Random buffers match the main
+expert's source part shapes; all CPU owners are retained through completion.
+Two warmups precede A/B/B/A wall timings, including allocations, with byte-exact
+checks. Run with the native Python wrapper, GPU lock and `timeout 600`.
+The initial probe is queued; no result or runtime change is claimed yet. This
+does not test checkpoint IO or external/native owner lifetime management.
