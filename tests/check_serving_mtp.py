@@ -11,12 +11,13 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
 p.add_argument("--plain-capitals", action="store_true")
+p.add_argument("--source-math", action="store_true")
 a = p.parse_args()
 b = TargetBackend(
     a.catalog,
     memory_controller=False,
     speculation=True,
-    deterministic_math=True,
+    deterministic_math=not a.source_math,
     max_context=128,
     expert_budget=96 << 30,
     context_budget=512 << 20,
@@ -70,6 +71,7 @@ try:
         interleaved_seconds=time.monotonic() - started,
         scope="Two interleaved adapter requests; not HTTP transport or representative throughput",
         plain_capitals=a.plain_capitals,
+        controlled_math=not a.source_math,
         decoded_reference=[b.runtime.tokenizer.decode(x) for x in reference],
         decoded_speculative=[b.runtime.tokenizer.decode(x) for x in output],
     )

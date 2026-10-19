@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "reference": [
+    [
+      11111,
+      16,
+      1
+    ],
+    [
+      455,
+      16,
+      1
+    ]
+  ],
+  "speculative": [
+    [
+      11111,
+      16,
+      1
+    ],
+    [
+      455,
+      16,
+      1
+    ]
+  ],
+  "remaining": [
+    0,
+    0
+  ],
+  "pending": [
+    0,
+    0
+  ],
+  "interleaved_seconds": 7.996623576967977,
+  "scope": "Two interleaved adapter requests; not HTTP transport or representative throughput",
+  "plain_capitals": true,
+  "decoded_reference": [
+    " Paris.<\uff5cend\u2581of\u2581sentence\uff5c>",
+    " The.<\uff5cend\u2581of\u2581sentence\uff5c>"
+  ],
+  "decoded_speculative": [
+    " Paris.<\uff5cend\u2581of\u2581sentence\uff5c>",
+    " The.<\uff5cend\u2581of\u2581sentence\uff5c>"
+  ]
+}

@@ -1199,3 +1199,15 @@ tests pass, including counter accounting and mode reporting. This telemetry was
 added after the failed HTTP process started; its logs do not validate the new
 counters. The live client now checks actual reported mode and requires MTP draft
 activity in addition to its supplied mode label on future successful runs.
+
+## Capital-prompt failure reproduces in ordinary controlled target
+
+The exact plain France/Japan adapter comparison passes target/MTP equality for
+all three requested outputs, including two interleaved contexts. Both controlled
+ordinary target and MTP generate ` Paris.` for France and the incorrect ` The.`
+for Japan, followed by EOS (`records/serving-mtp-capitals.json`). The equality
+PASS must not be read as a quality pass. This rules out speculation as the sole
+cause of this observed wrong answer; HTTP also reproduces the adapter result.
+The original control-math profile comparison is the next diagnostic. The
+experimental --mtp launcher currently selects controlled math and therefore
+has a known failing factual smoke; normal default target serving is unchanged.
