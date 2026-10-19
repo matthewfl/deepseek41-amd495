@@ -295,6 +295,7 @@ class TargetRuntime:
         expert_budget=8 << 30,
         cpu_expert_budget=256 << 20,
         compiled_math=False,
+        fused_hc=False,
         context_budget=256 << 20,
         sidecars=None,
         sample_bank=None,
@@ -359,6 +360,12 @@ class TargetRuntime:
             raise ValueError(
                 "attention query chunks require0..8192rows and uncompiled host control"
             )
+        if type(fused_hc) is not bool or (fused_hc and compiled_math):
+            raise ValueError(
+                "fused HC requires boolean opt-in and separate host control"
+            )
+        self.fused_hc = None
+        self.fused_hc_enabled = False
         self.query_indexers = []
         if type(suffix_prefill) is not bool or (
             suffix_prefill and (not indexer_workspace or compiled_math)
@@ -775,6 +782,8 @@ class TargetRuntime:
                 self.set_native_linear_kernel(native_linear_kernel)
             if compiled_math:
                 self.set_compiled_math(True)
+            if fused_hc:
+                self.set_fused_hc(True)
             torch.cuda.empty_cache()
             self.progress(
                 f"target loaded: {self.dense_bytes} native dense payload bytes"
@@ -925,6 +934,10 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            fused_hc=dict(
+                enabled=self.fused_hc_enabled,
+                operator=None if self.fused_hc is None else self.fused_hc.stats(),
+            ),
             external_base=getattr(self, "_external_base_provenance", None),
             attention_query_chunks=[
                 layer.attn.query_chunk_stats() for layer in self.model.layers
@@ -1138,10 +1151,52 @@ class TargetRuntime:
                 if isinstance(child, NativeLinear) and child.bits == 8:
                     child.vendor_cache = self.dense_vendor if budget else None
 
+    def set_fused_hc(self, enabled):
+        """Select compiled pre/post at a clean boundary; keep HC mixes unchanged."""
+        if type(enabled) is not bool:
+            raise ValueError("fused HC selection must be boolean")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing fused HC"
+                )
+            if self.compiled_math_enabled:
+                raise RuntimeError("disable compiled regions before changing fused HC")
+            torch.cuda.current_stream(self.device).synchronize()
+            if enabled and self.fused_hc is None:
+                from ds41_hc_fused import FusedHC
+
+                # Build completely before replacing either method.
+                self.fused_hc = FusedHC()
+            cls = self.helpers.Block
+            if enabled:
+                backend = self.fused_hc
+
+                def pre(block, x, weights):
+                    return backend.pre(x, weights)
+
+                def post(block, x, residual, weights, comb):
+                    return backend.post(x, residual, weights, comb)
+
+                cls.hc_pre, cls.hc_post = pre, post
+            else:
+                cls.hc_pre = self._eager_math[(cls, "hc_pre")]
+                cls.hc_post = self._eager_math[(cls, "hc_post")]
+            self.fused_hc_enabled = enabled
+
     def set_compiled_math(self, enabled, *, regions=None):
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
+            if getattr(self, "fused_hc_enabled", False):
+                raise RuntimeError("disable fused HC before changing compiled regions")
             if (
                 self.position
                 or self._failed

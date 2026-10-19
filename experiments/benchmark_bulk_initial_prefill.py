@@ -22,6 +22,8 @@ p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--dense-chunk-rows", type=int, default=128)
 p.add_argument("--attention-prefill-chunk-rows", type=int, default=0)
 p.add_argument("--smoke-attention-compare", action="store_true")
+p.add_argument("--fused-hc", action="store_true")
+p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument(
     "--profile-decode",
@@ -41,6 +43,8 @@ if a.smoke_attention_compare and (
     a.smoke_tokens < 2 or not a.attention_prefill_chunk_rows
 ):
     p.error("attention comparison requires smoke tokens and attention query chunks")
+if a.smoke_hc_compare and (a.smoke_tokens < 2 or not a.fused_hc):
+    p.error("HC comparison requires smoke tokens and fused HC opt-in")
 if not 0 <= a.smoke_tokens <= 1024 or a.smoke_tokens >= a.tokens:
     p.error("smoke tokens must be0..1024and smaller than measured prefill")
 if not 1 <= a.tokens <= 65553 or not 2 <= a.decode <= 128:
@@ -54,6 +58,7 @@ report = dict(
     indexer_workspace_mib=a.indexer_workspace_mib,
     dense_chunk_rows=a.dense_chunk_rows,
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
+    fused_hc=a.fused_hc,
     routed_wmma=a.routed_wmma,
     profile_decode_requested=a.profile_decode,
     routed_chunk_rows=a.routed_chunk_rows,
@@ -108,6 +113,8 @@ report["execution_source_sha256"] = {
     for path in (
         Path(__file__),
         Path("python/ds41_model.py"),
+        Path("python/ds41_hc_fused.py"),
+        Path("python/ds41_compiled.py"),
         Path("python/ds41_gpu_experts.py"),
         Path("python/ds41_external_base.py"),
         Path("python/ds41_source_proof.py"),
@@ -152,6 +159,7 @@ runtime = TargetRuntime(
     context_budget=4 << 30,
     stable_routing=True,
     ordered_hc=True,
+    fused_hc=a.fused_hc,
     native_linear_kernel="fp4_integer_fp8_vector",
     bulk_prefill_gemm=True,
     fused_sparse_attention=True,
@@ -249,7 +257,7 @@ try:
             report["status"] = "startup_smoke"
             save()
             reference_scores = None
-            if a.smoke_attention_compare:
+            if a.smoke_attention_compare or a.smoke_hc_compare:
                 configured_dense_rows = runtime.dense_vendor.chunk_rows
                 # Hold GEMM batch geometry equal in both executions. Otherwise
                 # the synthetic64-query tile also changes128-row GEMMs to64,
@@ -263,8 +271,11 @@ try:
                 configured = [
                     layer.attn.prefill_chunk_rows for layer in runtime.model.layers
                 ]
-                for layer in runtime.model.layers:
-                    layer.attn.prefill_chunk_rows = 0
+                if a.smoke_attention_compare:
+                    for layer in runtime.model.layers:
+                        layer.attn.prefill_chunk_rows = 0
+                if a.smoke_hc_compare:
+                    runtime.set_fused_hc(False)
                 reference_first, prefill_score, _ = runtime.forward(smoke_ids, 0)
                 prefill_score = prefill_score.cpu()
                 _, decode_score, _ = runtime.forward(
@@ -273,10 +284,13 @@ try:
                 )
                 reference_scores = (prefill_score, decode_score.cpu())
                 runtime.reset()
-                for layer, rows in zip(runtime.model.layers, configured):
-                    layer.attn.prefill_chunk_rows = min(
-                        rows, max(1, a.smoke_tokens // 2)
-                    )
+                if a.smoke_attention_compare:
+                    for layer, rows in zip(runtime.model.layers, configured):
+                        layer.attn.prefill_chunk_rows = min(
+                            rows, max(1, a.smoke_tokens // 2)
+                        )
+                if a.smoke_hc_compare:
+                    runtime.set_fused_hc(True)
             torch.cuda.synchronize()
             smoke_started = time.monotonic()
             first, first_score, _ = runtime.forward(smoke_ids, 0)
@@ -299,7 +313,7 @@ try:
                 decode_input_id=int(
                     first if reference_scores is None else reference_first
                 ),
-                scope="startup smoke only; decode teacher-forced during attention comparison; one sample is not throughput/quality qualification",
+                scope="startup smoke only; decode teacher-forced during execution comparison; one sample is not throughput/quality qualification",
                 expert_cache=runtime.pool.stats(),
             )
             if reference_scores is not None:
@@ -307,16 +321,20 @@ try:
                     distribution_metrics(reference_scores[0], first_score),
                     distribution_metrics(reference_scores[1], second_score),
                 ]
-                report["attention_chunk_smoke_comparison"] = dict(
+                report["execution_smoke_comparison"] = dict(
                     positions=comparison,
                     matched_dense_chunk_rows=runtime.dense_vendor.chunk_rows,
-                    scope="same experimental imported precision; two teacher-forced positions compare whole vs chunked attention; not global model/quantization quality",
+                    attention_query_tiling=a.smoke_attention_compare,
+                    hc_fusion=a.smoke_hc_compare,
+                    scope="same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality",
                 )
+                if a.smoke_attention_compare:
+                    report["attention_chunk_smoke_comparison"] = report[
+                        "execution_smoke_comparison"
+                    ]
                 save()
                 if any(row["mean_total_variation"] > 0.02 for row in comparison):
-                    raise RuntimeError(
-                        "attention chunk smoke exceeds provisional0.02TV gate"
-                    )
+                    raise RuntimeError("execution smoke exceeds provisional0.02TV gate")
                 for layer, rows in zip(runtime.model.layers, configured):
                     layer.attn.prefill_chunk_rows = rows
                 runtime.dense_vendor.chunk_rows = configured_dense_rows

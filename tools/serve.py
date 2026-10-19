@@ -35,6 +35,11 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--fused-hc",
+        action="store_true",
+        help="experimental compiled HC pre/post; standalone memory/numerical qualification pending",
+    )
+    p.add_argument(
         "--suffix-prefill",
         action="store_true",
         help="experimental cold-text dependency-cone prefill; requires indexer workspace, MTP disabled",
@@ -133,6 +138,8 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if a.fused_hc and a.compiled_math:
+        p.error("select fused HC separately from the compiled-math control profile")
     if (
         min(a.max_context, a.expert_gib, a.context_mib, a.max_active, a.queue_capacity)
         < 1
@@ -224,6 +231,7 @@ def main():
                 expert_budget=a.expert_gib << 30,
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
+                fused_hc=a.fused_hc,
                 speculation=a.mtp,
                 stable_routing=a.stable_routing,
                 ordered_hc=a.ordered_hc,

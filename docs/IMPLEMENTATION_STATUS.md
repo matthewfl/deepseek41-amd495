@@ -3465,3 +3465,29 @@ No reboot/reset has been requested or performed. The observed state is recorded
 in `records/small-mtp-teardown-wait.json`; recheck the actual PID/handle before
 assuming it is still live. CPU preparation continues; GPU probes wait for teardown
 or a diagnosed recovery. Manual launch/no autostart remains unchanged.
+
+### Compiled HC opt-in and request-boundary integration
+
+`TargetRuntime(..., fused_hc=True)` and the manual server's `--fused-hc` now
+select the prepared compiled pre/post operators. The option stays off by default
+and is experimental: no GPU numerical/memory/performance pass has been obtained.
+It is independent of the old compiled-math control profile, which cannot overwrite
+its methods silently. Clean-context/checkpoint/transaction guards protect both
+enabling and disabling; failed backend construction publishes neither method.
+The original HC projection, normalization and Sinkhorn method stays selected.
+Operator counters appear in native runtime metrics.
+
+The prefill pilot accepts `--fused-hc --smoke-hc-compare` to compare eager and
+compiled HC on two teacher-forced positions before attempting long inference.
+It may be combined with the existing attention query-tiling comparison, with
+matched dense GEMM geometry. The0.02TV gate is unchanged. This control path and
+its GPU fusion are not yet exercised against a real model; prepared configuration
+is not evidence of passing it.
+
+Five CPU runtime-selection tests pass, including original-method restoration,
+failed construction, inactive dirty contexts and conflicting compiled selection.
+Sixteen existing serving regressions also pass. Evidence:
+`records/fused-hc-selection-tests.log` and
+`records/fused-hc-serving-regression.log`. These use a mock math backend and do
+not claim compiled GPU equivalence. The GPU component tests and revised MTP
+Transformer replay remain next, after process3027102 teardown/root diagnostics.
