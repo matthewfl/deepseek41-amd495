@@ -1067,3 +1067,36 @@ to whole verification. It does not justify selecting this kernel for decode.
 Evidence: `records/routed-gate-up-small-released.{json,log}`. Any later adoption
 must include the full FFN, the existing small-GEMV control, pressure behavior and
 strict MTP replay, rather than promoting a favorable projection-only timing.
+
+### Lazy expert-group FFN scheduling foundation
+
+Inspection of `GpuExpertPool.execute_routed_versions` confirms that it acquires
+all selected expert leases before submitting any routed FFN projections. The
+next architectural candidate is to overlap loading later groups with gate/up
+work for already admitted groups, rather than only change their kernels.
+
+`RoutedWmma.ffn_stream` now accepts a lazy iterator of admitted projection groups.
+It prepares routes/native-QAT input once, submits each group's original gate/up
+projections before advancing the iterator, verifies complete selected-expert
+coverage, then runs the unchanged activation, hidden QAT, down projections and
+ordered reduction. It owns no weight cache and performs no IO. Existing serving
+dispatch still calls the original path. Callers must admit workspace and retain
+immutable weight leases through every queued operation, including iterator
+errors; this backend alone does not provide pool lifetime/pressure management.
+
+`records/streamed-ffn.{json,log}` verifies exact FFN/repeat output against complete
+resident groups on random native FP4 and mixed FP2/FP4 fixtures. Cases include
+1/5/33/129 positions at small dimensions and1366positions at released5120/2304
+dimensions, eight experts/top6. An instrumented iterator verifies that gate/up
+is submitted before the next group is requested. Empty/missing/duplicate coverage
+is rejected; an injected load error after the first group propagates, and the
+shared-expert callback is not called on failed transactions. Fixtures retain all
+weights and explicitly drain GPU work after errors. No model weights are loaded.
+
+The next test must use actual native expert reads in a fresh bounded GPU pool,
+with matching token/chunk geometry and controlled file-specific cold hints.
+Compare acquire-all and streamed loading with exact same-weight outputs and
+actual disk counts. Pool integration must retain every submitted lease to a
+completion event on both success and failure, keep existing budget admission,
+and avoid silently restarting a partly submitted path as an ordinary fallback.
+This is scheduling groundwork, not a measured overlap benefit or new model TPS.

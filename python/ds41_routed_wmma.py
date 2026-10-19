@@ -399,6 +399,103 @@ class RoutedWmma:
     def ffn(self, gate, up, down, x, indices, routing, **kwargs):
         return self.ffn_groups(((gate, up, down),), x, indices, routing, **kwargs)
 
+    def ffn_stream(
+        self,
+        groups,
+        x,
+        indices,
+        routing,
+        *,
+        experts,
+        limit=10.0,
+        shared=None,
+        shared_fn=None
+    ):
+        """Consume admitted expert groups lazily, submitting gate/up as they arrive.
+
+        The caller owns immutable leases through all submitted work, including
+        exceptions while advancing the iterator. Down projections start only
+        after complete selected-route coverage is verified. This API does not
+        allocate a weight cache or perform IO; the caller bounds each group.
+        """
+        self.check((x, indices, routing))
+        experts = operator.index(experts)
+        if (
+            not math.isfinite(limit)
+            or limit < 0
+            or routing.shape != indices.shape
+            or routing.dtype != torch.float32
+            or x.dtype != torch.bfloat16
+            or x.ndim != 2
+            or x.shape[0] != indices.shape[0]
+        ):
+            raise ValueError("invalid streamed FFN operands")
+        if shared is not None and shared_fn is not None:
+            raise ValueError("choose shared tensor or callback")
+        if bool((~torch.isfinite(routing) | (routing < 0)).any()):
+            raise ValueError("invalid routing values")
+        routes = self.prepare(indices, experts)
+        weights = routing.gather(1, routes.slots).reshape(-1, 1)
+        activation = self.quantized_input(x)
+        total = routes.tokens * routes.topk
+        g = u = None
+        inter = None
+        plans = []
+        coverage = [0] * experts
+        for gate, up, down in groups:
+            if inter is None:
+                inter = gate.n
+            if (
+                gate.n != inter
+                or up.n != inter
+                or gate.k != x.shape[1]
+                or up.k != x.shape[1]
+                or down.k != inter
+                or down.n != x.shape[1]
+                or any(len(p.weights) != experts for p in (gate, up, down))
+            ):
+                raise ValueError("incompatible streamed FFN matrices")
+            mask = tuple(w is not None for w in gate.weights)
+            if not any(mask):
+                raise ValueError("empty streamed projection membership")
+            if any(tuple(w is not None for w in p.weights) != mask for p in (up, down)):
+                raise ValueError("inconsistent streamed projection membership")
+            if any(active and coverage[e] for e, active in enumerate(mask)):
+                raise ValueError("streamed FFN expert covered more than once")
+            for e, active in enumerate(mask):
+                coverage[e] += active
+            if g is None:
+                g = torch.empty((total, inter), device=x.device, dtype=torch.bfloat16)
+                u = torch.empty_like(g)
+            plan = self.masked_routes(routes, gate)
+            if plan is None:
+                continue
+            self.linear(gate, activation, plan, divisor=routes.topk, out=g)
+            self.linear(up, activation, plan, divisor=routes.topk, out=u)
+            plans.append((down, plan))
+        valid = torch.tensor(coverage, device=x.device, dtype=torch.int32)
+        if not plans or bool((valid[indices] != 1).any()):
+            raise ValueError("streamed FFN groups must cover every selected expert")
+        hidden = self.activation(g, u, weights, float(limit))
+        del g, u, activation
+        quantized = self.quantized_input(hidden)
+        del hidden
+        output = torch.empty((total, x.shape[1]), device=x.device, dtype=torch.bfloat16)
+        for down, plan in plans:
+            self.linear(down, quantized, plan, divisor=1, out=output)
+        del quantized
+        if shared_fn is not None:
+            shared = shared_fn()
+        if shared is None:
+            shared = torch.zeros_like(x)
+        self.check((shared,))
+        if shared.shape != x.shape or shared.dtype not in (
+            torch.bfloat16,
+            torch.float32,
+        ):
+            raise ValueError("invalid shared expert output")
+        return self.reduction(output, shared, routes.topk)
+
     def ffn_groups(
         self, groups, x, indices, routing, *, limit=10.0, shared=None, shared_fn=None
     ):

@@ -1,0 +1,62 @@
+{
+  "status": "component_pass",
+  "scope": "Lazy expert-group FFN exactness/control screen, random resident weights.\n\nNo checkpoint IO or serving leases. The fixture retains all weights through GPU\ncompletion, including injected iterator failures. Not an overlap/TPS claim.\n",
+  "cases": [
+    {
+      "mixed": false,
+      "tokens": 1,
+      "dim": 128,
+      "inter": 128,
+      "groups": 4,
+      "exact": true,
+      "repeat_exact": true,
+      "lazy_submission_verified": true
+    },
+    {
+      "mixed": true,
+      "tokens": 5,
+      "dim": 128,
+      "inter": 128,
+      "groups": 4,
+      "exact": true,
+      "repeat_exact": true,
+      "lazy_submission_verified": true
+    },
+    {
+      "mixed": false,
+      "tokens": 33,
+      "dim": 128,
+      "inter": 128,
+      "groups": 4,
+      "exact": true,
+      "repeat_exact": true,
+      "lazy_submission_verified": true
+    },
+    {
+      "mixed": true,
+      "tokens": 129,
+      "dim": 128,
+      "inter": 128,
+      "groups": 4,
+      "exact": true,
+      "repeat_exact": true,
+      "lazy_submission_verified": true
+    },
+    {
+      "mixed": false,
+      "tokens": 1366,
+      "dim": 5120,
+      "inter": 2304,
+      "groups": 4,
+      "exact": true,
+      "repeat_exact": true,
+      "lazy_submission_verified": true
+    }
+  ],
+  "failure_paths": {
+    "empty_missing_duplicate_rejected": true,
+    "load_error_propagated": true,
+    "shared_callback_not_called": true,
+    "fixture_weights_retained_through_drain": true
+  }
+}
