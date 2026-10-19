@@ -29,3 +29,14 @@ build/ds41-expert-probe cache/official-1017.sqlite mtp 2 127 2
 ```
 
 The catalog is a derived local cache, excluded from Git. Existing catalogs require explicit `--replace`. This tool will become an in-process server initialization capability; requiring users to run it manually is not the final serving design.
+
+## Exercise native expert caching and release
+
+```sh
+build/ds41-cache-probe cache/official-1017.sqlite
+cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DDS41_SANITIZE=ON
+cmake --build build-asan -j32
+ctest --test-dir build-asan --output-on-failure
+```
+
+The cache core currently owns CPU payload buffers. It supports async loading, immutable version leases, explicit publication/snapshots, deduplication, cancellation and budget shrink. The lower-tier promotion tests use synthetic representations; native GPU kernels, actual FP1/FP2 quantization, MTP and HTTP token generation remain to be implemented.

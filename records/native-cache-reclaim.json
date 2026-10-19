@@ -1,0 +1,1 @@
+{"status":"PASS","native_experts":3,"resident_payload_bytes":56401920,"rss_before":7245824,"rss_loaded":65851392,"rss_after_trim":9437184,"payload_bytes_after_trim":0,"load_allocate_hash_ms":53.0498,"scope":"CPU payload cache; buffered IO; not GPU pinned slab reclamation or inference TPS"}

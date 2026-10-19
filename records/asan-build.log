@@ -1,0 +1,6 @@
+[1/6] Building CXX object CMakeFiles/ds41_core.dir/src/expert_cache.cpp.o
+[2/6] Linking CXX static library libds41_core.a
+[3/6] Linking CXX executable ds41-expert-probe
+[4/6] Linking CXX executable ds41-store-concurrent-test
+[5/6] Linking CXX executable ds41-cache-test
+[6/6] Linking CXX executable ds41-cache-probe
