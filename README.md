@@ -5,3 +5,27 @@ Experimental implementation of the [adaptive runtime plan](docs/ADAPTIVE_RUNTIME
 Implementation is in progress. This repository is not yet a token-serving model runtime. The qualified Lucebox baseline remains in `/home/llm-server/llm-lab` and is unchanged.
 
 See [implementation status](docs/IMPLEMENTATION_STATUS.md) for requirements, evidence and outstanding work. Build/test commands and source-catalog usage are added with their implementation.
+
+## Build and component tests
+
+Requires CMake, a C++20 compiler, SQLite3/OpenSSL development libraries and Python 3. All are present on the current host.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j32
+ctest --test-dir build --output-on-failure
+```
+
+## Index the official checkpoint without conversion
+
+```sh
+python tools/build_catalog.py \
+  --checkpoint /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017 \
+  --revision 1bae0e1088993b9b82de08f59de5be5a34e42170 \
+  --source-record /home/llm-server/llm-lab/records/ds41-1017/official-download.json \
+  --output cache/official-1017.sqlite
+build/ds41-expert-probe cache/official-1017.sqlite main 0 0 3
+build/ds41-expert-probe cache/official-1017.sqlite mtp 2 127 2
+```
+
+The catalog is a derived local cache, excluded from Git. Existing catalogs require explicit `--replace`. This tool will become an in-process server initialization capability; requiring users to run it manually is not the final serving design.

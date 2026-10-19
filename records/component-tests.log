@@ -1,0 +1,9 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build
+    Start 1: catalog
+1/2 Test #1: catalog ..........................   Passed    0.07 sec
+    Start 2: native-reader
+2/2 Test #2: native-reader ....................   Passed    0.11 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.19 sec
