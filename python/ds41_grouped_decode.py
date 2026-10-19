@@ -20,6 +20,19 @@ def grouped_dot(activation, weight):
     )
 
 
+class _DenseProjection:
+    """Non-module view: avoid registering a module cycle around NativeLinear."""
+
+    groups = 1
+
+    def __init__(self, dense):
+        self.dense = dense
+        self.rows_per_group = dense.weight.shape[0]
+
+    def native_forward(self, x):
+        return self.dense.native_forward(x.squeeze(-2)).unsqueeze(-2)
+
+
 class GroupedDecode:
     def __init__(self, budget, *, ops=None, mode="autotune", max_rows=16):
         if mode not in ("bmm", "compiled", "autotune"):
@@ -45,6 +58,15 @@ class GroupedDecode:
         self.active = True
         self.decisions = {}
         self.tuning_seconds = 0.0
+
+    def linear(self, dense, x):
+        """Small dense projection with the same bounded weights and autotuner."""
+        if x.ndim < 1 or dense.bits != 8:
+            raise ValueError("FP8 dense projection requires an input dimension")
+        if not 1 <= math.prod(x.shape[:-1]) <= self.max_rows:
+            return None
+        result = self(_DenseProjection(dense), x.unsqueeze(-2))
+        return None if result is None else result.squeeze(-2)
 
     @torch.inference_mode()
     def __call__(self, projection, x):
@@ -143,21 +165,25 @@ class GroupedDecode:
                     # candidates. Small GEMVs can lose their GPU-only gain in
                     # this Python work. A provisional decision prevents nested
                     # tuning; it never survives an error or counts as traffic.
+                    # Average a short burst so a single Python scheduling pause
+                    # does not dominate admission for sub-millisecond kernels.
                     if choice == "native":
-                        value = projection.native_forward(x)
+                        for _ in range(3):
+                            value = projection.native_forward(x)
                     else:
                         calls, fallbacks = self.calls, self.fallbacks
                         self.decisions[key] = {"mode": choice}
                         try:
-                            value = self(projection, x)
+                            for _ in range(3):
+                                value = self(projection, x)
                         finally:
                             self.decisions.pop(key)
                             self.calls, self.fallbacks = calls, fallbacks
                     end.record()
                     end.synchronize()
-                    timings[choice].append(start.elapsed_time(end))
+                    timings[choice].append(start.elapsed_time(end) / 3)
                     wall_timings[choice].append(
-                        (time.monotonic() - wall_started) * 1000
+                        (time.monotonic() - wall_started) * 1000 / 3
                     )
                 medians = {
                     name: statistics.median(values)

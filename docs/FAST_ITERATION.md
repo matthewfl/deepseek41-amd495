@@ -124,8 +124,9 @@ hide small intermediate differences.
 
 `experiments/check_dense_decode_candidates.py` reuses the grouped adapter with
 one group to test whole FP8 dense projections, including activation QAT and
-dispatch. It loads no checkpoint and makes no new runtime bindings. Native
-fallbacks remain available for each geometry. In the recorded run:
+dispatch. It now exercises `NativeLinear`'s production adapter without loading
+the model. Native fallbacks remain available for each geometry. The earlier
+direct-adapter screen (before production binding) measured:
 
 | Projection |1row decision/speedup|5row decision/speedup|
 | --- | --- | --- |
@@ -140,5 +141,20 @@ cache lookup, QAT and dispatch, records wall and GPU medians, and requires at
 least15% gain in both. It retains native for that geometry. Provisional tuning
 decisions are removed even on exceptions and probe calls do not count as served
 traffic. Fallback dispatch still has small overhead; this experiment does not
-justify enabling the adapter universally. General dense runtime integration and
-model numerical approval remain pending. Data: `records/dense-decode-candidates.json`.
+justify enabling the adapter universally. Tuning now averages three calls per
+timed burst to reduce single-call scheduling noise. Data from the current
+production-dispatch probe is in `records/dense-decode-candidates.json`; do not
+treat the historical table as a guarantee of its selected geometry modes.
+
+Manual serving opt-in: add `--dense-decode` to a launch with
+`--grouped-decode-cache-mib 3072 --grouped-decode-mode autotune`. This binds only
+FP8 `wq_a`, `wq_b`, and `wo_b` modules, including matching MTP projections. It
+shares the grouped cache's one budget, LRU, admission and pressure reclamation;
+it does not allocate a second weight budget. The default remains disabled.
+Long prefill rows fall back to the existing path (including its optional vendor
+cache). Small dense candidates still preserve native FP8 QAT and use only
+losslessly validated BF16 weight copies. Prefill and pressure fallbacks are
+checked exactly in the probe. CPU tests cover selective bindings/detach and
+fingerprint changes. Model numerical/quality and full64K performance approval
+remain pending. A small budget may churn derived matrices across40layers;
+cache hit/build/eviction and pressure statistics must accompany model results.

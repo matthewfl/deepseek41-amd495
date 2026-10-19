@@ -309,6 +309,7 @@ class TargetRuntime:
         dense_vendor_budget=0,
         grouped_decode_budget=0,
         grouped_decode_mode="autotune",
+        dense_decode=False,
         dense_vendor_grouped=False,
         bulk_prefill_gemm=False,
         fused_sparse_attention=False,
@@ -444,6 +445,11 @@ class TargetRuntime:
             )
         self.native_linear_kernel = "reference"
         grouped_decode_budget = operator.index(grouped_decode_budget)
+        if type(dense_decode) is not bool or (
+            dense_decode
+            and (not grouped_decode_budget or grouped_decode_mode != "autotune")
+        ):
+            raise ValueError("dense decode requires a grouped cache with autotuning")
         if (
             not 0 <= grouped_decode_budget <= 16 << 30
             or grouped_decode_mode not in ("autotune", "bmm", "compiled")
@@ -834,7 +840,7 @@ class TargetRuntime:
                 self.set_fused_index_scores(True)
             if grouped_decode_budget:
                 self.set_grouped_decode_budget(
-                    grouped_decode_budget, mode=grouped_decode_mode
+                    grouped_decode_budget, mode=grouped_decode_mode, dense=dense_decode
                 )
             torch.cuda.empty_cache()
             self.progress(
@@ -1199,9 +1205,11 @@ class TargetRuntime:
                     self.native_promotions.min_residence, policy.min_residence
                 )
 
-    def set_grouped_decode_budget(self, budget, *, mode="autotune"):
+    def set_grouped_decode_budget(self, budget, *, mode="autotune", dense=False):
         """Attach a derived compute cache only at a clean request boundary."""
         budget = operator.index(budget)
+        if type(dense) is not bool or (dense and (not budget or mode != "autotune")):
+            raise ValueError("dense decode requires a grouped cache with autotuning")
         if not 0 <= budget <= 16 << 30 or mode not in ("autotune", "bmm", "compiled"):
             raise ValueError(
                 "bounded grouped decode budget and supported mode required"
@@ -1231,9 +1239,24 @@ class TargetRuntime:
                 replacement = GroupedDecode(budget, ops=self.pool.ops, mode=mode)
             else:
                 previous.set_budget(budget, reclaim=True)
+            dense_targets = (
+                {
+                    id(child)
+                    for name, child in self.model.named_modules()
+                    if name.rsplit(".", 1)[-1] in ("wq_a", "wq_b", "wo_b")
+                    and isinstance(child, NativeLinear)
+                    and child.bits == 8
+                }
+                if dense
+                else set()
+            )
             for child in self.model.modules():
                 if isinstance(child, GroupedOutputProjection):
                     child.decode_executor = replacement
+                elif isinstance(child, NativeLinear):
+                    child.decode_executor = (
+                        replacement if id(child) in dense_targets else None
+                    )
             self.grouped_decode = replacement
             self.pool.ops.grouped_decode_identity = (
                 None
@@ -1243,6 +1266,7 @@ class TargetRuntime:
                     derived_weight_dtype="BF16_lossless",
                     activation="native_FP8_QAT",
                     experimental=True,
+                    dense_projections=["wq_a", "wq_b", "wo_b"] if dense else [],
                 )
             )
             if previous is not None and previous is not replacement:

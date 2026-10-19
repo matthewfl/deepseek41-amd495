@@ -46,6 +46,11 @@ def main():
         default="autotune",
     )
     p.add_argument(
+        "--dense-decode",
+        action="store_true",
+        help="share grouped decode cache with autotuned wq_a/wq_b/wo_b projections",
+    )
+    p.add_argument(
         "--routed-wmma",
         action="store_true",
         help="experimental grouped main expert prefill and fused decode",
@@ -175,6 +180,10 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if a.dense_decode and (
+        not a.grouped_decode_cache_mib or a.grouped_decode_mode != "autotune"
+    ):
+        p.error("dense decode requires a grouped decode cache with autotuning")
     if not 0 <= a.grouped_decode_cache_mib <= 16384 or (
         a.grouped_decode_cache_mib and a.compiled_math
     ):
@@ -289,6 +298,7 @@ def main():
                 fused_hc=a.fused_hc,
                 grouped_decode_budget=a.grouped_decode_cache_mib << 20,
                 grouped_decode_mode=a.grouped_decode_mode,
+                dense_decode=a.dense_decode,
                 native_hc_split=a.native_hc_split,
                 stable_index_ties=a.stable_index_ties,
                 fused_index_scores=a.fused_index_scores,

@@ -2,6 +2,16 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Latest incremental work: opt-in `--dense-decode` shares the grouped decode
+cache with FP8 attention query/output projections. Synthetic production dispatch
+measured2.42x/4.05x/3.33x at5rows for wq_a/wq_b/wo_b and1.24x for1row wo_b.
+Long-prefill fallback and pressure reclamation checks are exact;4CPU binding
+tests and16serving regressions pass. See `docs/FAST_ITERATION.md` and
+`records/dense-decode-candidates.json`. These are component gains, not new model
+TPS. Full64K performance, model quality and adaptive-runtime acceptance remain
+open; the next larger performance target is host/launch overhead rather than
+assuming projection improvements alone close the gap.
+
 | Requirement | State | Evidence or next gate |
 | --- | --- | --- |
 | Native tensor catalog and exact expert reads | Component implemented | 96,085 tensors/48 shards; native main/MTP expert reads independently hash-checked; malformed catalog/source and concurrent-reader tests pass |

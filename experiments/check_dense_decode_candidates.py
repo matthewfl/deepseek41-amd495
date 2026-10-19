@@ -1,7 +1,7 @@
-"""Full-QAT small-batch FP8 projection probe using the grouped adapter at G=1.
+"""Full-QAT small-batch FP8 projection through NativeLinear's decode adapter.
 
-Random native weights only. No runtime binding, model quality or model TPS claim.
-Tests whether the existing grouped autotuner is worth extending to dense layers.
+Random native weights only. No model quality or model TPS claim.
+Exercises production dispatch with a shared bounded grouped/dense autotuner.
 """
 
 import json
@@ -11,7 +11,6 @@ import time
 import torch
 from ds41_native import NativeOps
 from ds41_checkpoint import NativeLinear
-from ds41_dense import GroupedOutputProjection
 from ds41_grouped_decode import GroupedDecode
 
 torch.set_num_threads(32)
@@ -51,19 +50,18 @@ try:
                 116, 123, (n // 32, k // 32), device="cuda", dtype=torch.uint8
             )
             dense = NativeLinear(weight, scales, 8, ops, "synthetic")
-            grouped = GroupedOutputProjection(dense, 1)
             backend = GroupedDecode(128 << 20, ops=ops)
             try:
                 for rows in (1, 5):
                     x = (
-                        torch.randn(1, rows, 1, k, device="cuda", dtype=torch.bfloat16)
+                        torch.randn(1, rows, k, device="cuda", dtype=torch.bfloat16)
                         * 0.1
                     )
-                    grouped.decode_executor = None
-                    reference = grouped(x)
-                    grouped.decode_executor = backend
+                    dense.decode_executor = None
+                    reference = dense(x)
+                    dense.decode_executor = backend
                     began = time.monotonic()
-                    result = grouped(x)
+                    result = dense(x)
                     torch.cuda.synchronize()
                     first = time.monotonic() - began
                     error = float(
@@ -73,10 +71,8 @@ try:
                     assert torch.isfinite(result).all() and error < 1e-6
                     measured = {"native": [], "autotuned": []}
                     for mode in ("native", "autotuned", "autotuned", "native"):
-                        grouped.decode_executor = (
-                            backend if mode == "autotuned" else None
-                        )
-                        measured[mode].append(measure(lambda: grouped(x)))
+                        dense.decode_executor = backend if mode == "autotuned" else None
+                        measured[mode].append(measure(lambda: dense(x)))
                     case = dict(
                         name=name,
                         n=n,
@@ -96,10 +92,32 @@ try:
                     report["cases"].append(case)
                     save()
                     print(json.dumps(case), flush=True)
+                # Production adapter must leave prefill and pressure fallback
+                # on the canonical source path without changing source bytes.
+                prefill = (
+                    torch.randn(1, 17, k, device="cuda", dtype=torch.bfloat16) * 0.1
+                )
+                dense.decode_executor = None
+                expected = dense(prefill)
+                dense.decode_executor = backend
+                assert torch.equal(dense(prefill), expected)
+                backend.set_admission(False)
+                expected = dense.native_forward(prefill[:, :1])
+                assert torch.equal(dense(prefill[:, :1]), expected)
+                assert backend.stats()["derived_weights"]["resident_payload_bytes"] == 0
+                report.setdefault("fallback_checks", []).append(
+                    dict(
+                        name=name,
+                        prefill_exact=True,
+                        pressure_exact=True,
+                        cache_reclaimed=True,
+                    )
+                )
+                save()
             finally:
-                grouped.decode_executor = None
+                dense.decode_executor = None
                 backend.close()
-            del backend, grouped, dense, weight, scales
+            del backend, dense, weight, scales
         report["status"] = "component_pass"
         save()
 except BaseException as error:

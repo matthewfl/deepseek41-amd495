@@ -9,33 +9,33 @@
       "output_per_group": 1024,
       "modes": {
         "native_fp8": {
-          "first_seconds": 0.001109101000110968,
-          "median_gpu_ms": 0.7893085956573487,
-          "median_wall_ms": 0.7932724000056623,
+          "first_seconds": 0.0013744409998253104,
+          "median_gpu_ms": 0.8330005645751953,
+          "median_wall_ms": 0.8359305998965283,
           "nmse": 0.0,
           "exact_values": 8192,
           "values": 8192
         },
         "bmm": {
-          "first_seconds": 0.02985434099991835,
-          "median_gpu_ms": 0.9586587905883789,
-          "median_wall_ms": 0.9618686000976595,
+          "first_seconds": 0.02978795099988929,
+          "median_gpu_ms": 0.9600026130676269,
+          "median_wall_ms": 0.9645168000133708,
           "nmse": 9.709226755916234e-10,
           "exact_values": 8191,
           "values": 8192
         },
         "compiled": {
-          "first_seconds": 1.310516380000081,
-          "median_gpu_ms": 0.4539803981781006,
-          "median_wall_ms": 0.4606803999195108,
+          "first_seconds": 1.3007997029999387,
+          "median_gpu_ms": 0.4140923976898193,
+          "median_wall_ms": 0.4190481999103213,
           "nmse": 3.792666701529779e-12,
           "exact_values": 8191,
           "values": 8192
         },
         "autotune": {
-          "first_seconds": 0.015241660999890883,
-          "median_gpu_ms": 0.43132638931274414,
-          "median_wall_ms": 0.4361782001069514,
+          "first_seconds": 0.024455998000121326,
+          "median_gpu_ms": 0.4418384075164795,
+          "median_wall_ms": 0.46372039996640524,
           "nmse": 3.792666701529779e-12,
           "exact_values": 8191,
           "values": 8192
@@ -49,33 +49,33 @@
       "output_per_group": 1024,
       "modes": {
         "native_fp8": {
-          "first_seconds": 0.006527354999889212,
-          "median_gpu_ms": 3.2770904541015624,
-          "median_wall_ms": 3.282478399887623,
+          "first_seconds": 0.006464955000410555,
+          "median_gpu_ms": 3.3357307434082033,
+          "median_wall_ms": 3.341290399839636,
           "nmse": 0.0,
           "exact_values": 40960,
           "values": 40960
         },
         "bmm": {
-          "first_seconds": 0.0015411809999932302,
-          "median_gpu_ms": 1.099800968170166,
-          "median_wall_ms": 1.10660079990339,
+          "first_seconds": 0.0016678510000929236,
+          "median_gpu_ms": 1.050078773498535,
+          "median_wall_ms": 1.0572048000540235,
           "nmse": 3.82722215030995e-10,
           "exact_values": 40957,
           "values": 40960
         },
         "compiled": {
-          "first_seconds": 0.1415374210000664,
-          "median_gpu_ms": 2.11346378326416,
-          "median_wall_ms": 2.1288574000209337,
+          "first_seconds": 0.134157194999716,
+          "median_gpu_ms": 1.9124153137207032,
+          "median_wall_ms": 1.9343253999977605,
           "nmse": 1.9210869006691667e-10,
           "exact_values": 40957,
           "values": 40960
         },
         "autotune": {
-          "first_seconds": 0.025180608000482607,
-          "median_gpu_ms": 1.0776227951049804,
-          "median_wall_ms": 1.084914800048864,
+          "first_seconds": 0.05169198700059496,
+          "median_gpu_ms": 1.0868288040161134,
+          "median_wall_ms": 1.100582799881522,
           "nmse": 3.82722215030995e-10,
           "exact_values": 40957,
           "values": 40960
@@ -89,33 +89,33 @@
       "output_per_group": 1024,
       "modes": {
         "native_fp8": {
-          "first_seconds": 0.019864334999510902,
-          "median_gpu_ms": 10.389378356933594,
-          "median_wall_ms": 10.395409400007338,
+          "first_seconds": 0.020004123999569856,
+          "median_gpu_ms": 10.494430541992188,
+          "median_wall_ms": 10.505021599965403,
           "nmse": 0.0,
           "exact_values": 131072,
           "values": 131072
         },
         "bmm": {
-          "first_seconds": 0.0021075320000818465,
-          "median_gpu_ms": 1.2913209915161132,
-          "median_wall_ms": 1.3043690001723007,
+          "first_seconds": 0.001994150999962585,
+          "median_gpu_ms": 1.2397749900817872,
+          "median_wall_ms": 1.2535449999631965,
           "nmse": 3.16736747940638e-09,
           "exact_values": 131045,
           "values": 131072
         },
         "compiled": {
-          "first_seconds": 0.006325704999653681,
-          "median_gpu_ms": 6.144726943969727,
-          "median_wall_ms": 6.1611443999936455,
+          "first_seconds": 0.005892103999940446,
+          "median_gpu_ms": 5.946190261840821,
+          "median_wall_ms": 5.9624882000207435,
           "nmse": 7.526429132709289e-12,
           "exact_values": 131063,
           "values": 131072
         },
         "autotune": {
-          "first_seconds": 0.05657908100056375,
-          "median_gpu_ms": 1.2054109573364258,
-          "median_wall_ms": 1.2120328001401504,
+          "first_seconds": 0.12799558999995497,
+          "median_gpu_ms": 1.1614190101623536,
+          "median_wall_ms": 1.1680367999360897,
           "nmse": 3.16736747940638e-09,
           "exact_values": 131045,
           "values": 131072
@@ -191,7 +191,7 @@
       "calls": 48,
       "fallbacks": 4,
       "max_rows": 16,
-      "tuning_seconds": 0.09767870999985462,
+      "tuning_seconds": 0.2106063399996856,
       "decisions": [
         {
           "geometry": [
@@ -202,14 +202,14 @@
           ],
           "mode": "compiled",
           "median_gpu_ms": {
-            "native": 1.3727359771728516,
-            "bmm": 1.3495959639549255,
-            "compiled": 0.6280954778194427
+            "native": 0.99539581934611,
+            "bmm": 1.1531691948572793,
+            "compiled": 0.4827086726824442
           },
           "median_wall_ms": {
-            "native": 1.413360999777069,
-            "bmm": 1.366051000331936,
-            "compiled": 0.6444105001719436
+            "native": 1.0143590000855816,
+            "bmm": 1.1616325001947794,
+            "compiled": 0.4928169999705764
           },
           "sampled_nmse": {
             "bmm": 9.709226755916234e-10,
@@ -226,14 +226,14 @@
           ],
           "mode": "bmm",
           "median_gpu_ms": {
-            "native": 3.6109930276870728,
-            "bmm": 1.5088459849357605,
-            "compiled": 2.199636936187744
+            "native": 3.358282883961995,
+            "bmm": 1.3617142836252847,
+            "compiled": 2.098618507385254
           },
           "median_wall_ms": {
-            "native": 3.689332999783801,
-            "bmm": 1.5361809996647935,
-            "compiled": 2.229246500064619
+            "native": 3.383104166611399,
+            "bmm": 1.3834360001965251,
+            "compiled": 2.1187064999139693
           },
           "sampled_nmse": {
             "bmm": 3.82722215030995e-10,
@@ -250,14 +250,14 @@
           ],
           "mode": "bmm",
           "median_gpu_ms": {
-            "native": 10.141148090362549,
-            "bmm": 1.6942664980888367,
-            "compiled": 6.017084121704102
+            "native": 10.241166432698567,
+            "bmm": 1.4090676307678223,
+            "compiled": 6.089364687601726
           },
           "median_wall_ms": {
-            "native": 10.219012000106886,
-            "bmm": 1.7160910006168706,
-            "compiled": 6.052729499970155
+            "native": 10.263792333262245,
+            "bmm": 1.4220260000001872,
+            "compiled": 6.101445999926606
           },
           "sampled_nmse": {
             "bmm": 3.16736747940638e-09,
@@ -274,10 +274,10 @@
           ],
           "mode": "native",
           "median_gpu_ms": {
-            "native": 1.761886477470398
+            "native": 1.5787644386291504
           },
           "median_wall_ms": {
-            "native": 1.7878315002235468
+            "native": 1.5903078334910485
           },
           "sampled_nmse": {
             "bmm": null,
@@ -290,7 +290,7 @@
         "budget_bytes": 134217728,
         "resident_payload_bytes": 67108864,
         "entries": 1,
-        "hits": 61,
+        "hits": 85,
         "builds": 1,
         "evictions": 0,
         "fallbacks": 0,

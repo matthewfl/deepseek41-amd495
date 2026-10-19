@@ -1,0 +1,33 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+usage: serve.py [-h] [--catalog CATALOG] [--host HOST] [--port PORT]
+                [--max-context MAX_CONTEXT] [--expert-gib EXPERT_GIB]
+                [--context-mib CONTEXT_MIB] [--max-active MAX_ACTIVE]
+                [--queue-capacity QUEUE_CAPACITY]
+                [--owner-stack-seconds OWNER_STACK_SECONDS] [--compiled-math]
+                [--grouped-decode-cache-mib GROUPED_DECODE_CACHE_MIB]
+                [--grouped-decode-mode {autotune,bmm,compiled}]
+                [--dense-decode] [--routed-wmma] [--routed-small-batches]
+                [--routed-chunk-rows ROUTED_CHUNK_ROWS] [--fused-index-scores]
+                [--native-hc-split] [--stable-index-ties] [--fused-hc]
+                [--suffix-prefill] [--batched-engram]
+                [--fused-sparse-attention] [--ordered-hc] [--mtp]
+                [--stable-routing]
+                [--native-linear-kernel {reference,fp8_tiled,fp4_integer,fp4_integer_fp8_tiled,fp4_integer_fp8_vector}]
+                [--expert-prefill-gemm] [--dense-prefill-gemm]
+                [--bulk-prefill-gemm]
+                [--dense-prefill-chunk-rows DENSE_PREFILL_CHUNK_ROWS]
+                [--indexer-workspace-mib INDEXER_WORKSPACE_MIB]
+                [--dense-prefill-cache-mib DENSE_PREFILL_CACHE_MIB]
+                [--expert-prefill-workspace-mib EXPERT_PREFILL_WORKSPACE_MIB]
+                [--retain-experts]
+                [--idle-quantization-dir IDLE_QUANTIZATION_DIR]
+                [--sample-mib SAMPLE_MIB] [--publish-local-refinements]
+                [--sample-every SAMPLE_EVERY] [--assign-local-initial-tiers]
+                [--tier-min-residence-seconds TIER_MIN_RESIDENCE_SECONDS]
+                [--sample-focus]
+serve.py: error: dense decode requires a grouped decode cache with autotuning
+[Inferior 1 (process 26844) exited with code 02]

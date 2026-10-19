@@ -7,9 +7,51 @@ from unittest.mock import Mock, patch
 import torch
 from ds41_dense import GroupedOutputProjection
 from ds41_model import TargetRuntime
+from ds41_checkpoint import NativeLinear
 
 
 class GroupedDecodeSelectionTests(unittest.TestCase):
+    def test_dense_binding_shares_cache_and_detaches_selectively(self):
+        r, children = self.runtime()
+        r.model = torch.nn.Module()
+        r.model.output_groups = torch.nn.ModuleList(children)
+        r.model.attn = torch.nn.Module()
+        for name in ("wq_a", "wq_b", "wo_b", "wkv", "unrelated"):
+            setattr(
+                r.model.attn,
+                name,
+                NativeLinear(
+                    torch.empty(32, 64),
+                    torch.empty(1, 2, dtype=torch.uint8),
+                    8,
+                    Mock(),
+                    "cpu binding test",
+                ),
+            )
+        cache = SimpleNamespace(mode="autotune", set_budget=Mock(), close=Mock())
+        with patch("ds41_grouped_decode.GroupedDecode", return_value=cache), patch(
+            "torch.cuda.current_stream"
+        ):
+            r.set_grouped_decode_budget(1 << 20, dense=True)
+            self.assertTrue(all(child.decode_executor is cache for child in children))
+            for name in ("wq_a", "wq_b", "wo_b"):
+                self.assertIs(getattr(r.model.attn, name).decode_executor, cache)
+            self.assertIsNone(r.model.attn.wkv.decode_executor)
+            self.assertIsNone(r.model.attn.unrelated.decode_executor)
+            self.assertEqual(
+                r.pool.ops.grouped_decode_identity["dense_projections"],
+                ["wq_a", "wq_b", "wo_b"],
+            )
+            r.set_grouped_decode_budget(1 << 20)
+            self.assertTrue(all(child.decode_executor is cache for child in children))
+            self.assertTrue(
+                all(child.decode_executor is None for child in r.model.attn.children())
+            )
+            r.set_grouped_decode_budget(0)
+            cache.close.assert_called_once()
+        with self.assertRaises(ValueError):
+            r.set_grouped_decode_budget(1 << 20, dense=True, mode="bmm")
+
     def runtime(self):
         r = TargetRuntime.__new__(TargetRuntime)
         r._call_lock = threading.RLock()
