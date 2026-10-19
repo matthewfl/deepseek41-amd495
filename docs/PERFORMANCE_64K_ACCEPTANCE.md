@@ -267,3 +267,32 @@ with descriptor count9→9, and verifies data after creator closure and file unl
 The real mapped/native cache regression still passes. No root change or higher
 user descriptor limit is needed for this fix. Evidence:
 `records/mapped-descriptor-limit.{json,log}`.
+
+## Fused selected-expert decode FFN
+
+A second standalone operator adapts Lucebox's block-strided matvec and fused
+ gate/up design, rather than running all single-token experts through scalar
+projections. One layer input quantization is shared by all selected experts;
+gate/up/SwiGLU/routing are fused, then hidden quantization is shared before the
+down projection and ordered reduction. Native BF16/FP8 activation interfaces and
+BF16 gate/up rounding remain explicit. Pointer-table groups support mixed native
+FP4/compact FP2S. The reused source, revision/hash and licenses are preserved.
+
+Six synthetic cases pass (maximumNMSE8.27e-10, exact candidate replay). At actual
+5120/2304dimensions and six selected experts, native reference3.179→1.296ms
+(2.45×), compact5.217→0.608ms(8.58×), mixed4.208→0.928ms(4.53×). These are resident
+complete FFNs including quantization and reduction, but exclude descriptor
+admission, disk and the rest of the model. They are not64KTPS. Evidence:
+`records/routed-gemv-probe.{json,log}`.
+
+The opt-in grouped cache now selects this operator for one-token main-model
+calls; short multi-token/MTP paths keep their existing execution. Per-projection
+validation proofs belong to the immutable expert module and are reused while
+resident; they retain no other expert. Group descriptors remain ephemeral and
+one shared completion event protects all uses. A real mapped/native test with
+reversed expert order and unequal routing weights has exact decode output versus
+sequential execution. Its two-expert total cache/FFN timing is1.508→1.140ms,
+smaller than the synthetic six-expert gain because it includes cache/descriptor
+work. All admitted modules disappear after zero-budget eviction. Prefill NMSE is
+4.66e-10 in this changed-routing test; the compact weights remain unqualified
+against native precision. Evidence: `records/external-base-cache-probe.json`.

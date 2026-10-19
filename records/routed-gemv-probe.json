@@ -1,0 +1,89 @@
+{
+  "scope": "resident synthetic selected-expert FFN; includes activation quant/decode, fused GLU, down and reduction; descriptor admission/disk/model/64K excluded",
+  "records": [
+    {
+      "bits": 4,
+      "dim": 128,
+      "inter": 256,
+      "experts": 1,
+      "nmse": 0.0,
+      "finite": true,
+      "seconds": {
+        "current_resident_reference": 0.00016171799506992102,
+        "selected_fused_gemv": 0.00026555696967989206
+      },
+      "speedup": 0.6089766548581244,
+      "candidate_replay_exact": true
+    },
+    {
+      "bits": 2,
+      "dim": 128,
+      "inter": 256,
+      "experts": 4,
+      "nmse": 0.0,
+      "finite": true,
+      "seconds": {
+        "current_resident_reference": 0.0003399549750611186,
+        "selected_fused_gemv": 0.000233866972848773
+      },
+      "speedup": 1.4536254132854665,
+      "candidate_replay_exact": true
+    },
+    {
+      "bits": 0,
+      "dim": 128,
+      "inter": 256,
+      "experts": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "seconds": {
+        "current_resident_reference": 0.0005386830307543278,
+        "selected_fused_gemv": 0.00029763602651655674
+      },
+      "speedup": 1.8098717317890354,
+      "candidate_replay_exact": true
+    },
+    {
+      "bits": 4,
+      "dim": 5120,
+      "inter": 2304,
+      "experts": 6,
+      "nmse": 8.269535611837853e-10,
+      "finite": true,
+      "seconds": {
+        "current_resident_reference": 0.0031786049949005246,
+        "selected_fused_gemv": 0.0012958620209246874
+      },
+      "speedup": 2.452888458473665,
+      "candidate_replay_exact": true
+    },
+    {
+      "bits": 2,
+      "dim": 5120,
+      "inter": 2304,
+      "experts": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "seconds": {
+        "current_resident_reference": 0.005217246012762189,
+        "selected_fused_gemv": 0.0006079720333218575
+      },
+      "speedup": 8.581391456866905,
+      "candidate_replay_exact": true
+    },
+    {
+      "bits": 0,
+      "dim": 5120,
+      "inter": 2304,
+      "experts": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "seconds": {
+        "current_resident_reference": 0.004208359983749688,
+        "selected_fused_gemv": 0.0009282969404011965
+      },
+      "speedup": 4.533420073463665,
+      "candidate_replay_exact": true
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{"bits": 4, "dim": 128, "inter": 256, "experts": 1, "nmse": 0.0, "finite": true}
+{"bits": 2, "dim": 128, "inter": 256, "experts": 4, "nmse": 0.0, "finite": true}
+{"bits": 0, "dim": 128, "inter": 256, "experts": 6, "nmse": 0.0, "finite": true}
+{"bits": 4, "dim": 5120, "inter": 2304, "experts": 6, "nmse": 8.269535611837853e-10, "finite": true}
+{"bits": 2, "dim": 5120, "inter": 2304, "experts": 6, "nmse": 0.0, "finite": true}
+{"bits": 0, "dim": 5120, "inter": 2304, "experts": 6, "nmse": 0.0, "finite": true}

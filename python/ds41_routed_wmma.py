@@ -32,6 +32,22 @@ class Routes:
     active_mask: tuple | None = None
 
 
+@dataclass(frozen=True)
+class AdmittedWeight:
+    """Validated immutable resident tensors; owned by their expert module.
+
+    A proof is valid only while those tensors remain unchanged. It must never
+    retain other experts or outlive the cache's immutable weight contract.
+    """
+
+    weight: object
+    scale: object
+    bits: int
+    n: int
+    k: int
+    owner: object
+
+
 @dataclass
 class Projection:
     weights: tuple
@@ -62,6 +78,7 @@ def ordered_reduce(contributions, shared, topk: int):
 class RoutedWmma:
     def __init__(self, *, ops=None, compiled_pointwise=True, library=None):
         self.ops = ops or NativeOps()
+        self._admission_identity = object()
         self.device = torch.cuda.current_device()
         if (
             torch.cuda.get_device_properties(self.device).gcnArchName.split(":")[0]
@@ -173,6 +190,42 @@ class RoutedWmma:
             dtype=torch.int64,
         )
         return Projection(weights, scales, pointers, scale_pointers, bits, n, k)
+
+    def admit(self, weight, scale, *, bits):
+        checked = self.register((weight,), (scale,), bits=bits)
+        return AdmittedWeight(
+            weight, scale, bits, checked.n, checked.k, self._admission_identity
+        )
+
+    def register_admitted(self, admissions):
+        admissions = tuple(admissions)
+        if not 1 <= len(admissions) <= 1024:
+            raise ValueError("invalid admitted projection set")
+        active = tuple(p for p in admissions if p is not None)
+        if not active or any(
+            not isinstance(p, AdmittedWeight) or p.owner is not self._admission_identity
+            for p in active
+        ):
+            raise ValueError("foreign or empty weight admission")
+        first = active[0]
+        if any((p.bits, p.n, p.k) != (first.bits, first.n, first.k) for p in active):
+            raise ValueError("inconsistent admitted projection shape/precision")
+        weights = tuple(p.weight if p is not None else None for p in admissions)
+        scales = tuple(p.scale if p is not None else None for p in admissions)
+        self.check(tuple(w for w in weights + scales if w is not None))
+        pointers = torch.tensor(
+            [w.data_ptr() if w is not None else 0 for w in weights],
+            device="cuda",
+            dtype=torch.int64,
+        )
+        scale_pointers = torch.tensor(
+            [s.data_ptr() if s is not None else 0 for s in scales],
+            device="cuda",
+            dtype=torch.int64,
+        )
+        return Projection(
+            weights, scales, pointers, scale_pointers, first.bits, first.n, first.k
+        )
 
     def prepare(self, indices, experts, *, bn=128):
         self.check((indices,))

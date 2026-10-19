@@ -2,10 +2,10 @@
   "status": "PASS",
   "nmse": 1.850787856305658e-10,
   "seconds": {
-    "reference": 0.020209652022458613,
-    "grouped": 0.015047366032376885
+    "reference": 0.019962714985013008,
+    "grouped": 0.014433094067499042
   },
-  "speedup": 1.3430690779352492,
+  "speedup": 1.383120964337492,
   "shared_completion_event": true,
   "post_submission_failure_releases_pins": true,
   "chunk_boundary_nmse": 0.0,

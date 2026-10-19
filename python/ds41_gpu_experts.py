@@ -179,6 +179,8 @@ class GpuExpertPool:
         self.ops = NativeOps()
         self.compiled_executor = None
         self.routed_wmma = None
+        self.routed_gemv = None
+        self.routed_decode_batches = 0
         self.routed_batches = 0
         self.routed_chunks = 0
         self.routed_chunk_rows = 8192
@@ -192,15 +194,21 @@ class GpuExpertPool:
         self._closed = False
         self.hits = self.loads = self.evictions = 0
 
-    def enable_routed_wmma(self, *, chunk_rows=8192):
+    def enable_routed_wmma(self, *, chunk_rows=8192, decode=True):
         """Opt-in packed grouped FFN; bound route workspace by token chunks."""
         from ds41_routed_wmma import RoutedWmma
 
         chunk_rows = operator.index(chunk_rows)
         if not 32 <= chunk_rows <= 8192:
             raise ValueError("routed chunk rows must be32..8192")
+        if type(decode) is not bool:
+            raise ValueError("decode selection must be boolean")
+        backend = RoutedWmma(ops=self.ops)
+        from ds41_routed_gemv import RoutedGemv
+
+        gemv = RoutedGemv(backend) if decode else None
         self.routed_chunk_rows = chunk_rows
-        self.routed_wmma = RoutedWmma(ops=self.ops)
+        self.routed_wmma, self.routed_gemv = backend, gemv
 
     @torch.inference_mode()
     def execute_routed_versions(self, references, x, indices, weights, shared_fn):
@@ -209,9 +217,21 @@ class GpuExpertPool:
         Immutable leases pin selected versions until a shared completion event
         retires all grouped projections. Descriptors exist only for this call.
         """
-        if self.routed_wmma is None or x.shape[0] < 32:
+        decode = x.shape[0] == 1 and self.routed_gemv is not None
+        if self.routed_wmma is None or (x.shape[0] < 32 and not decode):
             return None
         references = tuple(references)
+        if decode:
+            ids = [ref.key[2] for ref in references]
+            if ids != sorted(set(ids)) or len(ids) != indices.shape[1]:
+                raise ValueError(
+                    "decode references must be unique sorted selected experts"
+                )
+            selected, order = indices[0].sort()
+            expected = torch.tensor(ids, device=indices.device, dtype=indices.dtype)
+            if bool((selected != expected).any()):
+                raise ValueError("decode references differ from gate selection")
+            routing = weights[0].gather(0, order).contiguous()
         required = sum(
             (
                 self._bytes(ref.key)
@@ -244,25 +264,36 @@ class GpuExpertPool:
             self.routed_wall["acquire"] += time.monotonic() - phase_started
             phase_started = time.monotonic()
             groups = []
-            count = indices.max().item() + 1
+            count = len(references) if decode else indices.max().item() + 1
             for bits in (2, 4):
                 entries = [
-                    (ref.key[2], lease._version.module)
-                    for ref, lease in zip(references, leases)
+                    (offset if decode else ref.key[2], lease._version.module)
+                    for offset, (ref, lease) in enumerate(zip(references, leases))
                     if (2 if ref.artifact is not None else 4) == bits
                 ]
                 if not entries:
                     continue
                 projections = []
                 for name in ("w1", "w3", "w2"):
-                    packed, scales = [None] * count, [None] * count
+                    admitted = [None] * count
                     for expert, module in entries:
-                        linear = getattr(module, name)
-                        packed[expert] = linear.weight if bits == 4 else linear.packed
-                        scales[expert] = linear.scale if bits == 4 else None
-                    projections.append(
-                        self.routed_wmma.register(packed, scales, bits=bits)
-                    )
+                        if (
+                            getattr(module, "_routed_admission_owner", None)
+                            is not self.routed_wmma._admission_identity
+                        ):
+                            module._routed_admission_owner = (
+                                self.routed_wmma._admission_identity
+                            )
+                            module._routed_admissions = {}
+                        if name not in module._routed_admissions:
+                            linear = getattr(module, name)
+                            module._routed_admissions[name] = self.routed_wmma.admit(
+                                linear.weight if bits == 4 else linear.packed,
+                                linear.scale if bits == 4 else None,
+                                bits=bits,
+                            )
+                        admitted[expert] = module._routed_admissions[name]
+                    projections.append(self.routed_wmma.register_admitted(admitted))
                 groups.append(tuple(projections))
             limits = {lease._version.module.limit for lease in leases}
             if len(limits) != 1:
@@ -271,6 +302,17 @@ class GpuExpertPool:
             phase_started = time.monotonic()
             outputs = []
             limit = limits.pop()
+            if decode:
+                result = self.routed_gemv.ffn(
+                    groups,
+                    x.contiguous(),
+                    routing,
+                    limit=limit,
+                    shared_fn=lambda: shared_fn(x),
+                )
+                self.routed_decode_batches += 1
+                self.routed_wall["dispatch"] += time.monotonic() - phase_started
+                return result
             for first in range(0, x.shape[0], self.routed_chunk_rows):
                 part = x[first : first + self.routed_chunk_rows].contiguous()
                 outputs.append(
@@ -682,6 +724,7 @@ class GpuExpertPool:
                 ),
                 "routed_batches": self.routed_batches,
                 "routed_chunks": self.routed_chunks,
+                "routed_decode_batches": self.routed_decode_batches,
                 "routed_chunk_rows": self.routed_chunk_rows,
                 "routed_host_wall_seconds": self.routed_wall.copy(),
                 "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",

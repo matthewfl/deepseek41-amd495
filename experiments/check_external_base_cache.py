@@ -3,6 +3,9 @@
 import json
 from pathlib import Path
 import tempfile
+import weakref
+import time
+import statistics
 import torch
 from ds41_checkpoint import NativeCheckpoint
 from ds41_compact_gguf import MODEL
@@ -16,8 +19,13 @@ torch.manual_seed(4951017)
 
 class Gate(torch.nn.Module):
     def forward(self, x, mask=None):
-        ids = torch.tensor([0, 1], device=x.device).expand(x.shape[0], -1).contiguous()
-        return torch.full(ids.shape, 0.5, device=x.device), ids
+        ids = torch.tensor([1, 0], device=x.device).expand(x.shape[0], -1).contiguous()
+        return (
+            torch.tensor([0.25, 0.75], device=x.device)
+            .expand(ids.shape[0], -1)
+            .contiguous(),
+            ids,
+        )
 
 
 class Shared(torch.nn.Module):
@@ -71,6 +79,33 @@ with tempfile.TemporaryDirectory(dir="cache") as directory:
             )
             assert torch.isfinite(actual).all() and nmse < 1e-4, nmse
             assert pool.routed_batches == 1 and pool.stats()["pinned_versions"] == 0
+            gemv = pool.routed_gemv
+            pool.routed_gemv = None
+            expected_decode = moe(x[:1])
+            pool.routed_gemv = gemv
+            actual_decode = moe(x[:1])
+            torch.cuda.synchronize()
+            decode_nmse = float(
+                (actual_decode.float() - expected_decode.float()).square().sum()
+                / expected_decode.float().square().sum()
+            )
+            assert (
+                decode_nmse < 1e-4 and torch.isfinite(actual_decode).all()
+            ), decode_nmse
+            assert pool.routed_decode_batches == 1
+            decode_times = {}
+            for label, enabled in (("sequential", False), ("selected_fused", True)):
+                pool.routed_gemv = gemv if enabled else None
+                samples = []
+                for _ in range(3):
+                    torch.cuda.synchronize()
+                    started = time.monotonic()
+                    moe(x[:1])
+                    torch.cuda.synchronize()
+                    samples.append(time.monotonic() - started)
+                decode_times[label] = statistics.median(samples)
+            pool.routed_gemv = gemv
+            module_refs = [weakref.ref(v.module) for v in pool._versions.values()]
             # Bad provenance must not admit a replacement or leak an expert pin.
             from dataclasses import replace
 
@@ -88,6 +123,9 @@ with tempfile.TemporaryDirectory(dir="cache") as directory:
             assert pool.stats()["pinned_versions"] == 0
             pool.set_budget(0, reclaim=True)
             assert pool.stats()["resident_payload_bytes"] == 0
+            assert all(
+                ref() is None for ref in module_refs
+            ), "admission retained evicted modules"
             assert torch.isfinite(
                 actual
             ).all(), "returned output lost with mapping retirement"
@@ -101,6 +139,10 @@ with tempfile.TemporaryDirectory(dir="cache") as directory:
                 external_weight_cuda_allocation_bytes=allocated,
                 mapped_uploads=store.mapped_uploads,
                 grouped_batches=pool.routed_batches,
+                selected_decode_batches=pool.routed_decode_batches,
+                decode_nmse=decode_nmse,
+                decode_seconds=decode_times,
+                admitted_modules_released_after_eviction=True,
                 bad_canonical_hash_rejected=True,
                 retired_payload_bytes=pool.stats()["resident_payload_bytes"],
                 scope="one mapped real-release compact expert plus one native expert; operator/cache equivalence, not compact-vs-native quality, full-base residency or 64K TPS",
