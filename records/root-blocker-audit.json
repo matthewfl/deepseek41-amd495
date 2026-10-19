@@ -1,0 +1,21 @@
+{
+  "observed_utc": "2026-10-19T17:30:35.199612+00:00",
+  "pid": 3027102,
+  "process_present": true,
+  "root_diagnostic_present": false,
+  "blocker": "Failed GPU probe remains in uninterruptible kernel teardown; root kernel-stack/log access required to diagnose recovery.",
+  "consecutive_goal_turns_with_same_blocker": 3,
+  "next_gpu_checks": [
+    "experiments/check_fused_hc.py",
+    "experiments/check_fused_indexer_score.py",
+    "experiments/check_suffix_mtp_transformer.py"
+  ],
+  "pending_goals": [
+    "qualified mixed-precision/MTP runtime",
+    "64K prefill >=500TPS and strict decode >=10TPS",
+    "fresh-server/HTTP confirmation and remaining integrated validation"
+  ],
+  "root_command": "sudo sh -c 'cat /proc/3027102/stack; dmesg -T | tail -n 200' > /home/llm-server/ds41-adaptive-runtime/records/root-gpu-teardown.log",
+  "wchan": "__synchronize_srcu",
+  "process_state": "State:\tD (disk sleep)"
+}
