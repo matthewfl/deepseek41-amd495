@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 import operator
 import threading
+import time
+import math
 from ds41_artifacts import ArtifactKey, valid_hash
 
 
@@ -58,14 +60,27 @@ class PrecisionSnapshot:
 
 
 class PrecisionManifest:
-    def __init__(self):
+    def __init__(self, *, clock=time.monotonic):
         self.lock = threading.RLock()
+        self.clock = clock
+        self.created_at = clock()
+        if type(self.created_at) not in (int, float) or not math.isfinite(
+            self.created_at
+        ):
+            raise ValueError("finite publication clock required")
+        self.last_change = self.created_at
+        self.changed = {}
         self.epoch = 0
         self.versions = {}
 
     def snapshot(self):
         with self.lock:
             return PrecisionSnapshot(self.epoch, self.versions)
+
+    def changed_at(self, key):
+        key = expert_key(key)
+        with self.lock:
+            return self.changed.get(key, self.created_at)
 
     def publish(self, version, *, expected):
         if (
@@ -80,7 +95,15 @@ class PrecisionManifest:
                 return False
             if current == version:
                 return True
+            changed_at = self.clock()
+            if (
+                type(changed_at) not in (int, float)
+                or not math.isfinite(changed_at)
+                or changed_at < self.last_change
+            ):
+                raise ValueError("publication clock moved backwards or became invalid")
             self.versions[version.key] = version
+            self.changed[version.key] = self.last_change = changed_at
             self.epoch += 1
             return True
 

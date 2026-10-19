@@ -41,12 +41,11 @@ class LocalRefinements:
         self.last = dict(status="skipped", reason=reason)
         return self.last
 
-    def consider(self, report):
-        """Called on the owner immediately after a live report is persisted."""
+    def _checked_report(self, report):
+        """Shared live-evidence checks; a nomination is not global approval."""
         if not isinstance(report, dict):
-            return self._skip("invalid_evidence")
-        if report.get("decision") != "local_candidate":
-            return self._skip("not_local_candidate")
+            self._skip("invalid_evidence")
+            return None
         try:
 
             def version(label):
@@ -80,6 +79,7 @@ class LocalRefinements:
                 )
                 or not oldest <= completed <= now + 1
                 or now >= deadline
+                or not math.isfinite(deadline)
                 or any(
                     type(report[name]) is not int or report[name] < minimum
                     for name, minimum in (
@@ -92,12 +92,37 @@ class LocalRefinements:
                 or not valid_hash(report["training_signature"])
                 or not valid_hash(report["validation_signature"])
                 or report["training_signature"] == report["validation_signature"]
-                or self.limits.decide(report["baseline_nmse"], report["candidate_nmse"])
-                != "local_candidate"
+                or any(
+                    type(report[label][name]) not in (int, float)
+                    or not math.isfinite(report[label][name])
+                    or report[label][name] < 0
+                    for label in ("baseline_nmse", "candidate_nmse")
+                    for name in ("all", "older", "recent")
+                )
             ):
-                return self._skip("invalid_evidence")
+                self._skip("invalid_evidence")
+                return None
         except (KeyError, TypeError, ValueError, AttributeError):
+            self._skip("invalid_evidence")
+            return None
+        return before, after, deadline
+
+    def consider(self, report):
+        """Called on the owner immediately after a live report is persisted."""
+        if isinstance(report, dict) and report.get("decision") != "local_candidate":
+            return self._skip("not_local_candidate")
+        checked = self._checked_report(report)
+        if checked is None:
+            return self.last
+        before, after, deadline = checked
+        if (
+            self.limits.decide(report["baseline_nmse"], report["candidate_nmse"])
+            != "local_candidate"
+        ):
             return self._skip("invalid_evidence")
+        return self._stage(before, after, deadline)
+
+    def _stage(self, before, after, deadline):
         if self.manifest.snapshot().version(before.key) != before:
             return self._skip("stale_baseline")
         if (

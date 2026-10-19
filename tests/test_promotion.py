@@ -6,6 +6,57 @@ from ds41_promotion import NativePromotions
 
 
 class PromotionTests(unittest.TestCase):
+    def test_known_zero_error_does_not_trigger_a_native_upgrade(self):
+        key = ("main", 0, 1)
+        manifest = PrecisionManifest()
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        manifest.publish(compact, expected=ExpertVersion(key))
+        transitions = SimpleNamespace(
+            paused=False,
+            pending={},
+            max_pending=1,
+            stage=lambda *args, **options: self.fail("zero-benefit upgrade"),
+        )
+        retention = SimpleNamespace(
+            preferred=lambda count: [ExpertVersion(key)], scores=lambda: {(0, 1): 1}
+        )
+        policy = NativePromotions(
+            retention, manifest, transitions, quality_estimator=lambda version: 0.0
+        )
+        policy.tick()
+        self.assertEqual(policy.stats()["zero_benefit_skips"], 1)
+
+    def test_native_upgrade_waits_for_compact_publication_residence(self):
+        now = [100.0]
+        key = ("main", 0, 1)
+        manifest = PrecisionManifest(clock=lambda: now[0])
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        manifest.publish(compact, expected=ExpertVersion(key))
+        calls = []
+        transitions = SimpleNamespace(
+            paused=False,
+            pending={},
+            max_pending=1,
+            stage=lambda *args, **options: calls.append(args) or object(),
+        )
+        policy = NativePromotions(
+            SimpleNamespace(preferred=lambda count: [ExpertVersion(key)]),
+            manifest,
+            transitions,
+            clock=lambda: now[0],
+            min_residence_seconds=60,
+        )
+        now[0] = 159.0
+        policy.tick()
+        self.assertFalse(calls)
+        now[0] = 161.0
+        policy.tick()
+        self.assertEqual(calls, [(ExpertVersion(key),)])
+
     def test_quality_benefit_reorders_within_memory_hot_set(self):
         from ds41_retention import RequestRetention
         from ds41_routes import Route

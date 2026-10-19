@@ -14,6 +14,17 @@ from ds41_samples import ExpertSample
 
 
 class CompletionTests(unittest.TestCase):
+    def test_native_assignment_is_reported_with_a_separate_initial_nomination(self):
+        calibration = self.calibration()
+        calibration.job["assigned"] = ExpertVersion(calibration.job["key"])
+        result = self.finish(calibration, 109)
+        self.assertIsNone(result["assigned"]["artifact"])
+        self.assertEqual(result["initial_choice"], "candidate")
+        calibration = self.calibration()
+        calibration.job["assigned"] = ExpertVersion(calibration.job["key"])
+        result = self.finish(calibration, 111)
+        self.assertIsNone(result["initial_choice"])
+
     def calibration(self):
         key = ("main", 0, 0)
         baseline = ExpertVersion(

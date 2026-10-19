@@ -37,10 +37,21 @@ class TargetBackend:
         self.runtime = TargetRuntime(catalog, **runtime_options)
         self.memory = MemoryController(self.runtime) if memory_controller else None
 
-    def enable_idle_calibration(self, root, *, publish_refinements=False):
+    def enable_idle_calibration(
+        self,
+        root,
+        *,
+        publish_refinements=False,
+        assign_initial_tiers=False,
+        tier_min_residence=60,
+    ):
         """Own idle work, optional native upgrades and opt-in compact refinements."""
         if type(publish_refinements) is not bool:
             raise ValueError("refinement publication must be boolean")
+        if type(assign_initial_tiers) is not bool or (
+            assign_initial_tiers and self.runtime.retention_policy is None
+        ):
+            raise ValueError("initial tier assignment requires retention")
         if self.idle_calibration is not None:
             raise RuntimeError("idle calibration already configured")
         if self.runtime.sample_bank is None or self.runtime.pool.sidecars is not None:
@@ -68,11 +79,25 @@ class TargetBackend:
         self.idle_service, self.idle_calibration = service, controller
         if self.runtime.retention_policy is not None:
             self.runtime.enable_native_promotions(
-                quality_estimator=controller.estimated_error
+                quality_estimator=controller.estimated_error,
+                min_residence_seconds=tier_min_residence if assign_initial_tiers else 0,
             )
+        callbacks = []
         if publish_refinements:
             self.runtime.enable_local_refinements(limits=calibration.limits)
-            controller.on_evaluation = self.runtime.local_refinements.consider
+            callbacks.append(self.runtime.local_refinements.consider)
+        if assign_initial_tiers:
+            self.runtime.enable_local_initial_tiers(
+                limits=calibration.limits, min_residence_seconds=tier_min_residence
+            )
+            callbacks.append(self.runtime.local_initial_tiers.consider)
+        if callbacks:
+
+            def on_evaluation(report):
+                for consider in callbacks:
+                    consider(report)
+
+            controller.on_evaluation = on_evaluation
 
     def background(self, *, idle):
         controller = getattr(self, "idle_calibration", None)
@@ -82,6 +107,11 @@ class TargetBackend:
                 decision and decision.get("decision", {}).get("allow_background", False)
             )
             controller.tick(idle=idle, allow_background=allowed)
+            if idle:
+                self.runtime.poll_idle_precision()
+                initial = getattr(self.runtime, "local_initial_tiers", None)
+                if initial is not None and allowed:
+                    initial.tick()
 
     def maintenance(self):
         result = dict(self.memory.tick() or {}) if self.memory is not None else {}
@@ -113,6 +143,9 @@ class TargetBackend:
         refinements = getattr(self.runtime, "local_refinements", None)
         if refinements is not None:
             result["local_refinements"] = refinements.stats()
+        initial = getattr(self.runtime, "local_initial_tiers", None)
+        if initial is not None:
+            result["local_initial_tiers"] = initial.stats()
         transitions = getattr(self.runtime, "precision_transitions", None)
         if transitions is not None:
             result["precision_transitions"] = transitions.stats()

@@ -37,12 +37,17 @@ class ExpertCalibration:
         self.job = None
         self.last_report = None
 
-    def begin(self, baseline):
+    def begin(self, baseline, *, assigned=None):
         if self.job is not None:
             raise RuntimeError("calibration already active")
         if not isinstance(baseline, ExpertVersion) or baseline.artifact is None:
             raise ValueError("explicit compact baseline required")
         key = expert_key(baseline.key)
+        assigned = baseline if assigned is None else assigned
+        if not isinstance(assigned, ExpertVersion) or assigned.key != key:
+            raise ValueError("matching assigned expert version required")
+        if assigned.artifact is not None and assigned != baseline:
+            raise ValueError("compact calibration must use its assigned baseline")
         training = self.samples.samples(key, "training")
         validation = self.samples.samples(key, "validation")
         reason = self.limits.coverage(key, training, validation)
@@ -71,6 +76,7 @@ class ExpertCalibration:
         self.job = dict(
             key=key,
             baseline=baseline,
+            assigned=assigned,
             training=training,
             validation=validation,
             phase="importance",
@@ -229,6 +235,13 @@ class ExpertCalibration:
             status="evaluated",
             decision=verdict,
             coverage_reason=coverage_reason,
+            assigned=asdict(job.get("assigned", job["baseline"])),
+            initial_choice=(
+                self.limits.initial_choice(before, after)
+                if coverage_reason is None
+                and job.get("assigned", job["baseline"]).artifact is None
+                else None
+            ),
             key=job["key"],
             baseline=asdict(job["baseline"]),
             candidate=asdict(job["candidate"]),

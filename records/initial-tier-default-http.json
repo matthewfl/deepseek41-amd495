@@ -1,0 +1,528 @@
+{
+  "status": "PASS",
+  "completion": {
+    "id": "cmpl-05a481f8bf384e8a840f73ba0e85be72",
+    "object": "text_completion",
+    "created": 1792414688,
+    "model": "ds41-adaptive",
+    "choices": [
+      {
+        "index": 0,
+        "finish_reason": "stop",
+        "text": " Paris."
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 5,
+      "completion_tokens": 3,
+      "total_tokens": 8
+    }
+  },
+  "expected_local_refinements": false,
+  "expected_initial_tiers": false,
+  "metrics": {
+    "admitted": 0,
+    "queued": 0,
+    "capacity": 16,
+    "max_active": 2,
+    "finished": {
+      "stop": 1
+    },
+    "backend": {
+      "sample": {
+        "available": 155774275584,
+        "memory_some_avg10": 0.0,
+        "memory_full_avg10": 0.0,
+        "io_some_avg10": 0.0,
+        "cgroup_headroom": null,
+        "gpu_free": 131417944064,
+        "gpu_allocator_unused": 4552369664
+      },
+      "decision": {
+        "budget": 103079215104,
+        "allow_admission": true,
+        "allow_background": true,
+        "pressured": false,
+        "reason": "quiet"
+      },
+      "pool": {
+        "budget_bytes": 103079215104,
+        "preferred_versions": 934,
+        "resident_payload_bytes": 17559797760,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 934,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": true,
+        "prefetch_window": 8,
+        "hits": 222,
+        "loads": 934,
+        "evictions": 0
+      },
+      "torch_allocated_bytes": 35471776256,
+      "torch_reserved_bytes": 40024145920,
+      "cpu_cache": {
+        "budget_bytes": 268435456,
+        "resident_bytes": 263208960,
+        "reserved_bytes": 0,
+        "over_budget_bytes": 0,
+        "resident_versions": 14,
+        "pending_loads": 0,
+        "epoch": 934,
+        "hits": 0,
+        "deduplicated": 0,
+        "loader_calls": 934,
+        "cancelled": 0,
+        "failed": 0,
+        "evicted": 920
+      },
+      "samples": {
+        "budget_bytes": 16777216,
+        "charged_bytes": 788480,
+        "retained": 70,
+        "experts": 40,
+        "training": 70,
+        "validation": 0,
+        "observations": 145,
+        "copied": 70,
+        "accepted": 70,
+        "duplicates": 0,
+        "errors": 0,
+        "paused": false,
+        "sample_every": 1,
+        "calibration_focus": true,
+        "focus_targets": [
+          [
+            "main",
+            0,
+            155
+          ],
+          [
+            "main",
+            1,
+            289
+          ],
+          [
+            "main",
+            2,
+            44
+          ],
+          [
+            "main",
+            3,
+            53
+          ],
+          [
+            "main",
+            4,
+            60
+          ],
+          [
+            "main",
+            5,
+            116
+          ],
+          [
+            "main",
+            6,
+            267
+          ],
+          [
+            "main",
+            7,
+            83
+          ],
+          [
+            "main",
+            8,
+            352
+          ],
+          [
+            "main",
+            9,
+            41
+          ],
+          [
+            "main",
+            10,
+            0
+          ],
+          [
+            "main",
+            11,
+            14
+          ],
+          [
+            "main",
+            12,
+            122
+          ],
+          [
+            "main",
+            13,
+            221
+          ],
+          [
+            "main",
+            14,
+            115
+          ],
+          [
+            "main",
+            15,
+            177
+          ],
+          [
+            "main",
+            16,
+            3
+          ],
+          [
+            "main",
+            17,
+            172
+          ],
+          [
+            "main",
+            18,
+            15
+          ],
+          [
+            "main",
+            19,
+            361
+          ],
+          [
+            "main",
+            20,
+            194
+          ],
+          [
+            "main",
+            21,
+            29
+          ],
+          [
+            "main",
+            22,
+            121
+          ],
+          [
+            "main",
+            23,
+            188
+          ],
+          [
+            "main",
+            25,
+            122
+          ],
+          [
+            "main",
+            26,
+            5
+          ],
+          [
+            "main",
+            27,
+            124
+          ],
+          [
+            "main",
+            28,
+            109
+          ],
+          [
+            "main",
+            29,
+            220
+          ],
+          [
+            "main",
+            30,
+            55
+          ],
+          [
+            "main",
+            31,
+            24
+          ],
+          [
+            "main",
+            32,
+            37
+          ],
+          [
+            "main",
+            33,
+            18
+          ],
+          [
+            "main",
+            34,
+            133
+          ],
+          [
+            "main",
+            36,
+            135
+          ],
+          [
+            "main",
+            37,
+            31
+          ],
+          [
+            "main",
+            38,
+            182
+          ],
+          [
+            "main",
+            39,
+            167
+          ],
+          [
+            "main",
+            24,
+            35
+          ],
+          [
+            "main",
+            35,
+            31
+          ]
+        ]
+      },
+      "request_state": {
+        "contexts": 2,
+        "peak_contexts": 2,
+        "checkpoints": 0,
+        "bytes_per_context": 6071296,
+        "charged_payload_bytes": 12142592,
+        "budget_bytes": 536870912
+      },
+      "dense_vendor": null,
+      "expert_vendor": null,
+      "generation": {
+        "mode": "native_mtp_greedy",
+        "draft_blocks": 1,
+        "accepted_draft": 1,
+        "verification_positions": 2
+      },
+      "native_linear_kernel": "fp4_integer_fp8_tiled",
+      "hc_projection": {
+        "mode": "ordered_fp32_fma64",
+        "library_sha256": "9669d1ab519e03131d6a202b090381c14879bfc6235c9342b82247f43de0f8a5",
+        "calls": 246,
+        "fallbacks": 0,
+        "max_rows": 128
+      },
+      "routing": {
+        "stable_ties": true,
+        "projection": "source_f32",
+        "normalization": "source_sum"
+      },
+      "routes": {
+        "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+        "retained": 280,
+        "capacity": 10240,
+        "pending": 0,
+        "pending_capacity": 2560,
+        "staging_per_layer": 64,
+        "staging_evicted": 0,
+        "accepted_route_rows": 280,
+        "observed_route_rows": 280,
+        "provisional_route_rows": 0,
+        "retained_by_layer": [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        "transactions": 0,
+        "committed": 280,
+        "discarded": 0,
+        "dropped": 0,
+        "evicted": 0,
+        "hot": [
+          {
+            "layer": 5,
+            "expert": 176,
+            "selections": 7
+          },
+          {
+            "layer": 6,
+            "expert": 4,
+            "selections": 7
+          },
+          {
+            "layer": 8,
+            "expert": 138,
+            "selections": 7
+          },
+          {
+            "layer": 8,
+            "expert": 336,
+            "selections": 7
+          },
+          {
+            "layer": 12,
+            "expert": 17,
+            "selections": 7
+          },
+          {
+            "layer": 16,
+            "expert": 3,
+            "selections": 7
+          },
+          {
+            "layer": 18,
+            "expert": 15,
+            "selections": 7
+          },
+          {
+            "layer": 18,
+            "expert": 147,
+            "selections": 7
+          },
+          {
+            "layer": 18,
+            "expert": 191,
+            "selections": 7
+          },
+          {
+            "layer": 18,
+            "expert": 354,
+            "selections": 7
+          },
+          {
+            "layer": 22,
+            "expert": 121,
+            "selections": 7
+          },
+          {
+            "layer": 23,
+            "expert": 188,
+            "selections": 7
+          },
+          {
+            "layer": 1,
+            "expert": 225,
+            "selections": 6
+          },
+          {
+            "layer": 4,
+            "expert": 67,
+            "selections": 6
+          },
+          {
+            "layer": 5,
+            "expert": 16,
+            "selections": 6
+          },
+          {
+            "layer": 6,
+            "expert": 304,
+            "selections": 6
+          }
+        ],
+        "scope": "logical accepted routes in per-layer windows; not physical cache traffic"
+      },
+      "sample_transactions": {
+        "transactions": 0,
+        "reserved_bytes": 0,
+        "charged_bytes": 0,
+        "committed_samples": 70,
+        "discarded_samples": 0,
+        "skipped_transactions": 0,
+        "budget_bytes": 16777216
+      },
+      "native_promotions": {
+        "staged": 0,
+        "stage_errors": 0,
+        "direction": "native_only",
+        "quality_ranked": true,
+        "quality_errors": 0,
+        "min_residence_seconds": 0,
+        "zero_benefit_skips": 0
+      },
+      "precision_transitions": {
+        "pending": 0,
+        "max_pending": 2,
+        "published": 0,
+        "failed": 0,
+        "cancelled": 0,
+        "paused": false,
+        "pause_reasons": [],
+        "closed": false,
+        "jobs": []
+      },
+      "precision_epoch": 0,
+      "retention": {
+        "active_requests": 0,
+        "retained_rows": 0,
+        "max_requests": 3,
+        "rows_per_layer": 64,
+        "min_per_layer": 1,
+        "last_accepted_ordinal": 279
+      },
+      "idle_calibration": {
+        "last": {
+          "status": "paused",
+          "reason": "foreground"
+        },
+        "errors": 0,
+        "calibration_ticks": 0,
+        "attempted_experts": 0,
+        "scan_after": null,
+        "latest_evaluation": null,
+        "recent_evaluations": [],
+        "quality_observed_experts": 0,
+        "publication_authorized": false
+      }
+    },
+    "stopping": false,
+    "stopped": false
+  },
+  "scope": "Actual manual HTTP initialization and one short MTP request, focused capture and native-only policy wiring. No compact versions active, so no actual promotion or model quality approval."
+}

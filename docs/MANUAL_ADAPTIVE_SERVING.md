@@ -58,6 +58,32 @@ evidence deadlines. Calibration reports remain local observations; their
 separate, explicitly enabled refinement policy consumes qualifying live reports;
 saved report files are not restored as approval on restart.
 
+`--assign-local-initial-tiers` additionally enables experimental native-to-compact
+assignment. It requires `--retain-experts`, `--idle-quantization-dir` and sampling.
+It is disabled by default. The server scores both the uniform and weighted FP2
+records against native complete-expert execution on held-out requests. A separate
+initial nomination uses the existing absolute-error/cohort limits: an exact uniform
+record need not claim an improvement over itself. Already compact assignments still
+use the refinement policy rather than this initial selector.
+
+The selector verifies an actual payload saving and preserves the current native
+hot set. It retains at most 64 nominations, without raw vectors or GPU leases,
+for fair bounded retries at accepted and idle owner boundaries. Evidence expiry,
+pressure, transient headroom and old-version residency still gate staging.
+`--tier-min-residence-seconds 60` is the default shared residence interval for
+initial assignments and native upgrades. The interval starts at actual publication;
+known zero-error compact versions do not trigger a native upgrade with no estimated
+benefit. Ready jobs can publish during owner idle maintenance only with no request
+contexts or verification snapshots outstanding.
+
+`/metrics` exposes `local_initial_tiers` with bounded nomination identities, byte
+savings, deadlines and counters. Reports expose `assigned` and `initial_choice`;
+the older `decision` field remains the compact-refinement verdict. Neither is
+global model-quality certification. The real expert tested so far fails initial
+eligibility and stays native; a successful constructed small-expert test is not
+evidence that the released model will meet quality or throughput goals. Restart
+starts with native assignments and does not restore nominations as approval.
+
 An experimental exact FP4 expert projection can be selected with
 `--native-linear-kernel fp4_integer`. Build its separate library first with
 `cmake --build build --target integer-fp4 -j32` (the existing CMake configuration

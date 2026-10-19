@@ -120,7 +120,7 @@ class IdleTests(unittest.TestCase):
             samples=self.samples,
             job=None,
             limits=SimpleNamespace(coverage=lambda *args: None),
-            begin=lambda version: setattr(self.cal, "job", version),
+            begin=lambda version, **options: setattr(self.cal, "job", version),
             cancel=lambda: setattr(self.cal, "job", None),
             step=lambda: {"status": "working"},
         )

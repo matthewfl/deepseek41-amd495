@@ -23,6 +23,9 @@ set_tests_properties(calibration-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CUR
 add_test(NAME local-refinement-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_refinement.py -v)
 set_tests_properties(local-refinement-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+add_test(NAME local-initial-tier-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_initial_tiers.py -v)
+set_tests_properties(local-initial-tier-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
 add_test(NAME native-promotion-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_promotion.py -v)
 set_tests_properties(native-promotion-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}

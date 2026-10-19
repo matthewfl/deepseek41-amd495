@@ -6,12 +6,14 @@ the quality of a released DeepSeek expert or model throughput.
 """
 
 import ctypes
+import argparse
 import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 import torch
 from catalog_fixture import make_checkpoint, write_header
 from ds41_checkpoint import NativeCheckpoint
@@ -22,11 +24,15 @@ from ds41_samples import SampleBank
 from ds41_calibration import ExpertCalibration
 from ds41_idle import IdleCalibration
 from ds41_refinement import LocalRefinements
+from ds41_initial_tiers import LocalInitialTiers
 from ds41_transitions import VersionTransitions
 from ds41_artifacts import ArtifactKey
 from ds41_quality import tensor_metrics
 
 root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--initial-tier", action="store_true")
+args = parser.parse_args()
 spec = importlib.util.spec_from_file_location(
     "fixture_catalog", root / "tools/build_catalog.py"
 )
@@ -71,12 +77,21 @@ try:
             for begin in range(0, len(data), 10):
                 data[begin : begin + 8] = bytes([85]) * 8  # Every FP2 code is zero.
             bad_payloads[name] = bytes(data)
-        bad_record = service.store.put(initial.key, encoded.shapes, bad_payloads)
-        baseline = ExpertVersion(key, initial.key, bad_record)
+        bad_record = (
+            service.store.put(initial.key, encoded.shapes, bad_payloads)
+            if not args.initial_tier
+            else None
+        )
+        baseline = (
+            ExpertVersion(key)
+            if args.initial_tier
+            else ExpertVersion(key, initial.key, bad_record)
+        )
         low_bytes = sum(map(len, bad_payloads.values()))
         pool = GpuExpertPool(checkpoint, gpu_budget=1 << 20, sidecars=service.store)
         manifest = PrecisionManifest()
-        assert manifest.publish(baseline, expected=ExpertVersion(key))
+        if not args.initial_tier:
+            assert manifest.publish(baseline, expected=ExpertVersion(key))
         frozen = manifest.snapshot()
         transitions = VersionTransitions(pool, manifest)
         samples = SampleBank(sample_every=1)
@@ -98,19 +113,38 @@ try:
                     phase="decode",
                 )
         calibration = ExpertCalibration(pool, service, samples)
-        policy = LocalRefinements(
+        policy_options = (
+            dict(
+                retention=SimpleNamespace(preferred=lambda count: []),
+                size_estimator=lambda target: (
+                    pool._bytes(key),
+                    pool._compact_bytes(target)[0],
+                ),
+                capacity_estimator=lambda: 1,
+                min_residence_seconds=0,
+            )
+            if args.initial_tier
+            else {}
+        )
+        policy = (LocalInitialTiers if args.initial_tier else LocalRefinements)(
             manifest,
             transitions,
             source_identity=checkpoint.metadata["source_identity"],
             limits=calibration.limits,
+            **policy_options,
         )
+        old_bytes = pool._bytes(key) if args.initial_tier else low_bytes
         entered = threading.Event()
         read_record = service.store.read_record
         controls = {}
 
         def evaluate(report):
-            assert report["decision"] == "local_candidate", report
-            raw = report["candidate"]
+            if args.initial_tier:
+                assert report["initial_choice"] == "baseline", report
+                assert report["decision"] == "reject_no_improvement", report
+            else:
+                assert report["decision"] == "local_candidate", report
+            raw = report[report["initial_choice"] if args.initial_tier else "candidate"]
             target = ExpertVersion(
                 tuple(raw["key"]), ArtifactKey(**raw["artifact"]), raw["record_id"]
             )
@@ -141,10 +175,10 @@ try:
                     )
             # Retain the active old lease, remove the evaluated candidate, then
             # force a fresh, gated sidecar load through the real staging worker.
-            pool.set_budget(low_bytes, reclaim=True)
-            assert pool.stats()["resident_payload_bytes"] == low_bytes
-            pool.set_budget(2 * low_bytes)
-            target_id = report["candidate"]["record_id"]
+            pool.set_budget(old_bytes, reclaim=True)
+            assert pool.stats()["resident_payload_bytes"] == old_bytes
+            pool.set_budget(old_bytes + low_bytes)
+            target_id = raw["record_id"]
 
             def gated(artifact, record_id):
                 if record_id == target_id:
@@ -168,7 +202,11 @@ try:
             reference = lease.execute(x, route).cpu()
         with pool.acquire_version(baseline) as old:
             original = old.execute(x, route).cpu()
-            assert not original.any() and reference.any()
+            assert reference.any()
+            if args.initial_tier:
+                assert torch.equal(original, reference)
+            else:
+                assert not original.any()
             deadline = time.monotonic() + 60
             while (
                 calibration.last_report is None
@@ -202,10 +240,14 @@ try:
             assert frozen.version(key) == baseline
             assert torch.equal(old.execute(x, route).cpu(), original)
         service.store.read_record = read_record
+        if args.initial_tier:
+            policy.tick()
+            assert policy.stats()["pending_nominations"] == 0
         print(
             json.dumps(
                 dict(
                     status="PASS",
+                    initial_tier=args.initial_tier,
                     report=calibration.last_report,
                     policy=policy.stats(),
                     publication=publication,
@@ -215,7 +257,7 @@ try:
                     candidate_native_comparison=controls["native_comparison"],
                     candidate_weight_errors=controls["weight_errors"],
                     frozen_baseline_remains_usable=True,
-                    scope="Synthetic 64x32 expert with exact FP2 source and deliberately zeroed old sidecar; actual quantizer, held-out GPU calibration, idle callback and async GPU publication. Not released-model quality, automatic native downgrades or TPS evidence.",
+                    scope="Synthetic 64x32 expert with exact FP2 source; initial mode starts native, refinement mode starts with a deliberately zeroed compact sidecar. Actual quantizer, held-out GPU calibration, idle callback and async GPU publication. Not released-model quality or TPS evidence.",
                 ),
                 indent=2,
             )

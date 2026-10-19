@@ -3166,3 +3166,69 @@ FP2 candidates remain above the existing error threshold. Automatic initial tier
 allocation, native downgrades, broader quality and good sustained TPS still remain
 unfinished. Evidence: `records/local-refinement-*`, particularly
 `gpu-pipeline.json`, `transition.json`, both HTTP JSON records and unit/CTest logs.
+
+### Experimental initial compact assignments and bounded retries
+
+The all-native startup gap now has an opt-in path:
+`--assign-local-initial-tiers`, requiring retention, sampling and idle calibration.
+Calibration records the assigned version before asynchronous initialization and
+reports a separate `initial_choice`. The existing refinement verdict is unchanged.
+Uniform and weighted records are evaluated against the same native full-expert
+outputs. The usual held-out improvement/cohort screen chooses the weighted record
+when suitable; otherwise an eligible uniform record can be selected. Existing
+absolute error and request-separated coverage limits apply without relaxation.
+An exact uniform record can therefore qualify initially even though its refinement
+verdict correctly says `reject_no_improvement`.
+
+`LocalInitialTiers` shares the immutable provenance/freshness checks and transition
+engine with refinements. It additionally requires a native assigned version, an
+actual payload saving and exclusion from the active native hot set. Current bytes
+come from the source catalog and supported compact layout. The old version must
+already be resident; missing sources do not synchronously load just to demote them.
+Staging holds both versions against the shared budget and retains the evidence
+deadline through publication. No activation or KV dtype changes are introduced.
+
+Qualified nominations survive temporary residence, pressure, hot-set and cache
+conditions in a bounded queue (64 default, metadata only). Owner ticks scan at most
+eight fairly, with five-second backoff after cold-source or staging failure.
+Expired or superseded evidence is removed, and failed asynchronous loads may retry
+while the assignment/evidence remains valid. This avoids discarding a qualified
+cohort merely because the server has not yet reached its residence interval.
+Publication timestamps, changed only by successful version changes, provide a
+60-second default residence interval in both directions. Native upgrades skip
+known zero-error versions with no estimated quality benefit; stale/unknown error
+hints retain the conservative upgrade behavior. Defaults without the new flag keep
+the previous residence interval of zero for native upgrades.
+
+Idle owner maintenance can now retire/publish ready transitions without waiting for
+a new request, guarded by absence of request contexts, saved views and verification
+transactions. Initial selection also retries after accepted route updates. The
+public HTTP paths and model math are unchanged; this is not a speedup claim.
+
+The synthetic native-start GPU pipeline passes server-owned quantization, independent
+request calibration, blocked fresh sidecar loading, continued old execution, atomic
+owner publication, exact new/native replay and frozen-old usability. Its native
+payload is 3,264 bytes and compact payload 1,920 bytes; the 1,344-byte saving is for
+the constructed 64x32 expert only. The released main/0/0 expert with synthetic
+disjoint vectors is rejected by the initial policy, queues nothing, and leaves the
+manifest native at epoch zero. Both are component evidence, not actual-workload
+model quality, allocation optimality or TPS acceptance. Evidence:
+`records/initial-tier-gpu-pipeline.json` and
+`records/initial-tier-released-expert-rejection.json`.
+
+Final regression checks pass all 20 CTest groups, 15 serving tests and eight CPU
+calibration/completion tests. The ten initial-tier policy tests include retained
+residence deferral, expiry, bounded nomination metadata, pressure recovery and cold
+source backoff. The existing compact-refinement GPU pipeline still passes after
+factoring its evidence validator for reuse. Real HTTP MTP startup checks pass with
+both selectors enabled and with both absent by default; they expose residence
+intervals of 60 and zero respectively, with no compact assignment or queued
+nomination from the short factual request. Both servers log complete shutdown.
+Evidence: `records/initial-tier-{ctest,serving-unit,calibration-unit,policy-unit}`,
+`legacy-refinement.json`, `http.json` and `default-http.json` with companion logs.
+
+This closes the initial local-assignment control-path gap, not the full adaptive
+runtime objective. Released-model compact eligibility, global quality validation,
+an effective allocation objective across tiers, additional low-bit formats,
+long-context qualification and good sustained throughput remain unfinished. No new
+prefill/decode speed claim follows from these correctness checks.

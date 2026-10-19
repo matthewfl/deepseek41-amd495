@@ -1,0 +1,187 @@
+{
+  "status": "PASS",
+  "initial_tier": false,
+  "report": {
+    "status": "evaluated",
+    "decision": "local_candidate",
+    "coverage_reason": null,
+    "assigned": {
+      "key": [
+        "main",
+        0,
+        0
+      ],
+      "artifact": {
+        "source_identity": "0b3adea6252d7aa826e0ca4f9ad388abdaa428fd41c9993b7e4e9e3a15d5a2ba",
+        "source_sha256": "c3cb767b1073424ba6c2ded3ecc9e6d791dd062a82efc87b8af5bd2d5631dafe",
+        "family": "main",
+        "layer": 0,
+        "expert": 0,
+        "codec": "rocmfp2s-mix-search-v1",
+        "calibration_sha256": "none"
+      },
+      "record_id": "32ade6971130ea46eb42b0905636b573be9db5bb719fcb5d1faeb48579df59c0"
+    },
+    "initial_choice": null,
+    "key": [
+      "main",
+      0,
+      0
+    ],
+    "baseline": {
+      "key": [
+        "main",
+        0,
+        0
+      ],
+      "artifact": {
+        "source_identity": "0b3adea6252d7aa826e0ca4f9ad388abdaa428fd41c9993b7e4e9e3a15d5a2ba",
+        "source_sha256": "c3cb767b1073424ba6c2ded3ecc9e6d791dd062a82efc87b8af5bd2d5631dafe",
+        "family": "main",
+        "layer": 0,
+        "expert": 0,
+        "codec": "rocmfp2s-mix-search-v1",
+        "calibration_sha256": "none"
+      },
+      "record_id": "32ade6971130ea46eb42b0905636b573be9db5bb719fcb5d1faeb48579df59c0"
+    },
+    "candidate": {
+      "key": [
+        "main",
+        0,
+        0
+      ],
+      "artifact": {
+        "source_identity": "0b3adea6252d7aa826e0ca4f9ad388abdaa428fd41c9993b7e4e9e3a15d5a2ba",
+        "source_sha256": "c3cb767b1073424ba6c2ded3ecc9e6d791dd062a82efc87b8af5bd2d5631dafe",
+        "family": "main",
+        "layer": 0,
+        "expert": 0,
+        "codec": "rocmfp2s-mix-search-v1",
+        "calibration_sha256": "e4191839931713a431b34e5abdac9661c2f63b4fae4d2f50c453961ed6c4ed2c"
+      },
+      "record_id": "f8c283893e31cfead81cb47ee1f92893e0d96bbe32a24ce062e6a880965d95b2"
+    },
+    "training_rows": 8,
+    "validation_rows": 8,
+    "training_requests": 2,
+    "validation_requests": 2,
+    "training_signature": "49dcd13794ace6fd6a8ba5360fd397f1b068cdb0c5a2bdcf28e57daa4ab20bd2",
+    "validation_signature": "fcc4afae68a6bf33c7bc3b00e3d68ef965fdf4600ced24f19f24bc56d06f9b06",
+    "precision_epochs": [
+      1
+    ],
+    "baseline_nmse": {
+      "all": 1.0,
+      "older": 1.0,
+      "recent": 1.0
+    },
+    "candidate_nmse": {
+      "all": 0.0,
+      "older": 0.0,
+      "recent": 0.0
+    },
+    "limits": {
+      "min_training": 8,
+      "min_validation": 8,
+      "min_requests": 2,
+      "max_age_seconds": 86400,
+      "max_nmse": 0.05,
+      "min_relative_improvement": 0.02,
+      "max_cohort_regression": 1.02
+    },
+    "working_charge_bytes": 8421376,
+    "gpu_steps": 8,
+    "completed_at": 597282.919927051,
+    "oldest_sample_at": 597282.785838762,
+    "elapsed_seconds": 0.08342890103813261,
+    "runtime_fingerprint": {
+      "torch": "2.13.0+git733fca1",
+      "hip": "7.2.53211",
+      "gpu": "AMD Radeon 8065S",
+      "native_library_sha256": "0b47ccff5f6d48ea77c4811ac3ffec9a0443f1e4a0e54b0e2a078e659b961b2b",
+      "linear_kernel": "reference",
+      "hc_projection": {
+        "mode": "source"
+      },
+      "integer_library_sha256": null
+    },
+    "publication_authorized": false,
+    "scope": "Local complete-expert held-out error screen; global model quality/performance validation is still required"
+  },
+  "policy": {
+    "staged": 1,
+    "stage_errors": 0,
+    "skipped": {},
+    "last": {
+      "status": "staged",
+      "key": [
+        "main",
+        0,
+        0
+      ],
+      "baseline_record": "32ade6971130ea46eb42b0905636b573be9db5bb719fcb5d1faeb48579df59c0",
+      "candidate_record": "f8c283893e31cfead81cb47ee1f92893e0d96bbe32a24ce062e6a880965d95b2",
+      "deadline": 683682.785838762
+    },
+    "direction": "same_codec_compact_refinement",
+    "scope": "Experimental local expert-error gate; no global model-quality approval"
+  },
+  "publication": [
+    {
+      "key": [
+        "main",
+        0,
+        0
+      ],
+      "status": "published",
+      "tier": "fp2s",
+      "epoch": 2
+    }
+  ],
+  "transitions": {
+    "pending": 0,
+    "max_pending": 2,
+    "published": 1,
+    "failed": 0,
+    "cancelled": 0,
+    "paused": false,
+    "pause_reasons": [],
+    "closed": false,
+    "jobs": []
+  },
+  "baseline_executes_during_gated_load": true,
+  "candidate_replay_after_owner_publication_exact": true,
+  "candidate_native_comparison": {
+    "nmse": 0.0,
+    "max_abs_error": 0.0,
+    "cosine": 1.0,
+    "exact_values": 128,
+    "values": 128
+  },
+  "candidate_weight_errors": {
+    "w1": {
+      "nmse": 0.0,
+      "max_abs_error": 0.0,
+      "cosine": 0.9999999999999999,
+      "exact_values": 2048,
+      "values": 2048
+    },
+    "w2": {
+      "nmse": 0.0,
+      "max_abs_error": 0.0,
+      "cosine": 1.0,
+      "exact_values": 2048,
+      "values": 2048
+    },
+    "w3": {
+      "nmse": 0.0,
+      "max_abs_error": 0.0,
+      "cosine": 1.0,
+      "exact_values": 2048,
+      "values": 2048
+    }
+  },
+  "frozen_baseline_remains_usable": true,
+  "scope": "Synthetic 64x32 expert with exact FP2 source; initial mode starts native, refinement mode starts with a deliberately zeroed compact sidecar. Actual quantizer, held-out GPU calibration, idle callback and async GPU publication. Not released-model quality or TPS evidence."
+}

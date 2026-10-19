@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import time
 import torch
+from types import SimpleNamespace
 from ds41_calibration import ExpertCalibration
 from ds41_calibration_policy import CalibrationLimits
 from ds41_checkpoint import NativeCheckpoint
@@ -16,19 +17,24 @@ from ds41_idle import IdleCalibration
 from ds41_gpu_experts import GpuExpertPool
 from ds41_quantization_service import QuantizationService
 from ds41_samples import SampleBank
+from ds41_initial_tiers import LocalInitialTiers
+from ds41_transitions import VersionTransitions
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--idle", action="store_true")
 p.add_argument("--focused", action="store_true")
 p.add_argument("--expire-samples", action="store_true")
+p.add_argument("--initial-tiers", action="store_true")
 a = p.parse_args()
 if a.focused and not a.idle:
     p.error("focused capture qualification requires idle evaluation")
 if a.expire_samples and a.idle:
     p.error("sample-expiry qualification uses the direct calibration path")
+if a.initial_tiers and not a.idle:
+    p.error("initial tier qualification requires idle evaluation")
 checkpoint = NativeCheckpoint(a.catalog)
-service = pool = None
+service = pool = policy_transitions = None
 torch.manual_seed(7021)
 try:
     with tempfile.TemporaryDirectory(
@@ -73,6 +79,25 @@ try:
             assert torch.equal(explicit, reference)
         idle = None
         manifest = PrecisionManifest()
+        if a.initial_tiers:
+            policy_transitions = VersionTransitions(pool, manifest)
+        initial_policy = (
+            LocalInitialTiers(
+                manifest,
+                policy_transitions,
+                source_identity=checkpoint.metadata["source_identity"],
+                limits=calibration.limits,
+                retention=SimpleNamespace(preferred=lambda count: []),
+                size_estimator=lambda target: (
+                    pool._bytes(key),
+                    pool._compact_bytes(target)[0],
+                ),
+                capacity_estimator=lambda: 1,
+                min_residence_seconds=0,
+            )
+            if a.initial_tiers
+            else None
+        )
         if a.idle:
             idle = IdleCalibration(
                 calibration,
@@ -80,6 +105,9 @@ try:
                 grace_seconds=0,
                 report_path=(
                     Path(root) / "idle-latest-evaluation.json" if a.focused else None
+                ),
+                on_evaluation=(
+                    initial_policy.consider if initial_policy is not None else None
                 ),
             )
         else:
@@ -113,6 +141,10 @@ try:
             assert result["coverage_reason"] is None, result
         assert result["training_signature"] != result["validation_signature"]
         assert result["candidate"]["artifact"]["calibration_sha256"] != "none"
+        if initial_policy is not None:
+            assert result["initial_choice"] is None, result
+            assert initial_policy.stats()["staged"] == 0
+            assert initial_policy.stats()["skipped"] == {"no_eligible_initial_tier": 1}
         if idle is not None:
             assert idle.estimated_error(baseline) == max(
                 result["baseline_nmse"].values()
@@ -152,12 +184,17 @@ try:
                     insufficient_coverage_skipped=True,
                     cancel_released_job=not a.focused,
                     expired_snapshot_rejected=a.expire_samples,
+                    initial_policy=(
+                        None if initial_policy is None else initial_policy.stats()
+                    ),
                     scope="Real main/0/0 and synthetic disjoint request-grouped inputs; validates bounded calibration mechanics, not actual-workload/global quality or TPS",
                 ),
                 indent=2,
             )
         )
 finally:
+    if policy_transitions is not None:
+        policy_transitions.close()
     if pool is not None:
         pool.close()
     if service is not None:

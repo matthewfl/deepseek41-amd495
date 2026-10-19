@@ -2,6 +2,7 @@
 
 import argparse
 import fcntl
+import math
 from pathlib import Path
 import sqlite3
 from urllib.parse import quote
@@ -83,6 +84,12 @@ def main():
     )
     p.add_argument("--sample-every", type=int, default=1024)
     p.add_argument(
+        "--assign-local-initial-tiers",
+        action="store_true",
+        help="experimental initial compact assignments passing local error gates; requires retention and idle calibration",
+    )
+    p.add_argument("--tier-min-residence-seconds", type=float, default=60)
+    p.add_argument(
         "--sample-focus",
         action="store_true",
         help="focus accepted capture on one calibration expert per layer",
@@ -117,6 +124,17 @@ def main():
         p.error("idle quantization requires a positive --sample-mib")
     if a.publish_local_refinements and a.idle_quantization_dir is None:
         p.error("local refinement publication requires --idle-quantization-dir")
+    if a.assign_local_initial_tiers and (
+        a.idle_quantization_dir is None or not a.retain_experts
+    ):
+        p.error(
+            "initial tier assignment requires --idle-quantization-dir and --retain-experts"
+        )
+    if (
+        not math.isfinite(a.tier_min_residence_seconds)
+        or a.tier_min_residence_seconds < 0
+    ):
+        p.error("tier residence interval must be finite and nonnegative")
     if a.compiled_math and (a.retain_experts or a.idle_quantization_dir is not None):
         p.error("retention/idle maintenance are not qualified with compiled math")
     if not 0 <= a.owner_stack_seconds <= 600:
@@ -176,6 +194,8 @@ def main():
                     backend.enable_idle_calibration(
                         a.idle_quantization_dir,
                         publish_refinements=a.publish_local_refinements,
+                        assign_initial_tiers=a.assign_local_initial_tiers,
+                        tier_min_residence=a.tier_min_residence_seconds,
                     )
                 return backend
             except BaseException:

@@ -361,6 +361,7 @@ class TargetRuntime:
         self.precision_transitions = None
         self.native_promotions = None
         self.local_refinements = None
+        self.local_initial_tiers = None
         self._expert_view = None
         self.last_precision_epoch = None
         self._state = []
@@ -675,7 +676,9 @@ class TargetRuntime:
             self.checkpoint.set_native_linear_kernel(name)
             self.native_linear_kernel = name
 
-    def enable_native_promotions(self, *, quality_estimator=None):
+    def enable_native_promotions(
+        self, *, quality_estimator=None, min_residence_seconds=0
+    ):
         """Startup/reset boundary: attach upward-only policy to the sidecar pool."""
         with self._call_lock:
             self._check_context()
@@ -702,6 +705,7 @@ class TargetRuntime:
                     self.precision_manifest,
                     transitions,
                     quality_estimator=quality_estimator,
+                    min_residence_seconds=min_residence_seconds,
                 )
             except BaseException:
                 if created:
@@ -745,6 +749,55 @@ class TargetRuntime:
                 raise
             self.precision_transitions = transitions
             self.local_refinements = policy
+
+    def enable_local_initial_tiers(self, *, limits, min_residence_seconds=60):
+        """Opt-in initial compact assignment using fresh local expert evidence."""
+        from ds41_initial_tiers import LocalInitialTiers
+
+        with self._call_lock:
+            self._check_context()
+            if self.local_initial_tiers is not None:
+                raise RuntimeError("local initial tiers already enabled")
+            if (
+                self.compiled_math_enabled
+                or self._contexts.saved
+                or self.position
+                or self._failed
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError("reset all contexts before enabling initial tiers")
+            if self.pool.sidecars is None or self.retention_policy is None:
+                raise ValueError("local initial tiers require sidecars and retention")
+            transitions = self.precision_transitions
+            created = transitions is None
+            if created:
+                transitions = VersionTransitions(self.pool, self.precision_manifest)
+            try:
+                policy = LocalInitialTiers(
+                    self.precision_manifest,
+                    transitions,
+                    source_identity=self.checkpoint.metadata["source_identity"],
+                    limits=limits,
+                    retention=self.retention_policy,
+                    size_estimator=lambda target: (
+                        self.pool._bytes(target.key),
+                        self.pool._compact_bytes(target)[0],
+                    ),
+                    capacity_estimator=lambda: min(
+                        15360, self.pool.budget // self.pool._bytes(("main", 0, 0))
+                    ),
+                    min_residence_seconds=min_residence_seconds,
+                )
+            except BaseException:
+                if created:
+                    transitions.close()
+                raise
+            self.precision_transitions = transitions
+            self.local_initial_tiers = policy
+            if self.native_promotions is not None:
+                self.native_promotions.min_residence = max(
+                    self.native_promotions.min_residence, policy.min_residence
+                )
 
     def set_dense_vendor_budget(self, budget):
         """Change the derived dense cache only at a clean request boundary."""
@@ -934,6 +987,20 @@ class TargetRuntime:
             self.native_promotions.tick(
                 capacity=self.pool.budget // self.pool._bytes(("main", 0, 0))
             )
+        if self.local_initial_tiers is not None:
+            self.local_initial_tiers.tick()
+
+    def poll_idle_precision(self):
+        """Owner idle maintenance only, with no request or verification views."""
+        with self._call_lock:
+            self._check_context()
+            if (
+                self._transactions
+                or self._contexts.saved
+                or len(self._contexts.contexts) != 1
+            ):
+                return []
+            return self._poll_precision()
 
     def _publish_retention(self):
         # Native payload capacity is conservative for smaller compact versions.

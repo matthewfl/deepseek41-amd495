@@ -96,3 +96,29 @@ class CalibrationLimits:
         ):
             return "reject_no_improvement"
         return "local_candidate"
+
+    def initial_choice(self, baseline, candidate):
+        """Choose a locally eligible initial tier; no improvement over zero required.
+
+        Both alternatives were scored against native execution. Prefer the
+        weighted candidate only when the usual refinement screen accepts it;
+        otherwise keep a qualifying uniform baseline. Neither is model approval.
+        """
+
+        def eligible(errors):
+            values = [errors[name] for name in ("all", "older", "recent")]
+            return all(
+                type(value) in (int, float)
+                and math.isfinite(value)
+                and 0 <= value <= self.max_nmse
+                for value in values
+            )
+
+        if (
+            eligible(candidate)
+            and self.decide(baseline, candidate) == "local_candidate"
+        ):
+            return "candidate"
+        if eligible(baseline):
+            return "baseline"
+        return None

@@ -15,7 +15,8 @@ class NativePromotions:
         candidates=15360,
         retry_seconds=30,
         clock=time.monotonic,
-        quality_estimator=None
+        quality_estimator=None,
+        min_residence_seconds=0,
     ):
         if type(candidates) is not int or not 1 <= candidates <= 15360:
             raise ValueError("bounded promotion candidate count required")
@@ -38,6 +39,14 @@ class NativePromotions:
             raise ValueError("quality ranking requires an estimator and usage scores")
         self.quality_estimator = quality_estimator
         self.quality_errors = 0
+        self.zero_benefit_skips = 0
+        if (
+            type(min_residence_seconds) not in (int, float)
+            or not math.isfinite(min_residence_seconds)
+            or min_residence_seconds < 0
+        ):
+            raise ValueError("finite nonnegative residence interval required")
+        self.min_residence = min_residence_seconds
 
     def tick(self, *, capacity=None):
         # Caller runs only at an accepted owner boundary, outside verification.
@@ -71,6 +80,9 @@ class NativePromotions:
                 except Exception:
                     self.quality_errors += 1
                     error = 1.0
+                if error == 0:
+                    self.zero_benefit_skips += 1
+                    continue
                 # All supported main FP2S experts have the same incremental
                 # native payload cost, so its denominator cancels here.
                 ranked.append(
@@ -83,6 +95,11 @@ class NativePromotions:
             if len(self.transitions.pending) >= self.transitions.max_pending:
                 break
             key = preferred.key
+            if (
+                self.min_residence
+                and now - self.manifest.changed_at(key) < self.min_residence
+            ):
+                continue
             if (
                 key in self.transitions.pending
                 or snapshot.version(key).artifact is None
@@ -109,4 +126,6 @@ class NativePromotions:
             direction="native_only",
             quality_ranked=self.quality_estimator is not None,
             quality_errors=self.quality_errors,
+            min_residence_seconds=self.min_residence,
+            zero_benefit_skips=self.zero_benefit_skips,
         )

@@ -1,0 +1,15 @@
+/home/llm-server/ds41-adaptive-runtime/.venv-reference/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+test_actual_completion_report_can_nominate_only_the_live_baseline (test_calibration_completion.CompletionTests.test_actual_completion_report_can_nominate_only_the_live_baseline) ... ok
+test_completion_rechecks_request_separation (test_calibration_completion.CompletionTests.test_completion_rechecks_request_separation) ... ok
+test_native_assignment_is_reported_with_a_separate_initial_nomination (test_calibration_completion.CompletionTests.test_native_assignment_is_reported_with_a_separate_initial_nomination) ... ok
+test_qualifying_candidate_is_rejected_if_samples_expire_during_job (test_calibration_completion.CompletionTests.test_qualifying_candidate_is_rejected_if_samples_expire_during_job) ... ok
+test_coverage_and_leakage (test_calibration_policy.PolicyTests.test_coverage_and_leakage) ... ok
+test_initial_tier_selection_is_distinct_from_refinement (test_calibration_policy.PolicyTests.test_initial_tier_selection_is_distinct_from_refinement) ... ok
+test_nonfinite_sample_timestamps_and_clock_cannot_pass_coverage (test_calibration_policy.PolicyTests.test_nonfinite_sample_timestamps_and_clock_cannot_pass_coverage) ... ok
+test_reject_bad_improvement_and_cohort_regression (test_calibration_policy.PolicyTests.test_reject_bad_improvement_and_cohort_regression) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+OK

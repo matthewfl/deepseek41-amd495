@@ -7,6 +7,18 @@ from ds41_calibration_policy import CalibrationLimits
 
 
 class PolicyTests(unittest.TestCase):
+    def test_initial_tier_selection_is_distinct_from_refinement(self):
+        limits = CalibrationLimits()
+
+        def error(value):
+            return dict(all=value, older=value, recent=value)
+
+        self.assertEqual(limits.initial_choice(error(0), error(0)), "baseline")
+        self.assertEqual(limits.initial_choice(error(0.04), error(0.03)), "candidate")
+        self.assertEqual(limits.initial_choice(error(0.03), error(0.04)), "baseline")
+        self.assertIsNone(limits.initial_choice(error(0.2), error(0.1)))
+        self.assertEqual(limits.initial_choice(error(0.2), error(0.03)), "candidate")
+
     def rows(self, split):
         return tuple(
             ExpertSample(

@@ -24,6 +24,10 @@ class FakeRuntime:
         self.active = key
         self.events.append(("activate", key))
 
+    def poll_idle_precision(self):
+        self.events.append(("idle_precision",))
+        return []
+
     def forward(self, ids, position):
         self.position = position + ids.shape[1]
         self.events.append(("forward", position))
@@ -46,8 +50,11 @@ class ServingSpeculationTests(unittest.TestCase):
         runtime._call_lock = threading.RLock()
         runtime._check_context = lambda: None
         runtime.local_refinements = runtime.precision_transitions = None
+        runtime.local_initial_tiers = runtime.native_promotions = None
+        runtime.retention_policy = SimpleNamespace(preferred=lambda count: [])
         runtime.compiled_math_enabled = runtime._failed = False
         runtime.position = 0
+        runtime._transactions = {}
         runtime._contexts = SimpleNamespace(
             saved={}, contexts={0: SimpleNamespace(position=0, failed=False)}
         )
@@ -55,6 +62,25 @@ class ServingSpeculationTests(unittest.TestCase):
         runtime.precision_manifest = PrecisionManifest()
         runtime.checkpoint = SimpleNamespace(metadata={"source_identity": "a" * 64})
         return runtime
+
+    def test_idle_precision_publication_requires_no_request_or_verification_views(self):
+        runtime = self.refinement_runtime()
+        calls = []
+        runtime._poll_precision = lambda: calls.append("poll") or ["published"]
+        for field in ("requests", "transactions", "saved"):
+            if field == "requests":
+                runtime._contexts.contexts[1] = object()
+            elif field == "transactions":
+                runtime._transactions[1] = object()
+            else:
+                runtime._contexts.saved[1] = object()
+            self.assertEqual(runtime.poll_idle_precision(), [])
+            runtime._contexts.contexts.pop(1, None)
+            runtime._transactions.clear()
+            runtime._contexts.saved.clear()
+        self.assertFalse(calls)
+        self.assertEqual(runtime.poll_idle_precision(), ["published"])
+        self.assertEqual(calls, ["poll"])
 
     def test_local_refinement_setup_is_explicit_and_requires_clean_contexts(self):
         runtime = self.refinement_runtime()
@@ -84,6 +110,27 @@ class ServingSpeculationTests(unittest.TestCase):
             ):
                 runtime.enable_local_refinements(limits=CalibrationLimits())
             self.assertIsNone(runtime.precision_transitions)
+
+    def test_initial_tier_setup_reuses_transitions_and_requires_retention(self):
+        runtime = self.refinement_runtime()
+        runtime.enable_local_refinements(limits=CalibrationLimits())
+        runtime.native_promotions = SimpleNamespace(min_residence=0)
+        transitions = runtime.precision_transitions
+        try:
+            runtime.enable_local_initial_tiers(
+                limits=CalibrationLimits(), min_residence_seconds=60
+            )
+            self.assertIs(runtime.local_initial_tiers.transitions, transitions)
+            self.assertEqual(runtime.native_promotions.min_residence, 60)
+            with self.assertRaisesRegex(RuntimeError, "already enabled"):
+                runtime.enable_local_initial_tiers(limits=CalibrationLimits())
+        finally:
+            transitions.close()
+        runtime = self.refinement_runtime()
+        runtime.retention_policy = None
+        with self.assertRaisesRegex(ValueError, "retention"):
+            runtime.enable_local_initial_tiers(limits=CalibrationLimits())
+        self.assertIsNone(runtime.precision_transitions)
 
     def backend(self):
         backend = TargetBackend.__new__(TargetBackend)
@@ -180,6 +227,10 @@ class ServingSpeculationTests(unittest.TestCase):
     def test_idle_work_respects_foreground_and_pressure_decision(self):
         backend = self.backend()
         calls = []
+        retries = []
+        backend.runtime.local_initial_tiers = SimpleNamespace(
+            tick=lambda: retries.append("retry")
+        )
         backend.idle_calibration = SimpleNamespace(tick=lambda **kw: calls.append(kw))
         backend.background(idle=True)
         self.assertEqual(calls[-1], dict(idle=True, allow_background=True))
@@ -192,6 +243,10 @@ class ServingSpeculationTests(unittest.TestCase):
         backend.memory.last = {"decision": {"allow_background": False}}
         backend.background(idle=True)
         self.assertFalse(calls[-1]["allow_background"])
+        self.assertEqual(retries, ["retry"])
+        self.assertEqual(
+            sum(e[0] == "idle_precision" for e in backend.runtime.events), 3
+        )
 
     def test_precision_publication_remaps_retention_before_work(self):
         from ds41_model import TargetRuntime

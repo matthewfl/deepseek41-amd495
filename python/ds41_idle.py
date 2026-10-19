@@ -45,6 +45,7 @@ class IdleCalibration:
         self.scan_after = None
         self.ticket = None
         self.key = None
+        self.assigned = None
         self.report_path = None if report_path is None else Path(report_path)
         self.latest_evaluation = None
         self.evaluations = deque(maxlen=16)
@@ -182,6 +183,7 @@ class IdleCalibration:
             self.ticket.cancel()
         self.ticket = None
         self.key = None
+        self.assigned = None
         self.service.pause()
 
     def estimated_error(self, version):
@@ -234,7 +236,8 @@ class IdleCalibration:
                 self.ticket = None
                 baseline = ExpertVersion(self.key, result.key, result.record_id)
                 self.key = None
-                self.calibration.begin(baseline)
+                self.calibration.begin(baseline, assigned=self.assigned)
+                self.assigned = None
                 self.last = dict(status="working", phase="calibration_started")
                 return self.last
             if now < self.next_scan:
@@ -271,6 +274,7 @@ class IdleCalibration:
                 if baseline.artifact is None:
                     self.ticket = self.service.request(key)
                     self.key = key
+                    self.assigned = baseline
                     self.last = dict(
                         status="working", phase="initial_quantization", key=key
                     )

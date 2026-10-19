@@ -7,6 +7,7 @@ import httpx
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--expect-local-refinements", action="store_true")
+parser.add_argument("--expect-initial-tiers", action="store_true")
 args = parser.parse_args()
 base = "http://127.0.0.1:18041"
 deadline = time.monotonic() + 180
@@ -55,12 +56,22 @@ if args.expect_local_refinements:
     assert backend["precision_transitions"]["published"] == 0, backend
 else:
     assert "local_refinements" not in backend, backend
+if args.expect_initial_tiers:
+    initial = backend["local_initial_tiers"]
+    assert initial["direction"] == "native_to_locally_eligible_compact", backend
+    assert initial["min_residence_seconds"] == 60, backend
+    assert backend["native_promotions"]["min_residence_seconds"] == 60, backend
+    assert initial["staged"] == 0 and initial["stage_errors"] == 0, backend
+    assert initial["pending_nominations"] == 0, backend
+else:
+    assert "local_initial_tiers" not in backend, backend
 print(
     json.dumps(
         dict(
             status="PASS",
             completion=completion,
             expected_local_refinements=args.expect_local_refinements,
+            expected_initial_tiers=args.expect_initial_tiers,
             metrics=metrics,
             scope="Actual manual HTTP initialization and one short MTP request, focused capture and native-only policy wiring. No compact versions active, so no actual promotion or model quality approval.",
         ),
