@@ -19,6 +19,8 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 
 ## Performance reference
 
+**Acceptance target: ≥500 full uncached prefill TPS and ≥10 decode TPS after ≥65,536 input tokens.** See [architectural work and measurement gates](PERFORMANCE_64K_ACCEPTANCE.md). The adaptive runtime has not met these targets.
+
 The latest exact warm profile combines integer FP4, guarded vector FP8, stable
 source routing and ordered HC. Two matched A/B/B/A short target tests measure
 2.57–2.60 strict decode TPS versus about 2.24 for the preceding combined profile,
