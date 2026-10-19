@@ -1,0 +1,15 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build-asan
+    Start 1: catalog
+1/5 Test #1: catalog ..........................   Passed    0.07 sec
+    Start 2: native-reader
+2/5 Test #2: native-reader ....................   Passed    0.39 sec
+    Start 3: expert-cache
+3/5 Test #3: expert-cache .....................   Passed    0.02 sec
+    Start 4: native-formats
+4/5 Test #4: native-formats ...................   Passed    0.01 sec
+    Start 5: store-ffi
+5/5 Test #5: store-ffi ........................   Passed    0.14 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =   0.63 sec

@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "dense_tensor": "layers.0.attn.wq_a.weight",
+  "dense_bytes_exact": 6553600,
+  "dense_native_sha256": "a729c0867367336208eceea20a1972eab655e2a143f7299e5c69dd0e1aac984b",
+  "dense_bounded_reads": 7,
+  "engram_table_rows": 384006168,
+  "engram_table_native_bytes": 101377628352,
+  "engram_unique_rows_read": 5,
+  "engram_payload_bytes": 1320,
+  "engram_output_bf16_values_exact": 2560,
+  "engram_resident_table_parameters": 0,
+  "scope": "Real native dense upload and sampled NVMe Engram rows vs independent original safetensors header/payload reads; no full-model/TPS or cold-NVMe bandwidth claim"
+}

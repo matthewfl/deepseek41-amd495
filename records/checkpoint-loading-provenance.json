@@ -1,0 +1,15 @@
+{
+  "parent_commit": "c6e931a8c05d75052aff5bee475278fe8b84a417",
+  "sha256": {
+    "python/ds41_store.py": "b86b6e7b03af21914fbc7d7df68e6f7557d59a0a7c877d52bc3d985936dc3ee4",
+    "python/ds41_checkpoint.py": "8a3345ba7389c8bf1f54ac88e7632d2080ab55267e899cce7a0ba31284338cc3",
+    "tests/test_store_ffi.py": "0b55ff6d1e21ce66031ce8acec83a5dd0367d06c9a8960373b85305cd6e32365",
+    "tests/check_checkpoint_loading.py": "065bf07a3dfc1fcbd8f05a6203634f3cac7970873e0a8918b7594b8d14de1573",
+    "tests/check_checkpoint_loading_real.py": "9602f0c05962690a901a4b13d43edda8ac745eea23e98932387847416b8d3862",
+    "tests/check_official_engram.py": "6cf24e200b8050ffbac6ddb45f0cb8f5023d2928351a7daf70870b011b0d9aa9",
+    "tests/check_engram_shutdown.py": "5c8cd584356cd15292ddccd1de4bd387dfc9675b0394cc7190f3e00eff192929",
+    "build/libds41_store_ffi.so": "8a939c0db23deb2f55738754e9b7ae626cf6553269c9dd3fbe67e6e55bf0ba6b",
+    "build/libds41_native_ffi.so": "cc39e565c0f4d803b4a7e211dc2f58e188dd97a212daa9c04a0ea66a88a4bb07"
+  },
+  "scope": "Bounded native loading, original released Engram execution with NVMe rows, and concurrency/admission tests; not full-model or TPS"
+}

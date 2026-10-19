@@ -77,22 +77,36 @@ def _ids(values):
 
 class _Owned:
     def __init__(self, library, handle, release):
-        self._lock = threading.RLock()
+        self._condition = threading.Condition()
+        self._active_calls = 0
+        self._closing = False
         self._library = library
         self._handle = library.checked(handle)
         self._finalizer = weakref.finalize(self, release, handle)
 
     def _get(self):
-        if not self._finalizer.alive:
+        if self._closing or not self._finalizer.alive:
             raise RuntimeError('native handle is closed')
         return self._handle
 
     def _call(self, function, *args):
-        with self._lock:
-            return function(self._get(), *args)
+        # Pin the handle across the native call without serializing concurrent
+        # pread operations. Close waits for every borrowed call to retire.
+        with self._condition:
+            handle = self._get()
+            self._active_calls += 1
+        try:
+            return function(handle, *args)
+        finally:
+            with self._condition:
+                self._active_calls -= 1
+                self._condition.notify_all()
 
     def close(self):
-        with self._lock:
+        with self._condition:
+            self._closing = True
+            while self._active_calls:
+                self._condition.wait()
             self._finalizer()
 
 

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 
 sys.path.insert(0,str(Path(__file__).parents[1]/'python'))
@@ -74,7 +75,16 @@ class StoreFfiTests(unittest.TestCase):
  def test_closed_handles_reject_access(self):
   cache=self.store.cache(self.size);cache.close()
   with self.assertRaises(RuntimeError):cache.stats()
- def test_close_racing_reads_is_serialized(self):
+ def test_borrowed_calls_can_overlap(self):
+  barrier=threading.Barrier(4)
+  def borrowed(handle):
+   self.assertTrue(handle)
+   barrier.wait(timeout=3)
+   return 1
+  with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+   jobs=[pool.submit(self.store._call,borrowed) for _ in range(4)]
+   self.assertEqual([job.result() for job in jobs],[1]*4)
+ def test_close_racing_reads_is_safe(self):
   store=NativeStore(self.db,os.environ['DS41_STORE_FFI'])
   def read(_):
    try:return store.read_tensor('embed.weight').read_bytes()
