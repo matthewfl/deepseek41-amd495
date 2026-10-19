@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "exact_outputs": 2600,
+  "cancellation_order": true,
+  "nondefault_stream": true,
+  "invalid_inputs_rejected": true
+}

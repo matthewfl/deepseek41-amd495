@@ -16,7 +16,11 @@ p.add_argument("--case", required=True)
 p.add_argument("--bounded", action="store_true")
 p.add_argument("--oracle", action="store_true")
 p.add_argument("--grouped", action="store_true")
+p.add_argument("--native-reduction", action="store_true")
+p.add_argument("--double", action="store_true")
 a = p.parse_args()
+if a.double and (a.grouped or a.bounded):
+    p.error("double prototype has separate workspace")
 if a.grouped and a.bounded:
     p.error("grouped prototype has separate unintegrated workspace")
 data = torch.load(a.case, map_location="cpu", weights_only=True)
@@ -69,12 +73,16 @@ try:
             .reshape_as(value)
             .to(torch.bfloat16)
         )
+        if a.double:
+            return (activation.double() @ weight.double().T).to(torch.bfloat16)
         if a.grouped:
             partials = torch.bmm(
                 activation.reshape(-1, k // 32, 32).transpose(0, 1),
                 weight.reshape(n, k // 32, 32).permute(1, 2, 0),
                 out_dtype=torch.float32,
             )
+            if a.native_reduction:
+                return ops.ordered_groups(partials).reshape(*value.shape[:-1], n)
             combined = torch.zeros_like(partials[0])
             for block in partials.unbind(0):
                 combined = combined + block
@@ -160,6 +168,8 @@ try:
                 captured_rows=x.shape[0],
                 float64_projection_oracle=oracle_records,
                 grouped_prototype=a.grouped,
+                native_reduction=a.native_reduction,
+                double_prototype=a.double,
                 bounded_projection=None if executor is None else executor.stats(),
                 records=records,
                 source_identity=data["source_identity"],

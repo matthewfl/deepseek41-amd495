@@ -39,6 +39,10 @@ class NativeOps:
             self.library.ds41_expand_fp8_bf16.argtypes
         )
         self.library.ds41_expand_fp4_bf16.restype = ctypes.c_int
+        self.library.ds41_ordered_groups.argtypes = (
+            [pointer] * 2 + [ctypes.c_int] * 3 + [pointer]
+        )
+        self.library.ds41_ordered_groups.restype = ctypes.c_int
         self.library.ds41_f32_linear.argtypes = (
             [pointer] * 3 + [ctypes.c_int] * 3 + [pointer]
         )
@@ -239,6 +243,27 @@ class NativeOps:
             )
         )
         return None if int(invalid.item()) else output
+
+    def ordered_groups(self, partials):
+        """Sequential F32 group additions followed by one BF16 rounding."""
+        if (
+            partials.dtype != torch.float32
+            or partials.ndim != 3
+            or not all(partials.shape)
+            or partials.numel() > 2**31 - 1
+        ):
+            raise ValueError("nonempty bounded F32 group/row/output tensor required")
+        stream = self._validate([partials])
+        groups, rows, outputs = partials.shape
+        result = torch.empty(
+            (rows, outputs), device=partials.device, dtype=torch.bfloat16
+        )
+        self._check(
+            self.library.ds41_ordered_groups(
+                partials.data_ptr(), result.data_ptr(), groups, rows, outputs, stream
+            )
+        )
+        return result
 
     def f32_linear(self, x, weight):
         """Full F32 operands/output with a fixed per-row reduction order."""

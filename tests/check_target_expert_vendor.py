@@ -11,11 +11,17 @@ from ds41_quality import distribution_metrics
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
+p.add_argument("--grouped", action="store_true")
 a = p.parse_args()
 r = TargetRuntime(
-    a.catalog, max_context=128, expert_budget=96 << 30, expert_vendor_workspace=32 << 20
+    a.catalog,
+    max_context=128,
+    expert_budget=96 << 30,
+    expert_vendor_workspace=(128 if a.grouped else 32) << 20,
+    expert_vendor_grouped=a.grouped,
 )
 try:
+    assert r.pool.transient_fp4.grouped == a.grouped
     codec = TextCodec(a.source, max_context=128)
     cases = [
         ("The capital of France is", " Paris."),

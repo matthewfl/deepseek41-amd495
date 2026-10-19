@@ -147,12 +147,19 @@ class GpuExpertPool:
         prefetch_limit=8,
         sidecars=None,
         vendor_workspace=0,
+        vendor_grouped=False,
     ):
         vendor_workspace = operator.index(vendor_workspace)
+        if type(vendor_grouped) is not bool or (
+            vendor_grouped and not vendor_workspace
+        ):
+            raise ValueError("grouped expert execution requires admitted workspace")
         if vendor_workspace < 0:
             raise ValueError("negative expert vendor workspace")
         self.transient_fp4 = (
-            TransientFp4Projection(vendor_workspace) if vendor_workspace else None
+            TransientFp4Projection(vendor_workspace, grouped=vendor_grouped)
+            if vendor_workspace
+            else None
         )
         if self.transient_fp4 is not None:
             self.transient_fp4.active = False

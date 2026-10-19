@@ -227,8 +227,11 @@ class TransientFp4Projection:
     Stream-aware Torch allocation handles queued derived-weight GEMM uses.
     """
 
-    def __init__(self, budget, *, min_rows=5, reserve=2 << 30):
+    def __init__(self, budget, *, min_rows=5, reserve=2 << 30, grouped=False):
         self.budget = operator.index(budget)
+        if type(grouped) is not bool:
+            raise ValueError("grouped selection must be boolean")
+        self.grouped = grouped
         self.min_rows = operator.index(min_rows)
         self.reserve = operator.index(reserve)
         if self.budget < 0 or self.min_rows < 2 or self.reserve < 0:
@@ -257,6 +260,8 @@ class TransientFp4Projection:
             raise ValueError("invalid transient FP4 projection operands")
         rows = math.prod(x.shape[:-1])
         charge = n * k * 2 + 4 + 20 * rows * k + 32 * rows * (k // 32) + 2 * rows * n
+        if self.grouped:
+            charge += 4 * n * k + 4 * (k // 32) * rows * n
         if (
             not self.active
             or rows < self.min_rows
@@ -296,7 +301,16 @@ class TransientFp4Projection:
             .reshape(rows, k)
             .to(torch.bfloat16)
         )
-        output = vendor_linear(activation, weight).reshape(*x.shape[:-1], n)
+        if self.grouped:
+            with vendor_math():
+                partials = torch.bmm(
+                    activation.reshape(rows, k // 32, 32).transpose(0, 1),
+                    weight.reshape(n, k // 32, 32).permute(1, 2, 0),
+                    out_dtype=torch.float32,
+                )
+            output = dense.ops.ordered_groups(partials).reshape(*x.shape[:-1], n)
+        else:
+            output = vendor_linear(activation, weight).reshape(*x.shape[:-1], n)
         self.calls += 1
         self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
         return output
@@ -315,6 +329,7 @@ class TransientFp4Projection:
             budget_bytes=self.budget,
             active=self.active,
             min_rows=self.min_rows,
+            grouped=self.grouped,
             calls=self.calls,
             fallbacks=self.fallbacks,
             peak_workspace_bytes=self.peak_workspace_bytes,

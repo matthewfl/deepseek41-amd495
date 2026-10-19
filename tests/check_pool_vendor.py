@@ -11,10 +11,16 @@ from ds41_gpu_experts import GpuExpertPool
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--case", required=True)
+p.add_argument("--grouped", action="store_true")
 a = p.parse_args()
 data = torch.load(a.case, map_location="cpu", weights_only=True)
 checkpoint = NativeCheckpoint(a.catalog)
-pool = GpuExpertPool(checkpoint, gpu_budget=40 << 20, vendor_workspace=32 << 20)
+pool = GpuExpertPool(
+    checkpoint,
+    gpu_budget=40 << 20,
+    vendor_workspace=(128 if a.grouped else 32) << 20,
+    vendor_grouped=a.grouped,
+)
 try:
     assert checkpoint.metadata["source_identity"] == data["source_identity"]
     capture = data["captures"][0]
@@ -44,6 +50,8 @@ try:
     error = actual.float() - expected.float()
     nmse = float(error.square().sum() / expected.float().square().sum())
     assert nmse < 0.001 and executor.calls == 3
+    if a.grouped:
+        assert torch.equal(actual, expected), "captured grouped expert differs"
     pool.set_budget(0, reclaim=True)
     gc.collect()
     assert module() is None, "transient executor retained evicted expert"

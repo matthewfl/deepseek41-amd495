@@ -476,3 +476,18 @@ __global__ void row_rms(const Input *x, const Weight *w, void *output,
   }
 }
 } // namespace ds41::gpu
+
+namespace ds41::gpu {
+__global__ void ordered_groups(const float *partials, std::uint16_t *out,
+                               int groups, int plane) {
+  const auto index = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+  if (index >= std::size_t(plane))
+    return;
+  float total = 0;
+  for (int group = 0; group < groups; ++group)
+    total += partials[std::size_t(group) * plane + index];
+  unsigned bits = __float_as_uint(total);
+  bits += 0x7fff + ((bits >> 16) & 1);
+  out[index] = std::uint16_t(bits >> 16);
+}
+} // namespace ds41::gpu

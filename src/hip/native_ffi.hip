@@ -340,3 +340,19 @@ EXPORT int ds41_row_rsqrt(const float *x, float *out, int rows, int width,
                      static_cast<const float *>(nullptr), out, width, eps);
   return int(hipGetLastError());
 }
+
+EXPORT int ds41_ordered_groups(const float *partials, std::uint16_t *out,
+                               int groups, int rows, int outputs,
+                               void *stream) {
+  if (!partials || !out || groups <= 0 || rows <= 0 || outputs <= 0)
+    return int(hipErrorInvalidValue);
+  const auto wide_plane = std::size_t(rows) * outputs;
+  if (wide_plane > INT_MAX || wide_plane * groups > INT_MAX)
+    return int(hipErrorInvalidValue);
+  const int plane = int(wide_plane);
+  hipLaunchKernelGGL(ds41::gpu::ordered_groups,
+                     dim3((std::size_t(plane) + 255) / 256), dim3(256), 0,
+                     reinterpret_cast<hipStream_t>(stream), partials, out,
+                     groups, plane);
+  return int(hipGetLastError());
+}

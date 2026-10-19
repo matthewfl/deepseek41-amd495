@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "layer": 36,
+  "expert": 76,
+  "captured_rows": 9,
+  "float64_projection_oracle": [
+    {
+      "projection": "w1",
+      "elements": 20736,
+      "native_different_elements": 0,
+      "native_nmse": 0.0,
+      "vendor_different_elements": 0,
+      "vendor_nmse": 0.0
+    },
+    {
+      "projection": "w3",
+      "elements": 20736,
+      "native_different_elements": 0,
+      "native_nmse": 0.0,
+      "vendor_different_elements": 0,
+      "vendor_nmse": 0.0
+    },
+    {
+      "projection": "w2",
+      "elements": 46080,
+      "native_different_elements": 0,
+      "native_nmse": 0.0,
+      "vendor_different_elements": 0,
+      "vendor_nmse": 0.0
+    }
+  ],
+  "grouped_prototype": false,
+  "native_reduction": false,
+  "double_prototype": true,
+  "bounded_projection": null,
+  "records": [
+    {
+      "rows": 1,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.0005640820134431123,
+      "vendor_seconds": 0.011065466189756989
+    },
+    {
+      "rows": 9,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.005486591788940132,
+      "vendor_seconds": 0.011039246595464647
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "One actual expert, actual routed inputs; per-projection BF16 expansion cap32MiB, no runtime workspace/admission integration or model quality claim"
+}

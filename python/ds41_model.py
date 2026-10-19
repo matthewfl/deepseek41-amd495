@@ -233,6 +233,7 @@ class TargetRuntime:
         native_linear_kernel="reference",
         dense_vendor_budget=0,
         expert_vendor_workspace=0,
+        expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
         deterministic_math=False,
         mtp=False,
@@ -260,6 +261,10 @@ class TargetRuntime:
             raise ValueError(
                 "deterministic control profile is not qualified with compiled math"
             )
+        if type(expert_vendor_grouped) is not bool or (
+            expert_vendor_grouped and not expert_vendor_workspace
+        ):
+            raise ValueError("grouped expert execution requires admitted workspace")
         expert_vendor_workspace = operator.index(expert_vendor_workspace)
         if expert_vendor_workspace < 0 or (expert_vendor_workspace and compiled_math):
             raise ValueError(
@@ -364,6 +369,7 @@ class TargetRuntime:
                 cpu_budget=cpu_expert_budget,
                 sidecars=sidecars,
                 vendor_workspace=expert_vendor_workspace,
+                vendor_grouped=expert_vendor_grouped,
             )
             self._expert_view = SnapshotExpertPool(self.pool)
             if sidecars is not None:

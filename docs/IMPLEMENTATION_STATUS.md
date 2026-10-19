@@ -1503,3 +1503,32 @@ kernel parity, global quality or a useful deployment speedup. Next replace
 Python's per-group reduction launches with a small ordered native reduction,
 validate against more inputs/oracles and rerun the full-target factual and
 distribution gate. The faster flat-GEMM prefill path remains unqualified.
+
+## Ordered native reduction and opt-in grouped expert prefill
+
+`NativeOps.ordered_groups` replaces per-group Python launches with one HIP
+operation: sequential F32 additions in original group order, then BF16 rounding.
+2,600 outputs match explicit additions bitwise, including cancellation-heavy
+values, tail sizes, a nondefault stream and invalid-input/native dimension-
+overflow rejection (`records/ordered-groups.json`). Existing native FFI fixtures
+remain exact (`records/native-ffi-after-ordered-groups.json`).
+
+The actual nine-row expert still matches all float64-rounded projections and
+the full native FFN exactly. With the new reduction it takes 3.81 ms versus
+5.45 ms native, about 1.43x faster (`records/fp4-expert-grouped-native-oracle.json`).
+GEMM/layout/conversion costs remain substantial; a component win does not yet
+prove useful model TPS. A separate transient FP64 GEMM probe matches this case
+but takes about 11.0 ms, slower at nine rows; no FP64 path is selected. Larger
+FP64 batches remain untested (`records/fp4-expert-double-oracle.json`). Canonical
+checkpoint storage remains unchanged in all these probes.
+
+`expert_vendor_grouped=True` with an explicitly admitted workspace now selects
+the grouped BF16/F32-output GEMM plus ordered native reduction, separately from
+the unqualified flat-GEMM path. It includes conservative additional layout and
+F32-partial payload in its logical charge. The pool test with 128 MiB cap has
+85,059,076-byte peak charge, exact FFN outputs, native one-row fallback, scope
+restoration and actual source-module eviction (`records/pool-vendor-grouped.json`).
+It remains initial-prefill-only and disabled by default. The synchronized
+four-prompt target screen is running with this actual mode asserted; factual,
+distribution and decode-selection gates are unchanged. Full-model quality and
+performance remain unproven.
