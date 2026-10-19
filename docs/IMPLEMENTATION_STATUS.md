@@ -2132,3 +2132,15 @@ reference/vendor/vendor/reference with original control math, a 12 GiB derived
 cache and device-complete timing, under the shared lock and 600-second limit.
 Inspect `records/target-dense-grouped-source.json` before claiming quality or
 performance acceptance; it is currently pending.
+
+### Paired-screen observability
+
+The paired dense-cache test now has an optional `--progress PATH` atomic
+checkpoint after each completed run. This partial artifact deliberately remains
+RUNNING and cannot substitute for final stdout/terminal acceptance. It retains
+completed per-run timing and replay evidence if a later run times out. Future
+runs also record per-run vendor call deltas and require every vendor run to
+actually execute the candidate, rather than accepting a cumulative counter from
+an earlier run. A finite-logit assertion runs outside the timed interval.
+These diagnostic edits are not loaded in the already-running grouped source-math
+screen. All 17 core groups still pass; the live screen remains pending.

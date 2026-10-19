@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from pathlib import Path
 import time
 import torch
 from ds41_model import TargetRuntime
@@ -14,6 +15,7 @@ p.add_argument("--source", required=True)
 p.add_argument("--grouped", action="store_true")
 p.add_argument("--decode-vendor", action="store_true")
 p.add_argument("--source-math", action="store_true")
+p.add_argument("--progress", type=Path, help="atomic per-run diagnostic checkpoint")
 p.add_argument("--vendor-gib", type=int, default=1)
 a = p.parse_args()
 if a.grouped and a.decode_vendor:
@@ -32,6 +34,23 @@ try:
     codec = TextCodec(a.source, max_context=128)
     records = []
     replay_exact = True
+
+    def save_progress():
+        if a.progress is None:
+            return
+        payload = dict(
+            status="RUNNING",
+            source_identity=r.checkpoint.metadata["source_identity"],
+            grouped=a.grouped,
+            deterministic_math=not a.source_math,
+            timing_completed_device_work=True,
+            records=records,
+            scope="Partial paired screen; incomplete comparisons are not acceptance",
+        )
+        temporary = a.progress.with_suffix(a.progress.suffix + ".tmp")
+        temporary.write_text(json.dumps(payload, indent=2) + "\n")
+        temporary.replace(a.progress)
+
     for question in (
         "List the integers from 1 to 30, separated by commas.",
         "Write a Python function that returns the larger of two integers.",
@@ -55,9 +74,12 @@ try:
         reference = None
         candidate_reference = None
         runs = []
+        if a.progress is not None:
+            records.append(dict(prompt=question, prompt_tokens=ids.shape[1], runs=runs))
         for mode in ("reference", "vendor", "vendor", "reference"):
             r.reset()
             r.set_dense_vendor_budget((a.vendor_gib << 30) if mode == "vendor" else 0)
+            calls_before = r.dense_vendor.calls
             before = r.pool.stats()["loads"]
             logits, times, output_ids = [], [], []
             value = ids
@@ -68,6 +90,9 @@ try:
                 torch.cuda.synchronize(r.device)
                 token = int(output.item())
                 times.append(time.monotonic() - started)
+                assert bool(
+                    torch.isfinite(score).all()
+                ), "nonfinite teacher-forced logits"
                 output_ids.append(token)
                 logits.append(score.cpu())
                 if len(teacher) < 5:
@@ -88,6 +113,7 @@ try:
                 dict(
                     mode=mode,
                     dense_vendor=r.dense_vendor.stats(),
+                    dense_vendor_calls=r.dense_vendor.calls - calls_before,
                     within_mode_replay_exact=within_mode_exact,
                     replay_quality=(
                         None
@@ -105,20 +131,22 @@ try:
                     argmax=output_ids,
                 )
             )
+            save_progress()
         if a.grouped:
-            assert any(
-                run["dense_vendor"]["calls"] > 0
-                for run in runs
-                if run["mode"] == "vendor"
+            assert all(
+                run["dense_vendor_calls"] > 0 for run in runs if run["mode"] == "vendor"
             ), "grouped candidate never executed"
-        records.append(
-            dict(
-                prompt=question,
-                prompt_tokens=ids.shape[1],
-                quality=distribution_metrics(reference, candidate_reference),
-                runs=runs,
-            )
+        record = dict(
+            prompt=question,
+            prompt_tokens=ids.shape[1],
+            quality=distribution_metrics(reference, candidate_reference),
+            runs=runs,
         )
+        if a.progress is None:
+            records.append(record)
+        else:
+            records[-1] = record
+            save_progress()
     print(
         json.dumps(
             dict(
