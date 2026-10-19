@@ -27,8 +27,12 @@ class SuffixPrefill:
         self.calls = self.fallbacks = self.query_rows = self.full_query_rows = 0
         self.last_layer = -1
         self.progress = None
-        if args.dspark_block_size or args.dspark_target_layer_ids:
-            raise ValueError("suffix prefill currently requires MTP disabled")
+        self.targets = tuple(args.dspark_target_layer_ids)
+        if len(set(self.targets)) != len(self.targets) or any(
+            target < 0 or target >= self.layers for target in self.targets
+        ):
+            raise ValueError("invalid suffix MTP feature layers")
+        self.last_feature_first = None
         for layer in list(model.layers)[self.cut + 1 :]:
             base = layer.attn.base
             if (
@@ -71,6 +75,8 @@ class SuffixPrefill:
         pre = self.helpers.make_identity_pre_mix(h, model.hc_mult)
         selected = None
         selected_first = 0
+        main_hiddens = []
+        feature_rows = min(self.window, end)
         for layer, spec in zip(model.layers, plan):
             self.last_layer = layer.layer_id
             if self.progress is not None:
@@ -80,6 +86,8 @@ class SuffixPrefill:
                     h = layer.engram(
                         h, hashes[:, :, layer.engram.layer_hash_index, :], None
                     )
+                if layer.layer_id in self.targets:
+                    main_hiddens.append(h[:, -feature_rows:].mean(dim=2))
                 h, pre = layer(h, 0, pre, None)
                 if layer.layer_id == self.cut:
                     # Source stored compressed indices with the full raw prefix
@@ -88,6 +96,10 @@ class SuffixPrefill:
                     selected = torch.where(original < 0, -1, original - end)
                     selected_first = 0
             else:
+                if layer.layer_id in self.targets:
+                    if h.shape[1] < feature_rows:
+                        raise RuntimeError("suffix dropped live MTP window features")
+                    main_hiddens.append(h[:, -feature_rows:].mean(dim=2))
                 h, pre, selected, selected_first = self._block(
                     layer, h, pre, spec, selected, selected_first
                 )
@@ -99,7 +111,11 @@ class SuffixPrefill:
         self.calls += 1
         self.full_query_rows += end * self.layers
         self.query_rows += sum(s.queries for s in plan)
-        return output, logits, None
+        # Draft seeding only consumes the final window. Return its real logical
+        # rows, rather than allocating fabricated/unused prefix features.
+        main_hidden = torch.cat(main_hiddens, dim=-1) if main_hiddens else None
+        self.last_feature_first = end - feature_rows if main_hiddens else None
+        return output, logits, main_hidden
 
     def _block(self, layer, h, pre, spec, selected, selected_first):
         query_offset = spec.query_first - spec.input_first
@@ -189,4 +205,5 @@ class SuffixPrefill:
             full_query_rows=self.full_query_rows,
             executed_query_rows=self.query_rows,
             last_layer=self.last_layer,
+            last_feature_first=self.last_feature_first,
         )

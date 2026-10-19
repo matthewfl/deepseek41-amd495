@@ -33,8 +33,8 @@ class FakeRuntime:
         self.events.append(("forward", position))
         return torch.tensor([10]), None, torch.zeros(1, ids.shape[1], 2)
 
-    def seed_draft(self, hidden, position):
-        self.events.append(("seed", position))
+    def seed_draft(self, hidden, position, *, initial_tail=False):
+        self.events.append(("seed_tail" if initial_tail else "seed", position))
 
     def draft(self, ids, hidden):
         self.events.append(("draft", self.active))
@@ -45,6 +45,21 @@ class FakeRuntime:
 
 
 class ServingSpeculationTests(unittest.TestCase):
+    def test_suffix_initial_features_use_explicit_tail_seed(self):
+        backend = self.backend()
+        sequence = Sequence(7, torch.tensor([[1, 2, 3, 4, 5, 6]]), remaining=3)
+        original = backend.runtime.forward
+
+        def suffix_forward(ids, position):
+            token, logits, hidden = original(ids, position)
+            return token, logits, hidden[:, -3:]
+
+        backend.runtime.forward = suffix_forward
+        backend.step(sequence)
+        self.assertIn(("seed_tail", 0), backend.runtime.events)
+        self.assertEqual(sequence.position, 6)
+        self.assertEqual(sequence.hidden.shape, (1, 1, 2))
+
     def refinement_runtime(self):
         runtime = TargetRuntime.__new__(TargetRuntime)
         runtime._call_lock = threading.RLock()

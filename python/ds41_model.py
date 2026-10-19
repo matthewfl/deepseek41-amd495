@@ -361,10 +361,10 @@ class TargetRuntime:
             )
         self.query_indexers = []
         if type(suffix_prefill) is not bool or (
-            suffix_prefill and (not indexer_workspace or compiled_math or mtp)
+            suffix_prefill and (not indexer_workspace or compiled_math)
         ):
             raise ValueError(
-                "suffix prefill requires bounded index scoring and uncompiled non-MTP execution"
+                "suffix prefill requires bounded index scoring and uncompiled execution"
             )
         self.suffix_prefill = None
         self.dense_prefill_chunk_rows = operator.index(dense_prefill_chunk_rows)
@@ -1357,8 +1357,13 @@ class TargetRuntime:
             self.last_precision_epoch = None
 
     @torch.inference_mode()
-    def seed_draft(self, main_hidden, start_pos=0):
-        """Append accepted target features to resident draft window KV."""
+    def seed_draft(self, main_hidden, start_pos=0, *, initial_tail=False):
+        """Append target features, or explicitly seed a complete initial tail.
+
+        Suffix prefill returns only the last window of MTP features. Its initial
+        tail may skip discarded prefix rows only when no draft state exists.
+        Subsequent seeds retain the strict contiguous-append contract.
+        """
         with self._call_lock:
             self._check_context()
             if not self.mtp_enabled:
@@ -1366,6 +1371,19 @@ class TargetRuntime:
             context = self._contexts.contexts[self._contexts.active]
             if self._failed:
                 raise RuntimeError("reset/rollback the failed request")
+            if type(initial_tail) is not bool:
+                raise ValueError("initial_tail must be boolean")
+            if initial_tail:
+                if (
+                    start_pos != 0
+                    or context.draft_position != 0
+                    or main_hidden.ndim != 3
+                    or main_hidden.shape[1] != min(self.position, self.args.window_size)
+                ):
+                    raise ValueError(
+                        "initial draft tail must cover the complete window"
+                    )
+                start_pos = self.position - main_hidden.shape[1]
             if (
                 main_hidden.ndim != 3
                 or main_hidden.shape[0] != 1
@@ -1373,7 +1391,7 @@ class TargetRuntime:
                 != self.args.dim * len(self.args.dspark_target_layer_ids)
                 or main_hidden.dtype != torch.bfloat16
                 or not main_hidden.shape[1]
-                or start_pos != context.draft_position
+                or (not initial_tail and start_pos != context.draft_position)
                 or start_pos + main_hidden.shape[1] > self.position
             ):
                 raise ValueError(
@@ -1499,6 +1517,12 @@ class TargetRuntime:
         transaction=None,
         full_logits=False,
     ):
+        """Return token, logits and right-aligned native MTP target features.
+
+        Experimental suffix prefill returns only the final window of features;
+        seed that initial window with ``seed_draft(..., initial_tail=True)``.
+        Ordinary and verification calls retain all their input feature rows.
+        """
         with self._call_lock:
             self._check_context()
             if self._failed:

@@ -3381,3 +3381,29 @@ mocked-reader assignment tests pass, but real proof creation/restart replay are
 still pending. Benchmark requests also have an external600spidfd watchdog to
 handle native blocking;25core CTest groups pass. None of these checks completes
 the adaptive/MTP/concurrency/quality requirements.
+
+### MTP feature windows with suffix prefill (component integration)
+
+Suffix prefill can now retain the native MTP feature inputs from its target layers,
+including the released checkpoint's layers37/38/39, without computing discarded
+prefix queries. It captures the HC-mean **before** each target block, as the official
+model does, and returns only the final `window_size` logical rows. Those rows are
+already covered by the suffix dependency plan. No fabricated prefix features or
+full64K feature tensor is returned.
+
+`TargetRuntime.seed_draft(..., initial_tail=True)` explicitly admits a complete
+initial window when draft state is empty; subsequent appends still require exact
+contiguous positions. HTTP speculation selects that path only for a shortened
+initial feature tensor. Existing full-feature and short-prompt calls retain their
+contract. Native MTP weights remain unchanged and resident through the existing
+MTP pool; this change does not quantize them or accelerate verification kernels.
+
+Four CPU semantic cases check target-input feature positions against a small full
+model, the initial-tail/contiguous-append contract, rejected gaps/partial windows,
+and legacy full initial seeding. Sixteen serving tests pass, including explicit
+tail seeding before draft generation. See `records/suffix-mtp-{feature,serving}-tests.log`.
+These use deterministic toy blocks/fake serving, **not** released-model numerical,
+MTP acceptance-rate or throughput qualification. GPU attention/cache equivalence
+and real MTP/suffix execution remain required before treating the combination as
+qualified. The concurrent64K pilot started before this change and executes its
+recorded earlier source fingerprints, with MTP disabled.

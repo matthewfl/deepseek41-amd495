@@ -1,0 +1,11 @@
+/home/llm-server/ds41-adaptive-runtime/.venv-reference/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+test_feature_rows_are_before_target_blocks_and_right_aligned (__main__.SuffixMtpTests.test_feature_rows_are_before_target_blocks_and_right_aligned) ... ok
+test_initial_tail_and_subsequent_contiguous_append (__main__.SuffixMtpTests.test_initial_tail_and_subsequent_contiguous_append) ... ok
+test_legacy_full_initial_seed_preserved (__main__.SuffixMtpTests.test_legacy_full_initial_seed_preserved) ... ok
+test_tail_cannot_skip_partial_window_or_invent_append (__main__.SuffixMtpTests.test_tail_cannot_skip_partial_window_or_invent_append) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK

@@ -211,7 +211,8 @@ class TargetBackend:
             sequence.ids = token.reshape(1, 1)
             token_id = int(token.item())
             if self.speculation and token_id != eos and sequence.remaining > 1:
-                runtime.seed_draft(hidden, start)
+                tail = start == 0 and hidden.shape[1] != sequence.position
+                runtime.seed_draft(hidden, start, initial_tail=tail)
                 sequence.hidden = hidden[:, -1:].contiguous()
         sequence.remaining -= 1
         return token_id, token_id == eos
