@@ -828,3 +828,38 @@ Still required: target verification and accepted-token scheduling, EOS/output
 budget correctness, accepted-feature updates after rejection, HTTP integration,
 and measured acceptance/throughput. Draft execution alone does not demonstrate
 speculative speedup or complete the adaptive runtime.
+
+## Greedy speculative verification oracle
+
+`ds41_speculation.verify_greedy` consumes the already-emitted known target token
+and checks up to five DSpark proposals. A mismatch returns the target correction
+and ends that block; rejected proposal IDs never enter target KV. The final
+returned token remains unconsumed for the next call. Output budget and EOS bound
+the work. One request transaction freezes target expert versions throughout the
+block, suppresses provisional calibration sampling and restores main/draft state
+if an exception interrupts verification. Accepted-feature seeding advances the
+draft window alongside the target.
+
+This first implementation deliberately executes target positions sequentially
+as a correctness oracle for the future batched verifier. It cannot provide a
+speculative decoding speedup and is not selected by the HTTP serving backend.
+Accepted-input calibration capture during speculative execution remains pending;
+provisional vectors are not admitted into the reservoir.
+
+Released-model checks (`records/greedy-speculation.json`) compare all-matched,
+first-mismatch, later-mismatch, truncated-output and EOS cases with an independent
+ordinary greedy continuation. Every emitted token matches that continuation;
+main/draft positions and snapshot release are checked. An injected exception
+after draft KV mutation restores every request buffer and leaves the context
+usable. Actual native proposals on this deliberately short France prompt match
+one continuation token (period), then target EOS replaces the draft continuation.
+This single prompt is not a workload-level acceptance-rate estimate. The 12 core
+test groups, 8 HTTP protocol tests and 3 CPU checkpoint tests also pass.
+
+The next performance step is chunked target verification. The official nonzero-
+position window/compressor/indexer paths assume one token, so merely passing a
+five-token tensor is incorrect. A batched adapter must preserve each position's
+window contents, partial compression-group state and shared per-layer index/
+candidate state, produce logits at every verified position, and replay only the
+accepted prefix after rejection. It must pass this sequential oracle before
+reporting accepted-output throughput.
