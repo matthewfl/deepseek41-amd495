@@ -870,3 +870,41 @@ telemetry initialization; its failure is preserved separately. The original cold
 JSON was recovered from its complete stdout case records after a sweep report
 path collision; its artifact note records this. No failed result is used as a
 performance success. New reports refuse overwrite to prevent recurrence.
+
+### Cold Engram overlap with competing expert reads
+
+`benchmark_engram_overlap.py` now accepts `--cold --competing-experts 64` and
+`--staged-lookups`. It slices the existing frozen official64K hash capture for
+small trials, rather than loading the model or regenerating a prefix. Cold
+hints target only the chosen source tensors via read-only file descriptors.
+Expert data uses the validated native reader and checks all384 tensor digests
+across repeats, releasing each returned slice immediately. This is sequential
+expert IO, not routed FFN execution, GPU uploads or a complete Transformer.
+Reports refuse overwrite. Each test has a300s internal deadline.
+
+For8192 positions and16 fixed lead GEMMs, a serial/prefetch/prefetch/serial
+comparison reads about3.25GB physically per case. Total times are10.945,
+10.374,8.470,13.652s; every Engram output and expert digest matches. Expert IO
+alone rises from1.994/2.191s serial to5.545/3.309s with background Engram reads.
+Thus storage contention consumes a substantial part of the apparent overlap.
+The variation and simplified dependency schedule do not establish a fixed
+speedup or actual model TPS. Artifact:
+`records/engram-overlap-cold-expert-8k.{json,log}`.
+
+The staged variant consumes layer1 before the expert-read lead and layer14
+afterward; `early_lookup_seconds` and `late_lookup_seconds` separate its waits.
+Its legacy `lead_seconds` includes the early lookup, so it must not be interpreted
+as independent GEMM/IO time. `expert_read_seconds` remains separately measured.
+The staged8192-position ABBA trial completes in11.790/10.632/9.355/13.345s,
+with all outputs/digests exact. Later lookup waits fall from4.282/4.557s to
+0.052/0.144s, while expert reads increase from2.278/2.799s to5.709/3.815s.
+Peak prepared-row reservation is79,041,800bytes, both jobs close after each
+case, and physical reads remain about3.23–3.26GB. Artifact:
+`records/engram-overlap-cold-staged-8k.{json,log}`. This supports the bounded
+overlap mechanism but does not qualify a serving default or either64K TPS gate.
+
+Next storage hypothesis: small sorted row reads may trigger excessive filesystem
+read-ahead. Test per-descriptor random-access advice in isolation before changing
+the shared native store descriptor; expert sequential reads must retain their own
+policy. The io_uring result alone does not distinguish read-ahead amplification
+from queueing and storage latency.
