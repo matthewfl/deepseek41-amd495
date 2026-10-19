@@ -167,3 +167,14 @@ remains structurally unsuitable for a187.9GiB machine at that target. The next
 major step is an explicitly qualified mostly-resident compact base, grouped
 execution and native hot upgrades; pressure reclamation and workspace/MTP/KV
 memory must share the physical budget. No64K pass is claimed.
+
+The first integrated1024-token native-only pilot was manually interrupted after
+seven completed layers (67.07s by the end of layer6); no complete prefill or
+decode TPS is reported. Its grouped acquisition initially omitted the existing
+bounded IO lookahead, which has now been restored. That run must not be used as
+a definitive optimized64K comparison. It nevertheless provides no reason to
+spend another long native-only64K trial before addressing residency. The small
+real-cache regression is rerun after the fix and now also injects a failure
+after GPU submission to check event protection and lease release. Evidence:
+`records/routed-initial-1024.{json,log}`. The earlier native64K cutoff remains the
+actual64K feasibility evidence;1024-token rates are not extrapolated to64K.

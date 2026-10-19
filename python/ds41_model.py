@@ -743,8 +743,9 @@ class TargetRuntime:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
 
     def enable_routed_wmma(self):
-        self._check_context()
-        self.pool.enable_routed_wmma()
+        with self._call_lock:
+            self._check_context()
+            self.pool.enable_routed_wmma()
 
     def native_kernel_stats(self):
         return dict(

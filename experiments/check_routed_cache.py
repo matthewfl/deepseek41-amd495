@@ -68,6 +68,25 @@ try:
                 samples.append(time.monotonic() - start)
             times[label] = statistics.median(samples)
         pool.routed_wmma = backend
+        original = backend.ffn_groups
+
+        def submitted_failure(*args, **kwargs):
+            original(*args, **kwargs)
+            raise RuntimeError("injected post-submission failure")
+
+        backend.ffn_groups = submitted_failure
+        try:
+            try:
+                moe(x)
+            except RuntimeError as error:
+                assert str(error) == "injected post-submission failure"
+            else:
+                raise AssertionError("submitted failure was swallowed")
+        finally:
+            backend.ffn_groups = original
+        assert pool.stats()["pinned_versions"] == 0
+        assert len({id(v.events[-1]) for v in pool._versions.values()}) == 1
+        torch.cuda.synchronize()
         pool.set_budget(18800640, reclaim=True)
         before = pool.routed_batches
         fallback = moe(x)
@@ -83,6 +102,7 @@ try:
             seconds=times,
             speedup=times["reference"] / times["grouped"],
             shared_completion_event=True,
+            post_submission_failure_releases_pins=True,
             insufficient_budget_fallback_exact=True,
             retired_payload_bytes=pool.stats()["resident_payload_bytes"],
             scope="two real native experts, synthetic 1024-token input, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim",
