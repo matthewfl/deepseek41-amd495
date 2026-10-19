@@ -1332,3 +1332,28 @@ It ran the previous repeatedly-shrinking pressure policy; the one-cut-per-episod
 fix still needs integrated validation. No adaptive compact-tier selection or
 online idle requantization is claimed. The queued FP4 expert vendor projection
 microprobe is now running exclusively after server shutdown.
+
+## Transient FP4 expert vendor GEMM feasibility passes
+
+The synthetic gate/up and down projection shapes (2304x5120 and 5120x2304)
+use unchanged packed E2M1/E8M0 weights and the same native FP8-quantized
+activations. BF16 expansion preserves these tested operand values; vendor
+accumulation order differs. Projection NMSE is at most 1.84e-9 in this screen.
+Evidence: `records/fp4-vendor-bf16.json` (zero exit).
+
+Including Python weight and activation expansion on every call, 32-row vendor
+execution is 2.22–2.27x faster than native reference projection and 128 rows are
+8.12–8.88x faster. At 1/5 rows it regresses substantially: transient conversion
+cost is around 3 ms, versus native 0.15–0.19/1.03–1.07 ms. Resident vendor GEMM
+alone is about 0.12–0.31 ms for the tested shapes/batches, showing that a checked
+native converter could change the break-even row count. Common FP8 activation
+quantization is excluded from both sides; the candidate's extra BF16 expansion
+is included. This is not a complete three-projection FFN, model quality or TPS.
+
+Next implement/check a bounded transient converter and measure actual routed
+expert input cases before any runtime selection. Keep single-row native decode
+and canonical compact expert storage. Do not use the fixed dense cache's strong
+module keys for evictable experts: that would retain source tensors outside
+expert-pool budget accounting. Any derived expert storage/workspace must have
+an explicit budget/lifetime before model integration. The controlled-profile
+factual regression remains separate and is not solved by this component result.
