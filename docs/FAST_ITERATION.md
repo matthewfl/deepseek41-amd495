@@ -955,3 +955,65 @@ Evidence: `records/engram-random-advice-cold`, `engram-coalesced-scale-{cold,war
 `row-coalesce-{tests,prefetch-tests}` (JSON/log as applicable). The full-scale
 harness accepts `--old-library` and `--new-library` for rebuilt baselines and
 records both binary hashes. All64K model quality/performance gates remain open.
+
+### Four-expert vendor GEMM opportunity screen
+
+`experiments/benchmark_vendor_expert_batch.py` uses four random original-format
+FP4/E8 expert FFNs at released5120/2304 dimensions, native FP8 activation
+quantization/decoding, and the same compiled clamp/SwiGLU/routing operation as
+packed WMMA. Inputs are contiguous by expert with one route each. It isolates
+expert compute rather than implementing general top6 routing, source IO or
+serving admission. No checkpoint/model load is needed. Derived BF16 weights
+preserve the packed values; they are temporary compute representations.
+
+GPU milliseconds at1024 routed rows per expert (each row is a separate run;
+compare modes within a row because the packed control varies between runs):
+
+| Configuration | Packed WMMA | Vendor resident | Vendor including expansion |
+|---|---:|---:|---:|
+| Default BMM |23.05|19.15|28.09|
+| Per-expert `linear` loop |22.52|21.81|32.64|
+| Requested hipBLASLt via `cublaslt` preference |30.14|23.12|32.92|
+| Inductor ATEN/TRITON autotune |24.75|18.56|28.54|
+| Forced Triton-only autotune |24.80|36.70|45.33|
+
+At128rows/expert the default result is3.84/3.71/13.93ms, so expansion is even
+less attractive for the smaller occupancy of an8192-token/384-expert chunk.
+Resident expanded weights for these four experts cost270MiB. Transient
+additional Torch peak is~238MiB in the1024-row sample, excluding the packed
+inputs, expected output and resident comparison baseline. This is not a total
+serving-memory qualification. Full BF16 accumulation and deterministic BLAS are
+requested; per-mode repeat outputs are exact. Sample output NMSE versus packed
+WMMA is0..4.68e-9, which does not establish model quality or strict MTP replay.
+
+Compilation was verified beyond its flag: generated wrappers and GPU traces
+show ATEN/TRITON autotune selecting `extern_kernels.bmm`, backed by the measured
+Tensile kernels. A separate forced-TRITON run executes actual
+`triton_tem_fused_bmm_transpose_0` GPU kernels, matches the packed sample outputs
+exactly, and is slower. The original forced-run source list also contains
+autotune candidate modules with empty selected-call lists; only the executed
+wrapper calls and runtime trace prove selection. The harness now omits empty
+candidate entries from that summary. The hipBLASLt preference run records its
+selected enum and startup warnings; preference alone is not kernel attribution.
+
+In the compiled mixed-backend trace, packed projection kernels sum~17.9ms;
+resident vendor GEMMs~15.1ms. Transient expansion adds~6.2ms and stacking copies
+~3.0ms. First compile/setup timing is separate from warmed three-repeat
+inference medians. Profiling is a separate untimed invocation with input shapes,
+kernel counts/durations and compressed Chrome traces. It is not used for TPS.
+The effective BF16 operation rate for the resident compiled region is~15.6TFLOP/s,
+versus~11.7TFLOP/s for its four-expert packed control; these counts include FFN
+overheads and exclude the NPU, IO and other model work.
+
+Retain packed WMMA; there is no large end-to-end replacement win here. A future
+derived-weight path would need to remove expansion/stacking costs or show reuse
+that pays their memory cost. For the packed path, the next larger hypothesis is
+sharing input tiles between gate/up and fusing their output activation, rather
+than assuming another BLAS configuration alone closes the gap. That hypothesis
+still requires bounded correctness/performance tests.
+
+Evidence: `records/vendor-expert-batch{,-loop,-hipblaslt,-compiled,-compiled-trace,
+-triton-only}.{json,log}` plus the six compressed per-mode traces. The compiled
+trials allow a longer kernel-generation deadline; warmed inference takes
+milliseconds, and no full-model benchmark was started. Final500/10TPS remains
+unqualified.

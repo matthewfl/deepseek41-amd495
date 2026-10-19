@@ -1,0 +1,11 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 74882]
+[Detaching after vfork from child process 74895]
+{"rows_per_expert": 1024, "mode": "packed_wmma", "gpu_ms": 24.752809524536133, "wall_ms": 24.80088800075464, "nmse": 0.0, "repeat_exact": true, "first_call_seconds": 0.02442560700001195, "extra_torch_peak_bytes": 98633728, "effective_bf16_tflops": 11.712217645137514}
+{"rows_per_expert": 1024, "mode": "vendor_resident", "gpu_ms": 18.557273864746094, "wall_ms": 18.585743000585353, "nmse": 1.962752183004568e-10, "repeat_exact": true, "first_call_seconds": 0.7267062660030206, "extra_torch_peak_bytes": 79691776, "effective_bf16_tflops": 15.622461283537598}
+{"rows_per_expert": 1024, "mode": "vendor_transient", "gpu_ms": 28.541671752929688, "wall_ms": 28.569059999426827, "nmse": 1.962752183004568e-10, "repeat_exact": true, "first_call_seconds": 0.02974946100221132, "extra_torch_peak_bytes": 249561088, "effective_bf16_tflops": 10.157439094303994}
+[Inferior 1 (process 74812) exited normally]

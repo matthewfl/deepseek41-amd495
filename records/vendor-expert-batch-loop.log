@@ -1,0 +1,17 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 74365]
+[Detaching after vfork from child process 74368]
+{"rows_per_expert": 128, "mode": "packed_wmma", "gpu_ms": 4.150557041168213, "wall_ms": 4.214182998111937, "nmse": 0.0, "repeat_exact": true, "extra_torch_peak_bytes": 15083520, "effective_bf16_tflops": 8.7310657823896}
+{"rows_per_expert": 128, "mode": "vendor_resident", "gpu_ms": 6.090394020080566, "wall_ms": 6.146945001091808, "nmse": 0.0, "repeat_exact": true, "extra_torch_peak_bytes": 48627712, "effective_bf16_tflops": 5.950154692868396}
+{"rows_per_expert": 128, "mode": "vendor_transient", "gpu_ms": 16.772201538085938, "wall_ms": 16.82590199925471, "nmse": 0.0, "repeat_exact": true, "extra_torch_peak_bytes": 197263360, "effective_bf16_tflops": 2.1606457850932554}
+{"rows_per_expert": 512, "mode": "packed_wmma", "gpu_ms": 12.709468841552734, "wall_ms": 12.77043899972341, "nmse": 0.0, "repeat_exact": true, "extra_torch_peak_bytes": 49317888, "effective_bf16_tflops": 11.405287510212789}
+{"rows_per_expert": 512, "mode": "vendor_resident", "gpu_ms": 10.917098045349121, "wall_ms": 10.975758003041847, "nmse": 3.4196434572919543e-10, "repeat_exact": true, "extra_torch_peak_bytes": 52953088, "effective_bf16_tflops": 13.277809326055607}
+{"rows_per_expert": 512, "mode": "vendor_transient", "gpu_ms": 21.15886688232422, "wall_ms": 21.225035001407377, "nmse": 3.4196434572919543e-10, "repeat_exact": true, "extra_torch_peak_bytes": 219152384, "effective_bf16_tflops": 6.850799102152924}
+{"rows_per_expert": 1024, "mode": "packed_wmma", "gpu_ms": 22.52069664001465, "wall_ms": 22.54561600057059, "nmse": 0.0, "repeat_exact": true, "extra_torch_peak_bytes": 98633728, "effective_bf16_tflops": 12.873060594621617}
+{"rows_per_expert": 1024, "mode": "vendor_resident", "gpu_ms": 21.8096866607666, "wall_ms": 21.83475499987253, "nmse": 2.602682513952459e-10, "repeat_exact": true, "extra_torch_peak_bytes": 102760448, "effective_bf16_tflops": 13.292730748008362}
+{"rows_per_expert": 1024, "mode": "vendor_transient", "gpu_ms": 32.64451217651367, "wall_ms": 32.672372999513755, "nmse": 2.602682513952459e-10, "repeat_exact": true, "extra_torch_peak_bytes": 249561088, "effective_bf16_tflops": 8.880827837537057}
+[Inferior 1 (process 74293) exited normally]

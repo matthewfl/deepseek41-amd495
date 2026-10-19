@@ -1,0 +1,101 @@
+{
+  "status": "component_pass",
+  "scope": "Bounded four-expert packed-WMMA versus vendor BMM FFN opportunity screen.\n\nRandom original FP4/E8 weights, native activation quantization and identical\nSwiGLU/routing. Contiguous one-route inputs isolate expert compute; this is not\narbitrary top6 dispatch, expert IO, model quality or model TPS. Expanded weights\nare derived BF16 compute buffers, not a change to checkpoint quantization.\n",
+  "experts": 4,
+  "cases": [
+    {
+      "rows_per_expert": 128,
+      "mode": "packed_wmma",
+      "gpu_ms": 3.8355729579925537,
+      "wall_ms": 3.8586030022997875,
+      "nmse": 0.0,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 15083520,
+      "effective_bf16_tflops": 9.448076456083502
+    },
+    {
+      "rows_per_expert": 128,
+      "mode": "vendor_resident",
+      "gpu_ms": 3.7108230590820312,
+      "wall_ms": 3.742292999959318,
+      "nmse": 0.0,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 45350912,
+      "effective_bf16_tflops": 9.765700488280519
+    },
+    {
+      "rows_per_expert": 128,
+      "mode": "vendor_transient",
+      "gpu_ms": 13.929479598999023,
+      "wall_ms": 13.95038999908138,
+      "nmse": 0.0,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 197263360,
+      "effective_bf16_tflops": 2.601589406298002
+    },
+    {
+      "rows_per_expert": 512,
+      "mode": "packed_wmma",
+      "gpu_ms": 12.135438919067383,
+      "wall_ms": 12.199368000437971,
+      "nmse": 0.0,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 49317888,
+      "effective_bf16_tflops": 11.944779847414033
+    },
+    {
+      "rows_per_expert": 512,
+      "mode": "vendor_resident",
+      "gpu_ms": 9.971817970275879,
+      "wall_ms": 10.000317000958603,
+      "nmse": 3.4196434572919543e-10,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 39845888,
+      "effective_bf16_tflops": 14.536481379030798
+    },
+    {
+      "rows_per_expert": 512,
+      "mode": "vendor_transient",
+      "gpu_ms": 19.923675537109375,
+      "wall_ms": 19.946824002545327,
+      "nmse": 3.4196434572919543e-10,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 219152384,
+      "effective_bf16_tflops": 7.275522328699337
+    },
+    {
+      "rows_per_expert": 1024,
+      "mode": "packed_wmma",
+      "gpu_ms": 23.053115844726562,
+      "wall_ms": 23.093215997505467,
+      "nmse": 0.0,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 98633728,
+      "effective_bf16_tflops": 12.575753075318772
+    },
+    {
+      "rows_per_expert": 1024,
+      "mode": "vendor_resident",
+      "gpu_ms": 19.149063110351562,
+      "wall_ms": 19.180724000761984,
+      "nmse": 2.602682513952459e-10,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 79691776,
+      "effective_bf16_tflops": 15.139659356142644
+    },
+    {
+      "rows_per_expert": 1024,
+      "mode": "vendor_transient",
+      "gpu_ms": 28.08769989013672,
+      "wall_ms": 28.12421999988146,
+      "nmse": 2.602682513952459e-10,
+      "repeat_exact": true,
+      "extra_torch_peak_bytes": 249561088,
+      "effective_bf16_tflops": 10.321610299667327
+    }
+  ],
+  "resident_expanded_bytes": 283115520,
+  "current_rows": 1024,
+  "current_mode": "vendor_transient",
+  "memory_scope": "peak delta excludes inputs, packed weights, reference output and resident baseline; transient includes each expansion/stack, no IO; no serving memory qualification"
+}
