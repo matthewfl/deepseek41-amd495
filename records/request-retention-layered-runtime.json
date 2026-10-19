@@ -1,0 +1,149 @@
+{
+  "status": "PASS",
+  "retention_enabled": true,
+  "routes": {
+    "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "retained": 400,
+    "capacity": 10240,
+    "pending": 0,
+    "pending_capacity": 8192,
+    "staging_per_layer": 204,
+    "staging_evicted": 0,
+    "accepted_route_rows": 400,
+    "observed_route_rows": 520,
+    "provisional_route_rows": 0,
+    "retained_by_layer": [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    "transactions": 0,
+    "committed": 400,
+    "discarded": 120,
+    "dropped": 0,
+    "evicted": 0,
+    "hot": [
+      {
+        "layer": 5,
+        "expert": 176,
+        "selections": 10
+      },
+      {
+        "layer": 6,
+        "expert": 4,
+        "selections": 10
+      },
+      {
+        "layer": 6,
+        "expert": 304,
+        "selections": 10
+      },
+      {
+        "layer": 8,
+        "expert": 138,
+        "selections": 10
+      },
+      {
+        "layer": 8,
+        "expert": 336,
+        "selections": 10
+      },
+      {
+        "layer": 9,
+        "expert": 224,
+        "selections": 10
+      },
+      {
+        "layer": 10,
+        "expert": 292,
+        "selections": 10
+      },
+      {
+        "layer": 12,
+        "expert": 17,
+        "selections": 10
+      },
+      {
+        "layer": 13,
+        "expert": 221,
+        "selections": 10
+      },
+      {
+        "layer": 16,
+        "expert": 3,
+        "selections": 10
+      },
+      {
+        "layer": 18,
+        "expert": 15,
+        "selections": 10
+      },
+      {
+        "layer": 18,
+        "expert": 147,
+        "selections": 10
+      },
+      {
+        "layer": 18,
+        "expert": 191,
+        "selections": 10
+      },
+      {
+        "layer": 18,
+        "expert": 354,
+        "selections": 10
+      },
+      {
+        "layer": 22,
+        "expert": 121,
+        "selections": 10
+      },
+      {
+        "layer": 23,
+        "expert": 188,
+        "selections": 10
+      }
+    ],
+    "scope": "logical accepted routes in per-layer windows; not physical cache traffic"
+  },
+  "rollback_reset_release_close": true,
+  "independent_request_identities": true,
+  "scope": "Real short target route integration, not locality/performance or sample capture qualification"
+}

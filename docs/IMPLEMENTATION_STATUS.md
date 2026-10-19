@@ -1830,3 +1830,12 @@ release is validated before changing retention ownership. Five CPU regression
 cases pass, including layer-major overflow and equal request weighting. The
 chronological replay artifact was regenerated for this implementation. A fresh
 real-model lifecycle run with these changes is pending; no TPS claim follows.
+
+The revised per-layer/equal-request policy also passed the real-model lifecycle
+check (`records/request-retention-layered-runtime.json`): 400 accepted route
+rows published, 120 provisional rows discarded, no pending/dropped rows. The
+check verifies nonempty preferences after prefill, rejected default-context
+release preserving ownership, reset/release cleanup, and empty policy state on
+close. It does not yet measure physical cache misses or TPS, test automatic
+precision changes, or qualify multiple long-lived requests. Normal serving
+still leaves this policy disabled.
