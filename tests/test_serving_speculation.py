@@ -169,6 +169,8 @@ class ServingSpeculationTests(unittest.TestCase):
         backend = self.backend()
         backend.runtime.stable_routing = True
         backend.runtime.deterministic_math = False
+        backend.runtime.native_linear_kernel = "fp4_integer"
+        self.assertEqual(backend.maintenance()["native_linear_kernel"], "fp4_integer")
         self.assertEqual(
             backend.maintenance()["routing"],
             dict(stable_ties=True, projection="source_f32", normalization="source_sum"),

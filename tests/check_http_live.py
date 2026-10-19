@@ -4,6 +4,8 @@ import argparse
 import concurrent.futures
 import json
 import time
+import sys
+import threading
 import httpx
 from openai import OpenAI, APIStatusError
 
@@ -14,9 +16,31 @@ parser.add_argument("--streams", type=int, choices=(1, 2, 4), default=2)
 parser.add_argument("--expect-dense-gemm", action="store_true")
 parser.add_argument("--expect-adaptive", action="store_true")
 parser.add_argument("--expect-expert-gemm", action="store_true")
+parser.add_argument(
+    "--expect-native-kernel", choices=("reference", "fp8_tiled", "fp4_integer")
+)
 args = parser.parse_args()
 base = args.base_url.rstrip("/")
 deadline = time.monotonic() + 600
+started = time.monotonic()
+
+
+def progress(stage, **fields):
+    print(
+        json.dumps(
+            dict(
+                stage=stage,
+                elapsed_seconds=time.monotonic() - started,
+                thread=threading.get_ident(),
+                **fields
+            )
+        ),
+        file=sys.stderr,
+        flush=True,
+    )
+
+
+progress("waiting_for_readiness")
 while True:
     try:
         if httpx.get(base + "/ready").status_code == 200:
@@ -27,6 +51,7 @@ while True:
         raise TimeoutError("server did not become ready")
     time.sleep(0.25)
 client = OpenAI(base_url=base + "/v1", api_key="local", timeout=120, max_retries=0)
+progress("ready")
 assert client.models.list().data[0].id == "ds41-adaptive"
 plain = client.completions.create(
     model="ds41-adaptive",
@@ -35,6 +60,7 @@ plain = client.completions.create(
     temperature=0,
 )
 assert plain.choices[0].text == " Paris.", plain
+progress("plain_completion_pass")
 stream = client.completions.create(
     model="ds41-adaptive",
     prompt="The capital of Japan is",
@@ -47,6 +73,7 @@ chunks = list(stream)
 text = "".join(c.choices[0].text for c in chunks if c.choices)
 assert text == " Tokyo.", text
 assert chunks[-1].usage.completion_tokens == 3
+progress("stream_completion_pass")
 chat = client.chat.completions.create(
     model="ds41-adaptive",
     messages=[{"role": "user", "content": "Reply with exactly OK."}],
@@ -55,6 +82,7 @@ chat = client.chat.completions.create(
 )
 assert chat.choices[0].message.role == "assistant"
 assert chat.choices[0].message.content
+progress("chat_completion_pass")
 
 
 # Concurrent requests share the owner while preserving request state.
@@ -75,7 +103,9 @@ def run(prompt):
 
 
 def request_chat(prompt):
-    return (
+    request_started = time.monotonic()
+    progress("chat_request_started")
+    result = (
         client.chat.completions.create(
             model="ds41-adaptive",
             messages=[dict(role="user", content=prompt)],
@@ -85,6 +115,10 @@ def request_chat(prompt):
         .choices[0]
         .message.content
     )
+    progress(
+        "chat_request_finished", request_seconds=time.monotonic() - request_started
+    )
+    return result
 
 
 # Short factual completions can end before four contexts coexist. Use longer
@@ -105,6 +139,7 @@ if args.expect_dense_gemm:
         for prompt in prompts
     ]
 expected = [run(prompt) for prompt in prompts]
+progress("sequential_references_pass")
 peak_contexts = peak_admitted = 0
 with concurrent.futures.ThreadPoolExecutor(max_workers=args.streams) as pool:
     futures = [pool.submit(run, prompts[i % 2]) for i in range(args.streams)]
@@ -116,6 +151,7 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=args.streams) as pool:
         time.sleep(0.1)
     simultaneous = [f.result() for f in futures]
 assert simultaneous == [expected[i % 2] for i in range(args.streams)], simultaneous
+progress("concurrent_equivalence_pass")
 for _ in range(30):
     observed = httpx.get(base + "/metrics").json()
     state = (observed.get("backend") or {}).get("request_state") or {}
@@ -174,6 +210,8 @@ if args.expect_adaptive:
         assert backend["sample_transactions"]["committed_samples"] > 0, backend
 
 generation = stats["backend"]["generation"]
+if args.expect_native_kernel:
+    assert stats["backend"]["native_linear_kernel"] == args.expect_native_kernel, stats
 expected_mode = "native_mtp_greedy" if args.mode_label == "mtp" else "target_greedy"
 assert generation["mode"] == expected_mode, generation
 if args.mode_label == "mtp":

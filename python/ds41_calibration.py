@@ -243,6 +243,14 @@ class ExpertCalibration:
                 native_library_sha256=hashlib.sha256(
                     Path(self.pool.ops.library._name).read_bytes()
                 ).hexdigest(),
+                linear_kernel=self.pool.ops.linear_kernel,
+                integer_library_sha256=(
+                    hashlib.sha256(
+                        Path(self.pool.ops.integer_fp4_library._name).read_bytes()
+                    ).hexdigest()
+                    if self.pool.ops.linear_kernel == "fp4_integer"
+                    else None
+                ),
             ),
             publication_authorized=False,
             scope="Local complete-expert held-out error screen; global model quality/performance validation is still required",

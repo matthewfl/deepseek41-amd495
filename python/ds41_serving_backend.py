@@ -81,6 +81,9 @@ class TargetBackend:
             **self.generation,
         )
         native_control = bool(getattr(self.runtime, "deterministic_math", False))
+        result["native_linear_kernel"] = getattr(
+            self.runtime, "native_linear_kernel", "reference"
+        )
         result["routing"] = dict(
             stable_ties=native_control
             or bool(getattr(self.runtime, "stable_routing", False)),
