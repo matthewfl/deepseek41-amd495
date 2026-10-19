@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from pathlib import Path
 import torch
 from ds41_model import TargetRuntime
 from ds41_codec import TextCodec
@@ -9,6 +10,7 @@ from ds41_codec import TextCodec
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
+p.add_argument("--gate-case", type=Path)
 a = p.parse_args()
 r = TargetRuntime(
     a.catalog, max_context=128, expert_budget=96 << 30, deterministic_math=True
@@ -27,6 +29,25 @@ try:
         [r.tokenizer.encode(prompt, add_special_tokens=True)], device="cuda"
     )
     captures = {}
+    gate_captures = []
+    projection_captures = []
+    if a.gate_case:
+        gate = r.model.layers[36].ffn.gate
+
+        def capture_gate(module, args, output):
+            gate_captures.append(
+                dict(
+                    x=args[0].detach().cpu().clone(),
+                    weights=output[0].detach().cpu().clone(),
+                    indices=output[1].detach().cpu().clone(),
+                )
+            )
+
+        def capture_projection(module, args, output):
+            projection_captures.append(output.detach().cpu().clone())
+
+        handles.append(gate.register_forward_hook(capture_gate))
+        handles.append(gate.projection.register_forward_hook(capture_projection))
 
     def hook(name):
         def run(module, args, output):
@@ -59,6 +80,17 @@ try:
     r.reset()
     r.set_dense_vendor_budget(0)
     r.forward(ids)
+    if a.gate_case:
+        a.gate_case.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            dict(
+                layer=36,
+                captures=gate_captures,
+                projections=projection_captures,
+                source_identity=r.checkpoint.metadata["source_identity"],
+            ),
+            a.gate_case,
+        )
     rows = []
     for name, actual in captures.items():
         reference = original[name]

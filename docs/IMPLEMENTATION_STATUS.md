@@ -1109,3 +1109,21 @@ This narrows the next isolation to the router projection/postprocessing with
 actual layer-36 inputs, rather than attention or generic full-model tuning.
 Evidence: `records/vendor-fixed-control-diagnosis.json`. A previously passing
 layer-37 random/captured gate test does not cover this failing layer-36 case.
+
+## Layer-36 router tie-order fix
+
+The actual layer-36 capture reproduces routing-weight variation without loading
+the full model. Native projection, temperature division, softplus, square root
+and biased scores are exact across repeats, while ROCm `topk` permutes equal
+scores. This changes selected-weight addition order even when the selected set
+is unchanged. Records: `records/gate36-capture.json` and
+`records/gate36-isolated-replay.json` (the latter deliberately fails its gate).
+
+The experimental NativeGate now uses stable descending argsort, resolving exact
+ties by ascending expert ID before normalization. The same real case now has
+exact batch-versus-row projections, expert indices and routing weights, plus
+exact routing-weight replay on eight repeats (`records/gate36-stable-routing.json`).
+The diagnostic's separate raw-topk stage still demonstrates the original
+nondeterminism. Stable tie selection defines behavior at a cutoff tie and is an
+explicit numerical policy, not proof of bit parity with the released topk.
+Default serving remains unchanged; full-model replay/quality must be rerun.

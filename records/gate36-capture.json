@@ -1,0 +1,1713 @@
+{
+  "reference_replay_exact": false,
+  "rows": [
+    {
+      "operator": "0.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "0.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "0.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "0.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "0.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "0.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "0.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.engram",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "1.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "2.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "3.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "4.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "5.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "6.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "7.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "8.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "9.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "10.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "11.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "12.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "13.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.engram",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "14.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "15.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "16.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "17.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "18.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "19.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "20.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "21.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "22.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "23.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "24.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "25.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "26.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "27.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "28.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "29.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "30.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "31.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "32.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "33.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "34.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.gate",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.ffn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "35.layer",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "36.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "36.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "36.ffn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "36.gate",
+      "exact": false,
+      "nmse": 6.419624760164305e-14,
+      "max_abs": 4.932289812131785e-07
+    },
+    {
+      "operator": "36.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "36.ffn",
+      "exact": false,
+      "nmse": 3.634441858579862e-09,
+      "max_abs": 2.0
+    },
+    {
+      "operator": "36.layer",
+      "exact": false,
+      "nmse": 1.0848226761339674e-09,
+      "max_abs": 64.0
+    },
+    {
+      "operator": "37.attn_norm",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "37.attn",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "37.ffn_norm",
+      "exact": false,
+      "nmse": 1.2068938071152502e-09,
+      "max_abs": 0.00390625
+    },
+    {
+      "operator": "37.gate",
+      "exact": false,
+      "nmse": 6.832746174412208e-13,
+      "max_abs": 2.2993190214037895e-06
+    },
+    {
+      "operator": "37.shared",
+      "exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "operator": "37.ffn",
+      "exact": false,
+      "nmse": 1.9695036712619185e-09,
+      "max_abs": 0.5
+    },
+    {
+      "operator": "37.layer",
+      "exact": false,
+      "nmse": 1.1022052159859186e-09,
+      "max_abs": 64.0
+    },
+    {
+      "operator": "38.attn_norm",
+      "exact": false,
+      "nmse": 4.119424801274363e-09,
+      "max_abs": 0.00048828125
+    },
+    {
+      "operator": "38.attn",
+      "exact": false,
+      "nmse": 0.0005739146145060658,
+      "max_abs": 0.1875
+    },
+    {
+      "operator": "38.ffn_norm",
+      "exact": false,
+      "nmse": 1.6351912563550286e-05,
+      "max_abs": 0.015625
+    },
+    {
+      "operator": "38.gate",
+      "exact": false,
+      "nmse": 1.6585231605859008e-06,
+      "max_abs": 0.002544313669204712
+    },
+    {
+      "operator": "38.shared",
+      "exact": false,
+      "nmse": 2.8557464247569442e-05,
+      "max_abs": 0.5
+    },
+    {
+      "operator": "38.ffn",
+      "exact": false,
+      "nmse": 3.3918829558388097e-06,
+      "max_abs": 8.0
+    },
+    {
+      "operator": "38.layer",
+      "exact": false,
+      "nmse": 3.88619412206026e-08,
+      "max_abs": 128.0
+    },
+    {
+      "operator": "39.attn_norm",
+      "exact": false,
+      "nmse": 0.0001914703898364678,
+      "max_abs": 0.0029296875
+    },
+    {
+      "operator": "39.attn",
+      "exact": false,
+      "nmse": 0.0007820121827535331,
+      "max_abs": 2.0
+    },
+    {
+      "operator": "39.ffn_norm",
+      "exact": false,
+      "nmse": 0.0003518019220791757,
+      "max_abs": 0.09375
+    },
+    {
+      "operator": "39.gate",
+      "exact": false,
+      "nmse": 0.0001895567256724462,
+      "max_abs": 0.0289858877658844
+    },
+    {
+      "operator": "39.shared",
+      "exact": false,
+      "nmse": 7.662406278541312e-05,
+      "max_abs": 4.0
+    },
+    {
+      "operator": "39.ffn",
+      "exact": false,
+      "nmse": 2.840281740645878e-05,
+      "max_abs": 16.0
+    },
+    {
+      "operator": "39.layer",
+      "exact": false,
+      "nmse": 1.2421418205121881e-07,
+      "max_abs": 128.0
+    }
+  ],
+  "vendor_cache": {
+    "budget_bytes": 0,
+    "resident_payload_bytes": 0,
+    "entries": 0,
+    "hits": 280,
+    "builds": 330,
+    "evictions": 330,
+    "fallbacks": 0,
+    "rejected_weights": 0,
+    "allow_admission": true,
+    "active": false,
+    "conversion": "native_fp8_bf16",
+    "conversion_workspace_bytes": 4,
+    "activation_chunk_rows": 128
+  },
+  "scope": "Synchronized layer-hook diagnosis; instrumentation may alter execution scheduling"
+}

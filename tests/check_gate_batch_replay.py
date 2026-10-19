@@ -16,7 +16,7 @@ p.add_argument("--catalog", required=True)
 p.add_argument("--input-case", type=Path, required=True)
 a = p.parse_args()
 data = torch.load(a.input_case, map_location="cpu", weights_only=True)
-layer = int(data["prefix"].split(".")[1])
+layer = data["layer"] if "captures" in data else int(data["prefix"].split(".")[1])
 checkpoint = NativeCheckpoint(a.catalog)
 try:
     assert checkpoint.metadata["source_identity"] == data["source_identity"]
@@ -44,7 +44,11 @@ try:
             ),
         )
     gate = NativeGate(base)
-    x = data["first_x"].reshape(-1, args.dim).cuda()
+    x = (
+        (data["captures"][0]["x"] if "captures" in data else data["first_x"])
+        .reshape(-1, args.dim)
+        .cuda()
+    )
     with torch.inference_mode(), vendor_math():
         weights, indices = gate(x)
         separate = [gate(row.unsqueeze(0)) for row in x]
@@ -64,11 +68,46 @@ try:
             ),
             scope="Isolated actual-input batch invariance; not whole-model quality",
         )
+        if "captures" in data:
+            result["captured_input_exact"] = torch.equal(
+                data["captures"][0]["x"], data["captures"][2]["x"]
+            )
+            result["captured_projection_exact"] = torch.equal(
+                data["projections"][0], data["projections"][2]
+            )
+            result["captured_weights_exact"] = torch.equal(
+                data["captures"][0]["weights"], data["captures"][2]["weights"]
+            )
+            result["projection_capture_matches_replay"] = torch.equal(
+                scores.cpu(), data["projections"][0]
+            )
+            result["weight_capture_matches_replay"] = torch.equal(
+                weights.cpu(), data["captures"][0]["weights"]
+            )
+            result["weight_replay_exact"] = all(
+                torch.equal(gate(x)[0], weights) for _ in range(8)
+            )
+        if "captures" in data:
+            stages = {}
+            for iteration in range(8):
+                current = {}
+                current["divide"] = scores / base.gate_temp
+                current["softplus"] = torch.nn.functional.softplus(current["divide"])
+                current["sqrt"] = current["softplus"].sqrt()
+                current["biased"] = current["sqrt"] + base.bias
+                current["topk"] = current["biased"].topk(base.topk, dim=-1)[1]
+                current["gather"] = current["sqrt"].gather(1, current["topk"])
+                if iteration == 0:
+                    stage_first = {k: v.clone() for k, v in current.items()}
+                for k, v in current.items():
+                    stages[k] = stages.get(k, True) and torch.equal(v, stage_first[k])
+            result["postprocess_stage_replay"] = stages
         print(json.dumps(result, indent=2), flush=True)
         assert (
             result["projection_exact"]
             and result["indices_exact"]
             and result["weights_exact"]
+            and result.get("weight_replay_exact", True)
         )
 finally:
     checkpoint.close()

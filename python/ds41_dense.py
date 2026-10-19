@@ -64,7 +64,12 @@ class NativeGate(torch.nn.Module):
         bias = base.bias
         if image_mask is not None and base.bias_vl is not None:
             bias = torch.where(image_mask.unsqueeze(-1), base.bias_vl, bias)
-        indices = (scores + bias).topk(base.topk, dim=-1)[1]
+        # ROCm topk can permute equal scores across identical calls. That
+        # changes the normalization addition order and can amplify downstream
+        # FP4 rounding. Stable descending sort resolves ties by expert ID.
+        indices = torch.argsort(scores + bias, dim=-1, descending=True, stable=True)[
+            :, : base.topk
+        ]
         weights = scores.gather(1, indices)
         if base.norm_topk_prob and base.topk > 1:
             # Fixed pairwise F32 additions keep normalization independent of

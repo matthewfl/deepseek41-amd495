@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/tests/check_gate_batch_replay.py", line 107, in <module>
+    result["projection_exact"]
+AssertionError

@@ -1,0 +1,24 @@
+{
+  "layer": 36,
+  "rows": 18,
+  "projection_exact": true,
+  "indices_exact": false,
+  "weights_exact": false,
+  "max_abs_weight_error": 5.960464477539062e-07,
+  "weight_nmse": 4.1647583412561875e-14,
+  "scope": "Isolated actual-input batch invariance; not whole-model quality",
+  "captured_input_exact": true,
+  "captured_projection_exact": true,
+  "captured_weights_exact": false,
+  "projection_capture_matches_replay": true,
+  "weight_capture_matches_replay": false,
+  "weight_replay_exact": false,
+  "postprocess_stage_replay": {
+    "divide": true,
+    "softplus": true,
+    "sqrt": true,
+    "biased": true,
+    "topk": false,
+    "gather": false
+  }
+}
