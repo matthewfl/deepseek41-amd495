@@ -1758,3 +1758,32 @@ that this will outperform dynamic LRU or justify precision changes. A longer
 capture (up to 128 generated outputs per topic, EOS respected, total process
 capped at 600 seconds) is running in `records/routes-topic-long.*`. The expanded
 collector also checks finite logits. No longer-horizon result is assumed yet.
+
+## Longer routing capture and reclaimable retention preferences
+
+The longer three-topic capture completed within the 600-second process limit:
+64 input tokens each, 11 math outputs (EOS), and 128 code/story outputs each.
+`records/routes-topic-long.json` passes the complete-capture analyzer with no
+missing route windows; `records/routes-topic-long-coverage.json` contains the
+held-out curves. At 32 GiB of expert payload, own-prefill frequency covers
+69.4–74.1% of subsequent decode expert selections, versus 14.7–40.0% when
+trained on the other two topics. At 64 GiB those ranges are 82.2–85.8% and
+24.8–55.0%. These are static selection coverage measurements, not physical
+cache-hit rates, realistic prompt quality, or TPS results. Instrumented capture
+synchronizes the GPU and must not be used as a throughput benchmark.
+
+`GpuExpertPool.set_preferred_versions` now supplies bounded, source-checked soft
+eviction preferences for immutable native/sidecar identities. Eviction retains
+LRU ordering within cold/preferred groups. A preference never loads an expert,
+changes its precision, pins its allocation, or prevents reclamation when the
+budget requires it. Outstanding leases and GPU events continue to take priority.
+Invalid preference updates leave the previous set intact; closing clears it.
+
+Three CPU regression cases pass. The real checkpoint three-expert GPU check
+also passes: cold victim first, preferred allocation reclaimed under pressure,
+live lease preserved, and zero resident/reserved payload after final reclamation.
+Evidence: `tests/check_retention_pool.py`, `records/retention-pool.json`.
+All 14 existing CTest groups pass. This is a policy primitive only: automatic
+request-local preference selection and online comparison against default LRU
+remain to be implemented. Default serving still has no preferences; no speedup
+or automatic mixed-precision qualification is claimed.

@@ -179,6 +179,7 @@ class GpuExpertPool:
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
         self._versions = OrderedDict()
+        self._preferred_versions = set()
         self._pending = {}
         self._resident = self._reserved = 0
         self._closed = False
@@ -227,9 +228,38 @@ class GpuExpertPool:
             finally:
                 future.close()
 
+    def set_preferred_versions(self, versions):
+        """Soft eviction hints; never pin, load or change an expert version."""
+        preferred = set()
+        for index, version in enumerate(versions):
+            if index >= 32768 or not isinstance(version, ExpertVersion):
+                raise ValueError("bounded ExpertVersion preferences required")
+            family, layer, expert = version.key
+            prefix = f'{"layers" if family == "main" else "mtp"}.{layer}.ffn.experts.{expert}.w1.weight'
+            if prefix not in self.checkpoint.tensors:
+                raise ValueError("preferred expert absent from checkpoint")
+            if (
+                version.artifact is not None
+                and version.artifact.source_identity
+                != self.checkpoint.metadata["source_identity"]
+            ):
+                raise ValueError("preferred version belongs to another checkpoint")
+            preferred.add(version.key if version.artifact is None else version)
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("GPU expert pool closed")
+            self._preferred_versions = preferred
+
     def _trim(self, needed=0):
         # Caller holds _lock. Evict only after leases AND GPU uses retire.
-        for key in list(self._versions):
+        if self._resident + self._reserved + needed <= self.budget:
+            return
+        keys = list(self._versions)
+        if self._preferred_versions:
+            keys = [key for key in keys if key not in self._preferred_versions] + [
+                key for key in keys if key in self._preferred_versions
+            ]
+        for key in keys:
             if self._resident + self._reserved + needed <= self.budget:
                 break
             version = self._versions[key]
@@ -484,6 +514,7 @@ class GpuExpertPool:
         with self._lock:
             return {
                 "budget_bytes": self.budget,
+                "preferred_versions": len(self._preferred_versions),
                 "resident_payload_bytes": self._resident,
                 "reserved_payload_bytes": self._reserved,
                 "over_budget_bytes": max(
@@ -508,6 +539,7 @@ class GpuExpertPool:
     def close(self):
         with self._lock:
             self._closed = True
+            self._preferred_versions.clear()
             pending = list(self._pending.values())
             self._pending.clear()
         for future in pending:
