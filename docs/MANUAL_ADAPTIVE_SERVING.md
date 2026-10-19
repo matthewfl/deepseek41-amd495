@@ -57,3 +57,12 @@ operation can delay an arriving request. Candidate evaluation is exposed through
 FP2S candidate failed the absolute-error gate. The runtime continues using its
 existing expert versions. Automatic quality-approved tier selection, good
 absolute throughput and broader serving qualification remain unfinished.
+
+`--stable-routing` is an additional opt-in experiment. It keeps the original
+router projection and normalization while resolving equal selection scores by
+expert ID. This avoids the observed ROCm topk instability; it does not activate
+the earlier experimental native RMS/HC control profile. `/metrics.backend.routing`
+reports stable ties, projection and normalization separately. Long-prompt paired
+runs repeat exactly with this option, but short factual/MTP qualification is
+still pending. It cannot currently be combined with compiled math. The launch
+command above remains the previously smoke-tested configuration.

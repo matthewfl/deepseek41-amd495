@@ -2388,3 +2388,25 @@ The first completed long-prompt paired case with minimal stable routing repeats
 bit-for-bit within both modes. Warmed grouped/native prefill is about 4.15/3.12
 TPS in this partial case; the second case is still running. Do not treat partial
 checkpoints as full quality acceptance or general throughput results.
+
+## Minimal stable routing repairs paired-screen repeatability
+
+`records/target-dense-stable-router.json` completed SCREEN_COMPLETE: all native
+and candidate repeats are bit-exact for both 57/55-token prompts. Every vendor
+run executes the candidate. Warm grouped prefill is 4.152/4.132 TPS versus final
+native 3.115/3.090 TPS (about 33%/34% faster). Cold first runs still include many
+expert loads and must not be used as the speed comparison. Decode is unchanged
+by the prefill-only selection. All ten teacher-forced greedy choices match.
+
+Repeatability is not cross-mode equality or a broad quality pass. Counting mean
+TV is 1.55e-6; code mean TV is 0.0299. The source topk defect was a separate
+repeatability issue, now isolated by the minimal source-projection tie policy.
+Grouped FP8 numerical changes still need wider quality and context coverage.
+No fast-mode default is promoted from this screen.
+
+The manual launcher now exposes `--stable-routing` separately from native control
+math, with early compiled-mode rejection. HTTP backend metrics distinguish
+stable ties, source/native projection and source/pairwise normalization. Twelve
+serving component tests pass, including profile reporting; launcher help passes.
+The actual short factual/MTP check is running after the paired job and remains
+pending. No automatic startup or default change is added.

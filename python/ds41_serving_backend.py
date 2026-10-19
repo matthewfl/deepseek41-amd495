@@ -76,6 +76,13 @@ class TargetBackend:
             mode="native_mtp_greedy" if self.speculation else "target_greedy",
             **self.generation,
         )
+        native_control = bool(getattr(self.runtime, "deterministic_math", False))
+        result["routing"] = dict(
+            stable_ties=native_control
+            or bool(getattr(self.runtime, "stable_routing", False)),
+            projection="native_bf16_f32" if native_control else "source_f32",
+            normalization="pairwise" if native_control else "source_sum",
+        )
         journal = getattr(self.runtime, "route_journal", None)
         if journal is not None:
             result["routes"] = journal.stats()

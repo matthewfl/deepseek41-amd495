@@ -33,6 +33,11 @@ def main():
         help="experimental native greedy speculation; reserves resident draft weights",
     )
     p.add_argument(
+        "--stable-routing",
+        action="store_true",
+        help="experimental deterministic router tie selection with source projection/math",
+    )
+    p.add_argument(
         "--native-linear-kernel",
         choices=("reference", "fp8_tiled"),
         default="reference",
@@ -67,6 +72,8 @@ def main():
         p.error("expert prefill workspace must be positive")
     if a.expert_prefill_gemm and a.compiled_math:
         p.error("expert prefill GEMM currently requires uncompiled native execution")
+    if a.stable_routing and a.compiled_math:
+        p.error("stable routing is not qualified with compiled math")
     if a.mtp and a.compiled_math:
         p.error("MTP currently requires eager control math")
     if a.compiled_math and a.native_linear_kernel != "reference":
@@ -102,6 +109,7 @@ def main():
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 speculation=a.mtp,
+                stable_routing=a.stable_routing,
                 expert_vendor_workspace=(
                     (a.expert_prefill_workspace_mib << 20)
                     if a.expert_prefill_gemm

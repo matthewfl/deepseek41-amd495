@@ -165,6 +165,22 @@ class ServingSpeculationTests(unittest.TestCase):
         runtime._poll_precision()
         self.assertEqual(events, ["remapped"])
 
+    def test_router_metrics_distinguish_minimal_stability_from_native_controls(self):
+        backend = self.backend()
+        backend.runtime.stable_routing = True
+        backend.runtime.deterministic_math = False
+        self.assertEqual(
+            backend.maintenance()["routing"],
+            dict(stable_ties=True, projection="source_f32", normalization="source_sum"),
+        )
+        backend.runtime.deterministic_math = True
+        self.assertEqual(
+            backend.maintenance()["routing"],
+            dict(
+                stable_ties=True, projection="native_bf16_f32", normalization="pairwise"
+            ),
+        )
+
     def test_buffered_eos_is_reported_without_new_gpu_work(self):
         backend = self.backend()
         sequence = Sequence(9, torch.tensor([[10]]), remaining=3)
