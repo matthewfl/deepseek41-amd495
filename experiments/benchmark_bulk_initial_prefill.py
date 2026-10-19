@@ -41,6 +41,42 @@ report = dict(
 )
 
 
+def memory_sample():
+    system = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key, value = line.split(":", 1)
+        if key in (
+            "MemTotal",
+            "MemAvailable",
+            "MemFree",
+            "Cached",
+            "Unevictable",
+            "Mlocked",
+            "SwapTotal",
+            "SwapFree",
+        ):
+            system[key + "_bytes"] = int(value.split()[0]) * 1024
+    process = {}
+    for line in Path("/proc/self/status").read_text().splitlines():
+        key, value = line.split(":", 1)
+        if key in ("VmRSS", "VmLck", "VmPin"):
+            process[key + "_bytes"] = int(value.split()[0]) * 1024
+    drm = {}
+    for name in ("gtt_used", "gtt_total", "vram_used", "vram_total"):
+        path = Path("/sys/class/drm/card0/device") / ("mem_info_" + name)
+        if path.exists():
+            drm[name + "_bytes"] = int(path.read_text())
+    return dict(
+        system=system,
+        process=process,
+        drm=drm,
+        torch_allocated_bytes=torch.cuda.memory_allocated(),
+        torch_reserved_bytes=torch.cuda.memory_reserved(),
+        torch_peak_allocated_bytes=torch.cuda.max_memory_allocated(),
+        scope="Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently",
+    )
+
+
 def save():
     path.write_text(json.dumps(report, indent=2) + "\n")
 
@@ -131,6 +167,8 @@ try:
 
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(600)
+    torch.cuda.reset_peak_memory_stats()
+    report["memory_before_inference"] = memory_sample()
     with torch.inference_mode():
         prompt = Path(
             "/home/llm-server/llm-lab/benchmarks/prompts/ds41/source-review-64k.txt"
@@ -155,6 +193,7 @@ try:
                 dict(
                     layer=layer.layer_id,
                     entered_seconds=time.monotonic() - prefill_started,
+                    memory=memory_sample(),
                 )
             )
             save()
@@ -181,6 +220,7 @@ try:
             status="decode",
             prefill_seconds=seconds,
             prefill_tps=ids.numel() / seconds,
+            memory_after_prefill=memory_sample(),
             prefill_expert_loads=runtime.pool.stats()["loads"] - before,
         )
         for handle in handles:
@@ -204,6 +244,7 @@ try:
             save()
         report.update(
             status="complete",
+            memory_after_decode=memory_sample(),
             output_ids=output,
             output_text=runtime.tokenizer.decode(output),
             decode_step_seconds=times,

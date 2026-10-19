@@ -218,3 +218,12 @@ rejections). Startup/native source hashes are whole-expert hashes, despite being
 exposed through each cached part's metadata; standalone gate-only tensor hashes
 are explicitly not interchangeable. Manual preparation/candidate commands and
 memory/quality limits are in `docs/EXTERNAL_COMPACT_BASE_EXPERIMENT.md`.
+
+The candidate driver now samples Linux/process/DRM/Torch memory counters per layer
+and records mapped payload residency separately. Grouped cache phase timings are
+host wall (including blocking IO/validation), explicitly not kernel durations.
+The machine reports171,798,691,840bytes(160GiB)GTT and536,870,912bytesVRAM; the first
+resident experiment uses a136GiBexpert budget to leave room for canonical dense
+weights, KV and prefill work. A mapped pointer does not prove that all158GiBplus
+other allocations can fit. Whole-expert hash scope was also checked directly
+against the prior real-source probe; a gate-only hash is different as expected.

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 import operator
 import math
 import threading
+import time
 import torch
 import torch.nn.functional as F
 from ds41_checkpoint import NativeLinear
@@ -179,6 +180,7 @@ class GpuExpertPool:
         self.compiled_executor = None
         self.routed_wmma = None
         self.routed_batches = 0
+        self.routed_wall = dict(acquire=0.0, descriptors=0.0, dispatch=0.0)
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
         self._versions = OrderedDict()
@@ -216,6 +218,7 @@ class GpuExpertPool:
             if required > self.budget:
                 return None
         leases = []
+        phase_started = time.monotonic()
         try:
             try:
                 for offset, ref in enumerate(references):
@@ -232,6 +235,8 @@ class GpuExpertPool:
             except MemoryError:
                 # No compute was submitted; small-budget sequential path remains valid.
                 return None
+            self.routed_wall["acquire"] += time.monotonic() - phase_started
+            phase_started = time.monotonic()
             groups = []
             count = indices.max().item() + 1
             for bits in (2, 4):
@@ -256,6 +261,8 @@ class GpuExpertPool:
             limits = {lease._version.module.limit for lease in leases}
             if len(limits) != 1:
                 raise ValueError("grouped experts require one SwiGLU clamp")
+            self.routed_wall["descriptors"] += time.monotonic() - phase_started
+            phase_started = time.monotonic()
             result = self.routed_wmma.ffn_groups(
                 groups,
                 x.contiguous(),
@@ -264,6 +271,7 @@ class GpuExpertPool:
                 limit=limits.pop(),
                 shared_fn=shared_fn,
             )
+            self.routed_wall["dispatch"] += time.monotonic() - phase_started
             self.routed_batches += 1
             return result
         finally:
@@ -653,6 +661,14 @@ class GpuExpertPool:
         with self._lock:
             return {
                 "budget_bytes": self.budget,
+                "host_mapped_payload_bytes": sum(
+                    v.bytes
+                    for v in self._versions.values()
+                    if getattr(v.module, "storage_placement", None) == "host_mapped"
+                ),
+                "routed_batches": self.routed_batches,
+                "routed_host_wall_seconds": self.routed_wall.copy(),
+                "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
                 "preferred_versions": len(self._preferred_versions),
                 "resident_payload_bytes": self._resident,
                 "reserved_payload_bytes": self._reserved,

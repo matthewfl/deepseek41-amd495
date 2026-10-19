@@ -66,3 +66,9 @@ precision configuration and record physical-memory peaks. Small-context rates ar
 not extrapolated to64K. The current target remains≥500prefill TPS and≥10strict
 decode TPS at64K, followed by HTTP, MTP, pressure/concurrency and quality checks.
 No full-base or64K result exists yet for this adapter.
+
+Per-layer candidate telemetry includes Linux memory/locked-page counters, process
+RSS/pin counters, DRM GTT/VRAM usage and Torch allocation peaks. Pool statistics
+separately charge host-mapped payload bytes. Routed acquisition/descriptor/
+dispatch timings are **host wall time**, including blocking IO/validation; they
+are not GPU kernel durations and need not sum to whole-model inference time.

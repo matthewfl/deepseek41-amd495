@@ -44,7 +44,6 @@ report = dict(
     release_fingerprint=list(store.header.fingerprint),
     quality_approved=False,
     layers=a.layers,
-    records=records,
     scope="provenance preparation only; not inference, quality approval or full-base residency",
 )
 output = Path("records/external-base-preparation.json")
@@ -97,11 +96,14 @@ try:
             release_fingerprint=report["release_fingerprint"],
             release_codec=RELEASE_CODEC,
             quality_approved=False,
-            records=records,
         )
     )
     envelope = canonical(dict(sha256=digest(body), manifest=json.loads(body)))
     store._atomic(a.store / "manifest.json", envelope, immutable=False)
+    report.update(
+        manifest_path=str((a.store / "manifest.json").resolve()),
+        manifest_sha256=digest(body),
+    )
     save("complete")
 except BaseException as error:
     report["error"] = repr(error)

@@ -184,6 +184,7 @@ class ExternalCompactStore(SidecarStore):
             self.header.assert_unchanged()
             module = Fp2ExpertModule(matrices, ops, self.source_identity)
             module.codec = RELEASE_CODEC
+            module.storage_placement = "host_mapped"
             self.mapped_uploads += 1
             return module
         except BaseException:
