@@ -39,7 +39,11 @@ class ServingSpeculationTests(unittest.TestCase):
     def backend(self):
         backend = TargetBackend.__new__(TargetBackend)
         backend.runtime = FakeRuntime()
+        backend.memory = None
         backend.speculation = True
+        backend.generation = dict(
+            draft_blocks=0, accepted_draft=0, verification_positions=0
+        )
         return backend
 
     def test_accepted_block_drains_one_token_per_step(self):
@@ -53,6 +57,8 @@ class ServingSpeculationTests(unittest.TestCase):
             runtime.position += 2
             return SimpleNamespace(
                 tokens=(11, 12),
+                accepted_draft=2,
+                target_steps=2,
                 next_token=torch.tensor([12]),
                 last_hidden=torch.zeros(1, 1, 2),
             )
@@ -66,6 +72,10 @@ class ServingSpeculationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 backend.step(sequence)
         self.assertEqual(sequence.remaining, 0)
+        self.assertEqual(
+            backend.generation,
+            dict(draft_blocks=1, accepted_draft=2, verification_positions=2),
+        )
         self.assertEqual(sequence.position, 5)
         self.assertEqual(
             [x for x in backend.runtime.events if x[0] == "seed"], [("seed", 0)]
@@ -80,6 +90,17 @@ class ServingSpeculationTests(unittest.TestCase):
         self.assertEqual(backend.runtime.events, [("activate", 0), ("release", 8)])
         self.assertEqual(list(sequence.pending), [])
         self.assertIsNone(sequence.hidden)
+
+    def test_generation_metrics_report_mode_and_verified_work(self):
+        backend = self.backend()
+        backend.generation.update(
+            draft_blocks=3, accepted_draft=7, verification_positions=15
+        )
+        info = backend.maintenance()["generation"]
+        self.assertEqual(info["mode"], "native_mtp_greedy")
+        self.assertEqual(info["accepted_draft"], 7)
+        backend.speculation = False
+        self.assertEqual(backend.maintenance()["generation"]["mode"], "target_greedy")
 
     def test_buffered_eos_is_reported_without_new_gpu_work(self):
         backend = self.backend()

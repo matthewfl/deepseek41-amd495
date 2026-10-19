@@ -1,12 +1,17 @@
 """Standard OpenAI client against an explicitly launched local native server."""
 
+import argparse
 import concurrent.futures
 import json
 import time
 import httpx
 from openai import OpenAI
 
-base = "http://127.0.0.1:18041"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--base-url", default="http://127.0.0.1:18041")
+parser.add_argument("--mode-label", choices=("target", "mtp"), default="target")
+args = parser.parse_args()
+base = args.base_url.rstrip("/")
 deadline = time.monotonic() + 600
 while True:
     try:
@@ -86,6 +91,11 @@ for _ in range(240):
     time.sleep(0.25)
 else:
     raise AssertionError(("HTTP disconnect did not retire request", stats))
+generation = stats["backend"]["generation"]
+expected_mode = "native_mtp_greedy" if args.mode_label == "mtp" else "target_greedy"
+assert generation["mode"] == expected_mode, generation
+if args.mode_label == "mtp":
+    assert generation["draft_blocks"] > 0, generation
 print(
     json.dumps(
         dict(
@@ -96,7 +106,8 @@ print(
             simultaneous_completions=simultaneous,
             usage=plain.usage.model_dump(),
             scheduler=stats,
-            scope="Real localhost native target with standard OpenAI client; JSON/SSE text/chat, concurrent requests and disconnect cancellation. Not quality, TPS, MTP or mixed-tier acceptance.",
+            mode_label=args.mode_label,
+            scope="Real localhost standard OpenAI client; JSON/SSE text/chat, two concurrent requests and disconnect cancellation. Mode label is supplied by operator; not quality, TPS or mixed-tier acceptance.",
         ),
         indent=2,
     )

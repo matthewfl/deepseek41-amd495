@@ -1180,3 +1180,22 @@ The manual launcher now exposes `--mtp` as an experimental opt-in and selects
 the controlled native math profile for it. It rejects `--compiled-math` together
 with MTP. Default serving is unchanged. Real HTTP MTP JSON/SSE, cancellation,
 pressure and broader concurrency/quality/performance acceptance remain pending.
+
+## MTP HTTP smoke uncovered a plain-prompt failure
+
+The manual `--mtp` server loaded and served the France JSON completion, but the
+standard client's streamed Japan completion returned ` The.` rather than the
+required ` Tokyo.`. The test correctly exits unsuccessfully, before chat,
+concurrency and cancellation checks. The expected-text assertion is retained.
+Evidence: `records/http-mtp-live.stderr` and `records/http-mtp-server.{stdout,stderr}`.
+The server was explicitly stopped and released its lock. Empty success JSON is
+not evidence of passing HTTP validation. An exact-prompt ordinary-target versus
+MTP adapter comparison is the next diagnostic, to separate target/profile
+quality from speculation or HTTP integration errors.
+
+Backend maintenance now reports decoding mode, draft-block count, accepted
+proposals and verification positions under `backend.generation`. Seven component
+tests pass, including counter accounting and mode reporting. This telemetry was
+added after the failed HTTP process started; its logs do not validate the new
+counters. The live client now checks actual reported mode and requires MTP draft
+activity in addition to its supplied mode label on future successful runs.

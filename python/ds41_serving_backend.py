@@ -29,11 +29,19 @@ class TargetBackend:
                 raise ValueError("speculation currently requires eager control math")
             runtime_options["mtp"] = True
         self.speculation = speculation
+        self.generation = dict(
+            draft_blocks=0, accepted_draft=0, verification_positions=0
+        )
         self.runtime = TargetRuntime(catalog, **runtime_options)
         self.memory = MemoryController(self.runtime) if memory_controller else None
 
     def maintenance(self):
-        return self.memory.tick() if self.memory is not None else None
+        result = dict(self.memory.tick() or {}) if self.memory is not None else {}
+        result["generation"] = dict(
+            mode="native_mtp_greedy" if self.speculation else "target_greedy",
+            **self.generation,
+        )
+        return result
 
     def begin(self, prompt, max_tokens):
         runtime = self.runtime
@@ -70,6 +78,9 @@ class TargetBackend:
                 max_tokens=sequence.remaining,
                 eos_id=eos,
             )
+            self.generation["draft_blocks"] += 1
+            self.generation["accepted_draft"] += block.accepted_draft
+            self.generation["verification_positions"] += block.target_steps
             sequence.position = runtime.position
             sequence.ids = block.next_token.reshape(1, 1)
             sequence.hidden = block.last_hidden

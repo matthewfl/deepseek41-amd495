@@ -10,6 +10,7 @@ from ds41_codec import TextCodec
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
+p.add_argument("--plain-capitals", action="store_true")
 a = p.parse_args()
 b = TargetBackend(
     a.catalog,
@@ -30,13 +31,16 @@ try:
             "Write a Python function that returns the larger of two integers.",
         )
     ]
+    if a.plain_capitals:
+        prompts = ["The capital of France is", "The capital of Japan is"]
+    output_limit = 3 if a.plain_capitals else 7
     reference = []
     b.speculation = False
     for prompt in prompts:
-        sequence, _ = b.begin(prompt, 7)
+        sequence, _ = b.begin(prompt, output_limit)
         active.append(sequence)
         output = []
-        for _ in range(7):
+        for _ in range(output_limit):
             token, stopped = b.step(sequence)
             output.append(token)
             if stopped:
@@ -48,11 +52,11 @@ try:
     b.speculation = True
     output = [[], []]
     for prompt in prompts:
-        sequence, _ = b.begin(prompt, 7)
+        sequence, _ = b.begin(prompt, output_limit)
         active.append(sequence)
     started = time.monotonic()
     stopped = [False, False]
-    for _ in range(7):
+    for _ in range(output_limit):
         for i, sequence in enumerate(active):
             if not stopped[i]:
                 token, stopped[i] = b.step(sequence)
@@ -64,7 +68,10 @@ try:
         remaining=[s.remaining for s in active],
         pending=[len(s.pending) for s in active],
         interleaved_seconds=time.monotonic() - started,
-        scope="Two interleaved adapter requests, seven outputs each; not HTTP transport or representative throughput",
+        scope="Two interleaved adapter requests; not HTTP transport or representative throughput",
+        plain_capitals=a.plain_capitals,
+        decoded_reference=[b.runtime.tokenizer.decode(x) for x in reference],
+        decoded_speculative=[b.runtime.tokenizer.decode(x) for x in output],
     )
     print(json.dumps(result, indent=2), flush=True)
     assert output == reference, "speculative serving differs from target"
