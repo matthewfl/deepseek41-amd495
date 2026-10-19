@@ -177,3 +177,21 @@ Run with the native Python wrapper and shared GPU lock under `timeout 600`.
 `records/low-tier-ffn-ablation.jsonl` contains six codec/fitting combinations and
 single/two-projection ablations. Single-request coverage is insufficient for
 quality approval, and there are no inference TPS claims.
+
+## HC projection arithmetic and latency
+
+`check_hc_only_target.py` tests isolated main-block HC variants with stable
+routing and the combined native kernel profile. Its `--variant ordered` selects
+the ordered HIP projection and preserves original normalization/Sinkhorn.
+Later runs stop at reference EOS. Full compiled HC changes distributions; the
+ordered variant matches logits exactly on two short prompts and improves warm
+decode to roughly 2.22–2.23 TPS. Neither is a production runtime integration.
+
+`check_hc_numeric_parts.py` isolates projection and strict compiled Sinkhorn
+using saved real layer-36 inputs, with no model load. The standalone
+`hc_ordered_projection.hip` exposes scalar and vector load widths 4/16/64, all
+retaining ascending FP32 FMAs. Build a separate library with strict HIP FP flags
+and gfx1151; `check_hc_ordered_projection.py --library PATH --symbol SYMBOL`
+compares against source F.linear. Width 64 uses symbol
+`ds41_hc_ordered_projection64`. Saved-input and short model qualification do not
+prove every shape, GPU library version or downstream serving mode.

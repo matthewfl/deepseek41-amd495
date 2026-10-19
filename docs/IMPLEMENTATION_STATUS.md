@@ -2986,3 +2986,38 @@ distribution metrics plus exact repeatability within each mode. No serving mode
 or compiler compatibility guard is changed. Earlier component evidence showed
 substantial HC reduction-fusion gains, but this current model experiment has no
 result yet. Logs: `records/hc-only-target.{jsonl,stderr}`.
+
+### HC numerics diagnosis and exact ordered projection result
+
+The full compiled-HC screen completes with exact repeats and matching argmax,
+but mean cross-mode TV is 0.051 on counting and 0.346 on Paris. The latter
+six-position case includes forced positions after EOS and is not a valid normal
+generation quality aggregate. Decode around 2.50 versus 1.97 TPS is experimental;
+no serving integration follows from that result. Evidence:
+`records/hc-only-target.jsonl`.
+
+A saved-input component separates projection from Sinkhorn and tests Inductor
+eager-numerics flags. Preserving the source projection reduces single-row HC
+coefficient errors substantially (one node roughly 3e-6 to 3e-8); flags alone do
+not make full compiled HC exact. Both 1- and 55-row actual layer-36 inputs are
+tested. Evidence: `records/hc-numeric-parts.jsonl`.
+
+A tiny standalone ascending FP32 FMA projection matches source F.linear bitwise
+in all six cases (two actual HC nodes, 1/5/55 rows), but scalar loads are slower.
+Loading consecutive values ahead of the same ordered FMAs addresses load
+latency. Widths 4, 16 and 64 remain exact; width 64 is about 5.16–6.64x faster
+than source BLAS, approximately 0.093–0.130 ms. These are saved-input results,
+not universal BLAS equivalence. Production native FFI and source data remain
+untouched. Evidence: `records/hc-ordered-component.json` and
+`records/hc-vector{4,16,64}-component.json`, with build logs.
+
+The isolated ordered-projection model experiment also completes successfully.
+It changes only projection, retaining original normalization and Sinkhorn.
+Both prompts repeat exactly within modes, have zero warm expert loads, and match
+source logits bitwise across modes. Future screens stop at reference EOS and use
+actual decode counts; Paris now has three valid positions. Decode is roughly
+2.22–2.23 versus 1.95–1.97 TPS, with zero measured TV/KL on both prompts. This is
+short target-only qualification, not MTP, concurrency, adaptive or broad model
+acceptance. The runner's legacy `compiled_hc` row label identifies the candidate;
+root `variant=ordered` means a HIP projection with eager original normalization.
+No new serving option is enabled yet. Evidence: `records/hc-ordered-target.jsonl`.

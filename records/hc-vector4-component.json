@@ -1,0 +1,67 @@
+{
+  "status": "SCREEN_COMPLETE",
+  "symbol": "ds41_hc_ordered_projection4",
+  "records": [
+    {
+      "node": 0,
+      "rows": 1,
+      "bitwise_differences": 0,
+      "elements": 24,
+      "max_abs": 0.0,
+      "nmse": 0.0,
+      "source_ms": 0.6097240447998047,
+      "candidate_ms": 0.32396574020385743
+    },
+    {
+      "node": 0,
+      "rows": 5,
+      "bitwise_differences": 0,
+      "elements": 120,
+      "max_abs": 0.0,
+      "nmse": 0.0,
+      "source_ms": 0.6495235443115235,
+      "candidate_ms": 0.35655534267425537
+    },
+    {
+      "node": 0,
+      "rows": 55,
+      "bitwise_differences": 0,
+      "elements": 1320,
+      "max_abs": 0.0,
+      "nmse": 0.0,
+      "source_ms": 0.6742304801940918,
+      "candidate_ms": 0.39377245903015134
+    },
+    {
+      "node": 1,
+      "rows": 1,
+      "bitwise_differences": 0,
+      "elements": 24,
+      "max_abs": 0.0,
+      "nmse": 0.0,
+      "source_ms": 0.6095334053039551,
+      "candidate_ms": 0.3249074459075928
+    },
+    {
+      "node": 1,
+      "rows": 5,
+      "bitwise_differences": 0,
+      "elements": 120,
+      "max_abs": 0.0,
+      "nmse": 0.0,
+      "source_ms": 0.6515748500823975,
+      "candidate_ms": 0.3573930025100708
+    },
+    {
+      "node": 1,
+      "rows": 55,
+      "bitwise_differences": 0,
+      "elements": 1320,
+      "max_abs": 0.0,
+      "nmse": 0.0,
+      "source_ms": 0.6934102535247803,
+      "candidate_ms": 0.400226354598999
+    }
+  ],
+  "scope": "Saved actual HC inputs, ascending scalar FMA versus source F.linear. Numerical/order and component timing probe only; no model or serving qualification."
+}

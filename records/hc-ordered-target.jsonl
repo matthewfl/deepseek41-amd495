@@ -1,0 +1,343 @@
+{"progress": {"mode": "reference", "argmax": [223, 19, 14, 223, 20, 14], "prefill_seconds": 2.625123541918583, "prefill_tps": 3.809344528102268, "decode_step_seconds": [0.5069125230656937, 0.5100053279893473, 0.5077763999579474, 0.5069627219345421, 0.5053568249568343], "decode_tps": 1.9708209723298005, "expert_loads": 0}}
+{"progress": {"mode": "compiled_hc", "argmax": [223, 19, 14, 223, 20, 14], "prefill_seconds": 2.547145104035735, "prefill_tps": 3.925964007372744, "decode_step_seconds": [0.4484297970775515, 0.4478716650046408, 0.44600884104147553, 0.4502601799322292, 0.44670033105649054], "decode_tps": 2.2328697219152223, "expert_loads": 0}}
+{"progress": {"mode": "compiled_hc", "argmax": [223, 19, 14, 223, 20, 14], "prefill_seconds": 2.5514636520529166, "prefill_tps": 3.9193190120321586, "decode_step_seconds": [0.44858962402213365, 0.4493644230533391, 0.44668995100073516, 0.44870171300135553, 0.44442034407984465], "decode_tps": 2.2343711883896153, "expert_loads": 0}}
+{"progress": {"mode": "reference", "argmax": [223, 19, 14, 223, 20, 14], "prefill_seconds": 2.6302128189709038, "prefill_tps": 3.801973714017787, "decode_step_seconds": [0.505707610049285, 0.5115479960804805, 0.5109213149407879, 0.5117089640116319, 0.5099815480643883], "decode_tps": 1.9608862543218284, "expert_loads": 0}}
+{"progress": {"mode": "reference", "argmax": [11111, 16, 1], "prefill_seconds": 1.454123177099973, "prefill_tps": 3.438498250176947, "decode_step_seconds": [0.5154075419995934, 0.5106824690010399], "decode_tps": 1.9491467401087152, "expert_loads": 0}}
+{"progress": {"mode": "compiled_hc", "argmax": [11111, 16, 1], "prefill_seconds": 1.38084145297762, "prefill_tps": 3.6209805182326296, "decode_step_seconds": [0.4477769759250805, 0.44787596410606056], "decode_tps": 2.2330077986797674, "expert_loads": 0}}
+{"progress": {"mode": "compiled_hc", "argmax": [11111, 16, 1], "prefill_seconds": 1.3854470669757575, "prefill_tps": 3.6089433650571148, "decode_step_seconds": [0.4532332479720935, 0.44778046594001353], "decode_tps": 2.2197220409844927, "expert_loads": 0}}
+{"progress": {"mode": "reference", "argmax": [11111, 16, 1], "prefill_seconds": 1.4531490510562435, "prefill_tps": 3.440803265408785, "decode_step_seconds": [0.513517338084057, 0.511556135956198], "decode_tps": 1.9510796549218474, "expert_loads": 0}}
+{
+  "status": "SCREEN_COMPLETE",
+  "variant": "ordered",
+  "positions_stop_at_reference_eos": true,
+  "records": [
+    {
+      "prompt": "Count from one to twenty, separated by commas:",
+      "input_tokens": 10,
+      "warmups": [
+        {
+          "mode": "reference",
+          "argmax": [
+            223,
+            19,
+            14,
+            223,
+            20,
+            14
+          ],
+          "prefill_seconds": 8.717764284927398,
+          "prefill_tps": 1.1470830907058966,
+          "decode_step_seconds": [
+            1.5093189909821376,
+            1.3099516539368778,
+            1.1809112329501659,
+            1.02757317898795,
+            1.3046084200032055
+          ],
+          "decode_tps": 0.7895945989630812,
+          "expert_loads": 1704
+        },
+        {
+          "mode": "compiled_hc",
+          "argmax": [
+            223,
+            19,
+            14,
+            223,
+            20,
+            14
+          ],
+          "prefill_seconds": 2.5935885320650414,
+          "prefill_tps": 3.855661712090429,
+          "decode_step_seconds": [
+            0.44789135409519076,
+            0.44874763197731227,
+            0.44288635603152215,
+            0.4458717630477622,
+            0.44705476600211114
+          ],
+          "decode_tps": 2.239689941183648,
+          "expert_loads": 0
+        }
+      ],
+      "runs": [
+        {
+          "mode": "reference",
+          "argmax": [
+            223,
+            19,
+            14,
+            223,
+            20,
+            14
+          ],
+          "prefill_seconds": 2.625123541918583,
+          "prefill_tps": 3.809344528102268,
+          "decode_step_seconds": [
+            0.5069125230656937,
+            0.5100053279893473,
+            0.5077763999579474,
+            0.5069627219345421,
+            0.5053568249568343
+          ],
+          "decode_tps": 1.9708209723298005,
+          "expert_loads": 0
+        },
+        {
+          "mode": "compiled_hc",
+          "argmax": [
+            223,
+            19,
+            14,
+            223,
+            20,
+            14
+          ],
+          "prefill_seconds": 2.547145104035735,
+          "prefill_tps": 3.925964007372744,
+          "decode_step_seconds": [
+            0.4484297970775515,
+            0.4478716650046408,
+            0.44600884104147553,
+            0.4502601799322292,
+            0.44670033105649054
+          ],
+          "decode_tps": 2.2328697219152223,
+          "expert_loads": 0
+        },
+        {
+          "mode": "compiled_hc",
+          "argmax": [
+            223,
+            19,
+            14,
+            223,
+            20,
+            14
+          ],
+          "prefill_seconds": 2.5514636520529166,
+          "prefill_tps": 3.9193190120321586,
+          "decode_step_seconds": [
+            0.44858962402213365,
+            0.4493644230533391,
+            0.44668995100073516,
+            0.44870171300135553,
+            0.44442034407984465
+          ],
+          "decode_tps": 2.2343711883896153,
+          "expert_loads": 0
+        },
+        {
+          "mode": "reference",
+          "argmax": [
+            223,
+            19,
+            14,
+            223,
+            20,
+            14
+          ],
+          "prefill_seconds": 2.6302128189709038,
+          "prefill_tps": 3.801973714017787,
+          "decode_step_seconds": [
+            0.505707610049285,
+            0.5115479960804805,
+            0.5109213149407879,
+            0.5117089640116319,
+            0.5099815480643883
+          ],
+          "decode_tps": 1.9608862543218284,
+          "expert_loads": 0
+        }
+      ],
+      "quality": {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999998839,
+        "exact_values": 775680,
+        "values": 775680,
+        "centered_logit_nmse": 0.0,
+        "rows": 6,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.45415229584672384,
+          0.8746230170992767,
+          0.969076532190999,
+          0.9702735418642138,
+          0.9827326442239697,
+          0.9937696401874797
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.45415229584672384,
+          0.8746230170992767,
+          0.969076532190999,
+          0.9702735418642138,
+          0.9827326442239697,
+          0.9937696401874797
+        ],
+        "reference_top1": [
+          223,
+          19,
+          14,
+          223,
+          20,
+          14
+        ],
+        "candidate_top1": [
+          223,
+          19,
+          14,
+          223,
+          20,
+          14
+        ]
+      },
+      "source_logits_exact": true
+    },
+    {
+      "prompt": "The capital of France is",
+      "input_tokens": 5,
+      "warmups": [
+        {
+          "mode": "reference",
+          "argmax": [
+            11111,
+            16,
+            1
+          ],
+          "prefill_seconds": 3.9969745229464024,
+          "prefill_tps": 1.2509461772386303,
+          "decode_step_seconds": [
+            1.0957639570115134,
+            1.0575442919507623
+          ],
+          "decode_tps": 0.9288033893725349,
+          "expert_loads": 603
+        },
+        {
+          "mode": "compiled_hc",
+          "argmax": [
+            11111,
+            16,
+            1
+          ],
+          "prefill_seconds": 1.4179606140824035,
+          "prefill_tps": 3.5261910312195948,
+          "decode_step_seconds": [
+            0.44980744703207165,
+            0.4467896089190617
+          ],
+          "decode_tps": 2.2306564434101874,
+          "expert_loads": 0
+        }
+      ],
+      "runs": [
+        {
+          "mode": "reference",
+          "argmax": [
+            11111,
+            16,
+            1
+          ],
+          "prefill_seconds": 1.454123177099973,
+          "prefill_tps": 3.438498250176947,
+          "decode_step_seconds": [
+            0.5154075419995934,
+            0.5106824690010399
+          ],
+          "decode_tps": 1.9491467401087152,
+          "expert_loads": 0
+        },
+        {
+          "mode": "compiled_hc",
+          "argmax": [
+            11111,
+            16,
+            1
+          ],
+          "prefill_seconds": 1.38084145297762,
+          "prefill_tps": 3.6209805182326296,
+          "decode_step_seconds": [
+            0.4477769759250805,
+            0.44787596410606056
+          ],
+          "decode_tps": 2.2330077986797674,
+          "expert_loads": 0
+        },
+        {
+          "mode": "compiled_hc",
+          "argmax": [
+            11111,
+            16,
+            1
+          ],
+          "prefill_seconds": 1.3854470669757575,
+          "prefill_tps": 3.6089433650571148,
+          "decode_step_seconds": [
+            0.4532332479720935,
+            0.44778046594001353
+          ],
+          "decode_tps": 2.2197220409844927,
+          "expert_loads": 0
+        },
+        {
+          "mode": "reference",
+          "argmax": [
+            11111,
+            16,
+            1
+          ],
+          "prefill_seconds": 1.4531490510562435,
+          "prefill_tps": 3.440803265408785,
+          "decode_step_seconds": [
+            0.513517338084057,
+            0.511556135956198
+          ],
+          "decode_tps": 1.9510796549218474,
+          "expert_loads": 0
+        }
+      ],
+      "quality": {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999148,
+        "exact_values": 387840,
+        "values": 387840,
+        "centered_logit_nmse": 0.0,
+        "rows": 3,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.5918786261846306,
+          0.3657369589752246,
+          0.2866398165111173
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.5918786261846306,
+          0.3657369589752246,
+          0.2866398165111173
+        ],
+        "reference_top1": [
+          11111,
+          16,
+          1
+        ],
+        "candidate_top1": [
+          11111,
+          16,
+          1
+        ]
+      },
+      "source_logits_exact": true
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "Two short teacher-forced prompts, compilation/warmup separated, exact repeats within each mode, warm zero-load target. Isolated instance HC patch; not production integration, MTP, adaptive or model quality acceptance."
+}
