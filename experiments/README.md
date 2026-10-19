@@ -29,8 +29,8 @@ flock /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 The check first requires an exact all-ones result, then reports mismatched
 values, NMSE and GPU-event times for actual expert projection dimensions.
 Quantization is excluded from both timings. No source weight formats, activation
-formats or runtime dispatch are changed. Compilation succeeds; GPU correctness
-and performance are pending in `records/fp4-wmma-component.json`.
+formats or runtime dispatch are changed. Compilation and component checks completed; mixed results are summarized below
+and recorded in `records/fp4-wmma-component.json`.
 
 The initial probe completed but regressed single-row expert projections.
 Packed-word loads plus integer FP4-to-BF16 decoding improve it substantially;

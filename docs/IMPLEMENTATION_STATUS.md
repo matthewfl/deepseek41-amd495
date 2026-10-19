@@ -2535,3 +2535,12 @@ that matrix hardware or all WMMA algorithms are unsuitable. Build/probe evidence
 is in `records/fp4-wmma-{component,packed-component,repacked-component}.json`
 and adjacent build logs. The next decode work must address the serial per-group
 work more directly rather than promoting this mixed component result.
+
+A manual localhost HTTP smoke is now running with stable routing, both grouped
+prefill paths, a 1 GiB dense cache, MTP, retention, sampling and idle configuration.
+The client requires actual dense/expert candidate calls, correct source/stable
+router metrics, concurrent-stream equivalence and post-disconnect cleanup. Server
+and client are each limited to 600 seconds; the server will be explicitly stopped
+after the test. `records/http-combined-1g-live.json` is pending and no combined
+HTTP acceptance is claimed yet. Dense sampling here is for capture coverage,
+not a production-throughput setting.
