@@ -2313,3 +2313,10 @@ keeps the active accepted request, waits for staging, then opens a new public
 verification transaction. It requires native publication/hint remapping before
 the new snapshot, and still checks frozen/native replay afterward. This version
 is running; the earlier failed assertion is not evidence against runtime remapping.
+
+The corrected active-request promotion-hint test passes on the current source
+(`records/target-native-promotion-hints.json`): native publication remaps hints
+before the next verification snapshot, obsolete compact identity is absent,
+and frozen/native replay still matches. This qualifies the remap mechanism;
+automatic compact quality selection and uninterrupted-sequence quality remain
+unproven.
