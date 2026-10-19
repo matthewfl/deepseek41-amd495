@@ -18,8 +18,10 @@ fd=os.pidfd_open(pid)
 try:
     if select.select([fd],[],[],seconds)[0]:sys.exit(0)
     if event:
-        pathlib.Path(event).write_text(json.dumps(dict(status="hard_inference_deadline",seconds=seconds,
-            signal="SIGTERM",observed_unix_time=time.time()))+"\n")
+        try:
+            pathlib.Path(event).write_text(json.dumps(dict(status="hard_inference_deadline",seconds=seconds,
+                signal="SIGTERM",observed_unix_time=time.time()))+"\n")
+        except OSError:pass
     try:signal.pidfd_send_signal(fd,signal.SIGTERM)
     except ProcessLookupError:sys.exit(0)
     if not select.select([fd],[],[],grace)[0]:

@@ -47,6 +47,19 @@ print("survived")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "survived")
 
+    def test_failed_event_write_cannot_disable_deadline(self):
+        with tempfile.TemporaryDirectory() as root:
+            # A directory is an invalid event destination, even as root.
+            result = self.child(
+                f"""import ctypes
+from ds41_deadline import InferenceDeadline
+watchdog=InferenceDeadline(.2,grace=.1,event_path={root!r})
+watchdog.arm()
+ctypes.CDLL(None).sleep(5)
+"""
+            )
+            self.assertEqual(result.returncode, -signal.SIGTERM, result.stderr)
+
     def test_normal_parent_exit_and_bad_arguments(self):
         from ds41_deadline import InferenceDeadline
 
