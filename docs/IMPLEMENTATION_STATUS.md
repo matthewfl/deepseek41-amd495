@@ -9,10 +9,10 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 | Routing collection and locality simulation | Pending | Real routing traces, cache capacity curves and combined NVMe traffic |
 | Async expert cache and actual memory reclamation | CPU/GPU components implemented | Native leases, completion events, actual release and budget shrink tested; automatic adaptive policy and integrated stress acceptance remain pending |
 | Official-precision target execution and disk-backed Engram | Initial text target assembled; qualification pending | Released 40-layer target generates Paris/EOS; reset/replay and unload pass. Full teacher/quality/context evaluation still pending |
-| Native MTP and state rollback | Resident draft, rollback and batched verification implemented | Native replay, rejection/EOS/error recovery and short accepted-output measurements pass; broader quality/acceptance, serving integration and long-context performance remain pending |
+| Native MTP and state rollback | Resident draft, rollback and batched verification implemented | Native replay, rejection/EOS/error recovery and short accepted-output measurements pass; initial MTP HTTP integration passes below; broader quality/acceptance and long-context performance remain pending |
 | Mixed formats and live promotion | Explicit real FP2S/FP4 versions implemented | Delayed native loads leave compact execution usable, immutable snapshots replay, and explicit full-target mixed dispatch runs; acceptable quality and automatic selection remain pending |
 | Server-owned quantization and idle adaptation | Preparation and held-out service implemented | Checksummed restart artifacts and bounded calibration exist; tested candidate failed quality gate, automatic idle orchestration remains pending |
-| HTTP streaming concurrency and cancellation | Manual greedy server implemented | Real standard-client JSON/SSE, concurrent requests and cancellation smoke tests pass; complete MTP/adaptive serving and 1/2/4-stream acceptance remain pending |
+| HTTP streaming concurrency and cancellation | Manual greedy target and experimental MTP server implemented | Real standard-client MTP JSON/SSE, two concurrent requests and cancellation smoke pass; automatic adaptive serving, full reclamation/stress and 1/2/4-stream acceptance remain pending |
 | Linux pressure response and resource admission | Controller integrated; stress acceptance pending | Real-cache budget control and admission tested; complete memory-pressure/concurrency/foreground-latency acceptance remains pending |
 | Useful prefill and decode performance | Pending | Cold/warm full requests, quality tradeoffs and comparison with baseline |
 | Manual launcher documentation and completion notification | Manual launcher implemented; completion pending | Foreground-only serving scripts exist; integrated acceptance audit and final completion notification remain pending |
@@ -1228,3 +1228,21 @@ launcher-profile description. Vendor/control optimizations remain experimental
 and cannot be promoted based on their two-prompt replay screen. A fresh real
 HTTP MTP smoke with this corrected launcher is being run separately, retaining
 the original expected-answer assertions and checking actual generation metrics.
+
+## Original-control MTP HTTP smoke passes
+
+The corrected launcher passes the unchanged standard-client expected-answer
+checks: JSON France is ` Paris.`, streamed Japan is ` Tokyo.`, chat replies
+`OK`, two concurrent completions return the expected capitals, and disconnect
+cancellation retires scheduler admission. Actual metrics confirm
+`native_mtp_greedy`, five draft blocks, six accepted proposals and ten verification
+positions. Record: `records/http-mtp-source-live.json`; server logs are adjacent.
+The client exits zero, and the server is explicitly stopped afterward.
+
+The final memory metrics are a cached maintenance snapshot, not an atomic
+post-release audit (they still show two contexts while admission is zero).
+A follow-up must wait for a fresh snapshot and check default-only context
+ownership/checkpoint release, rather than infer physical reclamation from this
+transport smoke. This is not a 4-active-stream, long-context, quality-corpus,
+pressure-stress or throughput qualification. The experimental controlled/vendor
+profile remains unqualified after its factual regression.
