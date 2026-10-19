@@ -145,6 +145,26 @@ class ServingSpeculationTests(unittest.TestCase):
         backend.background(idle=True)
         self.assertFalse(calls[-1]["allow_background"])
 
+    def test_precision_publication_remaps_retention_before_work(self):
+        from ds41_model import TargetRuntime
+
+        runtime = TargetRuntime.__new__(TargetRuntime)
+        events = []
+        runtime.retention_policy = object()
+        runtime._publish_retention = lambda: events.append("remapped")
+        runtime.precision_transitions = SimpleNamespace(
+            poll=lambda: [{"status": "published"}]
+        )
+        self.assertEqual(runtime._poll_precision(), [{"status": "published"}])
+        self.assertEqual(events, ["remapped"])
+        runtime.precision_transitions.poll = lambda: [{"status": "failed"}]
+        runtime._poll_precision()
+        self.assertEqual(events, ["remapped"])
+        runtime.retention_policy = None
+        runtime.precision_transitions.poll = lambda: [{"status": "published"}]
+        runtime._poll_precision()
+        self.assertEqual(events, ["remapped"])
+
     def test_buffered_eos_is_reported_without_new_gpu_work(self):
         backend = self.backend()
         sequence = Sequence(9, torch.tensor([[10]]), remaining=3)

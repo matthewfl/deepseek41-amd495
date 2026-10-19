@@ -27,25 +27,31 @@ hooks = []
 
 def block_hook(layer):
     def observe(module, inputs, output):
-        value = output.detach().cpu()
-        if phase == "native_baseline":
-            baseline_blocks[layer] = value
-            assert (
-                sum(v.numel() * v.element_size() for v in baseline_blocks.values())
-                <= 256 << 20
-            )
-        elif a.replay:
-            reference = baseline_blocks[layer]
-            error = value.float() - reference.float()
-            block_checks.append(
-                dict(
-                    phase=phase,
-                    layer=layer,
-                    different=int((value != reference).sum()),
-                    elements=value.numel(),
-                    max_abs_error=float(error.abs().max()),
+        values = output if isinstance(output, tuple) else (output,)
+        for slot, tensor in enumerate(values):
+            if not isinstance(tensor, torch.Tensor):
+                continue
+            value = tensor.detach().cpu()
+            key = (layer, slot)
+            if phase == "native_baseline":
+                baseline_blocks[key] = value
+                assert (
+                    sum(v.numel() * v.element_size() for v in baseline_blocks.values())
+                    <= 256 << 20
                 )
-            )
+            elif a.replay:
+                reference = baseline_blocks[key]
+                error = value.float() - reference.float()
+                block_checks.append(
+                    dict(
+                        phase=phase,
+                        layer=layer,
+                        slot=slot,
+                        different=int((value != reference).sum()),
+                        elements=value.numel(),
+                        max_abs_error=float(error.abs().max()),
+                    )
+                )
 
     return observe
 

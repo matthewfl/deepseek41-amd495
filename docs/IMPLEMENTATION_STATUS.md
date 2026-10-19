@@ -2275,3 +2275,20 @@ CPU promotion-policy case now verifies capacity zero/one excludes a lower-ranked
 compact expert and capacity two admits it. All 18 CTest groups pass. These tests
 still do not approve compact quality, test uninterrupted long-sequence drift,
 or establish an automatic downgrade/memory-allocation policy.
+
+## Promotion publication remaps retention before new work
+
+Runtime precision polling now remaps soft retention hints immediately after a
+published transition, before an ordinary forward or a new verification snapshot.
+Previously hints could favor the obsolete compact identity for an entire
+forward, allowing the newly loaded native allocation to be evicted before use.
+The remap does not observe provisional routes or stage new promotions. Eleven
+serving component tests pass, including published/failed/no-retention cases.
+The new hook needs real-model requalification; defaults remain unchanged.
+
+The first block replay diagnostic failed before collecting useful evidence:
+source transformer blocks return `(hidden, mixing_state)`, while the hook
+expected a Tensor. Its failure log is preserved as
+`records/grouped-fp8-native-replay-tuple-failure.stderr`. The corrected hook
+records both tensor slots and is running within the 600-second cap. No replay
+finding is inferred from the failed attempt or pending output.

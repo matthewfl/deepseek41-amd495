@@ -784,6 +784,18 @@ class TargetRuntime:
             self.last_precision_epoch = context.last_precision_epoch
             self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
 
+    def _poll_precision(self):
+        if self.precision_transitions is None:
+            return []
+        results = self.precision_transitions.poll()
+        if self.retention_policy is not None and any(
+            result["status"] == "published" for result in results
+        ):
+            # Remap soft hints before any new forward can evict a newly loaded
+            # native version while retaining its obsolete compact identity.
+            self._publish_retention()
+        return results
+
     def _refresh_retention(self):
         if self.retention_policy is None:
             return
@@ -923,7 +935,7 @@ class TargetRuntime:
             if key in self._transactions:
                 raise RuntimeError("request transaction already open")
             if self.precision_transitions is not None:
-                self.precision_transitions.poll()
+                self._poll_precision()
             context = self._contexts.contexts[key]
             context.position, context.failed = self.position, self._failed
             context.last_precision_epoch = self.last_precision_epoch
@@ -1026,7 +1038,7 @@ class TargetRuntime:
                     precision_snapshot is None
                     and self.precision_transitions is not None
                 ):
-                    self.precision_transitions.poll()
+                    self._poll_precision()
                 snapshot = precision_snapshot or self.precision_manifest.snapshot()
             self._expert_view.snapshot = snapshot
             self._expert_view.observer = None
