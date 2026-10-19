@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "automatic_native_promotion": true,
+  "changed_expert": [
+    "main",
+    0,
+    32
+  ],
+  "compact_expert_actually_executed": true,
+  "native_first_token": 11111,
+  "mixed_first_token": 11111,
+  "mixed_logit_nmse": 0.5462832450866699,
+  "output_distribution": {
+    "nmse": 0.5462832460069371,
+    "max_abs_error": 7.865679025650024,
+    "cosine": 0.8065337351863905,
+    "exact_values": 0,
+    "values": 129280,
+    "centered_logit_nmse": 0.39802211289358835,
+    "rows": 1,
+    "top1_agreement": 1.0,
+    "top_k": 20,
+    "top_k_overlap": 0.8500000238418579,
+    "mean_kl_reference_to_candidate": 0.14058784627530127,
+    "mean_total_variation": 0.2059841875933677,
+    "reference_winner_probabilities": [
+      0.5918786261846306
+    ],
+    "candidate_reference_winner_probabilities": [
+      0.4506919635143461
+    ],
+    "reference_top1": [
+      11111
+    ],
+    "candidate_top1": [
+      11111
+    ]
+  },
+  "frozen_native_replay_logits_exact": true,
+  "promoted_native_logits_exact": true,
+  "final_precision_epoch": 2,
+  "scope": "Released full target explicit one-expert mixed tier and snapshot replay; not automatic policy, acceptable model quality, MTP or TPS acceptance"
+}

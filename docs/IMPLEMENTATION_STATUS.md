@@ -2215,6 +2215,39 @@ failure/cooldown behavior. A real full-model one-expert test is queued behind
 the active BLAS comparison: it manually installs the existing compact fixture,
 checks actual routing, requires automatic native staging from accepted usage,
 then verifies deferred publication and exact native replay. This tests upgrade
-mechanics, not quality authorization for installing that compact fixture. The
-latest hot-set-capacity adjustment was made before the queued process acquires
-the GPU lock and loads Python sources. Real runtime promotion remains pending.
+mechanics, not quality authorization for installing that compact fixture. Process timestamps show the
+queued process started eight seconds before the final hot-set-capacity edit, so
+its result will qualify the preceding integration only. The capacity limit needs
+a separate check against the final source. Real runtime promotion remains pending.
+
+## Consistent BLAS flags did not repair replay
+
+`records/target-dense-grouped-stable.json` completed REPLAY_DIFF. Both reference
+and candidate used scoped deterministic/full-accumulation BLAS with original
+control operators. Warmed prefill was 3.811/3.837 TPS versus final native
+2.944/2.956 TPS; every vendor run recorded 610 candidate calls. Counting
+candidate/native repeats still drifted; code candidate repeated exactly but its
+native repeat did not. Code cross-mode mean TV is 0.0319. The source-control
+reference itself is not stable under these conditions, and BLAS flags alone
+are not the explanation. This remains a failed numerical gate, not a promotion.
+
+`tools/diagnose_grouped_fp8.py` is now queued/running under the GPU lock. It
+compares native/grouped projections on identical actual inputs in a single
+forward and always returns native outputs. It records module names, shapes,
+nonmatching element counts, finite checks and errors. Doubled work and diagnostic
+synchronization prohibit TPS claims. This should separate per-projection
+numerical differences from downstream state/control divergence. Its result is
+pending in `records/grouped-fp8-same-inputs.json`.
+
+## First automatic native-upgrade lifecycle check passes
+
+`records/target-auto-native-promotion.json` passes the prior integration version:
+one deliberately installed compact expert actually routed, accepted usage
+started native staging automatically, the manifest remained compact before its
+allowed publication boundary, frozen native replay stayed exact, and final
+published native logits matched the baseline at epoch two. The fixture's compact
+logit error is large and is not approved for normal serving. This is an upgrade
+mechanics test only, with resets between replay cases; it does not prove
+uninterrupted-sequence quality or useful performance. The process started before
+the last hot-set-capacity edit, as noted above; final-source qualification is
+still required.

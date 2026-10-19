@@ -1,0 +1,533 @@
+{
+  "status": "RUNNING",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "grouped": true,
+  "deterministic_math": false,
+  "timing_completed_device_work": true,
+  "records": [
+    {
+      "prompt": "List the integers from 1 to 30, separated by commas. This is for a careful introductory programming lesson. Keep the output readable, use conventional formatting, and avoid unnecessary commentary. The examples should be straightforward enough for a beginner to follow and check by hand.",
+      "prompt_tokens": 57,
+      "quality": {
+        "nmse": 0.017653745938041063,
+        "max_abs_error": 2.695737838745117,
+        "cosine": 0.99126748182503,
+        "exact_values": 0,
+        "values": 646400,
+        "centered_logit_nmse": 0.026683894317150923,
+        "rows": 5,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.9299999952316285,
+        "mean_kl_reference_to_candidate": 1.2106591268652768e-06,
+        "mean_total_variation": 1.4970590692400878e-06,
+        "reference_winner_probabilities": [
+          0.9999918640868121,
+          0.9999997242449007,
+          0.9999969104817811,
+          0.9999983949888863,
+          0.9999999379230441
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9999979548574007,
+          0.999999871952522,
+          0.9999977990604396,
+          0.9999986987157183,
+          0.9999999484095798
+        ],
+        "reference_top1": [
+          19,
+          14,
+          223,
+          20,
+          14
+        ],
+        "candidate_top1": [
+          19,
+          14,
+          223,
+          20,
+          14
+        ]
+      },
+      "runs": [
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 0,
+            "builds": 0,
+            "evictions": 0,
+            "fallbacks": 0,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 0,
+            "chunks": 0,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 0,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 0,
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 57.35057518596295,
+          "prefill_tps": 0.993887154839752,
+          "decode_seconds": 8.374214994953945,
+          "decode_tps": 0.4776567119915457,
+          "expert_loads": 4147,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 12884901888,
+            "resident_payload_bytes": 12865503232,
+            "entries": 317,
+            "hits": 280,
+            "builds": 330,
+            "evictions": 13,
+            "fallbacks": 2440,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 610,
+            "chunks": 1316,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 610,
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 16.842712153098546,
+          "prefill_tps": 3.384253051520193,
+          "decode_seconds": 3.633226298028603,
+          "decode_tps": 1.1009498643589608,
+          "expert_loads": 157,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 12884901888,
+            "resident_payload_bytes": 12865503232,
+            "entries": 317,
+            "hits": 560,
+            "builds": 660,
+            "evictions": 343,
+            "fallbacks": 4880,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 1220,
+            "chunks": 2632,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 610,
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.0006134539271489957,
+            "max_abs_error": 0.8128042221069336,
+            "cosine": 0.999703875563906,
+            "exact_values": 1,
+            "values": 646400,
+            "centered_logit_nmse": 0.0010392138786088827,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.9599999904632568,
+            "mean_kl_reference_to_candidate": 5.983265120218149e-09,
+            "mean_total_variation": 8.500386010494928e-08,
+            "reference_winner_probabilities": [
+              0.9999979548574007,
+              0.999999871952522,
+              0.9999977990604396,
+              0.9999986987157183,
+              0.9999999484095798
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.9999976179831173,
+              0.9999998701093713,
+              0.9999977413819191,
+              0.9999987001633452,
+              0.99999994456509
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ]
+          },
+          "prefill_seconds": 14.957395812962204,
+          "prefill_tps": 3.8108238033390363,
+          "decode_seconds": 2.7259902840014547,
+          "decode_tps": 1.4673566606145194,
+          "expert_loads": 3,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 560,
+            "builds": 660,
+            "evictions": 660,
+            "fallbacks": 4880,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 1220,
+            "chunks": 2632,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 0,
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.00047936158128562373,
+            "max_abs_error": 0.6309537887573242,
+            "cosine": 0.999776097931071,
+            "exact_values": 0,
+            "values": 646400,
+            "centered_logit_nmse": 0.0008092127478846782,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.9799999952316284,
+            "mean_kl_reference_to_candidate": 3.416744642767573e-09,
+            "mean_total_variation": 9.474372743664887e-08,
+            "reference_winner_probabilities": [
+              0.9999918640868121,
+              0.9999997242449007,
+              0.9999969104817811,
+              0.9999983949888863,
+              0.9999999379230441
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.999991609117727,
+              0.9999997258533558,
+              0.9999968336914213,
+              0.9999984970121788,
+              0.9999999169031388
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ]
+          },
+          "prefill_seconds": 19.36108616599813,
+          "prefill_tps": 2.9440497042001286,
+          "decode_seconds": 2.707896211883053,
+          "decode_tps": 1.4771614888513125,
+          "expert_loads": 0,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "prompt": "Write a Python function that returns the larger of two integers. This is for a careful introductory programming lesson. Keep the output readable, use conventional formatting, and avoid unnecessary commentary. The examples should be straightforward enough for a beginner to follow and check by hand.",
+      "prompt_tokens": 55,
+      "quality": {
+        "nmse": 0.018441655061114986,
+        "max_abs_error": 2.6374579668045044,
+        "cosine": 0.9907380309204576,
+        "exact_values": 0,
+        "values": 646400,
+        "centered_logit_nmse": 0.016576745068215326,
+        "rows": 5,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.9199999809265137,
+        "mean_kl_reference_to_candidate": 0.009745896510811423,
+        "mean_total_variation": 0.03187305768335592,
+        "reference_winner_probabilities": [
+          0.7959319086270836,
+          0.9999998474719873,
+          0.999984264142412,
+          0.9999987799616498,
+          0.8534847338666868
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.706506739248485,
+          0.9999998817414129,
+          0.9999841513263727,
+          0.9999983776472267,
+          0.9233871460990285
+        ],
+        "reference_top1": [
+          9854,
+          36490,
+          201,
+          3465,
+          7294
+        ],
+        "candidate_top1": [
+          9854,
+          36490,
+          201,
+          3465,
+          7294
+        ]
+      },
+      "runs": [
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 560,
+            "builds": 660,
+            "evictions": 660,
+            "fallbacks": 4880,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 1220,
+            "chunks": 2632,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 0,
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 27.630999207030982,
+          "prefill_tps": 1.9905179536903865,
+          "decode_seconds": 6.616575223975815,
+          "decode_tps": 0.6045423598458617,
+          "expert_loads": 976,
+          "argmax": [
+            9854,
+            36490,
+            201,
+            3465,
+            7294
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 12884901888,
+            "resident_payload_bytes": 12865503232,
+            "entries": 317,
+            "hits": 840,
+            "builds": 990,
+            "evictions": 673,
+            "fallbacks": 7320,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 1830,
+            "chunks": 3948,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 610,
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 15.366196264047176,
+          "prefill_tps": 3.5792852736552256,
+          "decode_seconds": 3.054650678881444,
+          "decode_tps": 1.3094787000210202,
+          "expert_loads": 45,
+          "argmax": [
+            9854,
+            36490,
+            201,
+            3465,
+            7294
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 12884901888,
+            "resident_payload_bytes": 12865503232,
+            "entries": 317,
+            "hits": 1120,
+            "builds": 1320,
+            "evictions": 1003,
+            "fallbacks": 9760,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 2440,
+            "chunks": 5264,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 610,
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 14.333994211978279,
+          "prefill_tps": 3.8370323851560477,
+          "decode_seconds": 2.7167101961094886,
+          "decode_tps": 1.4723690461088814,
+          "expert_loads": 0,
+          "argmax": [
+            9854,
+            36490,
+            201,
+            3465,
+            7294
+          ]
+        },
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 1120,
+            "builds": 1320,
+            "evictions": 1320,
+            "fallbacks": 9760,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "calls": 2440,
+            "chunks": 5264,
+            "grouped": true,
+            "workspace_budget_bytes": 134217728,
+            "peak_workspace_bytes": 131629056,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 32
+          },
+          "dense_vendor_calls": 0,
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.0002958449856374216,
+            "max_abs_error": 0.4574818015098572,
+            "cosine": 0.9998520755158649,
+            "exact_values": 0,
+            "values": 646400,
+            "centered_logit_nmse": 0.00033034786658275227,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 6.175651489208526e-05,
+            "mean_total_variation": 0.0024413238068868113,
+            "reference_winner_probabilities": [
+              0.7959319086270836,
+              0.9999998474719873,
+              0.999984264142412,
+              0.9999987799616498,
+              0.8534847338666868
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.8049909875433007,
+              0.9999998399351401,
+              0.9999849138738617,
+              0.9999987710950108,
+              0.8503830791217383
+            ],
+            "reference_top1": [
+              9854,
+              36490,
+              201,
+              3465,
+              7294
+            ],
+            "candidate_top1": [
+              9854,
+              36490,
+              201,
+              3465,
+              7294
+            ]
+          },
+          "prefill_seconds": 18.606513314996846,
+          "prefill_tps": 2.9559541365372315,
+          "decode_seconds": 2.7017151300096884,
+          "decode_tps": 1.480540992486375,
+          "expert_loads": 0,
+          "argmax": [
+            9854,
+            36490,
+            201,
+            3465,
+            7294
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "Partial paired screen; incomplete comparisons are not acceptance"
+}
