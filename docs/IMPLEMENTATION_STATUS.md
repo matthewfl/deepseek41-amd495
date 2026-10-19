@@ -1983,3 +1983,12 @@ The source-control-math vendor decode experiment failed at its existing
 JSON and stderr preserve the failure; there is no valid new decode speed/quality
 measurement. The test now rejects this unsupported combination before loading
 the model. The runtime guard is retained.
+
+The real expert idle-coordinator pipeline check passed
+(`records/idle-calibration-expert.json`): initial artifact acquisition,
+importance fitting, asynchronous candidate quantization and eight GPU scoring
+steps completed without changing the serving manifest (epoch zero). The fitted
+candidate was rejected for absolute error, as expected from prior FP2S evidence.
+This verifies coordinator mechanics on main/0/0 and synthetic disjoint samples,
+not useful model quantization, actual request-distribution improvement or HTTP
+idle/foreground latency. The serving model continues using its existing formats.
