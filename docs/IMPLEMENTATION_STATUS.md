@@ -2536,11 +2536,31 @@ is in `records/fp4-wmma-{component,packed-component,repacked-component}.json`
 and adjacent build logs. The next decode work must address the serial per-group
 work more directly rather than promoting this mixed component result.
 
-A manual localhost HTTP smoke is now running with stable routing, both grouped
+A manual localhost HTTP smoke ran with stable routing, both grouped
 prefill paths, a 1 GiB dense cache, MTP, retention, sampling and idle configuration.
 The client requires actual dense/expert candidate calls, correct source/stable
 router metrics, concurrent-stream equivalence and post-disconnect cleanup. Server
-and client are each limited to 600 seconds; the server will be explicitly stopped
-after the test. `records/http-combined-1g-live.json` is pending and no combined
-HTTP acceptance is claimed yet. Dense sampling here is for capture coverage,
-not a production-throughput setting.
+and client were each limited to 600 seconds. The client failed with a 120-second
+OpenAI request read timeout during concurrent chat generation. The server was
+explicitly stopped cleanly after collecting final metrics. No combined HTTP
+acceptance is claimed. Final metrics show both grouped candidates ran, 46 MTP
+drafts were accepted, and request leases/events/sample transactions were retired;
+that cleanup evidence does not establish concurrent response equivalence. Dense
+sampling here is for capture coverage, not a production-throughput setting.
+See `records/http-combined-1g-live.stderr`, server logs and
+`records/http-combined-1g-final-metrics.json`. The empty live JSON is not a pass.
+
+### Exact integer-dot decode component candidate
+
+A new standalone finite FP8/FP4 projection decomposes unchanged FP8 activation
+codes into three signed seven-bit limbs, combines four exact products through
+hardware signed dot4, then retains the native remaining FP32 reduction tree and
+scaled group order. CPU 32,768-group arithmetic and GPU instruction checks pass.
+Six GPU projection cases match native BF16 outputs bitwise. At expert dimensions,
+including preparation, single-row gate/up is about 1.36x and down about 1.81x
+faster than the ordinary native call; three-row cases about 1.82x/1.89x. Existing
+subgroup and FP16 dot2 alternatives also lose at these dimensions. Timings are
+one synthetic run and not end-to-end TPS. Nonfinite inputs, complete FFNs and
+model replay are not qualified, and no serving dispatch is enabled. Details and
+reproduction commands are in `experiments/README.md`; evidence is
+`records/fp4-integer-component.json`. Production FFI was not rebuilt.

@@ -56,3 +56,41 @@ All variants pass the exact all-ones and finite/NMSE checks; the large gate/up
 cases can differ in one BF16 output. Packed loads improve single-row down
 projection about 1.47x, but single-row gate/up still regresses. Repacking does
 not repair that result. These probes do not justify a serving dispatch change.
+
+## Exact finite FP8/FP4 integer decomposition
+
+`check_fp4_integer_group.py` checks the arithmetic on CPU, including signed zero.
+Represent E4M3 as integer/512 and E2M1 as integer/2. Four products fit exactly
+within FP32's integer precision (maximum integer sum 11,010,048 < 2^24).
+Combine the strided four entries matching the first two native reduction levels,
+then preserve the remaining FP32 tree and ascending scaled group FMAs. Three
+signed seven-bit activation limbs permit signed int8 dot4 instructions without
+changing activation precision. This differs from the existing Q8 activation path.
+
+`fp4_integer_exact.hip` implements the finite-input experiment in a separate
+library. It has no serving dispatch and is not qualified for nonfinite inputs.
+The CPU check is arithmetic evidence, not a substitute for GPU qualification.
+
+```bash
+.venv-reference/bin/python experiments/check_fp4_integer_group.py
+/opt/rocm/bin/hipcc -O3 -std=c++17 --offload-arch=gfx1151 -shared -fPIC \
+  -I src/hip experiments/fp4_integer_exact.hip \
+  -o build/libds41_fp4_integer_probe.so
+flock /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh experiments/check_fp4_integer_exact.py
+```
+
+All six synthetic GPU cases match native BF16 outputs bitwise, including a raw
+finite-code case with signed zeros/subnormals and an unaligned output count.
+At actual expert dimensions, single-row gate/up and down are approximately
+1.36x/1.81x faster than the ordinary native call including preparation. Existing
+preallocated subgroup/dot2 alternatives are also reported; the candidate beats
+both at these dimensions. Small-case timing is launch/host sensitive, and the
+alternative native timing differs from the allocating native call. These are
+component measurements, not model TPS or broad quality qualification.
+
+`check_sdot4.hip` separately checks 65,536 packed signed-byte dots. gfx1151
+requires `__builtin_amdgcn_sudot4` with signed operands, as used by the existing
+runtime Q8 path; `__builtin_amdgcn_sdot4` requires an unavailable target feature.
+Records: `fp4-integer-group-proof.json`, `sdot4-component.json`, and
+`fp4-integer-component.json`, with adjacent build/error logs.
