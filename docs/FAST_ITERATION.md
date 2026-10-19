@@ -360,3 +360,59 @@ This establishes bounded released-weight state/numerical integration at a
 synthetic512prefix. It does not establish text quality, learned MTP acceptance,
 64K latency/full prefill TPS, concurrent serving performance or qualification of
 the faster grouped expert/dense adapters. Those gates remain open.
+
+## Routed-expert consistency and warm profiles
+
+The released-weight synthetic512probe now supports `--warm-reference`,
+`--routed-wmma --routed-small-batches`, `--routed-decode {gemv,wmma}` and
+`--profile`. Warm timings include target execution and draft seeding, exclude
+checkpoint rollback outside the region, and report expert loads. Three warm
+chunk samples separate first-call compilation/setup from steady execution.
+Profiles are collected afterwards, outside benchmark timing.
+
+The mixed GEMV-single-token / WMMA-chunk profile failed: sequential replay was
+stable, but chunk decisions/features/caches differed, with logit NMSE~0.995.
+Its chunk also loaded327new experts after divergence, so its timing is not a
+valid performance comparison. Evidence: `records/released-chunk-synthetic-kv-routed.*`.
+Keeping WMMA for both single-token and chunk execution passed exact logits,
+features, caches and draft rollback in this workload. No weight format changed.
+
+Final warm results for the uniform WMMA profile, at a synthetic512prefix:
+
+|Region|Wall seconds|New expert loads|
+|---|---:|---:|
+|Five sequential positions + draft seeding|1.797|0|
+|Five-position chunk + draft seeding, median of3|1.041|0|
+
+This is1.73x within the same execution profile. It is not a comparison with a
+warmed legacy scalar profile, a64K measurement or accepted-output TPS. Chunk
+samples were1.041/1.026/1.043seconds; the first invocation took longer. Numerical
+and timing data are in `records/released-chunk-synthetic-kv-wmma-warm.json`.
+
+Manual serving selection: add `--routed-wmma --routed-small-batches
+--routed-decode wmma`. Python API: `enable_routed_wmma(decode=False,
+small_batches=True)`. The existing default GEMV option remains available for
+non-batched execution. The CLI and batched verifier reject the demonstrated
+mixed GEMV/WMMA MTP combination before starting work; the sequential verifier
+continues to support GEMV. Runtime/calibration identities include the selected
+routed mode and loaded kernel-library hashes. All modes remain experimental.
+
+The warm one/five-position Perfetto traces have custom projection scopes such
+as `native.fp8.M5.N32768.K1280` and capture Torch input shapes. Recorded native
+matrix geometries accompany the summaries. Kernel totals are derived from
+Chrome events with `cat=kernel`; ROCm GPU user-annotation ranges also appear as
+CUDA profiler events and must be excluded to avoid double-counting. The initial
+summary was corrected directly from the preserved raw traces.
+
+|Positions|Actual kernels|Summed kernel ms|Routed FP4 WMMA ms|Dense FP8 vector/tiled ms|
+|---:|---:|---:|---:|---:|
+|1|8617|269.61|72.11|114.05|
+|5|15977|863.91|270.01|377.18|
+
+These diagnostic kernel sums exclude host time and are not hardware TOPS.
+The traces are `records/released-chunk-synthetic-kv-wmma-warm-{1,5}-trace.json.gz`.
+Expert projection and dense FP8 kernels are the largest measured GPU costs;
+this supports testing existing smaller routed tiles and vendor dense kernels
+with small matched-precision probes before another full model run. MTP accepted
+rate, quality, pressure-induced fallback, concurrent requests and the500/10TPS
+real64K gates remain unqualified.

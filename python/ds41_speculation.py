@@ -101,6 +101,14 @@ def verify_batched_greedy(
     limit = _verification_limit(
         runtime, known_token, last_hidden, proposals, max_tokens, eos_id
     )
+    pool = getattr(runtime, "pool", None)
+    if (
+        getattr(pool, "routed_wmma", None) is not None
+        and getattr(pool, "routed_gemv", None) is not None
+    ):
+        raise ValueError(
+            "batched MTP requires one WMMA expert path; enable routed execution with decode=False and small_batches=True"
+        )
     transaction = runtime.begin_transaction()
     start = runtime.position
     try:

@@ -2,6 +2,16 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Routed execution: the mixed single-token GEMV / chunk WMMA configuration failed
+released-weight replay, so batched MTP now rejects that combination. Uniform
+WMMA (`--routed-decode wmma --routed-small-batches --routed-wmma`) passes exact
+synthetic512prefix logits, features, cache and draft replay checks. Five warm
+positions take1.797seconds sequentially or1.041seconds as a chunk, with no expert
+loads. These are evaluated positions plus draft seeding, not accepted-token TPS.
+Warm traces and projection dimensions identify routed FP4 and dense FP8 as the
+largest GPU costs. Quality, pressure fallback, real64K rates and the complete
+runtime acceptance remain open. See `docs/FAST_ITERATION.md` for artifacts/limits.
+
 Released-weight synthetic-state integration now passes using all three native
 MTP stages and the real streamed main expert cache. It exposed an existing
 Engram batch-reduction rounding defect in both old/new verification chunks;

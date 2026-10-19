@@ -61,6 +61,7 @@ def main():
         help="experimental grouped expert verification batches below32rows",
     )
     p.add_argument("--routed-chunk-rows", type=int, default=8192)
+    p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
     p.add_argument(
         "--fused-index-scores",
         action="store_true",
@@ -200,6 +201,12 @@ def main():
         p.error("grouped decode needs0..16384MiB and separate host control")
     if a.routed_small_batches and not a.routed_wmma:
         p.error("small routed batches require routed WMMA")
+    if a.routed_decode == "wmma" and not (a.routed_wmma and a.routed_small_batches):
+        p.error("WMMA decode requires routed WMMA and small-batch admission")
+    if a.mtp and a.routed_wmma and a.routed_decode == "gemv":
+        p.error(
+            "routed batched MTP requires --routed-decode wmma --routed-small-batches"
+        )
     if a.routed_wmma and (a.compiled_math or not 32 <= a.routed_chunk_rows <= 32768):
         p.error("routed WMMA requires separate control and32..32768chunk rows")
     if a.native_hc_split and (
@@ -355,6 +362,7 @@ def main():
                     backend.runtime.enable_routed_wmma(
                         chunk_rows=a.routed_chunk_rows,
                         small_batches=a.routed_small_batches,
+                        decode=a.routed_decode == "gemv",
                     )
                 if a.idle_quantization_dir is not None:
                     backend.enable_idle_calibration(

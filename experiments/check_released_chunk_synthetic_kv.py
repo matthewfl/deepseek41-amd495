@@ -2,14 +2,18 @@
 
 Checks numerical/state integration with the real streamed expert cache. Synthetic
 KV/ngram/draft features are not a text-quality or full-context performance test.
-No compact expert quantization, grouped expert WMMA or dense compute adapter.
+No compact expert quantization or dense compute adapter. Grouped expert kernels
+are explicit opt-ins; source storage stays unchanged.
 """
 
 import argparse
+from collections import defaultdict
+import gzip
 import json
 import os
 from pathlib import Path
 import signal
+import statistics
 import time
 import torch
 import ds41_official_kernels as kernels
@@ -22,9 +26,20 @@ p.add_argument(
 )
 p.add_argument("--inference-seconds", type=int, default=240)
 p.add_argument("--diagnose", action="store_true")
+p.add_argument("--warm-reference", action="store_true")
+p.add_argument("--routed-wmma", action="store_true")
+p.add_argument("--routed-small-batches", action="store_true")
+p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
+p.add_argument("--profile", action="store_true")
 a = p.parse_args()
 if not 1 <= a.inference_seconds <= 600:
     p.error("inference budget must be1..600seconds")
+if a.routed_small_batches and not a.routed_wmma:
+    p.error("small routed batches require routed WMMA")
+if a.routed_decode == "wmma" and not (a.routed_wmma and a.routed_small_batches):
+    p.error("WMMA decode requires routed WMMA and small-batch admission")
+if a.profile and a.diagnose:
+    p.error("choose operator diagnosis or warm profiling in one run")
 report = dict(
     status="running",
     phase="loading",
@@ -33,6 +48,9 @@ report = dict(
     debugger_gdb=os.environ.get("DS41_GDB_ATTACHED") == "1",
     inference_limit_seconds=a.inference_seconds,
     steps=[],
+    routed_wmma=a.routed_wmma,
+    routed_small_batches=a.routed_small_batches,
+    routed_decode=a.routed_decode,
 )
 
 
@@ -77,6 +95,10 @@ try:
     )
     report["loaded_seconds"] = time.monotonic() - started
     report["source_identity"] = r.checkpoint.metadata["source_identity"]
+    if a.routed_wmma:
+        r.enable_routed_wmma(
+            small_batches=a.routed_small_batches, decode=a.routed_decode == "gemv"
+        )
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(a.inference_seconds)
     phase("synthetic_state")
@@ -186,6 +208,35 @@ try:
         }
         captures.clear()
         r.rollback_transaction(transaction)
+        if a.warm_reference:
+            phase("warm_sequential_reference")
+            warm_logits, warm_features = [], []
+            loads = r.pool.stats()["loads"]
+            torch.cuda.synchronize()
+            began = time.monotonic()
+            for index in range(5):
+                pos = r.position
+                _, scores, row = r.forward(inputs[:, index : index + 1], pos)
+                r.seed_draft(row, pos)
+                warm_logits.append(scores)
+                warm_features.append(row)
+            torch.cuda.synchronize()
+            report["warm_sequential"] = dict(
+                seconds=time.monotonic() - began,
+                expert_loads=r.pool.stats()["loads"] - loads,
+                logits_exact=torch.equal(
+                    torch.stack(warm_logits, dim=1), expected_logits
+                ),
+                features_exact=torch.equal(
+                    torch.cat(warm_features, dim=1), expected_hidden
+                ),
+            )
+            assert (
+                report["warm_sequential"]["logits_exact"]
+                and report["warm_sequential"]["features_exact"]
+            ), "sequential replay drift"
+            r.rollback_transaction(transaction)
+            captures.clear()
         phase("batched_verification")
         loads = r.pool.stats()["loads"]
         torch.cuda.synchronize()
@@ -215,6 +266,144 @@ try:
             layer.attn.chunk_index.calls for layer in r.model.layers
         )
         save()
+        qualified = (
+            report["comparison"]["logits_exact"]
+            and report["comparison"]["features_exact"]
+            and not report["comparison"]["changed_buffers"]
+        )
+        if a.warm_reference and qualified and not a.diagnose:
+            phase("warm_chunk_measurement")
+            samples = []
+            for _ in range(3):
+                r.rollback_transaction(transaction)
+                loads = r.pool.stats()["loads"]
+                torch.cuda.synchronize()
+                began = time.monotonic()
+                _, warm_logits, warm_features = r.forward(
+                    inputs, r.position, full_logits=True
+                )
+                r.seed_draft(warm_features, 512)
+                torch.cuda.synchronize()
+                samples.append(
+                    dict(
+                        seconds=time.monotonic() - began,
+                        expert_loads=r.pool.stats()["loads"] - loads,
+                    )
+                )
+                assert torch.equal(warm_logits, expected_logits) and torch.equal(
+                    warm_features, expected_hidden
+                )
+            report["warm_chunk"] = dict(
+                samples=samples,
+                median_seconds=statistics.median(
+                    sample["seconds"] for sample in samples
+                ),
+                scope="five evaluated positions plus draft seeding; not accepted-output TPS",
+            )
+            save()
+        if a.profile and qualified:
+            from ds41_native import NativeOps
+
+            phase("warm_operator_profiles")
+            report["profiles"] = []
+            original_linear, original_bf16 = NativeOps.linear, NativeOps.bf16_linear
+            shapes = []
+
+            def linear(self, x, scales, weight, weight_scales, *, bits):
+                rows = x.numel() // x.shape[-1]
+                shapes.append(
+                    dict(kind=f"fp{bits}", rows=rows, n=weight.shape[0], k=x.shape[-1])
+                )
+                with torch.profiler.record_function(
+                    f"native.fp{bits}.M{rows}.N{weight.shape[0]}.K{x.shape[-1]}"
+                ):
+                    return original_linear(
+                        self, x, scales, weight, weight_scales, bits=bits
+                    )
+
+            def bf16(self, x, weight, *, output_dtype=torch.bfloat16):
+                rows = x.numel() // x.shape[-1]
+                shapes.append(
+                    dict(
+                        kind="bf16",
+                        rows=rows,
+                        n=weight.shape[0],
+                        k=x.shape[-1],
+                        output_dtype=str(output_dtype),
+                    )
+                )
+                with torch.profiler.record_function(
+                    f"native.bf16.M{rows}.N{weight.shape[0]}.K{x.shape[-1]}"
+                ):
+                    return original_bf16(self, x, weight, output_dtype=output_dtype)
+
+            NativeOps.linear, NativeOps.bf16_linear = linear, bf16
+            try:
+                for rows in (1, 5):
+                    r.rollback_transaction(transaction)
+                    shapes.clear()
+                    loads = r.pool.stats()["loads"]
+                    with torch.profiler.profile(
+                        activities=[
+                            torch.profiler.ProfilerActivity.CPU,
+                            torch.profiler.ProfilerActivity.CUDA,
+                        ],
+                        record_shapes=True,
+                    ) as profile:
+                        _, profile_logits, profile_features = r.forward(
+                            inputs[:, :rows].contiguous(),
+                            r.position,
+                            full_logits=rows > 1,
+                        )
+                        r.seed_draft(profile_features, 512)
+                        torch.cuda.synchronize()
+                    assert torch.equal(
+                        profile_logits,
+                        expected_logits[:, 0] if rows == 1 else expected_logits,
+                    )
+                    assert (
+                        r.pool.stats()["loads"] == loads
+                    ), "profile included cold expert loading"
+                    trace = a.report.with_name(a.report.stem + f"-{rows}-trace.json")
+                    profile.export_chrome_trace(str(trace))
+                    with gzip.open(str(trace) + ".gz", "wb") as output:
+                        output.write(trace.read_bytes())
+                    trace.unlink()
+                    groups = defaultdict(lambda: dict(count=0, gpu_ms=0.0))
+                    # ROCm also reports GPU-side user annotations as CUDA
+                    # events. Count actual kernel records, avoiding nested
+                    # record_function ranges that would double-count GPU time.
+                    with gzip.open(str(trace) + ".gz", "rt") as source:
+                        events = json.load(source)["traceEvents"]
+                    for event in events:
+                        if event.get("ph") == "X" and event.get("cat") == "kernel":
+                            groups[event["name"]]["count"] += 1
+                            groups[event["name"]]["gpu_ms"] += event["dur"] / 1000
+                    report["profiles"].append(
+                        dict(
+                            rows=rows,
+                            aggregation="Chrome kernel records only; GPU user annotations excluded",
+                            trace=str(trace) + ".gz",
+                            native_shapes=list(shapes),
+                            kernel_count=sum(
+                                group["count"] for group in groups.values()
+                            ),
+                            summed_gpu_ms=sum(
+                                group["gpu_ms"] for group in groups.values()
+                            ),
+                            top_kernels=sorted(
+                                [
+                                    dict(name=name, **values)
+                                    for name, values in groups.items()
+                                ],
+                                key=lambda item: item["gpu_ms"],
+                                reverse=True,
+                            )[:20],
+                        )
+                    )
+                    save()
+            finally:
+                NativeOps.linear, NativeOps.bf16_linear = original_linear, original_bf16
         if a.diagnose:
 
             def differences():

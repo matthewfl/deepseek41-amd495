@@ -11,6 +11,18 @@ from ds41_checkpoint import NativeLinear
 
 
 class GroupedDecodeSelectionTests(unittest.TestCase):
+    def test_routed_decode_selection_forwards_at_clean_boundary(self):
+        r, _ = self.runtime()
+        r.pool.enable_routed_wmma = Mock()
+        r.enable_routed_wmma(chunk_rows=1024, small_batches=True, decode=False)
+        r.pool.enable_routed_wmma.assert_called_once_with(
+            chunk_rows=1024, small_batches=True, decode=False
+        )
+        r.position = 1
+        with self.assertRaises(RuntimeError):
+            r.enable_routed_wmma(decode=True)
+        self.assertEqual(r.pool.enable_routed_wmma.call_count, 1)
+
     def test_dense_binding_shares_cache_and_detaches_selectively(self):
         r, children = self.runtime()
         r.model = torch.nn.Module()
