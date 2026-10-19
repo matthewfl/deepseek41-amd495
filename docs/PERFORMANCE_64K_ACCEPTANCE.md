@@ -100,3 +100,22 @@ On saved layer36expert76/181inputs, the calibrated release's complete-FFN NMSE i
 A real3,686,400-byte calibrated expert projection is read directly from the file mapping by the existing GPU operator, with bit-identical results, zero additional Torch CUDA allocation for weight storage, and a passing nondefault-stream/release test. Warm single-row component time is~0.218ms mapped versus0.171ms ordinary device allocation (~27%slower here). This is a small feasibility test, **not full158GiB resident-base validation, a DRAM bandwidth benchmark, or model TPS**. Memlock is unlimited in the tested process. Source/library fingerprints are recorded in `records/mapped-weights-probe.json`.
 
 This gives a concrete way to investigate physical-memory residency beyond the normal Torch device allocation budget, consistent with the earlier fast engine's host-spill approach. A production cache must still budget physical pages together with dense/MTP/KV/prefill workspace, preserve immutable version/event lifetime, respond to pressure, validate source identity, and qualify both quality and performance. No full-base pinning or new autostart has been performed.
+
+## Routed packed WMMA prototype
+
+A standalone adaptation of the existing Lucebox `mix-wmma-moe.cu` now accepts
+independent expert pointers and gathers routed BF16 activations directly. It
+supports official native FP4/E8M0 or the existing uniform signed FP2S bytes and
+writes BF16 output directly. The matrix fragment/route tiling comes from the
+existing kernel; the reference source, revision, hash and licenses are preserved.
+It is not yet selected by the model host.
+
+Twelve component cases cover native/compact weights, inactive experts, route
+tails, gate-style repeated-token gathering and down-style per-route inputs.
+Against BF16 vendor GEMM, observed NMSE is≤5.7e-10 with finite output. At1024input
+tokens/eight experts/top2, the128-route variant takes6.34ms(native gate),
+5.02ms(compact gate),6.27ms(native down). The64-route variant is slower. These
+numbers exclude route preparation, input quantization and model execution and
+are not64K/model rates. Packed decoding and prefetching still need comparison
+with the original optimized implementation before rejecting or promoting it.
+Evidence: `records/routed-wmma-probe.json`.

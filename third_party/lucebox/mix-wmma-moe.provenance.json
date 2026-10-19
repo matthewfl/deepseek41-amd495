@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/Luce-Org/lucebox.git",
+  "revision": "5da14bb",
+  "path": "server/deps/llama.cpp/ggml/src/ggml-cuda/mix-wmma-moe.cu",
+  "sha256": "bf00182970394696e488a3994e358f597f8e09b900fd232849e313b70da2d470"
+}

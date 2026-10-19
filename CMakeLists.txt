@@ -173,6 +173,14 @@ if(DS41_GPU_PROBES)
       -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so
     DEPENDS src/hip/integer_fp4.hip src/hip/native_kernels.cuh)
   add_custom_target(integer-fp4 DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_wmma_probe.so
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/routed_wmma.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_wmma_probe.so
+    DEPENDS src/hip/routed_wmma.hip src/hip/native_kernels.cuh VERBATIM)
+  add_custom_target(routed-wmma-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_wmma_probe.so)
+
   find_path(DS41_DLPACK_INCLUDE dlpack.h HINTS
     "${CMAKE_CURRENT_SOURCE_DIR}/../llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/include/ATen"
     "${CMAKE_CURRENT_SOURCE_DIR}/.venv-reference/lib/python3.12/site-packages/torch/include/ATen")
