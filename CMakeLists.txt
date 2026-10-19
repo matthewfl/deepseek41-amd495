@@ -21,6 +21,10 @@ add_test(NAME calibration-policy COMMAND ${Python3_EXECUTABLE} -m unittest disco
 set_tests_properties(calibration-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
+add_test(NAME routing-journal COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_routes.py -v)
+set_tests_properties(routing-journal PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+
 add_test(NAME expert-samples COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_samples.py -v)
 set_tests_properties(expert-samples PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)

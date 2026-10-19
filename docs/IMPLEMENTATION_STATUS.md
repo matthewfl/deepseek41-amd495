@@ -1614,3 +1614,22 @@ partial prototype takes 22.6 ms, but uses different unintegrated workspace and
 is not a drop-in 128 MiB comparison (`records/fp4-expert-packed.json`). No packing
 change is selected from this limited screen; optimized packing/converter fusion
 and wider layout tuning remain untested. Existing vendor kernels are reused.
+
+## Bounded accepted-route journal foundation
+
+`RouteJournal` adds per-layer bounded logical routing windows and hot-expert
+counts, with one global provisional-event cap and bounded transaction count.
+Rollback discards provisional routes, valid-prefix replay can refill the same
+transaction, commit publishes only surviving rows, and abort publishes nothing.
+Raw request IDs are hashed; no prompt/token/input-vector payload is retained.
+Publication ordinals preserve accepted publication order across per-layer windows.
+Eviction/drop counters explicitly indicate incomplete retained history.
+
+Five CPU tests cover rollback/replay, independent layer windows and count
+retirement, shared pending capacity, abort, metadata validation, request-ID
+privacy and publication order. The tests are registered with CTest; all 13 core
+test groups pass (`records/core-after-routes.log`). This component is not yet
+connected to actual model routing or used for automatic cache promotion. Its
+logical accepted-route history deliberately excludes discarded verification
+work and is not a physical cache-load/access trace. Real routing integration,
+capacity simulation, accepted input sampling and automatic policy remain pending.
