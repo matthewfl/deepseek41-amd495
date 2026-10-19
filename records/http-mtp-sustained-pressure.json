@@ -1,0 +1,78 @@
+{
+  "admitted": 1,
+  "queued": 0,
+  "capacity": 16,
+  "max_active": 4,
+  "finished": {
+    "stop": 3,
+    "length": 1
+  },
+  "backend": {
+    "sample": {
+      "available": 94741213184,
+      "memory_some_avg10": 0.53,
+      "memory_full_avg10": 0.53,
+      "io_some_avg10": 15.06,
+      "cgroup_headroom": null,
+      "gpu_free": 70970159104,
+      "gpu_allocator_unused": 23524369920
+    },
+    "decision": {
+      "budget": 59050871686,
+      "allow_admission": false,
+      "allow_background": false,
+      "pressured": false,
+      "reason": "io_pressure"
+    },
+    "pool": {
+      "budget_bytes": 59050871686,
+      "resident_payload_bytes": 59034009600,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 3140,
+      "compact_versions": 0,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": false,
+      "hits": 6348,
+      "loads": 4565,
+      "evictions": 1425
+    },
+    "torch_allocated_bytes": 76945988096,
+    "torch_reserved_bytes": 100470358016,
+    "cpu_cache": {
+      "budget_bytes": 67108864,
+      "resident_bytes": 56401920,
+      "reserved_bytes": 0,
+      "over_budget_bytes": 0,
+      "resident_versions": 3,
+      "pending_loads": 0,
+      "epoch": 4565,
+      "hits": 0,
+      "deduplicated": 0,
+      "loader_calls": 4565,
+      "cancelled": 0,
+      "failed": 0,
+      "evicted": 4562
+    },
+    "samples": null,
+    "request_state": {
+      "contexts": 2,
+      "peak_contexts": 2,
+      "checkpoints": 0,
+      "bytes_per_context": 6071296,
+      "charged_payload_bytes": 12142592,
+      "budget_bytes": 536870912
+    },
+    "dense_vendor": null,
+    "generation": {
+      "mode": "native_mtp_greedy",
+      "draft_blocks": 7,
+      "accepted_draft": 16,
+      "verification_positions": 26
+    }
+  },
+  "stopping": false,
+  "stopped": false
+}

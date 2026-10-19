@@ -141,9 +141,17 @@ class BudgetPolicy:
         io_pressure = sample.io_some_avg10 >= 10
         desired = min(self.ceiling, max(self.floor, resident + spare))
         if pressure:
+            new_episode = (
+                self.last_pressure is None
+                or now - self.last_pressure >= self.quiet_seconds
+            )
             self.last_pressure = now
             if spare >= 0:
-                desired = min(desired, max(self.floor, current_budget * 3 // 4))
+                # PSI averages persist across polls: repeated geometric cuts
+                # would turn one stall episode into cache collapse. Physical
+                # deficits still use resident+spare on every observation.
+                cap = current_budget * 3 // 4 if new_episode else current_budget
+                desired = min(desired, max(self.floor, cap))
             budget = min(current_budget, desired)
             return Decision(budget, False, False, True, "memory_pressure")
         quiet = (

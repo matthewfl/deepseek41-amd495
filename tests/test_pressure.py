@@ -81,6 +81,37 @@ class PressureTests(unittest.TestCase):
         self.assertFalse(io.allow_background)
         self.assertFalse(io.pressured)
 
+    def test_one_psi_cut_per_episode_but_deficits_still_shrink(self):
+        policy = self.policy()
+        first = policy.decide(
+            MemorySample(100 * G, memory_full_avg10=2),
+            resident=40 * G,
+            current_budget=80 * G,
+            now=0,
+        )
+        repeat = policy.decide(
+            MemorySample(100 * G, memory_full_avg10=2),
+            resident=40 * G,
+            current_budget=first.budget,
+            now=1,
+        )
+        self.assertEqual(repeat.budget, first.budget)
+        self.assertFalse(repeat.allow_admission)
+        deficit = policy.decide(
+            MemorySample(3 * G, memory_full_avg10=2),
+            resident=40 * G,
+            current_budget=repeat.budget,
+            now=2,
+        )
+        self.assertEqual(deficit.budget, 35 * G)
+        next_episode = policy.decide(
+            MemorySample(100 * G, memory_full_avg10=2),
+            resident=35 * G,
+            current_budget=deficit.budget,
+            now=12,
+        )
+        self.assertEqual(next_episode.budget, deficit.budget * 3 // 4)
+
     def test_linux_parent_cgroup_limits(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -1295,3 +1295,21 @@ admission reservation. The sustained client retries only explicit admission-
 paused 503s within its existing overall deadline and reports the retry count;
 other failures and all output/concurrency/cleanup assertions remain fatal.
 The original server is stopped; its logs span the short and sustained probes.
+
+## Avoid repeated PSI-only cache cuts within one pressure episode
+
+The sustained HTTP attempt captures about 94.7 GB available and 71.0 GB GPU free,
+while the expert budget has fallen from 96 GiB to about 55 GiB and resident
+experts fill the reduced budget (`records/http-mtp-sustained-pressure.json`).
+The policy previously applied a further 25% cut on every high-PSI poll despite
+positive computed headroom. Persistent averaged PSI could therefore repeatedly
+cut the cache during one stall episode, potentially increasing reload traffic.
+The measurement does not establish the causal source of every stall.
+
+The policy now permits one PSI-only 25% cut per episode, with another cut after
+the configured quiet interval. A real negative computed headroom still shrinks
+immediately on every sample. Admission/background pauses and the quiet recovery
+hold are unchanged. Seven pressure-policy test groups pass, including repeated
+PSI, renewed episodes and a physical deficit during an existing episode. This
+change is not active in the already-loaded HTTP process; integrated performance
+and pressure stress with it remain pending.
