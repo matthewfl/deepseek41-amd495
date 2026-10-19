@@ -1211,3 +1211,20 @@ cause of this observed wrong answer; HTTP also reproduces the adapter result.
 The original control-math profile comparison is the next diagnostic. The
 experimental --mtp launcher currently selects controlled math and therefore
 has a known failing factual smoke; normal default target serving is unchanged.
+
+## MTP launcher restored to original control math after quality regression
+
+The same plain France/Japan target/MTP comparison with the original control math
+returns the expected ` Paris.` and ` Tokyo.` plus EOS. All requested target and
+MTP outputs match, including interleaved contexts, and budgets/pending queues
+finish empty (`records/serving-mtp-capitals-source-math.json`). This establishes
+a concrete regression in the experimental controlled profile relative to the
+original path; replay determinism alone did not establish quality. It does not
+yet isolate which controlled operator or tie policy causes the regression.
+
+The launcher no longer automatically enables `deterministic_math` for --mtp;
+it retains the original target control math. This supersedes the earlier
+launcher-profile description. Vendor/control optimizations remain experimental
+and cannot be promoted based on their two-prompt replay screen. A fresh real
+HTTP MTP smoke with this corrected launcher is being run separately, retaining
+the original expected-answer assertions and checking actual generation metrics.

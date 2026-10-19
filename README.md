@@ -359,8 +359,9 @@ compression ratios 0/1/2. These are correctness checks, not speculation speedups
 
 This opt-in greedy backend loads the native draft weights (about 7 GiB beyond
 main-model/expert/context storage) and verifies proposed blocks with the target.
-It uses controlled native math with stable router ties; compiled control math
-is currently incompatible. The existing completion/chat JSON and SSE endpoints
+It retains the original target control math; compiled control math is currently
+incompatible. The separate experimental controlled profile is not selected:
+it regressed a factual smoke despite passing its replay checks. The existing completion/chat JSON and SSE endpoints
 are unchanged. Only accepted target tokens count toward the requested output
 limit. Two real interleaved adapter requests match ordinary target output;
 full MTP HTTP streaming, pressure and 1/2/4-stream qualification are still pending.

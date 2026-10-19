@@ -66,7 +66,6 @@ def main():
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 speculation=a.mtp,
-                deterministic_math=a.mtp,
                 native_linear_kernel=a.native_linear_kernel,
                 sample_bank=(
                     None
