@@ -11,15 +11,24 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
 p.add_argument("--plain-capitals", action="store_true")
+p.add_argument("--grouped-prefill", action="store_true")
 p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--source-math", action="store_true")
 a = p.parse_args()
+if a.grouped_prefill and a.plain_capitals:
+    p.error("combined grouped exercise requires longer prompts")
+if a.grouped_prefill and not (a.stable_routing and a.source_math):
+    p.error("combined grouped qualification requires stable source routing")
 b = TargetBackend(
     a.catalog,
     memory_controller=False,
     speculation=True,
     deterministic_math=not a.source_math,
     stable_routing=a.stable_routing,
+    dense_vendor_grouped=a.grouped_prefill,
+    dense_vendor_budget=(12 << 30) if a.grouped_prefill else 0,
+    expert_vendor_grouped=a.grouped_prefill,
+    expert_vendor_workspace=(128 << 20) if a.grouped_prefill else 0,
     max_context=128,
     expert_budget=96 << 30,
     context_budget=512 << 20,
@@ -28,7 +37,21 @@ active = []
 try:
     codec = TextCodec(a.source, max_context=128)
     prompts = [
-        codec.chat_prompt([dict(role="user", content=x)])
+        codec.chat_prompt(
+            [
+                dict(
+                    role="user",
+                    content=x
+                    + (
+                        " This is for a careful introductory programming lesson. Keep the output readable, "
+                        "use conventional formatting, and avoid unnecessary commentary. The examples should "
+                        "be straightforward enough for a beginner to follow and check by hand."
+                        if a.grouped_prefill
+                        else ""
+                    ),
+                )
+            ]
+        )
         for x in (
             "List the integers from 1 to 30, separated by commas.",
             "Write a Python function that returns the larger of two integers.",
@@ -69,6 +92,9 @@ try:
             if not stopped[i]:
                 token, stopped[i] = b.step(sequence)
                 output[i].append(token)
+    if a.grouped_prefill:
+        assert b.runtime.dense_vendor.calls > 0, "dense candidate never executed"
+        assert b.runtime.pool.transient_fp4.calls > 0, "expert candidate never executed"
     result = dict(
         status="PASS" if output == reference else "TOKEN_DIFF",
         reference=reference,
@@ -80,6 +106,15 @@ try:
         plain_capitals=a.plain_capitals,
         controlled_math=not a.source_math,
         stable_routing=a.stable_routing,
+        grouped_prefill=a.grouped_prefill,
+        dense_vendor=(
+            None if b.runtime.dense_vendor is None else b.runtime.dense_vendor.stats()
+        ),
+        expert_vendor=(
+            None
+            if b.runtime.pool.transient_fp4 is None
+            else b.runtime.pool.transient_fp4.stats()
+        ),
         factual_capitals_checked=a.plain_capitals,
         decoded_reference=[b.runtime.tokenizer.decode(x) for x in reference],
         decoded_speculative=[b.runtime.tokenizer.decode(x) for x in output],

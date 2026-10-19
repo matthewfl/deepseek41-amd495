@@ -2417,3 +2417,29 @@ Tokyo, and two interleaved MTP requests reproduce the same token sequences.
 This avoids the historical controlled-profile Tokyo regression in this small
 screen. It does not qualify broad factual quality, large contexts, actual HTTP
 with the new flag, or fast grouped FP8 plus MTP together.
+
+## Combined native-format prefill and memory-budget experiments started
+
+The paired target screen now optionally enables grouped FP4 expert prefill along
+with grouped FP8 dense prefill. Reference runs explicitly disable expert admission;
+per-run counters require both candidates to execute and zero expert candidate
+calls in native reference runs. Source storage/activation formats and native
+decode remain unchanged. The combined 12 GiB-cache experiment is running with
+stable source routing, per-run checkpoints and a 600-second limit. Its first
+candidate prefill executes 1998 expert projections; incomplete timing/quality
+comparisons are not acceptance.
+
+The MTP adapter test also has a combined-prefill option and longer prompts that
+actually activate dense dispatch (the old 16–18-token prompts would not). It
+requires recorded dense/expert calls and compares target against interleaved MTP
+outputs. That test is queued, not passed yet.
+
+Existing dense-only counters show the 12 GiB derived cache rebuilds all 330
+matrices on every prefill: builds increase by 330 each candidate run while the
+280 hits are local reuse within that run. A 1 GiB combined paired experiment is
+queued to test whether the same local reuse/performance can be retained while
+freeing about 11 GiB for other memory needs. Each queued GPU process starts its
+own 600-second limit after lock acquisition. Results are pending in
+`records/target-combined-grouped.json`, `records/combined-grouped-mtp.json` and
+`records/target-combined-1g.json`. All 18 core groups pass. No runtime defaults
+or serving flags are changed by these experiments.

@@ -20,12 +20,15 @@ p.add_argument(
     help="scope deterministic full-accumulation BLAS without replacing source control operators",
 )
 p.add_argument("--stable-routing", action="store_true")
+p.add_argument("--expert-grouped", action="store_true")
 p.add_argument("--grouped", action="store_true")
 p.add_argument("--decode-vendor", action="store_true")
 p.add_argument("--source-math", action="store_true")
 p.add_argument("--progress", type=Path, help="atomic per-run diagnostic checkpoint")
 p.add_argument("--vendor-gib", type=int, default=1)
 a = p.parse_args()
+if a.expert_grouped and not a.grouped:
+    p.error("combined expert screen requires grouped dense projection")
 if a.grouped and a.decode_vendor:
     p.error("grouped vendor mode is prefill-only")
 if a.source_math and a.vendor_gib and not a.grouped:
@@ -39,6 +42,8 @@ with vendor_math() if a.stable_blas else nullcontext():
         stable_routing=a.stable_routing,
         dense_vendor_prefill_only=not a.decode_vendor,
         dense_vendor_grouped=a.grouped,
+        expert_vendor_grouped=a.expert_grouped,
+        expert_vendor_workspace=(128 << 20) if a.expert_grouped else 0,
     )
     try:
         codec = TextCodec(a.source, max_context=128)
@@ -93,6 +98,10 @@ with vendor_math() if a.stable_blas else nullcontext():
                 r.set_dense_vendor_budget(
                     (a.vendor_gib << 30) if mode == "vendor" else 0
                 )
+                expert = r.pool.transient_fp4
+                if expert is not None:
+                    expert.allow_admission = mode == "vendor"
+                expert_calls_before = 0 if expert is None else expert.calls
                 calls_before = r.dense_vendor.calls
                 before = r.pool.stats()["loads"]
                 logits, times, output_ids = [], [], []
@@ -128,6 +137,10 @@ with vendor_math() if a.stable_blas else nullcontext():
                         mode=mode,
                         dense_vendor=r.dense_vendor.stats(),
                         dense_vendor_calls=r.dense_vendor.calls - calls_before,
+                        expert_vendor=None if expert is None else expert.stats(),
+                        expert_vendor_calls=(
+                            0 if expert is None else expert.calls - expert_calls_before
+                        ),
                         within_mode_replay_exact=within_mode_exact,
                         replay_quality=(
                             None
@@ -156,6 +169,17 @@ with vendor_math() if a.stable_blas else nullcontext():
                     for run in runs
                     if run["mode"] == "vendor"
                 ), "grouped candidate never executed"
+            if a.expert_grouped:
+                assert all(
+                    run["expert_vendor_calls"] > 0
+                    for run in runs
+                    if run["mode"] == "vendor"
+                ), "expert candidate never executed"
+                assert all(
+                    run["expert_vendor_calls"] == 0
+                    for run in runs
+                    if run["mode"] == "reference"
+                ), "expert acceleration leaked into reference"
             record = dict(
                 prompt=question,
                 prompt_tokens=ids.shape[1],
@@ -178,9 +202,10 @@ with vendor_math() if a.stable_blas else nullcontext():
                     grouped=a.grouped,
                     stable_blas=a.stable_blas,
                     stable_routing=a.stable_routing,
+                    expert_grouped=a.expert_grouped,
                     source_identity=r.checkpoint.metadata["source_identity"],
                     records=records,
-                    scope="Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, reference FP4 experts; not quality certification or default enablement",
+                    scope="Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, native FP4 experts with optional grouped candidate; not quality certification or default enablement",
                 ),
                 indent=2,
             ),
