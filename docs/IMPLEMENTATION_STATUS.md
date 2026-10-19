@@ -1992,3 +1992,21 @@ candidate was rejected for absolute error, as expected from prior FP2S evidence.
 This verifies coordinator mechanics on main/0/0 and synthetic disjoint samples,
 not useful model quantization, actual request-distribution improvement or HTTP
 idle/foreground latency. The serving model continues using its existing formats.
+
+## Manual combined serving configuration
+
+The foreground launcher now accepts `--retain-experts` and
+`--idle-quantization-dir`, requiring sampling for the latter and rejecting
+unqualified compiled-mode combinations before loading weights. The backend
+factory closes the model if idle-service setup fails. Request-local ownership
+counts are exposed under `backend.retention` alongside staged-sample and idle
+status. See `docs/MANUAL_ADAPTIVE_SERVING.md` for the exact manual command and
+current limitations. No automatic startup or default precision change is added.
+
+All 17 core groups and 10 serving component tests pass; the new component test
+checks idle work honors foreground state and pressure telemetry. A real combined
+HTTP smoke is running with MTP, grouped prefill, retention, dense input sampling
+and idle artifact generation configured. It checks standard JSON/SSE/chat,
+two concurrent requests, disconnect cleanup, zero request-owned retention/staging
+state afterward and maintenance errors. The result is pending; this is not yet
+acceptance of the combined live configuration or actual HTTP-triggered tuning.

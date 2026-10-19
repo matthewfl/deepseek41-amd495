@@ -11,6 +11,8 @@ from ds41_http import create_app
 from ds41_scheduler import Scheduler
 from ds41_serving_backend import TargetBackend
 from ds41_samples import SampleBank
+from ds41_routes import RouteJournal
+from ds41_retention import RequestRetention
 
 
 def main():
@@ -41,6 +43,16 @@ def main():
         help="experimental grouped FP4 expert prefill; decode stays native",
     )
     p.add_argument("--expert-prefill-workspace-mib", type=int, default=128)
+    p.add_argument(
+        "--retain-experts",
+        action="store_true",
+        help="experimental request-local soft expert retention",
+    )
+    p.add_argument(
+        "--idle-quantization-dir",
+        type=Path,
+        help="opt-in idle artifact generation/calibration; no precision publication",
+    )
     p.add_argument("--sample-mib", type=int, default=0)
     p.add_argument("--sample-every", type=int, default=1024)
     a = p.parse_args()
@@ -59,6 +71,10 @@ def main():
         p.error("MTP currently requires eager control math")
     if a.compiled_math and a.native_linear_kernel != "reference":
         p.error("compiled math currently requires reference native kernels")
+    if a.idle_quantization_dir is not None and not a.sample_mib:
+        p.error("idle quantization requires a positive --sample-mib")
+    if a.compiled_math and (a.retain_experts or a.idle_quantization_dir is not None):
+        p.error("retention/idle maintenance are not qualified with compiled math")
     # Shared with the lab: do not collide with profiling/benchmark jobs.
     with open("/home/llm-server/llm-lab/run/suite.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -69,8 +85,18 @@ def main():
         codec = TextCodec(metadata["source_root"], max_context=a.max_context)
 
         def factory():
-            return TargetBackend(
+            backend = TargetBackend(
                 a.catalog,
+                route_journal=(
+                    RouteJournal(per_layer=256, max_pending=2560)
+                    if a.retain_experts
+                    else None
+                ),
+                retention_policy=(
+                    RequestRetention(max_requests=a.max_active + 1)
+                    if a.retain_experts
+                    else None
+                ),
                 max_context=a.max_context,
                 expert_budget=a.expert_gib << 30,
                 context_budget=a.context_mib << 20,
@@ -91,6 +117,13 @@ def main():
                     )
                 ),
             )
+            try:
+                if a.idle_quantization_dir is not None:
+                    backend.enable_idle_calibration(a.idle_quantization_dir)
+                return backend
+            except BaseException:
+                backend.close()
+                raise
 
         scheduler = Scheduler(
             factory, capacity=a.queue_capacity, max_active=a.max_active

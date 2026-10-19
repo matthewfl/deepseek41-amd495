@@ -69,3 +69,17 @@ class RequestRetention:
                 scores.items(), key=lambda x: (-x[1], x[0])
             )[:capacity]
         ]
+
+    def stats(self):
+        return dict(
+            active_requests=len(self.requests),
+            retained_rows=sum(
+                len(window)
+                for phases in self.requests.values()
+                for layers in phases.values()
+                for window in layers.values()
+            ),
+            max_requests=self.max_requests,
+            rows_per_layer=self.rows_per_layer,
+            last_accepted_ordinal=self.last_ordinal,
+        )

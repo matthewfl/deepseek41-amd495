@@ -82,6 +82,9 @@ class TargetBackend:
         staged = getattr(self.runtime, "sample_transactions", None)
         if staged is not None:
             result["sample_transactions"] = staged.stats()
+        retention = getattr(self.runtime, "retention_policy", None)
+        if retention is not None:
+            result["retention"] = retention.stats()
         controller = getattr(self, "idle_calibration", None)
         if controller is not None:
             result["idle_calibration"] = controller.stats()

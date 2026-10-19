@@ -129,6 +129,22 @@ class ServingSpeculationTests(unittest.TestCase):
         self.assertGreater(info["reserved_bytes"], 0)
         self.assertEqual(info["charged_bytes"], 0)
 
+    def test_idle_work_respects_foreground_and_pressure_decision(self):
+        backend = self.backend()
+        calls = []
+        backend.idle_calibration = SimpleNamespace(tick=lambda **kw: calls.append(kw))
+        backend.background(idle=True)
+        self.assertEqual(calls[-1], dict(idle=True, allow_background=True))
+        backend.memory = SimpleNamespace(last=None)
+        backend.background(idle=True)
+        self.assertFalse(calls[-1]["allow_background"])
+        backend.memory.last = {"decision": {"allow_background": True}}
+        backend.background(idle=False)
+        self.assertEqual(calls[-1], dict(idle=False, allow_background=True))
+        backend.memory.last = {"decision": {"allow_background": False}}
+        backend.background(idle=True)
+        self.assertFalse(calls[-1]["allow_background"])
+
     def test_buffered_eos_is_reported_without_new_gpu_work(self):
         backend = self.backend()
         sequence = Sequence(9, torch.tensor([[10]]), remaining=3)

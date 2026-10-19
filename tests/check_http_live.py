@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--base-url", default="http://127.0.0.1:18041")
 parser.add_argument("--mode-label", choices=("target", "mtp"), default="target")
 parser.add_argument("--streams", type=int, choices=(1, 2, 4), default=2)
+parser.add_argument("--expect-adaptive", action="store_true")
 parser.add_argument("--expect-expert-gemm", action="store_true")
 args = parser.parse_args()
 base = args.base_url.rstrip("/")
@@ -140,6 +141,26 @@ for _ in range(240):
     time.sleep(0.25)
 else:
     raise AssertionError(("HTTP disconnect did not retire request", stats))
+if args.expect_adaptive:
+    for _ in range(40):
+        stats = httpx.get(base + "/metrics").json()
+        backend = stats["backend"]
+        if (
+            backend["retention"]["active_requests"] == 0
+            and backend["sample_transactions"]["transactions"] == 0
+            and backend["idle_calibration"]["last"].get("reason") != "foreground"
+        ):
+            break
+        time.sleep(0.25)
+    assert backend["retention"]["active_requests"] == 0, backend
+    assert backend["retention"]["retained_rows"] == 0, backend
+    assert backend["sample_transactions"]["reserved_bytes"] == 0, backend
+    assert backend["sample_transactions"]["charged_bytes"] == 0, backend
+    assert backend["idle_calibration"]["errors"] == 0, backend
+    assert not backend["idle_calibration"]["publication_authorized"], backend
+    if args.mode_label == "mtp":
+        assert backend["sample_transactions"]["committed_samples"] > 0, backend
+
 generation = stats["backend"]["generation"]
 expected_mode = "native_mtp_greedy" if args.mode_label == "mtp" else "target_greedy"
 assert generation["mode"] == expected_mode, generation
@@ -164,6 +185,7 @@ print(
             mode_label=args.mode_label,
             streams=args.streams,
             expected_expert_gemm=args.expect_expert_gemm,
+            expected_adaptive=args.expect_adaptive,
             pressure_admission_retries=len(admission_retries),
             peak_contexts=peak_contexts,
             peak_admitted=peak_admitted,

@@ -1,0 +1,58 @@
+# Manual adaptive-runtime serving
+
+Run from `/home/llm-server/ds41-adaptive-runtime`. This starts a foreground
+localhost server and holds the shared GPU benchmark lock. Stop with Ctrl+C.
+No service or automatic startup is installed.
+
+```bash
+scripts/serve.sh --port 8041 --max-context 128 --expert-gib 96 \
+  --context-mib 512 --max-active 2 --mtp --expert-prefill-gemm \
+  --retain-experts --sample-mib 16 --sample-every 1024 \
+  --idle-quantization-dir cache/idle-sidecars
+```
+
+The normal launcher defaults still omit these experimental options. The combined
+HTTP smoke test uses the same settings with port 18041 and `--sample-every 1`
+to exercise capture; that dense sampling adds overhead and is not a TPS setting.
+This combined live test is pending at the time this guide was introduced; consult
+`IMPLEMENTATION_STATUS.md` and `records/http-adaptive-live.json` for its result.
+Only 128-token context is used in this smoke configuration. Larger contexts need
+separate memory, correctness and performance qualification.
+
+The OpenAI-compatible text endpoints are `/v1/completions` and
+`/v1/chat/completions`, with JSON or SSE streaming. For example:
+
+```bash
+curl http://127.0.0.1:8041/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"ds41-adaptive","prompt":"The capital of France is","max_tokens":3,"temperature":0,"stream":true}'
+```
+
+Generation currently supports greedy decoding. Unsupported sampling/tool options
+are rejected. `/health` reports liveness; `/ready` also checks admission state;
+`/metrics` reports scheduler and backend state. This launcher binds localhost by
+default; it has no authentication layer.
+
+`--retain-experts` uses accepted per-request prefill/recent-decode routes to
+prefer resident experts during eviction. Preferences are soft: pressure can still
+reclaim them, while live GPU leases/events remain protected. This does not change
+expert precision. The measured 8 GiB stress test reduced expert loads by 5.9%,
+with only a modest warm decode speed gain; it is not a major performance fix.
+
+`--sample-mib` budgets the parent input reservoir. MTP verification samples are
+staged separately (up to 16 MiB of conservative payload/metadata quota across
+transactions), then admitted only for committed work. Pressure clears payload.
+`--sample-every` controls capture frequency; larger values reduce overhead and
+require more traffic for enough disjoint calibration samples.
+
+`--idle-quantization-dir` requires sampling. During idle periods the server may
+create bounded immutable FP2S sidecars, fit candidates using training inputs,
+and score complete experts on separate validation requests. It yields to
+foreground work and pressure. One already-running maintenance chunk or storage
+operation can delay an arriving request. Candidate evaluation is exposed through
+`backend.idle_calibration`; staging and retention have separate metrics.
+
+**Idle calibration does not currently publish precision changes.** The tested
+FP2S candidate failed the absolute-error gate. The runtime continues using its
+existing expert versions. Automatic quality-approved tier selection, good
+absolute throughput and broader serving qualification remain unfinished.

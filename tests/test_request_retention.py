@@ -15,6 +15,8 @@ class RequestRetentionTests(unittest.TestCase):
         self.assertEqual({v.key[2] for v in p.preferred(2)}, {1, 3})
         p.release("a")
         self.assertEqual(p.preferred(10), [])
+        self.assertEqual(p.stats()["active_requests"], 0)
+        self.assertEqual(p.stats()["retained_rows"], 0)
 
     def test_layer_major_prefill_keeps_each_layer(self):
         p = RequestRetention(rows_per_layer=2)
