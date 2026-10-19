@@ -1,0 +1,363 @@
+{"codec": "rocmfp2s", "fitted": false, "projection": "w1", "elapsed": 0.17086185398511589}
+{"codec": "rocmfp2s", "fitted": false, "projection": "w3", "elapsed": 0.33638383401557803}
+{"codec": "rocmfp2s", "fitted": false, "projection": "w2", "elapsed": 0.499012325075455}
+{"progress": {"codec": "rocmfp2s", "activation_fitted": false, "payload_bytes": 11059200, "heldout_ffn_nmse": 0.23732490837574005, "projection_ablations": [{"quantized_projections": ["w1"], "payload_bytes": 16220160, "heldout_ffn_nmse": 0.08898637443780899}, {"quantized_projections": ["w3"], "payload_bytes": 16220160, "heldout_ffn_nmse": 0.07641085237264633}, {"quantized_projections": ["w2"], "payload_bytes": 16220160, "heldout_ffn_nmse": 0.09280810505151749}, {"quantized_projections": ["w1", "w3"], "payload_bytes": 13639680, "heldout_ffn_nmse": 0.1566391885280609}, {"quantized_projections": ["w1", "w2"], "payload_bytes": 13639680, "heldout_ffn_nmse": 0.17500333487987518}, {"quantized_projections": ["w3", "w2"], "payload_bytes": 13639680, "heldout_ffn_nmse": 0.1625400334596634}], "encode_and_screen_seconds": 0.5124811429996043}}
+{"codec": "rocmfp2s", "fitted": true, "projection": "w1", "elapsed": 0.15849079994950444}
+{"codec": "rocmfp2s", "fitted": true, "projection": "w3", "elapsed": 0.31524598493706435}
+{"codec": "rocmfp2s", "fitted": true, "projection": "w2", "elapsed": 0.46829778293613344}
+{"progress": {"codec": "rocmfp2s", "activation_fitted": true, "payload_bytes": 11059200, "heldout_ffn_nmse": 0.24598361551761627, "projection_ablations": [{"quantized_projections": ["w1"], "payload_bytes": 16220160, "heldout_ffn_nmse": 0.0911589115858078}, {"quantized_projections": ["w3"], "payload_bytes": 16220160, "heldout_ffn_nmse": 0.0818096473813057}, {"quantized_projections": ["w2"], "payload_bytes": 16220160, "heldout_ffn_nmse": 0.09077435731887817}, {"quantized_projections": ["w1", "w3"], "payload_bytes": 13639680, "heldout_ffn_nmse": 0.16455282270908356}, {"quantized_projections": ["w1", "w2"], "payload_bytes": 13639680, "heldout_ffn_nmse": 0.17579054832458496}, {"quantized_projections": ["w3", "w2"], "payload_bytes": 13639680, "heldout_ffn_nmse": 0.16810722649097443}], "encode_and_screen_seconds": 0.4816761719994247}}
+{"codec": "rocmfp3", "fitted": false, "projection": "w1", "elapsed": 0.25430768402293324}
+{"codec": "rocmfp3", "fitted": false, "projection": "w3", "elapsed": 0.4161020669853315}
+{"codec": "rocmfp3", "fitted": false, "projection": "w2", "elapsed": 0.6313864480471238}
+{"progress": {"codec": "rocmfp3", "activation_fitted": false, "payload_bytes": 15482880, "heldout_ffn_nmse": 0.08075369894504547, "projection_ablations": [{"quantized_projections": ["w1"], "payload_bytes": 17694720, "heldout_ffn_nmse": 0.02891482226550579}, {"quantized_projections": ["w3"], "payload_bytes": 17694720, "heldout_ffn_nmse": 0.025580519810318947}, {"quantized_projections": ["w2"], "payload_bytes": 17694720, "heldout_ffn_nmse": 0.02734254114329815}, {"quantized_projections": ["w1", "w3"], "payload_bytes": 16588800, "heldout_ffn_nmse": 0.05452843755483627}, {"quantized_projections": ["w1", "w2"], "payload_bytes": 16588800, "heldout_ffn_nmse": 0.05539175495505333}, {"quantized_projections": ["w3", "w2"], "payload_bytes": 16588800, "heldout_ffn_nmse": 0.05274475738406181}], "encode_and_screen_seconds": 0.6457964120199904}}
+{"codec": "rocmfp3", "fitted": true, "projection": "w1", "elapsed": 0.2337045680033043}
+{"codec": "rocmfp3", "fitted": true, "projection": "w3", "elapsed": 0.3905603520106524}
+{"codec": "rocmfp3", "fitted": true, "projection": "w2", "elapsed": 0.58633133105468}
+{"progress": {"codec": "rocmfp3", "activation_fitted": true, "payload_bytes": 15482880, "heldout_ffn_nmse": 0.08109276741743088, "projection_ablations": [{"quantized_projections": ["w1"], "payload_bytes": 17694720, "heldout_ffn_nmse": 0.02924119494855404}, {"quantized_projections": ["w3"], "payload_bytes": 17694720, "heldout_ffn_nmse": 0.026203854009509087}, {"quantized_projections": ["w2"], "payload_bytes": 17694720, "heldout_ffn_nmse": 0.029015105217695236}, {"quantized_projections": ["w1", "w3"], "payload_bytes": 16588800, "heldout_ffn_nmse": 0.055195219814777374}, {"quantized_projections": ["w1", "w2"], "payload_bytes": 16588800, "heldout_ffn_nmse": 0.056393299251794815}, {"quantized_projections": ["w3", "w2"], "payload_bytes": 16588800, "heldout_ffn_nmse": 0.05405746400356293}], "encode_and_screen_seconds": 0.6013137770351022}}
+{"codec": "iq3_s", "fitted": false, "projection": "w1", "elapsed": 0.282193367020227}
+{"codec": "iq3_s", "fitted": false, "projection": "w3", "elapsed": 0.48314131097868085}
+{"codec": "iq3_s", "fitted": false, "projection": "w2", "elapsed": 0.7158131640171632}
+{"progress": {"codec": "iq3_s", "activation_fitted": false, "payload_bytes": 15206400, "heldout_ffn_nmse": 0.07223507761955261, "projection_ablations": [{"quantized_projections": ["w1"], "payload_bytes": 17602560, "heldout_ffn_nmse": 0.02248859405517578}, {"quantized_projections": ["w3"], "payload_bytes": 17602560, "heldout_ffn_nmse": 0.019456896930933}, {"quantized_projections": ["w2"], "payload_bytes": 17602560, "heldout_ffn_nmse": 0.0217596385627985}, {"quantized_projections": ["w1", "w3"], "payload_bytes": 16404480, "heldout_ffn_nmse": 0.04478572681546211}, {"quantized_projections": ["w1", "w2"], "payload_bytes": 16404480, "heldout_ffn_nmse": 0.04747293144464493}, {"quantized_projections": ["w3", "w2"], "payload_bytes": 16404480, "heldout_ffn_nmse": 0.043581657111644745}], "encode_and_screen_seconds": 0.7302574380300939}}
+{"codec": "iq3_s", "fitted": true, "projection": "w1", "elapsed": 0.295886391075328}
+{"codec": "iq3_s", "fitted": true, "projection": "w3", "elapsed": 0.5000513200648129}
+{"codec": "iq3_s", "fitted": true, "projection": "w2", "elapsed": 0.7136670940089971}
+{"progress": {"codec": "iq3_s", "activation_fitted": true, "payload_bytes": 15206400, "heldout_ffn_nmse": 0.0717153400182724, "projection_ablations": [{"quantized_projections": ["w1"], "payload_bytes": 17602560, "heldout_ffn_nmse": 0.0229966901242733}, {"quantized_projections": ["w3"], "payload_bytes": 17602560, "heldout_ffn_nmse": 0.01997845619916916}, {"quantized_projections": ["w2"], "payload_bytes": 17602560, "heldout_ffn_nmse": 0.02109379693865776}, {"quantized_projections": ["w1", "w3"], "payload_bytes": 16404480, "heldout_ffn_nmse": 0.04576549679040909}, {"quantized_projections": ["w1", "w2"], "payload_bytes": 16404480, "heldout_ffn_nmse": 0.0466342531144619}, {"quantized_projections": ["w3", "w2"], "payload_bytes": 16404480, "heldout_ffn_nmse": 0.0431874617934227}], "encode_and_screen_seconds": 0.7285509220091626}}
+{
+  "status": "SCREEN_COMPLETE",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "layer": 36,
+  "expert": 181,
+  "training_rows": 4,
+  "validation_rows": 5,
+  "decoded_native_control_nmse": 0.0,
+  "records": [
+    {
+      "codec": "rocmfp2s",
+      "activation_fitted": false,
+      "payload_bytes": 11059200,
+      "heldout_ffn_nmse": 0.23732490837574005,
+      "projection_ablations": [
+        {
+          "quantized_projections": [
+            "w1"
+          ],
+          "payload_bytes": 16220160,
+          "heldout_ffn_nmse": 0.08898637443780899
+        },
+        {
+          "quantized_projections": [
+            "w3"
+          ],
+          "payload_bytes": 16220160,
+          "heldout_ffn_nmse": 0.07641085237264633
+        },
+        {
+          "quantized_projections": [
+            "w2"
+          ],
+          "payload_bytes": 16220160,
+          "heldout_ffn_nmse": 0.09280810505151749
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w3"
+          ],
+          "payload_bytes": 13639680,
+          "heldout_ffn_nmse": 0.1566391885280609
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w2"
+          ],
+          "payload_bytes": 13639680,
+          "heldout_ffn_nmse": 0.17500333487987518
+        },
+        {
+          "quantized_projections": [
+            "w3",
+            "w2"
+          ],
+          "payload_bytes": 13639680,
+          "heldout_ffn_nmse": 0.1625400334596634
+        }
+      ],
+      "encode_and_screen_seconds": 0.5124811429996043
+    },
+    {
+      "codec": "rocmfp2s",
+      "activation_fitted": true,
+      "payload_bytes": 11059200,
+      "heldout_ffn_nmse": 0.24598361551761627,
+      "projection_ablations": [
+        {
+          "quantized_projections": [
+            "w1"
+          ],
+          "payload_bytes": 16220160,
+          "heldout_ffn_nmse": 0.0911589115858078
+        },
+        {
+          "quantized_projections": [
+            "w3"
+          ],
+          "payload_bytes": 16220160,
+          "heldout_ffn_nmse": 0.0818096473813057
+        },
+        {
+          "quantized_projections": [
+            "w2"
+          ],
+          "payload_bytes": 16220160,
+          "heldout_ffn_nmse": 0.09077435731887817
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w3"
+          ],
+          "payload_bytes": 13639680,
+          "heldout_ffn_nmse": 0.16455282270908356
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w2"
+          ],
+          "payload_bytes": 13639680,
+          "heldout_ffn_nmse": 0.17579054832458496
+        },
+        {
+          "quantized_projections": [
+            "w3",
+            "w2"
+          ],
+          "payload_bytes": 13639680,
+          "heldout_ffn_nmse": 0.16810722649097443
+        }
+      ],
+      "encode_and_screen_seconds": 0.4816761719994247
+    },
+    {
+      "codec": "rocmfp3",
+      "activation_fitted": false,
+      "payload_bytes": 15482880,
+      "heldout_ffn_nmse": 0.08075369894504547,
+      "projection_ablations": [
+        {
+          "quantized_projections": [
+            "w1"
+          ],
+          "payload_bytes": 17694720,
+          "heldout_ffn_nmse": 0.02891482226550579
+        },
+        {
+          "quantized_projections": [
+            "w3"
+          ],
+          "payload_bytes": 17694720,
+          "heldout_ffn_nmse": 0.025580519810318947
+        },
+        {
+          "quantized_projections": [
+            "w2"
+          ],
+          "payload_bytes": 17694720,
+          "heldout_ffn_nmse": 0.02734254114329815
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w3"
+          ],
+          "payload_bytes": 16588800,
+          "heldout_ffn_nmse": 0.05452843755483627
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w2"
+          ],
+          "payload_bytes": 16588800,
+          "heldout_ffn_nmse": 0.05539175495505333
+        },
+        {
+          "quantized_projections": [
+            "w3",
+            "w2"
+          ],
+          "payload_bytes": 16588800,
+          "heldout_ffn_nmse": 0.05274475738406181
+        }
+      ],
+      "encode_and_screen_seconds": 0.6457964120199904
+    },
+    {
+      "codec": "rocmfp3",
+      "activation_fitted": true,
+      "payload_bytes": 15482880,
+      "heldout_ffn_nmse": 0.08109276741743088,
+      "projection_ablations": [
+        {
+          "quantized_projections": [
+            "w1"
+          ],
+          "payload_bytes": 17694720,
+          "heldout_ffn_nmse": 0.02924119494855404
+        },
+        {
+          "quantized_projections": [
+            "w3"
+          ],
+          "payload_bytes": 17694720,
+          "heldout_ffn_nmse": 0.026203854009509087
+        },
+        {
+          "quantized_projections": [
+            "w2"
+          ],
+          "payload_bytes": 17694720,
+          "heldout_ffn_nmse": 0.029015105217695236
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w3"
+          ],
+          "payload_bytes": 16588800,
+          "heldout_ffn_nmse": 0.055195219814777374
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w2"
+          ],
+          "payload_bytes": 16588800,
+          "heldout_ffn_nmse": 0.056393299251794815
+        },
+        {
+          "quantized_projections": [
+            "w3",
+            "w2"
+          ],
+          "payload_bytes": 16588800,
+          "heldout_ffn_nmse": 0.05405746400356293
+        }
+      ],
+      "encode_and_screen_seconds": 0.6013137770351022
+    },
+    {
+      "codec": "iq3_s",
+      "activation_fitted": false,
+      "payload_bytes": 15206400,
+      "heldout_ffn_nmse": 0.07223507761955261,
+      "projection_ablations": [
+        {
+          "quantized_projections": [
+            "w1"
+          ],
+          "payload_bytes": 17602560,
+          "heldout_ffn_nmse": 0.02248859405517578
+        },
+        {
+          "quantized_projections": [
+            "w3"
+          ],
+          "payload_bytes": 17602560,
+          "heldout_ffn_nmse": 0.019456896930933
+        },
+        {
+          "quantized_projections": [
+            "w2"
+          ],
+          "payload_bytes": 17602560,
+          "heldout_ffn_nmse": 0.0217596385627985
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w3"
+          ],
+          "payload_bytes": 16404480,
+          "heldout_ffn_nmse": 0.04478572681546211
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w2"
+          ],
+          "payload_bytes": 16404480,
+          "heldout_ffn_nmse": 0.04747293144464493
+        },
+        {
+          "quantized_projections": [
+            "w3",
+            "w2"
+          ],
+          "payload_bytes": 16404480,
+          "heldout_ffn_nmse": 0.043581657111644745
+        }
+      ],
+      "encode_and_screen_seconds": 0.7302574380300939
+    },
+    {
+      "codec": "iq3_s",
+      "activation_fitted": true,
+      "payload_bytes": 15206400,
+      "heldout_ffn_nmse": 0.0717153400182724,
+      "projection_ablations": [
+        {
+          "quantized_projections": [
+            "w1"
+          ],
+          "payload_bytes": 17602560,
+          "heldout_ffn_nmse": 0.0229966901242733
+        },
+        {
+          "quantized_projections": [
+            "w3"
+          ],
+          "payload_bytes": 17602560,
+          "heldout_ffn_nmse": 0.01997845619916916
+        },
+        {
+          "quantized_projections": [
+            "w2"
+          ],
+          "payload_bytes": 17602560,
+          "heldout_ffn_nmse": 0.02109379693865776
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w3"
+          ],
+          "payload_bytes": 16404480,
+          "heldout_ffn_nmse": 0.04576549679040909
+        },
+        {
+          "quantized_projections": [
+            "w1",
+            "w2"
+          ],
+          "payload_bytes": 16404480,
+          "heldout_ffn_nmse": 0.0466342531144619
+        },
+        {
+          "quantized_projections": [
+            "w3",
+            "w2"
+          ],
+          "payload_bytes": 16404480,
+          "heldout_ffn_nmse": 0.0431874617934227
+        }
+      ],
+      "encode_and_screen_seconds": 0.7285509220091626
+    }
+  ],
+  "library_sha256": "658c150f7ce444dad6017f2825d1ca4ca11b80bc666ff5c03004315c584b2044",
+  "rocmfpx_library_sha256": "c1a6192336ee727cadcdc6d8f284571f7c3e0e122062300aaa38c2ed57891e0b",
+  "native_library_sha256": "0b47ccff5f6d48ea77c4811ac3ffec9a0443f1e4a0e54b0e2a078e659b961b2b",
+  "scope": "One actual expert; disjoint rows from one request, insufficient independent-request coverage for approval. Shared source FP8 activation quantization, decoded F32 projection oracle with BF16 outputs. Not packed low-bit GPU kernels, model quality or throughput acceptance."
+}

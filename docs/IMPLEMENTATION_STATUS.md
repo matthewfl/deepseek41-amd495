@@ -3069,3 +3069,29 @@ The client finishes under six minutes; the foreground server is explicitly stopp
 with SIGINT and logs complete application shutdown. Evidence:
 `records/ordered-full-http-{live.json,live.stderr,final-metrics.json,server.stderr}`
 and unit/build logs. The broader adaptive runtime goal remains incomplete.
+
+### Existing three-bit complete-expert screen
+
+The saved-input FFN oracle now accepts selected codecs and routed expert IDs.
+It reuses exported ROCmFPX FP3 and ggml IQ3_S quantizers/dequantizers, with 32 CPU
+workers and no new native library or serving kernel. Both experiments finish
+under the ten-minute cap; decoded-native arithmetic controls have zero NMSE.
+
+| Actual layer-36 expert | Codec | Uniform / activation-weighted full FFN NMSE | Payload bytes |
+| --- | --- | --- | --- |
+| 76 | ROCmFP3 | 0.07185 / 0.07161 | 15,482,880 |
+| 76 | IQ3_S | 0.06481 / 0.06333 | 15,206,400 |
+| 181 | ROCmFP2S | 0.23732 / 0.24598 | 11,059,200 |
+| 181 | ROCmFP3 | 0.08075 / 0.08109 | 15,482,880 |
+| 181 | IQ3_S | 0.07224 / 0.07172 | 15,206,400 |
+
+No complete three-bit candidate clears the existing 0.05 local threshold, and
+activation weighting is not consistently helpful. Projection ablations on expert
+76 are more promising: IQ3_S gate/up with native FP4 down scores 0.03851–0.03927
+at 16,404,480 bytes, versus 18,800,640 native bytes (12.75% reduction). ROCmFP3
+gate/up with native down scores about 0.0451 at 16,588,800 bytes (11.76% reduction).
+These are exploratory local measurements, not approved tiers: each expert has
+four training and five disjoint validation rows from one request, insufficient
+independent-request coverage. Packed three-bit GPU serving and end-to-end quality
+are untested. No limits are relaxed and no serving format/default changes.
+Evidence: `records/three-bit-ffn-{screen,expert181}.{jsonl,stderr}`.

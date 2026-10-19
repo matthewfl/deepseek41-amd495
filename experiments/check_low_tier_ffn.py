@@ -1,6 +1,7 @@
-"""Existing IQ2 codecs: complete actual expert FFN screen, not a serving backend."""
+"""Existing low-bit codecs: complete actual expert FFN screen, not a serving backend."""
 
 import ctypes
+import argparse
 import hashlib
 import json
 import time
@@ -14,6 +15,16 @@ from ds41_gpu_experts import NativeExpertModule
 from ds41_native import NativeOps
 from ds41_quantize import ExpertQuantizer
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--codecs",
+    nargs="+",
+    choices=("rocmfp2s", "rocmfp3", "iq2_xs", "iq2_s", "iq3_s"),
+    default=("rocmfp2s", "iq2_xs", "iq2_s"),
+)
+parser.add_argument("--expert", type=int, help="routed expert in the saved capture")
+args = parser.parse_args()
+
 torch.set_num_threads(32)
 torch.backends.cuda.matmul.allow_tf32 = False
 library_path = Path(
@@ -25,7 +36,9 @@ lib.ggml_quantize_init.restype = None
 lib.ggml_row_size.argtypes = [ctypes.c_int, ctypes.c_int64]
 lib.ggml_row_size.restype = ctypes.c_size_t
 codecs = {}
-for name, kind in (("iq2_xs", 17), ("iq2_s", 22)):
+for name, kind in (("iq2_xs", 17), ("iq2_s", 22), ("iq3_s", 21)):
+    if name not in args.codecs:
+        continue
     lib.ggml_quantize_init(kind)
     encode = getattr(lib, "quantize_" + name)
     encode.argtypes = [
@@ -43,6 +56,15 @@ for name, kind in (("iq2_xs", 17), ("iq2_s", 22)):
 checkpoint = NativeCheckpoint("cache/official-1017.sqlite")
 ops = NativeOps()
 quantizer = ExpertQuantizer()
+if "rocmfp3" in args.codecs:
+    fp3_encode = quantizer.library.rocmfpx_quantize_fp3
+    fp3_encode.argtypes = (
+        [ctypes.c_void_p] * 2 + [ctypes.c_int64] * 2 + [ctypes.c_void_p]
+    )
+    fp3_encode.restype = ctypes.c_size_t
+    fp3_decode = quantizer.library.rocmfpx_dequantize_row_fp3
+    fp3_decode.argtypes = [ctypes.c_void_p] * 2 + [ctypes.c_int64]
+    fp3_decode.restype = None
 data = torch.load("cache/gate36-replay-case.pt", map_location="cpu", weights_only=True)
 
 
@@ -62,9 +84,13 @@ def error(actual, expected):
 
 
 def ggml_roundtrip(name, weight, importance):
-    kind, encode, decode = codecs[name]
     rows, k = weight.shape
-    row_bytes = lib.ggml_row_size(kind, k)
+    if name == "rocmfp3":
+        encode, decode = fp3_encode, fp3_decode
+        row_bytes = k // 32 * 14
+    else:
+        kind, encode, decode = codecs[name]
+        row_bytes = lib.ggml_row_size(kind, k)
     payload = torch.empty((rows, row_bytes), dtype=torch.uint8)
     decoded = torch.empty_like(weight)
 
@@ -86,11 +112,13 @@ try:
     assert checkpoint.metadata["source_identity"] == data["source_identity"]
     capture = data["captures"][0]
     ids, counts = capture["indices"].flatten().unique(return_counts=True)
-    expert = int(ids[counts.argmax()])
+    expert = int(ids[counts.argmax()]) if args.expert is None else args.expert
+    if not 0 <= expert < 384:
+        raise ValueError("main expert must be 0..383")
     row, slot = torch.where(capture["indices"] == expert)
     x = capture["x"][row].cuda()
     routing = capture["weights"][row, slot, None].cuda()
-    assert len(x) >= 8
+    assert len(x) >= 8, "saved expert needs at least eight routed rows"
     training = 4
     matrices = {}
     source = {}
@@ -146,7 +174,7 @@ try:
             control_error < 1e-5
         ), "decoded-native arithmetic control changed too much"
         records = []
-        for name in ("rocmfp2s", "iq2_xs", "iq2_s"):
+        for name in args.codecs:
             for fitted in (False, True):
                 started = time.monotonic()
                 weights = {}
@@ -231,10 +259,13 @@ try:
                     library_sha256=hashlib.sha256(
                         library_path.read_bytes()
                     ).hexdigest(),
+                    rocmfpx_library_sha256=hashlib.sha256(
+                        Path(quantizer.library._name).read_bytes()
+                    ).hexdigest(),
                     native_library_sha256=hashlib.sha256(
                         Path(ops.library._name).read_bytes()
                     ).hexdigest(),
-                    scope="One actual expert; disjoint rows from one request, insufficient independent-request coverage for approval. Shared source FP8 activation quantization, decoded F32 projection oracle with BF16 outputs. Not native IQ GPU kernels, model quality or throughput acceptance.",
+                    scope="One actual expert; disjoint rows from one request, insufficient independent-request coverage for approval. Shared source FP8 activation quantization, decoded F32 projection oracle with BF16 outputs. Not packed low-bit GPU kernels, model quality or throughput acceptance.",
                 ),
                 indent=2,
             ),
