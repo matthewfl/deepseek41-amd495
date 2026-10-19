@@ -26,3 +26,13 @@ Measured single real layer36 expert76, using nine saved routed inputs repeated t
 |512|166.97|101.49|4.52|2.389|
 
 Transient includes expansion each call; resident excludes initial expansion and holds70,778,880 extra bytes for this expert. Both bulk modes differ in BF16 output elements, with complete-FFN NMSE about7.45e-9 relative to native on these inputs. This is not full-model quality approval. Evidence: `records/bulk-expert-prefill.json`. The bulk transient path is18–37times faster than native here, making it a materially larger opportunity than the preceding incremental work. No adaptive64K TPS claim follows from these timings.
+
+## Integrated bulk mode admission
+
+Manual experimental `--bulk-prefill-gemm --stable-routing` enables full GEMMs for both dense FP8 and native FP4 experts at initial prefill only. It uses the existing bounded dense cache and transient expert workspace, retains official weight bytes, and leaves decode/MTP verification on their existing native operators. It is mutually exclusive with the per32 grouped CLI options. This profile changes accumulation order and is **not quality-qualified or a new default**.
+
+The57-token whole-target isolation (`records/bulk-target-prefill-isolated.json`) found substantial final distribution differences: expert-only TV0.0757, dense-only0.2899, combined0.1595, relative to native. All chose the same first token. Returning to native reproduced logits exactly (TV0), supporting repeatability of the comparison. These are numerical screens, not a benchmark establishing task quality. Times and expert disk-load counts vary strongly across the ordered runs; do not quote their ratios as controlled speedups. Combined prefill was7.99TPS on this short request, far below the64K target.
+
+Source inspection also identified architectural restrictions: continuation chunks are currently limited to five tokens (verification), and continuation attention iterates token by token. Reference sparse attention separately loops over16-query/64-key blocks in Python. Simply increasing HTTP context allocation cannot produce a competitive64K prefill. A compiled, memory-bounded layer-major prefill and fused sparse attention are required.
+
+An earlier official TileLang kernel compiled but failed launch. Its cached generated HIP uses shared-memory offsets exceeding140KiB, while this GPU has64KiB shared memory per workgroup. `experiments/ds41_attention_tiled.py` adapts the released64-key online algorithm to16-head groups and256-dimension slices with a smaller shared footprint. Qualification is pending; do not select it merely because it compiles. Original checkpoint code and the preserved Lucebox baseline remain unchanged.

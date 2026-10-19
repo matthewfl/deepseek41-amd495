@@ -3319,3 +3319,9 @@ unprofiled TPS. Remaining launch/control costs, FP4 projections and smaller FP8
 shapes are still substantial. Evidence: `records/vector-decode-profile.json` and
 `records/vector-decode-trace.json.gz`, compared with `current-decode` records.
 The full adaptive-runtime objective remains incomplete.
+
+## Hard64K targets and bulk execution experiment
+
+The acceptance target is now explicitly≥500 uncached prefill TPS and≥10 decode TPS after64K input. `docs/PERFORMANCE_64K_ACCEPTANCE.md` separates those gates from short component measurements. Commitf5f5f27 records an18–37× single-expert transient bulk-GEMM opportunity over the current native path (128/512routed rows), and48–70× with resident expanded/fused gate/up compute. Resident expansion is70.8MBper expert and cannot be generalized to an unbounded collection.
+
+The opt-in `--bulk-prefill-gemm --stable-routing` profile enables the existing ungrouped full-GEMM expert/dense paths without changing router math or official checkpoint bytes. Default execution is unchanged. This profile has not passed global quality: a57-token native/expert-only/dense-only/combined/native-confirm sequence produced TV0.0757/0.2899/0.1595 for the three alternatives, with exact native-confirm logits. All chose the same first token. Candidate7.99short-prefill TPS does not meet the64K gate and is not a controlled speedup: expert loads differ across ordered runs. Actual combined dispatch records1220dense vendor calls and4221cumulativeexpert calls over the isolated sequence. Evidence: `records/bulk-target-prefill-isolated.json`; nine HTTP unit tests and invalid-CLI admission pass. This experiment motivates replacing the prefill execution architecture, but is not completion or a production recommendation.

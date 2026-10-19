@@ -257,6 +257,7 @@ class TargetRuntime:
         native_linear_kernel="reference",
         dense_vendor_budget=0,
         dense_vendor_grouped=False,
+        bulk_prefill_gemm=False,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
@@ -312,6 +313,20 @@ class TargetRuntime:
         if type(dense_vendor_prefill_only) is not bool:
             raise ValueError("dense_vendor_prefill_only must be boolean")
         self.dense_vendor_prefill_only = dense_vendor_prefill_only
+        if type(bulk_prefill_gemm) is not bool or (
+            bulk_prefill_gemm
+            and (
+                not stable_routing
+                or compiled_math
+                or not dense_vendor_prefill_only
+                or dense_vendor_grouped
+                or expert_vendor_grouped
+            )
+        ):
+            raise ValueError(
+                "bulk prefill requires stable routing, prefill-only uncompiled control and ungrouped GEMMs"
+            )
+        self.bulk_prefill_gemm = bulk_prefill_gemm
         if type(deterministic_math) is not bool:
             raise ValueError("deterministic_math must be boolean")
         self.deterministic_math = deterministic_math
@@ -336,7 +351,12 @@ class TargetRuntime:
         self.dense_vendor_grouped = dense_vendor_grouped
         if dense_vendor_grouped and not dense_vendor_prefill_only:
             raise ValueError("grouped dense projection is prefill-only")
-        if dense_vendor_budget and not deterministic_math and not dense_vendor_grouped:
+        if (
+            dense_vendor_budget
+            and not deterministic_math
+            and not dense_vendor_grouped
+            and not bulk_prefill_gemm
+        ):
             raise ValueError("vendor cache requires deterministic_math=True")
         if dense_vendor_budget and mtp and not dense_vendor_prefill_only:
             raise ValueError(
@@ -813,7 +833,12 @@ class TargetRuntime:
             raise ValueError("negative vendor dense budget")
         with self._call_lock:
             self._check_context()
-            if budget and not self.deterministic_math and not self.dense_vendor_grouped:
+            if (
+                budget
+                and not self.deterministic_math
+                and not self.dense_vendor_grouped
+                and not self.bulk_prefill_gemm
+            ):
                 raise RuntimeError("vendor cache requires deterministic_math=True")
             if budget and self.mtp_enabled and not self.dense_vendor_prefill_only:
                 raise RuntimeError(

@@ -70,6 +70,11 @@ def main():
         action="store_true",
         help="experimental grouped FP8 prefill; requires stable routing",
     )
+    p.add_argument(
+        "--bulk-prefill-gemm",
+        action="store_true",
+        help="experimental full BF16 GEMMs for dense/experts; changes accumulation order; requires stable routing",
+    )
     p.add_argument("--dense-prefill-cache-mib", type=int, default=1024)
     p.add_argument("--expert-prefill-workspace-mib", type=int, default=128)
     p.add_argument(
@@ -112,6 +117,15 @@ def main():
         p.error("sample focus requires a positive --sample-mib")
     if a.dense_prefill_cache_mib < 1:
         p.error("dense prefill cache budget must be positive")
+    if a.bulk_prefill_gemm and (
+        not a.stable_routing
+        or a.compiled_math
+        or a.expert_prefill_gemm
+        or a.dense_prefill_gemm
+    ):
+        p.error(
+            "bulk prefill requires stable routing and uncompiled control; choose bulk or grouped GEMMs"
+        )
     if a.dense_prefill_gemm and (not a.stable_routing or a.compiled_math):
         p.error("dense prefill GEMM requires stable routing and uncompiled execution")
     if a.expert_prefill_workspace_mib < 1:
@@ -175,12 +189,15 @@ def main():
                 stable_routing=a.stable_routing,
                 ordered_hc=a.ordered_hc,
                 dense_vendor_grouped=a.dense_prefill_gemm,
+                bulk_prefill_gemm=a.bulk_prefill_gemm,
                 dense_vendor_budget=(
-                    (a.dense_prefill_cache_mib << 20) if a.dense_prefill_gemm else 0
+                    (a.dense_prefill_cache_mib << 20)
+                    if (a.dense_prefill_gemm or a.bulk_prefill_gemm)
+                    else 0
                 ),
                 expert_vendor_workspace=(
                     (a.expert_prefill_workspace_mib << 20)
-                    if a.expert_prefill_gemm
+                    if (a.expert_prefill_gemm or a.bulk_prefill_gemm)
                     else 0
                 ),
                 expert_vendor_grouped=a.expert_prefill_gemm,
