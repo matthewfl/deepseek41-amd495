@@ -29,6 +29,8 @@ KV cache precision is independent of expert weight precision. Attention reads ca
 
 Use a common BF16 activation interface for expert dispatch where the reference permits it, with explicit F32 operations retained where needed. Each expert implementation accepts that interface, decodes its own packed weights/scales into the kernel's compute representation, and returns the agreed output representation for routing-weighted combination. BF16 activations can multiply decoded FP4, FP2 or other weights; the activation width need not match the stored weight bit width. Prefer fused tile decoding; any required activation casts or bounded weight staging belong inside the operator and its measured cost.
 
+The official FP4 and FP8 linear operators internally quantize activations into per32 FP8 blocks with E8M0 scales. Preserve this step in the native baseline even with a BF16 external interface; direct BF16 multiplication is a separate arithmetic experiment. The official expert applies its routing weight before the down projection activation quantizer, so moving that multiply also needs validation. The implementation records these details in `~/ds41-adaptive-runtime/docs/NATIVE_OPERATOR_CONTRACT.md`.
+
 For illustration, attention consumes its cache, produces a BF16 hidden vector, and the router can select one FP4 expert and one FP2 expert. Both receive the same BF16 vector. Their kernels interpret different weight formats, accumulate as specified, and return compatible output tensors. The shared KV cache remains untouched by that choice.
 
 The official reference generator sets PyTorch's default dtype to BF16, and its window/compressed KV buffers are ordinary tensors allocated under that default. The FP4 expert configuration is not an FP4 KV-cache configuration. Verify the full cache write/rounding/attention path in the native-precision baseline before introducing any KV quantization. A later FP8/FP4 KV experiment is a separate accuracy/performance policy, with its own scale metadata and attention-kernel validation, not an automatic consequence of expert quantization. Different attention cache roles may need different representations; keep each role stable and independent of expert residency/tier changes.
@@ -68,7 +70,7 @@ At this envelope approximately 7,840 of the 15,360 experts fit in official FP4, 
 
 Use the current Lucebox fork as the preserved performance reference and initial integration host. Develop expert storage, caching and policy as a separate C++ library with component tests and a trace-replay executable. This can become the core of a separate runtime without rewriting a working model executor first.
 
-Proposed experimental repository: `~/ds41-adaptive-runtime`, created when implementation starts. The current `~/llm-lab` repository retains plans and measurement records; `~/llm-lab/src/ds41-review/lucebox` remains the reference and gets only isolated integration adapters on a new experimental branch. Do not replace the qualified launcher or change the established baseline during this work.
+Implementation repository: `~/ds41-adaptive-runtime`, with component evidence and remaining requirements in `docs/IMPLEMENTATION_STATUS.md`. The current `~/llm-lab` repository retains plans and measurement records; `~/llm-lab/src/ds41-review/lucebox` remains the reference and gets only isolated integration adapters on a new experimental branch. Do not replace the qualified launcher or change the established baseline during this work.
 
 Useful existing Lucebox components include:
 
