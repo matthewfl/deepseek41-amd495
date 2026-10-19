@@ -34,7 +34,11 @@ def main():
         help="diagnostic owner Python stack interval 1..600; zero disables",
     )
     p.add_argument("--compiled-math", action="store_true")
-    p.add_argument("--batched-engram", action="store_true", help="bounded native Engram row batches for long prefills")
+    p.add_argument(
+        "--batched-engram",
+        action="store_true",
+        help="bounded native Engram row batches for long prefills",
+    )
     p.add_argument(
         "--fused-sparse-attention",
         action="store_true",
@@ -81,6 +85,18 @@ def main():
         action="store_true",
         help="experimental full BF16 GEMMs for dense/experts; changes accumulation order; requires stable routing",
     )
+    p.add_argument(
+        "--dense-prefill-chunk-rows",
+        type=int,
+        default=128,
+        help="bulk dense GEMM query batch size, up to8192; scratch separately capped",
+    )
+    p.add_argument(
+        "--indexer-workspace-mib",
+        type=int,
+        default=0,
+        help="opt-in bounded initial-prefill score tiling,16..4096 MiB; zero disables",
+    )
     p.add_argument("--dense-prefill-cache-mib", type=int, default=1024)
     p.add_argument("--expert-prefill-workspace-mib", type=int, default=128)
     p.add_argument(
@@ -123,6 +139,12 @@ def main():
         p.error("sample focus requires a positive --sample-mib")
     if a.dense_prefill_cache_mib < 1:
         p.error("dense prefill cache budget must be positive")
+    if a.indexer_workspace_mib and (
+        a.compiled_math or not 16 <= a.indexer_workspace_mib <= 4096
+    ):
+        p.error("indexer workspace requires16..4096MiB and uncompiled control")
+    if not 1 <= a.dense_prefill_chunk_rows <= (8192 if a.bulk_prefill_gemm else 128):
+        p.error("dense chunks above128 require bulk prefill; maximum8192")
     if a.fused_sparse_attention and a.compiled_math:
         p.error("fused sparse attention currently requires uncompiled host control")
     if a.bulk_prefill_gemm and (
@@ -200,6 +222,8 @@ def main():
                 bulk_prefill_gemm=a.bulk_prefill_gemm,
                 fused_sparse_attention=a.fused_sparse_attention,
                 batched_engram=a.batched_engram,
+                indexer_workspace=a.indexer_workspace_mib << 20,
+                dense_prefill_chunk_rows=a.dense_prefill_chunk_rows,
                 dense_vendor_budget=(
                     (a.dense_prefill_cache_mib << 20)
                     if (a.dense_prefill_gemm or a.bulk_prefill_gemm)

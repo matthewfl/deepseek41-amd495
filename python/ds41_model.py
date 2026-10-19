@@ -261,6 +261,8 @@ class TargetRuntime:
         bulk_prefill_gemm=False,
         fused_sparse_attention=False,
         batched_engram=False,
+        indexer_workspace=0,
+        dense_prefill_chunk_rows=128,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
@@ -295,6 +297,21 @@ class TargetRuntime:
         if type(stable_routing) is not bool or (stable_routing and compiled_math):
             raise ValueError("stable routing requires boolean/uncompiled execution")
         self.stable_routing = stable_routing
+        indexer_workspace = operator.index(indexer_workspace)
+        if indexer_workspace and (
+            compiled_math or not 16 << 20 <= indexer_workspace <= 4 << 30
+        ):
+            raise ValueError(
+                "indexer workspace requires 16..4096 MiB and uncompiled control"
+            )
+        self.query_indexers = []
+        self.dense_prefill_chunk_rows = operator.index(dense_prefill_chunk_rows)
+        if (
+            not 1
+            <= self.dense_prefill_chunk_rows
+            <= (8192 if bulk_prefill_gemm else 128)
+        ):
+            raise ValueError("large dense chunks require explicit bulk prefill")
         if type(batched_engram) is not bool:
             raise ValueError("batched_engram must be boolean")
         if type(fused_sparse_attention) is not bool or (
@@ -510,10 +527,15 @@ class TargetRuntime:
             for layer in self.model.layers:
                 if layer.engram is not None:
                     disk = DiskEngramEmbedding(
-                        self.checkpoint, f"layers.{layer.layer_id}.engram.embed",
+                        self.checkpoint,
+                        f"layers.{layer.layer_id}.engram.embed",
                         batched_rows=batched_engram,
                         workers=32 if batched_engram else 4,
-                        max_indices=min(4 << 20, max(4096, max_context * 24)) if batched_engram else 4096,
+                        max_indices=(
+                            min(4 << 20, max(4096, max_context * 24))
+                            if batched_engram
+                            else 4096
+                        ),
                     )
                     layer.engram.embed = disk
                     self.disk_embeddings.append(disk)
@@ -591,6 +613,15 @@ class TargetRuntime:
                     dim=self.args.dim,
                 )
                 layer.attn = NativeAttention(layer.attn, module, self.fused_attention)
+                if indexer_workspace and layer.attn.base.indexer is not None:
+                    from ds41_indexer import QueryTiledIndexer
+
+                    indexer = layer.attn.base.indexer
+                    scorer = QueryTiledIndexer(
+                        indexer, module, workspace_bytes=indexer_workspace
+                    )
+                    indexer.forward = scorer
+                    self.query_indexers.append(scorer)
             if self.mtp_enabled:
                 keys = [
                     ("mtp", stage, expert)
@@ -700,6 +731,7 @@ class TargetRuntime:
         return dict(
             dense=self.checkpoint.native_kernel_stats(),
             experts=self.pool.ops.kernel_stats(),
+            indexers=[scorer.stats() for scorer in self.query_indexers],
             attention=(
                 None if self.fused_attention is None else self.fused_attention.stats()
             ),
@@ -879,7 +911,11 @@ class TargetRuntime:
             torch.cuda.current_stream(self.device).synchronize()
             if self.dense_vendor is None:
                 self.dense_vendor = DenseVendorCache(
-                    budget, active=False, grouped=self.dense_vendor_grouped
+                    budget,
+                    active=False,
+                    grouped=self.dense_vendor_grouped,
+                    chunk_rows=self.dense_prefill_chunk_rows,
+                    workspace_bytes=(512 if self.bulk_prefill_gemm else 128) << 20,
                 )
             else:
                 self.dense_vendor.set_budget(budget, reclaim=True)

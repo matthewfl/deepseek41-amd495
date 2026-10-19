@@ -228,3 +228,11 @@ Add `--batched-engram` for bounded native NVMe row gathers and long initial
 prefill index admission. This preserves table precision and tested BF16 lookup
 values. Each native gather is capped at65,536rows, with at most32reader workers;
 aggregate prompt indices remain bounded by configured context and hash columns.
+
+`--indexer-workspace-mib 2048` enables experimental bounded query scoring during
+initial prefill (allowed16..4096MiB). This avoids the full sequence×heads×context
+score allocation. Persistent candidates, Q/K and result storage are additional.
+`--dense-prefill-chunk-rows 512` or2048 reduces bulk dense chunk count; values
+above128require `--bulk-prefill-gemm`. Derived activation/GEMM scratch is capped
+separately at512MiB in bulk mode; full returned output and the weight cache are
+additional. These options still require real long-context and quality validation.

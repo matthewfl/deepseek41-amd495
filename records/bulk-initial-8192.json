@@ -1,0 +1,332 @@
+{
+  "status": "complete",
+  "requested_tokens": 8192,
+  "decode_tokens": 16,
+  "scope": "direct initial-prefill pilot; original native weight storage, experimental full-GEMM/fused-attention accumulation; no global quality claim",
+  "layers": [
+    {
+      "layer": 0,
+      "entered_seconds": 0.10121385694947094,
+      "submitted_seconds": 5.789202229003422
+    },
+    {
+      "layer": 1,
+      "entered_seconds": 9.490555937052704,
+      "submitted_seconds": 13.921991304960102
+    },
+    {
+      "layer": 2,
+      "entered_seconds": 13.922864082967862,
+      "submitted_seconds": 20.112674969946966
+    },
+    {
+      "layer": 3,
+      "entered_seconds": 20.113548167981207,
+      "submitted_seconds": 26.76681873796042
+    },
+    {
+      "layer": 4,
+      "entered_seconds": 26.76771592500154,
+      "submitted_seconds": 31.517617722973228
+    },
+    {
+      "layer": 5,
+      "entered_seconds": 31.518536400049925,
+      "submitted_seconds": 36.79628440202214
+    },
+    {
+      "layer": 6,
+      "entered_seconds": 36.79718748899177,
+      "submitted_seconds": 41.65331755194347
+    },
+    {
+      "layer": 7,
+      "entered_seconds": 41.654231779044494,
+      "submitted_seconds": 46.16798588295933
+    },
+    {
+      "layer": 8,
+      "entered_seconds": 46.16896240902133,
+      "submitted_seconds": 51.25828286795877
+    },
+    {
+      "layer": 9,
+      "entered_seconds": 51.26640955195762,
+      "submitted_seconds": 55.8807998719858
+    },
+    {
+      "layer": 10,
+      "entered_seconds": 55.881613870034926,
+      "submitted_seconds": 60.683468076982535
+    },
+    {
+      "layer": 11,
+      "entered_seconds": 60.68401760898996,
+      "submitted_seconds": 65.51442290900741
+    },
+    {
+      "layer": 12,
+      "entered_seconds": 65.51519987802021,
+      "submitted_seconds": 70.39210928499233
+    },
+    {
+      "layer": 13,
+      "entered_seconds": 70.39289628295228,
+      "submitted_seconds": 75.59247673000209
+    },
+    {
+      "layer": 14,
+      "entered_seconds": 80.69263309403323,
+      "submitted_seconds": 85.66776841995306
+    },
+    {
+      "layer": 15,
+      "entered_seconds": 85.66856965899933,
+      "submitted_seconds": 90.62002405198291
+    },
+    {
+      "layer": 16,
+      "entered_seconds": 90.62785657099448,
+      "submitted_seconds": 94.99083986494225
+    },
+    {
+      "layer": 17,
+      "entered_seconds": 94.99133387801703,
+      "submitted_seconds": 100.19129115901887
+    },
+    {
+      "layer": 18,
+      "entered_seconds": 100.19181270094123,
+      "submitted_seconds": 104.87931019894313
+    },
+    {
+      "layer": 19,
+      "entered_seconds": 104.87984350102488,
+      "submitted_seconds": 110.19806043594144
+    },
+    {
+      "layer": 20,
+      "entered_seconds": 110.19891162402928,
+      "submitted_seconds": 116.02868640504312
+    },
+    {
+      "layer": 21,
+      "entered_seconds": 116.02917308802716,
+      "submitted_seconds": 120.59383325697854
+    },
+    {
+      "layer": 22,
+      "entered_seconds": 120.59430891997181,
+      "submitted_seconds": 126.6179274279857
+    },
+    {
+      "layer": 23,
+      "entered_seconds": 126.61843972001225,
+      "submitted_seconds": 133.04761728504673
+    },
+    {
+      "layer": 24,
+      "entered_seconds": 133.04817154700868,
+      "submitted_seconds": 137.9704162280541
+    },
+    {
+      "layer": 25,
+      "entered_seconds": 137.97094407002442,
+      "submitted_seconds": 142.13125321397092
+    },
+    {
+      "layer": 26,
+      "entered_seconds": 142.1317615970038,
+      "submitted_seconds": 146.22648630605545
+    },
+    {
+      "layer": 27,
+      "entered_seconds": 146.22701308794785,
+      "submitted_seconds": 151.24778419395443
+    },
+    {
+      "layer": 28,
+      "entered_seconds": 151.24877199996263,
+      "submitted_seconds": 156.27863627602346
+    },
+    {
+      "layer": 29,
+      "entered_seconds": 156.2796034120256,
+      "submitted_seconds": 160.67096777202096
+    },
+    {
+      "layer": 30,
+      "entered_seconds": 160.6715403740527,
+      "submitted_seconds": 165.45881740795448
+    },
+    {
+      "layer": 31,
+      "entered_seconds": 165.45941523998044,
+      "submitted_seconds": 169.84323318698443
+    },
+    {
+      "layer": 32,
+      "entered_seconds": 169.84380526898894,
+      "submitted_seconds": 174.99222163495142
+    },
+    {
+      "layer": 33,
+      "entered_seconds": 174.99280794605147,
+      "submitted_seconds": 179.56357934803236
+    },
+    {
+      "layer": 34,
+      "entered_seconds": 179.56421197904274,
+      "submitted_seconds": 184.087014773977
+    },
+    {
+      "layer": 35,
+      "entered_seconds": 184.08812188904267,
+      "submitted_seconds": 188.92936827405356
+    },
+    {
+      "layer": 36,
+      "entered_seconds": 188.9299811850069,
+      "submitted_seconds": 193.94712238304783
+    },
+    {
+      "layer": 37,
+      "entered_seconds": 193.94777525297832,
+      "submitted_seconds": 198.7291414620122
+    },
+    {
+      "layer": 38,
+      "entered_seconds": 198.72977351304144,
+      "submitted_seconds": 203.20094110502396
+    },
+    {
+      "layer": 39,
+      "entered_seconds": 203.20152110699564,
+      "submitted_seconds": 207.63966431899462
+    }
+  ],
+  "loaded_seconds": 16.301807355019264,
+  "actual_tokens": 8192,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt_sha256": "b56aa758044f42e552de3d55d13ab66374a4e4eca7f1339990a84dcfa3ff4520",
+  "input_ids_sha256": "479660aa8a0f37fa3013e142503460e794cd9504530f4c9d699b5853de29faba",
+  "prefill_seconds": 207.72001219401136,
+  "prefill_tps": 39.437702287195314,
+  "prefill_expert_loads": 14257,
+  "decode_steps": 15,
+  "decode_seconds": 25.748866060748696,
+  "decode_tps": 0.5825499252903352,
+  "output_ids": [
+    6946,
+    294,
+    201,
+    528,
+    1915,
+    1660,
+    17941,
+    5603,
+    16,
+    455,
+    6319,
+    76001,
+    17437,
+    18954,
+    270,
+    3530
+  ],
+  "output_text": " row of\n        // each proposal block. The exact-path buffer keeps the full",
+  "decode_step_seconds": [
+    2.655013946001418,
+    2.0405354170361534,
+    2.056088004959747,
+    1.9100587569409981,
+    1.7643568438943475,
+    1.5795783490175381,
+    1.704796263948083,
+    1.644155157962814,
+    1.339947604923509,
+    1.6695460670161992,
+    1.7029076600447297,
+    1.5219672799576074,
+    1.4846631219843403,
+    1.581939465017058,
+    1.0933121220441535
+  ],
+  "native_operators": {
+    "dense": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 3150,
+      "fp8_vector_fallbacks": 6000,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "experts": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 0,
+      "fp8_vector_fallbacks": 0,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "attention": {
+      "mode": "tilelang_bf16_online64_head32_dim256_wave32",
+      "kernel_sha256": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+      "reduction_sha256": "fcff17c059083a9e0121482b7930db7a5e630ea52cf0f0a5b17a0ab4f7d87fc3",
+      "calls": 640,
+      "fallbacks": 0
+    }
+  },
+  "dense_vendor": {
+    "budget_bytes": 1073741824,
+    "resident_payload_bytes": 1042808832,
+    "entries": 27,
+    "hits": 280,
+    "builds": 330,
+    "evictions": 303,
+    "fallbacks": 9150,
+    "rejected_weights": 0,
+    "allow_admission": true,
+    "active": false,
+    "calls": 610,
+    "chunks": 39040,
+    "grouped": false,
+    "workspace_budget_bytes": 0,
+    "peak_workspace_bytes": 0,
+    "conversion": "native_fp8_bf16",
+    "conversion_workspace_bytes": 4,
+    "activation_chunk_rows": 128
+  },
+  "expert_vendor": {
+    "budget_bytes": 536870912,
+    "active": false,
+    "min_rows": 5,
+    "grouped": false,
+    "chunk_rows": null,
+    "chunks": 0,
+    "calls": 37624,
+    "fallbacks": 2,
+    "peak_workspace_bytes": 516395524,
+    "resident_weight_bytes": 0,
+    "allow_admission": true
+  },
+  "expert_cache": {
+    "budget_bytes": 103079215104,
+    "preferred_versions": 0,
+    "resident_payload_bytes": 103065108480,
+    "reserved_payload_bytes": 0,
+    "over_budget_bytes": 0,
+    "versions": 5482,
+    "compact_versions": 0,
+    "pinned_versions": 0,
+    "inflight_events": 0,
+    "prefetch_slots": 0,
+    "prefetch_enabled": true,
+    "prefetch_window": 8,
+    "hits": 2535,
+    "loads": 15322,
+    "evictions": 9840
+  },
+  "checkpoint": {
+    "payload_bytes": 9909322488,
+    "read_calls": 1324
+  }
+}

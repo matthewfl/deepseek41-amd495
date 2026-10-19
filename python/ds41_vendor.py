@@ -68,7 +68,11 @@ class DenseVendorCache:
             raise ValueError("grouped projection requires workspace")
         self.peak_workspace = 0
         self.calls = self.chunks = 0
-        if self.budget < 0 or self.reserve < 0 or not 1 <= self.chunk_rows <= 128:
+        if (
+            self.budget < 0
+            or self.reserve < 0
+            or not 1 <= self.chunk_rows <= (128 if grouped else 8192)
+        ):
             raise ValueError("invalid vendor cache budget/workspace")
         self.owner = threading.get_ident()
         self.device = torch.cuda.current_device()
@@ -191,6 +195,15 @@ class DenseVendorCache:
             return None
         working_rows = self.chunk_rows
         charge = 0
+        if not self.grouped:
+            # Bound expanded activation/conversion and per-chunk GEMM output
+            # scratch separately from the returned full output and weight LRU.
+            per_row = 20 * k + 32 * (k // 32) + 2 * (end - start)
+            working_rows = min(working_rows, self.workspace // per_row)
+            if working_rows < 1:
+                self.fallbacks += 1
+                return None
+            charge = working_rows * per_row
         if self.grouped:
             # reshape may materialize the entire noncontiguous input, beyond
             # the per-chunk quantizer temporaries. Charge it conservatively.
@@ -209,7 +222,7 @@ class DenseVendorCache:
         if weight is None:
             self.fallbacks += 1
             return None
-        if self.grouped:
+        if charge:
             free, _ = torch.cuda.mem_get_info(self.device)
             unused = max(
                 0, torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
@@ -272,7 +285,7 @@ class DenseVendorCache:
             calls=self.calls,
             chunks=self.chunks,
             grouped=self.grouped,
-            workspace_budget_bytes=self.workspace if self.grouped else 0,
+            workspace_budget_bytes=self.workspace,
             peak_workspace_bytes=self.peak_workspace,
             conversion="native_fp8_bf16",
             conversion_workspace_bytes=4,
