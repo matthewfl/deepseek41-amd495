@@ -1839,3 +1839,22 @@ release preserving ownership, reset/release cleanup, and empty policy state on
 close. It does not yet measure physical cache misses or TPS, test automatic
 precision changes, or qualify multiple long-lived requests. Normal serving
 still leaves this policy disabled.
+
+## Paired physical retention experiment started
+
+`tools/benchmark_retention.py` runs off/on/on/off policy comparisons on one fixed
+64-token code prompt and 16 teacher-forced decode inputs from the completed
+route capture. Both modes retain identical route tracing/synchronization and
+native kernels, with an 8 GiB GPU expert budget to exercise eviction. Each run
+resets the request and routing journal, drops GPU expert residency and reduces
+CPU cache budget to zero before restoring it. OS page cache is uncontrolled;
+in-flight speculative CPU IO is not explicitly drained, so do not interpret
+this as a storage-cold benchmark. Outputs include device-complete prefill/decode
+wall time, actual GPU expert loads/evictions, per-step loads and logits equality.
+No MTP or quantization change is included.
+
+The corrected experiment is running under the shared GPU lock and 600-second
+process limit. An earlier launch was interrupted during model construction to
+fix run-to-run journal isolation and produced no usable measurements. Inspect
+`records/request-retention-benchmark-8g.json` and process completion before
+claiming a performance result. RUNNING/partial artifacts are not acceptance.
