@@ -1,0 +1,80 @@
+[<0>] __synchronize_srcu+0xcd/0x100
+[<0>] mmu_notifier_unregister+0xb9/0xf0
+[<0>] iommu_sva_domain_free+0x2e/0x40
+[<0>] iommu_sva_unbind_device+0xd8/0x150
+[<0>] amdxdna_drm_close+0x17d/0x1f0 [amdxdna]
+[<0>] drm_file_free+0x238/0x2a0
+[<0>] drm_release+0xc3/0x150
+[<0>] __fput+0xf6/0x2d0
+[<0>] task_work_run+0x66/0xa0
+[<0>] do_exit+0x30a/0xbc0
+[<0>] do_group_exit+0x2d/0xc0
+[<0>] __x64_sys_exit_group+0x18/0x20
+[<0>] x64_sys_call+0x102c/0x1530
+[<0>] do_syscall_64+0xaa/0x660
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[Mon Oct 19 13:18:52 2026] amdgpu: amdgpu_vm_bo_update failed
+[Mon Oct 19 13:18:52 2026] amdgpu: update_gpuvm_pte() failed
+[Mon Oct 19 13:18:52 2026] amdgpu: Failed to map bo to gpuvm
+[Mon Oct 19 13:18:52 2026] amdgpu 0000:95:00.0: Failed to map peer:0000:95:00.0 mem_domain:2
+[Mon Oct 19 13:18:52 2026] amdgpu: amdgpu_vm_bo_update failed
+[Mon Oct 19 13:18:52 2026] amdgpu: update_gpuvm_pte() failed
+[Mon Oct 19 13:18:52 2026] amdgpu: Failed to map bo to gpuvm
+[Mon Oct 19 13:18:52 2026] amdgpu 0000:95:00.0: Failed to map peer:0000:95:00.0 mem_domain:2
+[Mon Oct 19 13:19:53 2026] BUG: unable to handle page fault for address: ffffcec120ad7700
+[Mon Oct 19 13:19:53 2026] #PF: supervisor read access in kernel mode
+[Mon Oct 19 13:19:53 2026] #PF: error_code(0x0000) - not-present page
+[Mon Oct 19 13:19:53 2026] PGD 100000067 P4D 100000067 PUD 10037c067 PMD 6f955e067 PTE 0
+[Mon Oct 19 13:19:53 2026] Oops: Oops: 0000 [#1] SMP NOPTI
+[Mon Oct 19 13:19:53 2026] CPU: 1 UID: 0 PID: 3025840 Comm: kworker/1:1 Tainted: G        W           7.2.9-arch1-1 #1 PREEMPT(full)  227f612332c55d5b5b0a0c054e4cd1f76a9a914f
+[Mon Oct 19 13:19:53 2026] Tainted: [W]=WARN
+[Mon Oct 19 13:19:53 2026] Hardware name: GMKtec EVO-X5 Pro/EVO-X5 Pro, BIOS EVO-X5 Pro V1.01  09/27/2026
+[Mon Oct 19 13:19:53 2026] Workqueue: events delayed_fput
+[Mon Oct 19 13:19:53 2026] RIP: 0010:amdgpu_vm_pt_free+0x56/0x90 [amdgpu]
+[Mon Oct 19 13:19:53 2026] Code: 68 02 00 00 00 00 00 00 48 8b 43 08 48 8d 78 60 e8 0f f5 c1 ff 48 8b 43 20 48 8b 53 18 48 8d 7b 18 48 3b 38 0f 85 f0 ad 7b 00 <48> 3b 7a 08 0f 85 e6 ad 7b 00 48 89 42 08 48 89 10 48 b8 00 01 00
+[Mon Oct 19 13:19:53 2026] RSP: 0018:ffffcec12083fc30 EFLAGS: 00010246
+[Mon Oct 19 13:19:53 2026] RAX: ffff8bbd1980d308 RBX: ffff8bbd1980d2c0 RCX: 0000000000000000
+[Mon Oct 19 13:19:53 2026] RDX: ffffcec120ad76f8 RSI: ffff8b97b4f8a860 RDI: ffff8bbd1980d2d8
+[Mon Oct 19 13:19:53 2026] RBP: ffff8bbd1980d2f0 R08: 0000000000000002 R09: ffff8b9cd104c000
+[Mon Oct 19 13:19:53 2026] R10: 0000000003f94000 R11: 0000000000000000 R12: 0000000000000004
+[Mon Oct 19 13:19:53 2026] R13: ffff8b9764bba278 R14: ffffcec12083fc48 R15: ffff8b9764bba278
+[Mon Oct 19 13:19:53 2026] FS:  0000000000000000(0000) GS:ffff8bc647d6a000(0000) knlGS:0000000000000000
+[Mon Oct 19 13:19:53 2026] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[Mon Oct 19 13:19:53 2026] CR2: ffffcec120ad7700 CR3: 00000009a1e22000 CR4: 0000000000f50ef0
+[Mon Oct 19 13:19:53 2026] PKRU: 55555554
+[Mon Oct 19 13:19:53 2026] Call Trace:
+[Mon Oct 19 13:19:53 2026]  <TASK>
+[Mon Oct 19 13:19:53 2026]  amdgpu_vm_pt_free_root+0x108/0x1a0 [amdgpu 1aa10fe28df18d082947edd457e2d6075bd00bd4]
+[Mon Oct 19 13:19:53 2026]  amdgpu_vm_fini+0x353/0x650 [amdgpu 1aa10fe28df18d082947edd457e2d6075bd00bd4]
+[Mon Oct 19 13:19:53 2026]  ? amdgpu_ctx_mgr_fini+0x4e/0x110 [amdgpu 1aa10fe28df18d082947edd457e2d6075bd00bd4]
+[Mon Oct 19 13:19:53 2026]  amdgpu_driver_postclose_kms+0x1c7/0x2d0 [amdgpu 1aa10fe28df18d082947edd457e2d6075bd00bd4]
+[Mon Oct 19 13:19:53 2026]  drm_file_free+0x238/0x2a0
+[Mon Oct 19 13:19:53 2026]  drm_release+0xc3/0x150
+[Mon Oct 19 13:19:53 2026]  amdgpu_drm_release+0x68/0xf0 [amdgpu 1aa10fe28df18d082947edd457e2d6075bd00bd4]
+[Mon Oct 19 13:19:53 2026]  __fput+0xf6/0x2d0
+[Mon Oct 19 13:19:53 2026]  delayed_fput+0x35/0x50
+[Mon Oct 19 13:19:53 2026]  process_one_work+0x19f/0x370
+[Mon Oct 19 13:19:53 2026]  worker_thread+0x1b1/0x310
+[Mon Oct 19 13:19:53 2026]  ? __pfx_worker_thread+0x10/0x10
+[Mon Oct 19 13:19:53 2026]  kthread+0xe4/0x120
+[Mon Oct 19 13:19:53 2026]  ? __pfx_kthread+0x10/0x10
+[Mon Oct 19 13:19:53 2026]  ret_from_fork+0x2a7/0x330
+[Mon Oct 19 13:19:53 2026]  ? __pfx_kthread+0x10/0x10
+[Mon Oct 19 13:19:53 2026]  ret_from_fork_asm+0x1a/0x30
+[Mon Oct 19 13:19:53 2026]  </TASK>
+[Mon Oct 19 13:19:53 2026] Modules linked in: tcp_diag inet_diag tun overlay wireguard libcurve25519 ip6_udp_tunnel udp_tunnel ccm vfat fat intel_rapl_msr intel_rapl_common snd_hda_codec_alc269 snd_hda_codec_realtek_lib snd_hda_scodec_component snd_hda_codec_generic snd_hda_codec_atihdmi snd_hda_codec_hdmi mt7925e mt7925_common snd_hda_intel mt792x_lib snd_hda_codec mt76_connac_lib snd_hda_core mt76 snd_intel_dspcfg btusb snd_intel_sdw_acpi btmtk snd_hwdep mac80211 amdxdna btrtl kvm_amd snd_pcm btbcm snd_timer btintel kvm amd_pmf snd amdtee r8169 soundcore spd5118 irqbypass cfg80211 bluetooth sp5100_tco aesni_intel asus_wmi realtek ccp gf128mul sparse_keymap phy_package wmi_bmof rfkill rapl amd_sfh mdio_devres libarc4 thunderbolt libphy tee pcspkr i2c_piix4 aead mdio_bus k10temp i2c_smbus amd_pmc psmouse mac_hid i2c_dev amdgpu drm_buddy amdxcp i2c_algo_bit drm_ttm_helper ttm drm_exec drm_panel_backlight_quirks gpu_sched nvme drm_suballoc_helper drm_display_helper nvme_core cec video nvme_keyring nvme_auth wmi serio_raw
+[Mon Oct 19 13:19:53 2026] CR2: ffffcec120ad7700
+[Mon Oct 19 13:19:53 2026] ---[ end trace 0000000000000000 ]---
+[Mon Oct 19 13:19:53 2026] RIP: 0010:amdgpu_vm_pt_free+0x56/0x90 [amdgpu]
+[Mon Oct 19 13:19:53 2026] Code: 68 02 00 00 00 00 00 00 48 8b 43 08 48 8d 78 60 e8 0f f5 c1 ff 48 8b 43 20 48 8b 53 18 48 8d 7b 18 48 3b 38 0f 85 f0 ad 7b 00 <48> 3b 7a 08 0f 85 e6 ad 7b 00 48 89 42 08 48 89 10 48 b8 00 01 00
+[Mon Oct 19 13:19:53 2026] RSP: 0018:ffffcec12083fc30 EFLAGS: 00010246
+[Mon Oct 19 13:19:53 2026] RAX: ffff8bbd1980d308 RBX: ffff8bbd1980d2c0 RCX: 0000000000000000
+[Mon Oct 19 13:19:53 2026] RDX: ffffcec120ad76f8 RSI: ffff8b97b4f8a860 RDI: ffff8bbd1980d2d8
+[Mon Oct 19 13:19:53 2026] RBP: ffff8bbd1980d2f0 R08: 0000000000000002 R09: ffff8b9cd104c000
+[Mon Oct 19 13:19:53 2026] R10: 0000000003f94000 R11: 0000000000000000 R12: 0000000000000004
+[Mon Oct 19 13:19:53 2026] R13: ffff8b9764bba278 R14: ffffcec12083fc48 R15: ffff8b9764bba278
+[Mon Oct 19 13:19:53 2026] FS:  0000000000000000(0000) GS:ffff8bc647d6a000(0000) knlGS:0000000000000000
+[Mon Oct 19 13:19:53 2026] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[Mon Oct 19 13:19:53 2026] CR2: ffffcec120ad7700 CR3: 00000009a1e22000 CR4: 0000000000f50ef0
+[Mon Oct 19 13:19:53 2026] PKRU: 55555554
+[Mon Oct 19 13:19:53 2026] note: kworker/1:1[3025840] exited with irqs disabled

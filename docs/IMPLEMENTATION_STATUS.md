@@ -3491,3 +3491,44 @@ Sixteen existing serving regressions also pass. Evidence:
 `records/fused-hc-serving-regression.log`. These use a mock math backend and do
 not claim compiled GPU equivalence. The GPU component tests and revised MTP
 Transformer replay remain next, after process3027102 teardown/root diagnostics.
+
+### Reboot recovery, default debugger and first fusion measurements
+
+Root diagnostics confirm an amdgpu kernel oops in `amdgpu_vm_pt_free` after the
+64K OOM/mapping failure. The subsequent stuck close was in the NPU driver's
+`amdxdna_drm_close` / IOMMU notifier path. The log proves the kernel failure;
+it does not identify a specific initiating defect or prove NPU computation was
+involved. The user rebooted. Relevant stack/oops lines, excluding unrelated
+network logs, are in `records/kernel-teardown-relevant.log`; recovery identity
+and raw-log digest are in `records/kernel-recovery.json`.
+
+At the user's request, `scripts/native-python.sh` now defaults to batch GDB with
+all-thread native backtraces on a stop, preserves child exit status, passes
+expected timeout/pipe signals, leaves ASLR enabled and disables debuginfo network
+fetches. `DS41_DEBUGGER=none` is an explicit diagnostic/performance control.
+Three CPU-only launcher checks pass, including deliberate SIGSEGV stack capture.
+GDB provides user-space stacks; it cannot recover a kernel oops.
+
+The isolated compiled HC test exits normally under GDB. At65536rows, HC post
+extra Torch allocation is30GiB eager versus2.5GiB compiled; all1,342,177,280outputs
+match exactly. HC pre falls10GiB to0.625GiB, with NMSE1.55e-10. Smaller128/257-row
+cases also have some BF16 differences, so whole-model numerical qualification
+is still required. Single-event GPU-region timings are preliminary, not model
+throughput: post353.1/91.4ms and pre116.2/28.1ms (eager/compiled). Evidence:
+`records/fused-hc.{json,log}`.
+
+The fused index-score component also exits normally. In the late128-query,
+32768-key,64-head case, extra Torch allocation falls1,082,130,432to8,388,608bytes,
+and best-of-three GPU-region time17.67to4.74ms. Score NMSE8.86e-12 with85of4,194,304
+BF16values different; no selection/global-quality approval follows from this.
+The actual model has32index heads, so that geometry still needs measurement.
+Evidence: `records/fused-indexer-score.{json,log}`. Neither component establishes
+64K model TPS or automatic mixed-precision/MTP completion.
+
+The revised random Transformer test still rejects fidelity. Its **full-reference
+repeat also drifts** (feature NMSE0.000268), comparable to the suffix feature
+NMSE0.000261. That means suffix scheduling alone is not established as the cause.
+The failing full/suffix/repeat evidence is preserved in
+`records/suffix-mtp-transformer-fixed-failure.json` and
+`records/suffix-mtp-transformer-fixed.log`. Further isolation is required;
+the suffix/MTP combination remains unqualified.
