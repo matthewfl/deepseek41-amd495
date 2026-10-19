@@ -1,0 +1,5 @@
+/build*/
+/cache/
+*.sqlite
+__pycache__/
+*.pyc
