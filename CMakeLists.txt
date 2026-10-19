@@ -17,6 +17,10 @@ add_executable(ds41-expert-probe src/expert_probe.cpp)
 target_link_libraries(ds41-expert-probe PRIVATE ds41_core)
 enable_testing()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME scheduler COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_scheduler.py -v)
+set_tests_properties(scheduler PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+
 add_test(NAME catalog COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_catalog.py -v)
 set_tests_properties(catalog PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 add_executable(ds41-store-concurrent-test tests/store_concurrent.cpp)

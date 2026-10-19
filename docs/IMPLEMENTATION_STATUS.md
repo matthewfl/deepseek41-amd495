@@ -239,3 +239,38 @@ batching or HTTP serving. Long-context/ring-wrap interleaving, failure and
 cancellation integration, scheduler fairness/backpressure and aggregate pressure
 control remain to be qualified. Native MTP and adaptive mixed tiers remain
 unfinished; the overall goal is still active.
+
+
+### Owning-thread serving scheduler and native backend
+
+`ds41_scheduler.py` adds a bounded round-robin worker with a single model-owning
+thread. The backend factory and all begin/step/release/close calls execute there,
+matching the runtime's CUDA stream ownership. Accepted-request capacity bounds
+queued plus executing work; a separate active limit bounds resident contexts.
+Every request has a bounded token queue. Full output queues suspend that request
+without blocking other streams; a timeout retires slow consumers. Terminal state
+is published separately so a full token queue cannot prevent cancellation/error
+completion. Admission capacity is returned before terminal completion is visible.
+
+Cancellation removes queued work without model admission or stops an executing
+request after its current non-preemptible GPU step, then releases context state.
+Shutdown cancels pending/active requests and drains the worker. Per-request errors
+retire only their own context; startup/fatal worker failures finish pending work.
+One initial prefill is still a non-preemptible scheduling unit, so this does not
+provide prefill latency isolation or efficient GPU batching.
+
+`ds41_serving_backend.py` supplies greedy native target execution and context
+admission before generation. Prompt plus output allowance must fit the configured
+context. Sampling, stop-string handling and chat-template adaptation are not yet
+implemented in this backend; no HTTP/API compatibility claim follows from it.
+
+Five deterministic CPU tests cover fairness, owner-thread execution, capacity
+rejection/reuse, queued cancellation, slow-consumer isolation, request errors,
+shutdown cleanup and startup failure. They now form the sixth CTest group; all
+six pass. The real checkpoint test queues two requests during load, compares two
+tokens each against direct execution (France `[11111,16]`, Japan `[30228,16]`),
+and cancels a further active request. Tokens match; both normal requests finish
+with length and the cancelled request releases its context before completion,
+leaving only the default context. Evidence: `records/serving-scheduler.json`.
+HTTP transport, sampling and templates, long-prefill fairness, native MTP,
+adaptive mixed tiers and useful TPS remain required.

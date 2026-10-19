@@ -124,3 +124,15 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
   scripts/native-python.sh tests/check_target_contexts.py \
     --catalog cache/official-1017.sqlite
 ```
+
+
+The internal serving scheduler is `python/ds41_scheduler.py`, with the native
+owning-thread adapter in `python/ds41_serving_backend.py`. It supports bounded
+round-robin requests, cancellation and slow-consumer retirement. This stage is
+greedy text execution; HTTP transport is not yet connected.
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_serving_scheduler.py \
+    --catalog cache/official-1017.sqlite
+```

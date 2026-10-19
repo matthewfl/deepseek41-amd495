@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "prompts": [
+    "The capital of France is",
+    "The capital of Japan is"
+  ],
+  "tokens": [
+    [
+      11111,
+      16
+    ],
+    [
+      30228,
+      16
+    ]
+  ],
+  "reference_tokens": [
+    [
+      11111,
+      16
+    ],
+    [
+      30228,
+      16
+    ]
+  ],
+  "completion_reasons": [
+    "length",
+    "length"
+  ],
+  "prompt_tokens": [
+    5,
+    5
+  ],
+  "cancelled_reason": "cancelled",
+  "remaining_contexts": 1,
+  "scope": "Real exact-FP4 target on one scheduler owner; simultaneous serialized requests and cancellation, not HTTP/MTP/mixed-tier/TPS acceptance"
+}
