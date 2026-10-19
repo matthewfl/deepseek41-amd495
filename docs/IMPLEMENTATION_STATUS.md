@@ -2612,3 +2612,24 @@ short adapter correctness test, not representative MTP TPS or HTTP acceptance.
 Evidence: `records/integer-fp4-mtp.json`. All jobs exited successfully. Concurrent
 HTTP, combined grouped-prefill execution and longer contexts still need their
 own profile qualification.
+
+### Integrated HTTP diagnostic in progress
+
+The manual integer-profile server is running with MTP, both grouped prefill
+paths, a 1 GiB dense cache, retention and sampling every 16 observations. The
+HTTP client now logs phase/request durations and checks the advertised native
+kernel profile. HTTP backend metrics expose that profile; calibration reports
+also fingerprint the selected kernel and separate integer library. Existing
+HTTP protocol tests (9) and serving tests (12) pass.
+
+The real client has passed factual JSON/SSE completions and chat. Its first
+longer sequential chat completed in 112.96 seconds, close to the unchanged
+120-second client read timeout. At the subsequent snapshot, the process had
+read 85,745,881,088 bytes from storage since startup (not a per-request count),
+and the expert pool reported 5,294 loads, 99,530,588,160 resident payload bytes
+and no evictions. A loader thread was observed in `folio_wait_bit_common`.
+This establishes substantial storage activity, not its exact fraction of request
+latency. The second sequential reference and concurrent comparison are still
+pending; no combined HTTP pass is claimed. Both processes retain their
+600-second caps. Evidence so far: `records/integer-http-live.stderr`,
+`records/integer-http-mid-metrics.json` and `records/integer-http-process-io.txt`.
