@@ -114,31 +114,100 @@ __global__ void fp8_matvec(const std::uint8_t *x, const std::uint8_t *xs,
 // ROCMFP2S: 32 codes in eight bytes followed by two signed UE4M3
 // half-block scales. This is distinct from the official E2M1/E8M0 format.
 __global__ void fp2_matvec(const std::uint8_t *x, const std::uint8_t *xs,
-                          const std::uint8_t *w, std::uint16_t *y,
-                          int M, int K) {
-  const int row = int(blockIdx.x)*4 + int(threadIdx.x)/32;
-  const int lane = int(threadIdx.x)%32;
-  if (row >= M) return;
+                           const std::uint8_t *w, std::uint16_t *y, int M,
+                           int K) {
+  const int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32;
+  const int lane = int(threadIdx.x) % 32;
+  if (row >= M)
+    return;
   const auto token = std::size_t(blockIdx.y);
-  const int groups = K/32;
+  const int groups = K / 32;
   float total = 0;
   for (int group = 0; group < groups; ++group) {
-    const auto block = (std::size_t(row)*groups+group)*10;
-    const unsigned code = (w[block+lane/4] >> (2*(lane%4))) & 3;
-    const unsigned meta = w[block+8+(lane>=16)];
-    float scale = fp8(meta & 127)*0.5f;
-    if (meta & 128) scale = -scale;
-    const float weight = float(int(code)-1)*scale;
-    float partial = fp8(x[token*K+group*32+lane])*weight;
+    const auto block = (std::size_t(row) * groups + group) * 10;
+    const unsigned code = (w[block + lane / 4] >> (2 * (lane % 4))) & 3;
+    const unsigned meta = w[block + 8 + (lane >= 16)];
+    float scale = fp8(meta & 127) * 0.5f;
+    if (meta & 128)
+      scale = -scale;
+    const float weight = float(int(code) - 1) * scale;
+    float partial = fp8(x[token * K + group * 32 + lane]) * weight;
     for (int offset = 16; offset; offset /= 2)
-      partial += __shfl_down(partial,offset,32);
+      partial += __shfl_down(partial, offset, 32);
     if (lane == 0)
-      total = fmaf(partial,scale8(xs[token*groups+group]),total);
+      total = fmaf(partial, scale8(xs[token * groups + group]), total);
   }
   if (lane == 0) {
     unsigned bits = __float_as_uint(total);
-    bits += 0x7fff+((bits>>16)&1);
-    y[token*M+row] = std::uint16_t(bits>>16);
+    bits += 0x7fff + ((bits >> 16) & 1);
+    y[token * M + row] = std::uint16_t(bits >> 16);
+  }
+}
+
+// Candidate register tiling: keep four independent dot reductions in flight.
+// Unlike grouped_matvec this adds neither warps per row nor LDS scratch. The
+// reduction tree within each group and ascending-group FMA order are unchanged.
+template <int Bits, int Tile, bool BitDecode = false>
+__global__ void tiled_matvec(const std::uint8_t *x, const std::uint8_t *xs,
+                             const std::uint8_t *w, const std::uint8_t *ws,
+                             std::uint16_t *y, int M, int K) {
+  const int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32;
+  const int lane = int(threadIdx.x) % 32;
+  if (row >= M)
+    return;
+  const auto token = std::size_t(blockIdx.y);
+  const int groups = K / 32;
+  float total = 0;
+  constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+  for (int base = 0; base < groups; base += Tile) {
+    float partial[Tile];
+#pragma unroll
+    for (int item = 0; item < Tile; ++item) {
+      const int group = base + item;
+      float weight = 0, activation = 0;
+      if (group < groups) {
+        const int k = group * 32 + lane;
+        activation = fp8(x[token * K + k]);
+        if constexpr (Bits == 4) {
+          const unsigned code =
+              (w[std::size_t(row) * (K / 2) + k / 2] >> (4 * (k & 1))) & 15;
+          if constexpr (BitDecode) {
+            const unsigned magnitude = code & 7;
+            const unsigned small = magnitude * 0x3f000000u;
+            const unsigned normal =
+                (((magnitude >> 1) + 126) << 23) | ((magnitude & 1) << 22);
+            weight = __uint_as_float(((code & 8) << 28) |
+                                     (magnitude < 2 ? small : normal));
+          } else
+            weight = (code & 8) ? -table[code & 7] : table[code & 7];
+        } else
+          weight = fp8(w[std::size_t(row) * K + k]);
+      }
+      partial[item] = activation * weight;
+    }
+#pragma unroll
+    for (int offset = 16; offset; offset /= 2) {
+#pragma unroll
+      for (int item = 0; item < Tile; ++item)
+        partial[item] += __shfl_down(partial[item], offset, 32);
+    }
+    if (lane == 0) {
+#pragma unroll
+      for (int item = 0; item < Tile; ++item) {
+        const int group = base + item;
+        if (group < groups)
+          total = fmaf(
+              partial[item] * scale8(xs[token * groups + group]),
+              scale8(
+                  ws[std::size_t(Bits == 4 ? row : row / 32) * groups + group]),
+              total);
+      }
+    }
+  }
+  if (lane == 0) {
+    unsigned bits = __float_as_uint(total);
+    bits += 0x7fff + ((bits >> 16) & 1);
+    y[token * M + row] = std::uint16_t(bits >> 16);
   }
 }
 
@@ -147,8 +216,8 @@ __global__ void fp2_matvec(const std::uint8_t *x, const std::uint8_t *xs,
 // Candidate only: explicit ABI entry point, not the default dispatch.
 template <int Bits>
 __global__ void grouped_matvec(const std::uint8_t *x, const std::uint8_t *xs,
-                              const std::uint8_t *w, const std::uint8_t *ws,
-                              std::uint16_t *y, int M, int K) {
+                               const std::uint8_t *w, const std::uint8_t *ws,
+                               std::uint16_t *y, int M, int K) {
   const int row = blockIdx.x, lane = threadIdx.x % 32;
   const int warp = threadIdx.x / 32, groups = K / 32;
   const auto token = std::size_t(blockIdx.y);
@@ -158,8 +227,9 @@ __global__ void grouped_matvec(const std::uint8_t *x, const std::uint8_t *xs,
     const int k = group * 32 + lane;
     float weight;
     if constexpr (Bits == 4) {
-      unsigned code = (unsigned(w[std::size_t(row) * (K / 2) + k / 2]) >>
-                       (4 * (k & 1))) & 15;
+      unsigned code =
+          (unsigned(w[std::size_t(row) * (K / 2) + k / 2]) >> (4 * (k & 1))) &
+          15;
       weight = (code & 8) ? -table[code & 7] : table[code & 7];
     } else {
       weight = fp8(w[std::size_t(row) * K + k]);
@@ -174,8 +244,10 @@ __global__ void grouped_matvec(const std::uint8_t *x, const std::uint8_t *xs,
   if (threadIdx.x == 0) {
     float total = 0;
     for (int group = 0; group < groups; ++group)
-      total = fmaf(partials[group],
-                   scale8(ws[std::size_t(Bits == 4 ? row : row / 32) * groups + group]), total);
+      total = fmaf(
+          partials[group],
+          scale8(ws[std::size_t(Bits == 4 ? row : row / 32) * groups + group]),
+          total);
     unsigned bits = __float_as_uint(total);
     bits += 0x7fff + ((bits >> 16) & 1);
     y[token * M + row] = std::uint16_t(bits >> 16);

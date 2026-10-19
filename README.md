@@ -310,3 +310,23 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 The audit loads the model once, collects bounded public-prompt samples and focuses
 on an expert with adequate independent-request coverage. It is not a TPS or global
 model-quality benchmark. Normal serving does not automatically run this audit.
+
+
+## Optional exact FP8 register tiling
+
+```sh
+./scripts/serve.sh --native-linear-kernel fp8_tiled
+```
+
+This changes FP8 matrix scheduling while preserving packed formats and tested
+output bits. A short warm full-target A/B/B/A screen improved prefill from 2.76
+to 2.98 TPS and decode from 1.62 to 1.71 TPS, with identical logits and no expert
+loads. These are small-context results; throughput remains far below the goal.
+FP4 dispatch stays unchanged, and the default is still `reference`. This option
+currently cannot be combined with `--compiled-math`.
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_target_tiled.py \
+    --catalog cache/official-1017.sqlite
+```

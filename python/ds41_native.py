@@ -12,7 +12,7 @@ import torch
 
 
 class NativeOps:
-    def __init__(self, library=None):
+    def __init__(self, library=None, *, linear_kernel="reference"):
         self.library = ctypes.CDLL(
             str(
                 library
@@ -32,6 +32,9 @@ class NativeOps:
             [pointer] * 5 + [ctypes.c_int] * 4 + [pointer]
         )
         self.library.ds41_linear.restype = ctypes.c_int
+        self.library.ds41_linear_tiled.argtypes = self.library.ds41_linear.argtypes
+        self.library.ds41_linear_tiled.restype = ctypes.c_int
+        self.set_linear_kernel(linear_kernel)
         self.library.ds41_fp2_linear.argtypes = (
             [pointer] * 4 + [ctypes.c_int] * 3 + [pointer]
         )
@@ -42,6 +45,11 @@ class NativeOps:
         self.library.ds41_bf16_linear.restype = ctypes.c_int
         self.library.ds41_hip_error.argtypes = [ctypes.c_int]
         self.library.ds41_hip_error.restype = ctypes.c_char_p
+
+    def set_linear_kernel(self, name):
+        if name not in ("reference", "fp8_tiled"):
+            raise ValueError("unknown native linear kernel")
+        self.linear_kernel = name
 
     def _check(self, status):
         if status:
@@ -167,8 +175,13 @@ class NativeOps:
         output = torch.empty(
             (*values.shape[:-1], outputs), dtype=torch.bfloat16, device=values.device
         )
+        function = (
+            self.library.ds41_linear_tiled
+            if bits == 8 and inputs <= 8192 and self.linear_kernel == "fp8_tiled"
+            else self.library.ds41_linear
+        )
         self._check(
-            self.library.ds41_linear(
+            function(
                 values.data_ptr(),
                 activation_scales.data_ptr(),
                 weights.data_ptr(),

@@ -69,8 +69,8 @@ EXPORT const char *ds41_hip_error(int status) {
 
 EXPORT int ds41_linear_grouped(const std::uint8_t *x, const std::uint8_t *xs,
                                const std::uint8_t *w, const std::uint8_t *ws,
-                               std::uint16_t *y, int rows, int outputs, int inputs,
-                               int bits, void *stream) {
+                               std::uint16_t *y, int rows, int outputs,
+                               int inputs, int bits, void *stream) {
   if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
       outputs <= 0 || inputs <= 0 || inputs > 8192 || inputs % 32 ||
       (bits != 4 && bits != 8))
@@ -87,12 +87,113 @@ EXPORT int ds41_linear_grouped(const std::uint8_t *x, const std::uint8_t *xs,
 }
 
 EXPORT int ds41_fp2_linear(const std::uint8_t *x, const std::uint8_t *xs,
-                           const std::uint8_t *w, std::uint16_t *y,
-                           int rows, int outputs, int inputs, void *stream) {
+                           const std::uint8_t *w, std::uint16_t *y, int rows,
+                           int outputs, int inputs, void *stream) {
   if (!x || !xs || !w || !y || rows <= 0 || rows > 65535 || outputs <= 0 ||
-      outputs > INT_MAX-3 || inputs <= 0 || inputs > 8192 || inputs % 32)
+      outputs > INT_MAX - 3 || inputs <= 0 || inputs > 8192 || inputs % 32)
     return int(hipErrorInvalidValue);
-  hipLaunchKernelGGL(ds41::gpu::fp2_matvec,dim3((outputs+3)/4,rows),dim3(128),0,
-                     reinterpret_cast<hipStream_t>(stream),x,xs,w,y,outputs,inputs);
+  hipLaunchKernelGGL(ds41::gpu::fp2_matvec, dim3((outputs + 3) / 4, rows),
+                     dim3(128), 0, reinterpret_cast<hipStream_t>(stream), x, xs,
+                     w, y, outputs, inputs);
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_tiled(const std::uint8_t *x, const std::uint8_t *xs,
+                             const std::uint8_t *w, const std::uint8_t *ws,
+                             std::uint16_t *y, int rows, int outputs,
+                             int inputs, int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs > 8192 ||
+      inputs % 32 || (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<4, 4>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<8, 4>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_tiled2(const std::uint8_t *x, const std::uint8_t *xs,
+                              const std::uint8_t *w, const std::uint8_t *ws,
+                              std::uint16_t *y, int rows, int outputs,
+                              int inputs, int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs > 8192 ||
+      inputs % 32 || (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<4, 2>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<8, 2>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_tiled8(const std::uint8_t *x, const std::uint8_t *xs,
+                              const std::uint8_t *w, const std::uint8_t *ws,
+                              std::uint16_t *y, int rows, int outputs,
+                              int inputs, int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs > 8192 ||
+      inputs % 32 || (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<4, 8>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<8, 8>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_tiled16(const std::uint8_t *x, const std::uint8_t *xs,
+                               const std::uint8_t *w, const std::uint8_t *ws,
+                               std::uint16_t *y, int rows, int outputs,
+                               int inputs, int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs > 8192 ||
+      inputs % 32 || (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<4, 16>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<8, 16>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_tiled_bits(const std::uint8_t *x, const std::uint8_t *xs,
+                                  const std::uint8_t *w, const std::uint8_t *ws,
+                                  std::uint16_t *y, int rows, int outputs,
+                                  int inputs, int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs > 8192 ||
+      inputs % 32 || (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<4, 4, true>), grid, block, 0,
+                       st, x, xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::tiled_matvec<8, 4>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  }
   return int(hipGetLastError());
 }

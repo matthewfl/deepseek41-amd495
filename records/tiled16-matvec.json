@@ -1,0 +1,148 @@
+{
+  "status": "PASS",
+  "kernel": "tiled16",
+  "seed": 1843,
+  "cases": [
+    {
+      "bits": 4,
+      "n": 2304,
+      "k": 5120,
+      "rows": 1,
+      "exact": 2304,
+      "reference_ms": 0.15484360059102376,
+      "candidate_ms": 0.20476566950480143,
+      "speedup": 0.7561990296786196
+    },
+    {
+      "bits": 4,
+      "n": 2304,
+      "k": 5120,
+      "rows": 7,
+      "exact": 16128,
+      "reference_ms": 1.4867411295572917,
+      "candidate_ms": 1.384453328450521,
+      "speedup": 1.0738831703494485
+    },
+    {
+      "bits": 4,
+      "n": 5120,
+      "k": 2304,
+      "rows": 1,
+      "exact": 5120,
+      "reference_ms": 0.20759186744689942,
+      "candidate_ms": 0.20928786595662435,
+      "speedup": 0.991896336168498
+    },
+    {
+      "bits": 4,
+      "n": 5120,
+      "k": 2304,
+      "rows": 7,
+      "exact": 35840,
+      "reference_ms": 1.4505349477132161,
+      "candidate_ms": 1.400991694132487,
+      "speedup": 1.0353629887944533
+    },
+    {
+      "bits": 8,
+      "n": 1024,
+      "k": 4096,
+      "rows": 1,
+      "exact": 1024,
+      "reference_ms": 0.07414033412933349,
+      "candidate_ms": 0.067044464747111,
+      "speedup": 1.1058382583705877
+    },
+    {
+      "bits": 8,
+      "n": 1024,
+      "k": 4096,
+      "rows": 7,
+      "exact": 7168,
+      "reference_ms": 0.6123092015584309,
+      "candidate_ms": 0.53486754099528,
+      "speedup": 1.1447866146804266
+    },
+    {
+      "bits": 8,
+      "n": 5120,
+      "k": 8192,
+      "rows": 1,
+      "exact": 5120,
+      "reference_ms": 1.2464661916097006,
+      "candidate_ms": 1.1423180898030598,
+      "speedup": 1.091172592587233
+    },
+    {
+      "bits": 8,
+      "n": 5120,
+      "k": 8192,
+      "rows": 7,
+      "exact": 35840,
+      "reference_ms": 8.104815673828124,
+      "candidate_ms": 7.297501627604166,
+      "speedup": 1.1106288271550555
+    },
+    {
+      "bits": 8,
+      "n": 32768,
+      "k": 1280,
+      "rows": 1,
+      "exact": 32768,
+      "reference_ms": 1.1917430877685546,
+      "candidate_ms": 1.0908191680908204,
+      "speedup": 1.0925212194926626
+    },
+    {
+      "bits": 8,
+      "n": 32768,
+      "k": 1280,
+      "rows": 7,
+      "exact": 229376,
+      "reference_ms": 8.732056681315104,
+      "candidate_ms": 7.811707051595052,
+      "speedup": 1.1178167106934878
+    },
+    {
+      "bits": 4,
+      "n": 19,
+      "k": 96,
+      "rows": 1,
+      "exact": 19,
+      "reference_ms": 0.004690599938233693,
+      "candidate_ms": 0.004909266531467438,
+      "speedup": 0.9554583985546243
+    },
+    {
+      "bits": 4,
+      "n": 19,
+      "k": 96,
+      "rows": 7,
+      "exact": 133,
+      "reference_ms": 0.004567933579285939,
+      "candidate_ms": 0.004962599774201711,
+      "speedup": 0.9204718871411994
+    },
+    {
+      "bits": 8,
+      "n": 35,
+      "k": 96,
+      "rows": 1,
+      "exact": 35,
+      "reference_ms": 0.004589266578356425,
+      "candidate_ms": 0.0043305998047192895,
+      "speedup": 1.0597300109225638
+    },
+    {
+      "bits": 8,
+      "n": 35,
+      "k": 96,
+      "rows": 7,
+      "exact": 245,
+      "reference_ms": 0.004738600055376688,
+      "candidate_ms": 0.00481326679388682,
+      "speedup": 0.9844873052528558
+    }
+  ],
+  "scope": "Synthetic native-format component screen; reference default unchanged; no model TPS claim"
+}

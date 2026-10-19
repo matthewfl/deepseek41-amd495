@@ -100,6 +100,13 @@ class NativeCheckpoint:
                 self._native_ops = NativeOps()
         return NativeLinear(w, s, bits, self._native_ops, self.metadata['source_identity'])
 
+    def set_native_linear_kernel(self, name):
+        with self._statistics_lock:
+            if self._native_ops is None:
+                self._native_ops = NativeOps(linear_kernel=name)
+            else:
+                self._native_ops.set_linear_kernel(name)
+
     def stats(self):
         with self._statistics_lock:
             return {'payload_bytes': self.payload_bytes, 'read_calls': self.read_calls}

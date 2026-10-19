@@ -1,13 +1,21 @@
 """Exact-output and timing screen for independent-group matrix candidate."""
 
+import argparse
 import ctypes
 import json
 import time
 import torch
 from ds41_native import NativeOps
 
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument(
+    "--kernel",
+    choices=("grouped", "tiled", "tiled2", "tiled8", "tiled16", "tiled_bits"),
+    default="grouped",
+)
+a = p.parse_args()
 ops = NativeOps()
-fn = ops.library.ds41_linear_grouped
+fn = getattr(ops.library, "ds41_linear_" + a.kernel)
 fn.argtypes = [ctypes.c_void_p] * 5 + [ctypes.c_int] * 4 + [ctypes.c_void_p]
 fn.restype = ctypes.c_int
 torch.manual_seed(1843)
@@ -111,6 +119,7 @@ print(
     json.dumps(
         dict(
             status="PASS",
+            kernel=a.kernel,
             seed=1843,
             cases=results,
             scope="Synthetic native-format component screen; reference default unchanged; no model TPS claim",

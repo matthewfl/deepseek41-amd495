@@ -1,0 +1,120 @@
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt": "Count from one to twenty, separated by commas:",
+  "input_tokens": 10,
+  "text": " 1, 2, 3",
+  "reference": {
+    "prefill_tps": 2.7605079850223873,
+    "decode_tps": 1.619269183012232
+  },
+  "fp8_tiled": {
+    "prefill_tps": 2.9848642086683648,
+    "decode_tps": 1.7085431249902274
+  },
+  "decode_speedup": 1.0551322429368564,
+  "prefill_speedup": 1.0812735282285946,
+  "records": [
+    {
+      "mode": "reference",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14,
+        223,
+        21
+      ],
+      "prefill_s": 3.6167151340050623,
+      "decode_step_s": [
+        0.6171516799367964,
+        0.6201416680123657,
+        0.619064403930679,
+        0.6193227599142119,
+        0.6162129939766601,
+        0.6168733550002798,
+        0.6179298689821735
+      ],
+      "expert_loads": 0,
+      "logits_exact": true
+    },
+    {
+      "mode": "fp8_tiled",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14,
+        223,
+        21
+      ],
+      "prefill_s": 3.3513354379683733,
+      "decode_step_s": [
+        0.5846559340134263,
+        0.5830992970149964,
+        0.5794838579604402,
+        0.5885897480184212,
+        0.586091754026711,
+        0.5857189090456814,
+        0.5821540099568665
+      ],
+      "expert_loads": 0,
+      "logits_exact": true
+    },
+    {
+      "mode": "fp8_tiled",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14,
+        223,
+        21
+      ],
+      "prefill_s": 3.349136878969148,
+      "decode_step_s": [
+        0.5855412309756503,
+        0.5865344679914415,
+        0.5846547250403091,
+        0.5876746519934386,
+        0.5880637660156935,
+        0.5873346559237689,
+        0.5845186659134924
+      ],
+      "expert_loads": 0,
+      "logits_exact": true
+    },
+    {
+      "mode": "reference",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14,
+        223,
+        21
+      ],
+      "prefill_s": 3.6283282089279965,
+      "decode_step_s": [
+        0.6148518640547991,
+        0.6189524460351095,
+        0.6147933449828997,
+        0.618134867050685,
+        0.6188728359993547,
+        0.6164903700118884,
+        0.6170831919880584
+      ],
+      "expert_loads": 0,
+      "logits_exact": true
+    }
+  ],
+  "scope": "Short warm one-stream A/B/A eager native target screen, exact logits, fixed precision and zero expert loads; not sustained long-context/adaptive/MTP acceptance or good-TPS claim"
+}

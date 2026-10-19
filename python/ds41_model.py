@@ -129,8 +129,16 @@ class TargetRuntime:
         context_budget=256 << 20,
         sidecars=None,
         sample_bank=None,
+        native_linear_kernel="reference",
         progress=None,
     ):
+        if native_linear_kernel not in ("reference", "fp8_tiled"):
+            raise ValueError("unknown native linear kernel")
+        if compiled_math and native_linear_kernel != "reference":
+            raise ValueError(
+                "compiled regions currently require reference native kernels"
+            )
+        self.native_linear_kernel = "reference"
         self._call_lock = threading.RLock()
         self._closed = False
         self._contexts = None
@@ -304,6 +312,8 @@ class TargetRuntime:
                         slots.append((child, name, initial_by_id[id(value)]))
             self._contexts = ContextBank(slots, budget=context_budget)
             self.model.eval()
+            if native_linear_kernel != "reference":
+                self.set_native_linear_kernel(native_linear_kernel)
             if compiled_math:
                 self.set_compiled_math(True)
             torch.cuda.empty_cache()
@@ -332,6 +342,24 @@ class TargetRuntime:
         if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
 
+    def set_native_linear_kernel(self, name):
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError("reset every context before changing native kernels")
+            if self.compiled_math_enabled:
+                raise RuntimeError(
+                    "disable compiled regions before changing native kernels"
+                )
+            torch.cuda.current_stream(self.device).synchronize()
+            self.pool.set_native_linear_kernel(name)
+            self.checkpoint.set_native_linear_kernel(name)
+            self.native_linear_kernel = name
+
     def set_compiled_math(self, enabled, *, regions=None):
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
@@ -350,6 +378,10 @@ class TargetRuntime:
                     "reset every request context before changing target math execution"
                 )
             torch.cuda.current_stream(self.device).synchronize()
+            if enabled and self.native_linear_kernel != "reference":
+                raise RuntimeError(
+                    "compiled regions currently require reference native kernels"
+                )
             if enabled and self._compiled_math is None:
                 from ds41_compiled import CompiledMath
 

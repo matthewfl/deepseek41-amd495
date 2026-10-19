@@ -696,3 +696,41 @@ This validates held-out feedback and measured modest improvement, not adequate
 FP2 quality. Better representations/fitting or native streaming remain necessary.
 Automatic adaptive selection/publication, idle orchestration, FP1, native MTP
 and good prefill/decode TPS remain unfinished; no completion notice is due.
+
+
+### Exact register-tiled FP8 option and measured target improvement
+
+A bounded component study tests 2/4/8/16-group register tiles while preserving
+one warp per output row, the original 32-value reduction tree and ascending-group
+FMA order. It introduces no LDS partial-reduction buffer or extra warps per row.
+All 70 synthetic format/shape/row cases across five candidates preserve every
+output bit in the screen (including tails). Four-group FP8 is the useful candidate:
+realistic matrix screens show roughly 18–33% speedup, with run-to-run variation.
+FP4 gate/up decode regresses and larger tiles do not help enough. A direct E2M1
+bit-decoder alternative also fails to improve FP4; it stays experimental. No
+unconditional FP4 dispatch change is made. Records: `tiled*-matvec.json`.
+
+`NativeOps` now offers `reference` and `fp8_tiled`. The latter changes only FP8
+linears with K<=8192; FP4, FP2S, BF16 and unsupported-width paths retain their
+existing implementations. Source packed bytes/scales and activation/output
+precisions are unchanged. Runtime changes require every context to be reset,
+no pinned/in-flight expert versions and compiled regions disabled. Current
+compiled custom operators retain their reference dispatch, so combining them
+with this mode is explicitly rejected rather than silently benchmarked as tiled.
+The manual launcher exposes `--native-linear-kernel fp8_tiled`; default remains
+`reference`. Native fixture/nondefault-stream checks pass with the option.
+
+The complete target loads once for a matched warm A/B/B/A test using a 64 GiB
+expert cap and the counting prompt (10 input tokens, eight output tokens per run).
+All four timed runs have zero expert loads and every tested logit is bit-exact
+between modes. Reference prefill is 2.7605 TPS versus 2.9849 TPS tiled (1.0813x);
+strict decode is 1.6193 versus 1.7085 TPS (1.0551x), excluding first-output prefill.
+The decoded prefix is ` 1, 2, 3`. Evidence: `records/target-fp8-tiled.json`.
+This is a short eager/reference-host screen at tiny context, not sustained or
+long-context performance and emphatically not good throughput yet. The historical
+uniform-FP2 Lucebox baseline remains much faster with different precision/math.
+
+The tile study is finished; these modest gains do not justify an extended tile-
+size search. Larger matrix/MoE/attention work and native MTP are still needed.
+Automatic adaptive policy/idle scheduling and broader quality evaluation also
+remain incomplete. Twelve core CTest groups pass; no completion notice is due.

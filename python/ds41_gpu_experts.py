@@ -413,6 +413,21 @@ class GpuExpertPool:
                     with self._lock:
                         self._reserved -= size
 
+    def set_native_linear_kernel(self, name):
+        with self._load_lock, self._lock:
+            if self.compiled_executor is not None:
+                raise RuntimeError(
+                    "disable compiled expert execution before changing kernels"
+                )
+            if any(
+                v.pins or any(not e.query() for e in v.events)
+                for v in self._versions.values()
+            ):
+                raise RuntimeError(
+                    "cannot change kernels while expert versions are in use"
+                )
+            self.ops.set_linear_kernel(name)
+
     def set_compiled_executor(self, executor):
         with self._load_lock, self._lock:
             if any(
