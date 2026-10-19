@@ -122,6 +122,7 @@ class GroupedDecode:
                         and sampled_error <= 1e-6
                     )
                 timings = {name: [] for name in valid}
+                wall_timings = {name: [] for name in valid}
                 for choice in (
                     "native",
                     "bmm",
@@ -135,26 +136,49 @@ class GroupedDecode:
                     start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(
                         enable_timing=True
                     )
+                    torch.cuda.synchronize()
+                    wall_started = time.monotonic()
                     start.record()
-                    value = (
-                        projection.native_forward(x)
-                        if choice == "native"
-                        else candidate(choice)
-                    )
+                    # Include normal validation, cache lookup and dispatch for
+                    # candidates. Small GEMVs can lose their GPU-only gain in
+                    # this Python work. A provisional decision prevents nested
+                    # tuning; it never survives an error or counts as traffic.
+                    if choice == "native":
+                        value = projection.native_forward(x)
+                    else:
+                        calls, fallbacks = self.calls, self.fallbacks
+                        self.decisions[key] = {"mode": choice}
+                        try:
+                            value = self(projection, x)
+                        finally:
+                            self.decisions.pop(key)
+                            self.calls, self.fallbacks = calls, fallbacks
                     end.record()
                     end.synchronize()
                     timings[choice].append(start.elapsed_time(end))
+                    wall_timings[choice].append(
+                        (time.monotonic() - wall_started) * 1000
+                    )
                 medians = {
                     name: statistics.median(values)
                     for name, values in timings.items()
                     if values
                 }
-                selected = min(medians, key=medians.get)
-                if medians[selected] > medians["native"] / 1.15:
+                wall_medians = {
+                    name: statistics.median(values)
+                    for name, values in wall_timings.items()
+                    if values
+                }
+                selected = min(wall_medians, key=wall_medians.get)
+                if (
+                    medians[selected] > medians["native"] / 1.15
+                    or wall_medians[selected] > wall_medians["native"] / 1.15
+                ):
                     selected = "native"
                 self.decisions[key] = dict(
                     mode=selected,
                     median_gpu_ms=medians,
+                    median_wall_ms=wall_medians,
                     sampled_nmse=errors,
                     qualification="operator sample only; no model approval",
                 )

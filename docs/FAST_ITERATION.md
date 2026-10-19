@@ -119,3 +119,26 @@ entries in sequence, so this is a connected-operator probe rather than a complet
 production attention-block benchmark. Individual grouped-projection checks
 remain necessary because the final projection's activation quantization can
 hide small intermediate differences.
+
+## Dense decode candidate admission
+
+`experiments/check_dense_decode_candidates.py` reuses the grouped adapter with
+one group to test whole FP8 dense projections, including activation QAT and
+dispatch. It loads no checkpoint and makes no new runtime bindings. Native
+fallbacks remain available for each geometry. In the recorded run:
+
+| Projection |1row decision/speedup|5row decision/speedup|
+| --- | --- | --- |
+|wq_a1280x5120|native|compiled2.20x|
+|wq_b32768x1280|native|vendor BMM4.06x|
+|wkv512x5120|native|native|
+|wo_b5120x8192|compiled1.33x|vendor BMM3.25x|
+
+The first probe exposed a GPU-only tuning mistake: a selected single-row wq_a
+kernel delivered no warm wall gain. Tuning now measures candidate validation,
+cache lookup, QAT and dispatch, records wall and GPU medians, and requires at
+least15% gain in both. It retains native for that geometry. Provisional tuning
+decisions are removed even on exceptions and probe calls do not count as served
+traffic. Fallback dispatch still has small overhead; this experiment does not
+justify enabling the adapter universally. General dense runtime integration and
+model numerical approval remain pending. Data: `records/dense-decode-candidates.json`.

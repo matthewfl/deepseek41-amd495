@@ -1,0 +1,302 @@
+{
+  "status": "component_pass",
+  "scope": "Full-QAT small-batch FP8 projection probe using the grouped adapter at G=1.\n\nRandom native weights only. No runtime binding, model quality or model TPS claim.\nTests whether the existing grouped autotuner is worth extending to dense layers.\n",
+  "cases": [
+    {
+      "name": "wq_a",
+      "n": 1280,
+      "k": 5120,
+      "rows": 1,
+      "nmse": 0.0,
+      "first_autotuned_seconds": 1.2045623939993675,
+      "wall_ms": {
+        "native": 0.11179683330434878,
+        "autotuned": 0.11200166666943308
+      },
+      "wall_speedup": 0.9981711578838478,
+      "decision": {
+        "geometry": [
+          1,
+          1,
+          1280,
+          5120
+        ],
+        "mode": "native",
+        "median_gpu_ms": {
+          "native": 0.35279499739408493,
+          "bmm": 0.4091400057077408,
+          "compiled": 0.33439550548791885
+        },
+        "median_wall_ms": {
+          "native": 0.4270855001777818,
+          "bmm": 0.44269999943935545,
+          "compiled": 0.34599049968164763
+        },
+        "sampled_nmse": {
+          "bmm": 0.0,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wq_a",
+      "n": 1280,
+      "k": 5120,
+      "rows": 5,
+      "nmse": 2.0156992123609302e-14,
+      "first_autotuned_seconds": 0.10728681599994161,
+      "wall_ms": {
+        "native": 0.6112253333109645,
+        "autotuned": 0.2774716664741087
+      },
+      "wall_speedup": 2.202838729726658,
+      "decision": {
+        "geometry": [
+          5,
+          1,
+          1280,
+          5120
+        ],
+        "mode": "compiled",
+        "median_gpu_ms": {
+          "native": 0.6182650029659271,
+          "bmm": 0.4028349965810776,
+          "compiled": 0.4223804995417595
+        },
+        "median_wall_ms": {
+          "native": 0.6735410001965647,
+          "bmm": 0.4656500000237429,
+          "compiled": 0.435495500369143
+        },
+        "sampled_nmse": {
+          "bmm": 1.7564802043401606e-11,
+          "compiled": 2.0156992123609302e-14
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wq_b",
+      "n": 32768,
+      "k": 1280,
+      "rows": 1,
+      "nmse": 0.0,
+      "first_autotuned_seconds": 0.009366496999973606,
+      "wall_ms": {
+        "native": 0.5073688333444201,
+        "autotuned": 0.5296120001124411
+      },
+      "wall_speedup": 0.9580010143967684,
+      "decision": {
+        "geometry": [
+          1,
+          1,
+          32768,
+          1280
+        ],
+        "mode": "native",
+        "median_gpu_ms": {
+          "native": 0.491565003991127,
+          "bmm": 0.7638010084629059,
+          "compiled": 0.7677654922008514
+        },
+        "median_wall_ms": {
+          "native": 0.5384754999795405,
+          "bmm": 0.7814704999873356,
+          "compiled": 0.7847455003684445
+        },
+        "sampled_nmse": {
+          "bmm": 2.1687056317443165e-10,
+          "compiled": 2.1075857530548914e-13
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wq_b",
+      "n": 32768,
+      "k": 1280,
+      "rows": 5,
+      "nmse": 1.7095792836929746e-10,
+      "first_autotuned_seconds": 0.024896036999962234,
+      "wall_ms": {
+        "native": 2.6237400000657845,
+        "autotuned": 0.6459221666167043
+      },
+      "wall_speedup": 4.0620064392723245,
+      "decision": {
+        "geometry": [
+          5,
+          1,
+          32768,
+          1280
+        ],
+        "mode": "bmm",
+        "median_gpu_ms": {
+          "native": 2.213971495628357,
+          "bmm": 1.052180528640747,
+          "compiled": 3.489103078842163
+        },
+        "median_wall_ms": {
+          "native": 2.2958865001783124,
+          "bmm": 1.0927710000032675,
+          "compiled": 3.522682499806251
+        },
+        "sampled_nmse": {
+          "bmm": 1.7095792836929746e-10,
+          "compiled": 1.534013333026607e-10
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wkv",
+      "n": 512,
+      "k": 5120,
+      "rows": 1,
+      "nmse": 0.0,
+      "first_autotuned_seconds": 0.004297652999412094,
+      "wall_ms": {
+        "native": 0.08987666675845199,
+        "autotuned": 0.09179850000388493
+      },
+      "wall_speedup": 0.979064655246528,
+      "decision": {
+        "geometry": [
+          1,
+          1,
+          512,
+          5120
+        ],
+        "mode": "native",
+        "median_gpu_ms": {
+          "native": 0.13091499730944633,
+          "bmm": 0.3873849958181381,
+          "compiled": 0.3049654960632324
+        },
+        "median_wall_ms": {
+          "native": 0.21455550040627713,
+          "bmm": 0.4005404998679296,
+          "compiled": 0.3178150004714553
+        },
+        "sampled_nmse": {
+          "bmm": 0.0,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wkv",
+      "n": 512,
+      "k": 5120,
+      "rows": 5,
+      "nmse": 0.0,
+      "first_autotuned_seconds": 0.0038060430006225943,
+      "wall_ms": {
+        "native": 0.21936499994505237,
+        "autotuned": 0.2235270000407278
+      },
+      "wall_speedup": 0.9813803249946669,
+      "decision": {
+        "geometry": [
+          5,
+          1,
+          512,
+          5120
+        ],
+        "mode": "native",
+        "median_gpu_ms": {
+          "native": 0.24754000455141068,
+          "bmm": 0.37025000154972076,
+          "compiled": 0.2645904943346977
+        },
+        "median_wall_ms": {
+          "native": 0.28076499938833877,
+          "bmm": 0.3905954999936512,
+          "compiled": 0.27735999992728466
+        },
+        "sampled_nmse": {
+          "bmm": 3.56570794506988e-17,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wo_b",
+      "n": 5120,
+      "k": 8192,
+      "rows": 1,
+      "nmse": 7.200194158955712e-19,
+      "first_autotuned_seconds": 0.010720138000579027,
+      "wall_ms": {
+        "native": 0.6796005000069272,
+        "autotuned": 0.5096286666533463
+      },
+      "wall_speedup": 1.3335209427479031,
+      "decision": {
+        "geometry": [
+          1,
+          1,
+          5120,
+          8192
+        ],
+        "mode": "compiled",
+        "median_gpu_ms": {
+          "native": 0.7568904757499695,
+          "bmm": 0.8082205057144165,
+          "compiled": 0.564895510673523
+        },
+        "median_wall_ms": {
+          "native": 0.789230500231497,
+          "bmm": 0.8244704999924579,
+          "compiled": 0.5802405003123567
+        },
+        "sampled_nmse": {
+          "bmm": 3.093214795413246e-09,
+          "compiled": 7.200194158955712e-19
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    },
+    {
+      "name": "wo_b",
+      "n": 5120,
+      "k": 8192,
+      "rows": 5,
+      "nmse": 2.4678492582808076e-09,
+      "first_autotuned_seconds": 0.02272148600059154,
+      "wall_ms": {
+        "native": 2.5897418334655713,
+        "autotuned": 0.7975939999293283
+      },
+      "wall_speedup": 3.246942471602141,
+      "decision": {
+        "geometry": [
+          5,
+          1,
+          5120,
+          8192
+        ],
+        "mode": "bmm",
+        "median_gpu_ms": {
+          "native": 2.4688318967819214,
+          "bmm": 1.1701210141181946,
+          "compiled": 2.5716519355773926
+        },
+        "median_wall_ms": {
+          "native": 2.5530415000503126,
+          "bmm": 1.205185999879177,
+          "compiled": 2.599412000108714
+        },
+        "sampled_nmse": {
+          "bmm": 2.4678492582808076e-09,
+          "compiled": 5.950921179442847e-13
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    }
+  ]
+}
