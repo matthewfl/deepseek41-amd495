@@ -34,6 +34,7 @@ class Bf16Head(Bf16Dense):
     """Official head interface: last-position or full F32 logits, BF16 storage."""
 
     def forward(self, x, full_logits=False):
+        full_logits = full_logits or getattr(self, "all_positions", False)
         if not full_logits:
             x = x[:, -1]
         return super().forward(x)

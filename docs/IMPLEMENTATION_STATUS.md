@@ -863,3 +863,49 @@ window contents, partial compression-group state and shared per-layer index/
 candidate state, produce logits at every verified position, and replay only the
 accepted prefix after rejection. It must pass this sequential oracle before
 reporting accepted-output throughput.
+
+## Five-position target verification chunks and batched MTP acceptance
+
+`TargetRuntime.forward(..., full_logits=True)` can return all position logits.
+Nonzero-position verification chunks are bounded to five tokens and are rejected
+with compiled-math mode until that combination is qualified. `NativeAttention`
+batches large Q/K/V and output projections, but executes ring updates, compressed
+KV pooling, sparse selection and attention reads in causal position order. Each
+position owns separate transient cross-layer shared index/candidate state. This
+prevents later positions from replacing a source's indices before downstream
+consumer layers use them. Chunk-local bridge state unwinds on success or error.
+
+The first released-model comparison failed despite exact small random tests:
+logit NMSE was 0.0453, with this sample's argmax unchanged. Layer-level hooks
+located the first tiny differences in hyperconnection F32 arithmetic; these
+became significant after downstream quantization. BLAS may choose a different
+accumulation order for five rows than for one. The chunk context now retains the
+original per-position HC arithmetic instead of batching that sensitive region.
+The failure and diagnosis remain in `records/target-chunk-first-diff.json` and
+`records/target-chunk-diagnosis{,-hc}.json`. This is another example of why local
+random tests or matching a few top tokens do not qualify a full-model change.
+
+With that correction, `records/target-chunk.json` has bit-identical logits at all
+five positions, target features and every mutable main/draft buffer compared
+with sequential execution. Warm execution with a 64 GiB main-expert cap had zero
+timed expert loads: 3.1399 seconds sequential versus 2.4640 seconds chunked,
+about 21.5% less time. That is processed target positions, not accepted output
+TPS. The measurement is a short prefix and one block, not a long-context gate.
+
+The small original-model checks compare six prefix lengths (3/7/8/11/19/35),
+compression ratios 0/1/2, and a separate two-level candidate/index-source case.
+All tested position logits and attention cache bytes match exactly. Evidence:
+`records/target-chunk-small-r{0,1,2}.json` and
+`records/target-chunk-small-two-level.json`. Two CPU tests verify exception
+cleanup and nested-entry rejection for the chunk-local bridge state.
+
+`verify_batched_greedy` verifies up to five proposals under one frozen precision
+transaction. On early rejection or EOS it restores the original main/draft
+state, replays only the valid input prefix under that same snapshot and appends
+only accepted target features to draft KV. A replay-decision mismatch is an
+error, not silently accepted. The final correction/last output remains
+unconsumed. `target_steps` includes discarded verification and replay work.
+`records/batched-speculation.json` passes the same all-match, early/later-reject,
+output-limit, EOS and injected-error cases as the sequential oracle, plus real
+native proposals. This remains an optional runtime component; HTTP does not yet
+select it, and speculative accepted-input calibration capture remains pending.

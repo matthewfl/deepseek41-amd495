@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "logits_exact": true,
+  "argmax_exact": true,
+  "logit_nmse": 0.0,
+  "max_abs_logit_error": 0.0,
+  "hidden_exact": true,
+  "changed_buffer_indices": [],
+  "sequential_seconds": 3.139862003037706,
+  "chunk_seconds": 2.46399229997769,
+  "verified_positions": 5,
+  "timed_expert_loads": 0,
+  "scope": "Five target input positions, not accepted-output TPS or long-context qualification"
+}

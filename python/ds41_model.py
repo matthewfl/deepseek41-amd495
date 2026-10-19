@@ -41,6 +41,40 @@ class F32Dense(torch.nn.Module):
         return F.linear(x, self.weight)
 
 
+@contextmanager
+def attention_chunk(helpers, length):
+    """Per-position cross-layer state for nonzero-position target chunks.
+
+    Shared cache tensors remain owned by the request. Index lists and candidate
+    masks belong to individual positions until every consuming layer has run.
+    """
+    if hasattr(helpers, "_ds41_chunk_states"):
+        raise RuntimeError("nested attention chunks are unsupported")
+    helpers._ds41_chunk_states = [
+        helpers.SharedAttentionRuntime() for _ in range(length)
+    ]
+    original_mixes = helpers.Block.hc_mixes
+
+    def row_mixes(block, x, *args):
+        # BLAS may change accumulation order when the token batch changes.
+        # Tiny F32 HC differences can cross FP4 rounding boundaries downstream.
+        rows = [
+            original_mixes(block, x[:, index : index + 1], *args)
+            for index in range(x.shape[1])
+        ]
+        return tuple(
+            torch.cat([row[index] for row in rows], dim=1) for index in range(3)
+        )
+
+    helpers.Block.hc_mixes = row_mixes
+    try:
+        yield
+    finally:
+        helpers.Block.hc_mixes = original_mixes
+        del helpers._ds41_chunk_states
+        helpers.shared_attn = helpers.SharedAttentionRuntime()
+
+
 class NativeAttention(torch.nn.Module):
     """Official target attention sequence with native grouped output weights."""
 
@@ -56,12 +90,54 @@ class NativeAttention(torch.nn.Module):
         qr = base.q_norm(base.wq_a(x))
         q = base.wq_b(qr).unflatten(-1, (base.n_local_heads, base.head_dim))
         self.helpers.apply_rotary_emb(q[..., -rd:], frequencies)
-        kv, indices = base._window_kv(x, frequencies, start_pos)
-        if base.compress_ratio:
-            compressed, selected = base._compress_kv(x, qr, start_pos, kv.shape[1])
-            kv = torch.cat([kv, compressed], dim=1)
-            indices = torch.cat([indices, selected], dim=-1)
-        output = kernels.sparse_attn(q, kv, base.attn_sink, indices, base.softmax_scale)
+        if start_pos and s > 1:
+            states = getattr(self.helpers, "_ds41_chunk_states", None)
+            if states is None or len(states) != s:
+                raise RuntimeError("chunk attention requires per-position shared state")
+            # Batch the large projections, but update the ring/compressor in
+            # position order. Attend before another row overwrites a ring slot.
+            kv_rows = base.kv_norm(base.wkv(x))
+            self.helpers.apply_rotary_emb(kv_rows[..., -rd:], frequencies)
+            kernels.act_quant(kv_rows, 32, "ue8m0", torch.float8_e8m0fnu, True)
+            outputs = []
+            for index in range(s):
+                position = start_pos + index
+                self.helpers.shared_attn = states[index]
+                base.window_kv_cache[:b, position % base.window_size] = kv_rows[
+                    :, index
+                ]
+                kv = base.window_kv_cache[:b]
+                indices = self.helpers.get_window_topk_idxs(
+                    base.window_size, b, 1, position
+                ).to(q.device)
+                if base.compress_ratio:
+                    compressed, selected = base._compress_kv(
+                        x[:, index : index + 1],
+                        qr[:, index : index + 1],
+                        position,
+                        kv.shape[1],
+                    )
+                    kv = torch.cat([kv, compressed], dim=1)
+                    indices = torch.cat([indices, selected], dim=-1)
+                outputs.append(
+                    kernels.sparse_attn(
+                        q[:, index : index + 1],
+                        kv,
+                        base.attn_sink,
+                        indices,
+                        base.softmax_scale,
+                    )
+                )
+            output = torch.cat(outputs, dim=1)
+        else:
+            kv, indices = base._window_kv(x, frequencies, start_pos)
+            if base.compress_ratio:
+                compressed, selected = base._compress_kv(x, qr, start_pos, kv.shape[1])
+                kv = torch.cat([kv, compressed], dim=1)
+                indices = torch.cat([indices, selected], dim=-1)
+            output = kernels.sparse_attn(
+                q, kv, base.attn_sink, indices, base.softmax_scale
+            )
         self.helpers.apply_rotary_emb(output[..., -rd:], frequencies, True)
         # GroupedOutputProjection performs the original block32 activation
         # quantization internally; no extra BF16 weight expansion is needed.
@@ -662,7 +738,15 @@ class TargetRuntime:
             del self._transactions[self._contexts.active]
 
     @torch.inference_mode()
-    def forward(self, ids, start_pos=0, *, precision_snapshot=None, transaction=None):
+    def forward(
+        self,
+        ids,
+        start_pos=0,
+        *,
+        precision_snapshot=None,
+        transaction=None,
+        full_logits=False,
+    ):
         with self._call_lock:
             self._check_context()
             if self._failed:
@@ -677,10 +761,14 @@ class TargetRuntime:
                 raise ValueError(
                     "target request exceeds context/batch or has a discontinuous position"
                 )
-            if start_pos and ids.shape[1] != 1:
+            if type(full_logits) is not bool:
+                raise ValueError("full_logits must be boolean")
+            if start_pos and ids.shape[1] > 5:
                 raise ValueError(
-                    "initial official decode path accepts one position at a time"
+                    "target verification chunks are limited to five positions"
                 )
+            if start_pos and ids.shape[1] > 1 and self.compiled_math_enabled:
+                raise ValueError("compiled target chunks are not qualified")
             if precision_snapshot is not None and not isinstance(
                 precision_snapshot, PrecisionSnapshot
             ):
@@ -715,12 +803,20 @@ class TargetRuntime:
                 with torch.cuda.device(self.device), torch.device(
                     f"cuda:{self.device}"
                 ):
-                    result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
+                    self.model.head.all_positions = full_logits
+                    if start_pos and ids.shape[1] > 1:
+                        with attention_chunk(self.helpers, ids.shape[1]):
+                            result = self.model(
+                                ids.to(f"cuda:{self.device}"), start_pos
+                            )
+                    else:
+                        result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
             except BaseException:
                 self._failed = True
                 self._contexts.contexts[self._contexts.active].failed = True
                 raise
             finally:
+                self.model.head.all_positions = False
                 self._expert_view.snapshot = None
                 self._expert_view.observer = None
                 self._expert_view.request_id = None

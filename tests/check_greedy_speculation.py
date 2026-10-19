@@ -4,11 +4,13 @@ import argparse
 import json
 import torch
 from ds41_model import TargetRuntime
-from ds41_speculation import verify_greedy
+from ds41_speculation import verify_greedy, verify_batched_greedy
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--batched", action="store_true")
 a = p.parse_args()
+verify = verify_batched_greedy if a.batched else verify_greedy
 r = TargetRuntime(a.catalog, max_context=128, expert_budget=32 << 30, mtp=True)
 try:
     prompt = torch.tensor(
@@ -42,14 +44,17 @@ try:
             proposals[0, mismatch + 1] = (
                 proposals[0, mismatch + 1] + 1
             ) % r.args.vocab_size
-        result = verify_greedy(
+        result = verify(
             r, known, features[:, -1:], proposals, max_tokens=budget, eos_id=eos
         )
         count = min(budget, 5 if mismatch is None else mismatch + 1)
         if eos in expected[:count]:
             count = expected.index(eos) + 1
         assert result.tokens == tuple(expected[:count])
-        assert result.target_steps == count
+        limit = min(budget, 5)
+        assert result.target_steps == (
+            limit + (count if count < limit else 0) if a.batched else count
+        )
         assert result.accepted_draft == count - int(
             mismatch is not None and mismatch < count
         )
@@ -82,7 +87,7 @@ try:
 
     r.seed_draft = failing_seed
     try:
-        verify_greedy(r, known, features[:, -1:], proposals, max_tokens=1, eos_id=-1)
+        verify(r, known, features[:, -1:], proposals, max_tokens=1, eos_id=-1)
     except RuntimeError as error:
         assert "injected error" in str(error)
     else:
@@ -99,7 +104,7 @@ try:
     assert r._contexts.stats()["checkpoints"] == 0
     assert not r._failed
     native_proposals, _, _ = r.draft(known, features[:, -1:].contiguous())
-    native = verify_greedy(
+    native = verify(
         r, known, features[:, -1:], native_proposals, max_tokens=5, eos_id=-1
     )
     assert native.tokens == tuple(expected[: len(native.tokens)])
@@ -107,12 +112,13 @@ try:
         json.dumps(
             dict(
                 status="PASS",
+                batched=a.batched,
                 injected_failure_restores_all_request_buffers=True,
                 native_draft_tokens=native_proposals.cpu().tolist(),
                 native_accepted=native.accepted_draft,
                 native_verified_tokens=native.tokens,
                 cases=cases,
-                scope="Sequential target-verification oracle, not batched speedup or global quality certification",
+                scope="Released target verification and rejection replay; not accepted-output throughput or global quality certification",
             ),
             indent=2,
         )
