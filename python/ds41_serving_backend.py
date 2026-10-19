@@ -55,7 +55,12 @@ class TargetBackend:
             raise ValueError("sequence output budget exhausted")
         if sequence.pending:
             token_id = sequence.pending.popleft()
-        elif self.speculation and sequence.hidden is not None:
+        elif (
+            self.speculation
+            and sequence.hidden is not None
+            and runtime.position + runtime.args.dspark_block_size
+            <= runtime.args.max_seq_len
+        ):
             proposals, _, _ = runtime.draft(sequence.ids, sequence.hidden)
             block = verify_batched_greedy(
                 runtime,
@@ -71,12 +76,13 @@ class TargetBackend:
             sequence.pending.extend(block.tokens)
             token_id = sequence.pending.popleft()
         else:
-            token, _, hidden = runtime.forward(sequence.ids, sequence.position)
+            start = sequence.position
+            token, _, hidden = runtime.forward(sequence.ids, start)
             sequence.position += sequence.ids.shape[1]
             sequence.ids = token.reshape(1, 1)
             token_id = int(token.item())
             if self.speculation and token_id != eos and sequence.remaining > 1:
-                runtime.seed_draft(hidden, 0)
+                runtime.seed_draft(hidden, start)
                 sequence.hidden = hidden[:, -1:].contiguous()
         sequence.remaining -= 1
         return token_id, token_id == eos
@@ -84,6 +90,8 @@ class TargetBackend:
     def release(self, sequence):
         self.runtime.activate_context(0)
         self.runtime.release_context(sequence.context)
+        sequence.pending.clear()
+        sequence.hidden = None
 
     def close(self):
         self.runtime.close()

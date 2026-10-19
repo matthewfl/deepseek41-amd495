@@ -1152,3 +1152,15 @@ is rejected for this experimental path. The manual CLI does not expose it yet.
 Three CPU/mock tests cover block draining, output exhaustion, single-output
 requests and cancellation. These do not qualify real MTP HTTP serving;
 released-model streaming/concurrency/EOS/error tests remain required.
+
+## Speculative adapter boundary and cleanup checks
+
+Six component tests now pass for accepted-block draining, output-budget
+exhaustion, buffered EOS, cancellation, verification-error publication and the
+context boundary. When a full native draft block cannot fit, the adapter uses
+ordinary target decoding and seeds history at the actual consumed position.
+Cancellation/release clears pending accepted tokens and the retained last hidden
+row after releasing runtime context ownership. Verification errors publish no
+tokens and do not decrement the output budget. These tests use a fake runtime;
+real two-context target/MTP comparison is separately exercised by
+`tests/check_serving_mtp.py`, with no HTTP/throughput claim from fake checks.

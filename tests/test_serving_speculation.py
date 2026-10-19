@@ -10,6 +10,7 @@ from ds41_serving_backend import TargetBackend, Sequence
 class FakeRuntime:
     def __init__(self):
         self.position = 0
+        self.args = SimpleNamespace(dspark_block_size=5, max_seq_len=128)
         self.active = None
         self.events = []
         self.tokenizer = SimpleNamespace(eos_token_id=99)
@@ -74,8 +75,53 @@ class ServingSpeculationTests(unittest.TestCase):
         backend = self.backend()
         sequence = Sequence(8, torch.tensor([[1]]), remaining=2)
         sequence.pending.extend([11, 12])
+        sequence.hidden = torch.zeros(1, 1, 2)
         backend.release(sequence)
         self.assertEqual(backend.runtime.events, [("activate", 0), ("release", 8)])
+        self.assertEqual(list(sequence.pending), [])
+        self.assertIsNone(sequence.hidden)
+
+    def test_buffered_eos_is_reported_without_new_gpu_work(self):
+        backend = self.backend()
+        sequence = Sequence(9, torch.tensor([[10]]), remaining=3)
+        sequence.pending.append(99)
+        self.assertEqual(backend.step(sequence), (99, True))
+        self.assertEqual(sequence.remaining, 2)
+        self.assertEqual(backend.runtime.events, [("activate", 9)])
+
+    def test_verification_error_does_not_publish_tokens(self):
+        backend = self.backend()
+        sequence = Sequence(
+            9,
+            torch.tensor([[10]]),
+            position=3,
+            remaining=3,
+            hidden=torch.zeros(1, 1, 2),
+        )
+        with patch(
+            "ds41_serving_backend.verify_batched_greedy",
+            side_effect=RuntimeError("IO failure"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "IO failure"):
+                backend.step(sequence)
+        self.assertEqual(sequence.remaining, 3)
+        self.assertEqual(sequence.position, 3)
+        self.assertEqual(list(sequence.pending), [])
+
+    def test_context_boundary_falls_back_to_target(self):
+        backend = self.backend()
+        backend.runtime.position = 125
+        sequence = Sequence(
+            4,
+            torch.tensor([[10]]),
+            position=125,
+            remaining=2,
+            hidden=torch.zeros(1, 1, 2),
+        )
+        self.assertEqual(backend.step(sequence), (10, False))
+        self.assertIn(("forward", 125), backend.runtime.events)
+        self.assertIn(("seed", 125), backend.runtime.events)
+        self.assertFalse(any(x[0] == "draft" for x in backend.runtime.events))
 
     def test_single_output_does_not_seed_or_draft(self):
         backend = self.backend()
