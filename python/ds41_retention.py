@@ -51,9 +51,8 @@ class RequestRetention:
     def release(self, request_hash):
         self.requests.pop(request_hash, None)
 
-    def preferred(self, capacity):
-        if type(capacity) is not int or capacity < 0:
-            raise ValueError("nonnegative expert capacity required")
+    def scores(self):
+        """Accepted request/phase-balanced usage, keyed by (layer, expert)."""
         scores = Counter()
         for phases in self.requests.values():
             for layers in phases.values():
@@ -66,6 +65,12 @@ class RequestRetention:
                 total = sum(counts.values())
                 for key, count in counts.items():
                     scores[key] += count / (total * len(phases))
+        return scores
+
+    def preferred(self, capacity):
+        if type(capacity) is not int or capacity < 0:
+            raise ValueError("nonnegative expert capacity required")
+        scores = self.scores()
         ranked = [key for key, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))]
         selected = []
         chosen = set()

@@ -641,6 +641,41 @@ class TargetRuntime:
             self.checkpoint.set_native_linear_kernel(name)
             self.native_linear_kernel = name
 
+    def enable_native_promotions(self, *, quality_estimator=None):
+        """Startup/reset boundary: attach upward-only policy to the sidecar pool."""
+        with self._call_lock:
+            self._check_context()
+            if self.native_promotions is not None:
+                raise RuntimeError("native promotions already enabled")
+            if (
+                self.compiled_math_enabled
+                or self._contexts.saved
+                or self.position
+                or self._failed
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError("reset all contexts before enabling promotions")
+            if self.retention_policy is None or self.pool.sidecars is None:
+                raise ValueError("native promotions require retention and sidecars")
+            # Construct policy before mutating published controller references.
+            transitions = self.precision_transitions
+            created = transitions is None
+            if created:
+                transitions = VersionTransitions(self.pool, self.precision_manifest)
+            try:
+                policy = NativePromotions(
+                    self.retention_policy,
+                    self.precision_manifest,
+                    transitions,
+                    quality_estimator=quality_estimator,
+                )
+            except BaseException:
+                if created:
+                    transitions.close()
+                raise
+            self.precision_transitions = transitions
+            self.native_promotions = policy
+
     def set_dense_vendor_budget(self, budget):
         """Change the derived dense cache only at a clean request boundary."""
         budget = operator.index(budget)

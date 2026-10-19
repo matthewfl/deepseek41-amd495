@@ -6,6 +6,78 @@ from ds41_promotion import NativePromotions
 
 
 class PromotionTests(unittest.TestCase):
+    def test_quality_benefit_reorders_within_memory_hot_set(self):
+        from ds41_retention import RequestRetention
+        from ds41_routes import Route
+
+        retention = RequestRetention()
+        retention.observe(
+            [
+                Route("request", 0, i, 0, (e,), "decode", i)
+                for i, e in enumerate([1] * 9 + [2])
+            ]
+        )
+        manifest = PrecisionManifest()
+        for expert in (1, 2):
+            key = ("main", 0, expert)
+            manifest.publish(
+                ExpertVersion(
+                    key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+                ),
+                expected=ExpertVersion(key),
+            )
+        calls = []
+        transitions = SimpleNamespace(paused=False, pending={}, max_pending=1)
+
+        def stage(target, **options):
+            calls.append((target, options))
+            transitions.pending[target.key] = object()
+            return object()
+
+        transitions.stage = stage
+        policy = NativePromotions(
+            retention,
+            manifest,
+            transitions,
+            quality_estimator=lambda v: 0.01 if v.key[2] == 1 else 1.0,
+        )
+        policy.tick(capacity=2)
+        self.assertEqual(
+            calls, [(ExpertVersion(("main", 0, 2)), {"require_resident": True})]
+        )
+        transitions.pending.clear()
+        policy.tick(capacity=1)
+        self.assertEqual(calls[-1][0].key, ("main", 0, 1))
+        self.assertEqual(manifest.snapshot().epoch, 2)
+
+    def test_estimator_errors_fall_back_without_failing_staging(self):
+        from ds41_retention import RequestRetention
+        from ds41_routes import Route
+
+        key = ("main", 0, 1)
+        retention = RequestRetention()
+        retention.observe([Route("request", 0, 0, 0, (1,), "decode", 0)])
+        manifest = PrecisionManifest()
+        manifest.publish(
+            ExpertVersion(
+                key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+            ),
+            expected=ExpertVersion(key),
+        )
+        for invalid in (float("nan"), -1, True):
+            transitions = SimpleNamespace(
+                paused=False,
+                pending={},
+                max_pending=1,
+                stage=lambda *args, **kwargs: object(),
+            )
+            policy = NativePromotions(
+                retention, manifest, transitions, quality_estimator=lambda v: invalid
+            )
+            policy.tick()
+            self.assertEqual(policy.staged, 1)
+            self.assertEqual(policy.quality_errors, 1)
+
     def test_only_compact_hot_versions_stage_and_pause_stops_work(self):
         manifest = PrecisionManifest()
         key = ("main", 0, 1)

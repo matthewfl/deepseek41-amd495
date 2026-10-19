@@ -38,7 +38,7 @@ class TargetBackend:
         self.memory = MemoryController(self.runtime) if memory_controller else None
 
     def enable_idle_calibration(self, root):
-        """Opt-in server-owned artifact generation, without serving publication."""
+        """Own idle quantization and optional native upgrades; no compact publication."""
         if self.idle_calibration is not None:
             raise RuntimeError("idle calibration already configured")
         if self.runtime.sample_bank is None or self.runtime.pool.sidecars is not None:
@@ -64,6 +64,10 @@ class TargetBackend:
             raise
         self.runtime.pool.sidecars = service.store
         self.idle_service, self.idle_calibration = service, controller
+        if self.runtime.retention_policy is not None:
+            self.runtime.enable_native_promotions(
+                quality_estimator=controller.estimated_error
+            )
 
     def background(self, *, idle):
         controller = getattr(self, "idle_calibration", None)

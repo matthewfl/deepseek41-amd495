@@ -2925,3 +2925,37 @@ validates mechanics rather than actual LLM-distribution quality or approval.
 Evidence: `records/focused-idle-calibration.json`, focused unit/CTest logs.
 Real-traffic focus qualification and quality-weighted tier allocation remain
 unfinished; the earlier HTTP passes do not cover this opt-in mode.
+
+### Version-matched error hints and manual-server native upgrade wiring
+
+Idle evaluations now keep bounded advisory observations for their exact baseline
+and candidate versions (at most two per expert, forty by 384 experts). The hint
+uses the worst all/older/recent NMSE, requires every value finite/nonnegative,
+matches the full immutable version including source/record/calibration IDs, and
+expires with the calibration age limit. A replacement invalid report clears the
+old observation for that expert. These observations do not approve lower tiers
+and are not restored as authorization from persisted reports.
+
+Native promotion ordering can multiply accepted request/phase-balanced usage by
+that estimated error within the existing memory-sized preferred hot set. All
+currently supported main FP2S experts have equal incremental FP4 cost, so its
+byte denominator cancels. Unknown/invalid hints conservatively use error one;
+estimator failures are counted and do not fail foreground work. The old resident
+version requirement, pressure pause, retry, bounded pending jobs and owner-boundary
+publication remain unchanged. This is upward-only ordering, not the full mixed
+precision allocator or a globally calibrated quality/latency objective.
+
+Manual idle setup previously attached a sidecar store without a transition
+controller. With retention present it now initializes transitions and the native
+promotion policy at the clean startup/reset boundary, connected to idle error
+hints. Duplicate enabling and active/failed/compiled contexts are rejected. No
+lower-tier format is selected automatically.
+
+All 18 CTest groups pass, including version/age matching, invalid-cohort hints,
+quality-versus-frequency priority, bounded hot-set selection and fallback. The
+actual-expert idle probe verifies its hint survives cohort release. A real manual
+HTTP startup/request test passes with the combined native profile, MTP and focused
+capture: forty cohort targets, 69 retained samples, empty staging, quality-ranked
+native-only controller and correct Paris completion. It serves only native
+versions, so no real promotion or lower-tier approval is claimed. The server
+stopped cleanly. Evidence: `records/quality-upgrade-{ctest,calibration,http}*`.

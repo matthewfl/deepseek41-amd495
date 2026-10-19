@@ -98,6 +98,11 @@ try:
         assert result["status"] == "evaluated" and not result["publication_authorized"]
         assert result["training_signature"] != result["validation_signature"]
         assert result["candidate"]["artifact"]["calibration_sha256"] != "none"
+        if idle is not None:
+            assert idle.estimated_error(baseline) == max(
+                result["baseline_nmse"].values()
+            )
+            result["version_matched_upgrade_hint_verified"] = True
         if a.focused:
             assert bank.stats()["retained"] == 0
             assert bank.stats()["focus_targets"] == []

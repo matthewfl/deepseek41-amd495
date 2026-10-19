@@ -1,4 +1,4 @@
-"""Usage-driven upward precision staging; no automatic lower-quality selection."""
+"""Usage/error-driven native upgrades; no automatic lower-quality selection."""
 
 import math
 import time
@@ -14,7 +14,8 @@ class NativePromotions:
         *,
         candidates=15360,
         retry_seconds=30,
-        clock=time.monotonic
+        clock=time.monotonic,
+        quality_estimator=None
     ):
         if type(candidates) is not int or not 1 <= candidates <= 15360:
             raise ValueError("bounded promotion candidate count required")
@@ -30,6 +31,13 @@ class NativePromotions:
         self.failed = 0
         self.candidates = candidates
         self.staged = 0
+        if quality_estimator is not None and (
+            not callable(quality_estimator)
+            or not callable(getattr(retention, "scores", None))
+        ):
+            raise ValueError("quality ranking requires an estimator and usage scores")
+        self.quality_estimator = quality_estimator
+        self.quality_errors = 0
 
     def tick(self, *, capacity=None):
         # Caller runs only at an accepted owner boundary, outside verification.
@@ -42,7 +50,36 @@ class NativePromotions:
             return
         now = self.clock()
         count = self.candidates if capacity is None else min(capacity, self.candidates)
-        for preferred in self.retention.preferred(count):
+        preferred_versions = self.retention.preferred(count)
+        if self.quality_estimator is not None:
+            scores = self.retention.scores()
+            ranked = []
+            for index, preferred in enumerate(preferred_versions):
+                current = snapshot.version(preferred.key)
+                if current.artifact is None:
+                    continue
+                try:
+                    error = self.quality_estimator(current)
+                    if error is None:
+                        error = 1.0  # Conservative unknown-error fallback.
+                    if (
+                        type(error) not in (int, float)
+                        or not math.isfinite(error)
+                        or error < 0
+                    ):
+                        raise ValueError("invalid expert error estimate")
+                except Exception:
+                    self.quality_errors += 1
+                    error = 1.0
+                # All supported main FP2S experts have the same incremental
+                # native payload cost, so its denominator cancels here.
+                ranked.append(
+                    (-scores.get(preferred.key[1:], 0) * error, index, preferred)
+                )
+            preferred_versions = [
+                item[2] for item in sorted(ranked, key=lambda item: item[:2])
+            ]
+        for preferred in preferred_versions:
             if len(self.transitions.pending) >= self.transitions.max_pending:
                 break
             key = preferred.key
@@ -67,5 +104,9 @@ class NativePromotions:
 
     def stats(self):
         return dict(
-            staged=self.staged, stage_errors=self.failed, direction="native_only"
+            staged=self.staged,
+            stage_errors=self.failed,
+            direction="native_only",
+            quality_ranked=self.quality_estimator is not None,
+            quality_errors=self.quality_errors,
         )

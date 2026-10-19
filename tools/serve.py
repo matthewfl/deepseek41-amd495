@@ -68,7 +68,7 @@ def main():
     p.add_argument(
         "--idle-quantization-dir",
         type=Path,
-        help="opt-in idle artifact generation/calibration; no precision publication",
+        help="opt-in idle quantization/calibration; no automatic lower-tier publication",
     )
     p.add_argument("--sample-mib", type=int, default=0)
     p.add_argument("--sample-every", type=int, default=1024)

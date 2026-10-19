@@ -111,6 +111,13 @@ minutes. An incomplete cohort can yield to another observed expert after five
 minutes. Selection from provisional work does not choose a focus target.
 This mode has component coverage but still needs actual-traffic qualification.
 
+When idle calibration and retention are both enabled, startup also attaches the
+native-upgrade transition controller. Upgrades within the memory-sized hot set
+can use version-matched local error observations to prioritize usage times error.
+The extra native payload cost is equal across currently supported main FP2S
+experts. Unknown/stale observations use a conservative fallback. This path never
+authorizes a compact candidate; automatic lower-tier selection remains unfinished.
+
 `--dense-prefill-gemm --dense-prefill-cache-mib 1024` optionally adds grouped
 FP8 dense prefill and requires `--stable-routing`. Combined with
 `--expert-prefill-gemm`, the 1 GiB paired screen repeats exactly within modes

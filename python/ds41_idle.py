@@ -9,6 +9,7 @@ import tempfile
 from collections import deque
 from bisect import bisect_right
 from ds41_expert_versions import ExpertVersion
+from ds41_artifacts import ArtifactKey
 
 
 class IdleCalibration:
@@ -43,6 +44,7 @@ class IdleCalibration:
         self.report_path = None if report_path is None else Path(report_path)
         self.latest_evaluation = None
         self.evaluations = deque(maxlen=16)
+        self.quality_observations = {}
         self.last = dict(status="waiting")
         self.errors = self.steps = 0
 
@@ -57,6 +59,48 @@ class IdleCalibration:
             return value
 
         self.latest_evaluation = safe(report)
+        report_key = report.get("key")
+        if (
+            isinstance(report_key, (list, tuple))
+            and len(report_key) == 3
+            and report_key[0] == "main"
+            and type(report_key[1]) is int
+            and 0 <= report_key[1] < 40
+            and type(report_key[2]) is int
+            and 0 <= report_key[2] < 384
+        ):
+            self.quality_observations.pop(tuple(report_key), None)
+        observations = []
+        for label in ("baseline", "candidate"):
+            try:
+                raw = report[label]
+                version = ExpertVersion(
+                    tuple(raw["key"]), ArtifactKey(**raw["artifact"]), raw["record_id"]
+                )
+                values = report[label + "_nmse"]
+                errors = [values[name] for name in ("all", "older", "recent")]
+                if any(
+                    type(value) not in (int, float)
+                    or not math.isfinite(value)
+                    or value < 0
+                    for value in errors
+                ):
+                    continue
+                error = max(errors)
+                if (
+                    version.key != tuple(report["key"])
+                    or type(error) not in (int, float)
+                    or not math.isfinite(error)
+                    or error < 0
+                ):
+                    continue
+                observations.append((version, error))
+            except (KeyError, TypeError, ValueError):
+                continue
+        if observations:
+            key = observations[0][0].key
+            if key[0] == "main" and 0 <= key[1] < 40 and 0 <= key[2] < 384:
+                self.quality_observations[key] = (self.clock(), observations)
         self.evaluations.append(
             {
                 key: self.latest_evaluation.get(key)
@@ -133,6 +177,21 @@ class IdleCalibration:
         self.ticket = None
         self.key = None
         self.service.pause()
+
+    def estimated_error(self, version):
+        """Advisory upgrade priority, never lower-tier publication approval."""
+        if not isinstance(version, ExpertVersion):
+            raise ValueError("immutable expert version required")
+        observed = self.quality_observations.get(version.key)
+        if observed is None:
+            return None
+        timestamp, values = observed
+        age = self.clock() - timestamp
+        if not 0 <= age <= getattr(self.calibration.limits, "max_age_seconds", 86400):
+            return None
+        return next(
+            (error for candidate, error in values if candidate == version), None
+        )
 
     def tick(self, *, idle, allow_background):
         now = self.clock()
@@ -233,5 +292,6 @@ class IdleCalibration:
             scan_after=self.scan_after,
             latest_evaluation=self.latest_evaluation,
             recent_evaluations=list(self.evaluations),
+            quality_observed_experts=len(self.quality_observations),
             publication_authorized=False,
         )

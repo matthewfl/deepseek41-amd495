@@ -11,6 +11,45 @@ from ds41_idle import IdleCalibration
 
 
 class IdleTests(unittest.TestCase):
+    def test_error_hints_match_immutable_version_and_expire(self):
+        from dataclasses import asdict
+        from ds41_expert_versions import ExpertVersion
+
+        c = self.setup_controller()
+        key = ("main", 0, 1)
+        baseline = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        candidate = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1", "d" * 64), "e" * 64
+        )
+        c._record_evaluation(
+            dict(
+                key=key,
+                baseline=asdict(baseline),
+                candidate=asdict(candidate),
+                baseline_nmse=dict(all=0.3, older=0.31, recent=0.29),
+                candidate_nmse=dict(all=0.2, older=0.21, recent=0.19),
+            )
+        )
+        self.assertEqual(c.estimated_error(baseline), 0.31)
+        self.assertEqual(c.estimated_error(candidate), 0.21)
+        self.assertIsNone(
+            c.estimated_error(ExpertVersion(key, baseline.artifact, "f" * 64))
+        )
+        self.now = 86401
+        self.assertIsNone(c.estimated_error(candidate))
+        self.now = 1
+        c._record_evaluation(
+            dict(
+                key=key,
+                candidate=asdict(candidate),
+                candidate_nmse=dict(all=0.1, older=float("nan"), recent=0.2),
+            )
+        )
+        self.assertIsNone(c.estimated_error(candidate))
+        self.assertEqual(self.manifest.snapshot().epoch, 0)
+
     def setup_controller(self, **options):
         self.now = 0
         self.future = Future()
