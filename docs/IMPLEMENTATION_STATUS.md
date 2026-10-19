@@ -3046,3 +3046,26 @@ Paris/Tokyo answers. They execute 972 ordered HC calls without fallback. This
 does not yet qualify every MTP shape, full HTTP/adaptive behavior or broader
 quality. All processes exited successfully. Evidence:
 `records/ordered-hc-{dispatch,integrated-target,mtp}` and unit/CTest/build logs.
+
+### Combined ordered-HC HTTP qualification
+
+The full manual profile passes the standard-client live check with combined
+FP4-integer/FP8-tiled kernels, ordered HC, grouped expert/dense prefill, a 1 GiB
+dense cache, MTP, retention, focused sampling and idle-calibration initialization.
+The test now asserts the actual HC backend and focused/quality-ranked controller
+metrics. JSON/SSE completions, chat, two concurrent requests matching sequential
+references, and disconnect retirement all pass. Three runtime contexts were
+observed (two requests plus the base context). HC executes 5,690 calls with zero
+fallbacks. All nine CPU HTTP protocol tests pass in the serving environment.
+
+This run has poor wall latency: concurrent requests take 113.82 and 115.11 s,
+with 166 admission retries across the check. Memory PSI causes budget contraction
+and admission recovery holds despite substantial sampled free RAM. No speedup
+claim follows from this smoke run; the existing exact warm short-target screen
+remains the HC throughput evidence. Focused sampling records 534 committed samples,
+retains 57 unique inputs across 40 experts, and produces no eligible calibration
+cohort or precision publication. Background controller errors remain zero.
+The client finishes under six minutes; the foreground server is explicitly stopped
+with SIGINT and logs complete application shutdown. Evidence:
+`records/ordered-full-http-{live.json,live.stderr,final-metrics.json,server.stderr}`
+and unit/build logs. The broader adaptive runtime goal remains incomplete.

@@ -54,8 +54,13 @@ execution with this profile still need qualification.
 `--native-linear-kernel fp4_integer_fp8_tiled` additionally combines the existing
 FP8 tiling path with integer FP4 experts. Its short target replay matches logits
 exactly and measures roughly 1.96 TPS warm decode versus 1.61 TPS reference.
-This combined profile still needs MTP/concurrent HTTP and broader qualification;
-it remains experimental and does not change defaults.
+The combined profile, ordered HC, grouped dense/expert prefill, MTP, retention,
+focused capture and idle-controller startup now pass the two-stream HTTP screen
+in `records/ordered-full-http-live.json`. Sequential/concurrent output matches,
+and disconnect cleanup passes. That run had substantial memory-pressure admission
+delays; it is correctness evidence, not a throughput recommendation or broad
+quality qualification. No idle evaluation or precision publication occurred.
+The profile remains experimental and does not change defaults.
 
 `--retain-experts` uses accepted per-request prefill/recent-decode routes to
 prefer resident experts during eviction. Preferences are soft: pressure can still

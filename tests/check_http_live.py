@@ -16,6 +16,8 @@ parser.add_argument("--streams", type=int, choices=(1, 2, 4), default=2)
 parser.add_argument("--expect-dense-gemm", action="store_true")
 parser.add_argument("--expect-adaptive", action="store_true")
 parser.add_argument("--expect-expert-gemm", action="store_true")
+parser.add_argument("--expect-ordered-hc", action="store_true")
+parser.add_argument("--expect-focused-capture", action="store_true")
 parser.add_argument(
     "--expect-native-kernel",
     choices=("reference", "fp8_tiled", "fp4_integer", "fp4_integer_fp8_tiled"),
@@ -231,6 +233,19 @@ if args.expect_expert_gemm:
     assert expert["grouped"] and expert["calls"] > 0, expert
     assert not expert["active"], expert
     assert expert["peak_workspace_bytes"] <= expert["budget_bytes"], expert
+if args.expect_ordered_hc:
+    hc = stats["backend"]["hc_projection"]
+    assert hc["mode"] == "ordered_fp32_fma64" and hc["calls"] > 0, hc
+if args.expect_focused_capture:
+    samples = stats["backend"]["samples"]
+    assert samples["calibration_focus"] and samples["accepted"] > 0, samples
+    assert len(samples["focus_targets"]) <= 40, samples
+    assert samples["charged_bytes"] <= samples["budget_bytes"], samples
+    if args.expect_adaptive:
+        promotions = stats["backend"]["native_promotions"]
+        assert (
+            promotions["quality_ranked"] and promotions["direction"] == "native_only"
+        ), promotions
 print(
     json.dumps(
         dict(
@@ -247,6 +262,8 @@ print(
             expected_expert_gemm=args.expect_expert_gemm,
             expected_dense_gemm=args.expect_dense_gemm,
             expected_adaptive=args.expect_adaptive,
+            expected_ordered_hc=args.expect_ordered_hc,
+            expected_focused_capture=args.expect_focused_capture,
             pressure_admission_retries=len(admission_retries),
             peak_contexts=peak_contexts,
             peak_admitted=peak_admitted,
