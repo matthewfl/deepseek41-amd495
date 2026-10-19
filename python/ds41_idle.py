@@ -123,7 +123,7 @@ class IdleCalibration:
         return dict(
             last=self.last,
             errors=self.errors,
-            gpu_steps=self.steps,
+            calibration_ticks=self.steps,
             attempted_experts=len(self.attempted),
             publication_authorized=False,
         )
