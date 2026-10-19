@@ -2645,5 +2645,9 @@ dense compute using `allow_admission && !pressured`, matching expert projection;
 background quantization, precision transitions and prefetch still pause under
 IO contention. The injected real-allocation regression verifies foreground
 dense execution under IO-only pressure, while memory pressure and missing
-telemetry still disable/reclaim it. The probe passes; its final rerun adds the
-IO snapshot to JSON evidence. Whole-model HTTP with this fix needs a new run.
+telemetry still disable/reclaim it. The final probe passes and includes the
+IO snapshot in `records/dense-io-pressure-controller.json`. Whole-model HTTP
+with the fix is now running under the same flags and separate 600-second
+server/client caps. The client requires actual dense/expert candidate calls
+and concurrent equivalence; no pass is claimed yet. Current logs use the
+`records/integer-http-fixed-` prefix. Stop the server after the client finishes.
