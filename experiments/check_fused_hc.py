@@ -74,7 +74,7 @@ for rows, hc, dim in (
             record["metrics"] = metrics
             records.append(record)
             print(json.dumps(record), flush=True)
-            assert record["nmse"] < 1e-7
+            assert record["exact_values"] == record["values"]
             assert torch.equal(candidate(), candidate())
     del residual, x, pre, post, comb
 Path("records/fused-hc.json").write_text(

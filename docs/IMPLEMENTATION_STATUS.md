@@ -3532,3 +3532,22 @@ The failing full/suffix/repeat evidence is preserved in
 `records/suffix-mtp-transformer-fixed-failure.json` and
 `records/suffix-mtp-transformer-fixed.log`. Further isolation is required;
 the suffix/MTP combination remains unqualified.
+
+### Preserve eager HC association before reattempting64K
+
+The first whole-model HC fusion gate failed prefill TV0.03504 (same argmax),
+with following decode TV0.0004166. It stopped before measured inference:
+`records/fused-hc-target-smoke.{json,log}`. The generic compiled reduction tree
+had changed a small number of BF16 midpoint results; small operator NMSE did
+not justify accepting the model-level change.
+
+The compiled functions now spell out the eager four-accumulator **left-fold**
+association for HC pre/post, while preserving F32 intermediate rounding and
+BF16 output. All ten component cases now match every tested output exactly,
+including65536rows for both operations. Peak allocations stay0.625GiB(pre) and
+2.5GiB(post), versus10GiB/30GiB eager. Preliminary single-event GPU regions are
+15.23vs116.32ms(pre),75.75vs353.93ms(post). These remain component regions,
+not model TPS. `records/fused-hc.{json,log}` contains the new result; the earlier
+nonordered fusion evidence is preserved as`records/fused-hc-tree-sum.{json,log}`.
+The component gate now requires exact tested values, not only small NMSE.
+The whole-model gate remains unchanged and must pass before long inference.

@@ -1,0 +1,266 @@
+{
+  "status": "failed",
+  "debugger_gdb": true,
+  "torch_version": "2.13.0+git733fca1",
+  "hip_version": "7.2.53211",
+  "requested_tokens": 256,
+  "decode_tokens": 16,
+  "expert_gib": 128,
+  "indexer_workspace_mib": 2048,
+  "dense_chunk_rows": 2048,
+  "attention_prefill_chunk_rows": 2048,
+  "fused_hc": true,
+  "routed_wmma": true,
+  "profile_decode_requested": true,
+  "routed_chunk_rows": 32768,
+  "suffix_prefill": true,
+  "scope": "direct initial-prefill pilot; experimental unqualified external FP2S expert storage with canonical dense/attention/Engram storage; experimental full-GEMM/fused-attention accumulation; no global quality claim",
+  "layers": [],
+  "execution_source_sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/experiments/benchmark_bulk_initial_prefill.py": "76d0ed989b96c5c12307f1605060c41d3b47002db0a9cab95eafef3d858e4a07",
+    "python/ds41_model.py": "affa69532dbef73013b86530041bf44b78dd95e15f849f82f742c7d8a8e05582",
+    "python/ds41_hc_fused.py": "d519af755889ccf4d4bf7e24508e60d28ac07c036bb2f1814fac803e1368773a",
+    "python/ds41_compiled.py": "78bc17387321cc47338daccce21ce54160426344327ea33aab1065c40a72ca2f",
+    "python/ds41_gpu_experts.py": "f59fe15825b77bd5e5736d3ad937e42b9bd5c8fee0189c894ad0a23890658b7c",
+    "python/ds41_external_base.py": "d4414a527f4f540e2770a71e6239b4700ca16900edbe8618886e4f33b2c65436",
+    "python/ds41_source_proof.py": "09d9cd8218b3aab6f1baf9f59afc28ec115cdafdca51056308710ced0e1d4fc5",
+    "python/ds41_routed_wmma.py": "828fe60dea6a6a846819bc29de30ccfac33bb54aef532668e343e037ab9c8b55",
+    "python/ds41_routed_gemv.py": "9db1c25a00a61a374d5b83934e777a69ef6f8509c1af28d5d053479bc7aa29a8",
+    "python/ds41_attention_kernel.py": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+    "python/ds41_suffix_prefill.py": "757e1d3682215b4e777fab918016f59ccd28a2f898bf2b73615e60dbd2e67ee1",
+    "build/libds41_routed_wmma_probe.so": "1a2885261cda985f03f86499a255bc69719828a95db481f05ef09c777aef4aaa",
+    "build/libds41_routed_gemv_probe.so": "0c814aecc511abb93d52ceffa23a671fd353af93157270d9d45ff807befbfd7b",
+    "build/libds41_mapped_weights.so": "b6ee87b448eb3f4d8847c68dec5a32a1b45db6cea690f0bb832933f12f772f09"
+  },
+  "hard_inference_timeout_seconds": 600,
+  "verified_experts": 15360,
+  "total_experts": 15360,
+  "external_base": {
+    "release": "/home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf",
+    "codec": "rocmfp2s-lucebox-im1017-import-v1",
+    "experts": 15360,
+    "source_verification_reused": true,
+    "quality_approved": false,
+    "epoch": 1
+  },
+  "memory_before_inference": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 167525892096,
+      "MemAvailable_bytes": 184532897792,
+      "Cached_bytes": 18492084224,
+      "Unevictable_bytes": 150507520,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51682209792
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 1710628864,
+      "RssAnon_bytes": 1077661696,
+      "RssFile_bytes": 632967168,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 10176741376,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 155254784,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 9931310080,
+    "torch_reserved_bytes": 9971957760,
+    "torch_peak_allocated_bytes": 9931310080,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "startup_smoke": {
+    "tokens": 128,
+    "prefill_seconds": 13.949694103999946,
+    "single_decode_seconds": 0.6562114650000694,
+    "output_ids": [
+      82,
+      8508
+    ],
+    "decode_input_id": 82,
+    "scope": "startup smoke only; decode teacher-forced during execution comparison; one sample is not throughput/quality qualification",
+    "expert_cache": {
+      "budget_bytes": 137438953472,
+      "host_mapped_payload_bytes": 68434329600,
+      "routed_batches": 80,
+      "routed_chunks": 80,
+      "routed_decode_batches": 80,
+      "routed_chunk_rows": 32768,
+      "routed_host_wall_seconds": {
+        "acquire": 147.05520879200117,
+        "descriptors": 2.8590529599985075,
+        "dispatch": 7.224708793001128
+      },
+      "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
+      "preferred_versions": 0,
+      "resident_payload_bytes": 68434329600,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 6188,
+      "compact_versions": 6188,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": true,
+      "prefetch_window": 8,
+      "hits": 5846,
+      "loads": 6188,
+      "evictions": 0
+    }
+  },
+  "execution_smoke_comparison": {
+    "positions": [
+      {
+        "nmse": 0.0028135728984687186,
+        "max_abs_error": 2.6118831634521484,
+        "cosine": 0.9986842568315442,
+        "exact_values": 0,
+        "values": 129280,
+        "centered_logit_nmse": 0.004240193843506726,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.8500000238418579,
+        "mean_kl_reference_to_candidate": 0.008794214621360926,
+        "mean_total_variation": 0.035035688771821415,
+        "reference_winner_probabilities": [
+          0.798888142548078
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.829007482067126
+        ],
+        "reference_top1": [
+          82
+        ],
+        "candidate_top1": [
+          82
+        ]
+      },
+      {
+        "nmse": 0.009340769568419541,
+        "max_abs_error": 1.5198476314544678,
+        "cosine": 0.995405533383421,
+        "exact_values": 0,
+        "values": 129280,
+        "centered_logit_nmse": 0.010152257226952476,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.949999988079071,
+        "mean_kl_reference_to_candidate": 0.0001423846128895539,
+        "mean_total_variation": 0.00041662685955719844,
+        "reference_winner_probabilities": [
+          0.9969525001135082
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9969602746071509
+        ],
+        "reference_top1": [
+          8508
+        ],
+        "candidate_top1": [
+          8508
+        ]
+      }
+    ],
+    "matched_dense_chunk_rows": 64,
+    "attention_query_tiling": true,
+    "hc_fusion": true,
+    "scope": "same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality"
+  },
+  "attention_chunk_smoke_comparison": {
+    "positions": [
+      {
+        "nmse": 0.0028135728984687186,
+        "max_abs_error": 2.6118831634521484,
+        "cosine": 0.9986842568315442,
+        "exact_values": 0,
+        "values": 129280,
+        "centered_logit_nmse": 0.004240193843506726,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.8500000238418579,
+        "mean_kl_reference_to_candidate": 0.008794214621360926,
+        "mean_total_variation": 0.035035688771821415,
+        "reference_winner_probabilities": [
+          0.798888142548078
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.829007482067126
+        ],
+        "reference_top1": [
+          82
+        ],
+        "candidate_top1": [
+          82
+        ]
+      },
+      {
+        "nmse": 0.009340769568419541,
+        "max_abs_error": 1.5198476314544678,
+        "cosine": 0.995405533383421,
+        "exact_values": 0,
+        "values": 129280,
+        "centered_logit_nmse": 0.010152257226952476,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.949999988079071,
+        "mean_kl_reference_to_candidate": 0.0001423846128895539,
+        "mean_total_variation": 0.00041662685955719844,
+        "reference_winner_probabilities": [
+          0.9969525001135082
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9969602746071509
+        ],
+        "reference_top1": [
+          8508
+        ],
+        "candidate_top1": [
+          8508
+        ]
+      }
+    ],
+    "matched_dense_chunk_rows": 64,
+    "attention_query_tiling": true,
+    "hc_fusion": true,
+    "scope": "same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality"
+  },
+  "error": "RuntimeError('execution smoke exceeds provisional0.02TV gate')",
+  "failure_memory": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 23697772544,
+      "MemAvailable_bytes": 111444946944,
+      "Cached_bytes": 89218347008,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51682209792
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 71165829120,
+      "RssAnon_bytes": 70286589952,
+      "RssFile_bytes": 879235072,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 12101431296,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 256360448,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 11009229312,
+    "torch_reserved_bytes": 11731468288,
+    "torch_peak_allocated_bytes": 11101995008,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  }
+}
