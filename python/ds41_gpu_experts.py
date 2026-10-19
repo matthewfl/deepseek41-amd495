@@ -42,13 +42,21 @@ class NativeExpertModule(torch.nn.Module):
                 self.limit,
                 self.w1.bits,
             )
+        return self.w2(self.calibration_hidden(x, routing))
+
+    def calibration_hidden(self, x, routing):
+        """Canonical down-projection input for activation-aware preparation."""
+        if self.compiled_executor is not None:
+            raise RuntimeError(
+                "reference feature extraction requires uncompiled native math"
+            )
         gate = self.w1(x).float()
         up = self.w3(x).float()
         if self.limit > 0:
             gate = gate.clamp_max(self.limit)
             up = up.clamp(-self.limit, self.limit)
         hidden = (F.silu(gate) * up * routing).to(torch.bfloat16)
-        return self.w2(hidden)
+        return hidden
 
 
 @dataclass
@@ -66,8 +74,14 @@ class ExpertLease:
         self._pool, self._version = pool, version
         self._lock = threading.Lock()
 
-    @torch.inference_mode()
     def execute(self, x, routing):
+        return self._invoke("forward", x, routing)
+
+    def calibration_hidden(self, x, routing):
+        return self._invoke("calibration_hidden", x, routing)
+
+    @torch.inference_mode()
+    def _invoke(self, operation, x, routing):
         with self._lock:
             if self._version is None:
                 raise RuntimeError("expert lease is closed")
@@ -86,7 +100,9 @@ class ExpertLease:
                 raise ValueError("expert input/routing shape or dtype mismatch")
             try:
                 with torch.cuda.device(self._pool.device):
-                    return version.module(x, routing)
+                    if operation == "forward":
+                        return version.module(x, routing)
+                    return version.module.calibration_hidden(x, routing)
             finally:
                 # Protect even partially submitted operations after an error.
                 try:

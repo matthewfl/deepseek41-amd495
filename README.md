@@ -290,3 +290,23 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 The full-model check uses deliberately dense sampling, validates retained split
 separation and reproduces all logits with sampling disabled. It is not a TPS or
 quantization-quality benchmark.
+
+
+## Held-out calibration audit
+
+`python/ds41_calibration.py` now drives bounded native feature extraction,
+asynchronous activation-weighted quantization and complete-expert held-out
+comparison. It rejects insufficient/leaking/stale samples, checks older/recent
+cohorts and never authorizes serving publication by itself. The first real-input
+candidate improves error modestly but remains too inaccurate under the configured
+local limit; default serving precision is unchanged.
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tools/calibrate_actual_inputs.py \
+    --catalog cache/official-1017.sqlite --collect-seconds 240
+```
+
+The audit loads the model once, collects bounded public-prompt samples and focuses
+on an expert with adequate independent-request coverage. It is not a TPS or global
+model-quality benchmark. Normal serving does not automatically run this audit.

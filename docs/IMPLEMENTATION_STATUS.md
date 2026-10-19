@@ -644,3 +644,55 @@ publishing revised quantization. None of that is implied by collected vectors.
 Automatic quality-gated tier policy, calibration/refinement workers, FP1, native
 MTP and good prefill/decode performance remain unfinished. No completion notice
 has been sent.
+
+
+### Owner-stepped held-out calibration and real-input audit
+
+`ExpertCalibration` snapshots bounded training/validation inputs, checks coverage,
+request/input separation, age and shape, then executes at most one small GPU
+chunk per caller step. It collects native FP8-quantized input second moments
+(weighted by routing squared) and native down-projection input moments. Only
+training rows determine those statistics. `QuantizationService` asynchronously
+fits the candidate from canonical source weights. The GPU is not pinned waiting
+for CPU fitting. Complete native, baseline and candidate FFN outputs on held-out
+rows are scored separately over older/recent cohorts. Job snapshots/work arrays
+have conservative separate charges (16 MiB default); GPU weight allocations stay
+inside the shared pool budget. Cancellation releases the job snapshot.
+
+`CalibrationLimits` defaults to eight rows per split, two requests per split,
+24-hour sample age, maximum local NMSE 0.05, at least 2% relative improvement and
+no cohort regression beyond 2%. These are configurable conservative local rules,
+not empirically established task-quality guarantees. Even `local_candidate`
+does not authorize serving publication: reports include source/version identities,
+sample signatures, hardware/library fingerprint and `publication_authorized=false`.
+Automatic idle scheduling, durable report policy and global quality acceptance
+remain to be connected.
+
+Native expert hidden-feature extraction shares the original clamp/SiLU/routing
+math and records GPU lifetime events through its lease. It refuses compiled
+feature extraction rather than silently changing execution arithmetic. Native
+execution still matches the independent complete-expert fixtures and in-flight
+retirement checks (`gpu-expert-pool-calibration.json`). Twelve CTest groups pass.
+
+The synthetic disjoint-input real-expert pipeline passes all mechanics checks:
+insufficient coverage skips work; feature extraction reconstructs native output
+exactly; eight bounded GPU chunks plus CPU fitting complete the audit; cancellation
+releases the job. The candidate improves held-out NMSE from 0.20671 to 0.19911,
+but is correctly rejected by the absolute-error rule. Evidence:
+`records/expert-calibration.json`.
+
+An actual-input audit collects eight public prompts (96 input tokens) under native
+precision, choosing an expert by sample coverage rather than validation error.
+Expert main/34/131 has 32 training and 32 held-out vectors from four distinct
+requests in each split. Calibration reduces held-out NMSE from 0.21914 to 0.21105
+(about 3.7%); both older and recent cohorts improve, but absolute error remains
+far above the configured limit. The decision is `reject_absolute_error` and the
+serving precision epoch stays zero. Dense instrumented collection takes about
+77.8 seconds; calibration itself about 0.69 seconds in this diagnostic. Neither
+is presented as a throughput benchmark. Evidence:
+`records/actual-input-calibration.json` and `tools/calibrate_actual_inputs.py`.
+
+This validates held-out feedback and measured modest improvement, not adequate
+FP2 quality. Better representations/fitting or native streaming remain necessary.
+Automatic adaptive selection/publication, idle orchestration, FP1, native MTP
+and good prefill/decode TPS remain unfinished; no completion notice is due.
