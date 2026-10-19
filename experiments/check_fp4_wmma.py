@@ -1,5 +1,6 @@
 """Standalone packed-FP4 rocWMMA probe; no model load or serving dispatch."""
 
+import argparse
 import ctypes
 import hashlib
 import json
@@ -7,9 +8,20 @@ from pathlib import Path
 import torch
 from ds41_native import NativeOps
 
-path = Path("build/libds41_fp4_wmma_probe.so")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--library", type=Path, default=Path("build/libds41_fp4_wmma_probe.so")
+)
+parser.add_argument("--packed", action="store_true")
+parser.add_argument("--repacked", action="store_true")
+args = parser.parse_args()
+path = args.library
 lib = ctypes.CDLL(str(path.resolve()))
-fn = lib.ds41_fp4_wmma
+fn = (
+    lib.ds41_fp4_wmma_repacked
+    if args.repacked
+    else lib.ds41_fp4_wmma_packed if args.packed else lib.ds41_fp4_wmma
+)
 fn.argtypes = [ctypes.c_void_p] * 5 + [ctypes.c_int] * 3 + [ctypes.c_void_p]
 fn.restype = ctypes.c_int
 ops = NativeOps()
@@ -73,13 +85,31 @@ with torch.inference_mode():
             else torch.randint(120, 131, (n, k // 32), device="cuda", dtype=torch.uint8)
         )
         reference = ops.linear(q, s, w, ws, bits=4)
-        candidate = project(q, s, w, ws)
+        candidate_weight = w
+        packing_ms = 0
+        if args.repacked:
+            begin_pack, end_pack = (
+                torch.cuda.Event(enable_timing=True) for _ in range(2)
+            )
+            begin_pack.record()
+            candidate_weight = (
+                w.reshape(n // 16, 16, k // 32, 2, 8)
+                .permute(0, 2, 3, 1, 4)
+                .contiguous()
+                .reshape(n, k // 2)
+            )
+            end_pack.record()
+            end_pack.synchronize()
+            packing_ms = begin_pack.elapsed_time(end_pack)
+            assert candidate_weight.numel() == w.numel()
+        candidate = project(q, s, candidate_weight, ws)
         torch.cuda.synchronize()
         delta = candidate.float() - reference.float()
         nmse = float(
             delta.square().sum() / reference.float().square().sum().clamp_min(1e-30)
         )
         record = dict(
+            packing_gpu_ms=packing_ms,
             n=n,
             k=k,
             rows=rows,
@@ -103,13 +133,15 @@ with torch.inference_mode():
             )
             raise AssertionError("WMMA component failed correctness")
         record["native_ms"] = measure(lambda: ops.linear(q, s, w, ws, bits=4))
-        record["wmma_ms"] = measure(lambda: project(q, s, w, ws))
+        record["wmma_ms"] = measure(lambda: project(q, s, candidate_weight, ws))
         record["speedup"] = record["native_ms"] / record["wmma_ms"]
         records.append(record)
 print(
     json.dumps(
         dict(
             status="COMPLETE",
+            packed_loads=args.packed or args.repacked,
+            repacked_weights=args.repacked,
             library_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
             rocwmma_revision="48b7db12a9ade97f0b7ab2ff9321ba0cbb4e5b77",
             records=records,

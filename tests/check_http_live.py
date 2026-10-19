@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--base-url", default="http://127.0.0.1:18041")
 parser.add_argument("--mode-label", choices=("target", "mtp"), default="target")
 parser.add_argument("--streams", type=int, choices=(1, 2, 4), default=2)
+parser.add_argument("--expect-dense-gemm", action="store_true")
 parser.add_argument("--expect-adaptive", action="store_true")
 parser.add_argument("--expect-expert-gemm", action="store_true")
 args = parser.parse_args()
@@ -92,6 +93,17 @@ prompts = [
     "List the integers from 1 to 30, separated by commas.",
     "Write a Python function that returns the larger of two integers.",
 ]
+if args.expect_dense_gemm:
+    prompts = [
+        prompt
+        + (
+            " This is for a careful introductory programming lesson. "
+            "Keep the output readable, use conventional formatting, and avoid unnecessary "
+            "commentary. The examples should be straightforward enough for a beginner "
+            "to follow and check by hand."
+        )
+        for prompt in prompts
+    ]
 expected = [run(prompt) for prompt in prompts]
 peak_contexts = peak_admitted = 0
 with concurrent.futures.ThreadPoolExecutor(max_workers=args.streams) as pool:
@@ -166,6 +178,15 @@ expected_mode = "native_mtp_greedy" if args.mode_label == "mtp" else "target_gre
 assert generation["mode"] == expected_mode, generation
 if args.mode_label == "mtp":
     assert generation["draft_blocks"] > 0, generation
+if args.expect_dense_gemm:
+    dense = stats["backend"]["dense_vendor"]
+    assert dense["grouped"] and dense["calls"] > 0, dense
+    assert dense["resident_payload_bytes"] <= dense["budget_bytes"], dense
+    assert dense["peak_workspace_bytes"] <= dense["workspace_budget_bytes"], dense
+    routing = stats["backend"]["routing"]
+    assert routing == dict(
+        stable_ties=True, projection="source_f32", normalization="source_sum"
+    ), routing
 if args.expect_expert_gemm:
     expert = stats["backend"]["expert_vendor"]
     assert expert["grouped"] and expert["calls"] > 0, expert
@@ -185,6 +206,7 @@ print(
             mode_label=args.mode_label,
             streams=args.streams,
             expected_expert_gemm=args.expect_expert_gemm,
+            expected_dense_gemm=args.expect_dense_gemm,
             expected_adaptive=args.expect_adaptive,
             pressure_admission_retries=len(admission_retries),
             peak_contexts=peak_contexts,

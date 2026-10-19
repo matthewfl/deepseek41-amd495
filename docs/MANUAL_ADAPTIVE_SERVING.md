@@ -73,3 +73,12 @@ and the 16-entry `recent_evaluations` list after status returns to idle. The
 latest full report is also saved at
 `<idle-quantization-dir>/idle-latest-evaluation.json`; only this latest report
 persists across shutdown. These reports do not authorize precision publication.
+
+`--dense-prefill-gemm --dense-prefill-cache-mib 1024` optionally adds grouped
+FP8 dense prefill and requires `--stable-routing`. Combined with
+`--expert-prefill-gemm`, the 1 GiB paired screen repeats exactly within modes
+and measures roughly 4.49–4.58 TPS on two short prompts. Cross-mode probability
+differences remain (about 3% TV on the code prompt); this is experimental, not
+broad quality certification. The 1 GiB cache preserves local reuse without the
+12 GiB experiment's unused inter-request capacity. Decode remains native.
+Combined HTTP with these newest flags still needs live qualification.

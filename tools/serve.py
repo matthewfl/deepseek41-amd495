@@ -47,6 +47,12 @@ def main():
         action="store_true",
         help="experimental grouped FP4 expert prefill; decode stays native",
     )
+    p.add_argument(
+        "--dense-prefill-gemm",
+        action="store_true",
+        help="experimental grouped FP8 prefill; requires stable routing",
+    )
+    p.add_argument("--dense-prefill-cache-mib", type=int, default=1024)
     p.add_argument("--expert-prefill-workspace-mib", type=int, default=128)
     p.add_argument(
         "--retain-experts",
@@ -68,6 +74,10 @@ def main():
         p.error("context, memory and queue limits must be positive")
     if a.sample_mib < 0 or a.sample_every < 1:
         p.error("sample memory must be nonnegative and sample interval positive")
+    if a.dense_prefill_cache_mib < 1:
+        p.error("dense prefill cache budget must be positive")
+    if a.dense_prefill_gemm and (not a.stable_routing or a.compiled_math):
+        p.error("dense prefill GEMM requires stable routing and uncompiled execution")
     if a.expert_prefill_workspace_mib < 1:
         p.error("expert prefill workspace must be positive")
     if a.expert_prefill_gemm and a.compiled_math:
@@ -110,6 +120,10 @@ def main():
                 compiled_math=a.compiled_math,
                 speculation=a.mtp,
                 stable_routing=a.stable_routing,
+                dense_vendor_grouped=a.dense_prefill_gemm,
+                dense_vendor_budget=(
+                    (a.dense_prefill_cache_mib << 20) if a.dense_prefill_gemm else 0
+                ),
                 expert_vendor_workspace=(
                     (a.expert_prefill_workspace_mib << 20)
                     if a.expert_prefill_gemm

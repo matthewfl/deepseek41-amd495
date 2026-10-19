@@ -2498,3 +2498,40 @@ FFI library and serving dispatch remain untouched. A synthetic exact-ones gate
 and realistic-dimension GPU-event comparison are queued behind the cache test,
 with a 600-second cap. Build stdout/stderr are recorded; no GPU speed or quality
 claim is available yet. See `experiments/README.md` for reproduction commands.
+
+## 1 GiB combined cache preserves the measured result
+
+`records/target-combined-1g.json` completed SCREEN_COMPLETE with exact repeats in
+every mode and matching greedy choices. Warm candidate prefill is 4.577/4.493
+TPS versus final native 3.094/3.092 TPS. Cross-mode quality metrics match the
+12 GiB combined screen exactly; this does not prove raw logits equality across
+separate experiments. Each candidate run still builds 330 matrices and records
+280 local hits, while resident derived payload is 1042808832 bytes under the
+1073741824-byte budget. This releases 11 GiB of configured cache capacity without
+an observed speed penalty here; it is not a measured RSS guarantee.
+
+The manual launcher now exposes opt-in grouped dense prefill with a default
+1 GiB derived-cache limit, requiring stable routing and rejecting compiled mode.
+The HTTP client test can require actual dense calls and source/stable router
+metrics and uses longer prompts when doing so. Launcher help passes. Combined
+HTTP with these new flags remains pending; serving defaults remain unchanged.
+
+## rocWMMA decode probes: mixed results, no serving integration
+
+The initial synthetic probe completed with finite/small-error outputs but
+single-row gate/up and down speedups only 0.30x/0.50x. A packed-word load and
+integer BF16-decode variant improves those to about 0.76x/1.47x; three-row down
+projection reaches 2.90x. Repacking unchanged source nibble bytes into contiguous
+tiles does not repair single-row gate/up (about 0.70x); down is about 1.35x.
+Actual large-matrix packing GPU work costs about 0.10 ms and is excluded from
+steady-state projection timings. First tiny-case packing includes initialization
+and must not be used as a bandwidth estimate.
+
+All variants pass exact ones and finite/NMSE component checks; gate/up can differ
+in one BF16 value from native due to within-group association. The complete
+single-row FFN would not improve by selecting the WMMA path everywhere, so no
+runtime dispatch is added. These are three tested structural variants, not proof
+that matrix hardware or all WMMA algorithms are unsuitable. Build/probe evidence
+is in `records/fp4-wmma-{component,packed-component,repacked-component}.json`
+and adjacent build logs. The next decode work must address the serial per-group
+work more directly rather than promoting this mixed component result.
