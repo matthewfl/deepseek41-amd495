@@ -5,19 +5,26 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 | Requirement | State | Evidence or next gate |
 | --- | --- | --- |
 | Native tensor catalog and exact expert reads | Component implemented | 96,085 tensors/48 shards; native main/MTP expert reads independently hash-checked; malformed catalog/source and concurrent-reader tests pass |
-| Native BF16 FP8 FP4 kernels | Native format and FP4 GEMV components implemented | CPU/PyTorch formats and native FP8 activation quantization agree; real expert gate/up/down GPU projections exact on tested inputs. Batched reference projection operators and FP8 dense path are qualified below; optimized GEMM remains pending |
-| Routing collection and locality simulation | Bounded transactional journal component implemented | Real routing integration, cache capacity curves and combined NVMe traffic remain pending |
-| Async expert cache and actual memory reclamation | CPU/GPU components implemented | Native leases, completion events, actual release and budget shrink tested; automatic adaptive policy and integrated stress acceptance remain pending |
-| Official-precision target execution and disk-backed Engram | Initial text target assembled; qualification pending | Released 40-layer target generates Paris/EOS; reset/replay and unload pass. Full teacher/quality/context evaluation still pending |
+| Native BF16 FP8 FP4 kernels | Native storage, integer FP4 and vector FP8 paths implemented | Component and short warm model checks preserve tested outputs; wider prefill, broad numerical qualification and competitive performance remain pending |
+| Routing collection and locality simulation | Bounded real routing and request retention integrated | Accepted-route journals and locality/retention components exist; representative workload coverage and end-to-end cache benefit remain incomplete |
+| Async expert cache and actual memory reclamation | CPU/GPU caches and pressure controller integrated | Leases, completion events, actual release, shrink and guarded transitions tested; long-running adaptive stress acceptance remains pending |
+| Official-precision target execution and disk-backed Engram | Native-format target and NVMe Engram integrated; broad qualification pending | Released 40-layer target generates/replays short text; full teacher, quality and long-context evaluation remain pending |
 | Native MTP and state rollback | Resident draft, rollback and batched verification implemented | Native replay, rejection/EOS/error recovery and short accepted-output measurements pass; initial MTP HTTP integration passes below; broader quality/acceptance and long-context performance remain pending |
-| Mixed formats and live promotion | Explicit real FP2S/FP4 versions implemented | Delayed native loads leave compact execution usable, immutable snapshots replay, and explicit full-target mixed dispatch runs; acceptable quality and automatic selection remain pending |
-| Server-owned quantization and idle adaptation | Preparation and held-out service implemented | Checksummed restart artifacts and bounded calibration exist; tested candidate failed quality gate, automatic idle orchestration remains pending |
-| HTTP streaming concurrency and cancellation | Manual greedy target and experimental MTP server implemented | Real MTP JSON/SSE and four-stream smoke pass; grouped-prefill + MTP two-stream smoke passes. Automatic adaptive serving, stress and 1/2/4-stream latency/TPS acceptance remain pending |
-| Linux pressure response and resource admission | Controller integrated; stress acceptance pending | Real-cache budget control and admission tested; complete memory-pressure/concurrency/foreground-latency acceptance remains pending |
-| Useful prefill and decode performance | Pending | Cold/warm full requests, quality tradeoffs and comparison with baseline |
+| Mixed formats and live promotion | FP2S/FP4 streaming plus opt-in local initial selection/refinement implemented | Old execution during delayed loads and immutable replay pass; positive selectors use synthetic fixtures and tested released FP2 candidates fail quality limits. Additional tiers and acceptable model quality remain pending |
+| Server-owned quantization and idle adaptation | Bounded capture, preparation, held-out calibration and guarded idle updates integrated | Immutable artifacts, request-separated validation, expiry and bounded nomination retries tested; representative real-model adaptation and global quality remain incomplete |
+| HTTP streaming concurrency and cancellation | Manual OpenAI-compatible greedy/MTP server and adaptive-controller wiring integrated | JSON/SSE, interleaving and cancellation pass in tested profiles; stress, long contexts and acceptable multi-stream latency/TPS remain pending |
+| Linux pressure response and resource admission | PSI/cgroup controller integrated; latency problems remain | Real-cache control and admission tested; pressure recovery still causes substantial request delays |
+| Useful prefill and decode performance | Exact warm improvements measured; absolute throughput inadequate | Current short warm native target reaches roughly 2.57–2.60 decode TPS; competitive cold, sustained and long-context throughput remains pending |
 | Manual launcher documentation and completion notification | Manual launcher implemented; completion pending | Foreground-only serving scripts exist; integrated acceptance audit and final completion notification remain pending |
 
 ## Performance reference
+
+The latest exact warm profile combines integer FP4, guarded vector FP8, stable
+source routing and ordered HC. Two matched A/B/B/A short target tests measure
+2.57–2.60 strict decode TPS versus about 2.24 for the preceding combined profile,
+with exact logits, actual vector dispatch and no warm expert loads. Their 5/10-token
+prefills measure 4.56–5.08 TPS. These tiny warm tests do not establish long-context,
+MTP or cold-request throughput. See `records/fp8-vector-integrated-target.jsonl`.
 
 The existing different-precision Lucebox configuration measured 501.25–502.76 full uncached prefill tokens/s and 11.41–11.64 actual decode steps/s at 65,553 input tokens. These numbers are a comparison point, not performance results for this new runtime. Benchmark requests remain bounded to 600 seconds; component tests precede full model runs.
 
@@ -3277,6 +3284,36 @@ Actual dense dispatch counts are 1,260 per counting candidate and 630 per Paris
 candidate. This is roughly 15% strict decode improvement on these tiny contexts,
 not a long-context or broad quality result. Interleaved MTP factual token equivalence
 also passes. All 20 CTest groups, 15 serving tests and eight calibration/completion
-tests pass. Full HTTP/adaptive qualification is still running; no completion or
+tests pass. Full HTTP/adaptive qualification is recorded below; no completion or
 sustained-throughput claim is made. Evidence: `records/fp8-vector-{runtime-component,
 dispatch,integer-dispatch,target,integrated-target,mtp}` and build/unit logs.
+
+### Vector profile combined HTTP qualification
+
+The real OpenAI-client screen passes with vector FP8, ordered HC, grouped expert
+and dense prefill, a 1 GiB dense cache, MTP, retention, focused capture, local
+refinements and initial-tier assignment enabled. It checks JSON/SSE text/chat,
+two concurrent requests against sequential references, disconnect cleanup and
+actual dense vector dispatch. It observes three contexts (two requests plus base),
+5,197 vector calls, 9,402 FP8 fallbacks and 5,690 ordered HC calls without fallback.
+Precision remains at epoch zero: no eligible compact nomination or precision
+publication occurs, so this is not real-model mixed-tier quality acceptance.
+
+Concurrent requests take 60.28 and 61.31 s, with 113 pressure-admission retries
+across the screen. This is poor interactive latency and not a controlled speedup
+comparison with earlier HTTP runs; expert IO, memory PSI and admission vary.
+The warm target replay remains the throughput evidence. The server is explicitly
+stopped and logs complete shutdown. Evidence:
+`records/fp8-vector-http-{live.json,live.stderr,final-metrics.json,server.stderr}`.
+
+The matching warm vector-profile trace also completes with zero expert loads.
+FP8 projection time falls from 166.69 ms to 112.26 ms (58.98 ms in 210 vector
+projections plus 53.28 ms in 400 retained tiled projections). Integer FP4 stays
+about 84.3 ms. Both traces contain 28,049 kernels: this gain comes from faster
+projection execution, not fewer launches or lower numerical precision. Summed GPU
+kernel time falls from 366.88 to 312.71 ms; profiled GPU span is 514.45 versus
+548.29 ms. Profiler overhead/host scheduling prevents interpreting those spans as
+unprofiled TPS. Remaining launch/control costs, FP4 projections and smaller FP8
+shapes are still substantial. Evidence: `records/vector-decode-profile.json` and
+`records/vector-decode-trace.json.gz`, compared with `current-decode` records.
+The full adaptive-runtime objective remains incomplete.

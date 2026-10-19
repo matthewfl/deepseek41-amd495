@@ -119,8 +119,10 @@ Short warm A/B/B/A target checks with stable routing and ordered HC match logits
 exactly and measure about 2.57–2.60 decode TPS versus 2.24 for the previous combined
 profile. The 5/10-token prefills measure about 4.56–5.08 versus 3.53–3.92 TPS.
 These are tiny warm native-format checks, not long-context or sustained rates.
-Interleaved MTP token equivalence and operator checks pass; the full combined HTTP
-qualification is still running. Inspect `/metrics` `native_operators.dense` for
+Interleaved MTP token equivalence, operator checks and the combined two-stream
+HTTP/MTP/grouped-prefill/controller smoke pass. The HTTP run stays at native
+precision and still has poor pressure-related latency; it is not mixed-tier quality
+or sustained TPS acceptance. Inspect `/metrics` `native_operators.dense` for
 actual calls/fallbacks and library identity; dense and expert operator instances
 are separate. All defaults remain unchanged.
 
