@@ -68,6 +68,16 @@ try:
                 samples.append(time.monotonic() - start)
             times[label] = statistics.median(samples)
         pool.routed_wmma = backend
+        # Cross multiple small chunk boundaries using the same retained leases.
+        pool.routed_chunk_rows = 257
+        chunked = moe(x)
+        torch.cuda.synchronize()
+        chunk_nmse = float(
+            (chunked.float() - actual.float()).square().sum()
+            / actual.float().square().sum()
+        )
+        assert chunk_nmse < 1e-4, chunk_nmse
+        pool.routed_chunk_rows = 8192
         original = backend.ffn_groups
 
         def submitted_failure(*args, **kwargs):
@@ -103,6 +113,7 @@ try:
             speedup=times["reference"] / times["grouped"],
             shared_completion_event=True,
             post_submission_failure_releases_pins=True,
+            chunk_boundary_nmse=chunk_nmse,
             insufficient_budget_fallback_exact=True,
             retired_payload_bytes=pool.stats()["resident_payload_bytes"],
             scope="two real native experts, synthetic 1024-token input, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim",

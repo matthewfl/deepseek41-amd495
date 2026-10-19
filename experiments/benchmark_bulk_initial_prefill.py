@@ -20,11 +20,15 @@ p.add_argument("--expert-gib", type=int, default=96)
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--dense-chunk-rows", type=int, default=128)
 p.add_argument("--routed-wmma", action="store_true")
+p.add_argument("--suffix-prefill", action="store_true")
+p.add_argument("--smoke-tokens", type=int, default=0)
 p.add_argument("--report", type=Path)
 p.add_argument("--experimental-external-base", type=Path)
 p.add_argument("--external-store", type=Path, default=Path("cache/external-base"))
 p.add_argument("--warm-fixed-base", action="store_true")
 a = p.parse_args()
+if not 0 <= a.smoke_tokens <= 1024 or a.smoke_tokens >= a.tokens:
+    p.error("smoke tokens must be0..1024and smaller than measured prefill")
 if not 1 <= a.tokens <= 65553 or not 2 <= a.decode <= 128:
     p.error("bounded token/decode counts required")
 path = a.report or Path(f"records/bulk-initial-{a.tokens}.json")
@@ -36,7 +40,12 @@ report = dict(
     indexer_workspace_mib=a.indexer_workspace_mib,
     dense_chunk_rows=a.dense_chunk_rows,
     routed_wmma=a.routed_wmma,
-    scope="direct initial-prefill pilot; original native weight storage, experimental full-GEMM/fused-attention accumulation; no global quality claim",
+    suffix_prefill=a.suffix_prefill,
+    scope=(
+        "direct initial-prefill pilot; experimental unqualified external FP2S expert storage with canonical dense/attention/Engram storage; experimental full-GEMM/fused-attention accumulation; no global quality claim"
+        if a.experimental_external_base is not None
+        else "direct initial-prefill pilot; original native weight storage, experimental full-GEMM/fused-attention accumulation; no global quality claim"
+    ),
     layers=[],
 )
 
@@ -77,6 +86,21 @@ def memory_sample():
     )
 
 
+report["execution_source_sha256"] = {
+    str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+    for path in (
+        Path("python/ds41_model.py"),
+        Path("python/ds41_gpu_experts.py"),
+        Path("python/ds41_external_base.py"),
+        Path("python/ds41_routed_wmma.py"),
+        Path("python/ds41_attention_kernel.py"),
+        Path("python/ds41_suffix_prefill.py"),
+        Path("build/libds41_routed_wmma_probe.so"),
+        Path("build/libds41_mapped_weights.so"),
+    )
+}
+
+
 def save():
     path.write_text(json.dumps(report, indent=2) + "\n")
 
@@ -110,6 +134,7 @@ runtime = TargetRuntime(
     native_linear_kernel="fp4_integer_fp8_vector",
     bulk_prefill_gemm=True,
     fused_sparse_attention=True,
+    suffix_prefill=a.suffix_prefill,
     batched_engram=True,
     dense_vendor_budget=1 << 30,
     expert_vendor_workspace=512 << 20,
@@ -146,18 +171,34 @@ try:
                 for expert in range(per_layer)
             ]
             runtime.pool.set_preferred_versions(preferred)
+            touch_checksum = 0
             for offset, version in enumerate(preferred):
-                with runtime.pool.acquire_version(version, wait_for_inflight=True):
-                    pass
+                with runtime.pool.acquire_version(
+                    version, wait_for_inflight=True
+                ) as lease:
+                    # Materialize GPU access during weight loading, rather than
+                    # hiding mapped-page first-touch inside a claimed hot run.
+                    for name in ("w1", "w3", "w2"):
+                        touch_checksum ^= int(
+                            getattr(lease._version.module, name).packed.sum().item()
+                        )
                 if (offset + 1) % 384 == 0:
+                    warm_memory = memory_sample()
                     report.update(
-                        status="warming_external_base", warmed_experts=offset + 1
+                        status="warming_external_base",
+                        warmed_experts=offset + 1,
+                        warm_memory=warm_memory,
                     )
+                    if warm_memory["system"]["MemAvailable_bytes"] < 8 << 30:
+                        raise MemoryError(
+                            "physical headroom fell below8GiBduring weight warming"
+                        )
                     save()
             report.update(
                 fixed_warm_experts=len(preferred),
                 fixed_warm_payload_bytes=len(preferred) * size,
                 cold_layer_reservation_bytes=reserve,
+                warm_gpu_touch_checksum=touch_checksum,
             )
             save()
 
@@ -176,6 +217,31 @@ try:
         encoded = runtime.tokenizer.encode(prompt, add_special_tokens=True)
         if len(encoded) < a.tokens:
             raise ValueError("frozen source shorter than requested token count")
+        if a.smoke_tokens:
+            smoke_ids = torch.tensor([encoded[: a.smoke_tokens]], device="cuda")
+            torch.cuda.synchronize()
+            smoke_started = time.monotonic()
+            first, _, _ = runtime.forward(smoke_ids, 0)
+            torch.cuda.synchronize()
+            smoke_prefill = time.monotonic() - smoke_started
+            smoke_started = time.monotonic()
+            second, _, _ = runtime.forward(
+                torch.tensor([[int(first)]], device="cuda"), runtime.position
+            )
+            torch.cuda.synchronize()
+            report["startup_smoke"] = dict(
+                tokens=a.smoke_tokens,
+                prefill_seconds=smoke_prefill,
+                single_decode_seconds=time.monotonic() - smoke_started,
+                output_ids=[int(first), int(second)],
+                scope="startup smoke only; one decode sample is not a throughput/quality qualification",
+            )
+            runtime.reset()
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+            report["memory_before_inference"] = memory_sample()
+            save()
+            signal.alarm(600)
         ids = torch.tensor([encoded[: a.tokens]], device="cuda")
         report.update(
             status="prefill",

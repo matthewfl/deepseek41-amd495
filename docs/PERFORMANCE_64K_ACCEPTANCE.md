@@ -227,3 +227,26 @@ resident experiment uses a136GiBexpert budget to leave room for canonical dense
 weights, KV and prefill work. A mapped pointer does not prove that all158GiBplus
 other allocations can fit. Whole-expert hash scope was also checked directly
 against the prior real-source probe; a gate-only hash is different as expected.
+
+All15,360external experts are prepared and the complete checksummed manifest
+passes validation. Preparation took733.03s, reading288,777,830,400native bytes and
+169,869,312,000compact bytes to establish provenance. No model inference or full
+weight residency is claimed by that preparation. ManifestSHA:
+`1399bc177f6fd917479ea6ba53f28e2a1102ce3b52596957689cf58eb50d5cac`.
+
+Grouped FFN dispatch is now token-tiled at8192rows. Descriptors/leases persist
+across chunks; per-chunk gate/up/hidden/down buffers retire instead of expanding
+the entire64K×top6workspace at once. Shared-expert computation uses the same row
+chunk before ordered BF16 output reduction. A257-row boundary test on1024real
+native-expert inputs matches the unchunked output exactly; mixed mapped/native
+regression still passes at1.083e-9NMSE and bad provenance is rejected. Evidence:
+`records/routed-cache-probe.json`, `records/external-base-cache-probe.json`.
+
+A resident-base64Kcandidate is being launched with136GiBexpert budget, fixed
+warming, grouped8192-row FFNs, bounded indexer, fused attention and experimental
+suffix prefill. Startup includes a128-token smoke+one decode step, followed by
+KV reset. Weight warming GPU-touches the mapped data and records a checksum;
+no prompt/KVprefix reuse is allowed. Startup and inference have separate timing,
+and each inference request is capped at600s. The initial64Kpilot requests16tokens;
+it cannot satisfy the128-token/fresh-server acceptance requirement even if its
+provisional rates look promising. Source/library fingerprints accompany results.

@@ -180,6 +180,8 @@ class GpuExpertPool:
         self.compiled_executor = None
         self.routed_wmma = None
         self.routed_batches = 0
+        self.routed_chunks = 0
+        self.routed_chunk_rows = 8192
         self.routed_wall = dict(acquire=0.0, descriptors=0.0, dispatch=0.0)
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
@@ -190,10 +192,14 @@ class GpuExpertPool:
         self._closed = False
         self.hits = self.loads = self.evictions = 0
 
-    def enable_routed_wmma(self):
-        """Opt-in packed grouped FFN; owner thread/stream follows NativeOps."""
+    def enable_routed_wmma(self, *, chunk_rows=8192):
+        """Opt-in packed grouped FFN; bound route workspace by token chunks."""
         from ds41_routed_wmma import RoutedWmma
 
+        chunk_rows = operator.index(chunk_rows)
+        if not 32 <= chunk_rows <= 8192:
+            raise ValueError("routed chunk rows must be32..8192")
+        self.routed_chunk_rows = chunk_rows
         self.routed_wmma = RoutedWmma(ops=self.ops)
 
     @torch.inference_mode()
@@ -263,14 +269,22 @@ class GpuExpertPool:
                 raise ValueError("grouped experts require one SwiGLU clamp")
             self.routed_wall["descriptors"] += time.monotonic() - phase_started
             phase_started = time.monotonic()
-            result = self.routed_wmma.ffn_groups(
-                groups,
-                x.contiguous(),
-                indices.contiguous(),
-                weights.contiguous(),
-                limit=limits.pop(),
-                shared_fn=shared_fn,
-            )
+            outputs = []
+            limit = limits.pop()
+            for first in range(0, x.shape[0], self.routed_chunk_rows):
+                part = x[first : first + self.routed_chunk_rows].contiguous()
+                outputs.append(
+                    self.routed_wmma.ffn_groups(
+                        groups,
+                        part,
+                        indices[first : first + self.routed_chunk_rows].contiguous(),
+                        weights[first : first + self.routed_chunk_rows].contiguous(),
+                        limit=limit,
+                        shared_fn=lambda part=part: shared_fn(part),
+                    )
+                )
+                self.routed_chunks += 1
+            result = outputs[0] if len(outputs) == 1 else torch.cat(outputs, dim=0)
             self.routed_wall["dispatch"] += time.monotonic() - phase_started
             self.routed_batches += 1
             return result
@@ -667,6 +681,8 @@ class GpuExpertPool:
                     if getattr(v.module, "storage_placement", None) == "host_mapped"
                 ),
                 "routed_batches": self.routed_batches,
+                "routed_chunks": self.routed_chunks,
+                "routed_chunk_rows": self.routed_chunk_rows,
                 "routed_host_wall_seconds": self.routed_wall.copy(),
                 "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
                 "preferred_versions": len(self._preferred_versions),
@@ -746,9 +762,7 @@ class CachedMoE(torch.nn.Module):
         keys = [(self.family, self.layer, expert) for expert in selected]
         batch = getattr(self.pool, "execute_routed", None)
         if batch is not None:
-            grouped = batch(
-                keys, flat, indices, weights, lambda: self.shared_experts(flat)
-            )
+            grouped = batch(keys, flat, indices, weights, self.shared_experts)
             if grouped is not None:
                 if observing:
                     for key in keys:
