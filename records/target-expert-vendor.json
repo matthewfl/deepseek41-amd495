@@ -1,0 +1,617 @@
+{
+  "status": "QUALITY_FAIL",
+  "rows": [
+    {
+      "prompt": "The capital of France is",
+      "prompt_tokens": 5,
+      "runs": [
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.9999999999999148,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.5918786261846306,
+              0.3657369589752246,
+              0.2866398165111173
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.5918786261846306,
+              0.3657369589752246,
+              0.2866398165111173
+            ],
+            "reference_top1": [
+              11111,
+              16,
+              1
+            ],
+            "candidate_top1": [
+              11111,
+              16,
+              1
+            ]
+          },
+          "token_ids": [
+            11111,
+            16,
+            1
+          ],
+          "text": " Paris.",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 0.4583143128879728,
+          "decode_tps": 0.46318889976341376,
+          "expert_loads": 934
+        },
+        {
+          "mode": "vendor",
+          "quality": {
+            "nmse": 0.4515179141894319,
+            "max_abs_error": 8.139304161071777,
+            "cosine": 0.8434659148428583,
+            "exact_values": 1,
+            "values": 387840,
+            "centered_logit_nmse": 0.33378492111664426,
+            "rows": 3,
+            "top1_agreement": 0.6666666666666666,
+            "top_k": 20,
+            "top_k_overlap": 0.6666666666666666,
+            "mean_kl_reference_to_candidate": 0.731868536044796,
+            "mean_total_variation": 0.3742854392002289,
+            "reference_winner_probabilities": [
+              0.5918786261846306,
+              0.3657369589752246,
+              0.2866398165111173
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.5351557151787045,
+              0.4997284892782109,
+              0.1632331797130326
+            ],
+            "reference_top1": [
+              11111,
+              16,
+              1
+            ],
+            "candidate_top1": [
+              11111,
+              16,
+              223
+            ]
+          },
+          "token_ids": [
+            11111,
+            16,
+            223
+          ],
+          "text": " Paris. ",
+          "screen_pass": false,
+          "vendor_calls": 51,
+          "prefill_tps": 1.3563572988153243,
+          "decode_tps": 1.0051394236053077,
+          "expert_loads": 142
+        },
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.9999999999999148,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.5918786261846306,
+              0.3657369589752246,
+              0.2866398165111173
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.5918786261846306,
+              0.3657369589752246,
+              0.2866398165111173
+            ],
+            "reference_top1": [
+              11111,
+              16,
+              1
+            ],
+            "candidate_top1": [
+              11111,
+              16,
+              1
+            ]
+          },
+          "token_ids": [
+            11111,
+            16,
+            1
+          ],
+          "text": " Paris.",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 2.544314191791403,
+          "decode_tps": 1.6446804521977763,
+          "expert_loads": 0
+        }
+      ]
+    },
+    {
+      "prompt": "The capital of Japan is",
+      "prompt_tokens": 5,
+      "runs": [
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.9999999999999154,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.18330895991526075,
+              0.33307098727346085,
+              0.17699685193565037
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.18330895991526075,
+              0.33307098727346085,
+              0.17699685193565037
+            ],
+            "reference_top1": [
+              30228,
+              16,
+              1
+            ],
+            "candidate_top1": [
+              30228,
+              16,
+              1
+            ]
+          },
+          "token_ids": [
+            30228,
+            16,
+            1
+          ],
+          "text": " Tokyo.",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 1.3778223878852083,
+          "decode_tps": 0.8221231544750254,
+          "expert_loads": 139
+        },
+        {
+          "mode": "vendor",
+          "quality": {
+            "nmse": 0.09833793317657821,
+            "max_abs_error": 4.468858957290649,
+            "cosine": 0.9560787738205324,
+            "exact_values": 0,
+            "values": 387840,
+            "centered_logit_nmse": 0.0939144356156586,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.799999992052714,
+            "mean_kl_reference_to_candidate": 0.1687258518664875,
+            "mean_total_variation": 0.21034304364270426,
+            "reference_winner_probabilities": [
+              0.18330895991526075,
+              0.33307098727346085,
+              0.17699685193565037
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.3002534552106763,
+              0.3686224806895359,
+              0.2568215676638866
+            ],
+            "reference_top1": [
+              30228,
+              16,
+              1
+            ],
+            "candidate_top1": [
+              30228,
+              16,
+              1
+            ]
+          },
+          "token_ids": [
+            30228,
+            16,
+            1
+          ],
+          "text": " Tokyo.",
+          "screen_pass": false,
+          "vendor_calls": 45,
+          "prefill_tps": 2.2280327791751198,
+          "decode_tps": 1.4846289906270966,
+          "expert_loads": 18
+        },
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.9999999999999154,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.18330895991526075,
+              0.33307098727346085,
+              0.17699685193565037
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.18330895991526075,
+              0.33307098727346085,
+              0.17699685193565037
+            ],
+            "reference_top1": [
+              30228,
+              16,
+              1
+            ],
+            "candidate_top1": [
+              30228,
+              16,
+              1
+            ]
+          },
+          "token_ids": [
+            30228,
+            16,
+            1
+          ],
+          "text": " Tokyo.",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 2.55806925678899,
+          "decode_tps": 1.641936093341951,
+          "expert_loads": 0
+        }
+      ]
+    },
+    {
+      "prompt": "<\uff5cbegin\u2581of\u2581sentence\uff5c><\uff5cUser\uff5c>List the integers from 1 to 30, separated by commas.<\uff5cAssistant\uff5c></think>",
+      "prompt_tokens": 18,
+      "runs": [
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.999999999999917,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.9935933971701769,
+              0.9999998664860593,
+              0.9999989872347345
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.9935933971701769,
+              0.9999998664860593,
+              0.9999989872347345
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223
+            ]
+          },
+          "token_ids": [
+            19,
+            14,
+            223
+          ],
+          "text": "1, ",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 0.8246012042205682,
+          "decode_tps": 0.5731715206920033,
+          "expert_loads": 1627
+        },
+        {
+          "mode": "vendor",
+          "quality": {
+            "nmse": 0.020912976365358417,
+            "max_abs_error": 2.5927541255950928,
+            "cosine": 0.9896038198889232,
+            "exact_values": 0,
+            "values": 387840,
+            "centered_logit_nmse": 0.024748509568896276,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.899999996026357,
+            "mean_kl_reference_to_candidate": 0.00018477784875894814,
+            "mean_total_variation": 0.0010091418577382134,
+            "reference_winner_probabilities": [
+              0.9935933971701769,
+              0.9999998664860593,
+              0.9999989872347345
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.9905676542281315,
+              0.9999998150489504,
+              0.9999974413113558
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223
+            ]
+          },
+          "token_ids": [
+            19,
+            14,
+            223
+          ],
+          "text": "1, ",
+          "screen_pass": true,
+          "vendor_calls": 657,
+          "prefill_tps": 2.486244614450336,
+          "decode_tps": 1.2012951597371662,
+          "expert_loads": 94
+        },
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.00039556620186073025,
+            "max_abs_error": 0.3782472610473633,
+            "cosine": 0.9998099796166369,
+            "exact_values": 1,
+            "values": 387840,
+            "centered_logit_nmse": 0.00047582366480066737,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 1.1546546827696835e-06,
+            "mean_total_variation": 6.903370958032027e-05,
+            "reference_winner_probabilities": [
+              0.9935933971701769,
+              0.9999998664860593,
+              0.9999989872347345
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.9938000641393145,
+              0.9999998806622239,
+              0.9999989836099666
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223
+            ]
+          },
+          "token_ids": [
+            19,
+            14,
+            223
+          ],
+          "text": "1, ",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 2.9282868414237786,
+          "decode_tps": 1.6355256518244863,
+          "expert_loads": 0
+        }
+      ]
+    },
+    {
+      "prompt": "<\uff5cbegin\u2581of\u2581sentence\uff5c><\uff5cUser\uff5c>Write a Python function that returns the larger of two integers.<\uff5cAssistant\uff5c></think>",
+      "prompt_tokens": 16,
+      "runs": [
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.999999999999917,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.8910135906731119,
+              0.8157061250985815,
+              0.9983353591344434
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.8910135906731119,
+              0.8157061250985815,
+              0.9983353591344434
+            ],
+            "reference_top1": [
+              5,
+              15255,
+              14478
+            ],
+            "candidate_top1": [
+              5,
+              15255,
+              14478
+            ]
+          },
+          "token_ids": [
+            5,
+            15255,
+            14478
+          ],
+          "text": "# Python Function",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 1.1610035316067728,
+          "decode_tps": 0.49844166686688673,
+          "expert_loads": 831
+        },
+        {
+          "mode": "vendor",
+          "quality": {
+            "nmse": 0.00696711269208759,
+            "max_abs_error": 3.9716410636901855,
+            "cosine": 0.9965391273793848,
+            "exact_values": 0,
+            "values": 387840,
+            "centered_logit_nmse": 0.007944705526505325,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.899999996026357,
+            "mean_kl_reference_to_candidate": 0.003998896569927728,
+            "mean_total_variation": 0.01772103922239947,
+            "reference_winner_probabilities": [
+              0.8910135906731119,
+              0.8157061250985815,
+              0.9983353591344434
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.8659628162982655,
+              0.8015211930155282,
+              0.9990771473384421
+            ],
+            "reference_top1": [
+              5,
+              15255,
+              14478
+            ],
+            "candidate_top1": [
+              5,
+              15255,
+              14478
+            ]
+          },
+          "token_ids": [
+            5,
+            15255,
+            14478
+          ],
+          "text": "# Python Function",
+          "screen_pass": true,
+          "vendor_calls": 537,
+          "prefill_tps": 2.442997824923035,
+          "decode_tps": 1.4495053736010022,
+          "expert_loads": 49
+        },
+        {
+          "mode": "native",
+          "quality": {
+            "nmse": 0.0,
+            "max_abs_error": 0.0,
+            "cosine": 0.999999999999917,
+            "exact_values": 387840,
+            "values": 387840,
+            "centered_logit_nmse": 0.0,
+            "rows": 3,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 1.0,
+            "mean_kl_reference_to_candidate": 0.0,
+            "mean_total_variation": 0.0,
+            "reference_winner_probabilities": [
+              0.8910135906731119,
+              0.8157061250985815,
+              0.9983353591344434
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.8910135906731119,
+              0.8157061250985815,
+              0.9983353591344434
+            ],
+            "reference_top1": [
+              5,
+              15255,
+              14478
+            ],
+            "candidate_top1": [
+              5,
+              15255,
+              14478
+            ]
+          },
+          "token_ids": [
+            5,
+            15255,
+            14478
+          ],
+          "text": "# Python Function",
+          "screen_pass": true,
+          "vendor_calls": 0,
+          "prefill_tps": 2.890716639077502,
+          "decode_tps": 1.6383174871244615,
+          "expert_loads": 0
+        }
+      ]
+    }
+  ],
+  "expert_vendor": {
+    "budget_bytes": 33554432,
+    "active": false,
+    "min_rows": 5,
+    "calls": 1290,
+    "fallbacks": 2526,
+    "peak_workspace_bytes": 25611268,
+    "resident_weight_bytes": 0,
+    "allow_admission": false
+  },
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "Four prompts, three teacher-forced logit rows each; original control math, transient expert prefill only; small quality screen, not corpus/MTP/long-context qualification"
+}

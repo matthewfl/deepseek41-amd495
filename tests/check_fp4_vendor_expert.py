@@ -14,7 +14,11 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--case", required=True)
 p.add_argument("--bounded", action="store_true")
+p.add_argument("--oracle", action="store_true")
+p.add_argument("--grouped", action="store_true")
 a = p.parse_args()
+if a.grouped and a.bounded:
+    p.error("grouped prototype has separate unintegrated workspace")
 data = torch.load(a.case, map_location="cpu", weights_only=True)
 checkpoint = NativeCheckpoint(a.catalog)
 ops = NativeOps()
@@ -65,6 +69,16 @@ try:
             .reshape_as(value)
             .to(torch.bfloat16)
         )
+        if a.grouped:
+            partials = torch.bmm(
+                activation.reshape(-1, k // 32, 32).transpose(0, 1),
+                weight.reshape(n, k // 32, 32).permute(1, 2, 0),
+                out_dtype=torch.float32,
+            )
+            combined = torch.zeros_like(partials[0])
+            for block in partials.unbind(0):
+                combined = combined + block
+            return combined.to(torch.bfloat16).reshape(*value.shape[:-1], n)
         return vendor_linear(activation, weight)
 
     for name in matrices:
@@ -101,6 +115,41 @@ try:
                     vendor_seconds=measure(lambda: candidate(inputs, weights)),
                 )
             )
+    oracle_records = []
+    if a.oracle:
+        torch.set_num_threads(32)
+        with torch.inference_mode():
+            hidden = reference.calibration_hidden(x, routing)
+            for name, inputs in (("w1", x), ("w3", x), ("w2", hidden)):
+                dense = getattr(reference, name)
+                n, packed_k = dense.weight.shape
+                k = packed_k * 2
+                values, scales = ops.quantize(inputs.contiguous())
+                factors = torch.ldexp(
+                    torch.ones(scales.shape, dtype=torch.float64),
+                    scales.cpu().int() - 127,
+                )
+                decoded_x = (
+                    values.cpu().double().reshape(-1, k // 32, 32)
+                    * factors.unsqueeze(-1)
+                ).flatten(1)
+                decoded_w = (
+                    ops.expand_fp4_bf16(dense.weight, dense.scale, max_bytes=32 << 20)
+                    .cpu()
+                    .double()
+                )
+                oracle = (decoded_x @ decoded_w.T).to(torch.bfloat16).cuda()
+                native = dense(inputs)
+                vendor = projection(getattr(candidate, name), inputs)
+                row = dict(projection=name, elements=oracle.numel())
+                for label, value in (("native", native), ("vendor", vendor)):
+                    error = value.double() - oracle.double()
+                    row[label + "_different_elements"] = int((value != oracle).sum())
+                    row[label + "_nmse"] = float(
+                        error.square().sum()
+                        / oracle.double().square().sum().clamp_min(1e-30)
+                    )
+                oracle_records.append(row)
     valid = all(r["nmse"] < 0.001 and r["replay_exact"] for r in records)
     print(
         json.dumps(
@@ -109,6 +158,8 @@ try:
                 layer=data["layer"],
                 expert=expert,
                 captured_rows=x.shape[0],
+                float64_projection_oracle=oracle_records,
+                grouped_prototype=a.grouped,
                 bounded_projection=None if executor is None else executor.stats(),
                 records=records,
                 source_identity=data["source_identity"],

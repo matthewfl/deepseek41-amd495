@@ -1462,3 +1462,31 @@ are unaffected. The accepted-output speculation benchmark also explicitly
 synchronizes at its measured endpoints. No blanket claim is made about other
 historical timers without auditing them. A new synchronized expert-prefill
 screen is required after the current process completes.
+
+## Expert-prefill model quality screen fails; do not promote
+
+The first four-prompt screen exits unsuccessfully. All native factual runs stay
+stable. Vendor prefill changes France's third teacher-forced prediction from EOS
+to a space (top-one agreement 2/3, mean TV 0.3743); Japan retains its three top
+predictions but mean TV is 0.2103. Counting and code pass this narrow screen
+(mean TV 0.00101 and 0.01772). There are 1,290 transient projection calls, none
+in decode, and maximum charged workspace 25,611,268 bytes. Evidence:
+`records/target-expert-vendor.json`. Its rates have the asynchronous timing defect
+identified above and must not be used as completed inference TPS. A synchronized
+performance rerun alone cannot resolve this quality failure. Normal serving
+remains unchanged and no deployment qualification is claimed.
+
+An independent float64 dot-product oracle on the captured layer-36/expert-76
+projections rounds exactly to native BF16 outputs for all 87,552 tested elements.
+Vendor GEMM differs at three gate, one up and three down elements, with very
+small NMSE (`records/fp4-expert-float64-oracle.json`). This local result supports
+investigating accumulation/rounding rather than format corruption, but it does
+not isolate the cause of the separate France/Japan divergence or qualify every
+expert/input. Small operator NMSE did not suffice to qualify full-model behavior.
+
+A standalone grouped-GEMM prototype is now testing BF16 operands with FP32
+outputs in 32-element K blocks followed by ordered F32 accumulation. PyTorch's
+BF16 mm/bmm FP32-output calls execute on this GPU in a local capability probe.
+The prototype uses existing vendor GEMM and Python reduction, with separate
+unintegrated workspace; no performance or quality result is assumed until its
+oracle and full-FFN records are inspected.
