@@ -2570,6 +2570,15 @@ inputs (nine distinct rows, repeated at 32) and random BF16 inputs match native
 outputs and repeats bitwise at 1/3/9/32 rows. Captured complete-FFN wall-time
 speedups are 1.60x/1.86x/1.86x/1.92x including quantization, temporary allocation,
 SwiGLU and routing; random cases range 1.67x–1.98x. This is still one expert, not
-model throughput. Evidence: `records/fp4-integer-ffn.json`. A 600-second-capped
-short source-model replay is now running with a test-local adapter and stable
-routing; `records/fp4-integer-target.jsonl` is pending, not accepted evidence yet.
+model throughput. Evidence: `records/fp4-integer-ffn.json`.
+
+The 600-second-capped short source-model replay passes with a test-local adapter
+and stable routing: all six output positions have identical logits in A/B/B/A.
+After the cold first reference, both candidates and the final reference incur
+zero expert loads. Candidate decode is 1.863/1.871 TPS versus warm reference
+1.620 TPS (about 15% faster); ten-token prefill is 3.455/3.491 TPS versus 2.770
+TPS (about 25% faster). The cold reference is excluded from this comparison.
+This is a short single-stream source-format target test, not sustained TPS,
+MTP, HTTP, mixed-tier or good-throughput acceptance. Evidence:
+`records/fp4-integer-target.jsonl`. The process exited successfully and released
+its runtime. The candidate still has no production dispatch option.

@@ -107,3 +107,9 @@ model A/B/B/A replay with stable routing. It compares complete logits and report
 expert loads separately from warm timings. Run either with the native Python
 wrapper under the shared GPU lock and `timeout 600`. Neither changes production
 runtime options or the loaded native FFI library.
+
+The short model replay passes all six logits exactly in A/B/B/A. Both candidates
+and the final reference have zero expert loads; the cold first reference is not
+used for the comparison. Decode is 1.86–1.87 versus 1.62 TPS; ten-token prefill
+3.46–3.49 versus 2.77 TPS. This validates this short target replay only, and the
+absolute throughput remains poor. Evidence: `records/fp4-integer-target.jsonl`.
