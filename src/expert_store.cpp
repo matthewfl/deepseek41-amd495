@@ -332,17 +332,64 @@ TensorSlice ExpertStore::read_rows(const std::string &name,
   out.source_identity = impl_->identity;
   out.tensor_bytes = rows.size() * row_bytes;
   out.data.resize(out.tensor_bytes);
+  // Plan bounded contiguous spans for sorted, sufficiently dense row batches.
+  // Keep arbitrary-order reads unchanged, and reject plans whose extra bytes
+  // outweigh the estimated pages touched by independent reads. No access-policy
+  // changes are made to the descriptor shared with sequential expert reads.
+  constexpr std::size_t span_limit = 1u << 20;
+  struct RowSpan {
+    std::size_t first, last;
+    std::uint64_t offset, bytes;
+  };
+  std::vector<RowSpan> spans;
+  if (rows.size() >= 256 && row_bytes <= 4096 &&
+      std::is_sorted(rows.begin(), rows.end())) {
+    const auto page_size = ::sysconf(_SC_PAGESIZE);
+    if (page_size > 0) {
+      const auto page = static_cast<std::uint64_t>(page_size);
+      std::uint64_t pages = 0, end_page = 0, requested = 0;
+      for (std::size_t i = 0; i < rows.size(); ++i) {
+        const auto offset = r.offset + rows[i] * row_bytes;
+        const auto first_page = offset / page;
+        const auto last_page = (offset + row_bytes - 1) / page + 1;
+        if (last_page > end_page)
+          pages += last_page - std::max(first_page, end_page);
+        end_page = std::max(end_page, last_page);
+        if (!spans.empty() &&
+            offset - spans.back().offset <= span_limit - row_bytes &&
+            offset <= spans.back().offset + spans.back().bytes + 65536) {
+          spans.back().last = i + 1;
+          spans.back().bytes = offset + row_bytes - spans.back().offset;
+        } else {
+          spans.push_back({i, i + 1, offset, row_bytes});
+        }
+      }
+      for (const auto &span : spans) requested += span.bytes;
+      if (spans.size() > rows.size() / 8 || requested > pages * page * 3)
+        spans.clear();
+    }
+  }
   std::atomic<std::size_t> next{0};
   std::atomic<bool> failed{false};
   std::mutex error_mutex;
   std::exception_ptr error;
   auto read = [&] {
     try {
+      std::vector<std::byte> scratch(spans.empty() ? 0 : span_limit);
       while (!failed.load(std::memory_order_relaxed)) {
         const auto index = next.fetch_add(1, std::memory_order_relaxed);
-        if (index >= rows.size()) break;
-        read_exact(fd->value, out.data.data() + index * row_bytes, row_bytes,
-                   r.offset + rows[index] * row_bytes, stop);
+        if (index >= (spans.empty() ? rows.size() : spans.size())) break;
+        if (spans.empty()) {
+          read_exact(fd->value, out.data.data() + index * row_bytes, row_bytes,
+                     r.offset + rows[index] * row_bytes, stop);
+        } else {
+          const auto &span = spans[index];
+          read_exact(fd->value, scratch.data(), span.bytes, span.offset, stop);
+          for (auto i = span.first; i < span.last; ++i)
+            std::memcpy(out.data.data() + i * row_bytes,
+                        scratch.data() + (r.offset + rows[i] * row_bytes - span.offset),
+                        row_bytes);
+        }
       }
     } catch (...) {
       std::lock_guard lock(error_mutex);

@@ -3,14 +3,18 @@
 #include <liburing.h>
 #include <openssl/sha.h>
 #include <algorithm>
+#include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fcntl.h>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -24,9 +28,13 @@ std::uint64_t disk_reads() {
   fatal("process IO telemetry unavailable");
 }
 int main(int argc,char** argv) {
-  if(argc!=6&&argc!=7)fatal("file base_offset row_bytes rows_file depth [batch|rolling] required");
-  std::string strategy=argc==7?argv[6]:"batch";
-  if(strategy!="batch"&&strategy!="rolling")fatal("unknown strategy");
+  if(argc<6||argc>9)fatal("file base_offset row_bytes rows_file depth [batch|rolling|threaded|coalesced] [normal|random] [merge_gap] required");
+  std::string strategy=argc>=7?argv[6]:"batch";
+  std::string advice=argc>=8?argv[7]:"normal";
+  auto gap=argc==9?std::stoull(argv[8]):65536;
+  if(gap>65536)fatal("merge gap limit64KiB");
+  if(strategy!="batch"&&strategy!="rolling"&&strategy!="threaded"&&strategy!="coalesced")fatal("unknown strategy");
+  if(advice!="normal"&&advice!="random")fatal("unknown access advice");
   auto base=std::stoull(argv[2]), width=std::stoull(argv[3]);
   unsigned depth=unsigned(std::stoul(argv[5]));
   if(!width||width>4096||!depth||depth>512)fatal("bounded geometry required");
@@ -39,16 +47,57 @@ int main(int argc,char** argv) {
   int fd=::open(argv[1],O_RDONLY|O_CLOEXEC);
   struct stat before{},after{};
   if(fd<0||::fstat(fd,&before))fatal("checkpoint open/stat");
+  if(posix_fadvise(fd,0,0,advice=="random"?POSIX_FADV_RANDOM:POSIX_FADV_NORMAL))fatal("access advice failed");
   if(before.st_size<0||std::uint64_t(before.st_size)<width||base>std::uint64_t(before.st_size)-width)fatal("source range outside file");
   for(auto row:rows)if(base>std::uint64_t(before.st_size)||row>(std::uint64_t(before.st_size)-base)/width||
                       base+row*width>std::uint64_t(before.st_size)-width)fatal("row outside file");
   std::vector<unsigned char> output(rows.size()*width);
   io_uring ring{};
-  if(io_uring_queue_init(depth,&ring,0)<0)fatal("queue init");
+  bool synchronous=strategy=="threaded"||strategy=="coalesced";
+  if(!synchronous&&io_uring_queue_init(depth,&ring,0)<0)fatal("queue init");
+  struct Group { std::size_t first,last; std::uint64_t offset,bytes; };
+  std::vector<Group> groups;
+  std::uint64_t requested_bytes=output.size();
+  if(strategy=="coalesced") {
+    for(std::size_t i=0;i<rows.size();++i) {
+      if(i&&rows[i]<rows[i-1])fatal("coalescing requires sorted rows");
+      auto offset=base+rows[i]*width;
+      if(!groups.empty()&&offset<=groups.back().offset+groups.back().bytes+gap&&
+         offset+width-groups.back().offset<=1u<<20) {
+        groups.back().last=i+1;groups.back().bytes=offset+width-groups.back().offset;
+      } else groups.push_back({i,i+1,offset,width});
+    }
+    requested_bytes=0;
+    for(const auto& g:groups)requested_bytes+=g.bytes;
+  }
   auto io_before=disk_reads();
   auto start=std::chrono::steady_clock::now();
   std::size_t batches=0;
-  if(strategy=="rolling") {
+  if(synchronous) {
+    if(depth>32)fatal("thread worker limit32");
+    std::atomic<std::size_t> next{0};
+    std::vector<std::jthread> threads;
+    for(unsigned worker=0;worker<depth;++worker) threads.emplace_back([&] {
+      std::vector<unsigned char> temporary(strategy=="coalesced"?1u<<20:0);
+      for(;;) {
+        auto index=next.fetch_add(1,std::memory_order_relaxed);
+        if(index>=(strategy=="coalesced"?groups.size():rows.size()))break;
+        auto offset=strategy=="coalesced"?groups[index].offset:base+rows[index]*width;
+        auto length=strategy=="coalesced"?groups[index].bytes:width;
+        auto* destination=strategy=="coalesced"?temporary.data():output.data()+index*width;
+        std::size_t done=0;
+        while(done<length) {
+          auto n=::pread(fd,destination+done,length-done,offset+done);
+          if(n<0&&errno==EINTR)continue;
+          if(n<=0)fatal("threaded short/failed read");
+          done+=std::size_t(n);
+        }
+        if(strategy=="coalesced")for(auto i=groups[index].first;i<groups[index].last;++i)
+          std::memcpy(output.data()+i*width,temporary.data()+(base+rows[i]*width-offset),width);
+      }
+    });
+    threads.clear(); // join before measuring or releasing output.
+  } else if(strategy=="rolling") {
     std::size_t next=0,completed=0;
     unsigned inflight=0;
     std::vector<unsigned char> seen(rows.size(),0);
@@ -100,7 +149,7 @@ int main(int argc,char** argv) {
   }
   double seconds=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
   auto io_delta=disk_reads()-io_before;
-  io_uring_queue_exit(&ring);
+  if(!synchronous)io_uring_queue_exit(&ring);
   if(::fstat(fd,&after)||before.st_size!=after.st_size||before.st_mtim.tv_sec!=after.st_mtim.tv_sec||
       before.st_mtim.tv_nsec!=after.st_mtim.tv_nsec||before.st_ino!=after.st_ino)fatal("source changed");
   ::close(fd);
@@ -108,8 +157,8 @@ int main(int argc,char** argv) {
   auto hash_start=std::chrono::steady_clock::now();
   SHA256(output.data(),output.size(),digest);
   double hash_seconds=std::chrono::duration<double>(std::chrono::steady_clock::now()-hash_start).count();
-  std::printf("{\"strategy\":\"%s\",\"rows\":%zu,\"row_bytes\":%llu,\"depth\":%u,\"batches\":%zu,\"read_seconds\":%.9f,\"hash_seconds\":%.9f,\"read_bytes\":%llu,\"sha256\":\"",
-      strategy.c_str(),rows.size(),static_cast<unsigned long long>(width),depth,batches,seconds,hash_seconds,static_cast<unsigned long long>(io_delta));
+  std::printf("{\"strategy\":\"%s\",\"advice\":\"%s\",\"merge_gap\":%llu,\"groups\":%zu,\"requested_bytes\":%llu,\"rows\":%zu,\"row_bytes\":%llu,\"depth\":%u,\"batches\":%zu,\"read_seconds\":%.9f,\"hash_seconds\":%.9f,\"read_bytes\":%llu,\"sha256\":\"",
+      strategy.c_str(),advice.c_str(),static_cast<unsigned long long>(gap),groups.size(),static_cast<unsigned long long>(requested_bytes),rows.size(),static_cast<unsigned long long>(width),depth,batches,seconds,hash_seconds,static_cast<unsigned long long>(io_delta));
   for(auto b:digest)std::printf("%02x",b);
   std::puts("\"}");
 }

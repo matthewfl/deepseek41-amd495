@@ -14,6 +14,7 @@ import subprocess
 import time
 import torch
 from ds41_checkpoint import NativeCheckpoint
+from ds41_store import NativeStore
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
@@ -28,7 +29,22 @@ parser.add_argument(
 parser.add_argument(
     "--report", type=Path, help="new report destination; refuses overwrites"
 )
+parser.add_argument(
+    "--advice-screen",
+    action="store_true",
+    help="compare separate threaded descriptors with normal/random advice",
+)
+parser.add_argument(
+    "--coalesce-screen",
+    action="store_true",
+    help="compare bounded contiguous reads for scales only",
+)
+parser.add_argument(
+    "--store-library", type=Path, help="isolated native store build to qualify"
+)
 args = parser.parse_args()
+if args.coalesce_screen and args.advice_screen:
+    parser.error("choose one screen")
 if args.sweep and not args.cold:
     parser.error("sweep requires cold mode")
 report = dict(
@@ -37,6 +53,8 @@ report = dict(
     cold_hints=args.cold,
     depth_sweep=args.sweep,
     rolling=args.rolling,
+    advice_screen=args.advice_screen,
+    coalesce_screen=args.coalesce_screen,
     cases=[],
 )
 path = Path(
@@ -59,6 +77,10 @@ def save():
 
 
 checkpoint = NativeCheckpoint("cache/official-1017.sqlite")
+if args.store_library:
+    checkpoint.store.close()
+    checkpoint.store = NativeStore(checkpoint.catalog, args.store_library.resolve())
+    report["store_library"] = str(args.store_library.resolve())
 try:
     saved = torch.load(
         "cache/engram-real-prefix-65536.pt", map_location="cpu", weights_only=True
@@ -70,6 +92,8 @@ try:
         array("Q", rows).tofile(f)
     with sqlite3.connect(checkpoint.catalog) as db:
         for kind, width in (("weight", 256), ("scale", 8)):
+            if args.coalesce_screen and kind != "scale":
+                continue
             name = f"layers.14.engram.embed.{kind}"
             shard, offset, byte_count = db.execute(
                 "select shard,offset,bytes from tensors where name=?", (name,)
@@ -86,6 +110,25 @@ try:
             )
             if args.sweep:
                 modes = ("thread32", "uring32", "uring128", "uring256", "thread32")
+            if args.advice_screen:
+                modes = (
+                    "thread32",
+                    "probe-normal",
+                    "probe-random",
+                    "probe-random",
+                    "probe-normal",
+                    "thread32",
+                )
+            if args.coalesce_screen:
+                modes = (
+                    "thread32",
+                    "probe-normal",
+                    "merge4096",
+                    "merge65536",
+                    "merge65536",
+                    "probe-normal",
+                    "thread32",
+                )
             for mode in modes:
                 if args.cold:
                     page = os.sysconf("SC_PAGE_SIZE")
@@ -133,7 +176,20 @@ try:
                     )
                     del result
                 else:
-                    depth = int(mode[5:])
+                    depth = (
+                        32
+                        if args.advice_screen or args.coalesce_screen
+                        else int(mode[5:])
+                    )
+                    strategy = (
+                        "coalesced"
+                        if mode.startswith("merge")
+                        else (
+                            "threaded"
+                            if args.advice_screen or args.coalesce_screen
+                            else ("rolling" if args.rolling else "batch")
+                        )
+                    )
                     command = [
                         "gdb",
                         "--batch",
@@ -153,7 +209,9 @@ try:
                         str(width),
                         str(row_file),
                         str(depth),
-                        "rolling" if args.rolling else "batch",
+                        strategy,
+                        "random" if mode == "probe-random" else "normal",
+                        mode[5:] if mode.startswith("merge") else "65536",
                     ]
                     done = subprocess.run(
                         command, text=True, capture_output=True, timeout=30

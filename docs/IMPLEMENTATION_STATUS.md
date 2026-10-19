@@ -3943,3 +3943,17 @@ draft seeding in0.768s warm versus1.625s sequentially. Mixed-format component
 coverage passes, but pressure/fallback, learned acceptance, model quality and
 actual500/10TPS remain open. It is not a new serving default. Full evidence and
 scope are in `docs/FAST_ITERATION.md`.
+
+### Bounded Engram row-span IO
+
+The native sorted-row reader now merges profitable requests into spans bounded
+at1MiB, retaining the original path for unsorted/sparse cases. Source validation,
+ownership and numerical encodings are unchanged. A full real64K scale-row ABBA
+comparison takes1.9495/0.9516/0.9518/1.8803s old/new/new/old, with every batch hash
+equal and physical reads~3.05GB. Requests fall from~651,250 to~2,950. Prepared-row
+admission now charges the additional32MiB bounded reader scratch per large job.
+Thirteen host-ABI tests, eleven lifecycle tests and actual GPU masked/duplicate/
+batch-tail lookup checks pass. The8K sparse prompt declines this plan as intended.
+This qualifies an IO component improvement, not new model TPS. Full adaptive,
+quality and500/10TPS acceptance remain open; see `FAST_ITERATION.md` and the
+`engram-scale-reader-full64k` / `prepared-engram-gpu-coalesced` records.

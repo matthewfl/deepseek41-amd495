@@ -1,0 +1,18 @@
+/home/llm-server/ds41-adaptive-runtime/.venv-reference/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+test_byte_denial_does_not_start_read_or_pin_permit (test_engram_prefetch.EngramPrefetchTests.test_byte_denial_does_not_start_read_or_pin_permit) ... ok
+test_close_and_nested_borrow_cannot_release_active_owner (test_engram_prefetch.EngramPrefetchTests.test_close_and_nested_borrow_cannot_release_active_owner) ... ok
+test_close_drains_active_read_and_blocks_new_lookups (test_engram_prefetch.EngramPrefetchTests.test_close_drains_active_read_and_blocks_new_lookups) ... ok
+test_interrupted_close_still_drains_before_releasing (test_engram_prefetch.EngramPrefetchTests.test_interrupted_close_still_drains_before_releasing) ... ok
+test_owned_ids_reject_mutation_and_wrong_binding (test_engram_prefetch.EngramPrefetchTests.test_owned_ids_reject_mutation_and_wrong_binding) ... ok
+test_prefetch_exact_duplicates_masks_and_release (test_engram_prefetch.EngramPrefetchTests.test_prefetch_exact_duplicates_masks_and_release) ... ok
+test_prepared_invalid_scale_is_rejected_by_the_unchanged_decoder (test_engram_prefetch.EngramPrefetchTests.test_prepared_invalid_scale_is_rejected_by_the_unchanged_decoder) ... ok
+test_read_failure_propagates_and_releases (test_engram_prefetch.EngramPrefetchTests.test_read_failure_propagates_and_releases) ... ok
+test_byte_denial_nonzero_and_paused_paths_fall_back_normally (test_engram_prefetch.EngramScopeTests.test_byte_denial_nonzero_and_paused_paths_fall_back_normally) ... ok
+test_injected_forward_failure_and_nested_scope_unwind (test_engram_prefetch.EngramScopeTests.test_injected_forward_failure_and_nested_scope_unwind) ... ok
+test_scoped_hash_hook_matches_two_requests_and_releases_every_owner (test_engram_prefetch.EngramScopeTests.test_scoped_hash_hook_matches_two_requests_and_releases_every_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.010s
+
+OK

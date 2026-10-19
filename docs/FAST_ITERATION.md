@@ -908,3 +908,50 @@ read-ahead. Test per-descriptor random-access advice in isolation before changin
 the shared native store descriptor; expert sequential reads must retain their own
 policy. The io_uring result alone does not distinguish read-ahead amplification
 from queueing and storage latency.
+
+### Native bounded row-span coalescing
+
+Random-access advice on a private descriptor was rejected: cold scale reads
+fall from roughly464–481MB physically to207MB, but latency rises from0.317–0.407s
+to0.970–1.203s. Fewer physical bytes alone do not establish a faster reader.
+No file access-policy change is applied to the serving descriptor.
+
+The native `ExpertStore::read_rows` now plans contiguous spans for sorted batches
+of at least256 rows with row widths at most4096bytes. Spans bridge at most64KiB
+and read at most1MiB each. Plans must cut requests by at least8× and request no
+more than3× the estimated distinct page bytes of independent reads. Unsorted
+rows and unprofitable sparse plans retain the original path. Both paths preserve
+row order/duplicates, source/header/stat validation, cancellation, ownership,
+post-read checks and output hashing. This changes IO only, not weight precision
+or BF16 decoding. Sequential expert reads retain their original descriptor policy.
+
+A single65,536-row cold scale sample takes~0.128s coalesced versus~0.283s with
+the original32-worker probe. Warm coalesced/probe times are comparable in this
+sample. More importantly, the actual validated old/new reader ABBA comparison
+over **all651,227 scale rows from the real64K prefix** takes1.9495/0.9516/0.9518/
+1.8803s. Every batch's SHA256 matches. Physical reads remain3.04–3.07GB, while
+read-call counts fall from~651,250 to~2,950. This is about2× faster for the scale
+component; it is not an end-to-end model TPS measurement.
+
+Scratch is bounded by32readers×1MiB. Prepared Engram admission reserves this
+extra32MiB per sufficiently large job. The real8192-position staged contention
+test reserves146,150,664bytes, closes both jobs, and remains exactly equal.
+That smaller prompt is sparse enough that the planner declines coalescing;
+its unchanged~473,848read calls demonstrate the fallback, and its timing is
+not credited as a coalescing gain. The prior full64K job charge would increase
+from433,628,312 to500,737,176bytes, still within the512MiB configured budget.
+
+Validation:13 host-ABI tests,11 prefetch lifecycle tests, and actual GPU BF16
+lookup checks (masked/duplicate rows and a65,540-row batch tail). Host tests
+cover unsorted fallback, duplicates, unaligned source offsets, spans crossing
+1MiB and changed-source rejection. Two initial synthetic fixture definitions
+were rejected by catalog validation; their failed logs are preserved separately
+from the corrected passing run. Native builds use an isolated directory; the
+installed library was replaced by rename, preserving any old inode mappings.
+
+Evidence: `records/engram-random-advice-cold`, `engram-coalesced-scale-{cold,warm}`,
+`engram-coalesced-native-cold`, `engram-scale-reader-full64k`,
+`prepared-engram-gpu-coalesced`, `engram-overlap-cold-staged-coalesced-8k`, and
+`row-coalesce-{tests,prefetch-tests}` (JSON/log as applicable). The full-scale
+harness accepts `--old-library` and `--new-library` for rebuilt baselines and
+records both binary hashes. All64K model quality/performance gates remain open.

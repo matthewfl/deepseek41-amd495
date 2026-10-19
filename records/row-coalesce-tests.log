@@ -1,0 +1,7 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build-row-coalesce
+    Start 25: store-ffi
+1/1 Test #25: store-ffi ........................   Passed    0.15 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.15 sec

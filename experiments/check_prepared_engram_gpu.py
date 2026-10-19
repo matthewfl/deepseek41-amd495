@@ -1,10 +1,16 @@
 """Prepared real NVMe Engram rows match direct BF16 lookups, including batch tails."""
 
+import argparse
 import json
 from pathlib import Path
 import torch
 from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding
 
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--report", type=Path, default=Path("records/prepared-engram-gpu.json"))
+a = p.parse_args()
+if a.report.exists():
+    p.error("report exists; choose a new --report")
 torch.set_num_threads(32)
 checkpoint = NativeCheckpoint("cache/official-1017.sqlite")
 disk = DiskEngramEmbedding(
@@ -58,7 +64,5 @@ except BaseException as error:
 finally:
     disk.close()
     checkpoint.close()
-    Path("records/prepared-engram-gpu.json").write_text(
-        json.dumps(report, indent=2) + "\n"
-    )
+    a.report.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report), flush=True)

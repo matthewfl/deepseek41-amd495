@@ -227,6 +227,8 @@ class DiskEngramEmbedding(torch.nn.Module):
             unique.numel() * (self.dim + self.dim // 32 + 48)
             + ids_cpu.numel() * ids_cpu.element_size()
             + (1 << 20)
+            # Native sorted-row coalescing uses at most1MiB per reader.
+            + ((32 << 20) if unique.numel() >= 256 else 0)
         )
         if charge > max_bytes:
             return None

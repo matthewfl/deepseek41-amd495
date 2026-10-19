@@ -3,6 +3,7 @@ import hashlib
 import concurrent.futures
 import gc
 import importlib.util
+import json
 import os
 from pathlib import Path
 import sys
@@ -13,7 +14,7 @@ import unittest
 sys.path.insert(0,str(Path(__file__).parents[1]/'python'))
 sys.path.insert(0,str(Path(__file__).parent))
 from ds41_store import NativeStore
-from catalog_fixture import make_checkpoint
+from catalog_fixture import make_checkpoint, write_header
 spec=importlib.util.spec_from_file_location('catalog_ffi',Path(__file__).parents[1]/'tools/build_catalog.py')
 catalog=importlib.util.module_from_spec(spec);spec.loader.exec_module(catalog)
 
@@ -127,5 +128,38 @@ class StoreFfiTests(unittest.TestCase):
    values=list(pool.map(read,range(12)))
   raw=self.expected['embed.weight']
   self.assertEqual(values,[raw[(i%3)*16:(i%3+1)*16]+raw[:16] for i in range(12)])
+
+ def test_sorted_row_spans_preserve_duplicates_and_unaligned_source(self):
+  raw=self.expected['embed.weight']
+  rows=sorted(list(range(len(raw)))+[0,255,256,1023])
+  for workers in (1,4,32):
+   for order in (rows,list(reversed(rows))):
+    part=self.store.read_rows('embed.weight',1,order,workers=workers)
+    expected=bytes(raw[i] for i in order)
+    self.assertEqual(part.read_bytes(),expected)
+    self.assertEqual(part.metadata['sha256'],hashlib.sha256(expected).hexdigest())
+
+ def test_sorted_row_spans_cross_one_mib_and_recheck_source(self):
+  root=Path(self.temp.name)/'large-weights'
+  header,payload,_=make_checkpoint(root)
+  raw=hashlib.shake_256(b'bounded row span fixture').digest(4<<20)
+  start=len(payload)
+  payload.extend(raw)
+  name='embed.weight'
+  header[name]={'dtype':'BF16','shape':[len(raw)//16,8],
+                            'data_offsets':[start,len(payload)]}
+  write_header(root,header,payload)
+  (root/'model.safetensors.index.json').write_text(json.dumps({'weight_map':{k:'weights.safetensors' for k in header}}))
+  db=Path(self.temp.name)/'large.sqlite'
+  catalog.build_catalog(root,db,'fixture')
+  store=NativeStore(db,os.environ['DS41_STORE_FFI']);self.addCleanup(store.close)
+  rows=sorted(list(range(0,len(raw)//8,128))+[0,131072,262144])
+  expected=b''.join(raw[i*8:(i+1)*8] for i in rows)
+  for workers in (1,32):
+   self.assertEqual(store.read_rows(name,8,rows,workers=workers).read_bytes(),expected)
+  path=root/'weights.safetensors'
+  st=path.stat();os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns+1000000))
+  with self.assertRaisesRegex(RuntimeError,'changed'):
+   store.read_rows(name,8,rows,workers=4)
 
 if __name__=='__main__':unittest.main()

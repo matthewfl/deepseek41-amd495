@@ -1,0 +1,16 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 68829]
+{"strategy": "threaded", "advice": "normal", "merge_gap": 65536, "groups": 0, "requested_bytes": 524288, "rows": 65536, "row_bytes": 8, "depth": 32, "batches": 0, "read_seconds": 0.006722384, "hash_seconds": 0.001065221, "read_bytes": 0, "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705", "kind": "scale", "mode": "probe-normal", "exact": true, "process_seconds": 0.12142831600067439}
+[Detaching after vfork from child process 68889]
+{"strategy": "coalesced", "advice": "normal", "merge_gap": 4096, "groups": 37840, "requested_bytes": 51941168, "rows": 65536, "row_bytes": 8, "depth": 32, "batches": 0, "read_seconds": 0.005779954, "hash_seconds": 0.000793411, "read_bytes": 0, "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705", "kind": "scale", "mode": "merge4096", "exact": true, "process_seconds": 0.10061866099931649}
+[Detaching after vfork from child process 68949]
+{"strategy": "coalesced", "advice": "normal", "merge_gap": 65536, "groups": 469, "requested_bytes": 482148896, "rows": 65536, "row_bytes": 8, "depth": 32, "batches": 0, "read_seconds": 0.015871171, "hash_seconds": 0.000777071, "read_bytes": 13926400, "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705", "kind": "scale", "mode": "merge65536", "exact": true, "process_seconds": 0.10887141700004577}
+[Detaching after vfork from child process 69009]
+{"strategy": "coalesced", "advice": "normal", "merge_gap": 65536, "groups": 469, "requested_bytes": 482148896, "rows": 65536, "row_bytes": 8, "depth": 32, "batches": 0, "read_seconds": 0.007118275, "hash_seconds": 0.000787901, "read_bytes": 0, "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705", "kind": "scale", "mode": "merge65536", "exact": true, "process_seconds": 0.10254914200049825}
+[Detaching after vfork from child process 69069]
+{"strategy": "threaded", "advice": "normal", "merge_gap": 65536, "groups": 0, "requested_bytes": 524288, "rows": 65536, "row_bytes": 8, "depth": 32, "batches": 0, "read_seconds": 0.007253676, "hash_seconds": 0.00105099, "read_bytes": 0, "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705", "kind": "scale", "mode": "probe-normal", "exact": true, "process_seconds": 0.0986571899993578}
+[Inferior 1 (process 68731) exited normally]

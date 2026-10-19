@@ -1,0 +1,76 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build-row-coalesce
+    Start 25: store-ffi
+1/1 Test #25: store-ffi ........................***Failed    0.17 sec
+test_borrowed_calls_can_overlap (test_store_ffi.StoreFfiTests.test_borrowed_calls_can_overlap) ... <frozen importlib._bootstrap_external>:511: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06aa2b4c0>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_close_racing_reads_is_safe (test_store_ffi.StoreFfiTests.test_close_racing_reads_is_safe) ... /usr/lib/python3.14/json/decoder.py:345: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06aa2b5b0>
+  obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_closed_handles_reject_access (test_store_ffi.StoreFfiTests.test_closed_handles_reject_access) ... ok
+test_concurrent_requests_share_one_load (test_store_ffi.StoreFfiTests.test_concurrent_requests_share_one_load) ... ok
+test_errors_are_python_exceptions (test_store_ffi.StoreFfiTests.test_errors_are_python_exceptions) ... ok
+test_row_batch_concurrent_calls (test_store_ffi.StoreFfiTests.test_row_batch_concurrent_calls) ... ok
+test_row_batch_preserves_order_duplicates_and_ownership (test_store_ffi.StoreFfiTests.test_row_batch_preserves_order_duplicates_and_ownership) ... ok
+test_row_batch_rechecks_source_after_cached_open (test_store_ffi.StoreFfiTests.test_row_batch_rechecks_source_after_cached_open) ... ok
+test_row_batch_rejects_invalid_geometry_before_reads (test_store_ffi.StoreFfiTests.test_row_batch_rejects_invalid_geometry_before_reads) ... ok
+test_slice_outlives_store (test_store_ffi.StoreFfiTests.test_slice_outlives_store) ... ok
+test_snapshot_and_part_own_independent_leases (test_store_ffi.StoreFfiTests.test_snapshot_and_part_own_independent_leases) ... /usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06aa2bb50>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06aa2b4c0>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06aa2b6a0>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06aa2b5b0>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06ab146d0>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06ab15a80>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06ab16b60>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06ab164d0>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.14/threading.py:144: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7ff06ab166b0>
+  return _CRLock(*args, **kwargs)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_sorted_row_spans_cross_one_mib_and_recheck_source (test_store_ffi.StoreFfiTests.test_sorted_row_spans_cross_one_mib_and_recheck_source) ... ERROR
+test_sorted_row_spans_preserve_duplicates_and_unaligned_source (test_store_ffi.StoreFfiTests.test_sorted_row_spans_preserve_duplicates_and_unaligned_source) ... ok
+
+======================================================================
+ERROR: test_sorted_row_spans_cross_one_mib_and_recheck_source (test_store_ffi.StoreFfiTests.test_sorted_row_spans_cross_one_mib_and_recheck_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/tests/test_store_ffi.py", line 153, in test_sorted_row_spans_cross_one_mib_and_recheck_source
+    catalog.build_catalog(root,db,'fixture')
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/tools/build_catalog.py", line 176, in build_catalog
+    category=category(tensor_name))
+             ~~~~~~~~^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/tools/build_catalog.py", line 83, in category
+    raise ValueError(f'unclassified tensor: {name}')
+ValueError: unclassified tensor: row_test.scale
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.083s
+
+FAILED (errors=1)
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.17 sec
+
+The following tests FAILED:
+	 25 - store-ffi (Failed)
+Errors while running CTest
