@@ -1018,6 +1018,7 @@ class TargetRuntime:
                 enabled=self.pool.routed_wmma is not None,
                 batches=self.pool.routed_batches,
                 small_batches=self.pool.routed_small_batches,
+                small_batch_calls=self.pool.routed_small_batch_calls,
                 decode_enabled=self.pool.routed_gemv is not None,
                 decode_batches=self.pool.routed_decode_batches,
                 gemv_calls=(

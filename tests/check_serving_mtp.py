@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from pathlib import Path
 import sys
 import time
 from ds41_serving_backend import TargetBackend
@@ -15,6 +16,12 @@ p.add_argument("--grouped-prefill", action="store_true")
 p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--source-math", action="store_true")
 p.add_argument("--ordered-hc", action="store_true")
+p.add_argument("--routed-wmma", action="store_true")
+p.add_argument("--routed-small-batches", action="store_true")
+p.add_argument("--fused-hc", action="store_true")
+p.add_argument("--native-hc-split", action="store_true")
+p.add_argument("--stable-index-ties", action="store_true")
+p.add_argument("--report", type=Path)
 p.add_argument(
     "--native-linear-kernel",
     choices=(
@@ -26,6 +33,8 @@ p.add_argument(
     default="reference",
 )
 a = p.parse_args()
+if a.routed_small_batches and not a.routed_wmma:
+    p.error("small batches require routed WMMA")
 if a.grouped_prefill and a.plain_capitals:
     p.error("combined grouped exercise requires longer prompts")
 if a.grouped_prefill and not (a.stable_routing and a.source_math):
@@ -38,6 +47,10 @@ b = TargetBackend(
     deterministic_math=not a.source_math,
     stable_routing=a.stable_routing,
     ordered_hc=a.ordered_hc,
+    fused_hc=a.fused_hc,
+    native_hc_split=a.native_hc_split,
+    indexer_workspace=(64 << 20) if a.stable_index_ties else 0,
+    stable_index_ties=a.stable_index_ties,
     dense_vendor_grouped=a.grouped_prefill,
     dense_vendor_budget=(12 << 30) if a.grouped_prefill else 0,
     expert_vendor_grouped=a.grouped_prefill,
@@ -48,6 +61,8 @@ b = TargetBackend(
 )
 active = []
 try:
+    if a.routed_wmma:
+        b.runtime.enable_routed_wmma(small_batches=a.routed_small_batches)
     codec = TextCodec(a.source, max_context=128)
     prompts = [
         codec.chat_prompt(
@@ -113,6 +128,10 @@ try:
     result = dict(
         status="PASS" if output == reference else "TOKEN_DIFF",
         native_linear_kernel=a.native_linear_kernel,
+        routed_wmma=a.routed_wmma,
+        routed_small_batches=a.routed_small_batches,
+        small_batch_calls=b.runtime.pool.routed_small_batch_calls,
+        generation=dict(b.generation),
         ordered_hc=a.ordered_hc,
         hc_projection=(
             None if b.runtime.hc_projection is None else b.runtime.hc_projection.stats()
@@ -139,7 +158,15 @@ try:
         decoded_reference=[b.runtime.tokenizer.decode(x) for x in reference],
         decoded_speculative=[b.runtime.tokenizer.decode(x) for x in output],
     )
+    if a.routed_small_batches and b.runtime.pool.routed_small_batch_calls == 0:
+        result["status"] = "NOT_EXERCISED"
+    if a.report is not None:
+        a.report.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2), flush=True)
+    if a.routed_small_batches:
+        assert (
+            b.runtime.pool.routed_small_batch_calls > 0
+        ), "no small target verification batch exercised"
     assert output == reference, "speculative serving differs from target"
     assert all(s.remaining == 0 or stopped[i] for i, s in enumerate(active))
 finally:

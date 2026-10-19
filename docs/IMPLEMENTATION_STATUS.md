@@ -3724,3 +3724,19 @@ real-source five-row cache/event/failure/budget test is queued. Manual HTTP
 startup now exposes the grouped main expert options and keeps mutation behind
 clean-context/compiled-control guards. Full released-model MTP integration and
 strict-versus-speculative rate reporting remain required.
+
+A read-only hardware watcher now samples the live benchmark's GPU clocks, power,
+temperature, process IO/state and phase every2seconds. It does not change clocks,
+power settings or serving state; PID start-time identity prevents following a
+reused PID. Its output is `external-initial-65536-fused-control-index-hardware.jsonl`.
+This is intended to investigate the HC projection profile variation with actual
+inference-phase samples, not infer a root requirement from idle clocks.
+
+The existing released-model two-request MTP adapter test now accepts the selected
+native/fused/grouped profile, records draft acceptance and actual small grouped
+batch counts, and rejects an unexercised path. It is queued behind the64K trial
+and real-source cache test under the same GPU lock. It uses **official native
+expert weights**, not the unapproved external compact base. It compares strict
+versus speculative token sequences and interleaved contexts; its short prefixes
+are not64K throughput evidence. Result destination:
+`records/serving-mtp-grouped-small.{json,log}`. No result exists yet.

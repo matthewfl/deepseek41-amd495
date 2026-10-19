@@ -185,6 +185,7 @@ class GpuExpertPool:
         self.routed_chunks = 0
         self.routed_chunk_rows = 8192
         self.routed_small_batches = False
+        self.routed_small_batch_calls = 0
         self.routed_wall = dict(acquire=0.0, descriptors=0.0, dispatch=0.0)
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
@@ -333,6 +334,8 @@ class GpuExpertPool:
             result = outputs[0] if len(outputs) == 1 else torch.cat(outputs, dim=0)
             self.routed_wall["dispatch"] += time.monotonic() - phase_started
             self.routed_batches += 1
+            if 1 < x.shape[0] < 32:
+                self.routed_small_batch_calls += 1
             return result
         finally:
             if leases:
@@ -731,6 +734,7 @@ class GpuExpertPool:
                 "routed_decode_batches": self.routed_decode_batches,
                 "routed_chunk_rows": self.routed_chunk_rows,
                 "routed_small_batches": self.routed_small_batches,
+                "routed_small_batch_calls": self.routed_small_batch_calls,
                 "routed_host_wall_seconds": self.routed_wall.copy(),
                 "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
                 "preferred_versions": len(self._preferred_versions),
