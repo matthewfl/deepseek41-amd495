@@ -68,3 +68,16 @@ if(DS41_GPU_PROBES)
     VERBATIM)
   add_custom_target(native-expert-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-expert-probe)
 endif()
+
+if(DS41_GPU_PROBES)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-device-test
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_gpu.hip
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/native_gpu_lifetime.hip
+      -x none $<TARGET_FILE:ds41_core> -lsqlite3 -lcrypto -pthread
+      -o ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-device-test
+    DEPENDS ds41_core src/hip/native_gpu.hip src/hip/native_kernels.cuh include/ds41/native_gpu.hpp tests/native_gpu_lifetime.hip
+    VERBATIM)
+  add_custom_target(native-device-test DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-device-test)
+endif()
