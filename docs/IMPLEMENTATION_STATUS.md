@@ -2599,5 +2599,10 @@ expert shapes and a >16 MiB fallback; invalid requests are rejected before
 dispatch and switching back to reference is exact. The later unaligned-storage
 test has been added and awaits its own run. All 18 CTest groups pass.
 See `records/integer-fp4-{strict-component,dispatch}.json` and CTest/build logs.
-Integrated source-model A/B/B/A and MTP adapter checks are running/queued under
-the shared GPU lock with 600-second caps; they are not yet accepted evidence.
+Integrated source-model A/B/B/A passes all six logits bitwise. Both candidate
+runs and the final reference incur zero expert loads; candidate decode is
+1.852/1.851 versus reference 1.616 TPS, and ten-token prefill 3.401/3.453 versus
+2.763 TPS. These reproduce the earlier short target result through the actual
+runtime profile, not a replacement test-local kernel. Evidence:
+`records/integer-fp4-runtime-target.jsonl`. The MTP adapter check is now running
+under the shared GPU lock with a 600-second cap; its outcome remains pending.

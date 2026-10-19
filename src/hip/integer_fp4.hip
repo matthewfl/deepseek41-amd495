@@ -1,4 +1,4 @@
-// E4M3/E2M1 exact four-product regrouping. Experimental, no dispatch.
+// E4M3/E2M1 exact four-product regrouping, explicit opt-in runtime profile.
 #include <hip/hip_runtime.h>
 #include "native_kernels.cuh"
 

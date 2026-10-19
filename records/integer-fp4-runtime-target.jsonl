@@ -1,0 +1,109 @@
+{"progress": {"mode": "reference", "tokens": [223, 19, 14, 223, 20, 14], "logits_exact": true, "expert_loads": 1704, "candidate_calls": 0, "prefill_seconds": 7.454516486031935, "prefill_tps": 1.3414686276082053, "decode_step_seconds": [1.160343506024219, 1.082469127024524, 1.0554965609917417, 0.9355911510065198, 1.0547173019731417], "decode_tps": 0.9454266376804973}}
+{"progress": {"mode": "integer", "tokens": [223, 19, 14, 223, 20, 14], "logits_exact": true, "expert_loads": 0, "candidate_calls": 7710, "prefill_seconds": 2.940057681989856, "prefill_tps": 3.401293811770358, "decode_step_seconds": [0.5400625600013882, 0.5432220150250942, 0.5373554589459673, 0.5432232150342315, 0.5361543549224734], "decode_tps": 1.8518397779050904}}
+{"progress": {"mode": "integer", "tokens": [223, 19, 14, 223, 20, 14], "logits_exact": true, "expert_loads": 0, "candidate_calls": 7710, "prefill_seconds": 2.896269855904393, "prefill_tps": 3.452716941970653, "decode_step_seconds": [0.5441276920028031, 0.5460778439883143, 0.53736100893002, 0.5383931640535593, 0.5357495709322393], "decode_tps": 1.8506802479400122}}
+{"progress": {"mode": "reference", "tokens": [223, 19, 14, 223, 20, 14], "logits_exact": true, "expert_loads": 0, "candidate_calls": 0, "prefill_seconds": 3.619857199024409, "prefill_tps": 2.76253991530249, "decode_step_seconds": [0.6192078619496897, 0.6204550639959052, 0.6122228509048, 0.6207036299165338, 0.6206141309812665], "decode_tps": 1.6164471361105204}}
+{
+  "status": "PASS",
+  "runtime_dispatch": true,
+  "input_tokens": 10,
+  "records": [
+    {
+      "mode": "reference",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "logits_exact": true,
+      "expert_loads": 1704,
+      "candidate_calls": 0,
+      "prefill_seconds": 7.454516486031935,
+      "prefill_tps": 1.3414686276082053,
+      "decode_step_seconds": [
+        1.160343506024219,
+        1.082469127024524,
+        1.0554965609917417,
+        0.9355911510065198,
+        1.0547173019731417
+      ],
+      "decode_tps": 0.9454266376804973
+    },
+    {
+      "mode": "integer",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "logits_exact": true,
+      "expert_loads": 0,
+      "candidate_calls": 7710,
+      "prefill_seconds": 2.940057681989856,
+      "prefill_tps": 3.401293811770358,
+      "decode_step_seconds": [
+        0.5400625600013882,
+        0.5432220150250942,
+        0.5373554589459673,
+        0.5432232150342315,
+        0.5361543549224734
+      ],
+      "decode_tps": 1.8518397779050904
+    },
+    {
+      "mode": "integer",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "logits_exact": true,
+      "expert_loads": 0,
+      "candidate_calls": 7710,
+      "prefill_seconds": 2.896269855904393,
+      "prefill_tps": 3.452716941970653,
+      "decode_step_seconds": [
+        0.5441276920028031,
+        0.5460778439883143,
+        0.53736100893002,
+        0.5383931640535593,
+        0.5357495709322393
+      ],
+      "decode_tps": 1.8506802479400122
+    },
+    {
+      "mode": "reference",
+      "tokens": [
+        223,
+        19,
+        14,
+        223,
+        20,
+        14
+      ],
+      "logits_exact": true,
+      "expert_loads": 0,
+      "candidate_calls": 0,
+      "prefill_seconds": 3.619857199024409,
+      "prefill_tps": 2.76253991530249,
+      "decode_step_seconds": [
+        0.6192078619496897,
+        0.6204550639959052,
+        0.6122228509048,
+        0.6207036299165338,
+        0.6206141309812665
+      ],
+      "decode_tps": 1.6164471361105204
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "Short single-stream native target replay, stable routing, six output positions. First reference cold, subsequent warm. Experimental adapter only, no HTTP/MTP/mixed-tier acceptance."
+}
