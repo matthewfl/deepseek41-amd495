@@ -13,14 +13,23 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
     "--library", type=Path, default=Path("build/libds41_fp4_integer_probe.so")
 )
-path = parser.parse_args().library
+parser.add_argument("--project-symbol", default="ds41_fp4_integer_project")
+parser.add_argument("--serial-comparison", action="store_true")
+args = parser.parse_args()
+path = args.library
 lib = ctypes.CDLL(str(path.resolve()))
 prep = lib.ds41_fp4_integer_prepare
 prep.argtypes = [ctypes.c_void_p] * 2 + [ctypes.c_int] * 2 + [ctypes.c_void_p]
 prep.restype = ctypes.c_int
-project = lib.ds41_fp4_integer_project
+project = getattr(lib, args.project_symbol)
 project.argtypes = [ctypes.c_void_p] * 6 + [ctypes.c_int] * 3 + [ctypes.c_void_p]
 project.restype = ctypes.c_int
+serial = (
+    getattr(lib, "ds41_fp4_integer_serial_project") if args.serial_comparison else None
+)
+if serial is not None:
+    serial.argtypes = project.argtypes
+    serial.restype = ctypes.c_int
 ops = NativeOps()
 alternatives = {}
 for name in ("native", "subgroup", "dot2"):
@@ -90,9 +99,10 @@ with torch.inference_mode():
         def prepare():
             ops._check(prep(q.data_ptr(), digits.data_ptr(), rows, k, stream))
 
-        def candidate():
+        def candidate(function=None):
+            function = project if function is None else function
             ops._check(
-                project(
+                function(
                     q.data_ptr(),
                     digits.data_ptr(),
                     s.data_ptr(),
@@ -154,6 +164,27 @@ with torch.inference_mode():
             record["native_ms"] / record["combined_ms"]
         )
         record["preallocated_alternatives"] = {}
+        if serial is not None:
+
+            def combined_serial():
+                prepare()
+                candidate(serial)
+
+            paired = []
+            for name, call in (
+                ("serial", combined_serial),
+                ("candidate", combined),
+                ("candidate", combined),
+                ("serial", combined_serial),
+            ):
+                paired.append(dict(name=name, ms=measure(call)))
+                assert not int(
+                    (output.view(torch.int16) != reference.view(torch.int16)).sum()
+                )
+            record["paired_serial_comparison"] = paired
+            record["speedup_vs_serial"] = sum(
+                r["ms"] for r in paired if r["name"] == "serial"
+            ) / sum(r["ms"] for r in paired if r["name"] == "candidate")
         for name, function in alternatives.items():
             alternate(function)
             torch.cuda.synchronize()
@@ -171,6 +202,7 @@ print(
     json.dumps(
         dict(
             status="PASS",
+            project_symbol=args.project_symbol,
             library_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
             records=records,
             scope="Finite synthetic component only; includes preparation, no model quality or runtime dispatch qualification",

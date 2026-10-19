@@ -51,6 +51,12 @@ integrated short model test improved warm decode about 15%. Two interleaved MTP
 adapter requests also pass, but concurrent HTTP and combined grouped-prefill
 execution with this profile still need qualification.
 
+`--native-linear-kernel fp4_integer_fp8_tiled` additionally combines the existing
+FP8 tiling path with integer FP4 experts. Its short target replay matches logits
+exactly and measures roughly 1.96 TPS warm decode versus 1.61 TPS reference.
+This combined profile still needs MTP/concurrent HTTP and broader qualification;
+it remains experimental and does not change defaults.
+
 `--retain-experts` uses accepted per-request prefill/recent-decode routes to
 prefer resident experts during eviction. Preferences are soft: pressure can still
 reclaim them, while live GPU leases/events remain protected. This does not change

@@ -139,3 +139,15 @@ take about 0.415/0.421 ms per expert, nonblocking about 0.412/0.432 ms (0.990x
 aggregate speedup). No runtime copy change is justified by this result. This
 does not test checkpoint IO or external/native owner lifetime management.
 Evidence: `records/expert-upload-component.json`.
+
+## Parallel K32 integer groups
+
+`fp4_integer_grouped.hip` reuses the source integer preparation and exposes
+two-group (`ds41_fp4_integer_project2`), four-group (default symbol), and serial
+entry points in one standalone library. Build with the strict flags used by
+`integer-fp4`, outputting `build/libds41_integer_parallel_probe.so`.
+Run `check_fp4_integer_exact.py --library PATH --serial-comparison`, optionally
+adding `--project-symbol ds41_fp4_integer_project2`. This runs paired A/B/B/A
+timings and checks each output against native BF16 bits. Both variants pass
+correctness but regress down projection, so neither is integrated. Records:
+`integer-parallel2-component.json` and `integer-parallel4-component.json`.

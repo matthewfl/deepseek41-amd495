@@ -2804,3 +2804,26 @@ blocking 0.415/0.421 ms per expert versus nonblocking 0.412/0.432 ms, aggregate
 are unnecessary for this tested hypothesis. This is allocation/copy/completion
 timing only, not native-store reads or disk bandwidth. Evidence:
 `records/expert-upload-component.json`.
+
+### Combined native target replay and parallel-group experiment
+
+The `fp4_integer_fp8_tiled` runtime profile passes short A/B/B/A replay with
+identical logits at all six output positions. Both candidate runs and the final
+reference have zero expert loads. Warm decode is 1.959/1.966 versus 1.610 TPS
+(about 22% improvement); ten-token prefill 3.743/3.802 versus 2.745 TPS. This is
+short target-only evidence, not MTP/HTTP, long-context or good-throughput
+acceptance. Existing FP4-only profile results are from a different run, so the
+increment over that profile is not a controlled paired measurement. Evidence:
+`records/combined-native-target.jsonl`. The process exited successfully.
+
+A standalone kernel variant computes two or four K32 groups concurrently while
+retaining ascending scaled FP32 FMAs. Both pass all eight exact component cases,
+including NaNs/extreme scales/tails. Paired serial/candidate/candidate/serial
+timings include activation preparation. At single-row expert dimensions, four
+groups achieve only 0.877x gate/up and 0.708x down versus the current integer
+kernel; two groups 1.089x gate/up but 0.875x down. Three-row cases also regress.
+No general dispatch change is justified, and no full model reload was needed to
+reach that decision. These results reject the tested layouts, not all possible
+parallel-group designs. Evidence: `records/integer-parallel{2,4}-component.json`,
+with adjacent build logs. Production libraries and default profiles remain
+unchanged by this experiment.
