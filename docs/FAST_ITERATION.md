@@ -94,3 +94,28 @@ measurements. Operator NMSE checks during tuning are not model-quality approval.
 The manual serving opt-in is `--grouped-decode-cache-mib 3072` plus `--grouped-decode-mode autotune`; default cache size is zero. Official
 FP8 weights remain authoritative; validated BF16 compute copies occupy the bounded
 cache. Pressure and missing-telemetry handling reclaim it and stop new admissions.
+
+## Combined attention/output probe
+
+`experiments/check_attention_output_chain.py` connects fused index scores, stable
+top-k, sparse attention, the grouped output adapter and the final FP8 output
+projection using random resident64K KV. Run it with the same suite lock and native
+launcher as other GPU probes. It loads no checkpoint. The first run caught and
+fixed a missing group-flatten operation in the new harness before timing.
+
+`records/attention-output-chain.json` records interleaved warm comparisons:
+
+| Query rows | Original chain ms | Autotuned chain ms | Speedup |
+| ---: | ---: | ---: | ---: |
+|1|3.061|2.214|1.38x|
+|5|7.697|4.830|1.59x|
+
+Final BF16 outputs matched exactly for these random inputs. Autotuning first
+calls took0.16/0.12seconds with existing compiler caches. These are warm wall
+medians, not full-model TPS or model-quality approval. The probe excludes query
+projections, RoPE, cache writes, HC, experts and disk behavior. It batches the
+attention queries; the current multi-token runtime updates/attends ring-cache
+entries in sequence, so this is a connected-operator probe rather than a complete
+production attention-block benchmark. Individual grouped-projection checks
+remain necessary because the final projection's activation quantization can
+hide small intermediate differences.
