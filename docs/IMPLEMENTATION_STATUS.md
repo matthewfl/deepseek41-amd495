@@ -1921,3 +1921,31 @@ HTTP backend maintenance now exposes `sample_transactions` statistics when
 configured; all nine serving speculation component tests pass, including the
 new metrics check. Sampling remains opt-in; idle calibration orchestration and
 quality-approved precision policy are still incomplete.
+
+## Actual batched MTP sample qualification passes
+
+`tests/check_greedy_speculation.py --batched --routes --samples` passed on the
+released model. Tests cover fully accepted proposals, forced first/later
+rejection, output-budget and EOS truncation, injected failure after draft KV
+mutation, and native MTP proposals. For every synthetic accept/reject case,
+retained parent samples are nonempty and all positions belong to the committed
+prefix. Failed verification publishes no samples and releases staging quotas.
+Routes have 1800 accepted rows, 1040 discarded provisional rows, no pending
+transactions and no drops. See `records/sample-transactions-mtp.json`.
+This qualifies short batched verifier sample semantics, not long-context drift,
+representative MTP speed or automatic quantization quality.
+
+## Decode vendor projection experiment queued
+
+The existing native decode profile attributes approximately 198 ms of summed
+GPU kernel duration to FP8 projections (out of 547 ms total); two 40-layer
+projection shapes account for about 88 ms. A new opt-in test flag now permits
+`check_target_vendor.py --decode-vendor --source-math --vendor-gib 12`, testing
+the existing bounded BF16 vendor expansion during decode while retaining
+original control math. Both kernels preserve source FP8 operand values, but
+reduction order may still change logits, so speed alone cannot qualify this.
+The test runs reference/vendor/vendor/reference for two fixed teacher-forced
+prompts, synchronizes GPU work for timing, checks repeated-mode equality and
+reports cross-mode distribution errors. It is running under the GPU lock and
+600-second limit; inspect `records/target-vendor-decode-source.json` and terminal
+process state before using any result. No default/runtime code change is made.

@@ -5,17 +5,25 @@ import json
 import torch
 from ds41_model import TargetRuntime
 from ds41_routes import RouteJournal
+from ds41_samples import SampleBank
 from ds41_speculation import verify_greedy, verify_batched_greedy
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--batched", action="store_true")
+p.add_argument("--samples", action="store_true")
 p.add_argument("--routes", action="store_true")
 a = p.parse_args()
 verify = verify_batched_greedy if a.batched else verify_greedy
 routes = RouteJournal(max_pending=8192) if a.routes else None
+bank = SampleBank(budget_bytes=16 << 20, sample_every=1) if a.samples else None
 r = TargetRuntime(
-    a.catalog, max_context=128, expert_budget=32 << 30, mtp=True, route_journal=routes
+    a.catalog,
+    max_context=128,
+    expert_budget=32 << 30,
+    mtp=True,
+    route_journal=routes,
+    sample_bank=bank,
 )
 try:
     prompt = torch.tensor(
@@ -53,6 +61,9 @@ try:
             proposals[0, mismatch + 1] = (
                 proposals[0, mismatch + 1] + 1
             ) % r.args.vocab_size
+        if bank is not None:
+            bank.clear()
+        start = r.position
         result = verify(
             r, known, features[:, -1:], proposals, max_tokens=budget, eos_id=eos
         )
@@ -67,6 +78,11 @@ try:
         assert result.accepted_draft == count - int(
             mismatch is not None and mismatch < count
         )
+        if bank is not None:
+            samples = tuple(bank.slots.values())
+            assert samples, "accepted verification published no samples"
+            assert all(start <= s.position < start + count for s in samples)
+            assert r.sample_transactions.stats()["reserved_bytes"] == 0
         assert r.position == prompt.shape[1] + count
         assert r._contexts.contexts[r._contexts.active].draft_position == r.position
         assert result.stopped == (expected[count - 1] == eos)
@@ -95,6 +111,8 @@ try:
         raise RuntimeError("injected error after draft KV mutation")
 
     r.seed_draft = failing_seed
+    if bank is not None:
+        bank.clear()
     try:
         verify(r, known, features[:, -1:], proposals, max_tokens=1, eos_id=-1)
     except RuntimeError as error:
@@ -103,6 +121,9 @@ try:
         raise AssertionError("expected verification failure")
     finally:
         r.seed_draft = original_seed
+    if bank is not None:
+        assert bank.stats()["retained"] == 0
+        assert r.sample_transactions.stats()["reserved_bytes"] == 0
     assert r.position == old_position
     assert all(
         torch.equal(old, current)
@@ -126,6 +147,10 @@ try:
                 status="PASS",
                 routes=None if routes is None else routes.stats(),
                 batched=a.batched,
+                sample_transactions=(
+                    r.sample_transactions.stats() if bank is not None else None
+                ),
+                rejected_sample_positions_excluded=bool(bank is not None),
                 injected_failure_restores_all_request_buffers=True,
                 native_draft_tokens=native_proposals.cpu().tolist(),
                 native_accepted=native.accepted_draft,

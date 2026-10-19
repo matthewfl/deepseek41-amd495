@@ -1,0 +1,228 @@
+{
+  "status": "PASS",
+  "routes": {
+    "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "retained": 1800,
+    "capacity": 10240,
+    "pending": 0,
+    "pending_capacity": 8192,
+    "staging_per_layer": 204,
+    "staging_evicted": 0,
+    "accepted_route_rows": 1800,
+    "observed_route_rows": 2840,
+    "provisional_route_rows": 0,
+    "retained_by_layer": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+    ],
+    "transactions": 0,
+    "committed": 1800,
+    "discarded": 1040,
+    "dropped": 0,
+    "evicted": 0,
+    "hot": [
+      {
+        "layer": 18,
+        "expert": 147,
+        "selections": 45
+      },
+      {
+        "layer": 22,
+        "expert": 121,
+        "selections": 45
+      },
+      {
+        "layer": 16,
+        "expert": 3,
+        "selections": 43
+      },
+      {
+        "layer": 18,
+        "expert": 15,
+        "selections": 43
+      },
+      {
+        "layer": 5,
+        "expert": 176,
+        "selections": 41
+      },
+      {
+        "layer": 6,
+        "expert": 4,
+        "selections": 41
+      },
+      {
+        "layer": 8,
+        "expert": 138,
+        "selections": 41
+      },
+      {
+        "layer": 8,
+        "expert": 336,
+        "selections": 41
+      },
+      {
+        "layer": 12,
+        "expert": 17,
+        "selections": 41
+      },
+      {
+        "layer": 18,
+        "expert": 191,
+        "selections": 41
+      },
+      {
+        "layer": 18,
+        "expert": 354,
+        "selections": 41
+      },
+      {
+        "layer": 23,
+        "expert": 188,
+        "selections": 41
+      },
+      {
+        "layer": 20,
+        "expert": 307,
+        "selections": 39
+      },
+      {
+        "layer": 29,
+        "expert": 210,
+        "selections": 39
+      },
+      {
+        "layer": 30,
+        "expert": 50,
+        "selections": 39
+      },
+      {
+        "layer": 7,
+        "expert": 196,
+        "selections": 37
+      }
+    ],
+    "scope": "logical accepted routes in per-layer windows; not physical cache traffic"
+  },
+  "batched": true,
+  "sample_transactions": {
+    "transactions": 0,
+    "reserved_bytes": 0,
+    "charged_bytes": 0,
+    "committed_samples": 558,
+    "discarded_samples": 558,
+    "skipped_transactions": 0,
+    "budget_bytes": 16777216
+  },
+  "rejected_sample_positions_excluded": true,
+  "injected_failure_restores_all_request_buffers": true,
+  "native_draft_tokens": [
+    [
+      11111,
+      16,
+      455,
+      6102,
+      344,
+      223
+    ]
+  ],
+  "native_accepted": 1,
+  "native_verified_tokens": [
+    16,
+    1
+  ],
+  "cases": [
+    {
+      "mismatch": null,
+      "budget": 5,
+      "eos": -1,
+      "tokens": [
+        16,
+        1,
+        1,
+        1,
+        1
+      ],
+      "accepted": 5
+    },
+    {
+      "mismatch": 0,
+      "budget": 5,
+      "eos": -1,
+      "tokens": [
+        16
+      ],
+      "accepted": 0
+    },
+    {
+      "mismatch": 2,
+      "budget": 5,
+      "eos": -1,
+      "tokens": [
+        16,
+        1,
+        1
+      ],
+      "accepted": 2
+    },
+    {
+      "mismatch": null,
+      "budget": 2,
+      "eos": -1,
+      "tokens": [
+        16,
+        1
+      ],
+      "accepted": 2
+    },
+    {
+      "mismatch": null,
+      "budget": 5,
+      "eos": 1,
+      "tokens": [
+        16,
+        1
+      ],
+      "accepted": 2
+    }
+  ],
+  "scope": "Released target verification and rejection replay; not accepted-output throughput or global quality certification"
+}

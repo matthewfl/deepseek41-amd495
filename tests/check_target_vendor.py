@@ -11,10 +11,16 @@ from ds41_quality import distribution_metrics
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
+p.add_argument("--decode-vendor", action="store_true")
+p.add_argument("--source-math", action="store_true")
 p.add_argument("--vendor-gib", type=int, default=1)
 a = p.parse_args()
 r = TargetRuntime(
-    a.catalog, max_context=128, expert_budget=96 << 30, deterministic_math=True
+    a.catalog,
+    max_context=128,
+    expert_budget=96 << 30,
+    deterministic_math=not a.source_math,
+    dense_vendor_prefill_only=not a.decode_vendor,
 )
 try:
     codec = TextCodec(a.source, max_context=128)
@@ -96,8 +102,8 @@ try:
                 status="SCREEN_COMPLETE" if replay_exact else "REPLAY_DIFF",
                 within_mode_replay_exact=replay_exact,
                 timing_completed_device_work=True,
-                deterministic_math=True,
-                prefill_only=True,
+                deterministic_math=not a.source_math,
+                prefill_only=not a.decode_vendor,
                 source_identity=r.checkpoint.metadata["source_identity"],
                 records=records,
                 scope="Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, reference FP4 experts; not quality certification or default enablement",
