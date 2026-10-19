@@ -232,6 +232,7 @@ class TargetRuntime:
         sample_bank=None,
         native_linear_kernel="reference",
         dense_vendor_budget=0,
+        expert_vendor_workspace=0,
         dense_vendor_prefill_only=True,
         deterministic_math=False,
         mtp=False,
@@ -258,6 +259,11 @@ class TargetRuntime:
         if deterministic_math and compiled_math:
             raise ValueError(
                 "deterministic control profile is not qualified with compiled math"
+            )
+        expert_vendor_workspace = operator.index(expert_vendor_workspace)
+        if expert_vendor_workspace < 0 or (expert_vendor_workspace and compiled_math):
+            raise ValueError(
+                "expert vendor workspace must be nonnegative and requires uncompiled native execution"
             )
         dense_vendor_budget = operator.index(dense_vendor_budget)
         if dense_vendor_budget < 0:
@@ -357,6 +363,7 @@ class TargetRuntime:
                 gpu_budget=expert_budget,
                 cpu_budget=cpu_expert_budget,
                 sidecars=sidecars,
+                vendor_workspace=expert_vendor_workspace,
             )
             self._expert_view = SnapshotExpertPool(self.pool)
             if sidecars is not None:
@@ -626,6 +633,10 @@ class TargetRuntime:
             if enabled and self.dense_vendor is not None and self.dense_vendor.budget:
                 raise RuntimeError(
                     "vendor dense cache is not qualified with compiled math"
+                )
+            if enabled and self.pool.transient_fp4 is not None:
+                raise RuntimeError(
+                    "expert vendor prefill is not qualified with compiled math"
                 )
             if enabled and self.native_linear_kernel != "reference":
                 raise RuntimeError(
@@ -916,6 +927,11 @@ class TargetRuntime:
                     torch.cuda.device(self.device),
                     torch.device(f"cuda:{self.device}"),
                     vendor_math() if self.deterministic_math else nullcontext(),
+                    (
+                        self.pool.transient_fp4.scope(start_pos == 0)
+                        if self.pool.transient_fp4 is not None
+                        else nullcontext()
+                    ),
                     (
                         self.dense_vendor.scope(
                             start_pos == 0 or not self.dense_vendor_prefill_only

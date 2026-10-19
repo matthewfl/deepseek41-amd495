@@ -16,6 +16,7 @@ import torch.nn.functional as F
 from ds41_checkpoint import NativeLinear
 from ds41_native import NativeOps
 from ds41_expert_versions import ExpertVersion
+from ds41_vendor import TransientFp4Projection
 
 
 class NativeExpertModule(torch.nn.Module):
@@ -145,7 +146,16 @@ class GpuExpertPool:
         workers=4,
         prefetch_limit=8,
         sidecars=None,
+        vendor_workspace=0,
     ):
+        vendor_workspace = operator.index(vendor_workspace)
+        if vendor_workspace < 0:
+            raise ValueError("negative expert vendor workspace")
+        self.transient_fp4 = (
+            TransientFp4Projection(vendor_workspace) if vendor_workspace else None
+        )
+        if self.transient_fp4 is not None:
+            self.transient_fp4.active = False
         self.checkpoint = checkpoint
         self.sidecars = sidecars
         self._source_hashes = {}
@@ -380,6 +390,9 @@ class GpuExpertPool:
                             matrices[name] = (weight, scale)
                         module = NativeExpertModule(matrices, self.ops, identity)
                         module.compiled_executor = self.compiled_executor
+                        if self.transient_fp4 is not None:
+                            for name in ("w1", "w2", "w3"):
+                                getattr(module, name).transient_fp4 = self.transient_fp4
                 version = _Version(module, size, epoch, pins=1)
                 lease = ExpertLease(self, version)
                 with self._lock:

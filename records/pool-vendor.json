@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "nmse": 7.469862950415518e-09,
+  "rows": 9,
+  "source_module_evicted": true,
+  "decode_native": true,
+  "scope_restored": true,
+  "executor": {
+    "budget_bytes": 33554432,
+    "active": false,
+    "min_rows": 5,
+    "calls": 3,
+    "fallbacks": 0,
+    "peak_workspace_bytes": 24602116,
+    "resident_weight_bytes": 0,
+    "allow_admission": true
+  },
+  "pool": {
+    "budget_bytes": 0,
+    "resident_payload_bytes": 0,
+    "reserved_payload_bytes": 0,
+    "over_budget_bytes": 0,
+    "versions": 0,
+    "compact_versions": 0,
+    "pinned_versions": 0,
+    "inflight_events": 0,
+    "prefetch_slots": 0,
+    "prefetch_enabled": true,
+    "hits": 0,
+    "loads": 1,
+    "evictions": 1
+  }
+}

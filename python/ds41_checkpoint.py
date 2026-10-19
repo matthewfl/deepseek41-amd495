@@ -123,9 +123,15 @@ class NativeLinear(torch.nn.Module):
         self.register_buffer('scale', scale)
         self.bits, self.ops, self.source_identity = bits, ops, source_identity
         self.vendor_cache = None
+        self.transient_fp4 = None
         self.native_payload_bytes = weight.numel()*weight.element_size()+scale.numel()*scale.element_size()
 
     def forward(self, x):
+        executor = self.transient_fp4
+        if self.bits == 4 and executor is not None and executor.active and math.prod(x.shape[:-1]) >= executor.min_rows:
+            result = executor.linear(self, x)
+            if result is not None:
+                return result
         if self.bits == 8 and self.vendor_cache is not None:
             result = self.vendor_cache.linear(self, x)
             if result is not None:

@@ -18,7 +18,7 @@ p.add_argument("--catalog", required=True)
 a = p.parse_args()
 checkpoint = NativeCheckpoint(a.catalog)
 size = 18800640
-pool = GpuExpertPool(checkpoint, gpu_budget=3 * size)
+pool = GpuExpertPool(checkpoint, gpu_budget=3 * size, vendor_workspace=32 << 20)
 held = []
 dense_cache = DenseVendorCache(96 * 128 * 2)
 
@@ -84,6 +84,7 @@ try:
     assert sample_bank.paused and sample_bank.stats()["charged_bytes"] == 0
     assert transition_observer.pauses >= 1
     assert not pressured["pool"]["prefetch_enabled"]
+    assert not pressured["expert_vendor"]["allow_admission"]
     assert pressured["dense_vendor"]["resident_payload_bytes"] == 0
     assert not pressured["dense_vendor"]["allow_admission"]
     assert pressured["pool"]["prefetch_slots"] == 0
@@ -120,6 +121,7 @@ try:
     assert not missing["decision"]["allow_admission"]
     assert missing["decision"]["reason"] == "telemetry_unavailable"
     assert missing["sample"] is None
+    assert not missing["expert_vendor"]["allow_admission"]
     live = asdict(LinuxMemory().sample())
     print(
         json.dumps(

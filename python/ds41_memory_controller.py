@@ -32,6 +32,10 @@ class MemoryController:
         state = getattr(self.runtime, "_contexts", None)
         return state.stats() if hasattr(state, "stats") else None
 
+    def _expert_vendor_stats(self):
+        executor = getattr(self.runtime.pool, "transient_fp4", None)
+        return None if executor is None else executor.stats()
+
     def _dense_vendor_stats(self):
         cache = getattr(self.runtime, "dense_vendor", None)
         return None if cache is None else cache.stats()
@@ -47,6 +51,9 @@ class MemoryController:
             free, _ = torch.cuda.mem_get_info()
             allocated = torch.cuda.memory_allocated()
             reserved = torch.cuda.memory_reserved()
+            executor = getattr(pool, "transient_fp4", None)
+            if executor is not None:
+                upcoming += executor.budget
             try:
                 sample = self.probe.sample(
                     gpu_free=free, gpu_allocator_unused=max(0, reserved - allocated)
@@ -60,6 +67,8 @@ class MemoryController:
                 samples = getattr(self.runtime, "sample_bank", None)
                 if samples is not None:
                     samples.pause(clear=True, reason="pressure")
+                if executor is not None:
+                    executor.allow_admission = False
                 pool.set_prefetch_enabled(False)
                 cache = getattr(self.runtime, "dense_vendor", None)
                 if cache is not None:
@@ -83,6 +92,7 @@ class MemoryController:
                     samples=None if samples is None else samples.stats(),
                     request_state=self._request_state_stats(),
                     dense_vendor=self._dense_vendor_stats(),
+                    expert_vendor=self._expert_vendor_stats(),
                     torch_allocated_bytes=torch.cuda.memory_allocated(),
                     torch_reserved_bytes=torch.cuda.memory_reserved(),
                 )
@@ -95,6 +105,10 @@ class MemoryController:
                 upcoming=upcoming,
                 now=now,
             )
+            if executor is not None:
+                executor.allow_admission = (
+                    decision.allow_admission and not decision.pressured
+                )
             cache = getattr(self.runtime, "dense_vendor", None)
             if cache is not None:
                 cache.set_admission(
@@ -138,6 +152,7 @@ class MemoryController:
                 samples=None if samples is None else samples.stats(),
                 request_state=self._request_state_stats(),
                 dense_vendor=self._dense_vendor_stats(),
+                expert_vendor=self._expert_vendor_stats(),
             )
         return self.last
 

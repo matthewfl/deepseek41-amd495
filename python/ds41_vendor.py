@@ -237,6 +237,7 @@ class TransientFp4Projection:
         self.device = torch.cuda.current_device()
         self.stream = torch.cuda.current_stream(self.device).cuda_stream
         self.calls = self.fallbacks = self.peak_workspace_bytes = 0
+        self.active = True
         self.allow_admission = True
 
     def linear(self, dense, x):
@@ -257,7 +258,8 @@ class TransientFp4Projection:
         rows = math.prod(x.shape[:-1])
         charge = n * k * 2 + 4 + 20 * rows * k + 32 * rows * (k // 32) + 2 * rows * n
         if (
-            rows < self.min_rows
+            not self.active
+            or rows < self.min_rows
             or charge > self.budget
             or not self.allow_admission
             or dense.ops.linear_kernel == "mxfp4_q8"
@@ -299,9 +301,19 @@ class TransientFp4Projection:
         self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
         return output
 
+    @contextmanager
+    def scope(self, enabled):
+        previous = self.active
+        self.active = bool(enabled)
+        try:
+            yield
+        finally:
+            self.active = previous
+
     def stats(self):
         return dict(
             budget_bytes=self.budget,
+            active=self.active,
             min_rows=self.min_rows,
             calls=self.calls,
             fallbacks=self.fallbacks,

@@ -1416,3 +1416,30 @@ cap admission, low-row fallback, pause, foreign-stream rejection and that the
 source module can be collected (`records/transient-projection.json`). Runtime
 attachment, joint memory accounting, fallback overhead and full-model quality/
 performance are the next gates; no default is changed.
+
+## Opt-in routed expert prefill integration
+
+`TargetRuntime(expert_vendor_workspace=32 << 20)` attaches one shared transient
+projector to native FP4 modules loaded through the main expert pool. Compact
+experts and the MTP pool are unchanged. The executor is active only for initial
+prefill (start position zero), and remains inactive for decode, draft and nonzero
+verification chunks. NativeLinear bypasses executor calls below the batch
+threshold. Source tensors remain protected by existing expert leases/events;
+there are no source-key or derived-weight caches outside the residency pool.
+Compiled math is rejected with this opt-in path, including dynamic enablement.
+Default runtime and manual HTTP launch settings remain unchanged.
+
+The real leased-expert test passes the nine-row fidelity bound, single-row native
+selection and scope reset after an exception. After completion and eviction,
+the module weak reference clears and resident expert payload returns to zero
+(`records/pool-vendor.json`). The memory controller reserves the full configured
+transient cap in upcoming-work calculations, reports its stats and pauses
+selection on memory/admission pressure or missing telemetry. The real-cache
+pressure test passes with the projector configured
+(`records/memory-expert-vendor-controller.json`). Existing FFN/context tensors
+still belong to their own admission budgets; allocator reservations are separate.
+
+A four-prompt full-target screen is running with original control math, comparing
+native/vendor/native prefill, factual answers and teacher-forced distributions.
+It also asserts no transient calls during decode. This component integration is
+not a model-quality, MTP or end-to-end TPS acceptance result.
