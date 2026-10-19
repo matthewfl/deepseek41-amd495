@@ -1,0 +1,8 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"tokens": 17, "experts": 8, "topk": 6, "n": 128, "k": 128, "route_tile": 64, "exact": true, "old_specialization_exact": true, "canary_intact": true, "timings": {"separate": {"gpu_ms": 0.0741799995303154, "wall_ms": 0.0862300003063865}, "shared": {"gpu_ms": 0.011680000461637974, "wall_ms": 0.02533999941078946}, "shared_confirm": {"gpu_ms": 0.009320000186562538, "wall_ms": 0.018130001990357414}, "separate_confirm": {"gpu_ms": 0.07418999820947647, "wall_ms": 0.08339000123669393}}}
+{"tokens": 17, "experts": 8, "topk": 6, "n": 128, "k": 128, "route_tile": 128, "exact": true, "old_specialization_exact": true, "canary_intact": true, "timings": {"separate": {"gpu_ms": 0.07429999858140945, "wall_ms": 0.08388000060222112}, "shared": {"gpu_ms": 0.01152000017464161, "wall_ms": 0.02024999776040204}, "shared_confirm": {"gpu_ms": 0.010440000332891941, "wall_ms": 0.02319000122952275}, "separate_confirm": {"gpu_ms": 0.07441999763250351, "wall_ms": 0.08375999823329039}}}
+[Inferior 1 (process 76326) exited normally]

@@ -197,6 +197,16 @@ if(DS41_GPU_PROBES)
     DEPENDS src/hip/routed_wmma.hip src/hip/native_kernels.cuh VERBATIM)
   add_custom_target(routed-wmma-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_wmma_probe.so)
 
+  # Isolated research target; never linked into the serving library by default.
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gate_up_probe.so
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/src/hip
+      ${CMAKE_CURRENT_SOURCE_DIR}/experiments/routed_gate_up.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gate_up_probe.so
+    DEPENDS experiments/routed_gate_up.hip src/hip/native_kernels.cuh VERBATIM)
+  add_custom_target(routed-gate-up-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gate_up_probe.so)
+
   add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gemv_probe.so
     COMMAND ${DS41_HIPCC} -std=c++17 -O3 --offload-arch=gfx1151 -shared -fPIC -fvisibility=hidden
       -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee

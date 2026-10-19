@@ -1017,3 +1017,53 @@ Evidence: `records/vendor-expert-batch{,-loop,-hipblaslt,-compiled,-compiled-tra
 trials allow a longer kernel-generation deadline; warmed inference takes
 milliseconds, and no full-model benchmark was started. Final500/10TPS remains
 unqualified.
+
+### Shared-input gate/up packed WMMA screen
+
+`experiments/routed_gate_up.hip` retains a separate research copy of the packed
+kernel, adding gate/up accumulators that share each input LDS tile and input
+WMMA fragment. It still produces two independent BF16 outputs; SwiGLU/down
+are not fused in this experiment. The candidate is **not selected by serving**,
+and `src/hip/routed_wmma.hip` is unchanged. Build it explicitly with
+`cmake --build build --target routed-gate-up-probe -j32` (GPU probes enabled).
+
+`check_routed_gate_up.py` compares against the unchanged serving library on
+random native FP4/E8 weights and native-QAT inputs with arbitrary top6 routes.
+Both outputs match exactly for1/17/129-position small tests and1366positions
+over eight experts at released2304×5120 projection dimensions (~1024routes per
+expert). Output canaries remain intact; the copied original specializations also
+match the original library. No model or checkpoint weights are loaded.
+
+Separate/shared/shared/separate GPU medians at the large shape, milliseconds:
+
+| Output tile | Route tile | Separate first/last | Shared first/second |
+|---:|---:|---:|---:|
+|128|64|30.81 /30.00|32.42 /32.08|
+|128|128|23.31 /22.71|24.47 /24.30|
+|64|64|30.82 /30.12|33.44 /32.94|
+|64|128|23.33 /22.99|25.16 /24.85|
+
+The smaller output tile halves the workgroup from256 to128threads and reduces
+static LDS for route128 from55,296 to36,864bytes, but it does not reverse the
+loss. Doubling live projection accumulators and the changed resource/scheduling
+balance are possible explanations, not measured stall attribution. Sharing input
+work alone is not a demonstrated speedup in these configurations; this does not
+rule out all gate/up or activation fusion designs. Keep it isolated and prioritize
+larger streaming/dispatch costs rather than adopt the slower candidate.
+
+Evidence: `records/routed-gate-up.{json,log}`, `routed-gate-up-tile64.{json,log}`,
+the direct build logs, and `routed-gate-up-cmake-{build.log,smoke.json,smoke.log}`.
+The final CMake target gets a17-position ABI/correctness smoke after relocation
+to the experiments directory. The smoke is not a new performance result. All
+timed inference regions are short component calls; no full-model benchmark was
+started. This contributes no new accepted model TPS or quality result.
+
+A separate released-dimension1/5-position screen avoids extrapolating the tiny
+ABI fixture to decode. All four cases remain exact. At five positions, route128
+takes~1.49–1.51ms shared versus1.67–1.69ms separate, but route64 is slower;
+one-position results are mixed. This comparison is against two WMMA projections,
+not the already fused small-GEMV path, and the absolute gain is small relative
+to whole verification. It does not justify selecting this kernel for decode.
+Evidence: `records/routed-gate-up-small-released.{json,log}`. Any later adoption
+must include the full FFN, the existing small-GEMV control, pressure behavior and
+strict MTP replay, rather than promoting a favorable projection-only timing.

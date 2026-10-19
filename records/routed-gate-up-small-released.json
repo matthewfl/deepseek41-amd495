@@ -1,0 +1,126 @@
+{
+  "status": "component_pass",
+  "scope": "Isolated shared-input gate/up probe versus the unchanged packed library.\n\nRandom native FP4/E8 weights and resident native-QAT BF16 inputs, arbitrary top6\nroutes. No checkpoint/model IO, SwiGLU/down, model quality or TPS qualification.\n",
+  "output_tile": 64,
+  "smoke": false,
+  "small_released": true,
+  "library_sha256": "ce9313d26c9f0d8d42db9ff8cf43d999b010431f3d0a328c25b342181b135fb2",
+  "cases": [
+    {
+      "tokens": 1,
+      "experts": 8,
+      "topk": 6,
+      "n": 2304,
+      "k": 5120,
+      "route_tile": 64,
+      "exact": true,
+      "old_specialization_exact": true,
+      "canary_intact": true,
+      "timings": {
+        "separate": {
+          "gpu_ms": 1.368960976600647,
+          "wall_ms": 1.389380999171408
+        },
+        "shared": {
+          "gpu_ms": 1.3512020111083984,
+          "wall_ms": 1.3762300004600547
+        },
+        "shared_confirm": {
+          "gpu_ms": 1.2844409942626953,
+          "wall_ms": 1.296530001127394
+        },
+        "separate_confirm": {
+          "gpu_ms": 1.5228019952774048,
+          "wall_ms": 1.5485509975405876
+        }
+      }
+    },
+    {
+      "tokens": 1,
+      "experts": 8,
+      "topk": 6,
+      "n": 2304,
+      "k": 5120,
+      "route_tile": 128,
+      "exact": true,
+      "old_specialization_exact": true,
+      "canary_intact": true,
+      "timings": {
+        "separate": {
+          "gpu_ms": 1.1421810388565063,
+          "wall_ms": 1.1627999992924742
+        },
+        "shared": {
+          "gpu_ms": 1.1574009656906128,
+          "wall_ms": 1.181871000881074
+        },
+        "shared_confirm": {
+          "gpu_ms": 1.1757609844207764,
+          "wall_ms": 1.193691001390107
+        },
+        "separate_confirm": {
+          "gpu_ms": 1.2268010377883911,
+          "wall_ms": 1.2451399998099077
+        }
+      }
+    },
+    {
+      "tokens": 5,
+      "experts": 8,
+      "topk": 6,
+      "n": 2304,
+      "k": 5120,
+      "route_tile": 64,
+      "exact": true,
+      "old_specialization_exact": true,
+      "canary_intact": true,
+      "timings": {
+        "separate": {
+          "gpu_ms": 1.5822919607162476,
+          "wall_ms": 1.6035609987739008
+        },
+        "shared": {
+          "gpu_ms": 1.6774410009384155,
+          "wall_ms": 1.693611000519013
+        },
+        "shared_confirm": {
+          "gpu_ms": 1.6915620565414429,
+          "wall_ms": 1.7084009996324312
+        },
+        "separate_confirm": {
+          "gpu_ms": 1.6589009761810303,
+          "wall_ms": 1.6755510005168617
+        }
+      }
+    },
+    {
+      "tokens": 5,
+      "experts": 8,
+      "topk": 6,
+      "n": 2304,
+      "k": 5120,
+      "route_tile": 128,
+      "exact": true,
+      "old_specialization_exact": true,
+      "canary_intact": true,
+      "timings": {
+        "separate": {
+          "gpu_ms": 1.6893810033798218,
+          "wall_ms": 1.7064109997591004
+        },
+        "shared": {
+          "gpu_ms": 1.5102009773254395,
+          "wall_ms": 1.5350110006693285
+        },
+        "shared_confirm": {
+          "gpu_ms": 1.4928410053253174,
+          "wall_ms": 1.5175510015978944
+        },
+        "separate_confirm": {
+          "gpu_ms": 1.671481966972351,
+          "wall_ms": 1.6923809998843353
+        }
+      }
+    }
+  ]
+}
