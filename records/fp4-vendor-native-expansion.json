@@ -1,0 +1,112 @@
+{
+  "status": "PASS",
+  "native_expansion": true,
+  "rows": [
+    {
+      "n": 2304,
+      "k": 5120,
+      "rows": 1,
+      "nmse": 4.776303593086173e-15,
+      "native_ms": 0.15287400484085084,
+      "resident_vendor_ms": 0.15225399732589723,
+      "transient_vendor_ms": 0.6853418827056885,
+      "expansion_ms": 0.37048819065093996,
+      "activation_expansion_ms": 0.03749150037765503,
+      "transient_speedup": 0.2230623995097359,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 2304,
+      "k": 5120,
+      "rows": 5,
+      "nmse": 2.6066476754849077e-10,
+      "native_ms": 1.0458539962768554,
+      "resident_vendor_ms": 0.1970654010772705,
+      "transient_vendor_ms": 0.6845889091491699,
+      "expansion_ms": 0.37048819065093996,
+      "activation_expansion_ms": 0.039939400553703305,
+      "transient_speedup": 1.527710984358011,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 2304,
+      "k": 5120,
+      "rows": 32,
+      "nmse": 1.8323023098787417e-09,
+      "native_ms": 6.83941421508789,
+      "resident_vendor_ms": 0.20038139820098877,
+      "transient_vendor_ms": 0.7070426940917969,
+      "expansion_ms": 0.37048819065093996,
+      "activation_expansion_ms": 0.04464339911937713,
+      "transient_speedup": 9.673269057497558,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 2304,
+      "k": 5120,
+      "rows": 128,
+      "nmse": 1.6422408988248094e-09,
+      "native_ms": 26.898233032226564,
+      "resident_vendor_ms": 0.25650050640106203,
+      "transient_vendor_ms": 0.8314233779907226,
+      "expansion_ms": 0.37048819065093996,
+      "activation_expansion_ms": 0.06982700228691101,
+      "transient_speedup": 32.352028754869465,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 5120,
+      "k": 2304,
+      "rows": 1,
+      "nmse": 1.9959322389295764e-11,
+      "native_ms": 0.18793330192565919,
+      "resident_vendor_ms": 0.11086640357971192,
+      "transient_vendor_ms": 0.6629706859588623,
+      "expansion_ms": 0.45792460441589355,
+      "activation_expansion_ms": 0.035307499766349795,
+      "transient_speedup": 0.2834715107408543,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 5120,
+      "k": 2304,
+      "rows": 5,
+      "nmse": 3.853808765164057e-12,
+      "native_ms": 1.0023300170898437,
+      "resident_vendor_ms": 0.1195783019065857,
+      "transient_vendor_ms": 0.655551815032959,
+      "expansion_ms": 0.45792460441589355,
+      "activation_expansion_ms": 0.038883501291275026,
+      "transient_speedup": 1.5289867163886195,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 5120,
+      "k": 2304,
+      "rows": 32,
+      "nmse": 1.3448669261562074e-11,
+      "native_ms": 6.5570838928222654,
+      "resident_vendor_ms": 0.11978240013122558,
+      "transient_vendor_ms": 0.6680086135864258,
+      "expansion_ms": 0.45792460441589355,
+      "activation_expansion_ms": 0.039515501260757445,
+      "transient_speedup": 9.815867279941774,
+      "bf16_payload_bytes": 23592960
+    },
+    {
+      "n": 5120,
+      "k": 2304,
+      "rows": 128,
+      "nmse": 4.5407472226699497e-10,
+      "native_ms": 25.89781799316406,
+      "resident_vendor_ms": 0.11603430509567261,
+      "transient_vendor_ms": 0.7195218086242676,
+      "expansion_ms": 0.45792460441589355,
+      "activation_expansion_ms": 0.05007129907608032,
+      "transient_speedup": 35.99309664106072,
+      "bf16_payload_bytes": 23592960
+    }
+  ],
+  "common_native_activation_quantization_excluded": true,
+  "scope": "Synthetic source-FP4/source-FP8-activation projections; vendor accumulation differs; Python expansion peak memory unbounded for model integration; no full-model qualification"
+}

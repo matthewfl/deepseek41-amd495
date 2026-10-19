@@ -9,6 +9,7 @@ to Q8; it is never selected automatically.
 
 import ctypes
 import math
+import operator
 from pathlib import Path
 import torch
 
@@ -34,6 +35,10 @@ class NativeOps:
             [pointer] * 4 + [ctypes.c_int] * 2 + [pointer]
         )
         self.library.ds41_expand_fp8_bf16.restype = ctypes.c_int
+        self.library.ds41_expand_fp4_bf16.argtypes = (
+            self.library.ds41_expand_fp8_bf16.argtypes
+        )
+        self.library.ds41_expand_fp4_bf16.restype = ctypes.c_int
         self.library.ds41_f32_linear.argtypes = (
             [pointer] * 3 + [ctypes.c_int] * 3 + [pointer]
         )
@@ -190,6 +195,40 @@ class NativeOps:
         invalid = torch.zeros(1, device=weights.device, dtype=torch.int32)
         self._check(
             self.library.ds41_expand_fp8_bf16(
+                weights.data_ptr(),
+                scales.data_ptr(),
+                output.data_ptr(),
+                invalid.data_ptr(),
+                n,
+                k,
+                stream,
+            )
+        )
+        return None if int(invalid.item()) else output
+
+    def expand_fp4_bf16(self, weights, scales, *, max_bytes):
+        """Checked derived representation; None means lossless expansion failed."""
+        if weights.ndim != 2 or weights.dtype not in (
+            torch.uint8,
+            torch.int8,
+            torch.float4_e2m1fn_x2,
+        ):
+            raise ValueError("packed FP4 matrix required")
+        n, packed_k = weights.shape
+        k = packed_k * 2
+        if n * k * 2 + 4 > operator.index(max_bytes):
+            raise MemoryError("FP4 expansion exceeds admitted workspace")
+        if not n or not k or k % 32 or n * k > 2**31 - 1:
+            raise ValueError("invalid FP4 expansion geometry")
+        if scales.dtype not in (torch.uint8, torch.float8_e8m0fnu) or tuple(
+            scales.shape
+        ) != (n, k // 32):
+            raise ValueError("invalid FP4 row-scale layout")
+        stream = self._validate([weights, scales])
+        output = torch.empty((n, k), device=weights.device, dtype=torch.bfloat16)
+        invalid = torch.zeros(1, device=weights.device, dtype=torch.int32)
+        self._check(
+            self.library.ds41_expand_fp4_bf16(
                 weights.data_ptr(),
                 scales.data_ptr(),
                 output.data_ptr(),

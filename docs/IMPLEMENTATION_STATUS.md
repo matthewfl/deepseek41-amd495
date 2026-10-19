@@ -1357,3 +1357,31 @@ module keys for evictable experts: that would retain source tensors outside
 expert-pool budget accounting. Any derived expert storage/workspace must have
 an explicit budget/lifetime before model integration. The controlled-profile
 factual regression remains separate and is not solved by this component result.
+
+## Checked native FP4 transient expansion
+
+A single native pass expands original row-scaled FP4/E8M0 into derived BF16,
+checking every decoded value for finite exact representability. The Python entry
+requires an explicit admitted byte limit for the output plus its four-byte
+validity flag; no full F32/int64 intermediate matrices are allocated. Publication
+waits for the validity result on the calling stream. The canonical packed weight
+and scales remain unchanged and are not retained in any derived expert cache.
+This is a converter component, not an integrated expert memory policy.
+
+Every nibble and all 253 scale codes in the finite test range match a separate
+Torch decoding oracle bitwise over 129,536 elements, including signed zero.
+Overflow and NaN-scale examples reject publication. Workspace-cap rejection and
+nondefault-stream replay pass (`records/fp4-expansion.json`). The existing native
+FFI fixture also passes unchanged (`records/native-ffi-after-fp4-expansion.json`),
+and all 12 core CTest groups pass after rebuilding with 32 threads.
+
+The repeated synthetic projection screen includes native weight expansion,
+validity synchronization, BF16 activation expansion and vendor GEMM on every
+candidate call. It measures 1.53x speedup at five rows, 9.67–9.82x at 32 rows and
+32.35–35.99x at 128 rows. Single-row execution still regresses (0.66–0.69 ms
+versus native 0.15–0.19 ms), so no decode replacement is justified. Conversion
+alone is 0.37–0.46 ms for the tested expert matrices. Common native activation
+quantization is excluded on both sides. Record:
+`records/fp4-vendor-native-expansion.json`. These are synthetic projection ratios,
+not FFN/model TPS; full expert fidelity on actual routed vectors, workspace
+admission/lifetime integration and model quality remain required.

@@ -417,6 +417,24 @@ __global__ void expand_fp8_bf16(const std::uint8_t *w,
     atomicOr(invalid, 1u);
   out[index] = std::uint16_t(bits >> 16);
 }
+__global__ void expand_fp4_bf16(const std::uint8_t *w,
+                                const std::uint8_t *scales, std::uint16_t *out,
+                                unsigned *invalid, int outputs, int inputs) {
+  const auto index = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+  if (index >= std::size_t(outputs) * inputs)
+    return;
+  const auto row = index / inputs, column = index % inputs;
+  constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+  const unsigned code =
+      (w[row * (inputs / 2) + column / 2] >> (4 * (column & 1))) & 15;
+  const float weight = (code & 8) ? -table[code & 7] : table[code & 7];
+  const float value =
+      weight * scale8(scales[row * (inputs / 32) + column / 32]);
+  const unsigned bits = __float_as_uint(value);
+  if ((bits & 0x7f800000u) == 0x7f800000u || (bits & 0xffffu))
+    atomicOr(invalid, 1u);
+  out[index] = std::uint16_t(bits >> 16);
+}
 } // namespace ds41::gpu
 
 namespace ds41::gpu {

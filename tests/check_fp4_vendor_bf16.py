@@ -4,11 +4,15 @@ Synthetic component only. Include transient expansion cost; no expert cache,
 serving integration, quantization change or full-model quality claim.
 """
 
+import argparse
 import json
 import torch
 from ds41_native import NativeOps
 from ds41_vendor import vendor_linear, vendor_math
 
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--native-expansion", action="store_true")
+a = p.parse_args()
 ops = NativeOps()
 torch.manual_seed(495410)
 records = []
@@ -29,7 +33,19 @@ with torch.inference_mode(), vendor_math():
             values = table[codes.long()].reshape(n, k // 32, 32) * factor.unsqueeze(-1)
             return values.reshape(n, k).to(torch.bfloat16)
 
+        python_expand = expand
+        if a.native_expansion:
+
+            def expand():
+                result = ops.expand_fp4_bf16(packed, scales, max_bytes=n * k * 2 + 4)
+                if result is None:
+                    raise RuntimeError("native expansion rejected synthetic operands")
+                return result
+
         weight = expand()
+        oracle_weight = python_expand()
+        assert torch.equal(weight.view(torch.int16), oracle_weight.view(torch.int16))
+        del oracle_weight
 
         def measure(fn):
             for _ in range(2):
@@ -99,6 +115,7 @@ print(
     json.dumps(
         dict(
             status="PASS",
+            native_expansion=a.native_expansion,
             rows=records,
             common_native_activation_quantization_excluded=True,
             scope="Synthetic source-FP4/source-FP8-activation projections; vendor accumulation differs; Python expansion peak memory unbounded for model integration; no full-model qualification",

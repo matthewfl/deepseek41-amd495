@@ -274,6 +274,19 @@ EXPORT int ds41_expand_fp8_bf16(const std::uint8_t *w,
                      scales, out, invalid, outputs, inputs);
   return int(hipGetLastError());
 }
+EXPORT int ds41_expand_fp4_bf16(const std::uint8_t *w,
+                                const std::uint8_t *scales, std::uint16_t *out,
+                                unsigned *invalid, int outputs, int inputs,
+                                void *stream) {
+  if (!w || !scales || !out || !invalid || outputs <= 0 || inputs <= 0 ||
+      inputs % 32 || std::size_t(outputs) * inputs > INT_MAX)
+    return int(hipErrorInvalidValue);
+  const auto size = std::size_t(outputs) * inputs;
+  hipLaunchKernelGGL(ds41::gpu::expand_fp4_bf16, dim3((size + 255) / 256),
+                     dim3(256), 0, reinterpret_cast<hipStream_t>(stream), w,
+                     scales, out, invalid, outputs, inputs);
+  return int(hipGetLastError());
+}
 
 EXPORT int ds41_f32_linear(const float *x, const float *w, float *y, int rows,
                            int outputs, int inputs, void *stream) {
