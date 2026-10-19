@@ -1,0 +1,2173 @@
+{
+  "status": "complete",
+  "debugger_gdb": true,
+  "torch_version": "2.13.0+git733fca1",
+  "hip_version": "7.2.53211",
+  "requested_tokens": 65536,
+  "decode_tokens": 16,
+  "expert_gib": 128,
+  "indexer_workspace_mib": 2048,
+  "dense_chunk_rows": 2048,
+  "attention_prefill_chunk_rows": 2048,
+  "fused_hc": true,
+  "routed_wmma": true,
+  "profile_decode_requested": true,
+  "routed_chunk_rows": 32768,
+  "suffix_prefill": true,
+  "scope": "direct initial-prefill pilot; experimental unqualified external FP2S expert storage with canonical dense/attention/Engram storage; experimental full-GEMM/fused-attention accumulation; no global quality claim",
+  "layers": [
+    {
+      "layer": 0,
+      "entered_seconds": 0.09163639500002319,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 2343890944,
+          "MemAvailable_bytes": 38673133568,
+          "Cached_bytes": 37900263424,
+          "Unevictable_bytes": 217571328,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51682209792
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140305313792,
+          "RssAnon_bytes": 139362508800,
+          "RssFile_bytes": 942800896,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 15973380096,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 438300672,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14208436736,
+        "torch_reserved_bytes": 15607005184,
+        "torch_peak_allocated_bytes": 14878476800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 10.639066316000026
+    },
+    {
+      "layer": 1,
+      "entered_seconds": 30.47688787700008,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 6644772864,
+          "MemAvailable_bytes": 6421819392,
+          "Cached_bytes": 1439170560,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51418849280
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140037079040,
+          "RssAnon_bytes": 139595317248,
+          "RssFile_bytes": 441757696,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476254208,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14232553472,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 39.17652411800009
+    },
+    {
+      "layer": 2,
+      "entered_seconds": 39.17697791799992,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 5670916096,
+          "MemAvailable_bytes": 6305226752,
+          "Cached_bytes": 2296356864,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51418849280
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140026265600,
+          "RssAnon_bytes": 139603185664,
+          "RssFile_bytes": 423075840,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476319744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14231898112,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 55.41456103500013
+    },
+    {
+      "layer": 3,
+      "entered_seconds": 55.415038826,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 5132996608,
+          "MemAvailable_bytes": 6648070144,
+          "Cached_bytes": 3176689664,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51418849280
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140032655360,
+          "RssAnon_bytes": 139608018944,
+          "RssFile_bytes": 424632320,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476319744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14377256960,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 63.81545465399995
+    },
+    {
+      "layer": 4,
+      "entered_seconds": 63.81595605400025,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 4197330944,
+          "MemAvailable_bytes": 6620946432,
+          "Cached_bytes": 4084944896,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51418849280
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140032585728,
+          "RssAnon_bytes": 139607949312,
+          "RssFile_bytes": 424632320,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476319744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14315915264,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 72.33411239599991
+    },
+    {
+      "layer": 5,
+      "entered_seconds": 72.33471543699989,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 3252424704,
+          "MemAvailable_bytes": 6583754752,
+          "Cached_bytes": 4993404928,
+          "Unevictable_bytes": 217563136,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51418849280
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140032483328,
+          "RssAnon_bytes": 139607846912,
+          "RssFile_bytes": 424632320,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476323840,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14387087360,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 80.99430212900006
+    },
+    {
+      "layer": 6,
+      "entered_seconds": 80.99483870899985,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 2541686784,
+          "MemAvailable_bytes": 6792740864,
+          "Cached_bytes": 5911973888,
+          "Unevictable_bytes": 217583616,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51416752128
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140031954944,
+          "RssAnon_bytes": 139607580672,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476385280,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14375946240,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 89.67174228400017
+    },
+    {
+      "layer": 7,
+      "entered_seconds": 89.672442994,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1574117376,
+          "MemAvailable_bytes": 6774915072,
+          "Cached_bytes": 6861946880,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51416752128
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140032868352,
+          "RssAnon_bytes": 139608494080,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476389376,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14376601600,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 98.2670500600002
+    },
+    {
+      "layer": 8,
+      "entered_seconds": 98.26766730100007,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 2109165568,
+          "MemAvailable_bytes": 6677762048,
+          "Cached_bytes": 6228963328,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51416752128
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140032937984,
+          "RssAnon_bytes": 139608563712,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476409856,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14376208384,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 114.69504593300007
+    },
+    {
+      "layer": 9,
+      "entered_seconds": 114.69565816300019,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1700683776,
+          "MemAvailable_bytes": 6679166976,
+          "Cached_bytes": 6638923776,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51416752128
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140033859584,
+          "RssAnon_bytes": 139609485312,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476426240,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14386694144,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 123.17506921699987
+    },
+    {
+      "layer": 10,
+      "entered_seconds": 123.17567124800007,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1268273152,
+          "MemAvailable_bytes": 6721302528,
+          "Cached_bytes": 7129006080,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51416752128
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140033982464,
+          "RssAnon_bytes": 139609608192,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476446720,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14386038784,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 131.7250458819999
+    },
+    {
+      "layer": 11,
+      "entered_seconds": 131.72571910199986,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1789693952,
+          "MemAvailable_bytes": 6591913984,
+          "Cached_bytes": 6493638656,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51412557824
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140034002944,
+          "RssAnon_bytes": 139609628672,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476430336,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14386694144,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 140.38487754400012
+    },
+    {
+      "layer": 12,
+      "entered_seconds": 140.385568445,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1518764032,
+          "MemAvailable_bytes": 6770225152,
+          "Cached_bytes": 6911148032,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51412557824
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140033671168,
+          "RssAnon_bytes": 139609296896,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476434432,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14376208384,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 149.242161527
+    },
+    {
+      "layer": 13,
+      "entered_seconds": 149.24288645700017,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1575845888,
+          "MemAvailable_bytes": 6749175808,
+          "Cached_bytes": 6852587520,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51412557824
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140033822720,
+          "RssAnon_bytes": 139609448448,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476434432,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14376208384,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39066060800,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 157.88985417000004
+    },
+    {
+      "layer": 14,
+      "entered_seconds": 178.12139749100015,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1439625216,
+          "MemAvailable_bytes": 6645612544,
+          "Cached_bytes": 6793031680,
+          "Unevictable_bytes": 217534464,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51406266368
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140024344576,
+          "RssAnon_bytes": 139599970304,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476520448,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14366115840,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 194.96113615500008
+    },
+    {
+      "layer": 15,
+      "entered_seconds": 194.96245444600027,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1512312832,
+          "MemAvailable_bytes": 6590337024,
+          "Cached_bytes": 6776848384,
+          "Unevictable_bytes": 217513984,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51399974912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140034654208,
+          "RssAnon_bytes": 139610279936,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476573696,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14377256960,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 203.6913381270001
+    },
+    {
+      "layer": 16,
+      "entered_seconds": 203.69220116799988,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1720393728,
+          "MemAvailable_bytes": 6671642624,
+          "Cached_bytes": 6647435264,
+          "Unevictable_bytes": 217505792,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51399974912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140034576384,
+          "RssAnon_bytes": 139610202112,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476598272,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14377650176,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 212.18779547400027
+    },
+    {
+      "layer": 17,
+      "entered_seconds": 212.18894300400007,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1350365184,
+          "MemAvailable_bytes": 6748446720,
+          "Cached_bytes": 7037329408,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51399970816
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140035162112,
+          "RssAnon_bytes": 139610787840,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476602368,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14316308480,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 220.801562183
+    },
+    {
+      "layer": 18,
+      "entered_seconds": 220.80256328399992,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1394569216,
+          "MemAvailable_bytes": 6702149632,
+          "Cached_bytes": 6964719616,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51399966720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140034457600,
+          "RssAnon_bytes": 139610083328,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476602368,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14375946240,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 229.52377256
+    },
+    {
+      "layer": 19,
+      "entered_seconds": 229.52468140100018,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1502924800,
+          "MemAvailable_bytes": 6736236544,
+          "Cached_bytes": 6881562624,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51399966720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140038406144,
+          "RssAnon_bytes": 139614031872,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476610560,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14376208384,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 238.089565366
+    },
+    {
+      "layer": 20,
+      "entered_seconds": 238.09764116099996,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1627439104,
+          "MemAvailable_bytes": 6747926528,
+          "Cached_bytes": 6781571072,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51399966720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140038483968,
+          "RssAnon_bytes": 139614109696,
+          "RssFile_bytes": 424370176,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48216719360,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 476606464,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14376601600,
+        "torch_reserved_bytes": 47823454208,
+        "torch_peak_allocated_bytes": 39199623168,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 258.2632058449999
+    }
+  ],
+  "execution_source_sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/experiments/benchmark_bulk_initial_prefill.py": "76d0ed989b96c5c12307f1605060c41d3b47002db0a9cab95eafef3d858e4a07",
+    "python/ds41_model.py": "affa69532dbef73013b86530041bf44b78dd95e15f849f82f742c7d8a8e05582",
+    "python/ds41_hc_fused.py": "0f8d1b547404ab2d2a9cc5b3e399735d69faeadbaf1a090b71722565c12c9bb4",
+    "python/ds41_compiled.py": "78bc17387321cc47338daccce21ce54160426344327ea33aab1065c40a72ca2f",
+    "python/ds41_gpu_experts.py": "f59fe15825b77bd5e5736d3ad937e42b9bd5c8fee0189c894ad0a23890658b7c",
+    "python/ds41_external_base.py": "d4414a527f4f540e2770a71e6239b4700ca16900edbe8618886e4f33b2c65436",
+    "python/ds41_source_proof.py": "09d9cd8218b3aab6f1baf9f59afc28ec115cdafdca51056308710ced0e1d4fc5",
+    "python/ds41_routed_wmma.py": "828fe60dea6a6a846819bc29de30ccfac33bb54aef532668e343e037ab9c8b55",
+    "python/ds41_routed_gemv.py": "9db1c25a00a61a374d5b83934e777a69ef6f8509c1af28d5d053479bc7aa29a8",
+    "python/ds41_attention_kernel.py": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+    "python/ds41_suffix_prefill.py": "757e1d3682215b4e777fab918016f59ccd28a2f898bf2b73615e60dbd2e67ee1",
+    "build/libds41_routed_wmma_probe.so": "1a2885261cda985f03f86499a255bc69719828a95db481f05ef09c777aef4aaa",
+    "build/libds41_routed_gemv_probe.so": "0c814aecc511abb93d52ceffa23a671fd353af93157270d9d45ff807befbfd7b",
+    "build/libds41_mapped_weights.so": "b6ee87b448eb3f4d8847c68dec5a32a1b45db6cea690f0bb832933f12f772f09"
+  },
+  "hard_inference_timeout_seconds": 600,
+  "verified_experts": 15360,
+  "total_experts": 15360,
+  "external_base": {
+    "release": "/home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf",
+    "codec": "rocmfp2s-lucebox-im1017-import-v1",
+    "experts": 15360,
+    "source_verification_reused": true,
+    "quality_approved": false,
+    "epoch": 1
+  },
+  "warmed_experts": 11904,
+  "warm_memory": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1524183040,
+      "MemAvailable_bytes": 51491540992,
+      "Cached_bytes": 51452170240,
+      "Unevictable_bytes": 150507520,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51682209792
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 133515427840,
+      "RssAnon_bytes": 132864765952,
+      "RssFile_bytes": 650661888,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 10776391680,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 420978688,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 10418770432,
+    "torch_reserved_bytes": 10565451776,
+    "torch_peak_allocated_bytes": 10580516864,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "fixed_warm_experts": 12040,
+  "fixed_warm_payload_bytes": 133152768000,
+  "cold_layer_reservation_bytes": 4246732800,
+  "warm_gpu_touch_checksum": 24656075,
+  "memory_before_inference": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1448669184,
+      "MemAvailable_bytes": 41997324288,
+      "Cached_bytes": 42118307840,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51682209792
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 140305313792,
+      "RssAnon_bytes": 139362508800,
+      "RssFile_bytes": 942800896,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 12617936896,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 434503680,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 11497343488,
+    "torch_reserved_bytes": 12251561984,
+    "torch_peak_allocated_bytes": 11497343488,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "startup_smoke": {
+    "tokens": 128,
+    "prefill_seconds": 28.836101754000083,
+    "single_decode_seconds": 1.7568910459999643,
+    "output_ids": [
+      82,
+      8508
+    ],
+    "decode_input_id": 82,
+    "scope": "startup smoke only; decode teacher-forced during execution comparison; one sample is not throughput/quality qualification",
+    "expert_cache": {
+      "budget_bytes": 137438953472,
+      "host_mapped_payload_bytes": 137432678400,
+      "routed_batches": 80,
+      "routed_chunks": 80,
+      "routed_decode_batches": 80,
+      "routed_chunk_rows": 32768,
+      "routed_host_wall_seconds": {
+        "acquire": 58.89445610999974,
+        "descriptors": 3.0373314719995506,
+        "dispatch": 5.067354573998273
+      },
+      "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
+      "preferred_versions": 12040,
+      "resident_payload_bytes": 137432678400,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 12427,
+      "compact_versions": 12427,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": true,
+      "prefetch_window": 8,
+      "hits": 9402,
+      "loads": 14666,
+      "evictions": 2239
+    }
+  },
+  "execution_smoke_comparison": {
+    "positions": [
+      {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999574,
+        "exact_values": 129280,
+        "values": 129280,
+        "centered_logit_nmse": 0.0,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.798888142548078
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.798888142548078
+        ],
+        "reference_top1": [
+          82
+        ],
+        "candidate_top1": [
+          82
+        ]
+      },
+      {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999654,
+        "exact_values": 129280,
+        "values": 129280,
+        "centered_logit_nmse": 0.0,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.9969525001135082
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9969525001135082
+        ],
+        "reference_top1": [
+          8508
+        ],
+        "candidate_top1": [
+          8508
+        ]
+      }
+    ],
+    "matched_dense_chunk_rows": 64,
+    "attention_query_tiling": true,
+    "hc_fusion": true,
+    "scope": "same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality"
+  },
+  "attention_chunk_smoke_comparison": {
+    "positions": [
+      {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999574,
+        "exact_values": 129280,
+        "values": 129280,
+        "centered_logit_nmse": 0.0,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.798888142548078
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.798888142548078
+        ],
+        "reference_top1": [
+          82
+        ],
+        "candidate_top1": [
+          82
+        ]
+      },
+      {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999654,
+        "exact_values": 129280,
+        "values": 129280,
+        "centered_logit_nmse": 0.0,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.9969525001135082
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9969525001135082
+        ],
+        "reference_top1": [
+          8508
+        ],
+        "candidate_top1": [
+          8508
+        ]
+      }
+    ],
+    "matched_dense_chunk_rows": 64,
+    "attention_query_tiling": true,
+    "hc_fusion": true,
+    "scope": "same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality"
+  },
+  "loaded_seconds": 331.8324382369999,
+  "actual_tokens": 65536,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt_sha256": "b56aa758044f42e552de3d55d13ab66374a4e4eca7f1339990a84dcfa3ff4520",
+  "input_ids_sha256": "6d9694d0d0ab9ab3ed3e3a4add387c0ce84213ab4009df7e77e65f0b590e00f8",
+  "prefill_seconds": 304.47478548200024,
+  "prefill_tps": 215.24278240726215,
+  "memory_after_prefill": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1507745792,
+      "MemAvailable_bytes": 6293151744,
+      "Cached_bytes": 6460260352,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51387351040
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 140172029952,
+      "RssAnon_bytes": 139742392320,
+      "RssFile_bytes": 429633536,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 48236408832,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 476770304,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 15961124352,
+    "torch_reserved_bytes": 47827648512,
+    "torch_peak_allocated_bytes": 39199623168,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "prefill_expert_loads": 2807,
+  "decode_steps": 15,
+  "decode_seconds": 17.73934974099984,
+  "decode_tps": 0.8455777815424341,
+  "memory_after_decode": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1364439040,
+      "MemAvailable_bytes": 6299844608,
+      "Cached_bytes": 6604648448,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51385253888
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 140172529664,
+      "RssAnon_bytes": 139742474240,
+      "RssFile_bytes": 430051328,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 48236408832,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 476905472,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 11498454016,
+    "torch_reserved_bytes": 47827648512,
+    "torch_peak_allocated_bytes": 39199623168,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "output_ids": [
+    528,
+    1554,
+    528,
+    855,
+    343,
+    71,
+    376,
+    8932,
+    32723,
+    13098,
+    4941,
+    2014,
+    9803,
+    14042,
+    4189,
+    510
+  ],
+  "output_text": "        }\n        if (eos || io.is_cancelled()) break;\n",
+  "decode_step_seconds": [
+    1.8675516039998001,
+    1.476287086999946,
+    1.1496164750001299,
+    1.4585444949998418,
+    1.2181325040000957,
+    1.311538930000097,
+    0.808302193000145,
+    0.8943106739998257,
+    1.3279509419999158,
+    1.1032262329999867,
+    0.8488979319999999,
+    1.1272125890000098,
+    0.904761951999717,
+    0.9740598510002201,
+    1.2689562800001113
+  ],
+  "native_operators": {
+    "fused_hc": {
+      "enabled": true,
+      "operator": {
+        "backend": "inductor",
+        "eager_precision_casts": true,
+        "reduction_order": "ascending_hc_left_fold",
+        "fullgraph": true,
+        "dynamic": true,
+        "cudagraphs": false,
+        "pre_calls": 1458,
+        "post_calls": 1440,
+        "scope": "HC pre/post only; original projection/normalization/Sinkhorn"
+      }
+    },
+    "external_base": {
+      "release": "/home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf",
+      "codec": "rocmfp2s-lucebox-im1017-import-v1",
+      "experts": 15360,
+      "source_verification_reused": true,
+      "quality_approved": false,
+      "epoch": 1
+    },
+    "attention_query_chunks": [
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 2,
+        "tiles": 34
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 2
+      }
+    ],
+    "dense": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 3570,
+      "fp8_vector_fallbacks": 6800,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "experts": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 0,
+      "fp8_vector_fallbacks": 0,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "routed_wmma": {
+      "enabled": true,
+      "batches": 120,
+      "decode_enabled": true,
+      "decode_batches": 680,
+      "gemv_calls": 1360,
+      "projections": 423
+    },
+    "indexers": [
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 0,
+        "fallbacks": 19,
+        "tiles": 512,
+        "peak_score_workspace_charge": 939524096
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 0,
+        "fallbacks": 19,
+        "tiles": 512,
+        "peak_score_workspace_charge": 939524096
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 0,
+        "fallbacks": 19,
+        "tiles": 512,
+        "peak_score_workspace_charge": 939524096
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 0,
+        "fallbacks": 19,
+        "tiles": 512,
+        "peak_score_workspace_charge": 1879048192
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 1,
+        "fallbacks": 19,
+        "tiles": 16,
+        "peak_score_workspace_charge": 1879048192
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 1,
+        "fallbacks": 19,
+        "tiles": 12,
+        "peak_score_workspace_charge": 1879048192
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 1,
+        "fallbacks": 19,
+        "tiles": 8,
+        "peak_score_workspace_charge": 1879048192
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 2147483648,
+        "max_query_rows": 128,
+        "calls": 1,
+        "suffix_calls": 1,
+        "fallbacks": 19,
+        "tiles": 4,
+        "peak_score_workspace_charge": 1879048192
+      }
+    ],
+    "suffix_prefill": {
+      "mode": "cold_text_suffix_after_last_kv_source",
+      "calls": 1,
+      "fallbacks": 19,
+      "full_query_rows": 2621440,
+      "executed_query_rows": 1400576,
+      "last_layer": 39,
+      "last_feature_first": null
+    },
+    "attention": {
+      "mode": "tilelang_bf16_online64_head32_dim256_wave32",
+      "kernel_sha256": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+      "reduction_sha256": "fcff17c059083a9e0121482b7930db7a5e630ea52cf0f0a5b17a0ab4f7d87fc3",
+      "calls": 1491,
+      "fallbacks": 0
+    }
+  },
+  "dense_vendor": {
+    "budget_bytes": 1073741824,
+    "resident_payload_bytes": 1042808832,
+    "entries": 27,
+    "hits": 7813,
+    "builds": 990,
+    "evictions": 963,
+    "fallbacks": 10370,
+    "rejected_weights": 0,
+    "allow_admission": true,
+    "active": false,
+    "calls": 8803,
+    "chunks": 13047,
+    "grouped": false,
+    "workspace_budget_bytes": 536870912,
+    "peak_workspace_bytes": 373293056,
+    "conversion": "native_fp8_bf16",
+    "conversion_workspace_bytes": 4,
+    "activation_chunk_rows": 2048
+  },
+  "expert_vendor": {
+    "budget_bytes": 536870912,
+    "active": false,
+    "min_rows": 5,
+    "grouped": false,
+    "chunk_rows": null,
+    "chunks": 0,
+    "calls": 0,
+    "fallbacks": 0,
+    "peak_workspace_bytes": 0,
+    "resident_weight_bytes": 0,
+    "peak_returned_output_bytes": 0,
+    "workspace_includes_full_output": false,
+    "allow_admission": true
+  },
+  "expert_cache": {
+    "budget_bytes": 137438953472,
+    "host_mapped_payload_bytes": 137432678400,
+    "routed_batches": 120,
+    "routed_chunks": 141,
+    "routed_decode_batches": 680,
+    "routed_chunk_rows": 32768,
+    "routed_host_wall_seconds": {
+      "acquire": 160.56984410299538,
+      "descriptors": 7.684432875999619,
+      "dispatch": 50.79765329600582
+    },
+    "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
+    "preferred_versions": 12040,
+    "resident_payload_bytes": 137432678400,
+    "reserved_payload_bytes": 0,
+    "over_budget_bytes": 0,
+    "versions": 12427,
+    "compact_versions": 12427,
+    "pinned_versions": 0,
+    "inflight_events": 0,
+    "prefetch_slots": 0,
+    "prefetch_enabled": true,
+    "prefetch_window": 8,
+    "hits": 22981,
+    "loads": 17822,
+    "evictions": 5395
+  },
+  "checkpoint": {
+    "payload_bytes": 10193892840,
+    "read_calls": 1372
+  },
+  "decode_profile": {
+    "scope": "one extra profiled decode; excluded from timed TPS/output IDs; GPU sums are not elapsed time",
+    "input_position": 65551,
+    "output_id": 361,
+    "instrumented_seconds": 1.3438410730000214,
+    "expert_loads": 17,
+    "kernel_count": 18658,
+    "summed_gpu_kernel_ms": 268.46798900000005,
+    "trace": "records/external-initial-65536-ordered-hc-decode-trace.json.gz",
+    "kernel_groups": [
+      {
+        "kernel": "void ds41::gpu::tiled_matvec<8, 4, false>(unsigned char const*, unsigned char const*, unsigned char const*, unsigned char const*, unsigned short*, int, int) [clone .kd]",
+        "count": 400,
+        "gpu_us": 61501.9200000001
+      },
+      {
+        "kernel": "void (anonymous namespace)::fp8_vector<4>(unsigned int const*, unsigned char const*, unsigned int const*, unsigned char const*, unsigned short*, int, int) [clone .kd]",
+        "count": 210,
+        "gpu_us": 58088.72100000032
+      },
+      {
+        "kernel": "void vector_projection<64>(float const*, float const*, float*, int, int) [clone .kd]",
+        "count": 80,
+        "gpu_us": 23340.372000000483
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 3, 128, 1>(at::native::(anonymous namespace)::OpaqueType<2u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int) [clone .kd]",
+        "count": 78,
+        "gpu_us": 20109.736999999346
+      },
+      {
+        "kernel": "void (anonymous namespace)::routed<2, true>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float) [clone .kd]",
+        "count": 40,
+        "gpu_us": 10668.526000000056
+      },
+      {
+        "kernel": "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8.kd",
+        "count": 40,
+        "gpu_us": 8723.482000000215
+      },
+      {
+        "kernel": "void at::native::vectorized_templated_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul>, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<2>, at::native::memory::StoreWithCast<1>, float, c10::BFloat16, float>(int, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul>, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<2>, at::native::memory::StoreWithCast<1>) [clone .kd]",
+        "count": 169,
+        "gpu_us": 8278.998000000247
+      },
+      {
+        "kernel": "void ds41::gpu::bf16_linear<unsigned short, float, unsigned short>(unsigned short const*, unsigned short const*, float*, int, int) [clone .kd]",
+        "count": 1,
+        "gpu_us": 8163.364999999991
+      },
+      {
+        "kernel": "void (anonymous namespace)::routed<2, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float) [clone .kd]",
+        "count": 40,
+        "gpu_us": 7341.367000000137
+      },
+      {
+        "kernel": "run_kernel.kd",
+        "count": 40,
+        "gpu_us": 6860.122000000127
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4>) [clone .kd]",
+        "count": 1603,
+        "gpu_us": 6042.723000000717
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 3176,
+        "gpu_us": 6009.592000002489
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul>) [clone .kd]",
+        "count": 3573,
+        "gpu_us": 5849.111000000585
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4>) [clone .kd]",
+        "count": 1562,
+        "gpu_us": 5526.519999998765
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<bool, at::native::func_wrapper_t<bool, at::native::or_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(bool, bool)#1}>, unsigned int, bool, 4, 4> >(at::native::ReduceOp<bool, at::native::func_wrapper_t<bool, at::native::or_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(bool, bool)#1}>, unsigned int, bool, 4, 4>) [clone .kd]",
+        "count": 219,
+        "gpu_us": 3518.714000000353
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::AUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseAndFunctor<unsigned char> > >(at::TensorIteratorBase&, at::native::AUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseAndFunctor<unsigned char> > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::AUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseAndFunctor<unsigned char> > >(at::TensorIteratorBase&, at::native::AUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseAndFunctor<unsigned char> > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 57,
+        "gpu_us": 3271.9490000001097
+      },
+      {
+        "kernel": "ds41::gpu::activation_quant(unsigned short const*, unsigned char*, unsigned char*, int) [clone .kd]",
+        "count": 730,
+        "gpu_us": 2972.6329999997415
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul> >(int, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 486,
+        "gpu_us": 2724.634000000162
+      },
+      {
+        "kernel": "__amd_rocclr_copyBuffer.kd",
+        "count": 879,
+        "gpu_us": 2103.763999998413
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>) [clone .kd]",
+        "count": 253,
+        "gpu_us": 1358.5470000009282
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 549,
+        "gpu_us": 1059.0910000002095
+      },
+      {
+        "kernel": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4.kd",
+        "count": 8,
+        "gpu_us": 1019.6720000000787
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 320,
+        "gpu_us": 734.2399999995196
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 253,
+        "gpu_us": 601.5080000000071
+      },
+      {
+        "kernel": "triton_poi_fused__to_copy_add_mul_select_unsqueeze_0.kd",
+        "count": 161,
+        "gpu_us": 552.6820000001026
+      },
+      {
+        "kernel": "void at::native::radixSortKVInPlace<-2, -1, 128, 8, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, unsigned int, at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, bool) [clone .kd]",
+        "count": 40,
+        "gpu_us": 535.6799999997384
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 134,
+        "gpu_us": 510.6669999999849
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 253,
+        "gpu_us": 497.7469999997884
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 46,
+        "gpu_us": 497.4750000003878
+      },
+      {
+        "kernel": "void ds41::gpu::bf16_linear<float, float, unsigned short>(float const*, unsigned short const*, float*, int, int) [clone .kd]",
+        "count": 6,
+        "gpu_us": 456.15399999992223
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul>) [clone .kd]",
+        "count": 282,
+        "gpu_us": 412.9979999993029
+      },
+      {
+        "kernel": "void ds41::gpu::bf16_linear<unsigned short, unsigned short, unsigned short>(unsigned short const*, unsigned short const*, unsigned short*, int, int) [clone .kd]",
+        "count": 13,
+        "gpu_us": 368.10699999987264
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::compare_scalar_kernel<unsigned char>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, unsigned char)::{lambda(unsigned char)#1}, std::array<char*, 2ul> >(int, at::native::compare_scalar_kernel<unsigned char>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, unsigned char)::{lambda(unsigned char)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 80,
+        "gpu_us": 355.56000000036147
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::AUnaryFunctor<unsigned char, unsigned char, bool, at::native::(anonymous namespace)::CompareEqFunctor<unsigned char> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<unsigned char, unsigned char, bool, at::native::(anonymous namespace)::CompareEqFunctor<unsigned char> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 75,
+        "gpu_us": 347.3250000000189
+      },
+      {
+        "kernel": "## Call CompiledFxGraph fw4h3njnttlmtqh5giftfvcy66jl7xbfqedt57zpqjsawe46x2sl ##",
+        "count": 81,
+        "gpu_us": 312.6010000002061
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 63,
+        "gpu_us": 294.6180000005061
+      },
+      {
+        "kernel": "void rocprim::ROCPRIM_400200_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400200_NS::detail::wrapped_merge_sort_block_merge_config<rocprim::ROCPRIM_400200_NS::default_config, hip_bfloat16, at::cuda::cub::detail::OpaqueType<8> >, (rocprim::ROCPRIM_400200_NS::detail::target_arch)4294967295, rocprim::ROCPRIM_400200_NS::detail::merge_sort_block_merge_impl<rocprim::ROCPRIM_400200_NS::default_config, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, unsigned int, rocprim::ROCPRIM_400200_NS::detail::radix_merge_compare<true, false, hip_bfloat16, rocprim::ROCPRIM_400200_NS::identity_decomposer> >(hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, unsigned int, unsigned int, rocprim::ROCPRIM_400200_NS::detail::radix_merge_compare<true, false, hip_bfloat16, rocprim::ROCPRIM_400200_NS::identity_decomposer>, ihipStream_t*, bool, std::iterator_traits<hip_bfloat16*>::value_type*, std::iterator_traits<at::cuda::cub::detail::OpaqueType<8>*>::value_type*, unsigned int*, rocprim::ROCPRIM_400200_NS::detail::vsmem_t)::{lambda(auto:1, auto:2, auto:3, auto:4)#1}::operator()<hip_bfloat16*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*>(hip_bfloat16*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*) const::{lambda(auto:1)#3}, rocprim::ROCPRIM_400200_NS::detail::merge_oddeven_config_selector>(rocprim::ROCPRIM_400200_NS::detail::merge_sort_block_merge_impl<rocprim::ROCPRIM_400200_NS::default_config, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, unsigned int, rocprim::ROCPRIM_400200_NS::detail::radix_merge_compare<true, false, hip_bfloat16, rocprim::ROCPRIM_400200_NS::identity_decomposer> >(hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, unsigned int, unsigned int, rocprim::ROCPRIM_400200_NS::detail::radix_merge_compare<true, false, hip_bfloat16, rocprim::ROCPRIM_400200_NS::identity_decomposer>, ihipStream_t*, bool, std::iterator_traits<hip_bfloat16*>::value_type*, std::iterator_traits<at::cuda::cub::detail::OpaqueType<8>*>::value_type*, unsigned int*, rocprim::ROCPRIM_400200_NS::detail::vsmem_t)::{lambda(auto:1, auto:2, auto:3, auto:4)#1}::operator()<hip_bfloat16*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*>(hip_bfloat16*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*) const::{lambda(auto:1)#3}) [clone .kd]",
+        "count": 53,
+        "gpu_us": 282.4670000000624
+      },
+      {
+        "kernel": "(anonymous namespace)::decode_input(unsigned char const*, unsigned char const*, unsigned short*, int) [clone .kd]",
+        "count": 80,
+        "gpu_us": 272.19999999982247
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 162,
+        "gpu_us": 271.83899999944515
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_internal::MulFunctor<c10::complex<float> > > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_internal::MulFunctor<c10::complex<float> > > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_internal::MulFunctor<c10::complex<float> > > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_internal::MulFunctor<c10::complex<float> > > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 88,
+        "gpu_us": 263.11199999963173
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#1}::operator()() const::{lambda(unsigned char)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#1}::operator()() const::{lambda(unsigned char)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#1}::operator()() const::{lambda(unsigned char)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#1}::operator()() const::{lambda(unsigned char)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 44,
+        "gpu_us": 243.11599999997998
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}>(at::TensorIteratorBase&, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 88,
+        "gpu_us": 241.55199999960496
+      },
+      {
+        "kernel": "## Call CompiledFxGraph fikxfqgljfpigveisap7cchvl3z2e7in4glijq2fvzubnolyhafo ##",
+        "count": 80,
+        "gpu_us": 240.08099999989645
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 88,
+        "gpu_us": 224.51199999989512
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 32,
+        "gpu_us": 214.84800000002724
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 114,
+        "gpu_us": 211.40699999989738
+      },
+      {
+        "kernel": "__amd_rocclr_fillBufferAligned.kd",
+        "count": 57,
+        "gpu_us": 188.82299999991665
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AbsFunctor<float>, std::array<char*, 2ul> >(int, at::native::AbsFunctor<float>, std::array<char*, 2ul>) [clone .kd]",
+        "count": 74,
+        "gpu_us": 178.00600000011764
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 8,
+        "gpu_us": 176.0319999999483
+      },
+      {
+        "kernel": "void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*) [clone .kd]",
+        "count": 92,
+        "gpu_us": 175.1880000003539
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*, 1ul>) [clone .kd]",
+        "count": 96,
+        "gpu_us": 170.2640000000083
+      },
+      {
+        "kernel": "void (anonymous namespace)::softmax_warp_forward<float, float, float, 2, false, false, 32>(float*, float const*, int, int, int, bool const*, int, bool) [clone .kd]",
+        "count": 80,
+        "gpu_us": 166.2799999999097
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 3, 128, 1>(at::native::(anonymous namespace)::OpaqueType<4u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int) [clone .kd]",
+        "count": 38,
+        "gpu_us": 150.96200000008685
+      },
+      {
+        "kernel": "void at::native::bitonicSortKVInPlace<-2, -1, 16, 16, long, long, at::native::LTOp<long, true>, unsigned int>(at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, unsigned int, unsigned int, at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, at::native::LTOp<long, true>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 149.00000000030923
+      },
+      {
+        "kernel": "void at::native::_scatter_gather_elementwise_kernel<256, 4, at::native::_cuda_scatter_gather_internal_kernel<false, at::native::OpaqueType<4>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}>(int, at::native::_cuda_scatter_gather_internal_kernel<false, at::native::OpaqueType<4>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}) [clone .kd]",
+        "count": 80,
+        "gpu_us": 146.9600000000537
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::compare_scalar_kernel<float>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, float)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::compare_scalar_kernel<float>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, float)::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 142.44000000060623
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::BinaryFunctor<bool, bool, bool, at::native::BitwiseOrFunctor<bool> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<bool, bool, bool, at::native::BitwiseOrFunctor<bool> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 48,
+        "gpu_us": 135.3529999997818
+      },
+      {
+        "kernel": "triton_poi_fused__to_copy_add_select_view_0.kd",
+        "count": 40,
+        "gpu_us": 134.43999999972584
+      },
+      {
+        "kernel": "## Call CompiledFxGraph f6jzed473uz5jfd6uswr5xcywfpehublvq6yfwcsbucewrhaut3w ##",
+        "count": 40,
+        "gpu_us": 134.43999999972584
+      },
+      {
+        "kernel": "void at::native::radixSortKVInPlace<-2, -1, 128, 8, long, long, unsigned int>(at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, unsigned int, unsigned int, at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, bool) [clone .kd]",
+        "count": 8,
+        "gpu_us": 112.87200000006123
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, bool, at::native::(anonymous namespace)::CompareEqFunctor<float> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<float, float, bool, at::native::(anonymous namespace)::CompareEqFunctor<float> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 56,
+        "gpu_us": 112.50499999966269
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::ldexp_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float, int)#1}, std::array<char*, 3ul> >(int, at::native::ldexp_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float, int)#1}, std::array<char*, 3ul>) [clone .kd]",
+        "count": 54,
+        "gpu_us": 112.26600000004146
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<int>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<int>, std::array<char*, 2ul>) [clone .kd]",
+        "count": 54,
+        "gpu_us": 111.74600000001737
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, bool, at::native::(anonymous namespace)::CompareEqFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<float, float, bool, at::native::(anonymous namespace)::CompareEqFunctor<float> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 52,
+        "gpu_us": 109.6679999998596
+      },
+      {
+        "kernel": "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}>(long, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}) [clone .kd]",
+        "count": 32,
+        "gpu_us": 109.3680000002496
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::softplus_kernel(at::TensorIteratorBase&, c10::Scalar const&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::softplus_kernel(at::TensorIteratorBase&, c10::Scalar const&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 101.39999999976135
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::BinaryFunctor<bool, bool, bool, at::native::binary_internal::MulFunctor<bool> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<bool, bool, bool, at::native::binary_internal::MulFunctor<bool> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 99.32000000005792
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1}, std::array<char*, 2ul> >(int, at::native::bitwise_not_kernel_cuda(at::TensorIteratorBase&)::{lambda(bool)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 44,
+        "gpu_us": 96.35599999975966
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::complex<float>)#1}, std::array<char*, 2ul> >(int, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::complex<float>)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 90.99999999973988
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 53,
+        "gpu_us": 88.42699999980687
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<long, long, bool, at::native::(anonymous namespace)::CompareEqFunctor<long> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<long, long, bool, at::native::(anonymous namespace)::CompareEqFunctor<long> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 88.35999999994601
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::MaxNanFunctor<float> >, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::MaxNanFunctor<float> >, unsigned int, float, 4, 4>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 86.26400000008289
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_internal::MulFunctor<c10::complex<float> > >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_internal::MulFunctor<c10::complex<float> > >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 48,
+        "gpu_us": 86.03200000031575
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::sqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::sqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 42,
+        "gpu_us": 82.43799999994371
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>) [clone .kd]",
+        "count": 8,
+        "gpu_us": 81.79199999989942
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 44,
+        "gpu_us": 81.07599999991726
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 40,
+        "gpu_us": 75.59999999963475
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#9}::operator()() const::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#9}::operator()() const::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 8,
+        "gpu_us": 73.03200000009383
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 20,
+        "gpu_us": 69.69999999974607
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4> >(at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4>) [clone .kd]",
+        "count": 1,
+        "gpu_us": 64.5590000001248
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::compare_scalar_kernel<long>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, long)::{lambda(long)#1}, std::array<char*, 2ul> >(int, at::native::compare_scalar_kernel<long>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, long)::{lambda(long)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 13,
+        "gpu_us": 64.30699999991975
+      },
+      {
+        "kernel": "void rocprim::ROCPRIM_400200_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400200_NS::detail::wrapped_radix_sort_block_sort_config<rocprim::ROCPRIM_400200_NS::kernel_config<256u, 4u, 4294967295u>, hip_bfloat16, at::cuda::cub::detail::OpaqueType<8> >, (rocprim::ROCPRIM_400200_NS::detail::target_arch)4294967295, rocprim::ROCPRIM_400200_NS::detail::radix_sort_block_sort<rocprim::ROCPRIM_400200_NS::kernel_config<256u, 4u, 4294967295u>, true, hip_bfloat16 const*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8> const*, at::cuda::cub::detail::OpaqueType<8>*, rocprim::ROCPRIM_400200_NS::identity_decomposer>(hip_bfloat16 const*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8> const*, at::cuda::cub::detail::OpaqueType<8>*, unsigned int, unsigned int&, rocprim::ROCPRIM_400200_NS::identity_decomposer, unsigned int, unsigned int, ihipStream_t*, bool)::{lambda(auto:1)#1}, rocprim::ROCPRIM_400200_NS::detail::radix_sort_config_selector>(rocprim::ROCPRIM_400200_NS::detail::radix_sort_block_sort<rocprim::ROCPRIM_400200_NS::kernel_config<256u, 4u, 4294967295u>, true, hip_bfloat16 const*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8> const*, at::cuda::cub::detail::OpaqueType<8>*, rocprim::ROCPRIM_400200_NS::identity_decomposer>(hip_bfloat16 const*, hip_bfloat16*, at::cuda::cub::detail::OpaqueType<8> const*, at::cuda::cub::detail::OpaqueType<8>*, unsigned int, unsigned int&, rocprim::ROCPRIM_400200_NS::identity_decomposer, unsigned int, unsigned int, ihipStream_t*, bool)::{lambda(auto:1)#1}) [clone .kd]",
+        "count": 8,
+        "gpu_us": 57.071999999840045
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::AUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseAndFunctor<unsigned char> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseAndFunctor<unsigned char> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 32,
+        "gpu_us": 54.888000000064494
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<long, long, bool, at::native::(anonymous namespace)::CompareEqFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, bool, at::native::(anonymous namespace)::CompareEqFunctor<long> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 21,
+        "gpu_us": 47.45899999987796
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<int>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<int>, std::array<char*, 3ul>) [clone .kd]",
+        "count": 12,
+        "gpu_us": 41.90800000005402
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 8,
+        "gpu_us": 41.43199999991339
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::neg_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::neg_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 37.744000000006054
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::BinaryFunctor<bool, bool, bool, at::native::BitwiseAndFunctor<bool> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<bool, bool, bool, at::native::BitwiseAndFunctor<bool> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 37.543999999936204
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(bool, unsigned int, unsigned int)#1}, std::array<char*, 4ul> >(int, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(bool, unsigned int, unsigned int)#1}, std::array<char*, 4ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 36.423999999969965
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<long>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<long>, std::array<char*, 2ul>) [clone .kd]",
+        "count": 12,
+        "gpu_us": 35.18800000015926
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::signbit_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::signbit_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 35.14400000000023
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::BinaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseOrFunctor<unsigned char> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<unsigned char, unsigned char, unsigned char, at::native::BitwiseOrFunctor<unsigned char> >, std::array<char*, 3ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 35.063999999751104
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::searchsorted_cuda_kernel<float, long>(long*, float const*, float const*, long const*, long, long, long, bool, bool) [clone .kd]",
+        "count": 16,
+        "gpu_us": 34.703999999852385
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<long>, std::array<char*, 1ul> >(int, at::native::FillFunctor<long>, std::array<char*, 1ul>) [clone .kd]",
+        "count": 13,
+        "gpu_us": 31.626999999986765
+      },
+      {
+        "kernel": "void at::native::sbtopk::gatherTopK<c10::BFloat16, unsigned int, 1, false>(at::cuda::detail::TensorInfo<c10::BFloat16 const, unsigned int>, unsigned int, unsigned int, bool, unsigned int, unsigned int, at::cuda::detail::TensorInfo<c10::BFloat16, unsigned int>, unsigned int, at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, c10::BFloat16*) [clone .kd]",
+        "count": 1,
+        "gpu_us": 30.239000000001397
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(bool, unsigned long, unsigned long)#1}, std::array<char*, 4ul> >(int, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(bool, unsigned long, unsigned long)#1}, std::array<char*, 4ul>) [clone .kd]",
+        "count": 4,
+        "gpu_us": 26.71599999999944
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<long>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<long>, std::array<char*, 3ul>) [clone .kd]",
+        "count": 17,
+        "gpu_us": 25.94299999996838
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::unrolled_elementwise_kernel_for_multi_outputs<2, at::native::frexp_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 3ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<2, unsigned int> >(int, at::native::frexp_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 3ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<2, unsigned int>) [clone .kd]",
+        "count": 12,
+        "gpu_us": 25.22800000011921
+      },
+      {
+        "kernel": "at::native::(anonymous namespace)::fill_reverse_indices_kernel(long*, int, at::cuda::detail::IntDivider<unsigned int>) [clone .kd]",
+        "count": 8,
+        "gpu_us": 24.191999999980908
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<long, long, long, at::native::BitwiseAndFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::BitwiseAndFunctor<long> >, std::array<char*, 2ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 23.144000000029337
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 2, 128, 1>(at::native::(anonymous namespace)::OpaqueType<2u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int) [clone .kd]",
+        "count": 2,
+        "gpu_us": 22.99799999998504
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::BUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::lshift_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#1}::operator()() const::{lambda(unsigned char, unsigned char)#1}>, std::array<char*, 2ul> >(int, at::native::BUnaryFunctor<unsigned char, unsigned char, unsigned char, at::native::lshift_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#1}::operator()() const::{lambda(unsigned char, unsigned char)#1}>, std::array<char*, 2ul>) [clone .kd]",
+        "count": 16,
+        "gpu_us": 22.823999999993248
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(bool, unsigned long, unsigned long)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(bool, unsigned long, unsigned long)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(bool, unsigned long, unsigned long)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(bool, unsigned long, unsigned long)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 9,
+        "gpu_us": 20.910999999985506
+      },
+      {
+        "kernel": "void at::native::_scatter_gather_elementwise_kernel<256, 4, at::native::_cuda_scatter_gather_internal_kernel<false, at::native::OpaqueType<8>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}>(int, at::native::_cuda_scatter_gather_internal_kernel<false, at::native::OpaqueType<8>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}) [clone .kd]",
+        "count": 4,
+        "gpu_us": 20.07600000000093
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::ConvertToFloat8E4M3fnOp<float>, std::array<char*, 2ul> >(int, at::native::ConvertToFloat8E4M3fnOp<float>, std::array<char*, 2ul>) [clone .kd]",
+        "count": 8,
+        "gpu_us": 19.631999999954132
+      },
+      {
+        "kernel": "void at::native::radixSortKVInPlace<-2, -1, 256, 8, c10::BFloat16, long, unsigned int>(at::cuda::detail::TensorInfo<c10::BFloat16, unsigned int>, unsigned int, unsigned int, unsigned int, at::cuda::detail::TensorInfo<long, unsigned int>, unsigned int, bool) [clone .kd]",
+        "count": 1,
+        "gpu_us": 16.918999999994412
+      },
+      {
+        "kernel": "void rocprim::ROCPRIM_400200_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400200_NS::detail::wrapped_transform_config<rocprim::ROCPRIM_400200_NS::default_config, at::cuda::cub::detail::OpaqueType<8>, true>, (rocprim::ROCPRIM_400200_NS::detail::target_arch)4294967295, rocprim::ROCPRIM_400200_NS::detail::transform_impl<true, rocprim::ROCPRIM_400200_NS::default_config, at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*, rocprim::ROCPRIM_400200_NS::identity<at::cuda::cub::detail::OpaqueType<8> > >(at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*, unsigned long, rocprim::ROCPRIM_400200_NS::identity<at::cuda::cub::detail::OpaqueType<8> >, ihipStream_t*, bool)::{lambda(auto:1)#1}, rocprim::ROCPRIM_400200_NS::detail::default_config_selector>(rocprim::ROCPRIM_400200_NS::detail::transform_impl<true, rocprim::ROCPRIM_400200_NS::default_config, at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*, rocprim::ROCPRIM_400200_NS::identity<at::cuda::cub::detail::OpaqueType<8> > >(at::cuda::cub::detail::OpaqueType<8>*, at::cuda::cub::detail::OpaqueType<8>*, unsigned long, rocprim::ROCPRIM_400200_NS::identity<at::cuda::cub::detail::OpaqueType<8> >, ihipStream_t*, bool)::{lambda(auto:1)#1}) [clone .kd]",
+        "count": 5,
+        "gpu_us": 11.674999999813735
+      },
+      {
+        "kernel": "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}>(long, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}) [clone .kd]",
+        "count": 1,
+        "gpu_us": 11.15899999999965
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<16, at::native::FillFunctor<bool>, std::array<char*, 1ul> >(int, at::native::FillFunctor<bool>, std::array<char*, 1ul>) [clone .kd]",
+        "count": 2,
+        "gpu_us": 11.158000000001266
+      },
+      {
+        "kernel": "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool) [clone .kd]",
+        "count": 2,
+        "gpu_us": 10.878000000033353
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1}, std::array<char*, 3ul> >(int, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1}, std::array<char*, 3ul>) [clone .kd]",
+        "count": 5,
+        "gpu_us": 10.035000000149012
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>) [clone .kd]",
+        "count": 2,
+        "gpu_us": 9.957999999976892
+      },
+      {
+        "kernel": "void rocprim::ROCPRIM_400200_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400200_NS::detail::wrapped_transform_config<rocprim::ROCPRIM_400200_NS::default_config, hip_bfloat16, true>, (rocprim::ROCPRIM_400200_NS::detail::target_arch)4294967295, rocprim::ROCPRIM_400200_NS::detail::transform_impl<true, rocprim::ROCPRIM_400200_NS::default_config, hip_bfloat16*, hip_bfloat16*, rocprim::ROCPRIM_400200_NS::identity<hip_bfloat16> >(hip_bfloat16*, hip_bfloat16*, unsigned long, rocprim::ROCPRIM_400200_NS::identity<hip_bfloat16>, ihipStream_t*, bool)::{lambda(auto:1)#1}, rocprim::ROCPRIM_400200_NS::detail::default_config_selector>(rocprim::ROCPRIM_400200_NS::detail::transform_impl<true, rocprim::ROCPRIM_400200_NS::default_config, hip_bfloat16*, hip_bfloat16*, rocprim::ROCPRIM_400200_NS::identity<hip_bfloat16> >(hip_bfloat16*, hip_bfloat16*, unsigned long, rocprim::ROCPRIM_400200_NS::identity<hip_bfloat16>, ihipStream_t*, bool)::{lambda(auto:1)#1}) [clone .kd]",
+        "count": 5,
+        "gpu_us": 9.47499999991851
+      },
+      {
+        "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::MaxNanFunctor<c10::BFloat16> >, unsigned int, c10::BFloat16, 4, 4> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::MaxNanFunctor<c10::BFloat16> >, unsigned int, c10::BFloat16, 4, 4>) [clone .kd]",
+        "count": 1,
+        "gpu_us": 9.198999999964144
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::cunn_SpatialSoftMaxForward<float, float, float, int, at::native::(anonymous namespace)::SoftMaxForwardEpilogue>(float*, float const*, int, int, int) [clone .kd]",
+        "count": 3,
+        "gpu_us": 7.517000000050757
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<long, long, long, at::native::BitwiseXorFunctor<long> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<long, long, long, at::native::BitwiseXorFunctor<long> > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<long, long, long, at::native::BitwiseXorFunctor<long> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<long, long, long, at::native::BitwiseXorFunctor<long> > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 3,
+        "gpu_us": 6.637000000002445
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::compare_scalar_kernel<c10::BFloat16>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, c10::BFloat16)::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul> >(int, at::native::compare_scalar_kernel<c10::BFloat16>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, c10::BFloat16)::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul>) [clone .kd]",
+        "count": 1,
+        "gpu_us": 6.3189999999594875
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}> >(at::TensorIteratorBase&, at::native::BinaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}> const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}> >(at::TensorIteratorBase&, at::native::BinaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}> const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 3,
+        "gpu_us": 6.2369999999991705
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, 2, 2, -2>(at::cuda::detail::TensorInfo<c10::BFloat16, unsigned int>, at::cuda::detail::TensorInfo<c10::BFloat16 const, unsigned int>, at::cuda::detail::TensorInfo<long const, unsigned int>, int, int, unsigned int, long) [clone .kd]",
+        "count": 1,
+        "gpu_us": 5.359000000000378
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 1,
+        "gpu_us": 4.47899999999936
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool)#1} const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 1,
+        "gpu_us": 3.3990000000339933
+      },
+      {
+        "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::copysign_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float, float)#1}>, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<float, float, float, at::native::copysign_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator()() const::{lambda(float, float)#1}>, std::array<char*, 3ul>) [clone .kd]",
+        "count": 2,
+        "gpu_us": 3.397999999986496
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 3, 128, 1>(at::native::(anonymous namespace)::OpaqueType<8u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int) [clone .kd]",
+        "count": 1,
+        "gpu_us": 3.1589999999996508
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 4, 128, 1>(at::native::(anonymous namespace)::OpaqueType<8u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int) [clone .kd]",
+        "count": 1,
+        "gpu_us": 3.0789999999997235
+      },
+      {
+        "kernel": "void at::native::_scatter_gather_elementwise_kernel<256, 4, at::native::_cuda_scatter_gather_internal_kernel<true, at::native::OpaqueType<1>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}>(int, at::native::_cuda_scatter_gather_internal_kernel<true, at::native::OpaqueType<1>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}) [clone .kd]",
+        "count": 1,
+        "gpu_us": 2.99900000001071
+      },
+      {
+        "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 1, 128, 1>(at::native::(anonymous namespace)::OpaqueType<8u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int) [clone .kd]",
+        "count": 1,
+        "gpu_us": 2.4789999999993597
+      },
+      {
+        "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> > const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> > const&)::{lambda(int, bool)#1}) [clone .kd]",
+        "count": 1,
+        "gpu_us": 2.0389999999988504
+      }
+    ]
+  }
+}

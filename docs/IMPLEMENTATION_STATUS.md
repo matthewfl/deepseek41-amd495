@@ -3586,3 +3586,30 @@ Deterministic selection also covers the first-level candidate block maxima, with
 the original newest-block pinning and unreachable-block removal. Stabilizing only
 final key selection would leave candidate-source ties uncontrolled. A fifth CPU
 flow test checks block ties, pinned newest blocks and unreachable padding.
+
+### Completed post-reboot64K diagnostic
+
+`records/external-initial-65536-ordered-hc.json` completed normally under GDB:
+65536 uncached input tokens in304.475s (**215.243TPS**), followed by15 actual
+strict decode forwards averaging **0.8456TPS**. These miss500/10. There were2807
+expert loads during prefill. Setup/source verification/warming is excluded from
+these rates. The16-token output count is a diagnostic, not full acceptance, and
+quality remains unapproved for this compact base.
+
+One extra decode, excluded from throughput, takes1.344s under profiling, loads17
+experts, and launches18658 kernels totaling268.468ms of summed GPU duration.
+That sum does not partition wall time or isolate CPU versus IO. Top kernel groups
+include native FP8 tiled matvec61.50ms/400 launches, FP8 vector58.09ms/210,
+F32 control projection23.34ms/80, concatenation20.11ms/78, and routed expert
+GEMV gate/up10.67ms/40 plus down7.34ms/40. This directs attention to dense
+projections, large eager control launch counts, and cache/host stalls rather than
+assuming experts alone dominate. The trace is saved locally as
+`records/external-initial-65536-ordered-hc-decode-trace.json.gz`.
+
+The fixed warm preference protects12040 arbitrarily selected low-ID experts and
+leaves a much smaller nonpreferred replacement pool. This is an experimental
+prefill scan policy, not the intended adaptive serving policy. A follow-up should
+measure switching back to ordinary LRU after prefill, with load counts and exact
+same-weight token/logit checks. It must not attribute an IO-policy change to a
+kernel speedup. The observed17 loads in one profiled token alone do not establish
+steady-state cold-load frequency over a long conversation.
