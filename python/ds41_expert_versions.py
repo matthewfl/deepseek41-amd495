@@ -108,6 +108,43 @@ class PrecisionManifest:
             self.epoch += 1
             return True
 
+    def publish_many(self, transitions):
+        """Bounded atomic CAS for startup/base assignments; one new epoch."""
+        pairs = []
+        keys = set()
+        for version, expected in transitions:
+            if (
+                len(pairs) >= 32768
+                or not isinstance(version, ExpertVersion)
+                or not isinstance(expected, ExpertVersion)
+                or version.key != expected.key
+                or version.key in keys
+            ):
+                raise ValueError("invalid or duplicate batch precision transition")
+            keys.add(version.key)
+            pairs.append((version, expected))
+        with self.lock:
+            if any(
+                self.versions.get(v.key, ExpertVersion(v.key)) != e for v, e in pairs
+            ):
+                return False
+            changed = [v for v, e in pairs if v != e]
+            if not changed:
+                return True
+            changed_at = self.clock()
+            if (
+                type(changed_at) not in (int, float)
+                or not math.isfinite(changed_at)
+                or changed_at < self.last_change
+            ):
+                raise ValueError("publication clock moved backwards or became invalid")
+            for version in changed:
+                self.versions[version.key] = version
+                self.changed[version.key] = changed_at
+            self.last_change = changed_at
+            self.epoch += 1
+            return True
+
 
 class SnapshotExpertPool:
     """One serialized model forward uses one fixed logical precision view."""

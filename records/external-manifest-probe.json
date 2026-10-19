@@ -1,0 +1,1 @@
+{"status": "PASS", "experts": 384, "complete_manifest_roundtrip": true, "duplicate_rejected": true, "quality_approval_forgery_rejected": true, "missing_record_rejected": true, "incomplete_layer_rejected": true, "envelope_corruption_rejected": true, "scope": "CPU synthetic manifest/provenance checks; no real-source or quality claim"}

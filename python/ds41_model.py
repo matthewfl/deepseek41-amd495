@@ -742,6 +742,60 @@ class TargetRuntime:
         if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
 
+    def assign_experimental_external_base(self, *, workers=8, progress=None):
+        """Cold-start explicit unqualified release assignment; never a default."""
+        from concurrent.futures import ThreadPoolExecutor
+        from ds41_external_base import ExternalCompactStore, RELEASE_CODEC
+        from ds41_expert_versions import ExpertVersion
+
+        workers = operator.index(workers)
+        with self._call_lock:
+            self._check_context()
+            if (
+                not 1 <= workers <= 32
+                or self.compiled_math_enabled
+                or self._contexts.saved
+                or self.position
+                or self._failed
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise ValueError(
+                    "external base assignment requires a cold uncompiled runtime"
+                )
+            store = self.pool.sidecars
+            if not isinstance(store, ExternalCompactStore):
+                raise ValueError("explicit external compact store required")
+            versions = store.load_manifest()
+            # Canonical source identities are reverified in this process before
+            # a precision epoch changes. Verification is startup preparation,
+            # never counted as model prefill or hidden inside a claimed TPS.
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                for first in range(0, len(versions), 16):
+                    batch = versions[first : first + 16]
+                    hashes = list(
+                        executor.map(
+                            self.pool.canonical_source_hash, [v.key for v in batch]
+                        )
+                    )
+                    if any(
+                        h != v.artifact.source_sha256 for h, v in zip(hashes, batch)
+                    ):
+                        raise ValueError("external base canonical source hash mismatch")
+                    if progress is not None and (first + len(batch)) % 384 == 0:
+                        progress(first + len(batch), len(versions))
+            if not self.precision_manifest.publish_many(
+                (v, ExpertVersion(v.key)) for v in versions
+            ):
+                raise RuntimeError("precision changed during external base assignment")
+            self._external_base_provenance = dict(
+                release=str(store.header.path.resolve()),
+                codec=RELEASE_CODEC,
+                experts=len(versions),
+                quality_approved=False,
+                epoch=self.precision_manifest.epoch,
+            )
+            return self._external_base_provenance.copy()
+
     def enable_routed_wmma(self):
         with self._call_lock:
             self._check_context()
@@ -749,6 +803,7 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            external_base=getattr(self, "_external_base_provenance", None),
             dense=self.checkpoint.native_kernel_stats(),
             experts=self.pool.ops.kernel_stats(),
             routed_wmma=dict(

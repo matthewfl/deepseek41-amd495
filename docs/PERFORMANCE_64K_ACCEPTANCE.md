@@ -182,7 +182,7 @@ actual64K feasibility evidence;1024-token rates are not extrapolated to64K.
 ## External compact-base admission through the real cache
 
 `ExternalCompactStore` now registers imported release experts under their own
-`rocmfp2s-lucebox-im1017-import-v1` identity. Records retain canonical native gate
+`rocmfp2s-lucebox-im1017-import-v1` identity. Records retain canonical whole native-expert
 payload hashes, release file identity, projection offsets/shapes and compact
 payload hashes. They explicitly say `quality_approved=false`; the local quantizer
 identity is never assigned to these bytes. Registration is an experimental
@@ -207,3 +207,14 @@ Evidence: `records/external-base-cache-probe.{json,log}`. A bounded GGUF reader 
 now shared by the inspector and runtime. Three CPU tests cover payload/layout
 identity, unsupported/truncated formats and changed/replaced files;23core CTest
 groups pass.
+
+Full-base provenance preparation is running separately from inference. The new
+complete-manifest loader checks the envelope hash, release identity, all expert
+IDs/counts and each immutable record. Atomic batch precision publication changes
+one epoch only after every canonical identity is verified; stale expected values
+or a bad clock publish nothing. Six precision-manifest unit tests and a384-expert
+CPU fixture pass (including duplicate, incomplete, corrupt and forged-approval
+rejections). Startup/native source hashes are whole-expert hashes, despite being
+exposed through each cached part's metadata; standalone gate-only tensor hashes
+are explicitly not interchangeable. Manual preparation/candidate commands and
+memory/quality limits are in `docs/EXTERNAL_COMPACT_BASE_EXPERIMENT.md`.

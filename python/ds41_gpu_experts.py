@@ -408,16 +408,21 @@ class GpuExpertPool:
         return sum(n * (k // 32) * 10 for n, k in shapes.values()), shapes
 
     def canonical_source_hash(self, key):
-        """Verified native gate payload identity, shared by import/admission."""
+        """Verified whole native-expert identity, shared by import/admission.
+
+        Every cached part exposes the same expert-scoped SHA over all native
+        projections/scales. A standalone gate tensor hash is not interchangeable.
+        """
         key = self._key(key)
         if key not in self._source_hashes:
             future = self.cpu.request(key)
             source = None
             try:
                 source = future.result()
-                self._source_hashes[key] = source.part("w1", "weight").metadata[
-                    "sha256"
-                ]
+                part = source.part("w1", "weight")
+                if part.metadata["sha256_scope"] != "expert":
+                    raise ValueError("whole native expert hash required")
+                self._source_hashes[key] = part.metadata["sha256"]
             finally:
                 if source is not None:
                     source.close()

@@ -6,6 +6,43 @@ from ds41_expert_versions import ExpertVersion, PrecisionManifest, PrecisionSnap
 
 
 class VersionTests(unittest.TestCase):
+    def test_batch_publication_is_atomic_and_one_epoch(self):
+        manifest = PrecisionManifest()
+        keys = [("main", 0, e) for e in (0, 1)]
+        native = [ExpertVersion(k) for k in keys]
+        compact = [
+            ExpertVersion(k, ArtifactKey("a" * 64, "b" * 64, *k, "codec-v1"), "c" * 64)
+            for k in keys
+        ]
+        old = manifest.snapshot()
+        self.assertTrue(manifest.publish_many(zip(compact, native)))
+        self.assertEqual(manifest.epoch, 1)
+        self.assertEqual([manifest.snapshot().version(k) for k in keys], compact)
+        self.assertEqual([old.version(k) for k in keys], native)
+        self.assertFalse(
+            manifest.publish_many([(native[0], compact[0]), (native[1], native[1])])
+        )
+        self.assertEqual([manifest.snapshot().version(k) for k in keys], compact)
+        with self.assertRaises(ValueError):
+            manifest.publish_many([(native[0], compact[0]), (native[0], compact[0])])
+        self.assertEqual(manifest.epoch, 1)
+        self.assertTrue(manifest.publish_many(zip(compact, compact)))
+        self.assertEqual(manifest.epoch, 1)
+
+    def test_batch_bad_clock_does_not_change_any_version(self):
+        now = [100.0]
+        manifest = PrecisionManifest(clock=lambda: now[0])
+        key = ("main", 0, 0)
+        native = ExpertVersion(key)
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        now[0] = 99
+        with self.assertRaises(ValueError):
+            manifest.publish_many([(compact, native)])
+        self.assertEqual(manifest.epoch, 0)
+        self.assertEqual(manifest.snapshot().version(key), native)
+
     def test_residence_timestamp_changes_only_on_successful_version_change(self):
         now = [100.0]
         manifest = PrecisionManifest(clock=lambda: now[0])

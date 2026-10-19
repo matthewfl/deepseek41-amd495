@@ -2,7 +2,7 @@
 
 This records release provenance separately from the server's own quantizer.
 Registration is not quality approval. Immutable records contain only bounded
-metadata and hashes; payloads remain in the original GGUF. Native source hashes
+metadata and hashes; payloads remain in the original GGUF. Whole native-expert source hashes
 must come from canonical source reads, never from these compact bytes.
 """
 
@@ -37,6 +37,44 @@ class ExternalCompactStore(SidecarStore):
         self.imports = self.root / "external"
         self.imports.mkdir(exist_ok=True)
         self.mapped_uploads = 0
+
+    def load_manifest(self, *, expected_layers=40):
+        if type(expected_layers) is not int or not 1 <= expected_layers <= 40:
+            raise ValueError("bounded external layer count required")
+        with (self.root / "manifest.json").open("rb") as stream:
+            encoded = stream.read((16 << 20) + 1)
+        if len(encoded) > 16 << 20:
+            raise ValueError("external manifest exceeds bound")
+        envelope = json.loads(encoded)
+        body = envelope["manifest"]
+        self.header.assert_unchanged()
+        if (
+            envelope["sha256"] != digest(canonical(body))
+            or body["source_identity"] != self.source_identity
+            or body["release"] != str(self.header.path.resolve())
+            or body["release_fingerprint"] != list(self.header.fingerprint)
+            or body["release_codec"] != RELEASE_CODEC
+            or body["quality_approved"] is not False
+            or len(body["records"]) != expected_layers * 384
+        ):
+            raise ValueError("external manifest provenance/count mismatch")
+        versions = {}
+        for item in body["records"]:
+            ref = ExpertVersion(
+                tuple(item["key"]), ArtifactKey(**item["artifact"]), item["record_id"]
+            )
+            if (
+                ref.key in versions
+                or ref.key[0] != "main"
+                or not 0 <= ref.key[1] < expected_layers
+                or not 0 <= ref.key[2] < 384
+                or ref.artifact.codec != RELEASE_CODEC
+                or ref.artifact.source_identity != self.source_identity
+            ):
+                raise ValueError("invalid external manifest expert")
+            self._record(ref.artifact, ref.record_id)
+            versions[ref.key] = ref
+        return tuple(versions.values())
 
     def register(self, key, native_source_sha256):
         family, layer, expert = key

@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
+import signal
 import torch
 from ds41_model import TargetRuntime
 
@@ -20,6 +21,9 @@ p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--dense-chunk-rows", type=int, default=128)
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--report", type=Path)
+p.add_argument("--experimental-external-base", type=Path)
+p.add_argument("--external-store", type=Path, default=Path("cache/external-base"))
+p.add_argument("--warm-fixed-base", action="store_true")
 a = p.parse_args()
 if not 1 <= a.tokens <= 65553 or not 2 <= a.decode <= 128:
     p.error("bounded token/decode counts required")
@@ -43,9 +47,26 @@ def save():
 
 save()
 started = time.monotonic()
+store = None
+if a.warm_fixed_base and a.experimental_external_base is None:
+    p.error("fixed-base warming requires explicit external precision experiment")
+if a.experimental_external_base is not None:
+    from ds41_checkpoint import NativeCheckpoint
+    from ds41_external_base import ExternalCompactStore
+
+    catalog = NativeCheckpoint("cache/official-1017.sqlite")
+    try:
+        store = ExternalCompactStore(
+            a.external_store,
+            release=a.experimental_external_base,
+            source_identity=catalog.metadata["source_identity"],
+        )
+    finally:
+        catalog.close()
 runtime = TargetRuntime(
     "cache/official-1017.sqlite",
     max_context=a.tokens + a.decode,
+    sidecars=store,
     expert_budget=a.expert_gib << 30,
     context_budget=4 << 30,
     stable_routing=True,
@@ -59,10 +80,57 @@ runtime = TargetRuntime(
     indexer_workspace=a.indexer_workspace_mib << 20,
     dense_prefill_chunk_rows=a.dense_chunk_rows,
 )
-if a.routed_wmma:
-    runtime.enable_routed_wmma()
 handles = []
 try:
+    if a.routed_wmma:
+        runtime.enable_routed_wmma()
+    if store is not None:
+
+        def import_progress(done, total):
+            report.update(
+                status="verifying_external_base",
+                verified_experts=done,
+                total_experts=total,
+            )
+            save()
+
+        report["external_base"] = runtime.assign_experimental_external_base(
+            progress=import_progress
+        )
+        if a.warm_fixed_base:
+            snapshot = runtime.precision_manifest.snapshot()
+            size = runtime.pool._compact_bytes(snapshot.version(("main", 0, 0)))[0]
+            # Reserve an entire layer's selected payload for streaming cold experts
+            # while soft preferences protect the fixed warm subset from scan thrash.
+            reserve = 384 * size
+            per_layer = max(0, min(384, (runtime.pool.budget - reserve) // (40 * size)))
+            preferred = [
+                snapshot.version(("main", layer, expert))
+                for layer in range(40)
+                for expert in range(per_layer)
+            ]
+            runtime.pool.set_preferred_versions(preferred)
+            for offset, version in enumerate(preferred):
+                with runtime.pool.acquire_version(version, wait_for_inflight=True):
+                    pass
+                if (offset + 1) % 384 == 0:
+                    report.update(
+                        status="warming_external_base", warmed_experts=offset + 1
+                    )
+                    save()
+            report.update(
+                fixed_warm_experts=len(preferred),
+                fixed_warm_payload_bytes=len(preferred) * size,
+                cold_layer_reservation_bytes=reserve,
+            )
+            save()
+
+    # Startup verification/weight warming is excluded; inference is capped at600s.
+    def deadline(signum, frame):
+        raise TimeoutError("600-second inference budget exhausted")
+
+    signal.signal(signal.SIGALRM, deadline)
+    signal.alarm(600)
     with torch.inference_mode():
         prompt = Path(
             "/home/llm-server/llm-lab/benchmarks/prompts/ds41/source-review-64k.txt"
@@ -161,6 +229,9 @@ except BaseException as error:
     save()
     raise
 finally:
+    signal.alarm(0)
     for handle in handles:
         handle.remove()
     runtime.close()
+    if store is not None:
+        store.close()
