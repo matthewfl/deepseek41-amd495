@@ -1,0 +1,615 @@
+{
+  "status": "interrupted",
+  "debugger_gdb": true,
+  "torch_version": "2.13.0+git733fca1",
+  "hip_version": "7.2.53211",
+  "requested_tokens": 65536,
+  "decode_tokens": 16,
+  "expert_gib": 128,
+  "indexer_workspace_mib": 2048,
+  "stable_index_ties": true,
+  "fused_index_scores": true,
+  "dense_chunk_rows": 2048,
+  "attention_prefill_chunk_rows": 2048,
+  "fused_hc": true,
+  "native_hc_split": true,
+  "routed_wmma": true,
+  "profile_decode_requested": true,
+  "decode_lru": true,
+  "release_prefill_workspace": true,
+  "routed_chunk_rows": 32768,
+  "suffix_prefill": true,
+  "scope": "direct initial-prefill pilot; experimental unqualified external FP2S expert storage with canonical dense/attention/Engram storage; experimental full-GEMM/fused-attention accumulation; no global quality claim",
+  "layers": [
+    {
+      "layer": 0,
+      "entered_seconds": 0.1916082960001404,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 5479325696,
+          "MemAvailable_bytes": 37111459840,
+          "Cached_bytes": 33983512576,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51436294144
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140487307264,
+          "RssAnon_bytes": 139722731520,
+          "RssFile_bytes": 764571648,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 16463851520,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 461004800,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14208837120,
+        "torch_reserved_bytes": 16051601408,
+        "torch_peak_allocated_bytes": 14878877184,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 11.351398711999991
+    },
+    {
+      "layer": 1,
+      "entered_seconds": 34.59932456100023,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 2608689152,
+          "MemAvailable_bytes": 5638803456,
+          "Cached_bytes": 4757389312,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140493422592,
+          "RssAnon_bytes": 139768627200,
+          "RssFile_bytes": 724791296,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513372160,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14237813760,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 43.30737501800013
+    },
+    {
+      "layer": 2,
+      "entered_seconds": 43.307812968000235,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1492312064,
+          "MemAvailable_bytes": 5417762816,
+          "Cached_bytes": 5652557824,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140504494080,
+          "RssAnon_bytes": 139776651264,
+          "RssFile_bytes": 727838720,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513433600,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14237803520,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 56.54685282899982
+    },
+    {
+      "layer": 3,
+      "entered_seconds": 56.54733489899991,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1570779136,
+          "MemAvailable_bytes": 5519982592,
+          "Cached_bytes": 5673574400,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140510183424,
+          "RssAnon_bytes": 139783778304,
+          "RssFile_bytes": 726401024,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513421312,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14381851648,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 65.26980017599999
+    },
+    {
+      "layer": 4,
+      "entered_seconds": 65.27043860599997,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1557073920,
+          "MemAvailable_bytes": 5947908096,
+          "Cached_bytes": 6114951168,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140509544448,
+          "RssAnon_bytes": 139783655424,
+          "RssFile_bytes": 725884928,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513417216,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14321165312,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 73.97779230200013
+    },
+    {
+      "layer": 5,
+      "entered_seconds": 73.97829853299982,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1734225920,
+          "MemAvailable_bytes": 6057570304,
+          "Cached_bytes": 6049636352,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140509282304,
+          "RssAnon_bytes": 139783393280,
+          "RssFile_bytes": 725884928,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513433600,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14392992768,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 82.67205344900003
+    },
+    {
+      "layer": 6,
+      "entered_seconds": 82.67266732999997,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1766088704,
+          "MemAvailable_bytes": 6021980160,
+          "Cached_bytes": 5986238464,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140509487104,
+          "RssAnon_bytes": 139784007680,
+          "RssFile_bytes": 725475328,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513433600,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14382507008,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 91.17435831000012
+    },
+    {
+      "layer": 7,
+      "entered_seconds": 91.17488176000006,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1370734592,
+          "MemAvailable_bytes": 6020595712,
+          "Cached_bytes": 6386421760,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140509290496,
+          "RssAnon_bytes": 139783811072,
+          "RssFile_bytes": 725475328,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513433600,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14383422464,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 99.709679134
+    },
+    {
+      "layer": 8,
+      "entered_seconds": 99.71023830400009,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1454080000,
+          "MemAvailable_bytes": 6012182528,
+          "Cached_bytes": 6288199680,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140509732864,
+          "RssAnon_bytes": 139784253440,
+          "RssFile_bytes": 725475328,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513441792,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14383029248,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 112.74107232699998
+    },
+    {
+      "layer": 9,
+      "entered_seconds": 112.74172833700004,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1548341248,
+          "MemAvailable_bytes": 6012035072,
+          "Cached_bytes": 6205485056,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140508884992,
+          "RssAnon_bytes": 139783405568,
+          "RssFile_bytes": 725475328,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513449984,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14394563584,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 121.322292414
+    },
+    {
+      "layer": 10,
+      "entered_seconds": 121.32294610400004,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1619582976,
+          "MemAvailable_bytes": 5985595392,
+          "Cached_bytes": 6103875584,
+          "Unevictable_bytes": 217513984,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51421904896
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 140508606464,
+          "RssAnon_bytes": 139783323648,
+          "RssFile_bytes": 725278720,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 48676106240,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 513462272,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14392992768,
+        "torch_reserved_bytes": 48263856128,
+        "torch_peak_allocated_bytes": 39071321088,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      }
+    }
+  ],
+  "execution_source_sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/experiments/benchmark_bulk_initial_prefill.py": "e0c747bfab8896425ed804a54ad1761507e7f9fa1f9f57aa6c8aeb727fd97125",
+    "python/ds41_model.py": "8288c661433d13ac21b08ad9e95a36e92dc7e19f5d816491a9c63c6a24c4697e",
+    "python/ds41_indexer.py": "38ebe0c4fc572ac63238b5a6d43716bb946d9f73624ef39e07376870c957f6e0",
+    "python/ds41_index_topk.py": "6b8dd69bdffc32633817b694973ac8623afa8b2acedc0dda44877ed602ffbee0",
+    "python/ds41_indexer_score.py": "dcb55b165c095889e898f79d5da920fa7a2d8819e975561e2b34df0263765049",
+    "build/libds41_indexer_score_probe.so": "0be47e9409ca2278ad6cffe31460afe4ce511470814dc133b028ee96b5da08c1",
+    "python/ds41_hc_fused.py": "0f8d1b547404ab2d2a9cc5b3e399735d69faeadbaf1a090b71722565c12c9bb4",
+    "python/ds41_hc_split.py": "6d48d06f67884d86033e6990adeb86d77523f3208e7aa1589f100b4c71066f49",
+    "build/libds41_hc_split.so": "f7154f167dc3966309c884884f1eaff61f955a0422857e6846d3ce345c9a732a",
+    "python/ds41_compiled.py": "78bc17387321cc47338daccce21ce54160426344327ea33aab1065c40a72ca2f",
+    "python/ds41_gpu_experts.py": "f59fe15825b77bd5e5736d3ad937e42b9bd5c8fee0189c894ad0a23890658b7c",
+    "python/ds41_external_base.py": "d4414a527f4f540e2770a71e6239b4700ca16900edbe8618886e4f33b2c65436",
+    "python/ds41_source_proof.py": "09d9cd8218b3aab6f1baf9f59afc28ec115cdafdca51056308710ced0e1d4fc5",
+    "python/ds41_routed_wmma.py": "828fe60dea6a6a846819bc29de30ccfac33bb54aef532668e343e037ab9c8b55",
+    "python/ds41_routed_gemv.py": "9db1c25a00a61a374d5b83934e777a69ef6f8509c1af28d5d053479bc7aa29a8",
+    "python/ds41_attention_kernel.py": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+    "python/ds41_suffix_prefill.py": "757e1d3682215b4e777fab918016f59ccd28a2f898bf2b73615e60dbd2e67ee1",
+    "build/libds41_routed_wmma_probe.so": "1a2885261cda985f03f86499a255bc69719828a95db481f05ef09c777aef4aaa",
+    "build/libds41_routed_gemv_probe.so": "0c814aecc511abb93d52ceffa23a671fd353af93157270d9d45ff807befbfd7b",
+    "build/libds41_mapped_weights.so": "b6ee87b448eb3f4d8847c68dec5a32a1b45db6cea690f0bb832933f12f772f09"
+  },
+  "hard_inference_timeout_seconds": 600,
+  "verified_experts": 15360,
+  "total_experts": 15360,
+  "external_base": {
+    "release": "/home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf",
+    "codec": "rocmfp2s-lucebox-im1017-import-v1",
+    "experts": 15360,
+    "source_verification_reused": true,
+    "quality_approved": false,
+    "epoch": 1
+  },
+  "warmed_experts": 11904,
+  "warm_memory": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1469628416,
+      "MemAvailable_bytes": 51527032832,
+      "Cached_bytes": 51620720640,
+      "Unevictable_bytes": 150507520,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51436294144
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 133446144000,
+      "RssAnon_bytes": 132865216512,
+      "RssFile_bytes": 580927488,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 10776391680,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 441004032,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 10418770432,
+    "torch_reserved_bytes": 10565451776,
+    "torch_peak_allocated_bytes": 10580516864,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "fixed_warm_experts": 12040,
+  "fixed_warm_payload_bytes": 133152768000,
+  "cold_layer_reservation_bytes": 4246732800,
+  "warm_gpu_touch_checksum": 24656075,
+  "memory_before_inference": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1106395136,
+      "MemAvailable_bytes": 41044295680,
+      "Cached_bytes": 41582211072,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51436294144
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 140487307264,
+      "RssAnon_bytes": 139722731520,
+      "RssFile_bytes": 764571648,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 13108408320,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 455274496,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 11497743872,
+    "torch_reserved_bytes": 12696158208,
+    "torch_peak_allocated_bytes": 11497743872,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "startup_smoke": {
+    "tokens": 1024,
+    "prefill_seconds": 46.88319700400007,
+    "single_decode_seconds": 1.4652753390000726,
+    "output_ids": [
+      80326,
+      67221
+    ],
+    "decode_input_id": 80326,
+    "scope": "startup smoke only; decode teacher-forced during execution comparison; one sample is not throughput/quality qualification",
+    "expert_cache": {
+      "budget_bytes": 137438953472,
+      "host_mapped_payload_bytes": 137432678400,
+      "routed_batches": 80,
+      "routed_chunks": 80,
+      "routed_decode_batches": 80,
+      "routed_chunk_rows": 32768,
+      "routed_host_wall_seconds": {
+        "acquire": 100.41551295000136,
+        "descriptors": 5.925190324000141,
+        "dispatch": 6.9472778029994515
+      },
+      "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
+      "preferred_versions": 12040,
+      "resident_payload_bytes": 137432678400,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 12427,
+      "compact_versions": 12427,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": true,
+      "prefetch_window": 8,
+      "hits": 16530,
+      "loads": 16560,
+      "evictions": 4133
+    }
+  },
+  "execution_smoke_comparison": {
+    "positions": [
+      {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999654,
+        "exact_values": 129280,
+        "values": 129280,
+        "centered_logit_nmse": 0.0,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.9998920518671018
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9998920518671018
+        ],
+        "reference_top1": [
+          80326
+        ],
+        "candidate_top1": [
+          80326
+        ]
+      },
+      {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999581,
+        "exact_values": 129280,
+        "values": 129280,
+        "centered_logit_nmse": 0.0,
+        "rows": 1,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 1.0,
+        "mean_kl_reference_to_candidate": 0.0,
+        "mean_total_variation": 0.0,
+        "reference_winner_probabilities": [
+          0.99778996072506
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.99778996072506
+        ],
+        "reference_top1": [
+          67221
+        ],
+        "candidate_top1": [
+          67221
+        ]
+      }
+    ],
+    "matched_dense_chunk_rows": 512,
+    "attention_query_tiling": false,
+    "hc_fusion": false,
+    "hc_split": true,
+    "index_scores": true,
+    "scope": "same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality"
+  },
+  "loaded_seconds": 397.84265005700036,
+  "actual_tokens": 65536,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt_sha256": "b56aa758044f42e552de3d55d13ab66374a4e4eca7f1339990a84dcfa3ff4520",
+  "input_ids_sha256": "6d9694d0d0ab9ab3ed3e3a4add387c0ce84213ab4009df7e77e65f0b590e00f8",
+  "status_at_interruption": "prefill",
+  "interruption_reason": "User requested faster random-data/kernel iteration; stopped incomplete64K pilot"
+}

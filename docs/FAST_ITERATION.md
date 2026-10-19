@@ -1,0 +1,67 @@
+# Fast performance iteration
+
+Use synthetic component tests as the normal optimization loop. Do not load the
+full checkpoint or prefill64K tokens just to benchmark an operator at64K context.
+Compilation/tuning, input preparation, warm GPU timing and end-to-end serving are
+separate measurements. Preserve each comparison's precision, geometry and kernel
+inputs. Prefer existing kernels/compilers over writing replacements from scratch.
+
+## Random64K KV and late prefill
+
+From the repository root:
+
+```sh
+scripts/bench-kernels-64k.sh
+# Decode only:
+scripts/bench-kernels-64k.sh --queries 1 --repeats 3 --report records/synthetic-decode-64k.json
+# A1K-token chunk after an existing64K prefix:
+scripts/bench-kernels-64k.sh --queries 1024 --report records/synthetic-late-prefill-64k.json
+```
+
+This generates resident BF16 random KV/index state and query tensors, then runs
+one sparse-attention operator and one fused index-score/top-k path. It loads no
+checkpoint and does not execute the first64K tokens. Geometry is64attention heads
+of512,32index heads of128,128raw-window entries plus512selected compressed keys.
+The late chunk's key indices are causal. A few query rows are checked against
+reference equations instead of executing/timing a long eager reference.
+
+Report `records/synthetic-context-64k.json` separates preparation, first-call/JIT,
+warm GPU latency and wall latency. Its query rates are **component rates**, not
+model TPS. Random inputs do not establish model quality, expert locality, disk
+behavior, memory pressure from resident weights, full-layer cost or serving speed.
+Use captured real tensors for a second numerical check of a promising candidate.
+
+The first successful run used roughly118–207MiB of live Torch allocation across
+cases and generated its inputs in14–166ms per case. Warm wall times:
+
+| Queries | Attention ms | Index score + top-k ms |
+| ---: | ---: | ---: |
+|1|0.142|0.711|
+|128|3.427|8.649|
+|1024|26.161|73.272|
+
+Attention sampled-reference NMSE was≤2.98e-9; the sampled index selections matched.
+Each case used3warm measurements. First calls/JIT are outside these medians.
+
+## Other fast checks
+
+- `experiments/check_routed_ffn.py --small-batches`: synthetic native/FP2S/mixed
+  experts at real dimensions and2/5query rows; no model load. Keep historical
+  prefill results separate from the small-batch result file.
+- `experiments/check_hc_parallel.py`: compare F32 projection candidates on saved
+  tensors; no model load. Nonordered candidates still require model validation.
+- `experiments/check_hc_split.py`: exact tested HC coefficient outputs and timing
+  on random/saved tensors, including65536rows.
+- `experiments/check_index_topk.py`: compiled stable selector, including64K keys.
+- `experiments/check_fused_indexer_score.py`: fused score equations and selection
+  at actual32-head/64K-key geometry.
+
+Run GPU tests serially through the suite lock and native launcher (GDB default).
+Normal warm microbenchmarks should take seconds. Allow compilation/autotuning
+longer when needed; increase `DS41_KERNEL_TIMEOUT` explicitly for such a job.
+Do not repeat a full model run for every small tuning choice. Use small actual
+expert/cache tests for lifetime correctness, and short model comparisons only
+when arithmetic/scheduling changes require them. Run full64K acceptance after
+component and numerical evidence supports a substantial improvement. It must
+still measure actual prefill and decode, including loading/dispatch effects;
+synthetic rates cannot replace the final500/10TPS targets.

@@ -3740,3 +3740,33 @@ expert weights**, not the unapproved external compact base. It compares strict
 versus speculative token sequences and interleaved contexts; its short prefixes
 are not64K throughput evidence. Result destination:
 `records/serving-mtp-grouped-small.{json,log}`. No result exists yet.
+
+### User-directed fast iteration: stop full runs in the inner loop
+
+The user reiterated that random KV and synthetic inputs should be used instead
+of waiting for full-model setup/prefill for operator experiments. The current64K
+trial was stopped during layer8, after its1024-token paired fusion gate had
+matched both logit positions exactly. It has **no completed64K TPS**. Its report
+is explicitly marked interrupted; cutoff evidence is preserved. The queued
+full-model MTP adapter test was canceled before execution. It remains unqualified.
+
+A reusable `scripts/bench-kernels-64k.sh` now generates random resident KV/index
+state and times decode/128-query/1024-query work at64K context without loading a
+checkpoint or computing the initial prefix. The successful run finished in
+seconds. Attention wall times were0.142/3.427/26.161ms; index scoring plus top-k
+0.711/8.649/73.272ms. Attention reference-sample NMSE≤2.98e-9; sampled selected
+index IDs match. Compilation/preparation are recorded separately. These are
+component timings, not full-model TPS or quality. Workflow and command examples:
+`docs/FAST_ITERATION.md`; evidence:`records/synthetic-context-64k.{json,log}`.
+
+The real-source **five-row** cache test passed, including shared completion-event
+lifetime, post-submission failure pin release, and exact insufficient-budget
+fallback. Its input scope label inherited1024from the original script; the new
+result explicitly records5rows and the source label is fixed. Actual grouped
+FFN wall time1.761ms versus5.261ms reference (~2.99x), NMSE1.94e-8. This is a
+small two-expert correctness/performance test, not a full MTP model run.
+
+The parallel-HC projection component also completed without a model load. Both
+parallel candidates pass their component NMSE bound, but differ from ordered
+F32 values and have no model-quality approval. Keep the saved result for a
+future targeted numerical screen; do not deploy it based only on speed.

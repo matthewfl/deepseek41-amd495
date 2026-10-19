@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "nmse": 1.937686278097317e-08,
+  "seconds": {
+    "reference": 0.005261374000383512,
+    "grouped": 0.001761151000209793
+  },
+  "speedup": 2.9874633122070526,
+  "shared_completion_event": true,
+  "post_submission_failure_releases_pins": true,
+  "chunk_boundary_nmse": 0.0,
+  "insufficient_budget_fallback_exact": true,
+  "retired_payload_bytes": 0,
+  "scope": "two real native experts, synthetic five-token input, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim",
+  "tokens": 5,
+  "scope_correction": "Original runner inherited a1024-token scope label; --small-batches executed five rows."
+}

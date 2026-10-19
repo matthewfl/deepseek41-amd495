@@ -121,6 +121,7 @@ try:
         assert pool.stats()["resident_payload_bytes"] == 0
         record = dict(
             status="PASS",
+            tokens=x.shape[0],
             nmse=nmse,
             seconds=times,
             speedup=times["reference"] / times["grouped"],
@@ -129,7 +130,7 @@ try:
             chunk_boundary_nmse=chunk_nmse,
             insufficient_budget_fallback_exact=True,
             retired_payload_bytes=pool.stats()["resident_payload_bytes"],
-            scope="two real native experts, synthetic 1024-token input, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim",
+            scope="two real native experts, synthetic input at the reported token count, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim",
         )
         Path(
             "records/routed-cache-small.json"

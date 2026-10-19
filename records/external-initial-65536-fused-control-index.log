@@ -1,0 +1,1004 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[Detaching after vfork from child process 17167]
+[Detaching after vfork from child process 17205]
+[Detaching after vfork from child process 17207]
+[Detaching after vfork from child process 18089]
+
+Thread 1 "python" received signal SIGINT, Interrupt.
+0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+
+Thread 558 (Thread 0x7f7a36bf56c0 (LWP 18088) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 557 (Thread 0x7f7a373f66c0 (LWP 18087) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 556 (Thread 0x7f7a37bf76c0 (LWP 18086) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 555 (Thread 0x7f7a383f86c0 (LWP 18085) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 554 (Thread 0x7f7a38bf96c0 (LWP 18084) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 553 (Thread 0x7f7a393fa6c0 (LWP 18083) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 552 (Thread 0x7f7a39bfb6c0 (LWP 18082) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 551 (Thread 0x7f7a4f2d66c0 (LWP 18081) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 550 (Thread 0x7f7a4fad76c0 (LWP 18080) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 549 (Thread 0x7f7a502d86c0 (LWP 18079) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 548 (Thread 0x7f7a50ad96c0 (LWP 18078) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 547 (Thread 0x7f7a512da6c0 (LWP 18077) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 546 (Thread 0x7f7a51adb6c0 (LWP 18076) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 545 (Thread 0x7f7a522dc6c0 (LWP 18075) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 544 (Thread 0x7f7a52add6c0 (LWP 18074) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 543 (Thread 0x7f7a532de6c0 (LWP 18073) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 542 (Thread 0x7f7a53adf6c0 (LWP 18072) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 541 (Thread 0x7f7a542e06c0 (LWP 18071) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 540 (Thread 0x7f7a54ae16c0 (LWP 18070) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 539 (Thread 0x7f7a552e26c0 (LWP 18069) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 538 (Thread 0x7f7a55ae36c0 (LWP 18068) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 537 (Thread 0x7f7a562e46c0 (LWP 18067) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 536 (Thread 0x7f7a56ae56c0 (LWP 18066) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 535 (Thread 0x7f7a572e66c0 (LWP 18065) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 534 (Thread 0x7f7a57ae76c0 (LWP 18064) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 533 (Thread 0x7f7a599a76c0 (LWP 18063) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 532 (Thread 0x7f7a6396b6c0 (LWP 18062) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 531 (Thread 0x7f7a3bbff6c0 (LWP 18061) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 530 (Thread 0x7f7a3b3fe6c0 (LWP 18060) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 529 (Thread 0x7f7a3abfd6c0 (LWP 18059) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 528 (Thread 0x7f7a3a3fc6c0 (LWP 18058) "python"):
+#0  0x00007fa5b362aca0 in ?? () from /usr/lib/libgomp.so.1
+#1  0x00007fa5b3627d51 in ?? () from /usr/lib/libgomp.so.1
+#2  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#3  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 142 (Thread 0x7f7b853e36c0 (LWP 17463) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48a0800 in ?? () from /usr/lib/libc.so.6
+#3  0x0000000001ab754e in PyThread_acquire_lock_timed.warm ()
+#4  0x00000000004bb2c4 in _queue_SimpleQueue_get_impl ()
+#5  0x00000000004baf6b in _queue_SimpleQueue_get ()
+#6  0x000000000185a397 in method_vectorcall_FASTCALL_KEYWORDS_METHOD ()
+#7  0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#8  0x0000000001813b31 in method_vectorcall ()
+#9  0x0000000001910ae0 in thread_run ()
+#10 0x0000000001910a64 in pythread_wrapper ()
+#11 0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#12 0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 77 (Thread 0x7f7b933ff6c0 (LWP 17345) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48a0800 in ?? () from /usr/lib/libc.so.6
+#3  0x0000000001ab754e in PyThread_acquire_lock_timed.warm ()
+#4  0x00000000004bb2c4 in _queue_SimpleQueue_get_impl ()
+#5  0x00000000004baf6b in _queue_SimpleQueue_get ()
+#6  0x000000000185a397 in method_vectorcall_FASTCALL_KEYWORDS_METHOD ()
+#7  0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#8  0x0000000001813b31 in method_vectorcall ()
+#9  0x0000000001910ae0 in thread_run ()
+#10 0x0000000001910a64 in pythread_wrapper ()
+#11 0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#12 0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 75 (Thread 0x7f7c54bff6c0 (LWP 17208) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b489fbb6 in ?? () from /usr/lib/libc.so.6
+#3  0x0000000001ab756d in PyThread_acquire_lock_timed.warm ()
+#4  0x0000000001895563 in acquire_timed ()
+#5  0x00000000018952fc in lock_PyThread_acquire_lock ()
+#6  0x000000000185a9df in method_vectorcall_VARARGS_KEYWORDS ()
+#7  0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#8  0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#9  0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#10 0x0000000001813b31 in method_vectorcall ()
+#11 0x0000000001910ae0 in thread_run ()
+#12 0x0000000001910a64 in pythread_wrapper ()
+#13 0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#14 0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 74 (Thread 0x7f7c57bff6c0 (LWP 17206) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4911ac2 in read () from /usr/lib/libc.so.6
+#2  0x000000000189760b in _Py_read ()
+#3  0x0000000001897198 in _io_FileIO_readinto ()
+#4  0x000000000185a397 in method_vectorcall_FASTCALL_KEYWORDS_METHOD ()
+#5  0x00000000018961a3 in PyObject_VectorcallMethod ()
+#6  0x0000000001894de8 in _bufferedreader_raw_read ()
+#7  0x0000000001915cb8 in _io__Buffered_read ()
+#8  0x00000000018150fe in _PyEval_EvalFrameDefault ()
+#9  0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#10 0x0000000001813b31 in method_vectorcall ()
+#11 0x0000000001822af0 in _PyEval_EvalFrameDefault ()
+#12 0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#13 0x0000000001817e50 in _PyEval_EvalFrameDefault ()
+#14 0x0000000001813b31 in method_vectorcall ()
+#15 0x0000000001910ae0 in thread_run ()
+#16 0x0000000001910a64 in pythread_wrapper ()
+#17 0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#18 0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 72 (Thread 0x7f7c6fdfe6c0 (LWP 17199) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 71 (Thread 0x7f7c6ffff6c0 (LWP 17198) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 70 (Thread 0x7f7ccc32e6c0 (LWP 17197) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 69 (Thread 0x7f7ccc52f6c0 (LWP 17196) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 68 (Thread 0x7f7ccc7306c0 (LWP 17195) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 67 (Thread 0x7f7ccc9316c0 (LWP 17194) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 66 (Thread 0x7f7cccb326c0 (LWP 17193) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 65 (Thread 0x7f7cccd336c0 (LWP 17192) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 64 (Thread 0x7f7cccf346c0 (LWP 17191) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 63 (Thread 0x7f7ccd1356c0 (LWP 17190) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 62 (Thread 0x7f7ccd3366c0 (LWP 17189) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 61 (Thread 0x7f7ccd5376c0 (LWP 17188) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 60 (Thread 0x7f7ccd7386c0 (LWP 17187) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 59 (Thread 0x7f7ccd9396c0 (LWP 17186) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 58 (Thread 0x7f7ccdb3a6c0 (LWP 17185) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 57 (Thread 0x7f7ccdd3b6c0 (LWP 17184) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 56 (Thread 0x7f7ccdf3c6c0 (LWP 17183) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 55 (Thread 0x7f7cce13d6c0 (LWP 17182) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 54 (Thread 0x7f7cce33e6c0 (LWP 17181) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 53 (Thread 0x7f7cce53f6c0 (LWP 17180) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 52 (Thread 0x7f7cce7406c0 (LWP 17179) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 51 (Thread 0x7f7cce9416c0 (LWP 17178) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 50 (Thread 0x7f7cceb426c0 (LWP 17177) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 49 (Thread 0x7f7cced436c0 (LWP 17176) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 48 (Thread 0x7f7ccef446c0 (LWP 17175) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 47 (Thread 0x7f7ccf1456c0 (LWP 17174) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 46 (Thread 0x7f7ccf3466c0 (LWP 17173) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 45 (Thread 0x7f7ccf5476c0 (LWP 17172) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 44 (Thread 0x7f7ccf7486c0 (LWP 17171) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 43 (Thread 0x7f7ccf9496c0 (LWP 17170) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 42 (Thread 0x7f7ccfb4a6c0 (LWP 17169) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 41 (Thread 0x7f7ccfd4b6c0 (LWP 17168) "python"):
+#0  0x00007fa5b491e46d in syscall () from /usr/lib/libc.so.6
+#1  0x00007fa3004da605 in <std::sys::sync::condvar::futex::Condvar>::wait () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#2  0x00007fa300495dd3 in <rayon_core::sleep::Sleep>::sleep::<<rayon_core::registry::WorkerThread>::wait_until_cold::{closure#0}> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#3  0x00007fa300493b73 in <rayon_core::registry::WorkerThread>::wait_until_cold () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#4  0x00007fa30049387b in <rayon_core::registry::ThreadBuilder>::run () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#5  0x00007fa30049630a in std::sys::backtrace::__rust_begin_short_backtrace::<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()> () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#6  0x00007fa30049791d in <std::thread::lifecycle::spawn_unchecked<<rayon_core::registry::DefaultSpawn as rayon_core::registry::ThreadSpawn>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#7  0x00007fa3004f2149 in <std::sys::thread::unix::Thread>::new::thread_start () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tokenizers/tokenizers.abi3.so
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 40 (Thread 0x7fa2bb3fc6c0 (LWP 16748) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa5b38df971 in std::condition_variable::wait(std::unique_lock<std::mutex>&) () from /usr/lib/libstdc++.so.6
+#4  0x00007fa50410a970 in ds41::ExpertCache::Impl::work() () from /home/llm-server/ds41-adaptive-runtime/build/libds41_store_ffi.so
+#5  0x00007fa5b38ea859 in ?? () from /usr/lib/libstdc++.so.6
+#6  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#7  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 39 (Thread 0x7fa2bbbfd6c0 (LWP 16747) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa5b38df971 in std::condition_variable::wait(std::unique_lock<std::mutex>&) () from /usr/lib/libstdc++.so.6
+#4  0x00007fa50410a970 in ds41::ExpertCache::Impl::work() () from /home/llm-server/ds41-adaptive-runtime/build/libds41_store_ffi.so
+#5  0x00007fa5b38ea859 in ?? () from /usr/lib/libstdc++.so.6
+#6  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#7  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 38 (Thread 0x7fa2bc3fe6c0 (LWP 16746) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa5b38df971 in std::condition_variable::wait(std::unique_lock<std::mutex>&) () from /usr/lib/libstdc++.so.6
+#4  0x00007fa50410a970 in ds41::ExpertCache::Impl::work() () from /home/llm-server/ds41-adaptive-runtime/build/libds41_store_ffi.so
+#5  0x00007fa5b38ea859 in ?? () from /usr/lib/libstdc++.so.6
+#6  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#7  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 37 (Thread 0x7fa2bcbff6c0 (LWP 16745) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa5b38df971 in std::condition_variable::wait(std::unique_lock<std::mutex>&) () from /usr/lib/libstdc++.so.6
+#4  0x00007fa50410a970 in ds41::ExpertCache::Impl::work() () from /home/llm-server/ds41-adaptive-runtime/build/libds41_store_ffi.so
+#5  0x00007fa5b38ea859 in ?? () from /usr/lib/libstdc++.so.6
+#6  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#7  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 35 (Thread 0x7fa416ffe6c0 (LWP 16720) "python"):
+#0  0x00007fa5b491bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007fa4cd557661 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#2  0x00007fa4cd54ca87 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#3  0x00007fa4cd4bf304 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#4  0x00007fa4cd49809a in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#5  0x00007fa4cd4feec1 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#6  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#7  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 34 (Thread 0x7fa4177ff6c0 (LWP 16719) "python"):
+#0  0x00007fa5b491bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007fa4cd557661 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#2  0x00007fa4cd54ca87 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#3  0x00007fa4cd498795 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#4  0x00007fa4cd4feec1 in ?? () from /opt/rocm/lib/../lib/libhsa-runtime64.so.1
+#5  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#6  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 33 (Thread 0x7fa425fe36c0 (LWP 16717) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 32 (Thread 0x7fa4267e46c0 (LWP 16716) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 31 (Thread 0x7fa426fe56c0 (LWP 16715) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 30 (Thread 0x7fa4277e66c0 (LWP 16714) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 29 (Thread 0x7fa427fe76c0 (LWP 16713) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 28 (Thread 0x7fa4287e86c0 (LWP 16712) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 27 (Thread 0x7fa428fe96c0 (LWP 16711) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 26 (Thread 0x7fa4297ea6c0 (LWP 16710) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 25 (Thread 0x7fa429feb6c0 (LWP 16709) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 24 (Thread 0x7fa42a7ec6c0 (LWP 16708) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 23 (Thread 0x7fa42afed6c0 (LWP 16707) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 22 (Thread 0x7fa42b7ee6c0 (LWP 16706) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 21 (Thread 0x7fa42bfef6c0 (LWP 16705) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 20 (Thread 0x7fa42c7f06c0 (LWP 16704) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 19 (Thread 0x7fa42cff16c0 (LWP 16703) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 18 (Thread 0x7fa42d7f26c0 (LWP 16702) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 17 (Thread 0x7fa42dff36c0 (LWP 16701) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 16 (Thread 0x7fa42e7f46c0 (LWP 16700) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 15 (Thread 0x7fa42eff56c0 (LWP 16699) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 14 (Thread 0x7fa42f7f66c0 (LWP 16698) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 13 (Thread 0x7fa42fff76c0 (LWP 16697) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 12 (Thread 0x7fa4307f86c0 (LWP 16696) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 11 (Thread 0x7fa430ff96c0 (LWP 16695) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 10 (Thread 0x7fa4317fa6c0 (LWP 16694) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 9 (Thread 0x7fa431ffb6c0 (LWP 16693) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 8 (Thread 0x7fa4327fc6c0 (LWP 16692) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 7 (Thread 0x7fa432ffd6c0 (LWP 16691) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 6 (Thread 0x7fa4337fe6c0 (LWP 16690) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 5 (Thread 0x7fa433fff6c0 (LWP 16689) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 4 (Thread 0x7fa4789fe6c0 (LWP 16688) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 3 (Thread 0x7fa4791ff6c0 (LWP 16687) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa47a03581b in blas_thread_server () from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/numpy/_core/../../numpy.libs/libscipy_openblas64_-fdde5778.so
+#4  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#5  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 2 (Thread 0x7fa47c5ff6c0 (LWP 16686) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b4894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fa5b48974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fa5b38df971 in std::condition_variable::wait(std::unique_lock<std::mutex>&) () from /usr/lib/libstdc++.so.6
+#4  0x00007fa52f8df617 in ?? () from /home/llm-server/ds41-adaptive-runtime/cache/dependencies/rocm72/opt/rocm-7.2.0/lib/librocprofiler-sdk.so.1
+#5  0x00007fa52f8dfc29 in ?? () from /home/llm-server/ds41-adaptive-runtime/cache/dependencies/rocm72/opt/rocm-7.2.0/lib/librocprofiler-sdk.so.1
+#6  0x00007fa52f8e25bf in ?? () from /home/llm-server/ds41-adaptive-runtime/cache/dependencies/rocm72/opt/rocm-7.2.0/lib/librocprofiler-sdk.so.1
+#7  0x00007fa5b38ea859 in ?? () from /usr/lib/libstdc++.so.6
+#8  0x00007fa5b4898042 in ?? () from /usr/lib/libc.so.6
+#9  0x00007fa5b492072c in ?? () from /usr/lib/libc.so.6
+
+Thread 1 (Thread 0x7fa5b4bab780 (LWP 16681) "python"):
+#0  0x00007fa5b48a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fa5b48f195a in pread64 () from /usr/lib/libc.so.6
+#2  0x0000000000525758 in os_pread_impl ()
+#3  0x0000000001819b3e in _PyEval_EvalFrameDefault ()
+#4  0x0000000001813a4a in method_vectorcall ()
+#5  0x0000000001822af0 in _PyEval_EvalFrameDefault ()
+#6  0x0000000001813a4a in method_vectorcall ()
+#7  0x0000000001822af0 in _PyEval_EvalFrameDefault ()
+#8  0x000000000180fdb0 in _PyObject_Call_Prepend ()
+#9  0x00000000018a1d58 in slot_tp_call ()
+#10 0x0000000001817cad in _PyEval_EvalFrameDefault ()
+#11 0x0000000001813a4a in method_vectorcall ()
+#12 0x0000000001822af0 in _PyEval_EvalFrameDefault ()
+#13 0x0000000001813a4a in method_vectorcall ()
+#14 0x0000000001822af0 in _PyEval_EvalFrameDefault ()
+#15 0x000000000180fdb0 in _PyObject_Call_Prepend ()
+#16 0x00000000018a1d58 in slot_tp_call ()
+#17 0x0000000001817cad in _PyEval_EvalFrameDefault ()
+#18 0x000000000180fdb0 in _PyObject_Call_Prepend ()
+#19 0x00000000018a1d58 in slot_tp_call ()
+#20 0x0000000001822bf3 in _PyEval_EvalFrameDefault ()
+#21 0x0000000001813a4a in method_vectorcall ()
+#22 0x0000000001822af0 in _PyEval_EvalFrameDefault ()
+#23 0x000000000180fdb0 in _PyObject_Call_Prepend ()
+#24 0x00000000018a1d58 in slot_tp_call ()
+#25 0x0000000001817cad in _PyEval_EvalFrameDefault ()
+#26 0x00000000018a149e in PyEval_EvalCode ()
+#27 0x00000000018b3817 in run_mod ()
+#28 0x0000000001a2fec5 in pyrun_file ()
+#29 0x0000000001a2f70e in _PyRun_SimpleFileObject ()
+#30 0x0000000001a2f50a in _PyRun_AnyFileObject ()
+#31 0x0000000001a2f495 in pymain_run_file_obj ()

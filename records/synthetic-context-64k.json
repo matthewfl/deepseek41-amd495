@@ -1,0 +1,102 @@
+{
+  "status": "pass",
+  "scope": "Random resident KV/index state at long context; no model/checkpoint loading.\n\nReports component latency/rate, never full-model tokens/s. Compilation and tensor\npreparation are separated from warm measurements. Check a few rows against the\nreference equations rather than timing a full slow eager reference.\n",
+  "context": 65536,
+  "cases": [
+    {
+      "queries": 1,
+      "kv_rows": 65666,
+      "selected_attention_keys": 640,
+      "preparation_seconds": 0.16644088799966994,
+      "kv_bytes": 67241984,
+      "index_key_bytes": 16777472,
+      "attention": {
+        "first_call_seconds": 0.9523641549999411,
+        "median_gpu_ms": 0.13210000097751617,
+        "median_wall_ms": 0.14198999997461215,
+        "component_queries_per_second": 7042.749490659908
+      },
+      "attention_reference_sample_rows": 1,
+      "attention_sample_nmse": 2.1316020060169194e-09,
+      "index_score_and_topk": {
+        "first_call_seconds": 1.5135666539999875,
+        "median_gpu_ms": 0.6978210210800171,
+        "median_wall_ms": 0.7113699998626544,
+        "component_queries_per_second": 1405.738223699442
+      },
+      "index_sample_selected_slots_different": 0,
+      "index_reference_sample_rows": 1,
+      "memory_allocated_bytes": 117796352
+    },
+    {
+      "queries": 128,
+      "kv_rows": 65920,
+      "selected_attention_keys": 640,
+      "preparation_seconds": 0.013949220000085916,
+      "kv_bytes": 67502080,
+      "index_key_bytes": 16809984,
+      "attention": {
+        "first_call_seconds": 0.0034424230002514378,
+        "median_gpu_ms": 3.408561944961548,
+        "median_wall_ms": 3.4272919997420104,
+        "component_queries_per_second": 37347.27009243309
+      },
+      "attention_reference_sample_rows": 3,
+      "attention_sample_nmse": 1.241371672122682e-09,
+      "index_score_and_topk": {
+        "first_call_seconds": 0.2147056519997932,
+        "median_gpu_ms": 8.634366035461426,
+        "median_wall_ms": 8.649196000078518,
+        "component_queries_per_second": 14799.063404140454
+      },
+      "index_sample_selected_slots_different": 0,
+      "index_reference_sample_rows": 1,
+      "memory_allocated_bytes": 128890368
+    },
+    {
+      "queries": 1024,
+      "kv_rows": 67712,
+      "selected_attention_keys": 640,
+      "preparation_seconds": 0.019225573999847256,
+      "kv_bytes": 69337088,
+      "index_key_bytes": 17039360,
+      "attention": {
+        "first_call_seconds": 0.026114197999959288,
+        "median_gpu_ms": 26.14422035217285,
+        "median_wall_ms": 26.160829000218655,
+        "component_queries_per_second": 39142.49047656102
+      },
+      "attention_reference_sample_rows": 3,
+      "attention_sample_nmse": 2.977333490861156e-09,
+      "index_score_and_topk": {
+        "first_call_seconds": 0.07007524900018325,
+        "median_gpu_ms": 73.23976135253906,
+        "median_wall_ms": 73.2723320002151,
+        "component_queries_per_second": 13975.261494297656
+      },
+      "index_sample_selected_slots_different": 0,
+      "index_reference_sample_rows": 1,
+      "memory_allocated_bytes": 207170048
+    }
+  ],
+  "weights": "none",
+  "torch_version": "2.13.0+git733fca1",
+  "hip_version": "7.2.53211",
+  "index_backend": {
+    "library_sha256": "0be47e9409ca2278ad6cffe31460afe4ce511470814dc133b028ee96b5da08c1",
+    "mode": "fused_bf16_wmma_head_scores",
+    "calls": 40,
+    "max_output_bytes": 536870912,
+    "peak_output_bytes": 17039360,
+    "scope": "score output only; input/candidate/topk memory remains caller-owned"
+  },
+  "selector": {
+    "mode": "bf16_unique_score_index_keys",
+    "compiled_priority": true,
+    "calls": 40,
+    "peak_priority_bytes": 68157440,
+    "tie_order": "lower_index",
+    "output_order": "ascending_index",
+    "source_score_dtype": "BF16"
+  }
+}
