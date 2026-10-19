@@ -2,6 +2,11 @@
 
 import time
 import math
+import json
+import os
+from pathlib import Path
+import tempfile
+from collections import deque
 from ds41_expert_versions import ExpertVersion
 
 
@@ -13,7 +18,8 @@ class IdleCalibration:
         *,
         grace_seconds=2,
         retry_seconds=300,
-        clock=time.monotonic
+        clock=time.monotonic,
+        report_path=None
     ):
         if (
             not all(math.isfinite(v) for v in (grace_seconds, retry_seconds))
@@ -32,8 +38,66 @@ class IdleCalibration:
         self.next_scan = 0
         self.ticket = None
         self.key = None
+        self.report_path = None if report_path is None else Path(report_path)
+        self.latest_evaluation = None
+        self.evaluations = deque(maxlen=16)
         self.last = dict(status="waiting")
         self.errors = self.steps = 0
+
+    def _record_evaluation(self, report):
+        def safe(value):
+            if isinstance(value, float) and not math.isfinite(value):
+                return repr(value)
+            if isinstance(value, dict):
+                return {key: safe(item) for key, item in value.items()}
+            if isinstance(value, (tuple, list)):
+                return [safe(item) for item in value]
+            return value
+
+        self.latest_evaluation = safe(report)
+        self.evaluations.append(
+            {
+                key: self.latest_evaluation.get(key)
+                for key in (
+                    "key",
+                    "decision",
+                    "baseline_nmse",
+                    "candidate_nmse",
+                    "elapsed_seconds",
+                )
+            }
+        )
+        if self.report_path is None:
+            return
+        self.report_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                dir=self.report_path.parent,
+                prefix=".idle-evaluation-",
+                delete=False,
+            ) as handle:
+                temporary = Path(handle.name)
+                json.dump(
+                    self.latest_evaluation,
+                    handle,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, self.report_path)
+            directory = os.open(self.report_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def _cancel(self):
         self.calibration.cancel()
@@ -59,6 +123,9 @@ class IdleCalibration:
             if self.calibration.job is not None:
                 self.steps += 1
                 self.last = self.calibration.step()
+                if self.last.get("status") == "evaluated":
+                    self._record_evaluation(self.last)
+                    self.last = self.latest_evaluation
                 return self.last
             if self.ticket is not None:
                 if not self.ticket.future.done():
@@ -125,5 +192,7 @@ class IdleCalibration:
             errors=self.errors,
             calibration_ticks=self.steps,
             attempted_experts=len(self.attempted),
+            latest_evaluation=self.latest_evaluation,
+            recent_evaluations=list(self.evaluations),
             publication_authorized=False,
         )

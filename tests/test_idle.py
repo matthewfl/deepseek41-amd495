@@ -1,5 +1,8 @@
 import threading
 import unittest
+import tempfile
+import json
+from pathlib import Path
 from concurrent.futures import Future
 from types import SimpleNamespace
 from ds41_artifacts import ArtifactKey
@@ -8,7 +11,7 @@ from ds41_idle import IdleCalibration
 
 
 class IdleTests(unittest.TestCase):
-    def setup_controller(self):
+    def setup_controller(self, **options):
         self.now = 0
         self.future = Future()
         self.ticket = SimpleNamespace(
@@ -38,7 +41,9 @@ class IdleTests(unittest.TestCase):
             step=lambda: {"status": "working"},
         )
         self.manifest = PrecisionManifest()
-        return IdleCalibration(self.cal, self.manifest, clock=lambda: self.now)
+        return IdleCalibration(
+            self.cal, self.manifest, clock=lambda: self.now, **options
+        )
 
     def test_idle_initial_candidate_then_calibration_without_publication(self):
         c = self.setup_controller()
@@ -59,6 +64,37 @@ class IdleTests(unittest.TestCase):
         self.assertEqual(c.steps, 1)
         self.assertEqual(self.manifest.snapshot().epoch, 0)
         self.assertFalse(c.stats()["publication_authorized"])
+
+    def test_evaluation_remains_visible_and_is_persisted_after_idle_poll(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "latest.json"
+            c = self.setup_controller(report_path=path)
+            self.now = 3
+            self.cal.job = object()
+
+            def finish():
+                self.cal.job = None
+                return dict(
+                    status="evaluated",
+                    decision="reject_nonfinite_error",
+                    candidate_nmse={"all": float("nan")},
+                    publication_authorized=False,
+                )
+
+            self.cal.step = finish
+            c.tick(idle=True, allow_background=True)
+            self.cal.limits.coverage = lambda *args: "insufficient_rows"
+            self.now = 9
+            c.tick(idle=True, allow_background=True)
+            self.assertEqual(c.last["status"], "idle")
+            self.assertEqual(
+                c.stats()["latest_evaluation"]["decision"], "reject_nonfinite_error"
+            )
+            saved = json.loads(path.read_text())
+            self.assertEqual(saved["candidate_nmse"]["all"], "nan")
+            self.assertFalse(saved["publication_authorized"])
+            self.assertEqual(len(c.stats()["recent_evaluations"]), 1)
+            self.assertEqual(list(Path(root).iterdir()), [path])
 
     def test_foreground_and_pressure_cancel(self):
         c = self.setup_controller()

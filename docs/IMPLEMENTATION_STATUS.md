@@ -2443,3 +2443,35 @@ own 600-second limit after lock acquisition. Results are pending in
 `records/target-combined-grouped.json`, `records/combined-grouped-mtp.json` and
 `records/target-combined-1g.json`. All 18 core groups pass. No runtime defaults
 or serving flags are changed by these experiments.
+
+## Combined grouped prefill screen completes
+
+`records/target-combined-grouped.json` completed SCREEN_COMPLETE. All repeats
+within each mode are bit-exact; native references execute zero expert candidate
+calls and candidate prefixes execute 1998/1983 expert projections. Warm combined
+prefill is 4.526/4.425 TPS versus final native 3.084/3.080 TPS (about 47%/44%
+faster). All ten greedy choices match. Reported cross-mode distribution metrics
+match the earlier dense-only screen, including code mean TV 0.0299; this screen
+finds no additional distribution error from grouped FP4 expert acceleration.
+Raw logits were not saved across experiments, so identical reported metrics are
+not a cross-experiment bit-equality certificate. Broader quality remains open.
+
+Combined MTP and 1 GiB dense-cache comparisons are still pending. Do not infer
+their correctness or memory/performance outcome from the completed 12 GiB case.
+
+## Idle evaluation results remain inspectable
+
+IdleCalibration retains its latest full evaluation and 16 recent summaries even
+when status subsequently returns to idle/paused. The manually configured backend
+also writes the latest full report atomically to
+`<idle-quantization-dir>/idle-latest-evaluation.json`, with file/directory fsync.
+This fixed latest-file path bounds disk growth; recent history is in memory and
+is not a persistent audit log. Reports contain the existing metadata/error
+statistics and hashes, not raw input vectors. Rejected nonfinite values are
+represented explicitly as strings so metrics/report JSON stays valid; rejection
+and publication authorization are unchanged.
+
+A CPU integration test verifies evaluation visibility after another idle poll,
+atomic file contents/temporary cleanup and nonfinite rejection serialization.
+All 18 core groups pass. This does not authorize a compact candidate or add
+automatic downgrade policy; the tested FP2S quality gate still rejects it.

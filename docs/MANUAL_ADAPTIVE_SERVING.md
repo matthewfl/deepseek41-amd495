@@ -67,3 +67,9 @@ runs repeat exactly with this option, and the short Paris/Tokyo factual and
 interleaved MTP adapter checks pass. Combined HTTP with this flag still needs
 its own live qualification. It cannot currently be combined with compiled math. The launch
 command above remains the previously smoke-tested configuration.
+
+Idle results remain available in `backend.idle_calibration.latest_evaluation`
+and the 16-entry `recent_evaluations` list after status returns to idle. The
+latest full report is also saved at
+`<idle-quantization-dir>/idle-latest-evaluation.json`; only this latest report
+persists across shutdown. These reports do not authorize precision publication.

@@ -54,7 +54,11 @@ class TargetBackend:
             calibration = ExpertCalibration(
                 self.runtime.pool, service, self.runtime.sample_bank
             )
-            controller = IdleCalibration(calibration, self.runtime.precision_manifest)
+            controller = IdleCalibration(
+                calibration,
+                self.runtime.precision_manifest,
+                report_path=service.store.root / "idle-latest-evaluation.json",
+            )
         except BaseException:
             service.close()
             raise
