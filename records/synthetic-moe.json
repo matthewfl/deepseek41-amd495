@@ -1,0 +1,33 @@
+{
+  "status": "pass",
+  "scope": "Representative per-expert prefill occupancy with a bounded random weight pool.\n\n32 resident experts and5462tokens/top6 approximate1024routes per expert, as in\n65536tokens/top6 over384experts. This is a component experiment, not model TPS,\nfull working-set IO or quality. Source packed precision and BF16 compute remain\nunchanged between tile choices. No checkpoint weights are loaded.\n",
+  "bits": 2,
+  "experts": 32,
+  "tokens": 5462,
+  "topk": 6,
+  "expected_routes_per_expert": 1024.125,
+  "cases": [
+    {
+      "route_tile": 128,
+      "first_call_seconds": 2.0350510440002836,
+      "median_gpu_ms": 145.18150329589844,
+      "median_wall_ms": 145.22006300012436,
+      "output_exact": true,
+      "bf16_matmul_flops": 2319565455360,
+      "effective_bf16_tflops": 15.977003975722923,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    },
+    {
+      "route_tile": 64,
+      "first_call_seconds": 0.17702639499930228,
+      "median_gpu_ms": 153.39041137695312,
+      "median_wall_ms": 153.45608899951912,
+      "output_exact": true,
+      "bf16_matmul_flops": 2319565455360,
+      "effective_bf16_tflops": 15.121971670443765,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    }
+  ],
+  "preparation_seconds": 0.3203040369999144,
+  "weight_bytes": 353894400
+}

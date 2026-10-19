@@ -1,0 +1,12 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 22476]
+[Detaching after vfork from child process 22478]
+{"surface": "before", "rows": 1, "nmse": 2.552509315023599e-10, "exact_values": 8189, "values": 8192}
+{"surface": "before", "rows": 5, "nmse": 4.869831621290288e-11, "exact_values": 40954, "values": 40960}
+{"surface": "after", "rows": 1, "nmse": 1.5514333388940912e-14, "exact_values": 8191, "values": 8192}
+{"surface": "after", "rows": 5, "nmse": 2.5867888386876814e-10, "exact_values": 40951, "values": 40960}
+[Inferior 1 (process 22403) exited normally]

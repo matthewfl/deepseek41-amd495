@@ -76,7 +76,12 @@ def ordered_reduce(contributions, shared, topk: int):
 
 
 class RoutedWmma:
-    def __init__(self, *, ops=None, compiled_pointwise=True, library=None):
+    def __init__(
+        self, *, ops=None, compiled_pointwise=True, library=None, route_tile=128
+    ):
+        self.route_tile = operator.index(route_tile)
+        if self.route_tile not in (64, 128):
+            raise ValueError("route tile must be64or128")
         self.ops = ops or NativeOps()
         self._admission_identity = object()
         self.device = torch.cuda.current_device()
@@ -227,9 +232,11 @@ class RoutedWmma:
             weights, scales, pointers, scale_pointers, first.bits, first.n, first.k
         )
 
-    def prepare(self, indices, experts, *, bn=128):
+    def prepare(self, indices, experts, *, bn=None):
         self.check((indices,))
-        experts, bn = operator.index(experts), operator.index(bn)
+        experts, bn = operator.index(experts), (
+            self.route_tile if bn is None else operator.index(bn)
+        )
         if (
             indices.ndim != 2
             or indices.dtype not in (torch.int32, torch.int64)
@@ -273,12 +280,14 @@ class RoutedWmma:
             experts, tokens, topk, order, bounds, slots, tiles, count, max_tiles, bn
         )
 
-    def quantized_input(self, x):
+    def quantized_input(self, x, *, fallback_on_overflow=False):
         self.check((x,))
         if x.ndim != 2 or x.dtype != torch.bfloat16 or x.shape[1] % 64:
             raise ValueError("BF16 matrix with K%64=0 required")
         q, s = self.ops.quantize(x)
         if bool((s > 246).any()):
+            if fallback_on_overflow:
+                return None
             raise ValueError("activation exceeds BF16 compute representability")
         out = torch.empty_like(x)
         self.ops._check(

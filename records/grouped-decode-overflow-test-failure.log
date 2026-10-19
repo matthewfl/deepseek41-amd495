@@ -1,0 +1,16 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 21932]
+[Detaching after vfork from child process 21934]
+{"rows": 1, "groups": 8, "input_per_group": 4096, "output_per_group": 1024, "modes": {"native_fp8": {"first_seconds": 0.001323260999924969, "median_gpu_ms": 0.8008146286010742, "median_wall_ms": 0.803580599858833, "nmse": 0.0, "exact_values": 8192, "values": 8192}, "bmm": {"first_seconds": 0.030028600999685295, "median_gpu_ms": 0.935364818572998, "median_wall_ms": 0.9386327999891364, "nmse": 9.709226755916234e-10, "exact_values": 8191, "values": 8192}, "compiled": {"first_seconds": 1.2957891989999553, "median_gpu_ms": 0.47919840812683107, "median_wall_ms": 0.4855184000916779, "nmse": 3.792666701529779e-12, "exact_values": 8191, "values": 8192}, "autotune": {"first_seconds": 0.014607150000301772, "median_gpu_ms": 0.4514321804046631, "median_wall_ms": 0.45597440002893563, "nmse": 3.792666701529779e-12, "exact_values": 8191, "values": 8192}}}
+{"rows": 5, "groups": 8, "input_per_group": 4096, "output_per_group": 1024, "modes": {"native_fp8": {"first_seconds": 0.0066738650002662325, "median_gpu_ms": 3.3532024383544923, "median_wall_ms": 3.3629104000283405, "nmse": 0.0, "exact_values": 40960, "values": 40960}, "bmm": {"first_seconds": 0.0016794909997770446, "median_gpu_ms": 1.0441267967224122, "median_wall_ms": 1.0505308000574587, "nmse": 3.82722215030995e-10, "exact_values": 40957, "values": 40960}, "compiled": {"first_seconds": 0.13241583400031232, "median_gpu_ms": 2.0002954483032225, "median_wall_ms": 2.0124076001593494, "nmse": 1.9210869006691667e-10, "exact_values": 40957, "values": 40960}, "autotune": {"first_seconds": 0.025024227000358223, "median_gpu_ms": 1.043522834777832, "median_wall_ms": 1.0547707999648992, "nmse": 3.82722215030995e-10, "exact_values": 40957, "values": 40960}}}
+{"rows": 16, "groups": 8, "input_per_group": 4096, "output_per_group": 1024, "modes": {"native_fp8": {"first_seconds": 0.020401854999363422, "median_gpu_ms": 10.435602569580078, "median_wall_ms": 10.456373399938457, "nmse": 0.0, "exact_values": 131072, "values": 131072}, "bmm": {"first_seconds": 0.0019723619998330832, "median_gpu_ms": 1.270223045349121, "median_wall_ms": 1.2767567999617313, "nmse": 3.16736747940638e-09, "exact_values": 131045, "values": 131072}, "compiled": {"first_seconds": 0.006083724999371043, "median_gpu_ms": 6.167154693603516, "median_wall_ms": 6.1825704000511905, "nmse": 7.526429132709289e-12, "exact_values": 131063, "values": 131072}, "autotune": {"first_seconds": 0.05736698000055185, "median_gpu_ms": 1.2580109596252442, "median_wall_ms": 1.264372799960256, "nmse": 3.16736747940638e-09, "exact_values": 131045, "values": 131072}}}
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_grouped_decode.py", line 96, in <module>
+    assert torch.equal(
+           ^^^^^^^^^^^^
+AssertionError
+[Inferior 1 (process 21858) exited with code 01]

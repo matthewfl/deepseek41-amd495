@@ -2,6 +2,13 @@
 
 The adaptive runtime must measure **at least 500 tokens/s full uncached prefill and 10 tokens/s decode after at least 65,536 input tokens**. Short warm component tests do not satisfy either requirement. Use the frozen source-review prompt, zero reused prefix, at least 128 generated tokens, actual decode-forward count excluding the first prefill-supplied token, and a fresh-server confirmation. Each benchmark request is limited to 600 seconds. Manual launch only.
 
+Latest completed adaptive64K diagnostic:215.24prefill TPS and0.846strict decode
+TPS with the experimental unapproved external FP2S base. Later fused/grouped
+changes have component evidence; they do not yet have completed64K acceptance.
+Routine iteration now follows`docs/FAST_ITERATION.md` and uses synthetic KV and
+bounded weight pools; reserve full runs for final correctness/performance gates.
+
+
 The existing Lucebox engine `5da14bb` already measured 501.25–502.76 prefill TPS and 11.41–11.64 decode steps/s using the calibrated ROCMFP2S-IM1017 checkpoint. This proves feasibility for that precision/workload, not for the new adaptive engine or official-format quality. Preserve that checkout and its evidence. The current adaptive engine reaches only about 2.6 tiny-context warm decode TPS and 5 tiny-prefill TPS; there is no passing adaptive 64K result.
 
 Prioritize architectural changes over small isolated speedups:

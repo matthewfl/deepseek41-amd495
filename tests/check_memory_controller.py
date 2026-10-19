@@ -8,6 +8,8 @@ import torch
 from ds41_checkpoint import NativeCheckpoint, NativeLinear
 from ds41_native import NativeOps
 from ds41_vendor import DenseVendorCache
+from ds41_dense import GroupedOutputProjection
+from ds41_grouped_decode import GroupedDecode
 from ds41_gpu_experts import GpuExpertPool
 from ds41_memory_controller import MemoryController, MemoryPressureError
 from ds41_pressure import BudgetPolicy, LinuxMemory, MemorySample
@@ -22,6 +24,7 @@ size = 18800640
 pool = GpuExpertPool(checkpoint, gpu_budget=3 * size, vendor_workspace=32 << 20)
 held = []
 dense_cache = DenseVendorCache(96 * 128 * 2)
+grouped_cache = GroupedDecode(96 * 128 * 2, mode="bmm")
 
 
 class Probe:
@@ -45,6 +48,10 @@ try:
     )
     dense_input = torch.ones((5, 128), device="cuda", dtype=torch.bfloat16)
     assert dense_cache.linear(dense, dense_input) is not None
+    grouped_projection = GroupedOutputProjection(dense, 3)
+    grouped_input = torch.ones((1, 1, 3, 128), device="cuda", dtype=torch.bfloat16)
+    assert grouped_cache(grouped_projection, grouped_input) is not None
+    assert grouped_cache.weights.resident > 0
 
     torch.cuda.synchronize()
     before = torch.cuda.memory_allocated()
@@ -88,6 +95,7 @@ try:
         sample_bank=sample_bank,
         sample_transactions=staged,
         dense_vendor=dense_cache,
+        grouped_decode=grouped_cache,
     )
     policy = BudgetPolicy(ceiling=3 * size, floor=size)
     controller = MemoryController(runtime, policy=policy, probe=Probe())
@@ -106,6 +114,8 @@ try:
     assert not pressured["expert_vendor"]["allow_admission"]
     assert pressured["dense_vendor"]["resident_payload_bytes"] == 0
     assert not pressured["dense_vendor"]["allow_admission"]
+    assert pressured["grouped_decode"]["derived_weights"]["resident_payload_bytes"] == 0
+    assert not pressured["grouped_decode"]["derived_weights"]["allow_admission"]
     assert pressured["pool"]["prefetch_slots"] == 0
     try:
         controller.admit()
@@ -145,6 +155,8 @@ try:
         "allow_admission"
     ], "IO-only stalls disabled foreground GEMM"
     assert dense_cache.linear(dense, dense_input) is not None
+    assert io_only["grouped_decode"]["derived_weights"]["allow_admission"]
+    assert grouped_cache(grouped_projection, grouped_input) is not None
 
     class QuietProbe:
         def sample(self, **gpu):
@@ -190,6 +202,8 @@ try:
     missing = controller.tick(force=True)
     assert missing["dense_vendor"]["resident_payload_bytes"] == 0
     assert not missing["dense_vendor"]["allow_admission"]
+    assert missing["grouped_decode"]["derived_weights"]["resident_payload_bytes"] == 0
+    assert not missing["grouped_decode"]["derived_weights"]["allow_admission"]
     assert not missing["decision"]["allow_admission"]
     assert missing["decision"]["reason"] == "telemetry_unavailable"
     assert missing["sample"] is None
@@ -226,5 +240,6 @@ finally:
     for lease in held:
         lease.close()
     pool.close()
+    grouped_cache.close()
     dense_cache.close()
     checkpoint.close()

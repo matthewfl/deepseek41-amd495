@@ -40,6 +40,20 @@ class MemoryController:
         cache = getattr(self.runtime, "dense_vendor", None)
         return None if cache is None else cache.stats()
 
+    def _grouped_decode_stats(self):
+        cache = getattr(self.runtime, "grouped_decode", None)
+        return None if cache is None else cache.stats()
+
+    def _derived_caches(self):
+        return [
+            cache
+            for cache in (
+                getattr(self.runtime, "dense_vendor", None),
+                getattr(self.runtime, "grouped_decode", None),
+            )
+            if cache is not None
+        ]
+
     def tick(self, *, upcoming=0, force=False):
         now = time.monotonic()
         if not force and now < self.next_poll:
@@ -73,8 +87,7 @@ class MemoryController:
                 if executor is not None:
                     executor.allow_admission = False
                 pool.set_prefetch_enabled(False)
-                cache = getattr(self.runtime, "dense_vendor", None)
-                if cache is not None:
+                for cache in self._derived_caches():
                     cache.set_admission(False, reclaim=True)
                 pool.collect(reclaim=True)
                 self.policy.last_pressure = now
@@ -95,6 +108,7 @@ class MemoryController:
                     samples=None if samples is None else samples.stats(),
                     request_state=self._request_state_stats(),
                     dense_vendor=self._dense_vendor_stats(),
+                    grouped_decode=self._grouped_decode_stats(),
                     expert_vendor=self._expert_vendor_stats(),
                     torch_allocated_bytes=torch.cuda.memory_allocated(),
                     torch_reserved_bytes=torch.cuda.memory_reserved(),
@@ -112,8 +126,7 @@ class MemoryController:
                 executor.allow_admission = (
                     decision.allow_admission and not decision.pressured
                 )
-            cache = getattr(self.runtime, "dense_vendor", None)
-            if cache is not None:
+            for cache in self._derived_caches():
                 cache.set_admission(
                     # Derived dense weights serve current requests and use GPU
                     # compute, not background checkpoint IO. IO contention
@@ -171,6 +184,7 @@ class MemoryController:
                 samples=None if samples is None else samples.stats(),
                 request_state=self._request_state_stats(),
                 dense_vendor=self._dense_vendor_stats(),
+                grouped_decode=self._grouped_decode_stats(),
                 expert_vendor=self._expert_vendor_stats(),
             )
         return self.last

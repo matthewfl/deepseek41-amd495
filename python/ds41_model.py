@@ -307,6 +307,8 @@ class TargetRuntime:
         native_promotions=False,
         native_linear_kernel="reference",
         dense_vendor_budget=0,
+        grouped_decode_budget=0,
+        grouped_decode_mode="autotune",
         dense_vendor_grouped=False,
         bulk_prefill_gemm=False,
         fused_sparse_attention=False,
@@ -441,6 +443,16 @@ class TargetRuntime:
                 "compiled regions currently require reference native kernels"
             )
         self.native_linear_kernel = "reference"
+        grouped_decode_budget = operator.index(grouped_decode_budget)
+        if (
+            not 0 <= grouped_decode_budget <= 16 << 30
+            or grouped_decode_mode not in ("autotune", "bmm", "compiled")
+            or (grouped_decode_budget and compiled_math)
+        ):
+            raise ValueError(
+                "grouped decode requires0..16GiB budget, supported mode and separate host control"
+            )
+        self.grouped_decode = None
         self.dense_vendor = None
         if type(dense_vendor_prefill_only) is not bool:
             raise ValueError("dense_vendor_prefill_only must be boolean")
@@ -820,6 +832,10 @@ class TargetRuntime:
                 self.set_native_hc_split(True)
             if fused_index_scores:
                 self.set_fused_index_scores(True)
+            if grouped_decode_budget:
+                self.set_grouped_decode_budget(
+                    grouped_decode_budget, mode=grouped_decode_mode
+                )
             torch.cuda.empty_cache()
             self.progress(
                 f"target loaded: {self.dense_bytes} native dense payload bytes"
@@ -986,6 +1002,9 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            grouped_decode=(
+                None if self.grouped_decode is None else self.grouped_decode.stats()
+            ),
             hc_split=dict(
                 enabled=self.native_hc_split_enabled,
                 operator=None if self.hc_split is None else self.hc_split.stats(),
@@ -1180,6 +1199,55 @@ class TargetRuntime:
                     self.native_promotions.min_residence, policy.min_residence
                 )
 
+    def set_grouped_decode_budget(self, budget, *, mode="autotune"):
+        """Attach a derived compute cache only at a clean request boundary."""
+        budget = operator.index(budget)
+        if not 0 <= budget <= 16 << 30 or mode not in ("autotune", "bmm", "compiled"):
+            raise ValueError(
+                "bounded grouped decode budget and supported mode required"
+            )
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset all contexts and finish checkpoints before changing grouped decode"
+                )
+            if self.compiled_math_enabled:
+                raise RuntimeError("grouped decode requires separate host control")
+            torch.cuda.current_stream(self.device).synchronize()
+            previous = self.grouped_decode
+            replacement = previous
+            if not budget:
+                replacement = None
+            elif previous is None or previous.mode != mode:
+                from ds41_grouped_decode import GroupedDecode
+
+                replacement = GroupedDecode(budget, ops=self.pool.ops, mode=mode)
+            else:
+                previous.set_budget(budget, reclaim=True)
+            for child in self.model.modules():
+                if isinstance(child, GroupedOutputProjection):
+                    child.decode_executor = replacement
+            self.grouped_decode = replacement
+            self.pool.ops.grouped_decode_identity = (
+                None
+                if replacement is None
+                else dict(
+                    mode=mode,
+                    derived_weight_dtype="BF16_lossless",
+                    activation="native_FP8_QAT",
+                    experimental=True,
+                )
+            )
+            if previous is not None and previous is not replacement:
+                previous.close()
+
     def set_dense_vendor_budget(self, budget):
         """Change the derived dense cache only at a clean request boundary."""
         budget = operator.index(budget)
@@ -1362,6 +1430,10 @@ class TargetRuntime:
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
+            if getattr(self, "grouped_decode", None) is not None:
+                raise RuntimeError(
+                    "disable grouped decode before changing compiled regions"
+                )
             if getattr(getattr(self, "pool", None), "routed_wmma", None) is not None:
                 raise RuntimeError(
                     "disable grouped routed execution before changing compiled regions"
@@ -1917,6 +1989,9 @@ class TargetRuntime:
                 if self.dense_vendor is not None:
                     self.dense_vendor.close()
                     self.dense_vendor = None
+                if self.grouped_decode is not None:
+                    self.grouped_decode.close()
+                    self.grouped_decode = None
                 self.model = None
                 self._expert_view = None
                 if self.route_journal is not None:

@@ -157,11 +157,20 @@ class GroupedOutputProjection(torch.nn.Module):
         if self.rows_per_group % 32:
             raise ValueError("group boundaries must align with weight scale tiles")
         self.dense, self.groups = dense, groups
+        self.decode_executor = None
         self.native_payload_bytes = dense.native_payload_bytes
 
     def forward(self, x):
         if x.ndim < 2 or x.shape[-2:] != (self.groups, self.dense.weight.shape[1]):
             raise ValueError("grouped projection input geometry mismatch")
+        if self.decode_executor is not None:
+            result = self.decode_executor(self, x)
+            if result is not None:
+                return result
+        return self.native_forward(x)
+
+    def native_forward(self, x):
+        """Original grouped path, also used by isolated operator autotuning."""
         outputs = []
         for group in range(self.groups):
             start = group * self.rows_per_group

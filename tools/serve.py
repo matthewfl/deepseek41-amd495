@@ -35,6 +35,17 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--grouped-decode-cache-mib",
+        type=int,
+        default=0,
+        help="experimental lossless BF16 cache for grouped output decode",
+    )
+    p.add_argument(
+        "--grouped-decode-mode",
+        choices=("autotune", "bmm", "compiled"),
+        default="autotune",
+    )
+    p.add_argument(
         "--routed-wmma",
         action="store_true",
         help="experimental grouped main expert prefill and fused decode",
@@ -164,6 +175,10 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if not 0 <= a.grouped_decode_cache_mib <= 16384 or (
+        a.grouped_decode_cache_mib and a.compiled_math
+    ):
+        p.error("grouped decode needs0..16384MiB and separate host control")
     if a.routed_small_batches and not a.routed_wmma:
         p.error("small routed batches require routed WMMA")
     if a.routed_wmma and (a.compiled_math or not 32 <= a.routed_chunk_rows <= 32768):
@@ -272,6 +287,8 @@ def main():
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 fused_hc=a.fused_hc,
+                grouped_decode_budget=a.grouped_decode_cache_mib << 20,
+                grouped_decode_mode=a.grouped_decode_mode,
                 native_hc_split=a.native_hc_split,
                 stable_index_ties=a.stable_index_ties,
                 fused_index_scores=a.fused_index_scores,

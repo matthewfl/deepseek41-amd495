@@ -3770,3 +3770,58 @@ The parallel-HC projection component also completed without a model load. Both
 parallel candidates pass their component NMSE bound, but differ from ordered
 F32 values and have no model-quality approval. Keep the saved result for a
 future targeted numerical screen; do not deploy it based only on speed.
+
+
+### Fast synthetic probes identify a grouped decode improvement
+
+No full model was loaded for these performance experiments. The bounded MoE
+probe used32random FP2S experts (353894400bytes) and5462tokens/top6, matching
+approximately1024routes per expert. It measured145.18ms/15.98BF16TFLOP/s with
+128-route tiles versus153.39ms with64-route tiles; tested outputs are exact.
+Keep128as the default. Evidence:`records/synthetic-moe.{json,log}`. The smaller
+weight pool does not prove full working-set/IO performance.
+
+A12-case synthetic dense probe found that losslessly expanded BF16 compute
+copies can improve selected native FP8 projections, particularly at5rows. That
+probe excludes QAT, so the follow-up tests the **complete** grouped attention
+output adapter with native per32 FP8 QAT, a bounded derived-weight cache and
+one batched operation for all8groups. It reuses vendor matmul and Inductor;
+no new GPU kernel was written. Matmul accumulation order changes, so this is an
+experimental opt-in pending released-model quality validation.
+
+The adapter measures native/vendor/Inductor in interleaved order once per
+geometry, excludes first-call compilation from selection, checks the current
+operator sample, and keeps native unless a candidate is≥15%faster. It reuses the
+decision across layers of that geometry. The tested selections are compiled
+reduction for1row and vendor batch matmul for5/16rows. Complete warm wall times:
+
+|Rows|Original grouped FP8 ms|Autotuned ms|Ratio|
+|---:|---:|---:|---:|
+|1|0.831|0.430|1.93x|
+|5|3.317|1.102|3.01x|
+|16|10.564|1.187|8.90x|
+
+These are operator times, **not model TPS**. Random-output NMSE≤3.17e-9. With one
+real layer36FP8 matrix (~32MB) and four captured-attention-shaped input cases,
+NMSE≤2.59e-10. The captured outputs are reshaped without inverse-RoPE reconstruction,
+so this is a real-weight/operator check, not original projection-input replay or
+full-model fidelity. Evidence:`records/grouped-decode{,-real}.{json,log}` and
+`records/synthetic-dense.{json,log}`.
+
+Exact fallback checks cover disabled execution,17-row prefill, FP8 roundtrip
+values outside BF16 staging range, and a nonfinite-reference tuning case with
+strict JSON statistics. The first overflow test used2^127, which is still
+representable after staging; that unsuccessful test is preserved. The corrected
+range test uses the largest finite BF16. Nonfinite tuning errors are recorded as
+null and never qualify an alternate backend.
+
+Runtime/manual serving now accepts `grouped_decode_budget` /
+`--grouped-decode-cache-mib` with `autotune`, `bmm` or `compiled` mode. Defaults
+remain zero budget. Clean-context guards cover all requests/checkpoints and
+compiled-host overlap; failed backend replacement leaves the previous binding
+intact. Three CPU selection tests,16serving regressions and4calibration regressions
+pass. A small real-expert pressure test verifies derived-cache reclamation,
+IO-only admission, and missing-telemetry rejection without loading a model.
+The cache participates in memory telemetry, calibration identity and shutdown.
+Full model quality, MTP parity and64K rates for this option remain unverified;
+no full-model job has been started. The final500/10TPS acceptance remains open.

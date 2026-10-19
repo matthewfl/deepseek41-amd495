@@ -1,0 +1,197 @@
+"""Experimental grouped attention-output decode using a bounded derived cache.
+
+Source FP8/E8M0 weights stay intact. Native expansion validates that BF16 carries
+exactly the same scaled values. Activations retain native per32 FP8 QAT. Batch
+matmul/compiled reduction changes accumulation order and needs model approval.
+"""
+
+import math
+import operator
+import statistics
+import time
+import torch
+from ds41_vendor import DenseVendorCache, vendor_math
+from ds41_routed_wmma import RoutedWmma
+
+
+def grouped_dot(activation, weight):
+    return (
+        (activation.float().unsqueeze(-2) * weight.float()).sum(-1).to(torch.bfloat16)
+    )
+
+
+class GroupedDecode:
+    def __init__(self, budget, *, ops=None, mode="autotune", max_rows=16):
+        if mode not in ("bmm", "compiled", "autotune"):
+            raise ValueError("grouped decode mode must be bmm, compiled or autotune")
+        self.max_rows = operator.index(max_rows)
+        if not 1 <= self.max_rows <= 16:
+            raise ValueError("grouped decode supports1..16rows")
+        self.weights = DenseVendorCache(budget, active=True)
+        self.quantizer = RoutedWmma(ops=ops)
+        self.mode = mode
+        self.compiled = (
+            torch.compile(
+                grouped_dot,
+                backend="inductor",
+                fullgraph=True,
+                dynamic=True,
+                options={"triton.cudagraphs": False, "emulate_precision_casts": True},
+            )
+            if mode in ("compiled", "autotune")
+            else None
+        )
+        self.calls = self.fallbacks = 0
+        self.active = True
+        self.decisions = {}
+        self.tuning_seconds = 0.0
+
+    @torch.inference_mode()
+    def __call__(self, projection, x):
+        self.weights._check()
+        dense = projection.dense
+        if (
+            x.ndim < 2
+            or x.dtype != torch.bfloat16
+            or x.device != dense.weight.device
+            or x.shape[-2:] != (projection.groups, dense.weight.shape[1])
+        ):
+            raise ValueError("grouped decode requires matching BF16 input/groups")
+        rows = math.prod(x.shape[:-2])
+        if (
+            not self.active
+            or not self.weights.active
+            or not self.weights.allow_admission
+            or not 1 <= rows <= self.max_rows
+            or x.shape[-1] % 64
+        ):
+            self.fallbacks += 1
+            return None
+        key = (rows, projection.groups, projection.rows_per_group, x.shape[-1])
+        if self.mode == "autotune" and (
+            self.decisions.get(key, {}).get("mode") == "native"
+            or (key not in self.decisions and len(self.decisions) >= 64)
+        ):
+            self.fallbacks += 1
+            return None
+        weight = self.weights._weight(dense)
+        if weight is None:
+            self.fallbacks += 1
+            return None
+        weight = weight.reshape(projection.groups, projection.rows_per_group, -1)
+
+        def candidate(mode):
+            # Measure/execute the complete adapter, including QAT and dispatch.
+            flat = x.reshape(rows * projection.groups, x.shape[-1]).contiguous()
+            activation = self.quantizer.quantized_input(flat, fallback_on_overflow=True)
+            if activation is None:
+                return None
+            activation = activation.reshape(rows, projection.groups, -1)
+            if mode == "compiled":
+                result = self.compiled(activation, weight)
+            else:
+                with vendor_math():
+                    result = torch.bmm(
+                        activation.transpose(0, 1), weight.transpose(1, 2)
+                    ).transpose(0, 1)
+            return result.reshape(*x.shape[:-1], projection.rows_per_group)
+
+        mode = self.mode
+        if mode == "autotune":
+            if key not in self.decisions:
+                started = time.monotonic()
+                reference = projection.native_forward(x)
+                valid = {"native": True}
+                errors = {}
+                for choice in ("bmm", "compiled"):
+                    value = candidate(choice)
+                    if value is None:
+                        valid[choice] = False
+                        errors[choice] = "activation_not_representable_in_BF16"
+                        continue
+                    error = (
+                        value.float() - reference.float()
+                    ).square().sum() / reference.float().square().sum().clamp_min(1e-30)
+                    sampled_error = float(error)
+                    errors[choice] = (
+                        sampled_error if math.isfinite(sampled_error) else None
+                    )
+                    valid[choice] = (
+                        bool(torch.isfinite(value).all())
+                        and math.isfinite(sampled_error)
+                        and sampled_error <= 1e-6
+                    )
+                timings = {name: [] for name in valid}
+                for choice in (
+                    "native",
+                    "bmm",
+                    "compiled",
+                    "compiled",
+                    "bmm",
+                    "native",
+                ):
+                    if not valid[choice]:
+                        continue
+                    start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(
+                        enable_timing=True
+                    )
+                    start.record()
+                    value = (
+                        projection.native_forward(x)
+                        if choice == "native"
+                        else candidate(choice)
+                    )
+                    end.record()
+                    end.synchronize()
+                    timings[choice].append(start.elapsed_time(end))
+                medians = {
+                    name: statistics.median(values)
+                    for name, values in timings.items()
+                    if values
+                }
+                selected = min(medians, key=medians.get)
+                if medians[selected] > medians["native"] / 1.15:
+                    selected = "native"
+                self.decisions[key] = dict(
+                    mode=selected,
+                    median_gpu_ms=medians,
+                    sampled_nmse=errors,
+                    qualification="operator sample only; no model approval",
+                )
+                self.tuning_seconds += time.monotonic() - started
+            mode = self.decisions[key]["mode"]
+            if mode == "native":
+                self.fallbacks += 1
+                return None
+        result = candidate(mode)
+        if result is None:
+            self.fallbacks += 1
+            return None
+        self.calls += 1
+        return result
+
+    def stats(self):
+        return dict(
+            mode="grouped_output_" + self.mode,
+            calls=self.calls,
+            fallbacks=self.fallbacks,
+            max_rows=self.max_rows,
+            tuning_seconds=self.tuning_seconds,
+            decisions=[
+                dict(geometry=list(key), **value)
+                for key, value in self.decisions.items()
+            ],
+            derived_weights=self.weights.stats(),
+            activation="native_per32_fp8_roundtrip_bf16",
+            weight_expansion="lossless_validated",
+            accumulation="experimental_F32_batched_or_parallel",
+        )
+
+    def set_budget(self, budget, *, reclaim=False):
+        self.weights.set_budget(budget, reclaim=reclaim)
+
+    def set_admission(self, enabled, *, reclaim=False):
+        self.weights.set_admission(enabled, reclaim=reclaim)
+
+    def close(self):
+        self.weights.close()

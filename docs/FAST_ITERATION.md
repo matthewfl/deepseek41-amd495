@@ -65,3 +65,32 @@ when arithmetic/scheduling changes require them. Run full64K acceptance after
 component and numerical evidence supports a substantial improvement. It must
 still measure actual prefill and decode, including loading/dispatch effects;
 synthetic rates cannot replace the final500/10TPS targets.
+
+## Representative expert and dense probes
+
+`experiments/benchmark_synthetic_moe.py` uses32random experts and5462tokens/top6,
+about1024routes per expert as in64K/top6/384experts. It generates packed weights
+on the GPU in~0.32s and keeps only~354MB ofFP2S weights. The complete FFN region
+measured145ms (~15.98BF16TFLOP/s counting multiply/add separately). Tile64was
+slower than128, so the default stays128. Both tiles produce identical tested
+BF16 outputs. This approximates route occupancy, not the entire model's memory
+working set or NVMe behavior. The rate is GPU BF16 FLOP/s, not combined GPU/NPU
+marketing TOPS.
+
+`experiments/benchmark_synthetic_dense.py` compares native FP8 projection kernels
+with losslessly expanded BF16 compute weights and existing native/vendor/Inductor
+operators, one matrix at a time. Its projection-only timings exclude input QAT;
+use `experiments/check_grouped_decode.py` for the complete grouped adapter,
+including QAT and dispatch. The latter tests random official-format weights and
+1/5/16rows, with exact source fallback for prefill/disabled/overflow cases.
+`experiments/check_grouped_decode_real.py` loads just one real matrix (~32MB)
+and uses captured attention-shaped activations for a second operator check. It
+reconstructs neither the full model nor the original positional projection input.
+
+The grouped adapter can time native, vendor batched matmul and Inductor itself,
+reuse the selected mode per geometry, and retain native execution unless there
+is at least15% improvement. First-call compilation/tuning is excluded from warm
+measurements. Operator NMSE checks during tuning are not model-quality approval.
+The manual serving opt-in is `--grouped-decode-cache-mib 3072` plus `--grouped-decode-mode autotune`; default cache size is zero. Official
+FP8 weights remain authoritative; validated BF16 compute copies occupy the bounded
+cache. Pressure and missing-telemetry handling reclaim it and stop new admissions.
