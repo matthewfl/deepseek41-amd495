@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "layer": 0,
+  "router_experts": 384,
+  "selected_experts": [
+    21,
+    54,
+    93,
+    97,
+    98,
+    103,
+    174,
+    199,
+    200,
+    221,
+    302
+  ],
+  "tokens": 2,
+  "selected_per_token": 6,
+  "unique_selected": 11,
+  "gpu_capacity_experts": 2,
+  "output_bf16_values_exact": 10240,
+  "pool_stats_before_shrink": {
+    "budget_bytes": 37601280,
+    "resident_payload_bytes": 37601280,
+    "reserved_payload_bytes": 0,
+    "over_budget_bytes": 0,
+    "versions": 2,
+    "pinned_versions": 0,
+    "inflight_events": 0,
+    "prefetch_slots": 0,
+    "hits": 0,
+    "loads": 11,
+    "evictions": 9
+  },
+  "payload_after_shrink": 0,
+  "shared_expert_precision": "official FP8/E8M0",
+  "scope": "Released layer-0 routed/shared MoE and original Gate; cache-backed two-token prefill vs original MoE with all selected experts resident; no full-model quality, mixed-tier or TPS claim"
+}

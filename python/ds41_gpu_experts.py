@@ -1,0 +1,373 @@
+"""Budgeted exact-FP4 GPU expert residency for the official-model host.
+
+CPU reads use the existing asynchronous cache. GPU versions are immutable and
+leases/events prevent eviction while referenced or in flight. Mixed tiers and
+policy selection will extend this boundary; this is the exact reference mode.
+"""
+
+from collections import OrderedDict
+from dataclasses import dataclass, field
+import operator
+import math
+import threading
+import torch
+import torch.nn.functional as F
+from ds41_checkpoint import NativeLinear
+from ds41_native import NativeOps
+
+
+class NativeExpertModule(torch.nn.Module):
+    def __init__(self, matrices, ops, identity, limit=10.0, bits=4):
+        super().__init__()
+        for name, (weight, scale) in matrices.items():
+            setattr(self, name, NativeLinear(weight, scale, bits, ops, identity))
+        if not math.isfinite(limit) or limit < 0:
+            raise ValueError("invalid SwiGLU limit")
+        self.limit = limit
+
+    def forward(self, x, routing=1.0):
+        gate = self.w1(x).float()
+        up = self.w3(x).float()
+        if self.limit > 0:
+            gate = gate.clamp_max(self.limit)
+            up = up.clamp(-self.limit, self.limit)
+        hidden = (F.silu(gate) * up * routing).to(torch.bfloat16)
+        return self.w2(hidden)
+
+
+@dataclass
+class _Version:
+    module: object
+    bytes: int
+    source_epoch: int
+    pins: int = 0
+    events: list = field(default_factory=list)
+    failed: bool = False
+
+
+class ExpertLease:
+    def __init__(self, pool, version):
+        self._pool, self._version = pool, version
+        self._lock = threading.Lock()
+
+    @torch.inference_mode()
+    def execute(self, x, routing):
+        with self._lock:
+            if self._version is None:
+                raise RuntimeError("expert lease is closed")
+            version = self._version
+            if (
+                x.device.type != "cuda"
+                or x.device.index != self._pool.device
+                or routing.device != x.device
+            ):
+                raise ValueError("expert inputs must be on the pool GPU")
+            if (
+                x.ndim != 2
+                or routing.shape != (x.shape[0], 1)
+                or routing.dtype != torch.float32
+            ):
+                raise ValueError("expert input/routing shape or dtype mismatch")
+            try:
+                with torch.cuda.device(self._pool.device):
+                    return version.module(x, routing)
+            finally:
+                # Protect even partially submitted operations after an error.
+                try:
+                    with torch.cuda.device(self._pool.device):
+                        event = torch.cuda.Event()
+                        event.record(torch.cuda.current_stream())
+                    with self._pool._lock:
+                        version.events = [e for e in version.events if not e.query()]
+                        version.events.append(event)
+                except BaseException:
+                    with self._pool._lock:
+                        version.failed = True
+                    raise
+
+    def close(self):
+        with self._lock:
+            if self._version is not None:
+                with self._pool._lock:
+                    self._version.pins -= 1
+                self._version = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def __del__(self):
+        if hasattr(self, "_lock"):
+            self.close()
+
+
+class GpuExpertPool:
+    def __init__(
+        self,
+        checkpoint,
+        *,
+        gpu_budget,
+        cpu_budget=256 << 20,
+        workers=4,
+        prefetch_limit=8,
+    ):
+        self.checkpoint = checkpoint
+        self.device = torch.cuda.current_device()
+        self.budget = operator.index(gpu_budget)
+        prefetch_limit = operator.index(prefetch_limit)
+        if self.budget < 0 or not 1 <= prefetch_limit <= 32:
+            raise ValueError("invalid expert residency limits")
+        self.prefetch_limit = prefetch_limit
+        self.cpu = checkpoint.store.cache(cpu_budget, workers=workers)
+        self.ops = NativeOps()
+        self._lock = threading.RLock()
+        self._load_lock = threading.Lock()
+        self._versions = OrderedDict()
+        self._pending = {}
+        self._resident = self._reserved = 0
+        self._closed = False
+        self.hits = self.loads = self.evictions = 0
+
+    @staticmethod
+    def _key(key):
+        family, layer, expert = key
+        layer, expert = operator.index(layer), operator.index(expert)
+        if family not in ("main", "mtp") or layer < 0 or expert < 0:
+            raise ValueError("invalid GPU expert key")
+        return family, layer, expert
+
+    def _bytes(self, key):
+        family, layer, expert = key
+        prefix = f'{"layers" if family=="main" else "mtp"}.{layer}.ffn.experts.{expert}'
+        return sum(
+            self.checkpoint.info(f"{prefix}.{name}.{kind}")["bytes"]
+            for name in ("w1", "w2", "w3")
+            for kind in ("weight", "scale")
+        )
+
+    def prefetch(self, keys):
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("GPU expert pool is closed")
+            for key in map(self._key, keys):
+                if key in self._versions or key in self._pending:
+                    continue
+                if len(self._pending) >= self.prefetch_limit:
+                    break
+                self._pending[key] = self.cpu.request(key)
+
+    def _trim(self, needed=0):
+        # Caller holds _lock. Evict only after leases AND GPU uses retire.
+        for key in list(self._versions):
+            if self._resident + self._reserved + needed <= self.budget:
+                break
+            version = self._versions[key]
+            if version.pins or version.failed:
+                continue
+            version.events = [event for event in version.events if not event.query()]
+            if version.events:
+                continue
+            version.module = None
+            self._resident -= version.bytes
+            del self._versions[key]
+            self.evictions += 1
+
+    def acquire(self, key, *, wait_for_inflight=False):
+        key = self._key(key)
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("GPU expert pool is closed")
+            if key in self._versions:
+                version = self._versions[key]
+                version.pins += 1
+                self._versions.move_to_end(key)
+                self.hits += 1
+                return ExpertLease(self, version)
+        # Serialize uploads, not ready-cache hits. IO can prefetch concurrently.
+        with self._load_lock:
+            size = self._bytes(key)
+            while True:
+                with self._lock:
+                    if self._closed:
+                        raise RuntimeError("GPU expert pool is closed")
+                    if key in self._versions:
+                        version = self._versions[key]
+                        version.pins += 1
+                        self._versions.move_to_end(key)
+                        self.hits += 1
+                        return ExpertLease(self, version)
+                    self._trim(size)
+                    if self._resident + self._reserved + size <= self.budget:
+                        self._reserved += size
+                        pending = self._pending.pop(key, None)
+                        break
+                    events = [
+                        event
+                        for v in self._versions.values()
+                        if not v.pins and not v.failed
+                        for event in v.events
+                    ]
+                    if not wait_for_inflight or size > self.budget or not events:
+                        raise MemoryError(
+                            "GPU expert budget is pinned, in flight or too small"
+                        )
+                # Do not hold the publication lock while GPU work completes;
+                # ready hits remain usable by other streams.
+                for event in events:
+                    event.synchronize()
+            matrices = {}
+            loaded = source = snapshot = None
+            lease = version = None
+            reserved = True
+            published = False
+            try:
+                if pending is None:
+                    pending = self.cpu.request(key)
+                loaded = pending.result()
+                pending.close()
+                pending = None
+                if not self.cpu.publish([key]):
+                    raise RuntimeError("native source publication failed")
+                snapshot = self.cpu.snapshot([key])
+                epoch = snapshot.epoch
+                source = snapshot.expert(key)
+                loaded.close()
+                loaded = None
+                identity = None
+                with torch.cuda.device(self.device):
+                    for name in ("w1", "w2", "w3"):
+                        part = source.part(name, "weight")
+                        if identity is None:
+                            identity = part.metadata["source_identity"]
+                        if identity != part.metadata["source_identity"]:
+                            raise RuntimeError("expert source identity mismatch")
+                        weight = part.tensor(device=f"cuda:{self.device}")
+                        scale = source.part(name, "scale").tensor(
+                            device=f"cuda:{self.device}"
+                        )
+                        matrices[name] = (weight, scale)
+                    module = NativeExpertModule(matrices, self.ops, identity)
+                version = _Version(module, size, epoch, pins=1)
+                lease = ExpertLease(self, version)
+                with self._lock:
+                    if self._closed:
+                        raise RuntimeError("GPU expert pool closed during upload")
+                    self._versions[key] = version
+                    self._resident += size
+                    self._reserved -= size
+                    reserved = False
+                    published = True
+                    self.loads += 1
+                return lease
+            except BaseException:
+                if lease is not None:
+                    lease.close()
+                if version is not None and not published:
+                    version.module = None
+                matrices.clear()
+                weight = scale = module = version = None
+                raise
+            finally:
+                if pending is not None:
+                    pending.close()
+                if loaded is not None:
+                    loaded.close()
+                if source is not None:
+                    source.close()
+                if snapshot is not None:
+                    snapshot.close()
+                if reserved:
+                    with self._lock:
+                        self._reserved -= size
+
+    def set_budget(self, bytes, *, reclaim=True):
+        bytes = operator.index(bytes)
+        if bytes < 0:
+            raise ValueError("negative GPU budget")
+        with self._lock:
+            self.budget = bytes
+            self._trim()
+        if reclaim:
+            with torch.cuda.device(self.device):
+                torch.cuda.empty_cache()
+
+    def collect(self, *, reclaim=False):
+        with self._lock:
+            self._trim()
+        if reclaim:
+            with torch.cuda.device(self.device):
+                torch.cuda.empty_cache()
+
+    def stats(self):
+        with self._lock:
+            return {
+                "budget_bytes": self.budget,
+                "resident_payload_bytes": self._resident,
+                "reserved_payload_bytes": self._reserved,
+                "over_budget_bytes": max(
+                    0, self._resident + self._reserved - self.budget
+                ),
+                "versions": len(self._versions),
+                "pinned_versions": sum(v.pins > 0 for v in self._versions.values()),
+                "inflight_events": sum(
+                    sum(not e.query() for e in v.events)
+                    for v in self._versions.values()
+                ),
+                "prefetch_slots": len(self._pending),
+                "hits": self.hits,
+                "loads": self.loads,
+                "evictions": self.evictions,
+            }
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+            pending = list(self._pending.values())
+            self._pending.clear()
+        for future in pending:
+            future.close()
+        with self._load_lock:
+            self.cpu.close()
+            with torch.cuda.device(self.device):
+                with self._lock:
+                    for version in self._versions.values():
+                        for event in version.events:
+                            event.synchronize()
+                    self.budget = 0
+                    self._trim()
+                torch.cuda.empty_cache()
+
+
+class CachedMoE(torch.nn.Module):
+    """Official routed accumulation with exact experts supplied on demand.
+
+    Gate/shared modules retain their released precision. No route is skipped
+    or changed to favor cache hits. GPU residency can be smaller than one
+    token's complete expert set; completed experts retire as needed.
+    """
+
+    def __init__(self, gate, shared, pool, *, family, layer, dim):
+        super().__init__()
+        self.gate, self.shared_experts = gate, shared
+        self.pool, self.family, self.layer, self.dim = pool, family, layer, dim
+
+    @torch.inference_mode()
+    def forward(self, x, image_mask=None):
+        shape = x.shape
+        flat = x.reshape(-1, self.dim)
+        weights, indices = self.gate(
+            flat, None if image_mask is None else image_mask.flatten()
+        )
+        selected = sorted(set(indices.detach().cpu().reshape(-1).tolist()))
+        output = torch.zeros_like(flat, dtype=torch.float32)
+        keys = [(self.family, self.layer, expert) for expert in selected]
+        for offset, key in enumerate(keys):
+            self.pool.prefetch(keys[offset : offset + self.pool.prefetch_limit])
+            row, slot = torch.where(indices == key[2])
+            with self.pool.acquire(key, wait_for_inflight=True) as lease:
+                contribution = lease.execute(flat[row], weights[row, slot, None])
+            output[row] += contribution.float()
+        output += self.shared_experts(flat)
+        return output.to(x.dtype).reshape(shape)
