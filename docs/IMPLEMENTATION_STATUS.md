@@ -3357,3 +3357,27 @@ operator NMSE. No extra Torch device copy of the imported weights is allocated.
 `quality_approved=false` remains explicit: full-base/model quality, physical RAM
 peaks, pressure/upgrade stress and64K500/10TPS are still unproven. See
 `records/external-base-cache-probe.json` and `docs/PERFORMANCE_64K_ACCEPTANCE.md`.
+
+### Bounded attention/FFN workspace and recoverable benchmark requests
+
+Full warming now succeeds for12800imported compact experts. The136GiBpilot then
+stalled on layer0GPUallocation and swapped heavily; it has no completed64KTPS.
+It was terminated and GPUallocation returned to idle without root intervention.
+The detailed failure is retained in the64Kacceptance report.
+
+The opt-in NativeAttention query/output tiler keeps full QR/KV/index semantics
+while avoiding full8GiBquery and8GiBattention-output tensors. Small real-kernel
+submodels have exact outputs/cache comparisons and lower temporary allocation.
+Retiring consumed FFN intermediates halves the measured32K/top6FFN peak with
+exact output. Wider routed batches are now configurable up to32768rows. Fused
+decode additionally passes saved real expert activations at maximum1.60e-10NMSE
+versus the same-weights reference. Full-model numerical checks, imported-precision
+quality and64K500/10TPS remain unproven.
+
+Startup verification can reuse a guarded local proof only after fresh expert
+hash validation over unchanged before/after file/header states. Cold verification
+uses a fresh reader/cache; stale pool hashes cannot satisfy it. Helper unit and
+mocked-reader assignment tests pass, but real proof creation/restart replay are
+still pending. Benchmark requests also have an external600spidfd watchdog to
+handle native blocking;25core CTest groups pass. None of these checks completes
+the adaptive/MTP/concurrency/quality requirements.

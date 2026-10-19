@@ -122,10 +122,54 @@ def attention_chunk(helpers, length):
 class NativeAttention(torch.nn.Module):
     """Official target attention sequence with native grouped output weights."""
 
-    def __init__(self, base, helpers, attention=None):
+    def __init__(self, base, helpers, attention=None, *, prefill_chunk_rows=0):
         super().__init__()
         self.base, self.helpers = base, helpers
         self.sparse_attention = attention or kernels.sparse_attn
+        self.prefill_chunk_rows = operator.index(prefill_chunk_rows)
+        if not 0 <= self.prefill_chunk_rows <= 8192:
+            raise ValueError("attention query chunk rows must be0..8192")
+        self.prefill_chunk_calls = self.prefill_query_tiles = 0
+
+    def _prefill_chunked(self, x, qr, frequencies):
+        base = self.base
+        b, s, _ = x.shape
+        rd = base.rope_head_dim
+        # Cache/source updates and index selection keep their full logical batch.
+        # Only independent attention queries and their output projection are tiled.
+        kv, indices = base._window_kv(x, frequencies, 0)
+        if base.compress_ratio:
+            compressed, selected = base._compress_kv(x, qr, 0, kv.shape[1])
+            kv = torch.cat([kv, compressed], dim=1)
+            indices = torch.cat([indices, selected], dim=-1)
+        outputs = []
+        for first in range(0, s, self.prefill_chunk_rows):
+            end = min(s, first + self.prefill_chunk_rows)
+            q = base.wq_b(qr[:, first:end]).unflatten(
+                -1, (base.n_local_heads, base.head_dim)
+            )
+            local_freq = frequencies[first:end]
+            self.helpers.apply_rotary_emb(q[..., -rd:], local_freq)
+            output = self.sparse_attention(
+                q.contiguous(),
+                kv,
+                base.attn_sink,
+                indices[:, first:end].contiguous(),
+                base.softmax_scale,
+            )
+            self.helpers.apply_rotary_emb(output[..., -rd:], local_freq, True)
+            output = base.wo_a(output.reshape(b, end - first, base.n_local_groups, -1))
+            outputs.append(base.wo_b(output.flatten(2)))
+            self.prefill_query_tiles += 1
+        self.prefill_chunk_calls += 1
+        return torch.cat(outputs, dim=1)
+
+    def query_chunk_stats(self):
+        return dict(
+            rows=self.prefill_chunk_rows,
+            calls=self.prefill_chunk_calls,
+            tiles=self.prefill_query_tiles,
+        )
 
     def forward(self, x, start_pos):
         base = self.base
@@ -133,6 +177,8 @@ class NativeAttention(torch.nn.Module):
         frequencies = base.freqs_cis[start_pos : start_pos + s]
         rd = base.rope_head_dim
         qr = base.q_norm(base.wq_a(x))
+        if start_pos == 0 and self.prefill_chunk_rows and s > self.prefill_chunk_rows:
+            return self._prefill_chunked(x, qr, frequencies)
         q = base.wq_b(qr).unflatten(-1, (base.n_local_heads, base.head_dim))
         self.helpers.apply_rotary_emb(q[..., -rd:], frequencies)
         if start_pos and s > 1:
@@ -264,6 +310,7 @@ class TargetRuntime:
         indexer_workspace=0,
         suffix_prefill=False,
         dense_prefill_chunk_rows=128,
+        attention_prefill_chunk_rows=0,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
@@ -304,6 +351,13 @@ class TargetRuntime:
         ):
             raise ValueError(
                 "indexer workspace requires 16..4096 MiB and uncompiled control"
+            )
+        attention_prefill_chunk_rows = operator.index(attention_prefill_chunk_rows)
+        if not 0 <= attention_prefill_chunk_rows <= 8192 or (
+            attention_prefill_chunk_rows and compiled_math
+        ):
+            raise ValueError(
+                "attention query chunks require0..8192rows and uncompiled host control"
             )
         self.query_indexers = []
         if type(suffix_prefill) is not bool or (
@@ -620,7 +674,12 @@ class TargetRuntime:
                     layer=layer.layer_id,
                     dim=self.args.dim,
                 )
-                layer.attn = NativeAttention(layer.attn, module, self.fused_attention)
+                layer.attn = NativeAttention(
+                    layer.attn,
+                    module,
+                    self.fused_attention,
+                    prefill_chunk_rows=attention_prefill_chunk_rows,
+                )
                 if indexer_workspace and layer.attn.base.indexer is not None:
                     from ds41_indexer import QueryTiledIndexer
 
@@ -742,7 +801,9 @@ class TargetRuntime:
         if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
 
-    def assign_experimental_external_base(self, *, workers=8, progress=None):
+    def assign_experimental_external_base(
+        self, *, workers=8, progress=None, reuse_source_verification=True
+    ):
         """Cold-start explicit unqualified release assignment; never a default."""
         from concurrent.futures import ThreadPoolExecutor
         from ds41_external_base import ExternalCompactStore, RELEASE_CODEC
@@ -766,23 +827,83 @@ class TargetRuntime:
             if not isinstance(store, ExternalCompactStore):
                 raise ValueError("explicit external compact store required")
             versions = store.load_manifest()
-            # Canonical source identities are reverified in this process before
-            # a precision epoch changes. Verification is startup preparation,
-            # never counted as model prefill or hidden inside a claimed TPS.
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                for first in range(0, len(versions), 16):
-                    batch = versions[first : first + 16]
-                    hashes = list(
-                        executor.map(
-                            self.pool.canonical_source_hash, [v.key for v in batch]
-                        )
+            from ds41_source_proof import (
+                capture_source_state,
+                version_identity,
+                proof_matches,
+                proof_bytes,
+            )
+
+            if type(reuse_source_verification) is not bool:
+                raise ValueError("verification cache selection must be boolean")
+            before = capture_source_state(self.checkpoint.catalog)
+            identity = version_identity(versions)
+            proof_path = store.root / "native-verification.json"
+            reused = reuse_source_verification and proof_matches(
+                proof_path, before, identity, len(versions)
+            )
+            if before["source_identity"] != self.checkpoint.metadata["source_identity"]:
+                raise ValueError("source catalog identity changed")
+            if reused:
+                after = capture_source_state(self.checkpoint.catalog)
+                if before != after:
+                    raise ValueError(
+                        "source changed while restoring verification proof"
                     )
-                    if any(
-                        h != v.artifact.source_sha256 for h, v in zip(hashes, batch)
-                    ):
-                        raise ValueError("external base canonical source hash mismatch")
-                    if progress is not None and (first + len(batch)) % 384 == 0:
-                        progress(first + len(batch), len(versions))
+                if progress is not None:
+                    progress(len(versions), len(versions))
+            else:
+                # A fresh reader/cache prevents an old ready CPU blob or an
+                # old open file from accidentally satisfying revalidation.
+                verifier = NativeCheckpoint(self.checkpoint.catalog)
+                cache = verifier.store.cache(512 << 20, workers=workers)
+
+                def verify(key):
+                    pending = cache.request(key)
+                    source = None
+                    try:
+                        source = pending.result()
+                        part = source.part("w1", "weight")
+                        if (
+                            part.metadata["sha256_scope"] != "expert"
+                            or part.metadata["source_identity"]
+                            != before["source_identity"]
+                        ):
+                            raise ValueError(
+                                "canonical expert verification identity mismatch"
+                            )
+                        return part.metadata["sha256"]
+                    finally:
+                        if source is not None:
+                            source.close()
+                        pending.close()
+
+                try:
+                    with ThreadPoolExecutor(max_workers=workers) as executor:
+                        for first in range(0, len(versions), 16):
+                            batch = versions[first : first + 16]
+                            hashes = list(executor.map(verify, [v.key for v in batch]))
+                            if any(
+                                h != v.artifact.source_sha256
+                                for h, v in zip(hashes, batch)
+                            ):
+                                raise ValueError(
+                                    "external base canonical source hash mismatch"
+                                )
+                            if progress is not None and (first + len(batch)) % 384 == 0:
+                                progress(first + len(batch), len(versions))
+                finally:
+                    cache.close()
+                    verifier.close()
+                after = capture_source_state(self.checkpoint.catalog)
+                store._atomic(
+                    proof_path,
+                    proof_bytes(before, after, identity, len(versions)),
+                    immutable=False,
+                )
+            self.pool._source_hashes.update(
+                {v.key: v.artifact.source_sha256 for v in versions}
+            )
             if not self.precision_manifest.publish_many(
                 (v, ExpertVersion(v.key)) for v in versions
             ):
@@ -791,19 +912,23 @@ class TargetRuntime:
                 release=str(store.header.path.resolve()),
                 codec=RELEASE_CODEC,
                 experts=len(versions),
+                source_verification_reused=reused,
                 quality_approved=False,
                 epoch=self.precision_manifest.epoch,
             )
             return self._external_base_provenance.copy()
 
-    def enable_routed_wmma(self):
+    def enable_routed_wmma(self, *, chunk_rows=8192):
         with self._call_lock:
             self._check_context()
-            self.pool.enable_routed_wmma()
+            self.pool.enable_routed_wmma(chunk_rows=chunk_rows)
 
     def native_kernel_stats(self):
         return dict(
             external_base=getattr(self, "_external_base_provenance", None),
+            attention_query_chunks=[
+                layer.attn.query_chunk_stats() for layer in self.model.layers
+            ],
             dense=self.checkpoint.native_kernel_stats(),
             experts=self.pool.ops.kernel_stats(),
             routed_wmma=dict(

@@ -1,0 +1,69 @@
+{
+  "records": [
+    {
+      "batch": 1,
+      "tokens": 129,
+      "chunk_rows": 32,
+      "compressed": false,
+      "nmse": 0.0,
+      "finite": true,
+      "ring_cache_exact": true,
+      "source_updates_once": true,
+      "stats": {
+        "rows": 32,
+        "calls": 1,
+        "tiles": 5
+      },
+      "additional_torch_peak_bytes": {
+        "whole_queries": 11807744,
+        "query_chunks": 3090944
+      }
+    },
+    {
+      "batch": 1,
+      "tokens": 257,
+      "chunk_rows": 64,
+      "compressed": true,
+      "nmse": 0.0,
+      "finite": true,
+      "ring_cache_exact": true,
+      "source_updates_once": true,
+      "stats": {
+        "rows": 64,
+        "calls": 1,
+        "tiles": 5
+      },
+      "additional_torch_peak_bytes": {
+        "whole_queries": 24686592,
+        "query_chunks": 6315008
+      }
+    },
+    {
+      "batch": 2,
+      "tokens": 65,
+      "chunk_rows": 32,
+      "compressed": true,
+      "nmse": 0.0,
+      "finite": true,
+      "ring_cache_exact": true,
+      "source_updates_once": true,
+      "stats": {
+        "rows": 32,
+        "calls": 1,
+        "tiles": 3
+      },
+      "additional_torch_peak_bytes": {
+        "whole_queries": 11969536,
+        "query_chunks": 6038528
+      }
+    }
+  ],
+  "attention": {
+    "mode": "tilelang_bf16_online64_head32_dim256_wave32",
+    "kernel_sha256": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+    "reduction_sha256": "fcff17c059083a9e0121482b7930db7a5e630ea52cf0f0a5b17a0ab4f7d87fc3",
+    "calls": 32,
+    "fallbacks": 0
+  },
+  "scope": "random small attention submodels with real fused attention; validates query/output tiling, logical position/ID slicing and one-time source/cache updates; no real-model quality or64K throughput claim"
+}

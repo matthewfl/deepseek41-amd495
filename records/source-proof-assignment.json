@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "first_verifies": true,
+  "unchanged_reuses": true,
+  "force_reverification_reads_again": true,
+  "corrupt_proof_falls_back": true,
+  "changed_payload_and_hash_cannot_publish": true,
+  "fresh_reader_used_instead_of_pool_hash_cache": true,
+  "readers_and_caches_closed_on_failure": true,
+  "mocked_native_payload_reader": true,
+  "scope": "CPU control-flow test: mocked payload reader, real file guards/epochs/proof IO.\n\nThis is not native payload, model quality, residency or inference qualification.\n"
+}

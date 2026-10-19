@@ -430,10 +430,15 @@ class RoutedWmma:
             self.linear(up, activation, plan, divisor=routes.topk, out=u)
             plans.append((down, plan))
         hidden = self.activation(g, u, weights, float(limit))
+        # These inference intermediates have no later consumers. All operators
+        # use the owning stream, so allocator reuse remains ordered after use.
+        del g, u, activation
         quantized = self.quantized_input(hidden)
+        del hidden
         output = torch.empty((total, dim), device="cuda", dtype=torch.bfloat16)
         for down, plan in plans:
             self.linear(down, quantized, plan, divisor=1, out=output)
+        del quantized
         if shared_fn is not None:
             if shared is not None:
                 raise ValueError("choose shared tensor or callback")

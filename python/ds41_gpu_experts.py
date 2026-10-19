@@ -199,8 +199,8 @@ class GpuExpertPool:
         from ds41_routed_wmma import RoutedWmma
 
         chunk_rows = operator.index(chunk_rows)
-        if not 32 <= chunk_rows <= 8192:
-            raise ValueError("routed chunk rows must be32..8192")
+        if not 32 <= chunk_rows <= 32768:
+            raise ValueError("routed chunk rows must be32..32768")
         if type(decode) is not bool:
             raise ValueError("decode selection must be boolean")
         backend = RoutedWmma(ops=self.ops)

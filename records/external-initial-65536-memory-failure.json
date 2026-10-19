@@ -1,0 +1,143 @@
+{
+  "status": "interrupted_memory_stall",
+  "requested_tokens": 65536,
+  "decode_tokens": 16,
+  "expert_gib": 136,
+  "indexer_workspace_mib": 2048,
+  "dense_chunk_rows": 2048,
+  "routed_wmma": true,
+  "suffix_prefill": true,
+  "scope": "direct initial-prefill pilot; experimental unqualified external FP2S expert storage with canonical dense/attention/Engram storage; experimental full-GEMM/fused-attention accumulation; no global quality claim",
+  "layers": [
+    {
+      "layer": 0,
+      "entered_seconds": 0.36615500994957983,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730531328,
+          "MemFree_bytes": 1352630272,
+          "MemAvailable_bytes": 32582950912,
+          "Cached_bytes": 32428527616,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 49810259968
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 149042589696
+        },
+        "drm": {
+          "gtt_used_bytes": 15971196928,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 489414656,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 14206226944,
+        "torch_reserved_bytes": 15604908032,
+        "torch_peak_allocated_bytes": 14876267008,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      }
+    }
+  ],
+  "execution_source_sha256": {
+    "python/ds41_model.py": "5736ff40e9e192af43f91b3145c00e8e2012c55d8286c6aec46ab683bb4ab9a1",
+    "python/ds41_gpu_experts.py": "e55f1f8307160ec79b36890ff14ea471d2d3e3dba47d88b402e6580038539851",
+    "python/ds41_external_base.py": "d4414a527f4f540e2770a71e6239b4700ca16900edbe8618886e4f33b2c65436",
+    "python/ds41_routed_wmma.py": "85eb0d6208b5c55f409fbe887f63ef7dfdde12bb00d2660825cdbd78770902dc",
+    "python/ds41_routed_gemv.py": "9db1c25a00a61a374d5b83934e777a69ef6f8509c1af28d5d053479bc7aa29a8",
+    "python/ds41_attention_kernel.py": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+    "python/ds41_suffix_prefill.py": "8e38db09e082c497eb54c5a74c1738b0e65704b11e938ec96a1b8ade27ee714e",
+    "build/libds41_routed_wmma_probe.so": "1a2885261cda985f03f86499a255bc69719828a95db481f05ef09c777aef4aaa",
+    "build/libds41_routed_gemv_probe.so": "0c814aecc511abb93d52ceffa23a671fd353af93157270d9d45ff807befbfd7b",
+    "build/libds41_mapped_weights.so": "b6ee87b448eb3f4d8847c68dec5a32a1b45db6cea690f0bb832933f12f772f09"
+  },
+  "verified_experts": 15360,
+  "total_experts": 15360,
+  "external_base": {
+    "release": "/home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf",
+    "codec": "rocmfp2s-lucebox-im1017-import-v1",
+    "experts": 15360,
+    "quality_approved": false,
+    "epoch": 1
+  },
+  "warmed_experts": 12672,
+  "warm_memory": {
+    "system": {
+      "MemTotal_bytes": 201730531328,
+      "MemFree_bytes": 1480830976,
+      "MemAvailable_bytes": 45205204992,
+      "Cached_bytes": 44840497152,
+      "Unevictable_bytes": 150507520,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 49810288640
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 142307749888
+    },
+    "drm": {
+      "gtt_used_bytes": 10776391680,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 468545536,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 10418767872,
+    "torch_reserved_bytes": 10565451776,
+    "torch_peak_allocated_bytes": 10580516864,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "fixed_warm_experts": 12800,
+  "fixed_warm_payload_bytes": 141557760000,
+  "cold_layer_reservation_bytes": 4246732800,
+  "warm_gpu_touch_checksum": 25448150,
+  "memory_before_inference": {
+    "system": {
+      "MemTotal_bytes": 201730531328,
+      "MemFree_bytes": 1242914816,
+      "MemAvailable_bytes": 35841900544,
+      "Cached_bytes": 35787071488,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 49810288640
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 149042589696
+    },
+    "drm": {
+      "gtt_used_bytes": 12615753728,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 483553280,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 11495133696,
+    "torch_reserved_bytes": 12249464832,
+    "torch_peak_allocated_bytes": 11495133696,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "startup_smoke": {
+    "tokens": 128,
+    "prefill_seconds": 39.534162216004916,
+    "single_decode_seconds": 1.5523639370221645,
+    "output_ids": [
+      82,
+      8508
+    ],
+    "scope": "startup smoke only; one decode sample is not a throughput/quality qualification"
+  },
+  "loaded_seconds": 559.2546453219838,
+  "actual_tokens": 65536,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt_sha256": "b56aa758044f42e552de3d55d13ab66374a4e4eca7f1339990a84dcfa3ff4520",
+  "input_ids_sha256": "6d9694d0d0ab9ab3ed3e3a4add387c0ce84213ab4009df7e77e65f0b590e00f8",
+  "completed_prefill": false,
+  "completed_decode": false,
+  "termination": "SIGTERM after native allocation stall and heavy swap; process terminal143, GPU allocations returned to idle",
+  "memory_stall_evidence": "records/external-initial-65536-memory-stall.json"
+}

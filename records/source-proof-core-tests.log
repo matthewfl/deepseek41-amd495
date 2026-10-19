@@ -1,0 +1,53 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build
+      Start  1: suffix-route-positions
+ 1/24 Test  #1: suffix-route-positions ...........   Passed    0.05 sec
+      Start  2: suffix-prefill-plan
+ 2/24 Test  #2: suffix-prefill-plan ..............   Passed    0.11 sec
+      Start  3: calibration-policy
+ 3/24 Test  #3: calibration-policy ...............   Passed    0.04 sec
+      Start  4: local-refinement-policy
+ 4/24 Test  #4: local-refinement-policy ..........   Passed    0.04 sec
+      Start  5: local-initial-tier-policy
+ 5/24 Test  #5: local-initial-tier-policy ........   Passed    0.04 sec
+      Start  6: native-promotion-policy
+ 6/24 Test  #6: native-promotion-policy ..........   Passed    0.04 sec
+      Start  7: idle-calibration
+ 7/24 Test  #7: idle-calibration .................   Passed    0.04 sec
+      Start  8: sample-transactions
+ 8/24 Test  #8: sample-transactions ..............   Passed    0.04 sec
+      Start  9: request-retention
+ 9/24 Test  #9: request-retention ................   Passed    0.05 sec
+      Start 10: route-locality
+10/24 Test #10: route-locality ...................   Passed    0.04 sec
+      Start 11: routing-journal
+11/24 Test #11: routing-journal ..................   Passed    0.04 sec
+      Start 12: expert-samples
+12/24 Test #12: expert-samples ...................   Passed    0.06 sec
+      Start 13: source-verification-proof
+13/24 Test #13: source-verification-proof ........   Passed    0.04 sec
+      Start 14: compact-release-header
+14/24 Test #14: compact-release-header ...........   Passed    0.04 sec
+      Start 15: expert-versions
+15/24 Test #15: expert-versions ..................   Passed    0.04 sec
+      Start 16: expert-sidecars
+16/24 Test #16: expert-sidecars ..................   Passed    0.06 sec
+      Start 17: pressure-policy
+17/24 Test #17: pressure-policy ..................   Passed    0.05 sec
+      Start 18: scheduler
+18/24 Test #18: scheduler ........................   Passed    0.19 sec
+      Start 19: catalog
+19/24 Test #19: catalog ..........................   Passed    0.05 sec
+      Start 20: native-reader
+20/24 Test #20: native-reader ....................   Passed    0.13 sec
+      Start 21: expert-cache
+21/24 Test #21: expert-cache .....................   Passed    0.00 sec
+      Start 22: native-formats
+22/24 Test #22: native-formats ...................   Passed    0.00 sec
+      Start 23: store-ffi
+23/24 Test #23: store-ffi ........................   Passed    0.09 sec
+      Start 24: expert-quantizer
+24/24 Test #24: expert-quantizer .................   Passed    0.05 sec
+
+100% tests passed out of 24
+
+Total Test time (real) =   1.36 sec

@@ -296,3 +296,63 @@ smaller than the synthetic six-expert gain because it includes cache/descriptor
 work. All admitted modules disappear after zero-budget eviction. Prefill NMSE is
 4.66e-10 in this changed-routing test; the compact weights remain unqualified
 against native precision. Evidence: `records/external-base-cache-probe.json`.
+
+## Resident warming succeeds; full attention allocation stalls
+
+After the descriptor correction,12800compact experts(141,557,760,000payload bytes,
+131.84GiB)warm successfully under the136GiBexpert budget. The128-token smoke
+completes(39.53s prefill,1.55s single decode sample), followed by KV reset. The
+single decode includes cold setup and is not a throughput/quality qualification.
+
+The actual64Krequest stalls inside native GPU allocation during layer0, with
+process swap increasing into tens of GiB. It was terminated withSIGTERM; process
+exit143and idle GPU allocations were confirmed. No root reset was needed and no
+completed64Krate is reported. The partial evidence is preserved in
+`records/external-initial-65536-memory-failure.{json,log}` and
+`records/external-initial-65536-memory-stall.json`. Python SIGINT was pending while
+the process was in native code, so a Python-only alarm is insufficient to enforce
+the benchmark's wall-time cap in this failure mode.
+
+NativeAttention previously projected all64Kqueries and materialized full attention
+output before output projection: with128heads×512dimensions, each BF16tensor is
+8GiB. An opt-in query/output-projection tiler now retains full QR/KV/index updates
+and slices only independent attention queries and their output projection. It
+also keeps individual attention launches below the grid's65535query limit.
+Three small random attention submodels, using the real fused kernel, have exact
+outputs/cache comparisons with zero fallbacks. Additional Torch peak allocations
+are11.81→3.09MB,24.69→6.32MB and11.97→6.04MB for their tested chunk ratios. These
+are submodel memory tests, not full-model quality or64Kthroughput. Evidence:
+`records/attention-query-chunks.{json,log}`.
+
+Two iteration safeguards are now prepared. A guarded source-verification cache
+checks all48real headers/file identities in~22ms and only reuses expert hashes
+previously verified across equal before/after source states. Six unit tests reject
+changed/replaced files, corrupted headers/proofs and wrong manifests. CPU
+assignment control-flow tests(with a clearly mocked payload reader)verify cold
+reads, reuse, forced revalidation, corrupt-proof fallback, fresh-reader cleanup and
+no precision publication after a hash mismatch. Real full-model cache creation/
+restore is still pending. Evidence: `records/source-proof-{real-headers,assignment}.json`.
+
+An external pidfd inference watchdog is tested against a child blocked in a native
+C sleep, plus cancellation and normal parent exit. It complements Python's alarm
+and writes separate hard-deadline evidence. All25core CTest groups pass. These
+safeguards improve iteration/recovery; they are not token-rate improvements.
+
+Consumed FFN intermediates now retire before later phases on the same owning
+stream. A32K/top6actual-dimension random FFN compares against source revision
+16aa919: extra Torch peak6,647,904,256→3,057,580,032bytes(54.0%reduction), with
+bit-identical output. This permits wider32768-token FFN batches without keeping
+all phase buffers live. Wider batches reduce route-tile padding versus8192rows;
+no full-model TPS improvement is inferred yet. Evidence:
+`records/routed-workspace.{json,log}`. The seven original FFN cases still pass.
+
+The fused decode operator also passes real saved inputs from layer36experts76/181,
+nine routed rows each, at both native and existing release precision. Maximum
+NMSE versus the same-weights reference is1.60e-10;184,314of184,320output values are
+exact. This validates arithmetic on those captures, not compact-vs-native quality
+or independent held-out calibration. Evidence: `records/routed-gemv-capture.{json,log}`.
+
+The next pilot uses128GiBexpert budget,2048-row attention queries and32768-row
+FFNs. Its startup compares whole and chunked attention at two teacher-forced
+positions before KV reset. A fresh real native-source verification creates the
+guarded reuse proof; future cache replay still needs a real restart check.

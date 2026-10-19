@@ -10,12 +10,12 @@
       "topk": 2,
       "nmse": 0.0,
       "finite": true,
-      "cold_compile_and_execution_seconds": 1.4483229310717434,
+      "cold_compile_and_execution_seconds": 1.4342874509748071,
       "seconds": {
-        "current_resident_reference": 0.005682068993337452,
-        "packed_compiled": 0.0010424050269648433
+        "current_resident_reference": 0.0053936130134388804,
+        "packed_compiled": 0.0008834979962557554
       },
-      "speedup": 5.45092247864715,
+      "speedup": 6.104838988087002,
       "packed_replay_exact": true
     },
     {
@@ -27,12 +27,12 @@
       "topk": 2,
       "nmse": 3.114626565547951e-07,
       "finite": true,
-      "cold_compile_and_execution_seconds": 0.0014523389982059598,
+      "cold_compile_and_execution_seconds": 0.0014033400220796466,
       "seconds": {
-        "current_resident_reference": 0.0007244698936119676,
-        "packed_compiled": 0.0010558039648458362
+        "current_resident_reference": 0.0010180259123444557,
+        "packed_compiled": 0.0010578649817034602
       },
-      "speedup": 0.6861784173331377,
+      "speedup": 0.962340118967874,
       "packed_replay_exact": true
     },
     {
@@ -44,12 +44,12 @@
       "topk": 2,
       "nmse": 1.280112194024241e-08,
       "finite": true,
-      "cold_compile_and_execution_seconds": 0.014219047036021948,
+      "cold_compile_and_execution_seconds": 0.01429502700921148,
       "seconds": {
-        "current_resident_reference": 0.029577827895991504,
-        "packed_compiled": 0.019517382024787366
+        "current_resident_reference": 0.02928461297415197,
+        "packed_compiled": 0.01941503304988146
       },
-      "speedup": 1.515460826581517,
+      "speedup": 1.5083473151404587,
       "packed_replay_exact": true
     },
     {
@@ -61,12 +61,12 @@
       "topk": 2,
       "nmse": 1.6682437653514626e-09,
       "finite": true,
-      "cold_compile_and_execution_seconds": 0.19714716903399676,
+      "cold_compile_and_execution_seconds": 0.1766425420064479,
       "seconds": {
-        "current_resident_reference": 1.2085592290386558,
-        "packed_compiled": 0.009087800048291683
+        "current_resident_reference": 1.1755838290555403,
+        "packed_compiled": 0.008539818925783038
       },
-      "speedup": 132.98699604045973,
+      "speedup": 137.65910486770045,
       "packed_replay_exact": true
     },
     {
@@ -78,12 +78,12 @@
       "topk": 6,
       "nmse": 0.0,
       "finite": true,
-      "cold_compile_and_execution_seconds": 0.07118050497956574,
+      "cold_compile_and_execution_seconds": 0.10006891307421029,
       "seconds": {
-        "current_resident_reference": 0.003185654990375042,
-        "packed_compiled": 0.0024474250385537744
+        "current_resident_reference": 0.0031695649959146976,
+        "packed_compiled": 0.002580492990091443
       },
-      "speedup": 1.301635367862993,
+      "speedup": 1.228278863025464,
       "packed_replay_exact": true
     },
     {
@@ -95,12 +95,12 @@
       "topk": 3,
       "nmse": 3.5939370945925475e-07,
       "finite": true,
-      "cold_compile_and_execution_seconds": 1.2301937299780548,
+      "cold_compile_and_execution_seconds": 0.13643531501293182,
       "seconds": {
-        "current_resident_reference": 0.004707393003627658,
-        "packed_compiled": 0.0008751970017328858
+        "current_resident_reference": 0.004671074100770056,
+        "packed_compiled": 0.0008716979064047337
       },
-      "speedup": 5.378666739382154,
+      "speedup": 5.3585927721630355,
       "packed_replay_exact": true
     },
     {
@@ -112,12 +112,12 @@
       "topk": 2,
       "nmse": 4.452379354091818e-09,
       "finite": true,
-      "cold_compile_and_execution_seconds": 0.011744222021661699,
+      "cold_compile_and_execution_seconds": 0.011831491021439433,
       "seconds": {
-        "current_resident_reference": 0.5869373920140788,
-        "packed_compiled": 0.011014693067409098
+        "current_resident_reference": 0.6014269649749622,
+        "packed_compiled": 0.01086808496620506
       },
-      "speedup": 53.28676781296272,
+      "speedup": 55.33881698985002,
       "packed_replay_exact": true
     }
   ]

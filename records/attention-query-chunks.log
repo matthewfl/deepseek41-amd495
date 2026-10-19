@@ -1,0 +1,5 @@
+2026-10-19 12:25:15  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
+2026-10-19 12:25:17  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:137): TileLang completes to compile kernel `run`
+{"batch": 1, "tokens": 129, "chunk_rows": 32, "compressed": false, "nmse": 0.0, "finite": true, "ring_cache_exact": true, "source_updates_once": true, "stats": {"rows": 32, "calls": 1, "tiles": 5}}
+{"batch": 1, "tokens": 257, "chunk_rows": 64, "compressed": true, "nmse": 0.0, "finite": true, "ring_cache_exact": true, "source_updates_once": true, "stats": {"rows": 64, "calls": 1, "tiles": 5}}
+{"batch": 2, "tokens": 65, "chunk_rows": 32, "compressed": true, "nmse": 0.0, "finite": true, "ring_cache_exact": true, "source_updates_once": true, "stats": {"rows": 32, "calls": 1, "tiles": 3}}

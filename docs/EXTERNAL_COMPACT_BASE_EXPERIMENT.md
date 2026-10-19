@@ -72,3 +72,38 @@ RSS/pin counters, DRM GTT/VRAM usage and Torch allocation peaks. Pool statistics
 separately charge host-mapped payload bytes. Routed acquisition/descriptor/
 dispatch timings are **host wall time**, including blocking IO/validation; they
 are not GPU kernel durations and need not sum to whole-model inference time.
+
+### Bounded attention and reliable inference deadlines
+
+The next candidate adds `--attention-prefill-chunk-rows 2048`. Full QR/KV/index
+updates keep their logical batch; independent query/attention/output-projection
+work uses bounded rows. `--smoke-attention-compare` with `--smoke-tokens 128`
+compares whole versus64-row chunked attention for two teacher-forced positions
+before resetting KV. A provisional0.02TVscreen stops a large regression; passing
+it does not certify model quality or imported expert quantization.
+
+Inference deadlines now also have an external Linux pidfd watchdog. It can send
+SIGTERM at600s even when Python is blocked in native code, thenSIGKILL after10s
+if required. Its separate `*-deadline.json` records a hard timeout. Normal exit
+or explicit cancellation stops the watchdog; pidfds prevent signaling a reused
+PID. Startup verification/warming retains its separate outer deadline.
+
+### Guarded source-verification reuse
+
+Future cold verification captures every source shard's checked safetensors header,
+path/device/inode/size/mtime/ctime before and after verifying all expert payload
+hashes. It writes a local proof only when both states match. A matching proof
+can restore those already-verified hashes on subsequent starts. It is tied to the
+entire imported artifact manifest; it does not infer hashes from file metadata,
+certify quantization quality, or authenticate against an adversarial local writer.
+Checkpoint files must remain immutable during serving. `--reverify-source`
+forces full reads; missing/corrupt/stale proofs fall back to fresh readers/caches.
+The running trial that first exposed the memory stall predates this optimization.
+
+The current retry lowers expert capacity to128GiBand uses
+`--routed-chunk-rows 32768 --attention-prefill-chunk-rows 2048
+--smoke-attention-compare --smoke-tokens 128`. Retiring consumed FFN phase tensors
+halves the measured32K/top6submodel peak. Larger routed batches reduce padding
+waste while bounded attention removes its full-query/output peak. Exact numerical
+and memory submodel checks are recorded; this configuration has no completed64K
+result yet. Use `timeout --kill-after=15 3600` as the outer startup/cleanup limit.
