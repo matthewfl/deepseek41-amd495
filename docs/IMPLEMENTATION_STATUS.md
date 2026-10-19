@@ -2410,3 +2410,10 @@ stable ties, source/native projection and source/pairwise normalization. Twelve
 serving component tests pass, including profile reporting; launcher help passes.
 The actual short factual/MTP check is running after the paired job and remains
 pending. No automatic startup or default change is added.
+
+The minimal stable-routing factual/MTP adapter check passes
+(`records/stable-router-capitals-mtp.json`): reference answers are Paris and
+Tokyo, and two interleaved MTP requests reproduce the same token sequences.
+This avoids the historical controlled-profile Tokyo regression in this small
+screen. It does not qualify broad factual quality, large contexts, actual HTTP
+with the new flag, or fast grouped FP8 plus MTP together.

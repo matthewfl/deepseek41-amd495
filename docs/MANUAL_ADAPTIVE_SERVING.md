@@ -63,6 +63,7 @@ router projection and normalization while resolving equal selection scores by
 expert ID. This avoids the observed ROCm topk instability; it does not activate
 the earlier experimental native RMS/HC control profile. `/metrics.backend.routing`
 reports stable ties, projection and normalization separately. Long-prompt paired
-runs repeat exactly with this option, but short factual/MTP qualification is
-still pending. It cannot currently be combined with compiled math. The launch
+runs repeat exactly with this option, and the short Paris/Tokyo factual and
+interleaved MTP adapter checks pass. Combined HTTP with this flag still needs
+its own live qualification. It cannot currently be combined with compiled math. The launch
 command above remains the previously smoke-tested configuration.
