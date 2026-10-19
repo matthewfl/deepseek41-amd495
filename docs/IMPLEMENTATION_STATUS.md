@@ -1246,3 +1246,22 @@ ownership/checkpoint release, rather than infer physical reclamation from this
 transport smoke. This is not a 4-active-stream, long-context, quality-corpus,
 pressure-stress or throughput qualification. The experimental controlled/vendor
 profile remains unqualified after its factual regression.
+
+## Four-stream acceptance probe and authoritative context high-water count
+
+The first four-client MTP run returns all expected capital completions, but its
+new concurrency-evidence assertion fails: throttled maintenance snapshots show
+at most four total contexts (including default), insufficient to prove all four
+requests coexisted. The test does not relabel that as success. It stops before
+its stronger cancellation cleanup checks. Evidence:
+`records/http-mtp-four-live.stderr` and adjacent server logs.
+
+ContextBank now increments a persistent peak-context count only after successful
+context allocation/publication, retaining the high-water mark after release.
+A CPU test proves current count returns to one while the historical peak remains
+three; all four checkpoint test groups pass. The HTTP client checks this count
+for 1/2/4 streams and, after cancellation, waits for one default context, zero
+checkpoints, zero pinned expert versions and zero in-flight expert events.
+A retry with these allocation-owned metrics is running separately. These are
+ownership/completion checks, not evidence that all model allocations are freed:
+weights and intentionally cached experts remain resident while serving.

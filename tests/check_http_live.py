@@ -10,6 +10,7 @@ from openai import OpenAI
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--base-url", default="http://127.0.0.1:18041")
 parser.add_argument("--mode-label", choices=("target", "mtp"), default="target")
+parser.add_argument("--streams", type=int, choices=(1, 2, 4), default=2)
 args = parser.parse_args()
 base = args.base_url.rstrip("/")
 deadline = time.monotonic() + 600
@@ -64,11 +65,30 @@ def run(prompt):
     )
 
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-    simultaneous = list(
-        pool.map(run, ["The capital of France is", "The capital of Japan is"])
-    )
-assert simultaneous == [" Paris.", " Tokyo."], simultaneous
+prompts = ["The capital of France is", "The capital of Japan is"]
+expected = [" Paris.", " Tokyo."]
+peak_contexts = peak_admitted = 0
+with concurrent.futures.ThreadPoolExecutor(max_workers=args.streams) as pool:
+    futures = [pool.submit(run, prompts[i % 2]) for i in range(args.streams)]
+    while not all(f.done() for f in futures):
+        observed = httpx.get(base + "/metrics").json()
+        peak_admitted = max(peak_admitted, observed["admitted"])
+        state = (observed.get("backend") or {}).get("request_state") or {}
+        peak_contexts = max(peak_contexts, state.get("peak_contexts", 0))
+        time.sleep(0.1)
+    simultaneous = [f.result() for f in futures]
+assert simultaneous == [expected[i % 2] for i in range(args.streams)], simultaneous
+for _ in range(30):
+    observed = httpx.get(base + "/metrics").json()
+    state = (observed.get("backend") or {}).get("request_state") or {}
+    peak_contexts = max(peak_contexts, state.get("peak_contexts", 0))
+    if peak_contexts >= args.streams + 1:
+        break
+    time.sleep(0.1)
+assert peak_contexts >= args.streams + 1, (
+    "did not observe simultaneous runtime contexts",
+    peak_contexts,
+)
 cancelled_before = httpx.get(base + "/metrics").json()["finished"].get("cancelled", 0)
 with client.completions.create(
     model="ds41-adaptive",
@@ -86,6 +106,10 @@ for _ in range(240):
     if (
         stats["admitted"] == 0
         and stats["finished"].get("cancelled", 0) > cancelled_before
+        and stats["backend"]["request_state"]["contexts"] == 1
+        and stats["backend"]["request_state"]["checkpoints"] == 0
+        and stats["backend"]["pool"]["pinned_versions"] == 0
+        and stats["backend"]["pool"]["inflight_events"] == 0
     ):
         break
     time.sleep(0.25)
@@ -107,7 +131,10 @@ print(
             usage=plain.usage.model_dump(),
             scheduler=stats,
             mode_label=args.mode_label,
-            scope="Real localhost standard OpenAI client; JSON/SSE text/chat, two concurrent requests and disconnect cancellation. Mode label is supplied by operator; not quality, TPS or mixed-tier acceptance.",
+            streams=args.streams,
+            peak_contexts=peak_contexts,
+            peak_admitted=peak_admitted,
+            scope="Real localhost standard OpenAI client; JSON/SSE text/chat, concurrent requests and post-disconnect context/checkpoint retirement. Mode label is supplied by operator; not quality, TPS or mixed-tier acceptance.",
         ),
         indent=2,
     )

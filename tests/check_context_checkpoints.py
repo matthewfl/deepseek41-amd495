@@ -28,6 +28,15 @@ class CheckpointTests(unittest.TestCase):
             slots, budget=multiplier * size, max_checkpoints=max_checkpoints
         )
 
+    def test_context_high_water_survives_release(self):
+        _, bank = self.setup_bank()
+        keys = [bank.create(), bank.create()]
+        self.assertEqual(bank.stats()["peak_contexts"], 3)
+        for key in keys:
+            bank.release(key)
+        self.assertEqual(bank.stats()["contexts"], 1)
+        self.assertEqual(bank.stats()["peak_contexts"], 3)
+
     def test_restore_every_buffer_and_metadata(self):
         module, bank = self.setup_bank()
         context = bank.contexts[0]

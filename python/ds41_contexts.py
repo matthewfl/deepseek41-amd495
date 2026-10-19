@@ -56,6 +56,7 @@ class ContextBank:
         self.contexts = {
             0: RequestContext(tuple(getattr(m, n) for m, n, _ in self.slots))
         }
+        self.peak_contexts = len(self.contexts)
         self.active = 0
         self.next_id = 1
 
@@ -69,6 +70,7 @@ class ContextBank:
         key = self.next_id
         self.next_id += 1
         self.contexts[key] = RequestContext(buffers)
+        self.peak_contexts = max(self.peak_contexts, len(self.contexts))
         return key
 
     def activate(self, key):
@@ -158,6 +160,7 @@ class ContextBank:
     def stats(self):
         return dict(
             contexts=len(self.contexts),
+            peak_contexts=self.peak_contexts,
             checkpoints=len(self.saved),
             bytes_per_context=self.bytes_per_context,
             charged_payload_bytes=(len(self.contexts) + len(self.saved))
