@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "official_model_sha256": "e5decd76fe70fd56ef2f10124d245c6f64fb6a0003cc9068a1d3182a168b8d2d",
+  "layers": 2,
+  "compression_ratio": 1,
+  "experts_per_layer": 4,
+  "selected_experts": 2,
+  "tokens": 16,
+  "window": 8,
+  "prefill_vs_decode_nmse": 0.0,
+  "max_abs_logit_error": 0.0,
+  "argmax_agrees": true,
+  "scope": "Small random-weight original Transformer, native FP8/FP4 operations and PyTorch attention/HC; prefill vs teacher-forced decode with ring wrap; no released-model quality, Engram/MTP or throughput claim"
+}

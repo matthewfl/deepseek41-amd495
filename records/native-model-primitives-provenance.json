@@ -1,0 +1,10 @@
+{
+  "parent_commit": "6038e1c83f186db82e2b58ee0704e875444596c0",
+  "sha256": {
+    "python/ds41_official_kernels.py": "996f980e09a67f93676be6fb4ab84a0e8acf6bf2c73d56a0306e55b89c84eb70",
+    "tests/check_model_primitives.py": "51a94184491a49d8962069ddc44340e95967e4edf7120fad6a647cf8d8d11c7c",
+    "tests/check_official_transformer_small.py": "e5601f5c1ccd9cbba6f9fa87e0be2ee01294017d4566bf67317c404e1f8073c0",
+    "third_party/licenses/DeepSeek-MIT.txt": "1c8f573e830ca9b3ebfeb7ace1823146e22b66f99ee223840e7637c9e745e1c7"
+  },
+  "scope": "Reference model primitives and small random-weight compositional tests; no released-model/compile/TPS claim"
+}

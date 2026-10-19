@@ -69,4 +69,4 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
     --catalog cache/official-1017.sqlite --probe build/ds41-native-expert-probe
 ```
 
-Set `DS41_TORCH_PYTHON` to select another compatible ROCm Python interpreter. The current wrapper defaults to the existing local `llm-lab/envs/vllm-qwen27` interpreter. These commands validate native operators and the original official Expert implementation; they do not launch a token server or claim full-model throughput. The incomplete model bridge fails explicitly for attention/HC operations. No service is installed or started.
+Set `DS41_TORCH_PYTHON` to select another compatible ROCm Python interpreter. The current wrapper defaults to the existing local `llm-lab/envs/vllm-qwen27` interpreter. These commands validate native operators and the original official Expert implementation; they do not launch a token server or claim full-model throughput. The bridge now includes reference attention/HC/KV operations and passes small random-weight original-Transformer prefill/decode checks; released-checkpoint full-model loading is still pending. No service is installed or started.

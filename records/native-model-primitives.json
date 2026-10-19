@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "fp4_quantization": [
+    {
+      "scale_dtype": "torch.float8_e8m0fnu",
+      "block_size": 16,
+      "packed_bytes_exact": 80,
+      "dequantized_values_exact": 160
+    },
+    {
+      "scale_dtype": "torch.float8_e4m3fn",
+      "block_size": 16,
+      "packed_bytes_exact": 80,
+      "dequantized_values_exact": 160
+    },
+    {
+      "scale_dtype": "torch.float8_e8m0fnu",
+      "block_size": 32,
+      "packed_bytes_exact": 80,
+      "dequantized_values_exact": 160
+    },
+    {
+      "scale_dtype": "torch.float8_e4m3fn",
+      "block_size": 32,
+      "packed_bytes_exact": 80,
+      "dequantized_values_exact": 160
+    }
+  ],
+  "hc_rows": 3,
+  "sinkhorn_iterations": 7,
+  "attention_outputs": 3264,
+  "attention_nmse": 0.0,
+  "attention_bf16_exact": 3264,
+  "attention_max_abs_error": 0.0,
+  "scope": "Scalar CPU math vs GPU PyTorch official-model bridge; includes chunk boundary, multiple key blocks, masks/all-invalid rows and sink; not NVIDIA TileLang parity or throughput"
+}
