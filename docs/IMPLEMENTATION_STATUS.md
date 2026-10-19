@@ -2345,3 +2345,31 @@ and model-free component replay are queued/running under the shared lock, each
 with a 600-second cap. `records/layer36-native-gate-replay.json` and
 `records/layer36-gate-component.json` are pending. No router/kernel replacement
 is justified until that evidence is inspected.
+
+## Fixed-score router test proves unstable top-k selection
+
+`records/layer36-native-gate-replay.json` localizes changes to router weights and
+indices; shared-expert outputs remain fixed. The model-free source router also
+changes indices under default and stable BLAS flags
+(`records/layer36-gate-component.json`). `tools/probe_router_ties.py` then holds
+the actual score tensor fixed: over 20 calls, ROCm topk changes selected sets,
+while repeated source projections and stable sorts have zero differing values.
+The captured case has one cutoff-tied row. See `records/layer36-router-ties.json`.
+This is a direct cause for this source routing instability, not evidence that
+every other numerical discrepancy has the same cause.
+
+NativeGate now optionally retains the original F32 projection and Torch sum
+normalization while using stable descending expert ranking (expert ID breaks
+ties). The old native projection/pairwise profile is unchanged by default.
+`TargetRuntime(stable_routing=True)` uses this minimal path for main/MTP gates
+without replacing RMS or HC operators. It is opt-in and not compiled-qualified.
+The actual captured router passes 20 exact stable repeats, and outside cutoff
+ties both selected sets and aligned weights match the captured source exactly
+(`records/source-stable-gate-component.json`). This specifies tie semantics;
+it is not a broad model-quality certificate.
+
+All 18 core groups pass. A new paired grouped-FP8 screen is running with source
+control math plus stable routing, under the 600-second cap and per-run progress
+checkpoints. `records/target-dense-stable-router.json` is pending. This should
+separate genuine grouped-projection changes from the now-localized routing
+repeatability defect. Runtime defaults and manual HTTP flags remain unchanged.

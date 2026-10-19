@@ -245,6 +245,7 @@ class TargetRuntime:
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
         deterministic_math=False,
+        stable_routing=False,
         mtp=False,
         progress=None,
     ):
@@ -263,6 +264,9 @@ class TargetRuntime:
             native_promotions and (retention_policy is None or sidecars is None)
         ):
             raise ValueError("native promotions require retention and a sidecar store")
+        if type(stable_routing) is not bool or (stable_routing and compiled_math):
+            raise ValueError("stable routing requires boolean/uncompiled execution")
+        self.stable_routing = stable_routing
         if mtp and compiled_math:
             raise ValueError(
                 "native DSpark currently requires uncompiled reference math"
@@ -490,8 +494,13 @@ class TargetRuntime:
                 original = layer.ffn
                 layer.ffn = CachedMoE(
                     (
-                        NativeGate(original.gate, ops=self.pool.ops)
-                        if deterministic_math
+                        NativeGate(
+                            original.gate,
+                            ops=self.pool.ops,
+                            source_projection=not deterministic_math,
+                            pairwise_normalization=deterministic_math,
+                        )
+                        if deterministic_math or stable_routing
                         else original.gate
                     ),
                     original.shared_experts,
@@ -518,8 +527,13 @@ class TargetRuntime:
                     original = layer.ffn
                     layer.ffn = CachedMoE(
                         (
-                            NativeGate(original.gate, ops=self.mtp_pool.ops)
-                            if deterministic_math
+                            NativeGate(
+                                original.gate,
+                                ops=self.mtp_pool.ops,
+                                source_projection=not deterministic_math,
+                                pairwise_normalization=deterministic_math,
+                            )
+                            if deterministic_math or stable_routing
                             else original.gate
                         ),
                         original.shared_experts,

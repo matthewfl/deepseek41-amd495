@@ -44,17 +44,30 @@ class NativeGate(torch.nn.Module):
     """DeepSeek gate postprocessing with a stable native BF16/F32 projection.
 
     Adapted from inference/model.py under third_party/licenses/DeepSeek-MIT.txt.
-    Avoids materializing a temporary F32 weight matrix for every router call.
+    The native projection avoids temporary F32 weights. The source-projection
+    option retains the original projection/normalization and stabilizes only ties.
     """
 
-    def __init__(self, base, *, ops=None):
+    def __init__(
+        self, base, *, ops=None, source_projection=False, pairwise_normalization=True
+    ):
         super().__init__()
+        if (
+            type(source_projection) is not bool
+            or type(pairwise_normalization) is not bool
+        ):
+            raise ValueError("router math options must be boolean")
         self.base = base
-        self.projection = Bf16Dense(base.weight, ops=ops)
+        self.pairwise_normalization = pairwise_normalization
+        self.projection = None if source_projection else Bf16Dense(base.weight, ops=ops)
 
     def forward(self, x, image_mask=None):
         base = self.base
-        scores = self.projection(x.float()) / base.gate_temp
+        scores = (
+            torch.nn.functional.linear(x.float(), base.weight.float())
+            if self.projection is None
+            else self.projection(x.float())
+        ) / base.gate_temp
         if base.score_func == "softmax":
             scores = scores.softmax(dim=-1)
         elif base.score_func == "sigmoid":
@@ -74,13 +87,17 @@ class NativeGate(torch.nn.Module):
         if base.norm_topk_prob and base.topk > 1:
             # Fixed pairwise F32 additions keep normalization independent of
             # the batch-dependent reduction selected by Torch.
-            pieces = [weights[:, i : i + 1] for i in range(base.topk)]
-            while len(pieces) > 1:
-                pieces = [
-                    pieces[i] + pieces[i + 1] if i + 1 < len(pieces) else pieces[i]
-                    for i in range(0, len(pieces), 2)
-                ]
-            weights /= pieces[0] + 1e-20
+            if self.pairwise_normalization:
+                pieces = [weights[:, i : i + 1] for i in range(base.topk)]
+                while len(pieces) > 1:
+                    pieces = [
+                        pieces[i] + pieces[i + 1] if i + 1 < len(pieces) else pieces[i]
+                        for i in range(0, len(pieces), 2)
+                    ]
+                denominator = pieces[0]
+            else:
+                denominator = weights.sum(dim=-1, keepdim=True)
+            weights /= denominator + 1e-20
         weights *= base.route_scale
         return weights, indices
 

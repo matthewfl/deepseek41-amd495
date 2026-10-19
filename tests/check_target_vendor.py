@@ -19,6 +19,7 @@ p.add_argument(
     action="store_true",
     help="scope deterministic full-accumulation BLAS without replacing source control operators",
 )
+p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--grouped", action="store_true")
 p.add_argument("--decode-vendor", action="store_true")
 p.add_argument("--source-math", action="store_true")
@@ -35,6 +36,7 @@ with vendor_math() if a.stable_blas else nullcontext():
         max_context=128,
         expert_budget=96 << 30,
         deterministic_math=not a.source_math,
+        stable_routing=a.stable_routing,
         dense_vendor_prefill_only=not a.decode_vendor,
         dense_vendor_grouped=a.grouped,
     )
@@ -175,6 +177,7 @@ with vendor_math() if a.stable_blas else nullcontext():
                     prefill_only=not a.decode_vendor,
                     grouped=a.grouped,
                     stable_blas=a.stable_blas,
+                    stable_routing=a.stable_routing,
                     source_identity=r.checkpoint.metadata["source_identity"],
                     records=records,
                     scope="Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, reference FP4 experts; not quality certification or default enablement",

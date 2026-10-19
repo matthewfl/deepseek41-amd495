@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "repeats": 20,
+  "cutoff_tied_rows": 1,
+  "source_projection": true,
+  "source_normalization": true,
+  "non_cutoff_tie_expert_sets_match": true,
+  "maximum_aligned_weight_error": 0.0,
+  "scope": "One actual captured router; stable tie semantics, not model quality or TPS"
+}
