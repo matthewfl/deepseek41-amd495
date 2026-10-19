@@ -9,7 +9,7 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 | Routing collection and locality simulation | Pending | Real routing traces, cache capacity curves and combined NVMe traffic |
 | Async expert cache and actual memory reclamation | CPU component implemented | Immutable leases/epochs, deduplicated loads, cancellation, LRU and budget shrink pass; real native payloads return process RSS. GPU slabs/events and pressure controller remain pending |
 | Official-precision target execution and disk-backed Engram | Initial text target assembled; qualification pending | Released 40-layer target generates Paris/EOS; reset/replay and unload pass. Full teacher/quality/context evaluation still pending |
-| Native MTP and state rollback | Pending | Accepted decode throughput and target/distribution validation |
+| Native MTP and state rollback | Resident draft execution and transactional rollback implemented | Native three-stage draft replay and small attention-flow comparisons pass; target verification, acceptance and throughput remain pending |
 | Mixed formats and live promotion | Publication core implemented | Delayed-load synthetic representations verify fallback availability and old snapshot lifetime; real low-tier codecs/kernels and model dispatch remain pending |
 | Server-owned quantization and idle adaptation | Pending | Bootstrap without scripts, held-out improvements, restart and rollback |
 | HTTP streaming concurrency and cancellation | Pending | Standard clients and 1/2/4 real streams |
@@ -788,3 +788,43 @@ and confidence head, not simply an ordinary autoregressive draft. These details
 must guide native loading/verification. Native MTP weights and draft execution
 are NOT loaded yet. Automatic adaptive orchestration, broader quality evaluation,
 remaining serving semantics and good throughput also remain unfinished.
+
+## Native resident DSpark draft execution
+
+The optional `TargetRuntime(..., mtp=True)` loads the released three-stage DSpark
+model without changing the checkpoint's BF16/FP8/FP4 storage, trained five-position
+block or target feature layers 37/38/39. Main embeddings/head are shared. The 384
+MTP routed experts occupy 7,219,445,760 bytes in a separate fixed resident pool;
+the main expert budget remains independently adjustable. Main plus MTP native
+dense payload is 10,560,114,504 bytes. This reservation must be included when
+choosing production admission budgets; MTP is not enabled by the HTTP launcher.
+
+`seed_draft` appends accepted target features to each draft attention window;
+`draft` returns the known next token plus five proposals, logits and confidence
+without advancing target KV. Request snapshots now include draft window state
+and its seeded position. Reset, rollback and request isolation use the same
+ContextBank ownership as target execution. Compiled-math mode is rejected with
+MTP until that combination is qualified.
+
+The first released-model execution exposed CPU-created DSpark indices in the
+reference helper, whose usual default-device assumption does not apply to this
+host. The adapter explicitly transfers those indices to the query device.
+`records/native-draft.json` records a passing full draft with native weights,
+finite outputs and bit-identical rollback/replay for every ID/logit/confidence.
+The five proposals after the known Paris token form `. The capital is `.
+Loading took 10.84 seconds and the first draft 0.169 seconds in this short case;
+these are not accepted-output TPS measurements. No MTP expert loads occurred
+while drafting/replaying. The CPU snapshot checks also verify draft-position
+restoration.
+
+`records/draft-attention.json` independently compares the adapter flow against
+DeepSeek's DSparkAttention using small random BF16 projections: 12 draft calls
+with prefix lengths 3/8/11/19, including window wrap, have exact outputs and KV
+buffers. That isolates seeding, positions, rotary application and attention
+flow; native grouped projection qualification remains the separate existing
+operator checks, and this does not certify full-model quality.
+
+Still required: target verification and accepted-token scheduling, EOS/output
+budget correctness, accepted-feature updates after rejection, HTTP integration,
+and measured acceptance/throughput. Draft execution alone does not demonstrate
+speculative speedup or complete the adaptive runtime.

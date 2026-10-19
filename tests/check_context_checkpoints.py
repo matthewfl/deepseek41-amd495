@@ -32,6 +32,7 @@ class CheckpointTests(unittest.TestCase):
         module, bank = self.setup_bank()
         context = bank.contexts[0]
         context.position, context.last_precision_epoch = 5, 7
+        context.draft_position = 4
         request = context.request_id
         precision = object()
         handle = bank.save(precision)
@@ -39,12 +40,14 @@ class CheckpointTests(unittest.TestCase):
         for value in context.buffers:
             value.add_(99)
         context.position, context.failed, context.last_precision_epoch = 9, True, 8
+        context.draft_position = 9
         self.assertIs(bank.restore(handle), precision)
         self.assertEqual(
             (context.position, context.failed, context.last_precision_epoch),
             (5, False, 7),
         )
         self.assertEqual(context.request_id, request)
+        self.assertEqual(context.draft_position, 4)
         self.assertEqual(pointers, [value.data_ptr() for value in context.buffers])
         for value, (_, _, initial) in zip(context.buffers, bank.slots):
             self.assertTrue(torch.equal(value, initial))

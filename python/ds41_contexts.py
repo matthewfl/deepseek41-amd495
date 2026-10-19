@@ -16,6 +16,7 @@ class RequestContext:
     failed: bool = False
     request_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     last_precision_epoch: int | None = None
+    draft_position: int = 0
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class SavedState:
     position: int
     failed: bool
     last_precision_epoch: int | None
+    draft_position: int
     precision: object
 
 
@@ -89,6 +91,7 @@ class ContextBank:
         context.failed = False
         context.request_id = uuid.uuid4().hex
         context.last_precision_epoch = None
+        context.draft_position = 0
 
     def save(self, precision=None):
         if (
@@ -108,6 +111,7 @@ class ContextBank:
             context.position,
             context.failed,
             context.last_precision_epoch,
+            context.draft_position,
             precision,
         )
         return handle
@@ -136,6 +140,7 @@ class ContextBank:
             value.copy_(initial)
         context.position, context.failed = state.position, state.failed
         context.last_precision_epoch = state.last_precision_epoch
+        context.draft_position = state.draft_position
         return state.precision
 
     def discard(self, handle):

@@ -1,8 +1,9 @@
 """Released text target assembly using native storage and streamed experts.
 
 One model per process, as required by the official module's global attention
-state. This initial execution host implements exact target mode. It does not
-implement MTP scheduling, mixed tiers or HTTP yet. Independent request
+state. The host supports native target execution, explicit mixed expert versions
+and optional resident DSpark drafting. Accepted-token speculative scheduling is
+not implemented yet. Independent request
 contexts share one serialized owning-stream execution path.
 The attention sequence adapts DeepSeek inference/model.py under the MIT license
 retained in third_party/licenses/DeepSeek-MIT.txt.
@@ -19,6 +20,7 @@ import torch
 import torch.nn.functional as F
 from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding
 from ds41_contexts import ContextBank
+from ds41_draft_attention import NativeDraftAttention
 from ds41_expert_versions import (
     PrecisionManifest,
     PrecisionSnapshot,
@@ -130,10 +132,15 @@ class TargetRuntime:
         sidecars=None,
         sample_bank=None,
         native_linear_kernel="reference",
+        mtp=False,
         progress=None,
     ):
         if native_linear_kernel not in ("reference", "fp8_tiled"):
             raise ValueError("unknown native linear kernel")
+        if mtp and compiled_math:
+            raise ValueError(
+                "native DSpark currently requires uncompiled reference math"
+            )
         if compiled_math and native_linear_kernel != "reference":
             raise ValueError(
                 "compiled regions currently require reference native kernels"
@@ -141,6 +148,10 @@ class TargetRuntime:
         self.native_linear_kernel = "reference"
         self._call_lock = threading.RLock()
         self._closed = False
+        self.mtp_enabled = bool(mtp)
+        self.mtp_pool = None
+        self._mtp_pins = []
+        self.mtp_routed_bytes = 0
         self._contexts = None
         self._transactions = {}
         self.sample_bank = sample_bank
@@ -191,10 +202,10 @@ class TargetRuntime:
             max_seq_len=max_context,
             max_batch_size=1,
             temperature=0,
-            dspark_block_size=0,
-            dspark_target_layer_ids=(),
             vision_n_layers=0,
         )
+        if not mtp:
+            config.update(dspark_block_size=0, dspark_target_layer_ids=())
         self.args = module.ModelArgs(**config)
         from transformers import AutoTokenizer
 
@@ -212,6 +223,11 @@ class TargetRuntime:
                 self._state = [
                     (value, value.clone()) for _, value in self.model.named_buffers()
                 ]
+            # Break constructor aliases before replacing the main head module;
+            # restore them after native binding, without duplicate source reads.
+            for layer in self.model.mtp:
+                layer.embed = None
+                layer.head = None
             self.pool = GpuExpertPool(
                 self.checkpoint,
                 gpu_budget=expert_budget,
@@ -284,6 +300,41 @@ class TargetRuntime:
                     dim=self.args.dim,
                 )
                 layer.attn = NativeAttention(layer.attn, module)
+            if self.mtp_enabled:
+                keys = [
+                    ("mtp", stage, expert)
+                    for stage in range(self.args.n_mtp_layers)
+                    for expert in range(self.args.dspark_n_routed_experts)
+                ]
+                self.mtp_routed_bytes = sum(self.pool._bytes(key) for key in keys)
+                self.mtp_pool = GpuExpertPool(
+                    self.checkpoint,
+                    gpu_budget=self.mtp_routed_bytes,
+                    cpu_budget=64 << 20,
+                    prefetch_limit=2,
+                )
+                for stage, layer in enumerate(self.model.mtp):
+                    original = layer.ffn
+                    layer.ffn = CachedMoE(
+                        original.gate,
+                        original.shared_experts,
+                        self.mtp_pool,
+                        family="mtp",
+                        layer=stage,
+                        dim=self.args.dim,
+                    )
+                    layer.attn = NativeDraftAttention(layer.attn, module)
+                    layer.embed = self.model.embed
+                    layer.head = self.model.head
+                free, _ = torch.cuda.mem_get_info(self.device)
+                if free < self.mtp_routed_bytes + (2 << 30):
+                    raise MemoryError(
+                        "insufficient GPU headroom for resident native MTP experts"
+                    )
+                for index, key in enumerate(keys):
+                    self.mtp_pool.prefetch(keys[index : index + 2])
+                    self._mtp_pins.append(self.mtp_pool.acquire(key))
+                self.mtp_pool.cpu.set_budget(0)
             # Check every reachable tensor, not only named Parameters: native
             # storage modules deliberately register immutable buffers.
             for name, tensor in list(self.model.named_parameters()) + list(
@@ -384,6 +435,10 @@ class TargetRuntime:
             if self._contexts is not None and self._contexts.saved:
                 raise RuntimeError(
                     "finish request checkpoints before changing compiled math"
+                )
+            if enabled and self.mtp_enabled:
+                raise RuntimeError(
+                    "native DSpark currently requires uncompiled reference math"
                 )
             if enabled and self.native_linear_kernel != "reference":
                 raise RuntimeError(
@@ -493,6 +548,73 @@ class TargetRuntime:
             self.position = 0
             self._failed = False
             self.last_precision_epoch = None
+
+    @torch.inference_mode()
+    def seed_draft(self, main_hidden, start_pos=0):
+        """Append accepted target features to resident draft window KV."""
+        with self._call_lock:
+            self._check_context()
+            if not self.mtp_enabled:
+                raise RuntimeError("native DSpark is disabled")
+            context = self._contexts.contexts[self._contexts.active]
+            if self._failed:
+                raise RuntimeError("reset/rollback the failed request")
+            if (
+                main_hidden.ndim != 3
+                or main_hidden.shape[0] != 1
+                or main_hidden.shape[2]
+                != self.args.dim * len(self.args.dspark_target_layer_ids)
+                or main_hidden.dtype != torch.bfloat16
+                or not main_hidden.shape[1]
+                or start_pos != context.draft_position
+                or start_pos + main_hidden.shape[1] > self.position
+            ):
+                raise ValueError(
+                    "draft seed must append accepted contiguous target features"
+                )
+            try:
+                main_x = self.model.mtp[0].main_norm(
+                    self.model.mtp[0].main_proj(main_hidden)
+                )
+                for layer in self.model.mtp:
+                    layer.attn.seed(main_x, start_pos)
+            except BaseException:
+                self._failed = context.failed = True
+                raise
+            context.draft_position = start_pos + main_hidden.shape[1]
+
+    @torch.inference_mode()
+    def draft(self, input_ids, last_main_hidden):
+        """Produce the trained five-position draft, without advancing target KV."""
+        with self._call_lock:
+            self._check_context()
+            if not self.mtp_enabled:
+                raise RuntimeError("native DSpark is disabled")
+            context = self._contexts.contexts[self._contexts.active]
+            if self._failed:
+                raise RuntimeError("reset/rollback the failed request")
+            start_pos = self.position - 1
+            if start_pos < 1 or context.draft_position != self.position:
+                raise ValueError(
+                    "seed draft KV through the current target position first"
+                )
+            if self.position + self.args.dspark_block_size > self.args.max_seq_len:
+                raise ValueError("insufficient context for the trained draft block")
+            if (
+                last_main_hidden.shape
+                != (1, 1, self.args.dim * len(self.args.dspark_target_layer_ids))
+                or last_main_hidden.dtype != torch.bfloat16
+            ):
+                raise ValueError("one last native target feature row required")
+            if input_ids.shape not in ((1,), (1, 1)) or input_ids.dtype != torch.int64:
+                raise ValueError("one known next token required")
+            try:
+                return self.model.forward_spec(
+                    input_ids.reshape(1), last_main_hidden, start_pos
+                )
+            except BaseException:
+                self._failed = context.failed = True
+                raise
 
     @torch.inference_mode()
     def begin_transaction(self):
@@ -619,6 +741,12 @@ class TargetRuntime:
             if self.precision_transitions is not None:
                 self.precision_transitions.close()
                 self.precision_transitions = None
+            for lease in self._mtp_pins:
+                lease.close()
+            self._mtp_pins.clear()
+            if self.mtp_pool is not None:
+                self.mtp_pool.close()
+                self.mtp_pool = None
             if self.pool is not None:
                 self.pool.close()
             with torch.cuda.device(self.device):
