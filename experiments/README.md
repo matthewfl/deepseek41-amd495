@@ -113,3 +113,16 @@ and the final reference have zero expert loads; the cold first reference is not
 used for the comparison. Decode is 1.86–1.87 versus 1.62 TPS; ten-token prefill
 3.46–3.49 versus 2.77 TPS. This validates this short target replay only, and the
 absolute throughput remains poor. Evidence: `records/fp4-integer-target.jsonl`.
+
+## Known-route expert lookahead
+
+`check_expert_lookahead.py` compares serial demand loading with a two-expert
+lookahead window using eight actual source experts and single-row complete
+FFNs. Every run starts with fresh logical CPU/GPU caches; two untimed warmups
+precede A/B/B/A measurements, with the OS page cache left intact. Outputs must
+match exactly, eight loads must occur and pending slots stay within the window.
+The first run measures about 2.19x wall-time speedup, with zero physical storage
+reads in the measured runs. This demonstrates CPU-cache/read/copy/compute
+overlap on warm pages, not cold NVMe bandwidth or model throughput. Run under
+the shared GPU lock with the native Python wrapper and `timeout 600`.
+Evidence: `records/expert-lookahead-component.json`.

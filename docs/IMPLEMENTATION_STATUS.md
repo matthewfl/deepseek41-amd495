@@ -2731,3 +2731,12 @@ memory/telemetry safeguards. Evidence:
 `records/bounded-io-prefetch-controller.json`. This is safety/behavior evidence,
 not a measured throughput improvement or whole-model qualification of the new
 window policy.
+
+The eight-expert lookahead component passes: all outputs match bitwise, each
+fresh CPU/GPU cache run performs eight loads and five GPU evictions, and the
+two-slot window remains bounded. After two warmups, A/B/B/A measures about
+2.19x wall speedup with lookahead. All measured physical read counters are zero:
+these are warm OS pages, not an NVMe throughput measurement or model TPS.
+Evidence: `records/expert-lookahead-component.json`. A fresh capped full HTTP
+qualification will exercise the updated controller and capture owner stacks;
+no whole-model improvement is claimed from the component result.

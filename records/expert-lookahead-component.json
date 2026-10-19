@@ -1,0 +1,154 @@
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "records": [
+    {
+      "window": 0,
+      "seconds": 0.10466432792600244,
+      "physical_read_bytes": 0,
+      "peak_prefetch_slots": 0,
+      "outputs_exact": true,
+      "pool": {
+        "budget_bytes": 56401920,
+        "preferred_versions": 0,
+        "resident_payload_bytes": 56401920,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 3,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": false,
+        "prefetch_window": 0,
+        "hits": 0,
+        "loads": 8,
+        "evictions": 5
+      }
+    },
+    {
+      "window": 2,
+      "seconds": 0.050716077093966305,
+      "physical_read_bytes": 0,
+      "peak_prefetch_slots": 2,
+      "outputs_exact": true,
+      "pool": {
+        "budget_bytes": 56401920,
+        "preferred_versions": 0,
+        "resident_payload_bytes": 56401920,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 3,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": true,
+        "prefetch_window": 2,
+        "hits": 0,
+        "loads": 8,
+        "evictions": 5
+      }
+    },
+    {
+      "window": 2,
+      "seconds": 0.049532904056832194,
+      "physical_read_bytes": 0,
+      "peak_prefetch_slots": 2,
+      "outputs_exact": true,
+      "pool": {
+        "budget_bytes": 56401920,
+        "preferred_versions": 0,
+        "resident_payload_bytes": 56401920,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 3,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": true,
+        "prefetch_window": 2,
+        "hits": 0,
+        "loads": 8,
+        "evictions": 5
+      }
+    },
+    {
+      "window": 0,
+      "seconds": 0.1147638539550826,
+      "physical_read_bytes": 0,
+      "peak_prefetch_slots": 0,
+      "outputs_exact": true,
+      "pool": {
+        "budget_bytes": 56401920,
+        "preferred_versions": 0,
+        "resident_payload_bytes": 56401920,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 3,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": false,
+        "prefetch_window": 0,
+        "hits": 0,
+        "loads": 8,
+        "evictions": 5
+      }
+    }
+  ],
+  "warmups": [
+    {
+      "window": 0,
+      "seconds": 0.2051774449646473,
+      "physical_read_bytes": 56782848,
+      "peak_prefetch_slots": 0,
+      "outputs_exact": true,
+      "pool": {
+        "budget_bytes": 56401920,
+        "preferred_versions": 0,
+        "resident_payload_bytes": 56401920,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 3,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": false,
+        "prefetch_window": 0,
+        "hits": 0,
+        "loads": 8,
+        "evictions": 5
+      }
+    },
+    {
+      "window": 2,
+      "seconds": 0.049942657933570445,
+      "physical_read_bytes": 0,
+      "peak_prefetch_slots": 2,
+      "outputs_exact": true,
+      "pool": {
+        "budget_bytes": 56401920,
+        "preferred_versions": 0,
+        "resident_payload_bytes": 56401920,
+        "reserved_payload_bytes": 0,
+        "over_budget_bytes": 0,
+        "versions": 3,
+        "compact_versions": 0,
+        "pinned_versions": 0,
+        "inflight_events": 0,
+        "prefetch_slots": 0,
+        "prefetch_enabled": true,
+        "prefetch_window": 2,
+        "hits": 0,
+        "loads": 8,
+        "evictions": 5
+      }
+    }
+  ],
+  "wall_speedup": 2.188832039609584,
+  "scope": "Eight actual source experts, single-row full FFNs, fresh logical CPU/GPU caches per run, warm OS pages, A/B/B/A. Not cold NVMe bandwidth or model TPS."
+}
