@@ -3671,3 +3671,56 @@ six indexer-flow tests pass on CPU, including local decode/global suffix offset
 handling. `--smoke-index-score-compare` independently gates it in the pilot.
 The small native Transformer GPU replay with this backend is queued; no released
 model fidelity/speed claim follows from the earlier component result alone.
+
+### HC whole-model gate, fused-score replay, and small verification batches
+
+The HC split pilot completed: its paired128-token reference/candidate logits
+match exactly at both tested positions. Its256-token full prefill is53.640s
+(4.773TPS, including new expert admissions), and15 decode steps average2.150TPS.
+The extra profiled decode launches8105kernels and loads3experts. This differs in
+context/cache/precision-selection setup from the215/0.846TPS64K baseline, so
+**it is not a measured64K speedup**. The profile's F32 projection group alone is
+170.7ms versus23.3ms in the earlier64K profile; clock/memory/profile variability
+needs investigation rather than claiming a clean timing ratio. Evidence:
+`records/external-hc-split-256.{json,log}` and local compressed decode trace.
+
+The fused index-score backend passes the controlled random native Transformer
+full/suffix/full-repeat replay with stable priorities: all tested logits,
+features, caches, MTP seed/draft and three continuations are exact. This uses
+128-wide index heads to exercise the real fused operator. Evidence:
+`records/suffix-mtp-fused-index.{json,log}`. Released-model selection validation
+is still needed at a prefix larger than top512 keys.
+
+A new64K trial therefore uses a1024-token paired startup gate, both fused HC
+split and index scores, stable ties, and the same128GiB compact expert budget.
+After prefill it explicitly clears the fixed low-ID eviction preference and
+releases unused Torch allocator blocks; transition latency/memory is reported
+separately, with per-decode expert-load and process-I/O counters. Those are
+explicit policy/workspace experiments, not hidden kernel gains. Suffix progress
+now reports the19decoder layers instead of appearing frozen after source layer20.
+The trial is live at `records/external-initial-65536-fused-control-index.*`;
+the600-second inference cap still applies (setup/warming excluded).
+
+Small verification batches were skipping the existing grouped expert backend
+solely because of its host-side32-row threshold. Reusing the unchanged grouped
+kernels at actual5120/2304 dimensions gives the following resident synthetic FFN
+wall times (including route preparation, quantization and ordered combination):
+
+| Weights | Rows | Existing reference ms | Grouped ms | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Native FP4 |2|5.773|3.707|1.56x|
+| Native FP4 |5|12.932|3.781|3.42x|
+| FP2S |2|9.293|1.720|5.40x|
+| FP2S |5|19.270|1.956|9.85x|
+| Mixed |2|7.576|2.886|2.63x|
+| Mixed |5|15.933|2.994|5.32x|
+
+FP2S five-row and both mixed cases match the tested oracle exactly; other
+NMSE≤2.82e-9. This is a component result, not MTP acceptance/rate. Evidence:
+`records/routed-ffn-small.{json,log}`. Experimental `small_batches=True` /
+`--routed-small-batches` now enables that existing backend below32rows; default
+behavior is unchanged and T1 continues to use the selected-expert GEMV. The
+real-source five-row cache/event/failure/budget test is queued. Manual HTTP
+startup now exposes the grouped main expert options and keeps mutation behind
+clean-context/compiled-control guards. Full released-model MTP integration and
+strict-versus-speculative rate reporting remain required.

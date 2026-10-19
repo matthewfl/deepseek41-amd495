@@ -31,6 +31,7 @@ p.add_argument("--native-hc-split", action="store_true")
 p.add_argument("--smoke-hc-split-compare", action="store_true")
 p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
+p.add_argument("--routed-small-batches", action="store_true")
 p.add_argument(
     "--profile-decode",
     action="store_true",
@@ -43,8 +44,22 @@ p.add_argument("--report", type=Path)
 p.add_argument("--experimental-external-base", type=Path)
 p.add_argument("--external-store", type=Path, default=Path("cache/external-base"))
 p.add_argument("--warm-fixed-base", action="store_true")
+p.add_argument(
+    "--decode-lru",
+    action="store_true",
+    help="drop fixed warm eviction preferences after prefill",
+)
+p.add_argument(
+    "--release-prefill-workspace",
+    action="store_true",
+    help="release unused Torch allocator blocks before timed decode",
+)
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if a.routed_small_batches and not a.routed_wmma:
+    p.error("small routed batches require routed WMMA")
+if a.decode_lru and not a.warm_fixed_base:
+    p.error("decode LRU transition requires fixed warm prefill")
 if a.fused_index_scores and not a.indexer_workspace_mib:
     p.error("fused index scores require bounded index scoring")
 if a.smoke_index_score_compare and (a.smoke_tokens < 2 or not a.fused_index_scores):
@@ -80,7 +95,10 @@ report = dict(
     fused_hc=a.fused_hc,
     native_hc_split=a.native_hc_split,
     routed_wmma=a.routed_wmma,
+    routed_small_batches=a.routed_small_batches,
     profile_decode_requested=a.profile_decode,
+    decode_lru=a.decode_lru,
+    release_prefill_workspace=a.release_prefill_workspace,
     routed_chunk_rows=a.routed_chunk_rows,
     suffix_prefill=a.suffix_prefill,
     scope=(
@@ -90,6 +108,16 @@ report = dict(
     ),
     layers=[],
 )
+
+
+def process_io():
+    return {
+        key: int(value)
+        for key, value in (
+            line.split(":", 1)
+            for line in Path("/proc/self/io").read_text().splitlines()
+        )
+    }
 
 
 def memory_sample():
@@ -207,7 +235,9 @@ watchdog = InferenceDeadline(
 report["hard_inference_timeout_seconds"] = 600
 try:
     if a.routed_wmma:
-        runtime.enable_routed_wmma(chunk_rows=a.routed_chunk_rows)
+        runtime.enable_routed_wmma(
+            chunk_rows=a.routed_chunk_rows, small_batches=a.routed_small_batches
+        )
     if store is not None:
 
         def import_progress(done, total):
@@ -399,6 +429,7 @@ try:
             input_ids_sha256=hashlib.sha256(ids.cpu().numpy().tobytes()).hexdigest(),
         )
         before = runtime.pool.stats()["loads"]
+        prefill_io = process_io()
         prefill_started = time.monotonic()
 
         def pre(layer, inputs):
@@ -417,6 +448,26 @@ try:
             )
             save()
 
+        if runtime.suffix_prefill is not None:
+
+            def suffix_progress(spec, phase):
+                if spec.layer <= runtime.suffix_prefill.cut:
+                    return
+                if phase == "enter":
+                    report.setdefault("suffix_layers", []).append(
+                        dict(
+                            layer=spec.layer,
+                            queries=spec.queries,
+                            entered_seconds=time.monotonic() - prefill_started,
+                        )
+                    )
+                else:
+                    report["suffix_layers"][-1]["submitted_seconds"] = (
+                        time.monotonic() - prefill_started
+                    )
+                save()
+
+            runtime.suffix_prefill.progress = suffix_progress
         for layer in runtime.model.layers:
             handles.extend(
                 [
@@ -435,24 +486,50 @@ try:
             prefill_tps=ids.numel() / seconds,
             memory_after_prefill=memory_sample(),
             prefill_expert_loads=runtime.pool.stats()["loads"] - before,
+            prefill_io_delta={
+                key: value - prefill_io[key] for key, value in process_io().items()
+            },
         )
         for handle in handles:
             handle.remove()
         handles = []
+        if runtime.suffix_prefill is not None:
+            runtime.suffix_prefill.progress = None
+        transition_started = time.monotonic()
+        if a.decode_lru:
+            runtime.pool.set_preferred_versions([])
+        if a.release_prefill_workspace:
+            torch.cuda.empty_cache()
+        report["decode_transition"] = dict(
+            seconds=time.monotonic() - transition_started,
+            preferred_versions=runtime.pool.stats()["preferred_versions"],
+            memory=memory_sample(),
+            scope="explicit prefill/decode transition; outside per-token TPS, inside inference deadline",
+        )
         output = [int(token)]
         times = []
+        decode_loads = []
+        decode_io = []
         for _ in range(a.decode - 1):
             next_ids = torch.tensor([[output[-1]]], device="cuda")
             torch.cuda.synchronize()
+            step_loads = runtime.pool.stats()["loads"]
+            step_io = process_io()
             step = time.monotonic()
             token, logits, _ = runtime.forward(next_ids, runtime.position)
             torch.cuda.synchronize()
             times.append(time.monotonic() - step)
+            decode_loads.append(runtime.pool.stats()["loads"] - step_loads)
+            decode_io.append(
+                {key: value - step_io[key] for key, value in process_io().items()}
+            )
             output.append(int(token))
             report.update(
                 decode_steps=len(times),
                 decode_seconds=sum(times),
                 decode_tps=len(times) / sum(times),
+                decode_step_expert_loads=decode_loads,
+                decode_step_io_delta=decode_io,
             )
             save()
         report.update(

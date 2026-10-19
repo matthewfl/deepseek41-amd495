@@ -35,6 +35,17 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--routed-wmma",
+        action="store_true",
+        help="experimental grouped main expert prefill and fused decode",
+    )
+    p.add_argument(
+        "--routed-small-batches",
+        action="store_true",
+        help="experimental grouped expert verification batches below32rows",
+    )
+    p.add_argument("--routed-chunk-rows", type=int, default=8192)
+    p.add_argument(
         "--fused-index-scores",
         action="store_true",
         help="experimental fused BF16 index scoring",
@@ -153,6 +164,10 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if a.routed_small_batches and not a.routed_wmma:
+        p.error("small routed batches require routed WMMA")
+    if a.routed_wmma and (a.compiled_math or not 32 <= a.routed_chunk_rows <= 32768):
+        p.error("routed WMMA requires separate control and32..32768chunk rows")
     if a.native_hc_split and (
         a.compiled_math or not (a.ordered_hc or a.deterministic_math)
     ):
@@ -293,6 +308,11 @@ def main():
                 ),
             )
             try:
+                if a.routed_wmma:
+                    backend.runtime.enable_routed_wmma(
+                        chunk_rows=a.routed_chunk_rows,
+                        small_batches=a.routed_small_batches,
+                    )
                 if a.idle_quantization_dir is not None:
                     backend.enable_idle_calibration(
                         a.idle_quantization_dir,

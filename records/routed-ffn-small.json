@@ -1,0 +1,107 @@
+{
+  "scope": "resident synthetic routed FFN including route preparation, quantization, compiled SwiGLU and ordered reduction; no disk/model/64K throughput or quality claim",
+  "records": [
+    {
+      "bits": 4,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 2,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 1.6723225582104817e-10,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 2.079003943999851,
+      "seconds": {
+        "current_resident_reference": 0.00577294400000028,
+        "packed_compiled": 0.003707161999955133
+      },
+      "speedup": 1.5572408219738303,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 4,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 5,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 2.8169346855122512e-09,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.0057006239999282116,
+      "seconds": {
+        "current_resident_reference": 0.012932158999774401,
+        "packed_compiled": 0.0037806929999533168
+      },
+      "speedup": 3.42057897849259,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 2,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 2,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 1.7826097264972418e-09,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.002281540999774734,
+      "seconds": {
+        "current_resident_reference": 0.00929291700003887,
+        "packed_compiled": 0.0017200809998030309
+      },
+      "speedup": 5.402604296601739,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 2,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 5,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.003808752999702847,
+      "seconds": {
+        "current_resident_reference": 0.0192703640000218,
+        "packed_compiled": 0.001955921999979182
+      },
+      "speedup": 9.852317219309821,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 0,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 2,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.0035588619998634385,
+      "seconds": {
+        "current_resident_reference": 0.007576225999855524,
+        "packed_compiled": 0.0028861620003226562
+      },
+      "speedup": 2.6250175835620264,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 0,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 5,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.004374643000119249,
+      "seconds": {
+        "current_resident_reference": 0.01593253100008951,
+        "packed_compiled": 0.0029939430000922584
+      },
+      "speedup": 5.321587952609168,
+      "packed_replay_exact": true
+    }
+  ]
+}

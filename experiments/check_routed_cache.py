@@ -1,6 +1,7 @@
 """Real-source grouped FFN cache integration; not a full-model benchmark."""
 
 import json
+import argparse
 from pathlib import Path
 import statistics
 import time
@@ -8,6 +9,10 @@ import torch
 from ds41_checkpoint import NativeCheckpoint
 from ds41_expert_versions import PrecisionManifest, SnapshotExpertPool
 from ds41_gpu_experts import GpuExpertPool, CachedMoE
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--small-batches", action="store_true")
+a = p.parse_args()
 
 torch.set_num_threads(32)
 torch.manual_seed(4951017)
@@ -39,9 +44,17 @@ view.snapshot = PrecisionManifest().snapshot()
 moe = CachedMoE(Gate(), Shared(), view, family="main", layer=0, dim=5120)
 try:
     with torch.inference_mode():
-        x = torch.randn(1024, 5120, device="cuda", dtype=torch.bfloat16) * 0.05
+        x = (
+            torch.randn(
+                5 if a.small_batches else 1024,
+                5120,
+                device="cuda",
+                dtype=torch.bfloat16,
+            )
+            * 0.05
+        )
         expected = moe(x)
-        pool.enable_routed_wmma()
+        pool.enable_routed_wmma(small_batches=a.small_batches)
         actual = moe(x)
         torch.cuda.synchronize()
         nmse = float(
@@ -118,9 +131,11 @@ try:
             retired_payload_bytes=pool.stats()["resident_payload_bytes"],
             scope="two real native experts, synthetic 1024-token input, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim",
         )
-        Path("records/routed-cache-probe.json").write_text(
-            json.dumps(record, indent=2) + "\n"
-        )
+        Path(
+            "records/routed-cache-small.json"
+            if a.small_batches
+            else "records/routed-cache-probe.json"
+        ).write_text(json.dumps(record, indent=2) + "\n")
         print(json.dumps(record), flush=True)
 finally:
     pool.close()

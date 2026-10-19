@@ -963,10 +963,26 @@ class TargetRuntime:
             )
             return self._external_base_provenance.copy()
 
-    def enable_routed_wmma(self, *, chunk_rows=8192):
+    def enable_routed_wmma(self, *, chunk_rows=8192, small_batches=False):
         with self._call_lock:
             self._check_context()
-            self.pool.enable_routed_wmma(chunk_rows=chunk_rows)
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset all contexts and finish checkpoints before changing routed execution"
+                )
+            if self.compiled_math_enabled:
+                raise RuntimeError(
+                    "grouped routed execution requires separate host control"
+                )
+            self.pool.enable_routed_wmma(
+                chunk_rows=chunk_rows, small_batches=small_batches
+            )
 
     def native_kernel_stats(self):
         return dict(
@@ -1001,6 +1017,7 @@ class TargetRuntime:
             routed_wmma=dict(
                 enabled=self.pool.routed_wmma is not None,
                 batches=self.pool.routed_batches,
+                small_batches=self.pool.routed_small_batches,
                 decode_enabled=self.pool.routed_gemv is not None,
                 decode_batches=self.pool.routed_decode_batches,
                 gemv_calls=(
@@ -1344,6 +1361,10 @@ class TargetRuntime:
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
+            if getattr(getattr(self, "pool", None), "routed_wmma", None) is not None:
+                raise RuntimeError(
+                    "disable grouped routed execution before changing compiled regions"
+                )
             if getattr(self, "fused_hc_enabled", False):
                 raise RuntimeError("disable fused HC before changing compiled regions")
             if getattr(self, "native_hc_split_enabled", False):

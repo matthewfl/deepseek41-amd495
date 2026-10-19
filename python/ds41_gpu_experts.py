@@ -184,6 +184,7 @@ class GpuExpertPool:
         self.routed_batches = 0
         self.routed_chunks = 0
         self.routed_chunk_rows = 8192
+        self.routed_small_batches = False
         self.routed_wall = dict(acquire=0.0, descriptors=0.0, dispatch=0.0)
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
@@ -194,20 +195,21 @@ class GpuExpertPool:
         self._closed = False
         self.hits = self.loads = self.evictions = 0
 
-    def enable_routed_wmma(self, *, chunk_rows=8192, decode=True):
+    def enable_routed_wmma(self, *, chunk_rows=8192, decode=True, small_batches=False):
         """Opt-in packed grouped FFN; bound route workspace by token chunks."""
         from ds41_routed_wmma import RoutedWmma
 
         chunk_rows = operator.index(chunk_rows)
         if not 32 <= chunk_rows <= 32768:
             raise ValueError("routed chunk rows must be32..32768")
-        if type(decode) is not bool:
-            raise ValueError("decode selection must be boolean")
+        if type(decode) is not bool or type(small_batches) is not bool:
+            raise ValueError("decode and small-batch selections must be boolean")
         backend = RoutedWmma(ops=self.ops)
         from ds41_routed_gemv import RoutedGemv
 
         gemv = RoutedGemv(backend) if decode else None
         self.routed_chunk_rows = chunk_rows
+        self.routed_small_batches = small_batches
         self.routed_wmma, self.routed_gemv = backend, gemv
 
     @torch.inference_mode()
@@ -218,7 +220,9 @@ class GpuExpertPool:
         retires all grouped projections. Descriptors exist only for this call.
         """
         decode = x.shape[0] == 1 and self.routed_gemv is not None
-        if self.routed_wmma is None or (x.shape[0] < 32 and not decode):
+        if self.routed_wmma is None or (
+            x.shape[0] < 32 and not decode and not self.routed_small_batches
+        ):
             return None
         references = tuple(references)
         if decode:
@@ -726,6 +730,7 @@ class GpuExpertPool:
                 "routed_chunks": self.routed_chunks,
                 "routed_decode_batches": self.routed_decode_batches,
                 "routed_chunk_rows": self.routed_chunk_rows,
+                "routed_small_batches": self.routed_small_batches,
                 "routed_host_wall_seconds": self.routed_wall.copy(),
                 "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
                 "preferred_versions": len(self._preferred_versions),

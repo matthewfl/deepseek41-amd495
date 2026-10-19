@@ -1,6 +1,7 @@
 """Complete routed FFN: native/compact reference vs packed compiled execution."""
 
 import json
+import argparse
 from pathlib import Path
 import statistics
 import time
@@ -11,6 +12,9 @@ from ds41_gpu_experts import NativeExpertModule
 from ds41_quantize import Fp2ExpertModule, ExpertQuantizer
 from ds41_vendor import TransientFp4Projection
 
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--small-batches", action="store_true")
+a = p.parse_args()
 records = []
 torch.manual_seed(4951017)
 torch.set_num_threads(32)
@@ -19,15 +23,22 @@ backend = RoutedWmma(
 )
 codec = ExpertQuantizer()
 with torch.inference_mode():
-    for bits, inter, dim, tokens, experts, topk in (
-        (4, 256, 128, 33, 4, 2),
-        (2, 256, 128, 33, 4, 2),
-        (4, 2304, 5120, 1024, 8, 2),
-        (2, 2304, 5120, 1024, 8, 2),
-        (4, 2304, 5120, 1, 8, 6),
-        (0, 256, 128, 65, 8, 3),
-        (0, 2304, 5120, 1024, 8, 2),
-    ):
+    cases = (
+        tuple(
+            (bits, 2304, 5120, tokens, 8, 6) for bits in (4, 2, 0) for tokens in (2, 5)
+        )
+        if a.small_batches
+        else (
+            (4, 256, 128, 33, 4, 2),
+            (2, 256, 128, 33, 4, 2),
+            (4, 2304, 5120, 1024, 8, 2),
+            (2, 2304, 5120, 1024, 8, 2),
+            (4, 2304, 5120, 1, 8, 6),
+            (0, 256, 128, 65, 8, 3),
+            (0, 2304, 5120, 1024, 8, 2),
+        )
+    )
+    for bits, inter, dim, tokens, experts, topk in cases:
         matrices = {name: [] for name in ("w1", "w3", "w2")}
         scales = {name: [] for name in matrices}
         reference = []
@@ -137,7 +148,11 @@ with torch.inference_mode():
             packed_replay_exact=True,
         )
         records.append(record)
-        Path("records/routed-ffn-probe.json").write_text(
+        Path(
+            "records/routed-ffn-small.json"
+            if a.small_batches
+            else "records/routed-ffn-probe.json"
+        ).write_text(
             json.dumps(
                 dict(
                     scope="resident synthetic routed FFN including route preparation, quantization, compiled SwiGLU and ordered reduction; no disk/model/64K throughput or quality claim",
