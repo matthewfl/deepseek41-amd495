@@ -1713,3 +1713,48 @@ study. Compacted history is explicitly incomplete and cannot be used as an
 exact physical cache-traffic trace. A multi-topic pilot with enough capacity
 to avoid compaction is the next step for resident-coverage analysis. No inference
 math, default collection settings or serving launch options change.
+
+## Three-topic routing pilot and static resident coverage
+
+The completed math/code/story pilot captures 64 input tokens and eight generated
+outputs per request: 8,520 logical rows, with no drops, compaction or history
+eviction (`records/routes-topic-pilot.json`). The uniform 18,800,640-byte native
+expert footprint is independently verified against all 15,360 main experts in
+the catalog. The collector now derives/checks those footprints and saves progress
+after each case. Collection is instrumented reference execution, not a TPS or
+quality benchmark. No MTP, compact tier or policy changes are enabled.
+
+`tools/analyze_route_pilot.py` validates completeness/provenance and fits static
+expert sets using only training observations. It evaluates other-topic holdouts
+and chronological same-request prefill-to-decode transfer separately. It leaves
+unobserved spare capacity unassigned; no demand loading or cache refill is
+simulated. A separately labeled held-out oracle uses future observations and
+is an optimistic ceiling, not a deployable policy. Five CPU analysis tests cover
+information separation, budgets/phases and incomplete/invalid capture rejection;
+all 14 core test groups pass (`records/core-after-locality.log`).
+
+Expert-only logical payload budget and decode-selection coverage in this pilot:
+
+| Budget | Own prefill selects resident set | Other two topics select resident set |
+| --- | --- | --- |
+| 8 GiB | 42.1–55.3% | 14.8–16.6% |
+| 16 GiB | 59.9–69.1% | 19.3–27.2% |
+| 32 GiB | 77.4–83.7% | 25.9–37.8% |
+| 64 GiB | 89.2–93.4% | 25.9–38.4% |
+| 96 GiB | 90.1–93.4% | 25.9–38.4% |
+
+These are static selection-coverage fractions, **not physical cache hit rates**,
+latency predictions or GPU memory admission recommendations. The other-topic
+folds are offline cross-validation, not chronological online training. Large
+budgets can exceed the observed training set, leaving unused slots; an actual
+adaptive cache can demand-fill them. Each topic has only seven decode inputs,
+so the 32 GiB future-aware oracle trivially fits all observed decode selections.
+Dense/MTP/KV/library storage is excluded. Complete curves are in
+`records/routes-topic-coverage.json`.
+
+The result supports testing request-local prefill priors with continuing decode
+updates rather than relying on one static global learned set. It does not prove
+that this will outperform dynamic LRU or justify precision changes. A longer
+capture (up to 128 generated outputs per topic, EOS respected, total process
+capped at 600 seconds) is running in `records/routes-topic-long.*`. The expanded
+collector also checks finite logits. No longer-horizon result is assumed yet.
