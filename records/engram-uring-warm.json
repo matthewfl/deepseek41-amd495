@@ -1,0 +1,122 @@
+{
+  "status": "pass",
+  "scope": "Bounded liburing byte/latency screen versus validated threaded row reads.\n\nThe isolated C++ probe is not a serving reader: no production source-header or\ncancellation integration. Queue/setup/GDB startup is separate from read/hash time.\n",
+  "cases": [
+    {
+      "kind": "weight",
+      "mode": "thread32",
+      "total_native_seconds": 0.02549644799910311,
+      "sha256": "0208c4c74c866ce5154fdc012fbf0deb3e60f36b0859ecd60d1acf28bc06f878",
+      "exact": true
+    },
+    {
+      "rows": 65536,
+      "row_bytes": 256,
+      "depth": 32,
+      "batches": 2048,
+      "read_seconds": 0.039437198,
+      "hash_seconds": 0.007140155,
+      "read_bytes": 0,
+      "sha256": "0208c4c74c866ce5154fdc012fbf0deb3e60f36b0859ecd60d1acf28bc06f878",
+      "kind": "weight",
+      "mode": "uring32",
+      "exact": true,
+      "process_seconds": 0.1478830449996167
+    },
+    {
+      "rows": 65536,
+      "row_bytes": 256,
+      "depth": 128,
+      "batches": 512,
+      "read_seconds": 0.034985555,
+      "hash_seconds": 0.007104795,
+      "read_bytes": 0,
+      "sha256": "0208c4c74c866ce5154fdc012fbf0deb3e60f36b0859ecd60d1acf28bc06f878",
+      "kind": "weight",
+      "mode": "uring128",
+      "exact": true,
+      "process_seconds": 0.1364862570007972
+    },
+    {
+      "rows": 65536,
+      "row_bytes": 256,
+      "depth": 256,
+      "batches": 256,
+      "read_seconds": 0.037864757,
+      "hash_seconds": 0.007147105,
+      "read_bytes": 0,
+      "sha256": "0208c4c74c866ce5154fdc012fbf0deb3e60f36b0859ecd60d1acf28bc06f878",
+      "kind": "weight",
+      "mode": "uring256",
+      "exact": true,
+      "process_seconds": 0.15892787300072087
+    },
+    {
+      "kind": "weight",
+      "mode": "thread32",
+      "total_native_seconds": 0.02631117899909441,
+      "sha256": "0208c4c74c866ce5154fdc012fbf0deb3e60f36b0859ecd60d1acf28bc06f878",
+      "exact": true
+    },
+    {
+      "kind": "scale",
+      "mode": "thread32",
+      "total_native_seconds": 0.014580409999325639,
+      "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705",
+      "exact": true
+    },
+    {
+      "rows": 65536,
+      "row_bytes": 8,
+      "depth": 32,
+      "batches": 2048,
+      "read_seconds": 0.021641196,
+      "hash_seconds": 0.00102147,
+      "read_bytes": 0,
+      "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705",
+      "kind": "scale",
+      "mode": "uring32",
+      "exact": true,
+      "process_seconds": 0.11822781400042004
+    },
+    {
+      "rows": 65536,
+      "row_bytes": 8,
+      "depth": 128,
+      "batches": 512,
+      "read_seconds": 0.017723222,
+      "hash_seconds": 0.000759771,
+      "read_bytes": 0,
+      "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705",
+      "kind": "scale",
+      "mode": "uring128",
+      "exact": true,
+      "process_seconds": 0.11075926900048216
+    },
+    {
+      "rows": 65536,
+      "row_bytes": 8,
+      "depth": 256,
+      "batches": 256,
+      "read_seconds": 0.017567382,
+      "hash_seconds": 0.000760821,
+      "read_bytes": 0,
+      "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705",
+      "kind": "scale",
+      "mode": "uring256",
+      "exact": true,
+      "process_seconds": 0.1109466589987278
+    },
+    {
+      "kind": "scale",
+      "mode": "thread32",
+      "total_native_seconds": 0.015757691000544582,
+      "sha256": "31a30aa85ef5b6b7edaa15881c3322cfbe480f09da0bc7e46ad88d063fc69705",
+      "exact": true
+    }
+  ],
+  "current_kind": "scale",
+  "current_mode": "thread32",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "rows": 65536
+}

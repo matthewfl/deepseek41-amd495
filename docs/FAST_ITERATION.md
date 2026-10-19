@@ -838,3 +838,35 @@ per cold Engram lookup; it must retain source validation, ordered rows, bounded
 memory and completion/drain lifetime before integration. Cold mixed-IO testing
 must also account for contention with exact expert streaming rather than
 extrapolating the warm synthetic-lead result.
+
+### Bounded io_uring follow-up (read-only, not integrated)
+
+`experiments/benchmark_engram_uring.py` compares the validated32-worker reader
+against a dedicated C++ liburing probe on65,536 real layer14 lookup rows. Both
+full-batch queues and rolling queues (refill after at least depth/4 completions)
+were checked at depths32/128/256. Every completed case matches the validated
+reader's SHA256 exactly. No model or model weights are loaded into the GPU.
+The harness refuses existing report destinations; `--report` selects a new file.
+
+Warm weight reads including output hashing take21–26ms threaded versus42–49ms
+with rolling queues. Cold hints apply only to the selected tensor's row span,
+with actual physical read counts recorded. Cold weight timings vary too much
+to establish a reliable gain: rolling128/256 take1.35/1.38s, bracketed by
+threaded1.43/1.85s; earlier full-batch256 takes2.17/4.41s versus threaded
+1.64/0.61s. Cold scale reads favor rolling256 (0.117s versus0.290/0.292s),
+but warm scale results are mixed and weight reads dominate. These are component
+results, not model TPS or isolated SSD bandwidth measurements.
+
+Keep the production threaded reader. A scale-only async reader remains a
+possible later candidate, conditional on mixed-load evidence; these measurements
+do not justify a general replacement. The probe has bounded buffers and validates
+completion tags on the rolling path, but terminates its dedicated process on
+submission/read errors. It does not implement the production header-validation,
+cancellation/drain and request ownership contracts.
+
+Evidence: `records/engram-uring-{warm,cold,cold-sweep,rolling-warm,rolling-cold}.json`
+and corresponding logs. The first cold harness attempt failed on missing IO
+telemetry initialization; its failure is preserved separately. The original cold
+JSON was recovered from its complete stdout case records after a sweep report
+path collision; its artifact note records this. No failed result is used as a
+performance success. New reports refuse overwrite to prevent recurrence.
