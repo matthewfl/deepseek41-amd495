@@ -1035,3 +1035,39 @@ and match per-row replay exactly. Evidence: `records/f32-control.json` and
 These components are not a full-model acceptance result. Vendor dense execution
 remains off by default; integrated replay, speculative verification and quality
 checks are required before selecting it for normal serving.
+
+## Optional vendor-prefill integration: replay gate remains failed
+
+The experimental controlled-math profile now connects fixed per-row native RMS,
+full-F32 HC projections and a BF16-weight/F32-output router. The router uses a
+fixed addition tree for selected-weight normalization. These operators remain
+optional; the default target and HTTP launcher do not enable them. A bounded
+FP8-to-BF16 derived dense cache can be active only during initial prefill,
+returning to native operators for decode and draft execution. Pressure handling
+clears derived storage and pauses admission; its real-cache test passes in
+`records/memory-vendor-controller.json`.
+
+With a 1 GiB derived-cache cap, the two short teacher-forced prompts measured
+roughly 4.36–4.57 prefill TPS versus 2.87–2.92 for the warm controlled reference.
+Decode remains about 1.7–1.8 TPS. These are small screens with differing expert
+miss counts, not an accepted general performance result. All ten tested top
+predictions match across modes, but repeated runs within each mode still change
+logits. The strict replay assertion fails: `records/target-vendor-screen.json`.
+This failure is preserved rather than relabeled as a pass. Broader quality and
+causal isolation remain required before deployment.
+
+The separate five-position causal-chunk check following vendor prefill passes:
+all logits, hidden states and main/draft buffers match sequential execution
+exactly. It measures 2.279 seconds for the chunk versus 2.849 sequential, with
+zero timed expert loads (`records/target-chunk-vendor-prefill.json`). The dense
+cache remains inactive throughout native draft/verification. These are processed
+positions, not accepted-output speculative TPS. Earlier failing records are
+retained to show the numerical issues fixed by the control operators.
+
+Instrumented dense-operator replay did not find differing vendor outputs for
+identical inputs (`records/vendor-operator-diagnosis.json`). It does not establish
+the source of the remaining full-model variation. Next isolate attention and
+other changed intermediate inputs with small captured cases before another
+full-model acceptance run. The HTTP adapter's eight transport tests and the two
+vendor math-scope cleanup tests pass after this integration; neither test set
+qualifies model quality or integrated adaptive/MTP serving.

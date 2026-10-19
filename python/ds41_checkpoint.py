@@ -122,9 +122,14 @@ class NativeLinear(torch.nn.Module):
         self.register_buffer('weight', weight)
         self.register_buffer('scale', scale)
         self.bits, self.ops, self.source_identity = bits, ops, source_identity
+        self.vendor_cache = None
         self.native_payload_bytes = weight.numel()*weight.element_size()+scale.numel()*scale.element_size()
 
     def forward(self, x):
+        if self.bits == 8 and self.vendor_cache is not None:
+            result = self.vendor_cache.linear(self, x)
+            if result is not None:
+                return result
         if self.bits == 4 and self.ops.linear_kernel == 'mxfp4_q8':
             return self.ops.fp4_q8(x.contiguous(), self.weight, self.scale)
         values, scales = self.ops.quantize(x.contiguous())

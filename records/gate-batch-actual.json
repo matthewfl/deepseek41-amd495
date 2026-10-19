@@ -1,0 +1,10 @@
+{
+  "layer": 37,
+  "rows": 18,
+  "projection_exact": true,
+  "indices_exact": true,
+  "weights_exact": true,
+  "max_abs_weight_error": 0.0,
+  "weight_nmse": 0.0,
+  "scope": "Isolated actual-input batch invariance; not whole-model quality"
+}

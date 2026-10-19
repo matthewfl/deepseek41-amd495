@@ -1,0 +1,92 @@
+{
+  "changed": [
+    {
+      "operator": "layers.37.ffn.shared_experts.w1",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.37.ffn.shared_experts.w3",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.38.attn.base.wq_a",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.38.attn.base.wkv",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.38.ffn.shared_experts.w1",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.38.ffn.shared_experts.w3",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.39.ffn.shared_experts.w1",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    },
+    {
+      "operator": "layers.39.ffn.shared_experts.w3",
+      "start": 0,
+      "end": null,
+      "input_exact": false,
+      "output_exact": true,
+      "both_vendor": true,
+      "output_nmse": 0.0
+    }
+  ],
+  "captured_operators": 610,
+  "isolated_case_saved": true,
+  "cache": {
+    "budget_bytes": 25769803776,
+    "resident_payload_bytes": 13673431040,
+    "entries": 330,
+    "hits": 890,
+    "builds": 330,
+    "evictions": 0,
+    "fallbacks": 0,
+    "rejected_weights": 0,
+    "allow_admission": true,
+    "conversion_chunk_rows": 32,
+    "activation_chunk_rows": 128
+  },
+  "scope": "Synchronized projection observer; input changes can originate in preceding control arithmetic"
+}

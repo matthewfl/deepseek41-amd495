@@ -32,6 +32,10 @@ class MemoryController:
         state = getattr(self.runtime, "_contexts", None)
         return state.stats() if hasattr(state, "stats") else None
 
+    def _dense_vendor_stats(self):
+        cache = getattr(self.runtime, "dense_vendor", None)
+        return None if cache is None else cache.stats()
+
     def tick(self, *, upcoming=0, force=False):
         now = time.monotonic()
         if not force and now < self.next_poll:
@@ -57,6 +61,9 @@ class MemoryController:
                 if samples is not None:
                     samples.pause(clear=True, reason="pressure")
                 pool.set_prefetch_enabled(False)
+                cache = getattr(self.runtime, "dense_vendor", None)
+                if cache is not None:
+                    cache.set_admission(False, reclaim=True)
                 pool.collect(reclaim=True)
                 self.policy.last_pressure = now
                 self.last = dict(
@@ -75,6 +82,7 @@ class MemoryController:
                     cpu_cache=pool.cpu.stats(),
                     samples=None if samples is None else samples.stats(),
                     request_state=self._request_state_stats(),
+                    dense_vendor=self._dense_vendor_stats(),
                     torch_allocated_bytes=torch.cuda.memory_allocated(),
                     torch_reserved_bytes=torch.cuda.memory_reserved(),
                 )
@@ -87,6 +95,11 @@ class MemoryController:
                 upcoming=upcoming,
                 now=now,
             )
+            cache = getattr(self.runtime, "dense_vendor", None)
+            if cache is not None:
+                cache.set_admission(
+                    decision.allow_background, reclaim=decision.pressured
+                )
             transitions = getattr(self.runtime, "precision_transitions", None)
             if transitions is not None:
                 if decision.allow_background:
@@ -124,6 +137,7 @@ class MemoryController:
                 cpu_cache=pool.cpu.stats(),
                 samples=None if samples is None else samples.stats(),
                 request_state=self._request_state_stats(),
+                dense_vendor=self._dense_vendor_stats(),
             )
         return self.last
 

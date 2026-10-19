@@ -1,0 +1,526 @@
+{
+  "status": "REPLAY_DIFF",
+  "within_mode_replay_exact": false,
+  "deterministic_math": true,
+  "prefill_only": true,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "records": [
+    {
+      "prompt": "List the integers from 1 to 30, separated by commas.",
+      "prompt_tokens": 18,
+      "quality": {
+        "nmse": 0.017313874492156107,
+        "max_abs_error": 2.8859764337539673,
+        "cosine": 0.9918543575474669,
+        "exact_values": 1,
+        "values": 646400,
+        "centered_logit_nmse": 0.02582955263735954,
+        "rows": 5,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.899999988079071,
+        "mean_kl_reference_to_candidate": 2.2132733273196517e-05,
+        "mean_total_variation": 0.00040050240432842844,
+        "reference_winner_probabilities": [
+          0.9799067561610306,
+          0.9999997492872543,
+          0.9999973489679784,
+          0.9999991086589965,
+          0.999999933745134
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.981903442497041,
+          0.9999996596557418,
+          0.9999975300931834,
+          0.9999993919897108,
+          0.9999999754027097
+        ],
+        "reference_top1": [
+          19,
+          14,
+          223,
+          20,
+          14
+        ],
+        "candidate_top1": [
+          19,
+          14,
+          223,
+          20,
+          14
+        ]
+      },
+      "runs": [
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 0,
+            "builds": 0,
+            "evictions": 0,
+            "fallbacks": 0,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 11.872473906958476,
+          "prefill_tps": 1.516111986521206,
+          "decode_seconds": 4.362234995001927,
+          "decode_tps": 0.9169611459683027,
+          "expert_loads": 2161,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 1073741824,
+            "resident_payload_bytes": 1042808832,
+            "entries": 27,
+            "hits": 280,
+            "builds": 330,
+            "evictions": 303,
+            "fallbacks": 2440,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 4.662262997007929,
+          "prefill_tps": 3.860786062809358,
+          "decode_seconds": 2.678217153879814,
+          "decode_tps": 1.4935308715372009,
+          "expert_loads": 105,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 1073741824,
+            "resident_payload_bytes": 1042808832,
+            "entries": 27,
+            "hits": 560,
+            "builds": 660,
+            "evictions": 633,
+            "fallbacks": 4880,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.0026819648571984774,
+            "max_abs_error": 1.2282357215881348,
+            "cosine": 0.9986867287276983,
+            "exact_values": 1,
+            "values": 646400,
+            "centered_logit_nmse": 0.004035021739207426,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.949999988079071,
+            "mean_kl_reference_to_candidate": 4.018481864550561e-05,
+            "mean_total_variation": 0.0005084379136325505,
+            "reference_winner_probabilities": [
+              0.981903442497041,
+              0.9999996596557418,
+              0.9999975300931834,
+              0.9999993919897108,
+              0.9999999754027097
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.9844428777151314,
+              0.9999995926516764,
+              0.9999977723593437,
+              0.9999994771908796,
+              0.9999999715862481
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ]
+          },
+          "prefill_seconds": 3.9391830270178616,
+          "prefill_tps": 4.569475415725176,
+          "decode_seconds": 2.3538749690633267,
+          "decode_tps": 1.6993256024943895,
+          "expert_loads": 10,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 560,
+            "builds": 660,
+            "evictions": 660,
+            "fallbacks": 4880,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.0001224536802662951,
+            "max_abs_error": 0.44410085678100586,
+            "cosine": 0.9999407594097465,
+            "exact_values": 2,
+            "values": 646400,
+            "centered_logit_nmse": 0.00018818048371005368,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.9899999976158143,
+            "mean_kl_reference_to_candidate": 6.23087334938369e-06,
+            "mean_total_variation": 0.00022549356101193838,
+            "reference_winner_probabilities": [
+              0.9799067561610306,
+              0.9999997492872543,
+              0.9999973489679784,
+              0.9999991086589965,
+              0.999999933745134
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.9787794527634984,
+              0.9999997619080238,
+              0.999997218943167,
+              0.9999990986801187,
+              0.9999999333250298
+            ],
+            "reference_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ],
+            "candidate_top1": [
+              19,
+              14,
+              223,
+              20,
+              14
+            ]
+          },
+          "prefill_seconds": 6.173085546004586,
+          "prefill_tps": 2.915883777384255,
+          "decode_seconds": 2.256349498988129,
+          "decode_tps": 1.7727750075038549,
+          "expert_loads": 0,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "prompt": "Write a Python function that returns the larger of two integers.",
+      "prompt_tokens": 16,
+      "quality": {
+        "nmse": 0.006640899433305083,
+        "max_abs_error": 2.428060531616211,
+        "cosine": 0.9967827279419522,
+        "exact_values": 0,
+        "values": 646400,
+        "centered_logit_nmse": 0.007261767643254143,
+        "rows": 5,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.949999988079071,
+        "mean_kl_reference_to_candidate": 0.020236454657989848,
+        "mean_total_variation": 0.04230396251312395,
+        "reference_winner_probabilities": [
+          0.8754271345700098,
+          0.7430855059867589,
+          0.999410456144228,
+          0.9175905950639952,
+          0.9769351620321076
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.8889048106309267,
+          0.8766772203020995,
+          0.9996194822209141,
+          0.8604396261630969,
+          0.9720466636417846
+        ],
+        "reference_top1": [
+          5,
+          15255,
+          14478,
+          28,
+          20870
+        ],
+        "candidate_top1": [
+          5,
+          15255,
+          14478,
+          28,
+          20870
+        ]
+      },
+      "runs": [
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 560,
+            "builds": 660,
+            "evictions": 660,
+            "fallbacks": 4880,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 8.415301037952304,
+          "prefill_tps": 1.9012985902514168,
+          "decode_seconds": 4.150552592007443,
+          "decode_tps": 0.9637270968937108,
+          "expert_loads": 1005,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 1073741824,
+            "resident_payload_bytes": 1042808832,
+            "entries": 27,
+            "hits": 840,
+            "builds": 990,
+            "evictions": 963,
+            "fallbacks": 7320,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": true,
+          "replay_quality": null,
+          "prefill_seconds": 4.386638647061773,
+          "prefill_tps": 3.647439711205072,
+          "decode_seconds": 2.4980308840749785,
+          "decode_tps": 1.6012612275933493,
+          "expert_loads": 65,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        },
+        {
+          "mode": "vendor",
+          "dense_vendor": {
+            "budget_bytes": 1073741824,
+            "resident_payload_bytes": 1042808832,
+            "entries": 27,
+            "hits": 1120,
+            "builds": 1320,
+            "evictions": 1293,
+            "fallbacks": 9760,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.0015031907684697487,
+            "max_abs_error": 1.214085578918457,
+            "cosine": 0.9992658891704864,
+            "exact_values": 0,
+            "values": 646400,
+            "centered_logit_nmse": 0.0016137215948133646,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.9899999976158143,
+            "mean_kl_reference_to_candidate": 0.0009672081112049328,
+            "mean_total_variation": 0.004640176456662633,
+            "reference_winner_probabilities": [
+              0.8889048106309267,
+              0.8766772203020995,
+              0.9996194822209141,
+              0.8604396261630969,
+              0.9720466636417846
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.8925835006589912,
+              0.8777518236062252,
+              0.9996942749661416,
+              0.8634752653703918,
+              0.9773085499172145
+            ],
+            "reference_top1": [
+              5,
+              15255,
+              14478,
+              28,
+              20870
+            ],
+            "candidate_top1": [
+              5,
+              15255,
+              14478,
+              28,
+              20870
+            ]
+          },
+          "prefill_seconds": 3.673931048018858,
+          "prefill_tps": 4.355008243452987,
+          "decode_seconds": 2.2645394939463586,
+          "decode_tps": 1.7663635413261423,
+          "expert_loads": 2,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        },
+        {
+          "mode": "reference",
+          "dense_vendor": {
+            "budget_bytes": 0,
+            "resident_payload_bytes": 0,
+            "entries": 0,
+            "hits": 1120,
+            "builds": 1320,
+            "evictions": 1320,
+            "fallbacks": 9760,
+            "rejected_weights": 0,
+            "allow_admission": true,
+            "active": false,
+            "conversion": "native_fp8_bf16",
+            "conversion_workspace_bytes": 4,
+            "activation_chunk_rows": 128
+          },
+          "within_mode_replay_exact": false,
+          "replay_quality": {
+            "nmse": 0.00034659277253507254,
+            "max_abs_error": 0.6510908007621765,
+            "cosine": 0.9998292054039948,
+            "exact_values": 1,
+            "values": 646400,
+            "centered_logit_nmse": 0.00036863928039028584,
+            "rows": 5,
+            "top1_agreement": 1.0,
+            "top_k": 20,
+            "top_k_overlap": 0.9899999976158143,
+            "mean_kl_reference_to_candidate": 3.8085739538016165e-05,
+            "mean_total_variation": 0.0015025639421608343,
+            "reference_winner_probabilities": [
+              0.8754271345700098,
+              0.7430855059867589,
+              0.999410456144228,
+              0.9175905950639952,
+              0.9769351620321076
+            ],
+            "candidate_reference_winner_probabilities": [
+              0.8731217666123285,
+              0.7425157260358114,
+              0.9994571871358807,
+              0.9185363008243951,
+              0.9754448268920807
+            ],
+            "reference_top1": [
+              5,
+              15255,
+              14478,
+              28,
+              20870
+            ],
+            "candidate_top1": [
+              5,
+              15255,
+              14478,
+              28,
+              20870
+            ]
+          },
+          "prefill_seconds": 5.577964951982722,
+          "prefill_tps": 2.8684296401526694,
+          "decode_seconds": 2.2389494669623673,
+          "decode_tps": 1.7865521571716798,
+          "expert_loads": 0,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, reference FP4 experts; not quality certification or default enablement"
+}

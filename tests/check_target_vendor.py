@@ -1,0 +1,108 @@
+"""Teacher-forced bounded vendor dense cache with original FP8 operand values."""
+
+import argparse
+import json
+import time
+import torch
+from ds41_model import TargetRuntime
+from ds41_codec import TextCodec
+from ds41_quality import distribution_metrics
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--catalog", required=True)
+p.add_argument("--source", required=True)
+p.add_argument("--vendor-gib", type=int, default=1)
+a = p.parse_args()
+r = TargetRuntime(
+    a.catalog, max_context=128, expert_budget=96 << 30, deterministic_math=True
+)
+try:
+    codec = TextCodec(a.source, max_context=128)
+    records = []
+    replay_exact = True
+    for question in (
+        "List the integers from 1 to 30, separated by commas.",
+        "Write a Python function that returns the larger of two integers.",
+    ):
+        prompt = codec.chat_prompt([dict(role="user", content=question)])
+        ids = torch.tensor(
+            [r.tokenizer.encode(prompt, add_special_tokens=True)], device="cuda"
+        )
+        teacher = []
+        reference = None
+        candidate_reference = None
+        runs = []
+        for mode in ("reference", "vendor", "vendor", "reference"):
+            r.reset()
+            r.set_dense_vendor_budget((a.vendor_gib << 30) if mode == "vendor" else 0)
+            before = r.pool.stats()["loads"]
+            logits, times, output_ids = [], [], []
+            value = ids
+            for step in range(5):
+                started = time.monotonic()
+                output, score, _ = r.forward(value, r.position)
+                token = int(output.item())
+                times.append(time.monotonic() - started)
+                output_ids.append(token)
+                logits.append(score.cpu())
+                if len(teacher) < 5:
+                    teacher.append(token)
+                value = torch.tensor([[teacher[step]]], device="cuda")
+            combined = torch.cat(logits, dim=0)
+            if reference is None:
+                reference = combined
+            if mode == "reference":
+                within_mode_exact = torch.equal(combined, reference)
+            elif candidate_reference is None:
+                candidate_reference = combined
+                within_mode_exact = True
+            else:
+                within_mode_exact = torch.equal(combined, candidate_reference)
+            replay_exact = replay_exact and within_mode_exact
+            runs.append(
+                dict(
+                    mode=mode,
+                    dense_vendor=r.dense_vendor.stats(),
+                    within_mode_replay_exact=within_mode_exact,
+                    replay_quality=(
+                        None
+                        if within_mode_exact
+                        else distribution_metrics(
+                            reference if mode == "reference" else candidate_reference,
+                            combined,
+                        )
+                    ),
+                    prefill_seconds=times[0],
+                    prefill_tps=ids.shape[1] / times[0],
+                    decode_seconds=sum(times[1:]),
+                    decode_tps=4 / sum(times[1:]),
+                    expert_loads=r.pool.stats()["loads"] - before,
+                    argmax=output_ids,
+                )
+            )
+        records.append(
+            dict(
+                prompt=question,
+                prompt_tokens=ids.shape[1],
+                quality=distribution_metrics(reference, candidate_reference),
+                runs=runs,
+            )
+        )
+    print(
+        json.dumps(
+            dict(
+                status="SCREEN_COMPLETE" if replay_exact else "REPLAY_DIFF",
+                within_mode_replay_exact=replay_exact,
+                deterministic_math=True,
+                prefill_only=True,
+                source_identity=r.checkpoint.metadata["source_identity"],
+                records=records,
+                scope="Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, reference FP4 experts; not quality certification or default enablement",
+            ),
+            indent=2,
+        ),
+        flush=True,
+    )
+    assert replay_exact, "within-mode replay drift; see emitted diagnosis"
+finally:
+    r.close()

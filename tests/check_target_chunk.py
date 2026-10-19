@@ -8,14 +8,25 @@ from ds41_model import TargetRuntime
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--vendor-prefill", action="store_true")
 a = p.parse_args()
-r = TargetRuntime(a.catalog, max_context=128, expert_budget=64 << 30, mtp=True)
+r = TargetRuntime(
+    a.catalog,
+    max_context=128,
+    expert_budget=64 << 30,
+    mtp=True,
+    deterministic_math=a.vendor_prefill,
+    dense_vendor_budget=(1 << 30) if a.vendor_prefill else 0,
+)
 try:
     prompt = torch.tensor(
         [r.tokenizer.encode("The capital of France is", add_special_tokens=True)],
         device="cuda",
     )
     known, _, features = r.forward(prompt)
+    prefill_builds = (
+        None if r.dense_vendor is None else r.dense_vendor.stats()["builds"]
+    )
     r.seed_draft(features)
     proposals, _, _ = r.draft(known, features[:, -1:].contiguous())
     inputs = proposals[:, :5].contiguous()
@@ -79,7 +90,12 @@ try:
         verified_positions=5,
         timed_expert_loads=timed_loads,
         scope="Five target input positions, not accepted-output TPS or long-context qualification",
+        vendor_prefill=a.vendor_prefill,
+        dense_vendor=None if r.dense_vendor is None else r.dense_vendor.stats(),
     )
+    if r.dense_vendor is not None:
+        assert r.dense_vendor.stats()["builds"] == prefill_builds
+        assert not r.dense_vendor.active
     print(json.dumps(result, indent=2), flush=True)
     r.rollback_transaction(transaction)
     r.commit_transaction(transaction)

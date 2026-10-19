@@ -5,7 +5,9 @@ from dataclasses import asdict
 import json
 from types import SimpleNamespace
 import torch
-from ds41_checkpoint import NativeCheckpoint
+from ds41_checkpoint import NativeCheckpoint, NativeLinear
+from ds41_native import NativeOps
+from ds41_vendor import DenseVendorCache
 from ds41_gpu_experts import GpuExpertPool
 from ds41_memory_controller import MemoryController, MemoryPressureError
 from ds41_pressure import BudgetPolicy, LinuxMemory, MemorySample
@@ -18,6 +20,7 @@ checkpoint = NativeCheckpoint(a.catalog)
 size = 18800640
 pool = GpuExpertPool(checkpoint, gpu_budget=3 * size)
 held = []
+dense_cache = DenseVendorCache(96 * 128 * 2)
 
 
 class Probe:
@@ -32,6 +35,15 @@ try:
             held.append(lease)
         else:
             lease.close()
+    dense = NativeLinear(
+        torch.ones((96, 128), device="cuda").to(torch.float8_e4m3fn),
+        torch.full((3, 4), 127, device="cuda", dtype=torch.uint8),
+        8,
+        NativeOps(),
+        "synthetic-pressure",
+    )
+    dense_input = torch.ones((5, 128), device="cuda", dtype=torch.bfloat16)
+    assert dense_cache.linear(dense, dense_input) is not None
     torch.cuda.synchronize()
     before = torch.cuda.memory_allocated()
     before_reserved = torch.cuda.memory_reserved()
@@ -58,6 +70,7 @@ try:
         _contexts=SimpleNamespace(bytes_per_context=5472768),
         precision_transitions=transition_observer,
         sample_bank=sample_bank,
+        dense_vendor=dense_cache,
     )
     policy = BudgetPolicy(ceiling=3 * size, floor=size)
     controller = MemoryController(runtime, policy=policy, probe=Probe())
@@ -71,6 +84,8 @@ try:
     assert sample_bank.paused and sample_bank.stats()["charged_bytes"] == 0
     assert transition_observer.pauses >= 1
     assert not pressured["pool"]["prefetch_enabled"]
+    assert pressured["dense_vendor"]["resident_payload_bytes"] == 0
+    assert not pressured["dense_vendor"]["allow_admission"]
     assert pressured["pool"]["prefetch_slots"] == 0
     try:
         controller.admit()
@@ -97,7 +112,11 @@ try:
             raise OSError("injected telemetry read error")
 
     controller.probe = BrokenProbe()
+    dense_cache.set_admission(True)
+    assert dense_cache.linear(dense, dense_input) is not None
     missing = controller.tick(force=True)
+    assert missing["dense_vendor"]["resident_payload_bytes"] == 0
+    assert not missing["dense_vendor"]["allow_admission"]
     assert not missing["decision"]["allow_admission"]
     assert missing["decision"]["reason"] == "telemetry_unavailable"
     assert missing["sample"] is None
@@ -125,4 +144,5 @@ finally:
     for lease in held:
         lease.close()
     pool.close()
+    dense_cache.close()
     checkpoint.close()

@@ -9,16 +9,18 @@ The attention sequence adapts DeepSeek inference/model.py under the MIT license
 retained in third_party/licenses/DeepSeek-MIT.txt.
 """
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import functools
 import importlib.util
 import json
+import operator
 from pathlib import Path
 import sys
 import threading
 import torch
 import torch.nn.functional as F
-from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding
+from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding, NativeLinear
+from ds41_vendor import DenseVendorCache, vendor_math
 from ds41_contexts import ContextBank
 from ds41_draft_attention import NativeDraftAttention
 from ds41_expert_versions import (
@@ -27,18 +29,39 @@ from ds41_expert_versions import (
     SnapshotExpertPool,
 )
 from ds41_transitions import VersionTransitions
-from ds41_dense import Bf16Dense, Bf16Head, GroupedOutputProjection
+from ds41_dense import (
+    Bf16Dense,
+    Bf16Head,
+    GroupedOutputProjection,
+    NativeGate,
+    NativeRMSNorm,
+)
 from ds41_gpu_experts import CachedMoE, GpuExpertPool
 import ds41_official_kernels as kernels
 
 
 class F32Dense(torch.nn.Module):
-    def __init__(self, weight):
+    def __init__(self, weight, ops=None):
         super().__init__()
         self.register_buffer("weight", weight)
+        self.ops = ops
 
     def forward(self, x):
+        if self.ops is not None:
+            return self.ops.f32_linear(x.contiguous(), self.weight)
         return F.linear(x, self.weight)
+
+
+def native_hc_mixes(block, x, hc_fn, hc_scale, hc_base):
+    """Original HC sequence with an explicitly ordered F32 projection."""
+    x = x.flatten(2).float()
+    rsqrt = block._native_control_ops.row_rsqrt(x.contiguous(), block.norm_eps)
+    mixes = (
+        block._native_control_ops.f32_linear(x.contiguous(), hc_fn.contiguous()) * rsqrt
+    )
+    return kernels.hc_split_sinkhorn(
+        mixes, hc_scale, hc_base, block.hc_mult, block.hc_sinkhorn_iters, block.hc_eps
+    )
 
 
 @contextmanager
@@ -208,6 +231,9 @@ class TargetRuntime:
         sidecars=None,
         sample_bank=None,
         native_linear_kernel="reference",
+        dense_vendor_budget=0,
+        dense_vendor_prefill_only=True,
+        deterministic_math=False,
         mtp=False,
         progress=None,
     ):
@@ -222,6 +248,28 @@ class TargetRuntime:
                 "compiled regions currently require reference native kernels"
             )
         self.native_linear_kernel = "reference"
+        self.dense_vendor = None
+        if type(dense_vendor_prefill_only) is not bool:
+            raise ValueError("dense_vendor_prefill_only must be boolean")
+        self.dense_vendor_prefill_only = dense_vendor_prefill_only
+        if type(deterministic_math) is not bool:
+            raise ValueError("deterministic_math must be boolean")
+        self.deterministic_math = deterministic_math
+        if deterministic_math and compiled_math:
+            raise ValueError(
+                "deterministic control profile is not qualified with compiled math"
+            )
+        dense_vendor_budget = operator.index(dense_vendor_budget)
+        if dense_vendor_budget < 0:
+            raise ValueError("negative vendor dense budget")
+        if dense_vendor_budget and not deterministic_math:
+            raise ValueError("vendor cache requires deterministic_math=True")
+        if dense_vendor_budget and mtp and not dense_vendor_prefill_only:
+            raise ValueError(
+                "vendor dense GEMM is not qualified for speculative verification"
+            )
+        if dense_vendor_budget and compiled_math:
+            raise ValueError("vendor dense cache is not qualified with compiled math")
         self._call_lock = threading.RLock()
         self._closed = False
         self.mtp_enabled = bool(mtp)
@@ -351,7 +399,10 @@ class TargetRuntime:
                 elif info["dtype"] == "F32":
                     if child.weight.dtype != torch.float32:
                         raise ValueError("unexpected F32 linear arithmetic contract")
-                    value = F32Dense(self._tensor(prefix + ".weight"))
+                    value = F32Dense(
+                        self._tensor(prefix + ".weight"),
+                        self.pool.ops if deterministic_math else None,
+                    )
                 else:
                     raise ValueError("unsupported native dense dtype: " + info["dtype"])
                 _replace(self.model, name, value)
@@ -365,10 +416,24 @@ class TargetRuntime:
                 _replace(
                     self.model, name, torch.nn.Parameter(tensor, requires_grad=False)
                 )
+            if deterministic_math:
+                for name, child in list(self.model.named_modules()):
+                    if isinstance(child, module.RMSNorm):
+                        _replace(
+                            self.model, name, NativeRMSNorm(child, ops=self.pool.ops)
+                        )
+                module.Block.hc_mixes = native_hc_mixes
+                self._eager_math[(module.Block, "hc_mixes")] = native_hc_mixes
+                for block in list(self.model.layers) + list(self.model.mtp):
+                    block._native_control_ops = self.pool.ops
             for layer in self.model.layers:
                 original = layer.ffn
                 layer.ffn = CachedMoE(
-                    original.gate,
+                    (
+                        NativeGate(original.gate, ops=self.pool.ops)
+                        if deterministic_math
+                        else original.gate
+                    ),
                     original.shared_experts,
                     self._expert_view,
                     family="main",
@@ -392,7 +457,11 @@ class TargetRuntime:
                 for stage, layer in enumerate(self.model.mtp):
                     original = layer.ffn
                     layer.ffn = CachedMoE(
-                        original.gate,
+                        (
+                            NativeGate(original.gate, ops=self.mtp_pool.ops)
+                            if deterministic_math
+                            else original.gate
+                        ),
                         original.shared_experts,
                         self.mtp_pool,
                         family="mtp",
@@ -440,6 +509,8 @@ class TargetRuntime:
                         slots.append((child, name, initial_by_id[id(value)]))
             self._contexts = ContextBank(slots, budget=context_budget)
             self.model.eval()
+            if dense_vendor_budget:
+                self.set_dense_vendor_budget(dense_vendor_budget)
             if native_linear_kernel != "reference":
                 self.set_native_linear_kernel(native_linear_kernel)
             if compiled_math:
@@ -490,6 +561,38 @@ class TargetRuntime:
             self.checkpoint.set_native_linear_kernel(name)
             self.native_linear_kernel = name
 
+    def set_dense_vendor_budget(self, budget):
+        """Change the derived dense cache only at a clean request boundary."""
+        budget = operator.index(budget)
+        if budget < 0:
+            raise ValueError("negative vendor dense budget")
+        with self._call_lock:
+            self._check_context()
+            if budget and not self.deterministic_math:
+                raise RuntimeError("vendor cache requires deterministic_math=True")
+            if budget and self.mtp_enabled and not self.dense_vendor_prefill_only:
+                raise RuntimeError(
+                    "vendor dense GEMM is not qualified for speculative verification"
+                )
+            if self._contexts.saved or any(
+                c.position or c.failed for c in self._contexts.contexts.values()
+            ):
+                raise RuntimeError(
+                    "reset all contexts and finish checkpoints before changing vendor execution"
+                )
+            if self.compiled_math_enabled:
+                raise RuntimeError(
+                    "disable compiled math before changing vendor execution"
+                )
+            torch.cuda.current_stream(self.device).synchronize()
+            if self.dense_vendor is None:
+                self.dense_vendor = DenseVendorCache(budget, active=False)
+            else:
+                self.dense_vendor.set_budget(budget, reclaim=True)
+            for child in self.model.modules():
+                if isinstance(child, NativeLinear) and child.bits == 8:
+                    child.vendor_cache = self.dense_vendor if budget else None
+
     def set_compiled_math(self, enabled, *, regions=None):
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
@@ -515,6 +618,14 @@ class TargetRuntime:
             if enabled and self.mtp_enabled:
                 raise RuntimeError(
                     "native DSpark currently requires uncompiled reference math"
+                )
+            if enabled and self.deterministic_math:
+                raise RuntimeError(
+                    "deterministic control profile is not qualified with compiled math"
+                )
+            if enabled and self.dense_vendor is not None and self.dense_vendor.budget:
+                raise RuntimeError(
+                    "vendor dense cache is not qualified with compiled math"
                 )
             if enabled and self.native_linear_kernel != "reference":
                 raise RuntimeError(
@@ -685,9 +796,10 @@ class TargetRuntime:
             if input_ids.shape not in ((1,), (1, 1)) or input_ids.dtype != torch.int64:
                 raise ValueError("one known next token required")
             try:
-                return self.model.forward_spec(
-                    input_ids.reshape(1), last_main_hidden, start_pos
-                )
+                with vendor_math() if self.deterministic_math else nullcontext():
+                    return self.model.forward_spec(
+                        input_ids.reshape(1), last_main_hidden, start_pos
+                    )
             except BaseException:
                 self._failed = context.failed = True
                 raise
@@ -800,8 +912,17 @@ class TargetRuntime:
             ].request_id
             self._expert_view.start_position = start_pos
             try:
-                with torch.cuda.device(self.device), torch.device(
-                    f"cuda:{self.device}"
+                with (
+                    torch.cuda.device(self.device),
+                    torch.device(f"cuda:{self.device}"),
+                    vendor_math() if self.deterministic_math else nullcontext(),
+                    (
+                        self.dense_vendor.scope(
+                            start_pos == 0 or not self.dense_vendor_prefill_only
+                        )
+                        if self.dense_vendor is not None
+                        else nullcontext()
+                    ),
                 ):
                     self.model.head.all_positions = full_logits
                     if start_pos and ids.shape[1] > 1:
@@ -847,6 +968,9 @@ class TargetRuntime:
                 self.pool.close()
             with torch.cuda.device(self.device):
                 torch.cuda.current_stream().synchronize()
+                if self.dense_vendor is not None:
+                    self.dense_vendor.close()
+                    self.dense_vendor = None
                 self.model = None
                 self._expert_view = None
                 self._transactions.clear()

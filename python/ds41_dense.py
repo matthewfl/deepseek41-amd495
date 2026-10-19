@@ -40,6 +40,58 @@ class Bf16Head(Bf16Dense):
         return super().forward(x)
 
 
+class NativeGate(torch.nn.Module):
+    """DeepSeek gate postprocessing with a stable native BF16/F32 projection.
+
+    Adapted from inference/model.py under third_party/licenses/DeepSeek-MIT.txt.
+    Avoids materializing a temporary F32 weight matrix for every router call.
+    """
+
+    def __init__(self, base, *, ops=None):
+        super().__init__()
+        self.base = base
+        self.projection = Bf16Dense(base.weight, ops=ops)
+
+    def forward(self, x, image_mask=None):
+        base = self.base
+        scores = self.projection(x.float()) / base.gate_temp
+        if base.score_func == "softmax":
+            scores = scores.softmax(dim=-1)
+        elif base.score_func == "sigmoid":
+            scores = scores.sigmoid()
+        else:
+            scores = torch.nn.functional.softplus(scores).sqrt()
+        bias = base.bias
+        if image_mask is not None and base.bias_vl is not None:
+            bias = torch.where(image_mask.unsqueeze(-1), base.bias_vl, bias)
+        indices = (scores + bias).topk(base.topk, dim=-1)[1]
+        weights = scores.gather(1, indices)
+        if base.norm_topk_prob and base.topk > 1:
+            # Fixed pairwise F32 additions keep normalization independent of
+            # the batch-dependent reduction selected by Torch.
+            pieces = [weights[:, i : i + 1] for i in range(base.topk)]
+            while len(pieces) > 1:
+                pieces = [
+                    pieces[i] + pieces[i + 1] if i + 1 < len(pieces) else pieces[i]
+                    for i in range(0, len(pieces), 2)
+                ]
+            weights /= pieces[0] + 1e-20
+        weights *= base.route_scale
+        return weights, indices
+
+
+class NativeRMSNorm(torch.nn.Module):
+    """Fixed per-row F32 statistics, preserving source input/weight dtypes."""
+
+    def __init__(self, base, *, ops):
+        super().__init__()
+        self.register_buffer("weight", base.weight)
+        self.eps, self.ops = base.eps, ops
+
+    def forward(self, x):
+        return self.ops.rms(x.contiguous(), self.weight, self.eps)
+
+
 class GroupedOutputProjection(torch.nn.Module):
     """Block-diagonal attention projection using original FP8/E8M0 weights.
 
@@ -64,9 +116,17 @@ class GroupedOutputProjection(torch.nn.Module):
             raise ValueError("grouped projection input geometry mismatch")
         outputs = []
         for group in range(self.groups):
-            values, scales = self.dense.ops.quantize(x[..., group, :].contiguous())
             start = group * self.rows_per_group
             end = start + self.rows_per_group
+            cache = self.dense.vendor_cache
+            if cache is not None:
+                result = cache.linear(
+                    self.dense, x[..., group, :], start=start, end=end
+                )
+                if result is not None:
+                    outputs.append(result)
+                    continue
+            values, scales = self.dense.ops.quantize(x[..., group, :].contiguous())
             outputs.append(
                 self.dense.ops.linear(
                     values,
