@@ -37,6 +37,35 @@ class PromotionTests(unittest.TestCase):
         policy.tick()
         self.assertEqual(len(calls), 1)
 
+    def test_stage_failure_is_background_and_retries_are_bounded(self):
+        key = ("main", 0, 1)
+        manifest = PrecisionManifest()
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        manifest.publish(compact, expected=ExpertVersion(key))
+
+        def failed(*args, **kwargs):
+            raise MemoryError("no transient headroom")
+
+        transitions = SimpleNamespace(
+            paused=False, pending={}, max_pending=1, stage=failed
+        )
+        now = [0]
+        policy = NativePromotions(
+            SimpleNamespace(preferred=lambda n: [ExpertVersion(key)]),
+            manifest,
+            transitions,
+            clock=lambda: now[0],
+        )
+        policy.tick()
+        policy.tick()
+        self.assertEqual(policy.failed, 1)
+        now[0] = 31
+        policy.tick()
+        self.assertEqual(policy.failed, 2)
+        self.assertEqual(manifest.snapshot().version(key), compact)
+
     def test_cold_source_is_skipped(self):
         key = ("main", 0, 1)
         compact = ExpertVersion(

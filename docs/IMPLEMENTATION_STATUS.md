@@ -2197,3 +2197,24 @@ automatic quality-approved downgrade selection or establish a speed gain.
 The consistent-BLAS grouped FP8 screen is still running. Its diagnostic checkpoint
 has completed the first native and candidate runs; incomplete/cold comparisons
 are not acceptance and no new speed claim is made.
+
+## Accepted-boundary native promotion integration
+
+`TargetRuntime(native_promotions=True)` now connects retention rankings to
+asynchronous native staging after accepted forwards and explicit commits. It
+requires retention and a sidecar store. Selection is limited to the existing
+memory-budgeted hot-set capacity; it does not blindly promote every observed
+compact expert. It skips cold source allocations, respects paused/full transition
+queues, and applies per-expert retry cooldowns after staging or immediate errors.
+Background admission failures are counted rather than failing successful model
+work. All-native manifests return without scoring promotion candidates. HTTP
+backend metrics expose staging counts when configured. Defaults remain disabled.
+
+Three CPU promotion tests and all 18 core groups pass, including background
+failure/cooldown behavior. A real full-model one-expert test is queued behind
+the active BLAS comparison: it manually installs the existing compact fixture,
+checks actual routing, requires automatic native staging from accepted usage,
+then verifies deferred publication and exact native replay. This tests upgrade
+mechanics, not quality authorization for installing that compact fixture. The
+latest hot-set-capacity adjustment was made before the queued process acquires
+the GPU lock and loads Python sources. Real runtime promotion remains pending.

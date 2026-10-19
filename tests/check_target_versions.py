@@ -9,11 +9,14 @@ import torch
 from ds41_artifacts import SidecarStore
 from ds41_expert_versions import ExpertVersion
 from ds41_model import TargetRuntime
+from ds41_retention import RequestRetention
+from ds41_routes import RouteJournal
 from ds41_quantization_service import QuantizationService
 from ds41_quality import distribution_metrics
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--auto-promote", action="store_true")
 a = p.parse_args()
 runtime = service = None
 try:
@@ -25,6 +28,9 @@ try:
             max_context=64,
             expert_budget=32 << 30,
             sidecars=SidecarStore(root),
+            route_journal=RouteJournal(max_pending=2560) if a.auto_promote else None,
+            retention_policy=RequestRetention() if a.auto_promote else None,
+            native_promotions=a.auto_promote,
         )
         ids = torch.tensor(
             [
@@ -60,6 +66,10 @@ try:
         mixed_token, mixed_score, _ = runtime.forward(ids)
         assert compact in observed, "compact expert was not used in real routing"
         assert runtime.last_precision_epoch == 1
+        if a.auto_promote:
+            assert runtime.native_promotions.staged == 1
+            assert selected in runtime.precision_transitions.pending
+            assert runtime.precision_manifest.snapshot().version(selected) == compact
         # Replaying the old transaction view must not inherit the published tier.
         observed.clear()
         runtime.reset()
@@ -68,7 +78,11 @@ try:
         assert torch.equal(reference, replayed.cpu())
         assert int(token.item()) == int(replay.item())
         native = ExpertVersion(selected)
-        job = runtime.precision_transitions.stage(native)
+        job = (
+            runtime.precision_transitions.pending[selected]
+            if a.auto_promote
+            else runtime.precision_transitions.stage(native)
+        )
         while not job.future.done():
             assert time.monotonic() < deadline
             time.sleep(0.002)
@@ -81,6 +95,7 @@ try:
             json.dumps(
                 dict(
                     status="PASS",
+                    automatic_native_promotion=a.auto_promote,
                     changed_expert=selected,
                     compact_expert_actually_executed=True,
                     native_first_token=int(token.item()),

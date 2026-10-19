@@ -82,6 +82,9 @@ class TargetBackend:
         staged = getattr(self.runtime, "sample_transactions", None)
         if staged is not None:
             result["sample_transactions"] = staged.stats()
+        promotions = getattr(self.runtime, "native_promotions", None)
+        if promotions is not None:
+            result["native_promotions"] = promotions.stats()
         retention = getattr(self.runtime, "retention_policy", None)
         if retention is not None:
             result["retention"] = retention.stats()

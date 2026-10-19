@@ -24,6 +24,7 @@ from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding, NativeLinear
 from ds41_vendor import DenseVendorCache, vendor_math
 from ds41_routes import RouteJournal
 from ds41_retention import RequestRetention
+from ds41_promotion import NativePromotions
 from ds41_sample_transactions import SampleTransactions
 from ds41_contexts import ContextBank
 from ds41_draft_attention import NativeDraftAttention
@@ -236,6 +237,7 @@ class TargetRuntime:
         sample_bank=None,
         route_journal=None,
         retention_policy=None,
+        native_promotions=False,
         native_linear_kernel="reference",
         dense_vendor_budget=0,
         dense_vendor_grouped=False,
@@ -257,6 +259,10 @@ class TargetRuntime:
             or retention_policy.requests
         ):
             raise ValueError("request retention requires a policy and RouteJournal")
+        if type(native_promotions) is not bool or (
+            native_promotions and (retention_policy is None or sidecars is None)
+        ):
+            raise ValueError("native promotions require retention and a sidecar store")
         if mtp and compiled_math:
             raise ValueError(
                 "native DSpark currently requires uncompiled reference math"
@@ -318,6 +324,7 @@ class TargetRuntime:
         self.retention_policy = retention_policy
         self.precision_manifest = PrecisionManifest()
         self.precision_transitions = None
+        self.native_promotions = None
         self._expert_view = None
         self.last_precision_epoch = None
         self._state = []
@@ -409,6 +416,12 @@ class TargetRuntime:
             if sidecars is not None:
                 self.precision_transitions = VersionTransitions(
                     self.pool, self.precision_manifest
+                )
+            if native_promotions:
+                self.native_promotions = NativePromotions(
+                    self.retention_policy,
+                    self.precision_manifest,
+                    self.precision_transitions,
                 )
             # Replace disk tables before enumerating parameters: these arrays
             # must never be admitted as resident tensors.
@@ -778,6 +791,10 @@ class TargetRuntime:
             self.route_journal.accepted_after(self.retention_policy.last_ordinal)
         )
         self._publish_retention()
+        if self.native_promotions is not None:
+            self.native_promotions.tick(
+                capacity=self.pool.budget // self.pool._bytes(("main", 0, 0))
+            )
 
     def _publish_retention(self):
         # Native payload capacity is conservative for smaller compact versions.
