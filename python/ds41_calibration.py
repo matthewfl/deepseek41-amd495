@@ -273,6 +273,7 @@ class ExpertCalibration:
                 ).hexdigest(),
                 linear_kernel=self.pool.ops.linear_kernel,
                 grouped_decode=getattr(self.pool.ops, "grouped_decode_identity", None),
+                selected_kv=getattr(self.pool.ops, "selected_kv_identity", None),
                 hc_projection=dict(
                     getattr(
                         self.pool.ops, "hc_projection_identity", dict(mode="source")

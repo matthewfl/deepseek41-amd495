@@ -97,6 +97,11 @@ def main():
         help="experimental compiled TileLang sparse attention for gfx1151; eager host control",
     )
     p.add_argument(
+        "--selected-kv",
+        action="store_true",
+        help="gather selected KV rows instead of copying the full prefix during decode",
+    )
+    p.add_argument(
         "--ordered-hc",
         action="store_true",
         help="experimental ordered source-F32 HC projection",
@@ -227,6 +232,8 @@ def main():
         p.error("dense chunks above128 require bulk prefill; maximum8192")
     if a.fused_sparse_attention and a.compiled_math:
         p.error("fused sparse attention currently requires uncompiled host control")
+    if a.selected_kv and not a.fused_sparse_attention:
+        p.error("selected KV gathering requires fused sparse attention")
     if a.bulk_prefill_gemm and (
         not a.stable_routing
         or a.compiled_math
@@ -308,6 +315,7 @@ def main():
                 dense_vendor_grouped=a.dense_prefill_gemm,
                 bulk_prefill_gemm=a.bulk_prefill_gemm,
                 fused_sparse_attention=a.fused_sparse_attention,
+                selected_kv=a.selected_kv,
                 batched_engram=a.batched_engram,
                 indexer_workspace=a.indexer_workspace_mib << 20,
                 suffix_prefill=a.suffix_prefill,

@@ -183,3 +183,53 @@ The full-model decode trace available for inspection predates HC split/index
 fusions; its thousands of eager HC sum/div launches are not evidence of today's
 launch count. A larger combined-block test should use the current fused paths
 before choosing the next host-overhead target.
+
+## Production attention block and selected KV gathering
+
+`experiments/check_synthetic_attention_block.py --profile` creates one released-
+dimension ratio1 KV/index-source attention block with random native weights and
+random resident64K caches. It includes query/output projections, normalization,
+RoPE, compressor/index updates and sequential ring updates for continued chunks.
+Only mutable ring/tail rows are restored between samples. No checkpoint tensor
+is loaded and no initial64K prefill is run. Preparation took1.26seconds and live
+allocation before derived-cache tuning was~228MiB. HC, experts, candidate-block
+filtering, other layers and model quality are outside this test.
+
+The final warm wall medians (`records/synthetic-attention-block.json`):
+
+|Query rows|Native projections / full KV copy ms|Grouped+dense adapters ms|Adapters + selected KV ms|
+|---:|---:|---:|---:|
+|1|6.163|5.016|4.265|
+|5|24.690|18.947|16.856|
+
+The combined changes give1.45x/1.46x over native here. Selected gathering alone
+gives1.18x/1.12x over the adapters in this run; earlier screens varied with clocks
+and host scheduling. All tested mutable cache values remain exact. The gather
+variant's complete output is bit-identical to the adapter-only output. That is
+separate from the adapter's nonzero5row NMSE versus the original projection.
+These are block latencies, never model TPS or quality approval.
+
+The bottleneck found was concatenating128window rows with the entire64K compressed
+bank for every decoded token, only to use640rows in attention. `GatheredKVAttention`
+uses existing Inductor advanced indexing to gather those selected rows from the
+two banks, remaps local IDs and calls the unchanged sparse-attention kernel.
+No new GPU kernel was handwritten. Its conservative temporary budget is32MiB;
+more than16query rows, an empty compressed bank or insufficient configured
+workspace use the original concatenated path. Initial chunked prefill keeps one
+combined bank shared by all query tiles; it must not recopy the prefix per tile.
+
+Manual serving opt-in: `--selected-kv --fused-sparse-attention`, alongside the
+desired existing model/adapter options. Default is off. The runtime reports its
+calls/fallbacks/workspace and includes its implementation/configuration identity
+in calibration fingerprints. No autostart was added.
+
+`experiments/check_selected_kv.py` checks exact outputs with multiple batches,
+noncontiguous queries/banks/IDs, masked IDs, a partial64-key tile, changed inputs,
+empty compressed KV and workspace fallback; source banks remain unchanged.
+CPU dispatch tests additionally guard one-bank reuse across initial-prefill tiles.
+The final block profiles are `records/synthetic-attention-block-{1,5}-trace.json.gz`.
+They contain214/965GPU kernels. The five-row trace's largest single kernel family
+is now index scoring (~2.49ms across5calls), with no full-prefix KV-copy kernel.
+This suggests batching the independent late-query index projections/scoring as a
+next candidate, while retaining causal masks, ring ordering and state rollback.
+Full-model acceptance, pressure/concurrency stress and final500/10TPS remain open.

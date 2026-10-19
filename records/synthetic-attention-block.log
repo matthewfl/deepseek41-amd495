@@ -1,0 +1,14 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 29616]
+[Detaching after vfork from child process 29618]
+USDT:2026-10-19 16:32:55 29514:29514 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-19 16:32:55 29514:29514 SyncActivityProfilerHandler.cpp:59] profiler_stop
+{"rows": 1, "modes": {"native": {"first_seconds": 0.007874205999542028, "nmse": 0.0, "cache_exact": true, "wall_ms": 6.1631250000573345, "gpu_ms": 6.125133991241455}, "grouped": {"first_seconds": 0.17219879200001742, "nmse": 0.0, "cache_exact": true, "wall_ms": 5.364984000152617, "gpu_ms": 5.350433826446533}, "grouped_dense": {"first_seconds": 0.15137212700028613, "nmse": 0.0, "cache_exact": true, "wall_ms": 5.016164000153367, "gpu_ms": 5.0030341148376465}, "selected_kv": {"first_seconds": 0.14360199200018542, "nmse": 0.0, "cache_exact": true, "wall_ms": 4.265123000550375, "gpu_ms": 4.2513628005981445, "exact_to_grouped_dense": true}}, "trace": "records/synthetic-attention-block-1-trace.json.gz"}
+USDT:2026-10-19 16:32:56 29514:29514 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-19 16:32:56 29514:29514 SyncActivityProfilerHandler.cpp:59] profiler_stop
+{"rows": 5, "modes": {"native": {"first_seconds": 0.031033832000503025, "nmse": 0.0, "cache_exact": true, "wall_ms": 24.689857000339543, "gpu_ms": 24.668500900268555}, "grouped": {"first_seconds": 0.2005878419995497, "nmse": 0.0, "cache_exact": true, "wall_ms": 22.869365999213187, "gpu_ms": 22.856115341186523}, "grouped_dense": {"first_seconds": 0.23152572399976634, "nmse": 6.532114582569193e-08, "cache_exact": true, "wall_ms": 18.94718399944395, "gpu_ms": 18.926494598388672}, "selected_kv": {"first_seconds": 0.015046210999571485, "nmse": 6.532114582569193e-08, "cache_exact": true, "wall_ms": 16.855931999998575, "gpu_ms": 16.84149932861328, "exact_to_grouped_dense": true}}, "trace": "records/synthetic-attention-block-5-trace.json.gz"}
+[Inferior 1 (process 29514) exited normally]

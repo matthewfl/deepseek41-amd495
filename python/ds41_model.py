@@ -124,14 +124,38 @@ def attention_chunk(helpers, length):
 class NativeAttention(torch.nn.Module):
     """Official target attention sequence with native grouped output weights."""
 
-    def __init__(self, base, helpers, attention=None, *, prefill_chunk_rows=0):
+    def __init__(
+        self,
+        base,
+        helpers,
+        attention=None,
+        *,
+        prefill_chunk_rows=0,
+        attention_banks=None,
+    ):
         super().__init__()
         self.base, self.helpers = base, helpers
         self.sparse_attention = attention or kernels.sparse_attn
+        self.attention_banks = attention_banks
         self.prefill_chunk_rows = operator.index(prefill_chunk_rows)
         if not 0 <= self.prefill_chunk_rows <= 8192:
             raise ValueError("attention query chunk rows must be0..8192")
         self.prefill_chunk_calls = self.prefill_query_tiles = 0
+
+    def _attend(self, q, window, compressed, indices):
+        if compressed is not None and self.attention_banks is not None:
+            return self.attention_banks(
+                q,
+                window,
+                compressed,
+                self.base.attn_sink,
+                indices,
+                self.base.softmax_scale,
+            )
+        kv = window if compressed is None else torch.cat((window, compressed), dim=1)
+        return self.sparse_attention(
+            q, kv, self.base.attn_sink, indices, self.base.softmax_scale
+        )
 
     def _prefill_chunked(self, x, qr, frequencies):
         base = self.base
@@ -140,9 +164,13 @@ class NativeAttention(torch.nn.Module):
         # Cache/source updates and index selection keep their full logical batch.
         # Only independent attention queries and their output projection are tiled.
         kv, indices = base._window_kv(x, frequencies, 0)
+        compressed = None
         if base.compress_ratio:
             compressed, selected = base._compress_kv(x, qr, 0, kv.shape[1])
+            # Initial prefill tiles reuse one combined bank; do not repeat the
+            # full-prefix copy per tile when selected gathering is decode-only.
             kv = torch.cat([kv, compressed], dim=1)
+            compressed = None
             indices = torch.cat([indices, selected], dim=-1)
         outputs = []
         for first in range(0, s, self.prefill_chunk_rows):
@@ -152,12 +180,11 @@ class NativeAttention(torch.nn.Module):
             )
             local_freq = frequencies[first:end]
             self.helpers.apply_rotary_emb(q[..., -rd:], local_freq)
-            output = self.sparse_attention(
+            output = self._attend(
                 q.contiguous(),
                 kv,
-                base.attn_sink,
+                compressed,
                 indices[:, first:end].contiguous(),
-                base.softmax_scale,
             )
             self.helpers.apply_rotary_emb(output[..., -rd:], local_freq, True)
             output = base.wo_a(output.reshape(b, end - first, base.n_local_groups, -1))
@@ -203,6 +230,7 @@ class NativeAttention(torch.nn.Module):
                 indices = self.helpers.get_window_topk_idxs(
                     base.window_size, b, 1, position
                 ).to(q.device)
+                compressed = None
                 if base.compress_ratio:
                     compressed, selected = base._compress_kv(
                         x[:, index : index + 1],
@@ -210,27 +238,23 @@ class NativeAttention(torch.nn.Module):
                         position,
                         kv.shape[1],
                     )
-                    kv = torch.cat([kv, compressed], dim=1)
                     indices = torch.cat([indices, selected], dim=-1)
                 outputs.append(
-                    self.sparse_attention(
+                    self._attend(
                         q[:, index : index + 1],
                         kv,
-                        base.attn_sink,
+                        compressed,
                         indices,
-                        base.softmax_scale,
                     )
                 )
             output = torch.cat(outputs, dim=1)
         else:
             kv, indices = base._window_kv(x, frequencies, start_pos)
+            compressed = None
             if base.compress_ratio:
                 compressed, selected = base._compress_kv(x, qr, start_pos, kv.shape[1])
-                kv = torch.cat([kv, compressed], dim=1)
                 indices = torch.cat([indices, selected], dim=-1)
-            output = self.sparse_attention(
-                q, kv, base.attn_sink, indices, base.softmax_scale
-            )
+            output = self._attend(q, kv, compressed, indices)
         self.helpers.apply_rotary_emb(output[..., -rd:], frequencies, True)
         # GroupedOutputProjection performs the original block32 activation
         # quantization internally; no extra BF16 weight expansion is needed.
@@ -313,6 +337,7 @@ class TargetRuntime:
         dense_vendor_grouped=False,
         bulk_prefill_gemm=False,
         fused_sparse_attention=False,
+        selected_kv=False,
         batched_engram=False,
         indexer_workspace=0,
         stable_index_ties=False,
@@ -427,6 +452,17 @@ class TargetRuntime:
             from ds41_attention import FusedSparseAttention
 
             self.fused_attention = FusedSparseAttention()
+        if type(selected_kv) is not bool or (
+            selected_kv and not fused_sparse_attention
+        ):
+            raise ValueError("selected KV gathering requires fused sparse attention")
+        self.gathered_attention = None
+        if selected_kv:
+            from ds41_attention_banks import GatheredKVAttention
+
+            self.gathered_attention = GatheredKVAttention(
+                attention=self.fused_attention
+            )
         if type(ordered_hc) is not bool or (
             ordered_hc and (not stable_routing or compiled_math or deterministic_math)
         ):
@@ -620,6 +656,11 @@ class TargetRuntime:
                 vendor_workspace=expert_vendor_workspace,
                 vendor_grouped=expert_vendor_grouped,
             )
+            self.pool.ops.selected_kv_identity = (
+                None
+                if self.gathered_attention is None
+                else self.gathered_attention.identity
+            )
             self._expert_view = SnapshotExpertPool(self.pool)
             if sidecars is not None:
                 self.precision_transitions = VersionTransitions(
@@ -734,6 +775,7 @@ class TargetRuntime:
                     module,
                     self.fused_attention,
                     prefill_chunk_rows=attention_prefill_chunk_rows,
+                    attention_banks=self.gathered_attention,
                 )
                 if indexer_workspace and layer.attn.base.indexer is not None:
                     from ds41_indexer import QueryTiledIndexer
@@ -1059,6 +1101,11 @@ class TargetRuntime:
             ),
             attention=(
                 None if self.fused_attention is None else self.fused_attention.stats()
+            ),
+            selected_kv=(
+                None
+                if self.gathered_attention is None
+                else self.gathered_attention.stats()
             ),
         )
 

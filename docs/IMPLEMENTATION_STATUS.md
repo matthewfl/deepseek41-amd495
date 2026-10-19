@@ -2,6 +2,16 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Selected-KV incremental work: `--selected-kv --fused-sparse-attention` avoids
+copying the entire compressed prefix per decode token by gathering only selected
+rows with Inductor. A full-sized synthetic attention block with64K resident KV
+measured6.16to4.27ms at1row and24.69to16.86ms at5rows including the earlier dense
+adapters. Gathered outputs match adapter-only outputs exactly; mutable caches,
+batched/strided/masked inputs and fallback tests pass. Two prefill/dispatch CPU
+tests, four calibration tests and16serving regressions pass. This is optional
+component evidence, not new model TPS or completed model-quality qualification.
+Current traces and limits are documented in `docs/FAST_ITERATION.md`.
+
 Latest incremental work: opt-in `--dense-decode` shares the grouped decode
 cache with FP8 attention query/output projections. Synthetic production dispatch
 measured2.42x/4.05x/3.33x at5rows for wq_a/wq_b/wo_b and1.24x for1row wo_b.
