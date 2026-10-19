@@ -331,6 +331,22 @@ class GpuExpertPool:
         }
         return Fp2ExpertModule(matrices, self.ops, reference.artifact.source_identity)
 
+    def acquire_resident_version(self, reference):
+        """Pin an already-ready version without IO, allocation or eviction."""
+        if not isinstance(reference, ExpertVersion):
+            raise ValueError("immutable ExpertVersion required")
+        key = reference.key if reference.artifact is None else reference
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("GPU expert pool is closed")
+            version = self._versions.get(key)
+            if version is None or version.failed:
+                return None
+            version.pins += 1
+            self._versions.move_to_end(key)
+            self.hits += 1
+            return ExpertLease(self, version)
+
     def acquire_version(self, reference, *, wait_for_inflight=False):
         if not isinstance(reference, ExpertVersion):
             raise ValueError("immutable ExpertVersion required")

@@ -24,6 +24,17 @@ class RetentionTests(unittest.TestCase):
         p._resident, p._reserved, p.budget, p.evictions = 3, 0, 2, 0
         return p
 
+    def test_resident_acquire_never_loads_or_evicts(self):
+        p = self.pool()
+        p.hits = 0
+        self.assertIsNone(p.acquire_resident_version(ExpertVersion(("main", 0, 99))))
+        lease = p.acquire_resident_version(ExpertVersion(("main", 0, 0)))
+        self.assertEqual(p._versions[("main", 0, 0)].pins, 1)
+        self.assertEqual(p.hits, 1)
+        lease.close()
+        self.assertEqual(p._versions[("main", 0, 0)].pins, 0)
+        self.assertEqual(len(p._versions), 3)
+
     def test_cold_lru_first_and_budget_can_evict_hot(self):
         p = self.pool()
         p.set_preferred_versions([ExpertVersion(("main", 0, 0))])

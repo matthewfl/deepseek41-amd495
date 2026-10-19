@@ -1,0 +1,60 @@
+import unittest
+from types import SimpleNamespace
+from ds41_artifacts import ArtifactKey
+from ds41_expert_versions import ExpertVersion, PrecisionManifest
+from ds41_promotion import NativePromotions
+
+
+class PromotionTests(unittest.TestCase):
+    def test_only_compact_hot_versions_stage_and_pause_stops_work(self):
+        manifest = PrecisionManifest()
+        key = ("main", 0, 1)
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        manifest.publish(compact, expected=ExpertVersion(key))
+        calls = []
+
+        def stage(target, **options):
+            calls.append((target, options))
+            return object()
+
+        transitions = SimpleNamespace(
+            paused=False, pending={}, max_pending=2, stage=stage
+        )
+        retention = SimpleNamespace(
+            preferred=lambda count: [ExpertVersion(("main", 0, 0)), ExpertVersion(key)]
+        )
+        policy = NativePromotions(retention, manifest, transitions)
+        policy.tick()
+        self.assertEqual(calls, [(ExpertVersion(key), {"require_resident": True})])
+        self.assertEqual(manifest.snapshot().version(key), compact)
+        transitions.paused = True
+        policy.tick()
+        self.assertEqual(len(calls), 1)
+        transitions.paused = False
+        transitions.pending[key] = object()
+        policy.tick()
+        self.assertEqual(len(calls), 1)
+
+    def test_cold_source_is_skipped(self):
+        key = ("main", 0, 1)
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        manifest = PrecisionManifest()
+        manifest.publish(compact, expected=ExpertVersion(key))
+        transitions = SimpleNamespace(
+            paused=False, pending={}, max_pending=1, stage=lambda *args, **kwargs: None
+        )
+        policy = NativePromotions(
+            SimpleNamespace(preferred=lambda n: [ExpertVersion(key)]),
+            manifest,
+            transitions,
+        )
+        policy.tick()
+        self.assertEqual(policy.staged, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -40,7 +40,7 @@ class VersionTransitions:
         with self.lock:
             return bool(self.pause_reasons)
 
-    def stage(self, target):
+    def stage(self, target, *, require_resident=False):
         if not isinstance(target, ExpertVersion):
             raise ValueError("expert version required")
         with self.lock:
@@ -55,7 +55,13 @@ class VersionTransitions:
                 return None
             if len(self.pending) >= self.max_pending:
                 raise RuntimeError("transition queue full")
-            old = self.pool.acquire_version(previous)
+            old = (
+                self.pool.acquire_resident_version(previous)
+                if require_resident
+                else self.pool.acquire_version(previous)
+            )
+            if old is None:
+                return None
             job = Transition(previous, target, old, threading.Event())
             self.pending[target.key] = job
             try:

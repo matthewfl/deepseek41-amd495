@@ -2175,3 +2175,25 @@ noncontiguous output, workspace admission/fallback, slicing, flag restoration
 and reclamation (`records/grouped-dense-cache-noncontiguous.json`). All 17 core
 groups pass. This accounting edit was not loaded by the earlier source screen;
 the follow-up includes it.
+
+## Usage-driven native promotion policy primitive
+
+`NativePromotions` selects compact expert versions from request-local retention
+rankings and asks the existing asynchronous transition manager to stage native
+FP4 replacements. It never selects a downgrade or publishes precision itself.
+The transition manager now supports `require_resident=True`, using an atomic
+resident-only source lease instead of synchronously loading a missing old
+version. A cold compact source is skipped. Existing old/new lease ownership,
+GPU-completion waits and allowed-boundary publication remain in the transition
+manager; pause and queue limits stop selection.
+
+Two CPU policy tests cover upward-only selection, pause, pending deduplication,
+no manifest mutation and cold-source skipping. A fourth pool CPU test verifies
+resident-only acquisition pins/releases without allocation, eviction or a load.
+All 18 CTest groups pass. This primitive is not yet connected to runtime accepted
+boundaries or qualified with real compact/native transitions. It does not solve
+automatic quality-approved downgrade selection or establish a speed gain.
+
+The consistent-BLAS grouped FP8 screen is still running. Its diagnostic checkpoint
+has completed the first native and candidate runs; incomplete/cold comparisons
+are not acceptance and no new speed claim is made.
