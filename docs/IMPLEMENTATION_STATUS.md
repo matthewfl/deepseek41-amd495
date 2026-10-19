@@ -1882,3 +1882,20 @@ benchmark. `tests/check_routes_runtime.py --samples` now checks provisional
 invisibility, accepted publication and lifecycle cleanup. These component tests
 do not qualify actual MTP verification sampling, idle orchestration or automatic
 mixed-precision quality decisions. No default sampling configuration changed.
+
+### Physical retention benchmark complete: fewer loads, modest warm speed gain
+
+`records/request-retention-benchmark-8g.json` completed off/on/on/off, with
+identical teacher-forced logits in all four runs. Decode expert loads were
+2580/2429/2429/2580: retention reduced loads by 5.85%. Decode TPS was
+0.632/0.730/0.723/0.715. The first off run also had much slower prefill
+(1.30 TPS versus 2.13–2.15 later), indicating cold initialization/storage effects.
+Compare the later on runs with final off conservatively: approximately 1.1–2.1%
+faster decode, not the initial pair's 15% headline. Aggregate off/on decode TPS
+was 0.671/0.726 but is biased by that first cold run. More workloads, order
+repetitions and useful-memory-budget comparisons remain necessary.
+
+The reduction in physical loads supports keeping the opt-in retention policy,
+but these results do not justify calling it a major performance fix or enabling
+it by default. The 8 GiB stress configuration is substantially slower than the
+previous 96 GiB native runtime, and absolute performance remains inadequate.
