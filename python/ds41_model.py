@@ -254,6 +254,7 @@ class TargetRuntime:
             "fp8_tiled",
             "mxfp4_q8",
             "fp4_integer",
+            "fp4_integer_fp8_tiled",
         ):
             raise ValueError("unknown native linear kernel")
         if route_journal is not None and not isinstance(route_journal, RouteJournal):

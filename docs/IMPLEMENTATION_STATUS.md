@@ -2740,3 +2740,20 @@ these are warm OS pages, not an NVMe throughput measurement or model TPS.
 Evidence: `records/expert-lookahead-component.json`. A fresh capped full HTTP
 qualification will exercise the updated controller and capture owner stacks;
 no whole-model improvement is claimed from the component result.
+
+### Combining existing native kernel optimizations (pending qualification)
+
+An explicit `fp4_integer_fp8_tiled` profile now selects integer FP4 experts and
+the existing exact tiled FP8 projection where its original width limits permit.
+Previously these were mutually exclusive profiles, despite acting on different
+weight formats. Existing profile meanings/defaults are unchanged; compiled
+regions remain disallowed. Calibration fingerprints include the integer library
+for the combined profile. No native libraries were rebuilt. Dispatch validation
+and a short model replay can select the new profile; the GPU dispatch check is
+queued behind the active lookahead HTTP run. It has not passed qualification or
+demonstrated an additive speedup yet. The running server still uses `fp4_integer`.
+
+Early owner-stack samples from that server include startup checkpoint reads and
+an expert acquisition waiting in `ds41_store.result/_call`. These are sparse
+Python snapshots, not a time-fraction profile, but confirm the diagnostic can
+distinguish source reads from projection work. Full run results remain pending.

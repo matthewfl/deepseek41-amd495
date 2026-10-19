@@ -10,6 +10,9 @@ from ds41_model import TargetRuntime
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--runtime-dispatch", action="store_true")
+parser.add_argument(
+    "--profile", choices=("fp4_integer", "fp4_integer_fp8_tiled"), default="fp4_integer"
+)
 args = parser.parse_args()
 
 lib = ctypes.CDLL(str(Path("build/libds41_fp4_integer_probe.so").resolve()))
@@ -81,7 +84,7 @@ try:
         enabled = mode == "integer"
         r.reset()
         if args.runtime_dispatch:
-            r.set_native_linear_kernel("fp4_integer" if enabled else "reference")
+            r.set_native_linear_kernel(args.profile if enabled else "reference")
         before = r.pool.stats()["loads"]
         before_calls = calls
         tokens, logits, times = [], [], []
@@ -123,6 +126,7 @@ try:
             dict(
                 status="PASS",
                 runtime_dispatch=args.runtime_dispatch,
+                profile=args.profile,
                 input_tokens=ids.shape[1],
                 records=records,
                 source_identity=r.checkpoint.metadata["source_identity"],

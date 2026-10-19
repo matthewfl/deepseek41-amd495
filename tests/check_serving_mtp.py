@@ -15,7 +15,9 @@ p.add_argument("--grouped-prefill", action="store_true")
 p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--source-math", action="store_true")
 p.add_argument(
-    "--native-linear-kernel", choices=("reference", "fp4_integer"), default="reference"
+    "--native-linear-kernel",
+    choices=("reference", "fp4_integer", "fp4_integer_fp8_tiled"),
+    default="reference",
 )
 a = p.parse_args()
 if a.grouped_prefill and a.plain_capitals:

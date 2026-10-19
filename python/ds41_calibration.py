@@ -248,7 +248,8 @@ class ExpertCalibration:
                     hashlib.sha256(
                         Path(self.pool.ops.integer_fp4_library._name).read_bytes()
                     ).hexdigest()
-                    if self.pool.ops.linear_kernel == "fp4_integer"
+                    if self.pool.ops.linear_kernel
+                    in ("fp4_integer", "fp4_integer_fp8_tiled")
                     else None
                 ),
             ),

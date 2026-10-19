@@ -1,12 +1,18 @@
 """Real NativeOps dispatch, exact outputs, validation and bounded fallback."""
 
 import json
+import argparse
 import torch
 from ds41_native import NativeOps
 
 torch.manual_seed(4950421)
 reference = NativeOps()
-candidate = NativeOps(linear_kernel="fp4_integer")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--profile", choices=("fp4_integer", "fp4_integer_fp8_tiled"), default="fp4_integer"
+)
+args = parser.parse_args()
+candidate = NativeOps(linear_kernel=args.profile)
 original_prepare = candidate.integer_fp4_library.ds41_fp4_integer_prepare
 calls = []
 
@@ -64,6 +70,16 @@ with torch.inference_mode():
     actual = candidate.linear(q, s, w, ws, bits=4)
     torch.cuda.synchronize()
     assert torch.equal(actual, expected) and len(calls) == before
+    # Dense FP8 remains exact and never invokes FP4 input preparation.
+    dense_q, dense_s = reference.quantize(
+        torch.randn(3, 128, device="cuda", dtype=torch.bfloat16)
+    )
+    dense_w = torch.randn(97, 128, device="cuda").to(torch.float8_e4m3fn)
+    dense_ws = torch.full((4, 4), 127, device="cuda", dtype=torch.uint8)
+    dense_expected = reference.linear(dense_q, dense_s, dense_w, dense_ws, bits=8)
+    dense_actual = candidate.linear(dense_q, dense_s, dense_w, dense_ws, bits=8)
+    torch.cuda.synchronize()
+    assert torch.equal(dense_expected, dense_actual) and len(calls) == before
     candidate.set_linear_kernel("reference")
     actual = candidate.linear(q, s, w, ws, bits=4)
     torch.cuda.synchronize()
@@ -72,6 +88,8 @@ print(
     json.dumps(
         dict(
             status="PASS",
+            profile=args.profile,
+            dense_fp8_exact_without_integer_prepare=True,
             records=records,
             invalid_requests_rejected_before_dispatch=True,
             unaligned_weight_fallback_exact=True,

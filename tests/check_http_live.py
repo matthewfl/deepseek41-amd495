@@ -17,7 +17,8 @@ parser.add_argument("--expect-dense-gemm", action="store_true")
 parser.add_argument("--expect-adaptive", action="store_true")
 parser.add_argument("--expect-expert-gemm", action="store_true")
 parser.add_argument(
-    "--expect-native-kernel", choices=("reference", "fp8_tiled", "fp4_integer")
+    "--expect-native-kernel",
+    choices=("reference", "fp8_tiled", "fp4_integer", "fp4_integer_fp8_tiled"),
 )
 args = parser.parse_args()
 base = args.base_url.rstrip("/")

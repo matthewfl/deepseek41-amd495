@@ -83,9 +83,17 @@ class NativeOps:
         self.library.ds41_hip_error.restype = ctypes.c_char_p
 
     def set_linear_kernel(self, name):
-        if name not in ("reference", "fp8_tiled", "mxfp4_q8", "fp4_integer"):
+        if name not in (
+            "reference",
+            "fp8_tiled",
+            "mxfp4_q8",
+            "fp4_integer",
+            "fp4_integer_fp8_tiled",
+        ):
             raise ValueError("unknown native linear kernel")
-        if name == "fp4_integer" and not hasattr(self, "integer_fp4_library"):
+        if name in ("fp4_integer", "fp4_integer_fp8_tiled") and not hasattr(
+            self, "integer_fp4_library"
+        ):
             library = ctypes.CDLL(
                 str(
                     Path(__file__).resolve().parents[1] / "build/libds41_integer_fp4.so"
@@ -448,7 +456,7 @@ class NativeOps:
         # path. Source activation/weight formats and output shape are unchanged.
         if (
             bits == 4
-            and self.linear_kernel == "fp4_integer"
+            and self.linear_kernel in ("fp4_integer", "fp4_integer_fp8_tiled")
             and values.numel() <= (2**31 - 1)
             and values.numel() * 3 <= (16 << 20)
             and outputs <= 2**31 - 16
@@ -479,7 +487,9 @@ class NativeOps:
             return output
         function = (
             self.library.ds41_linear_tiled
-            if bits == 8 and inputs <= 8192 and self.linear_kernel == "fp8_tiled"
+            if bits == 8
+            and inputs <= 8192
+            and self.linear_kernel in ("fp8_tiled", "fp4_integer_fp8_tiled")
             else self.library.ds41_linear
         )
         self._check(
