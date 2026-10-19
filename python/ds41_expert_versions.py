@@ -92,6 +92,8 @@ class SnapshotExpertPool:
         self.pool = pool
         self.snapshot = None
         self.observer = None
+        self.routes = None
+        self.route_transaction = None
         self.request_id = None
         self.start_position = 0
 
@@ -106,6 +108,26 @@ class SnapshotExpertPool:
         # be added separately; demand reload already preserves the same version.
         native = [key for key in keys if self.snapshot.version(key).artifact is None]
         self.pool.prefetch(native)
+
+    def record_routes(self, layer, rows):
+        if self.routes is None:
+            return
+        if (
+            self.snapshot is None
+            or self.request_id is None
+            or self.route_transaction is None
+        ):
+            raise RuntimeError("routing outside a bound forward")
+        for offset, choices in enumerate(rows):
+            self.routes.record(
+                self.request_id,
+                self.snapshot.epoch,
+                self.start_position + offset,
+                layer,
+                choices,
+                phase="prefill" if self.start_position == 0 else "decode",
+                transaction=self.route_transaction,
+            )
 
     def observe(self, key, inputs, routing, positions):
         if self.observer is None:

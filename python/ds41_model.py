@@ -21,6 +21,7 @@ import torch
 import torch.nn.functional as F
 from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding, NativeLinear
 from ds41_vendor import DenseVendorCache, vendor_math
+from ds41_routes import RouteJournal
 from ds41_contexts import ContextBank
 from ds41_draft_attention import NativeDraftAttention
 from ds41_expert_versions import (
@@ -230,6 +231,7 @@ class TargetRuntime:
         context_budget=256 << 20,
         sidecars=None,
         sample_bank=None,
+        route_journal=None,
         native_linear_kernel="reference",
         dense_vendor_budget=0,
         expert_vendor_workspace=0,
@@ -241,6 +243,8 @@ class TargetRuntime:
     ):
         if native_linear_kernel not in ("reference", "fp8_tiled", "mxfp4_q8"):
             raise ValueError("unknown native linear kernel")
+        if route_journal is not None and not isinstance(route_journal, RouteJournal):
+            raise ValueError("RouteJournal instance required")
         if mtp and compiled_math:
             raise ValueError(
                 "native DSpark currently requires uncompiled reference math"
@@ -290,6 +294,7 @@ class TargetRuntime:
         self._contexts = None
         self._transactions = {}
         self.sample_bank = sample_bank
+        self.route_journal = route_journal
         self.precision_manifest = PrecisionManifest()
         self.precision_transitions = None
         self._expert_view = None
@@ -348,6 +353,14 @@ class TargetRuntime:
             root, local_files_only=True, trust_remote_code=False
         )
         try:
+            if route_journal is not None:
+                route_journal.bind_source(self.checkpoint.metadata["source_identity"])
+            if route_journal is not None and (
+                route_journal.layers != self.args.n_layers
+                or route_journal.experts != self.args.n_routed_experts
+                or route_journal.topk != self.args.n_activated_experts
+            ):
+                raise ValueError("route journal geometry differs from checkpoint")
             self.progress("constructing official target skeleton and runtime buffers")
             with torch.cuda.device(self.device), torch.device(
                 f"cuda:{self.device}"
@@ -739,7 +752,9 @@ class TargetRuntime:
         with self._call_lock:
             self._check_context()
             self._contexts.release(key)
-            self._transactions.pop(key, None)
+            handle = self._transactions.pop(key, None)
+            if self.route_journal is not None and handle is not None:
+                self.route_journal.abort(handle)
 
     @torch.inference_mode()
     def reset(self):
@@ -747,7 +762,9 @@ class TargetRuntime:
             self._check_context()
             with torch.cuda.device(self.device), torch.device(f"cuda:{self.device}"):
                 self._contexts.reset()
-                self._transactions.pop(self._contexts.active, None)
+                handle = self._transactions.pop(self._contexts.active, None)
+                if self.route_journal is not None and handle is not None:
+                    self.route_journal.abort(handle)
                 self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
             self.position = 0
             self._failed = False
@@ -836,6 +853,12 @@ class TargetRuntime:
             context.position, context.failed = self.position, self._failed
             context.last_precision_epoch = self.last_precision_epoch
             handle = self._contexts.save(self.precision_manifest.snapshot())
+            if self.route_journal is not None:
+                try:
+                    self.route_journal.begin(handle)
+                except BaseException:
+                    self._contexts.discard(handle)
+                    raise
             self._transactions[key] = handle
             return handle
 
@@ -855,6 +878,8 @@ class TargetRuntime:
             context = self._contexts.contexts[self._contexts.active]
             self.position, self._failed = context.position, context.failed
             self.last_precision_epoch = context.last_precision_epoch
+            if self.route_journal is not None:
+                self.route_journal.rollback(handle)
 
     def commit_transaction(self, handle):
         with self._call_lock:
@@ -863,6 +888,9 @@ class TargetRuntime:
                 raise ValueError("transaction is not active for this request")
             if self._failed:
                 raise RuntimeError("rollback failed work before committing")
+            if self.route_journal is not None:
+                torch.cuda.current_stream(self.device).synchronize()
+                self.route_journal.commit(handle)
             self._contexts.discard(handle)
             del self._transactions[self._contexts.active]
 
@@ -928,7 +956,17 @@ class TargetRuntime:
                 self._contexts.active
             ].request_id
             self._expert_view.start_position = start_pos
+            trace_handle = (
+                active_transaction if active_transaction is not None else object()
+            )
+            trace_started = False
             try:
+                if self.route_journal is not None:
+                    if active_transaction is None:
+                        self.route_journal.begin(trace_handle)
+                    trace_started = True
+                    self._expert_view.routes = self.route_journal
+                    self._expert_view.route_transaction = trace_handle
                 with (
                     torch.cuda.device(self.device),
                     torch.device(f"cuda:{self.device}"),
@@ -954,11 +992,22 @@ class TargetRuntime:
                             )
                     else:
                         result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
+                if self.route_journal is not None and active_transaction is None:
+                    torch.cuda.current_stream(self.device).synchronize()
+                    self.route_journal.commit(trace_handle)
+                    trace_started = False
             except BaseException:
+                if trace_started:
+                    if active_transaction is None:
+                        self.route_journal.abort(trace_handle)
+                    else:
+                        self.route_journal.rollback(trace_handle)
                 self._failed = True
                 self._contexts.contexts[self._contexts.active].failed = True
                 raise
             finally:
+                self._expert_view.routes = None
+                self._expert_view.route_transaction = None
                 self.model.head.all_positions = False
                 self._expert_view.snapshot = None
                 self._expert_view.observer = None
@@ -995,6 +1044,9 @@ class TargetRuntime:
                     self.dense_vendor = None
                 self.model = None
                 self._expert_view = None
+                if self.route_journal is not None:
+                    for handle in self._transactions.values():
+                        self.route_journal.abort(handle)
                 self._transactions.clear()
                 self._state = []
                 if self._contexts is not None:

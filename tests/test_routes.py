@@ -2,6 +2,8 @@
 
 import unittest
 from ds41_routes import RouteJournal
+from ds41_expert_versions import SnapshotExpertPool
+from types import SimpleNamespace
 
 
 class RouteTests(unittest.TestCase):
@@ -68,6 +70,37 @@ class RouteTests(unittest.TestCase):
         self.put(j, 2, layer=1)
         self.assertEqual([r["layer"] for r in j.snapshot()], [1, 0, 1])
         self.assertEqual([r["ordinal"] for r in j.snapshot()], [0, 1, 2])
+
+    def test_runtime_proxy_binds_request_epoch_and_positions(self):
+        j = self.journal()
+        proxy = SnapshotExpertPool(None)
+        proxy.routes, proxy.route_transaction = j, "forward"
+        proxy.snapshot = SimpleNamespace(epoch=7)
+        proxy.request_id, proxy.start_position = "request", 10
+        j.begin("forward")
+        proxy.record_routes(1, [(0, 1), (2, 3)])
+        self.assertEqual(j.snapshot(), [])
+        j.commit("forward")
+        self.assertEqual([r["position"] for r in j.snapshot()], [10, 11])
+        self.assertTrue(
+            all(r["epoch"] == 7 and r["phase"] == "decode" for r in j.snapshot())
+        )
+        proxy.route_transaction = None
+        with self.assertRaises(RuntimeError):
+            proxy.record_routes(1, [(0, 1)])
+
+    def test_source_binding_prevents_cross_checkpoint_history(self):
+        j = self.journal()
+        j.bind_source("a" * 64)
+        j.bind_source("a" * 64)
+        self.put(j, 0)
+        with self.assertRaises(ValueError):
+            j.bind_source("b" * 64)
+        self.assertEqual(j.stats()["source_identity"], "a" * 64)
+        unbound = self.journal()
+        self.put(unbound, 0)
+        with self.assertRaises(ValueError):
+            unbound.bind_source("a" * 64)
 
     def test_metadata_and_transaction_validation(self):
         j = self.journal()

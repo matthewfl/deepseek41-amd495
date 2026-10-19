@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import torch
 from ds41_serving_backend import TargetBackend, Sequence
+from ds41_routes import RouteJournal
 
 
 class FakeRuntime:
@@ -101,6 +102,18 @@ class ServingSpeculationTests(unittest.TestCase):
         self.assertEqual(info["accepted_draft"], 7)
         backend.speculation = False
         self.assertEqual(backend.maintenance()["generation"]["mode"], "target_greedy")
+
+    def test_route_metrics_are_opt_in_and_checkpoint_bound(self):
+        backend = self.backend()
+        self.assertNotIn("routes", backend.maintenance())
+        journal = RouteJournal(layers=1, experts=2, topk=1)
+        journal.bind_source("a" * 64)
+        journal.record("request", 0, 0, 0, [1], phase="prefill")
+        backend.runtime.route_journal = journal
+        info = backend.maintenance()["routes"]
+        self.assertEqual(info["source_identity"], "a" * 64)
+        self.assertEqual(info["retained"], 1)
+        self.assertEqual(info["hot"][0]["expert"], 1)
 
     def test_buffered_eos_is_reported_without_new_gpu_work(self):
         backend = self.backend()

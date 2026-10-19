@@ -1655,3 +1655,34 @@ under a representative workload. This combined flag has not been qualified at
 four active streams or large context. The client now requires actual grouped
 execution and budget stats when --expect-expert-gemm is supplied, rather than
 trusting the launch flags alone. Default launch remains unchanged.
+
+## Routing journal connected to target and speculative transactions
+
+An optional `route_journal=RouteJournal(...)` now records main-model choices
+from the CPU indices already required by expert dispatch. Each ordinary forward
+stages its routes and publishes only after successful GPU completion. A
+speculative transaction retains provisional rows until commit; rollback clears
+them before valid-prefix replay. Failed forwards, reset, context release and
+runtime close discard their pending rows. No MTP draft routes are counted as
+main-model usage. Journal geometry is checked against the checkpoint and source
+binding prevents mixing checkpoints or relabeling unbound existing history.
+
+Seven CPU journal/proxy tests and all 13 CTest groups pass. The real batched
+verifier covers acceptance, rejection, budget/EOS and injected failure, with
+1,800 committed rows, 1,040 discarded provisional rows, zero drops and no pending
+transactions (`records/routes-greedy-verification.json`). This run predates the
+provenance-only binding guard. The subsequent real lifecycle test verifies that
+guard against the actual checkpoint, exact forward row counts, rollback/reset/
+release/close cleanup and independent request identities: 400 committed rows,
+120 discarded rows, zero drops/pending (`records/routes-runtime-lifecycle.json`).
+
+Enabled journal summaries appear under backend metrics `routes`; eight serving
+adapter component tests pass including opt-in metrics/source identity. No CLI
+flag enables tracing yet, and defaults collect nothing. Tracing deliberately
+synchronizes GPU completion before publication and must not be treated as free
+benchmark instrumentation. Event caps/drop counters still matter: large prefills
+can exhaust provisional capacity, so incomplete history is not suitable for
+unqualified hotness/locality conclusions. Live multi-topic traces, capacity
+simulation and policy selection remain pending. This collects route metadata,
+not accepted input vectors for calibration; speculative sample staging remains
+unfinished.

@@ -57,6 +57,21 @@ class RouteJournal:
         self.pending_rows = 0
         self.committed = self.discarded = self.dropped = self.evicted = 0
         self.lock = threading.RLock()
+        self.source_identity = None
+
+    def bind_source(self, identity):
+        if (
+            not isinstance(identity, str)
+            or len(identity) != 64
+            or any(c not in "0123456789abcdef" for c in identity)
+        ):
+            raise ValueError("canonical source digest required")
+        with self.lock:
+            if self.source_identity is not None and self.source_identity != identity:
+                raise ValueError("route journal belongs to another checkpoint")
+            if self.source_identity is None and (self.committed or self.pending):
+                raise ValueError("bind route source before recording")
+            self.source_identity = identity
 
     def begin(self, transaction):
         if transaction is None:
@@ -157,6 +172,7 @@ class RouteJournal:
                 :hottest
             ]
             return dict(
+                source_identity=self.source_identity,
                 retained=sum(map(len, self.history)),
                 capacity=self.layers * self.per_layer,
                 pending=self.pending_rows,

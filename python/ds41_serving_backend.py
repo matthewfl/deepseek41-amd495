@@ -41,6 +41,9 @@ class TargetBackend:
             mode="native_mtp_greedy" if self.speculation else "target_greedy",
             **self.generation,
         )
+        journal = getattr(self.runtime, "route_journal", None)
+        if journal is not None:
+            result["routes"] = journal.stats()
         return result
 
     def begin(self, prompt, max_tokens):

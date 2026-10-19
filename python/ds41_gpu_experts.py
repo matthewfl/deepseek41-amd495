@@ -545,6 +545,8 @@ class CachedMoE(torch.nn.Module):
             flat, None if image_mask is None else image_mask.flatten()
         )
         cpu_indices = indices.detach().cpu()
+        if getattr(self.pool, "routes", None) is not None:
+            self.pool.record_routes(self.layer, cpu_indices.tolist())
         selected = sorted(set(cpu_indices.reshape(-1).tolist()))
         observing = getattr(self.pool, "observer", None) is not None
         positions = {}

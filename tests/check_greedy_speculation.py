@@ -4,14 +4,19 @@ import argparse
 import json
 import torch
 from ds41_model import TargetRuntime
+from ds41_routes import RouteJournal
 from ds41_speculation import verify_greedy, verify_batched_greedy
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--batched", action="store_true")
+p.add_argument("--routes", action="store_true")
 a = p.parse_args()
 verify = verify_batched_greedy if a.batched else verify_greedy
-r = TargetRuntime(a.catalog, max_context=128, expert_budget=32 << 30, mtp=True)
+routes = RouteJournal(max_pending=8192) if a.routes else None
+r = TargetRuntime(
+    a.catalog, max_context=128, expert_budget=32 << 30, mtp=True, route_journal=routes
+)
 try:
     prompt = torch.tensor(
         [r.tokenizer.encode("The capital of France is", add_special_tokens=True)],
@@ -19,6 +24,7 @@ try:
     )
     known, _, features = r.forward(prompt)
     r.seed_draft(features)
+    before_routes = None if routes is None else routes.stats()["committed"]
     checkpoint = r.begin_transaction()
     # Teacher-forced greedy continuation is the oracle for all following paths.
     current = known
@@ -30,6 +36,9 @@ try:
         expected.append(int(current.item()))
     r.rollback_transaction(checkpoint)
     r.commit_transaction(checkpoint)
+    if routes is not None:
+        assert routes.stats()["committed"] == before_routes
+        assert routes.stats()["pending"] == 0
     # Each independent test starts at the exact same main/draft state.
     cases = []
     for mismatch, budget, eos in (
@@ -108,10 +117,14 @@ try:
         r, known, features[:, -1:], native_proposals, max_tokens=5, eos_id=-1
     )
     assert native.tokens == tuple(expected[: len(native.tokens)])
+    if routes is not None:
+        assert routes.stats()["pending"] == 0 and routes.stats()["transactions"] == 0
+        assert routes.stats()["dropped"] == 0
     print(
         json.dumps(
             dict(
                 status="PASS",
+                routes=None if routes is None else routes.stats(),
                 batched=a.batched,
                 injected_failure_restores_all_request_buffers=True,
                 native_draft_tokens=native_proposals.cpu().tolist(),
