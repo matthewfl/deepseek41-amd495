@@ -42,8 +42,9 @@ using it. It preserves source FP8 activations/FP4 weights and BF16 outputs;
 temporary integer limbs are capped at 16 MiB per call, with reference fallback
 for larger calls or unaligned weight storage. FP8 dense execution is unchanged.
 This option is incompatible with compiled regions and remains opt-in. The
-standalone short model test improved warm decode about 15%; qualification of
-the integrated profile with MTP/concurrent HTTP is still pending.
+integrated short model test improved warm decode about 15%. Two interleaved MTP
+adapter requests also pass, but concurrent HTTP and combined grouped-prefill
+execution with this profile still need qualification.
 
 `--retain-experts` uses accepted per-request prefill/recent-decode routes to
 prefer resident experts during eviction. Preferences are soft: pressure can still
