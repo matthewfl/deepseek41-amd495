@@ -2373,3 +2373,18 @@ control math plus stable routing, under the 600-second cap and per-run progress
 checkpoints. `records/target-dense-stable-router.json` is pending. This should
 separate genuine grouped-projection changes from the now-localized routing
 repeatability defect. Runtime defaults and manual HTTP flags remain unchanged.
+
+## Factual/MTP check queued for minimal stable routing
+
+`tests/check_serving_mtp.py --stable-routing --source-math --plain-capitals` now
+checks actual reference answers (`Paris.` and `Tokyo.`, ignoring EOS formatting)
+in addition to target-versus-MTP token agreement. Previously a mutually wrong
+answer could pass adapter equivalence, as the historical controlled-profile
+Tokyo result demonstrates. The new real-model check is queued behind the active
+paired screen and capped at 600 seconds after acquiring the shared lock.
+`records/stable-router-capitals-mtp.json` is pending; no factual pass is claimed.
+
+The first completed long-prompt paired case with minimal stable routing repeats
+bit-for-bit within both modes. Warmed grouped/native prefill is about 4.15/3.12
+TPS in this partial case; the second case is still running. Do not treat partial
+checkpoints as full quality acceptance or general throughput results.

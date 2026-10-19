@@ -11,6 +11,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
 p.add_argument("--plain-capitals", action="store_true")
+p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--source-math", action="store_true")
 a = p.parse_args()
 b = TargetBackend(
@@ -18,6 +19,7 @@ b = TargetBackend(
     memory_controller=False,
     speculation=True,
     deterministic_math=not a.source_math,
+    stable_routing=a.stable_routing,
     max_context=128,
     expert_budget=96 << 30,
     context_budget=512 << 20,
@@ -50,6 +52,11 @@ try:
         b.release(sequence)
         active.remove(sequence)
         print("reference complete", file=sys.stderr, flush=True)
+    if a.plain_capitals:
+        decoded = [
+            b.runtime.tokenizer.decode(x, skip_special_tokens=True) for x in reference
+        ]
+        assert decoded == [" Paris.", " Tokyo."], decoded
     b.speculation = True
     output = [[], []]
     for prompt in prompts:
@@ -72,6 +79,8 @@ try:
         scope="Two interleaved adapter requests; not HTTP transport or representative throughput",
         plain_capitals=a.plain_capitals,
         controlled_math=not a.source_math,
+        stable_routing=a.stable_routing,
+        factual_capitals_checked=a.plain_capitals,
         decoded_reference=[b.runtime.tokenizer.decode(x) for x in reference],
         decoded_speculative=[b.runtime.tokenizer.decode(x) for x in output],
     )
