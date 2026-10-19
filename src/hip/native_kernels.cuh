@@ -111,6 +111,37 @@ __global__ void fp8_matvec(const std::uint8_t *x, const std::uint8_t *xs,
   }
 }
 
+// ROCMFP2S: 32 codes in eight bytes followed by two signed UE4M3
+// half-block scales. This is distinct from the official E2M1/E8M0 format.
+__global__ void fp2_matvec(const std::uint8_t *x, const std::uint8_t *xs,
+                          const std::uint8_t *w, std::uint16_t *y,
+                          int M, int K) {
+  const int row = int(blockIdx.x)*4 + int(threadIdx.x)/32;
+  const int lane = int(threadIdx.x)%32;
+  if (row >= M) return;
+  const auto token = std::size_t(blockIdx.y);
+  const int groups = K/32;
+  float total = 0;
+  for (int group = 0; group < groups; ++group) {
+    const auto block = (std::size_t(row)*groups+group)*10;
+    const unsigned code = (w[block+lane/4] >> (2*(lane%4))) & 3;
+    const unsigned meta = w[block+8+(lane>=16)];
+    float scale = fp8(meta & 127)*0.5f;
+    if (meta & 128) scale = -scale;
+    const float weight = float(int(code)-1)*scale;
+    float partial = fp8(x[token*K+group*32+lane])*weight;
+    for (int offset = 16; offset; offset /= 2)
+      partial += __shfl_down(partial,offset,32);
+    if (lane == 0)
+      total = fmaf(partial,scale8(xs[token*groups+group]),total);
+  }
+  if (lane == 0) {
+    unsigned bits = __float_as_uint(total);
+    bits += 0x7fff+((bits>>16)&1);
+    y[token*M+row] = std::uint16_t(bits>>16);
+  }
+}
+
 // Parallelize independent 32-value groups while retaining the reference's
 // lane reduction tree and ascending group FMA accumulation order.
 // Candidate only: explicit ABI entry point, not the default dispatch.

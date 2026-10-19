@@ -373,3 +373,54 @@ integration, model-bootstrap admission, exact workspace estimator, MTP lookahead
 control or idle-quantizer cancellation is claimed yet. New representations and
 maintenance jobs do not exist to reclaim or pause. Real mixed tiers, MTP,
 quantization/quality work and good prefill/decode TPS are still unfinished.
+
+
+### Real compact expert codec and GPU operator (not enabled for serving)
+
+The runtime now reuses the existing local Lucebox ROCmFPx CPU quantizer, vendored
+with its MIT notice and exact source hashes in `third_party/rocmfpx`. The C source
+is unchanged; a portability shim removes the dependency on ggml execution.
+`src/quantize_ffi.cpp` decodes original FP4/E8M0 weights one row per worker,
+uses the existing two-codebook MIX fitter, and maps its second book's indices
+into ROCMFP2S signed-half-scale layout. Source bytes are never rewritten and no
+whole-matrix F32 copy is created. CPU workers are bounded to 1–32. Per-feature
+nonnegative F32 importance weights are supported for subsequent calibration.
+
+The explicit codec ID is `rocmfp2s-mix-search-v1`: 32 two-bit indices in eight
+bytes plus two signed UE4M3 half-block scales, ten bytes total (2.5 bits/weight).
+This is not official FP4 and is not literally a two-bit floating-point format.
+The inherited fitter searches five nearby scale codes, not all scales. An
+initial exhaustive-optimality assertion failed (MSE 10.5 versus 10.375 for one
+half-block); inspection confirmed the bounded search. Tests now independently
+verify the documented candidate-window algorithm, not a false global-optimum
+claim. More exhaustive or activation-aware candidates remain future work.
+
+`ExpertQuantizer` provides bounded CPU encoding/decoding. `NativeOps.fp2_linear`
+and the HIP kernel execute the packed format directly, using the same native
+block32 FP8 activation quantization and BF16 output interface. `Fp2ExpertModule`
+preserves F32 clamp/SiLU/routing before BF16/down activation quantization. It is
+an explicit standalone approximation component: native/exact mode, default
+cache publication and HTTP serving do not select it. No fake low-tier aliases
+or full-weight expansion are used.
+
+Four CPU checks cover every valid UE4M3 scale and sign, invalid scales/source/
+importance, parallel determinism and independent unweighted/weighted fitting
+oracles. All eight CTest groups pass in release and ASan/UBSan builds. The prior
+native FP4/FP8 batched/nondefault-stream fixture regression also passes. On GPU,
+all 513 tested FP2S projection outputs exactly match independent dequantized
+F32 multiplication rounded to BF16, including output tails and every scale/sign.
+
+For real main layer-0 expert-0, payload shrinks from 18,800,640 to 11,059,200
+bytes; encoding the three projections takes roughly 0.116/0.115/0.113 seconds
+with 32 workers. A four-vector random-input complete-expert diagnostic yields
+output NMSE 0.2200 and cosine 0.8835 versus native FP4. This is substantial local
+approximation error and is not an acceptable model-quality result. Decode-shape
+component time is 0.7109 ms for FP2S versus 0.6764 ms for native FP4: compactness
+has not yet delivered a speedup in the reference kernels. Evidence:
+`records/fp2-gpu.json`, with PASS limited to arithmetic/execution checks.
+
+Server-owned async quantization, atomic sidecars, held-out input sampling,
+quality-driven refinement, genuine mixed-tier publication and FP4 promotion
+are still required before adaptive serving can use this representation. FP1,
+MTP and useful full-model TPS are also unfinished. No completion notification
+has been sent.

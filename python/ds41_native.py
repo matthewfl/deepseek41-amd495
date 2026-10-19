@@ -32,6 +32,10 @@ class NativeOps:
             [pointer] * 5 + [ctypes.c_int] * 4 + [pointer]
         )
         self.library.ds41_linear.restype = ctypes.c_int
+        self.library.ds41_fp2_linear.argtypes = (
+            [pointer] * 4 + [ctypes.c_int] * 3 + [pointer]
+        )
+        self.library.ds41_fp2_linear.restype = ctypes.c_int
         self.library.ds41_bf16_linear.argtypes = (
             [pointer] * 3 + [ctypes.c_int] * 5 + [pointer]
         )
@@ -81,6 +85,46 @@ class NativeOps:
             )
         )
         return values, scales
+
+    def fp2_linear(self, values, activation_scales, weights):
+        """Explicit ROCMFP2S operator, retaining native block32 FP8 inputs."""
+        if values.ndim < 1 or weights.ndim != 3 or weights.dtype != torch.uint8:
+            raise ValueError("invalid FP2S rank/dtype")
+        inputs, outputs = values.shape[-1], weights.shape[0]
+        rows = math.prod(values.shape[:-1])
+        if (
+            not 0 < inputs <= 8192
+            or inputs % 32
+            or not 0 < outputs <= 2**31 - 4
+            or not 0 < rows <= 65535
+        ):
+            raise ValueError("invalid FP2S dimensions")
+        if values.dtype != torch.float8_e4m3fn or tuple(weights.shape[1:]) != (
+            inputs // 32,
+            10,
+        ):
+            raise ValueError("FP2S weight/activation format mismatch")
+        if activation_scales.dtype not in (torch.uint8, torch.float8_e8m0fnu) or tuple(
+            activation_scales.shape
+        ) != (*values.shape[:-1], inputs // 32):
+            raise ValueError("invalid FP2S activation scales")
+        stream = self._validate([values, activation_scales, weights])
+        result = torch.empty(
+            (*values.shape[:-1], outputs), dtype=torch.bfloat16, device=values.device
+        )
+        self._check(
+            self.library.ds41_fp2_linear(
+                values.data_ptr(),
+                activation_scales.data_ptr(),
+                weights.data_ptr(),
+                result.data_ptr(),
+                rows,
+                outputs,
+                inputs,
+                stream,
+            )
+        )
+        return result
 
     def linear(self, values, activation_scales, weights, weight_scales, *, bits):
         if bits not in (4, 8) or values.ndim < 1 or weights.ndim != 2:

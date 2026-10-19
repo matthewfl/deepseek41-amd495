@@ -85,3 +85,14 @@ EXPORT int ds41_linear_grouped(const std::uint8_t *x, const std::uint8_t *xs,
   }
   return int(hipGetLastError());
 }
+
+EXPORT int ds41_fp2_linear(const std::uint8_t *x, const std::uint8_t *xs,
+                           const std::uint8_t *w, std::uint16_t *y,
+                           int rows, int outputs, int inputs, void *stream) {
+  if (!x || !xs || !w || !y || rows <= 0 || rows > 65535 || outputs <= 0 ||
+      outputs > INT_MAX-3 || inputs <= 0 || inputs > 8192 || inputs % 32)
+    return int(hipErrorInvalidValue);
+  hipLaunchKernelGGL(ds41::gpu::fp2_matvec,dim3((outputs+3)/4,rows),dim3(128),0,
+                     reinterpret_cast<hipStream_t>(stream),x,xs,w,y,outputs,inputs);
+  return int(hipGetLastError());
+}

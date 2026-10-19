@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ds41_adaptive_runtime LANGUAGES CXX)
+project(ds41_adaptive_runtime LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -130,5 +130,19 @@ if(DS41_SANITIZE)
   # Python dlopens the instrumented shared library. Preload ASan so it is first;
   # Python interpreter allocations are outside this test's leak accounting.
   set_property(TEST store-ffi APPEND PROPERTY ENVIRONMENT
+    "LD_PRELOAD=${DS41_ASAN_LIBRARY}" "ASAN_OPTIONS=detect_leaks=0")
+endif()
+
+# Standalone reused ROCmFP2S codec; no ggml execution/runtime dependency.
+add_library(ds41_quantize_ffi SHARED src/quantize_ffi.cpp third_party/rocmfpx/rocmfpx.c)
+target_include_directories(ds41_quantize_ffi PRIVATE third_party/rocmfpx)
+target_link_libraries(ds41_quantize_ffi PRIVATE ds41_core m)
+target_compile_options(ds41_quantize_ffi PRIVATE -fno-fast-math -ffp-contract=off)
+
+add_test(NAME expert-quantizer COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_quantize.py -v)
+set_tests_properties(expert-quantizer PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "DS41_QUANTIZE_FFI=$<TARGET_FILE:ds41_quantize_ffi>" TIMEOUT 30)
+if(DS41_SANITIZE)
+  set_property(TEST expert-quantizer APPEND PROPERTY ENVIRONMENT
     "LD_PRELOAD=${DS41_ASAN_LIBRARY}" "ASAN_OPTIONS=detect_leaks=0")
 endif()

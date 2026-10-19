@@ -190,3 +190,21 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 The component test injects pressure against real expert allocations without
 loading the full model. It checks actual allocator release, pinned lifetimes,
 continued demand loading, admission rejection and missing telemetry handling.
+
+
+## Compact expert codec component
+
+```sh
+cmake --build build --target ds41_quantize_ffi native-ffi -j32
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_fp2_gpu.py \
+    --catalog cache/official-1017.sqlite
+```
+
+`python/ds41_quantize.py` adapts the reused ROCmFP2S quantizer and exposes a real
+2.5-bit/weight expert representation with direct GPU execution. It is disabled
+in default serving. Its first real-expert screen saves 41% payload but has
+substantial local approximation error and no kernel speedup; it is groundwork
+for calibration and adaptive residency, not an accepted quality configuration.
+See implementation status and `third_party/rocmfpx/README.ds41.md` for semantics,
+provenance and remaining work.
