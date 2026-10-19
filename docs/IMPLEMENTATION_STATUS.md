@@ -1071,3 +1071,21 @@ other changed intermediate inputs with small captured cases before another
 full-model acceptance run. The HTTP adapter's eight transport tests and the two
 vendor math-scope cleanup tests pass after this integration; neither test set
 qualifies model quality or integrated adaptive/MTP serving.
+
+## Captured attention replay investigation
+
+The synchronized reference/vendor/reference probe finds identical sparse-attention
+inputs and outputs through calls 0–37. At calls 38–39, both Q and KV inputs have
+already changed; sink and indices remain equal. Consequently this run does not
+implicate sparse attention as the origin of replay variation. The first changed
+case is saved locally without checkpoint weights and replayed independently:
+both captured inputs produce exactly their recorded outputs on four repeats.
+Evidence: `records/attention-replay-diagnosis.json` and
+`records/attention-capture-replay.json`. Timings in the latter are diagnostic,
+include first-use overhead and are not a warmed performance comparison.
+
+The official sparse attention kernel is TileLang (not Triton), with 64-key
+online softmax, BF16 probabilities and F32 accumulation. TileLang is installed,
+but this kernel has not yet been compiled or qualified on the AMD device.
+Next numerical isolation should inspect the layer preceding the changed Q/KV;
+attention performance can be evaluated separately using this small saved case.

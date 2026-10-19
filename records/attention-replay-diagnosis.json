@@ -1,0 +1,486 @@
+{
+  "rows": [
+    {
+      "call": 0,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 1,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 2,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 3,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 4,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 5,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 6,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 7,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 8,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 9,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 10,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 11,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 12,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 13,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 14,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 15,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 16,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 17,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 18,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 19,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 20,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 21,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 22,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 23,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 24,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 25,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 26,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 27,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 28,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 29,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 30,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 31,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 32,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 33,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 34,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 35,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 36,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 37,
+      "input_exact": true,
+      "output_exact": true,
+      "fields_exact": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "call": 38,
+      "input_exact": false,
+      "output_exact": false,
+      "fields_exact": [
+        false,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "call": 39,
+      "input_exact": false,
+      "output_exact": false,
+      "fields_exact": [
+        false,
+        false,
+        true,
+        true,
+        false
+      ]
+    }
+  ],
+  "saved_case": true,
+  "scope": "Synchronized attention-boundary diagnostic; scheduling differs from uninstrumented execution"
+}
