@@ -350,3 +350,19 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 The full-model check verifies wrong-branch and partial-failure recovery with exact
 logit replay. Small original-model checks additionally cover window wrap and
 compression ratios 0/1/2. These are correctness checks, not speculation speedups.
+
+### Experimental native MTP HTTP backend
+
+```bash
+./scripts/serve.sh --mtp --max-context 2048 --expert-gib 96 --context-mib 512
+```
+
+This opt-in greedy backend loads the native draft weights (about 7 GiB beyond
+main-model/expert/context storage) and verifies proposed blocks with the target.
+It uses controlled native math with stable router ties; compiled control math
+is currently incompatible. The existing completion/chat JSON and SSE endpoints
+are unchanged. Only accepted target tokens count toward the requested output
+limit. Two real interleaved adapter requests match ordinary target output;
+full MTP HTTP streaming, pressure and 1/2/4-stream qualification are still pending.
+The flag is experimental and does not promise a speedup on every prompt. Launch
+manually in the foreground; no service/autostart is installed.

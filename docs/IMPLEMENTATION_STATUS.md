@@ -1164,3 +1164,19 @@ row after releasing runtime context ownership. Verification errors publish no
 tokens and do not decrement the output budget. These tests use a fake runtime;
 real two-context target/MTP comparison is separately exercised by
 `tests/check_serving_mtp.py`, with no HTTP/throughput claim from fake checks.
+
+## Real speculative adapter context test passes
+
+Two interleaved real request contexts produce exactly the same seven-token
+outputs as their ordinary-target runs, using the controlled native profile.
+Both finish with zero remaining budget and no pending tokens. The interleaved
+phase takes 26.57 seconds including both prefills, so this is context-isolation
+and output-budget evidence, not decode TPS. Record:
+`records/serving-mtp-contexts.json`. The run began before the subsequent boundary
+fallback/cleanup edit; those branches are separately covered by the six component
+tests and are not exercised by these short requests.
+
+The manual launcher now exposes `--mtp` as an experimental opt-in and selects
+the controlled native math profile for it. It rejects `--compiled-math` together
+with MTP. Default serving is unchanged. Real HTTP MTP JSON/SSE, cancellation,
+pressure and broader concurrency/quality/performance acceptance remain pending.

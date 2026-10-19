@@ -26,6 +26,11 @@ def main():
     p.add_argument("--queue-capacity", type=int, default=16)
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--mtp",
+        action="store_true",
+        help="experimental native greedy speculation; reserves resident draft weights",
+    )
+    p.add_argument(
         "--native-linear-kernel",
         choices=("reference", "fp8_tiled"),
         default="reference",
@@ -40,6 +45,8 @@ def main():
         p.error("context, memory and queue limits must be positive")
     if a.sample_mib < 0 or a.sample_every < 1:
         p.error("sample memory must be nonnegative and sample interval positive")
+    if a.mtp and a.compiled_math:
+        p.error("MTP currently requires eager control math")
     if a.compiled_math and a.native_linear_kernel != "reference":
         p.error("compiled math currently requires reference native kernels")
     # Shared with the lab: do not collide with profiling/benchmark jobs.
@@ -58,6 +65,8 @@ def main():
                 expert_budget=a.expert_gib << 30,
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
+                speculation=a.mtp,
+                deterministic_math=a.mtp,
                 native_linear_kernel=a.native_linear_kernel,
                 sample_bank=(
                     None

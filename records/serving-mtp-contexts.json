@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "reference": [
+    [
+      19,
+      14,
+      223,
+      20,
+      14,
+      223,
+      21
+    ],
+    [
+      5,
+      15255,
+      14478,
+      28,
+      20870,
+      270,
+      99137
+    ]
+  ],
+  "speculative": [
+    [
+      19,
+      14,
+      223,
+      20,
+      14,
+      223,
+      21
+    ],
+    [
+      5,
+      15255,
+      14478,
+      28,
+      20870,
+      270,
+      99137
+    ]
+  ],
+  "remaining": [
+    0,
+    0
+  ],
+  "pending": [
+    0,
+    0
+  ],
+  "interleaved_seconds": 26.5720062260516,
+  "scope": "Two interleaved adapter requests, seven outputs each; not HTTP transport or representative throughput"
+}
