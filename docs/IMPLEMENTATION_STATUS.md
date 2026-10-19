@@ -2076,3 +2076,19 @@ transaction. No-sampling defaults add no extra synchronization. The real model
 lifecycle test now injects an output-head failure after routed vectors have been
 staged and checks parent invisibility, route rollback and quota release. All 17
 core groups pass; this expanded GPU lifecycle test is queued and not yet accepted.
+
+## Grouped FP8 probe: useful prefill candidate, decode regresses
+
+`records/fp8-grouped-vendor-probe.json` completed successfully. At 32/128 rows,
+K=32 grouping plus ordered reduction is 2.65–9.76x faster than native FP8 across
+the three synthetic dense shapes, excluding expansion costs. Single-row speedup
+is only 0.17–0.57x, so this should not replace decode. Five-row behavior varies
+(0.64–2.41x); a prefill candidate needs a minimum-row/shape decision.
+
+Eleven of twelve cases are bit-exact. The 128x8192 input /5120-output case is not
+bit-exact despite very small NMSE; grouping therefore does not guarantee native
+FP8 equality. This is neither full-model quality qualification nor proof that
+existing deterministic-control requirements can safely be removed. The next
+meaningful performance step is bounded prefill-only integration and actual
+teacher-forced/native-control quality comparison, rather than more tile tuning.
+No production dispatch has changed.
