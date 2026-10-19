@@ -424,3 +424,57 @@ quality-driven refinement, genuine mixed-tier publication and FP4 promotion
 are still required before adaptive serving can use this representation. FP1,
 MTP and useful full-model TPS are also unfinished. No completion notification
 has been sent.
+
+
+### Bounded quantization service and immutable sidecar restart cache
+
+`ds41_artifacts.py` defines a non-executable raw-byte sidecar format with bounded
+JSON metadata, source/catalog identity, canonical expert payload SHA256, codec
+and calibration identity, validated projection shapes, per-part hashes and a
+whole-record content hash. ROCMFP2S reserved scale codes and malformed/oversized
+records are rejected. Data records are immutable and content-addressed. A record
+is flushed/fsynced before atomic logical-reference replacement, so an interrupted
+publication leaves the earlier reference usable. Older records support explicit
+rollback reads; no in-place checkpoint or record mutation is used.
+
+Writers serialize through an unprivileged file lock. A default 8 GiB disk quota
+counts all retained/orphan records, and existing identical records do not charge
+twice. Quota exhaustion rejects preparation without moving the current reference.
+There is no automatic garbage collector yet: future version retirement must
+identify safe rollback/active-record retention before deleting old records.
+Five CPU tests cover roundtrip/restart, version retention, interrupted reference
+replacement, checksum/provenance failures, size/shape/scale validation and quota.
+All nine core CTest groups pass.
+
+`ds41_quantization_service.py` owns one CPU quantization worker with up to 32
+codec threads, bounded pending-job count and conservative working-memory charges.
+Its separately bounded native source cache defaults to 64 MiB; job reservations
+default to 192 MiB. These are separate component budgets, not a measured RSS cap.
+Requests deduplicate by expert/codec/calibration. Importance vectors are copied
+and detached from caller graphs before the job runs. Ticket cancellation affects
+only that subscriber. Administrative pause cancels queued work and checks running
+jobs between source/projection/publication units. Publication is serialized with
+pause. Failed/cancelled jobs do not retain large tensor traceback frames. Results
+are small descriptors rather than whole payloads retained by completed futures.
+
+Every preparation starts from a verified canonical FP4 expert. Restart reuse
+validates the sidecar against the freshly read canonical payload hash; it saves
+quantization but still reads the native expert. An unchanged catalog identity
+alone is not treated as a newly verified payload hash. Persistent artifacts do
+not certify quality and are not automatically published into GPU execution.
+
+The real-source test prepares main/0/0, checks its known canonical SHA, validates
+11,059,200 payload bytes, deduplicates two subscribers, rejects excess work, and
+proves one subscriber's cancellation does not abort the shared job. A fresh
+service instance reuses the same immutable record. Pausing a second expert's job
+at a projection boundary prevents partial publication and releases job charges.
+The test uses a temporary cache directory on the workspace filesystem and cleans
+it after validation. Generation was about 0.416 s and restart reuse about 0.083 s
+in this diagnostic, not a serving or disk-bandwidth benchmark. Evidence:
+`records/quantization-service.json` and `tests/check_quantization_service.py`.
+
+The service is ready for runtime integration, but default HTTP serving remains
+native-only. Automatic adaptive preparation, governor pause/budget linkage,
+quality-gated live FP2/FP4 version selection/promotion and sidecar garbage
+collection remain required. Held-out sampling/refinement, FP1, native MTP and
+good end-to-end TPS are also still unfinished. No completion notification is due.

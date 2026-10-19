@@ -17,6 +17,10 @@ add_executable(ds41-expert-probe src/expert_probe.cpp)
 target_link_libraries(ds41-expert-probe PRIVATE ds41_core)
 enable_testing()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME expert-sidecars COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_artifacts.py -v)
+set_tests_properties(expert-sidecars PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+
 add_test(NAME pressure-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_pressure.py -v)
 set_tests_properties(pressure-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)

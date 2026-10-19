@@ -208,3 +208,20 @@ substantial local approximation error and no kernel speedup; it is groundwork
 for calibration and adaptive residency, not an accepted quality configuration.
 See implementation status and `third_party/rocmfpx/README.ds41.md` for semantics,
 provenance and remaining work.
+
+
+`python/ds41_quantization_service.py` now provides bounded asynchronous expert
+preparation and a checksummed atomic sidecar restart cache. It reuses canonical
+source weights, deduplicates jobs, supports administrative pause and applies a
+disk quota. Successful preparation does not certify quality or activate a GPU
+tier; default HTTP serving remains native-only pending adaptive policy wiring.
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_quantization_service.py \
+    --catalog cache/official-1017.sqlite
+```
+
+This CPU-only real-source check exercises generation, shared-job cancellation,
+restart reuse and pause before publication. No conversion script or root package
+installation is required for the service component.
