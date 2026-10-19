@@ -185,6 +185,20 @@ class SnapshotExpertPool:
             or ("prefill" if self.start_position == 0 else "decode"),
         )
 
+    def execute_routed(self, keys, x, indices, weights, shared_fn):
+        if self.snapshot is None:
+            raise RuntimeError("expert precision snapshot not bound")
+        # Main model only for now; draft/MTP keeps its existing execution path.
+        if any(key[0] != "main" for key in keys):
+            return None
+        return self.pool.execute_routed_versions(
+            [self.snapshot.version(key) for key in keys],
+            x,
+            indices,
+            weights,
+            shared_fn,
+        )
+
     def acquire(self, key, *, wait_for_inflight=False):
         if self.snapshot is None:
             raise RuntimeError("expert precision snapshot not bound")

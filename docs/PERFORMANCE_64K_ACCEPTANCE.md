@@ -126,3 +126,44 @@ component times improve from6.34→4.65ms(native gate),5.02→3.33ms(compact gat
 6.27→4.75ms(native down). Earlier results are preserved in
 `records/routed-wmma-v0.json`. This is still an isolated projection; prefetching,
 route preparation, complete FFN and host integration remain pending.
+
+## Grouped routed FFN and cache integration
+
+The packed WMMA adapter now implements the complete routed FFN, rather than
+isolated projections: one input quantization shared across gate/up, expert-sorted
+route tiles, compiled SwiGLU/routing, one hidden quantization, down projection,
+ordered FP32 accumulation and shared-expert addition before BF16 rounding.
+Mixed native FP4 and compact FP2S groups execute into disjoint route slots.
+This preserves the precision manifest; it does not lower any expert's precision
+or change routing. Grouped matrix accumulation remains experimental numerics.
+
+Seven synthetic cases pass with maximum NMSE 3.60e-7 and exact candidate replay.
+The reference now explicitly selects the best existing integer-FP4/vector-FP8
+NativeOps profile, rather than comparing decode against the default scalar
+profile. At1024tokens/eight experts/top2, native FFN measured29.58→19.52ms
+(1.52×), compact1208.56→9.09ms(132.99× relative to its scalar adapter), and mixed
+586.94→11.01ms(53.29×). Small compact batches can be slower; a tiny test measured
+0.724→1.056ms. These measurements include route preparation and compiled
+pointwise work but exclude disk/model execution. Earlier2.3×native timing was a
+separate run; neither is an end-to-end64K result.
+
+The model can explicitly enable this path with `runtime.enable_routed_wmma()`.
+Main-model prefill batches≥32rows use it when all selected immutable payloads
+fit the expert budget. Existing sequential execution remains available for
+smaller batches, draft/MTP and insufficient residency. One shared completion
+event protects every selected version, including partial submission on error;
+leases retire after event registration. Descriptors retain tensors only during
+the call. Route journals, provisional sample capture and shared-expert ordering
+remain in place. This is opt-in, with grouped batch/projection counters.
+
+A real-source two-expert1024token cache probe passes at1.85e-10NMSE and measures
+19.30→14.86ms(1.30×), including descriptor validation and cache dispatch. It
+checks shared completion events, zero leaked pins, exact low-budget sequential
+fallback and complete payload retirement. All22core CTest groups pass. Evidence:
+`records/routed-ffn-probe.json` and `records/routed-cache-probe.json`.
+
+These gains alone do not establish500/10TPS. Native268.9GiB expert streaming
+remains structurally unsuitable for a187.9GiB machine at that target. The next
+major step is an explicitly qualified mostly-resident compact base, grouped
+execution and native hot upgrades; pressure reclamation and workspace/MTP/KV
+memory must share the physical budget. No64K pass is claimed.

@@ -18,10 +18,12 @@ p.add_argument("--decode", type=int, default=16)
 p.add_argument("--expert-gib", type=int, default=96)
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--dense-chunk-rows", type=int, default=128)
+p.add_argument("--routed-wmma", action="store_true")
+p.add_argument("--report", type=Path)
 a = p.parse_args()
 if not 1 <= a.tokens <= 65553 or not 2 <= a.decode <= 128:
     p.error("bounded token/decode counts required")
-path = Path(f"records/bulk-initial-{a.tokens}.json")
+path = a.report or Path(f"records/bulk-initial-{a.tokens}.json")
 report = dict(
     status="loading",
     requested_tokens=a.tokens,
@@ -29,6 +31,7 @@ report = dict(
     expert_gib=a.expert_gib,
     indexer_workspace_mib=a.indexer_workspace_mib,
     dense_chunk_rows=a.dense_chunk_rows,
+    routed_wmma=a.routed_wmma,
     scope="direct initial-prefill pilot; original native weight storage, experimental full-GEMM/fused-attention accumulation; no global quality claim",
     layers=[],
 )
@@ -56,6 +59,8 @@ runtime = TargetRuntime(
     indexer_workspace=a.indexer_workspace_mib << 20,
     dense_prefill_chunk_rows=a.dense_chunk_rows,
 )
+if a.routed_wmma:
+    runtime.enable_routed_wmma()
 handles = []
 try:
     with torch.inference_mode():

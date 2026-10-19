@@ -177,6 +177,8 @@ class GpuExpertPool:
         self.cpu = checkpoint.store.cache(cpu_budget, workers=workers)
         self.ops = NativeOps()
         self.compiled_executor = None
+        self.routed_wmma = None
+        self.routed_batches = 0
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
         self._versions = OrderedDict()
@@ -185,6 +187,106 @@ class GpuExpertPool:
         self._resident = self._reserved = 0
         self._closed = False
         self.hits = self.loads = self.evictions = 0
+
+    def enable_routed_wmma(self):
+        """Opt-in packed grouped FFN; owner thread/stream follows NativeOps."""
+        from ds41_routed_wmma import RoutedWmma
+
+        self.routed_wmma = RoutedWmma(ops=self.ops)
+
+    @torch.inference_mode()
+    def execute_routed_versions(self, references, x, indices, weights, shared_fn):
+        """Return None before submission when selected payload cannot fit.
+
+        Immutable leases pin selected versions until a shared completion event
+        retires all grouped projections. Descriptors exist only for this call.
+        """
+        if self.routed_wmma is None or x.shape[0] < 32:
+            return None
+        references = tuple(references)
+        required = sum(
+            (
+                self._bytes(ref.key)
+                if ref.artifact is None
+                else self._compact_bytes(ref)[0]
+            )
+            for ref in references
+        )
+        with self._lock:
+            if required > self.budget:
+                return None
+        leases = []
+        try:
+            try:
+                for offset, ref in enumerate(references):
+                    self.prefetch(
+                        [
+                            item.key
+                            for item in references[
+                                offset : offset + self.prefetch_limit
+                            ]
+                            if item.artifact is None
+                        ]
+                    )
+                    leases.append(self.acquire_version(ref, wait_for_inflight=True))
+            except MemoryError:
+                # No compute was submitted; small-budget sequential path remains valid.
+                return None
+            groups = []
+            count = indices.max().item() + 1
+            for bits in (2, 4):
+                entries = [
+                    (ref.key[2], lease._version.module)
+                    for ref, lease in zip(references, leases)
+                    if (2 if ref.artifact is not None else 4) == bits
+                ]
+                if not entries:
+                    continue
+                projections = []
+                for name in ("w1", "w3", "w2"):
+                    packed, scales = [None] * count, [None] * count
+                    for expert, module in entries:
+                        linear = getattr(module, name)
+                        packed[expert] = linear.weight if bits == 4 else linear.packed
+                        scales[expert] = linear.scale if bits == 4 else None
+                    projections.append(
+                        self.routed_wmma.register(packed, scales, bits=bits)
+                    )
+                groups.append(tuple(projections))
+            limits = {lease._version.module.limit for lease in leases}
+            if len(limits) != 1:
+                raise ValueError("grouped experts require one SwiGLU clamp")
+            result = self.routed_wmma.ffn_groups(
+                groups,
+                x.contiguous(),
+                indices.contiguous(),
+                weights.contiguous(),
+                limit=limits.pop(),
+                shared_fn=shared_fn,
+            )
+            self.routed_batches += 1
+            return result
+        finally:
+            if leases:
+                try:
+                    with torch.cuda.device(self.device):
+                        event = torch.cuda.Event()
+                        event.record(torch.cuda.current_stream())
+                    with self._lock:
+                        for lease in leases:
+                            version = lease._version
+                            version.events = [
+                                e for e in version.events if not e.query()
+                            ]
+                            version.events.append(event)
+                except BaseException:
+                    with self._lock:
+                        for lease in leases:
+                            lease._version.failed = True
+                    raise
+                finally:
+                    for lease in leases:
+                        lease.close()
 
     @staticmethod
     def _key(key):
@@ -610,6 +712,19 @@ class CachedMoE(torch.nn.Module):
                     positions.setdefault(expert, []).append(position)
         output = torch.zeros_like(flat, dtype=torch.float32)
         keys = [(self.family, self.layer, expert) for expert in selected]
+        batch = getattr(self.pool, "execute_routed", None)
+        if batch is not None:
+            grouped = batch(
+                keys, flat, indices, weights, lambda: self.shared_experts(flat)
+            )
+            if grouped is not None:
+                if observing:
+                    for key in keys:
+                        row, slot = torch.where(indices == key[2])
+                        self.pool.observe(
+                            key, flat[row], weights[row, slot, None], positions[key[2]]
+                        )
+                return grouped.to(x.dtype).reshape(shape)
         for offset, key in enumerate(keys):
             self.pool.prefetch(keys[offset : offset + self.pool.prefetch_limit])
             row, slot = torch.where(indices == key[2])

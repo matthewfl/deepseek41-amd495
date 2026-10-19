@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "nmse": 1.850787856305658e-10,
+  "seconds": {
+    "reference": 0.019299975014291704,
+    "grouped": 0.01486111804842949
+  },
+  "speedup": 1.298689301262317,
+  "shared_completion_event": true,
+  "insufficient_budget_fallback_exact": true,
+  "retired_payload_bytes": 0,
+  "scope": "two real native experts, synthetic 1024-token input, shared branch, snapshot/cache leases and pressure fallback; no model/64K throughput claim"
+}

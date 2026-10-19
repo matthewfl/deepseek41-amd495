@@ -1,0 +1,124 @@
+{
+  "scope": "resident synthetic routed FFN including route preparation, quantization, compiled SwiGLU and ordered reduction; no disk/model/64K throughput or quality claim",
+  "records": [
+    {
+      "bits": 4,
+      "inter": 256,
+      "dim": 128,
+      "tokens": 33,
+      "experts": 4,
+      "topk": 2,
+      "nmse": 0.0,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 1.4483229310717434,
+      "seconds": {
+        "current_resident_reference": 0.005682068993337452,
+        "packed_compiled": 0.0010424050269648433
+      },
+      "speedup": 5.45092247864715,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 2,
+      "inter": 256,
+      "dim": 128,
+      "tokens": 33,
+      "experts": 4,
+      "topk": 2,
+      "nmse": 3.114626565547951e-07,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.0014523389982059598,
+      "seconds": {
+        "current_resident_reference": 0.0007244698936119676,
+        "packed_compiled": 0.0010558039648458362
+      },
+      "speedup": 0.6861784173331377,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 4,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 1024,
+      "experts": 8,
+      "topk": 2,
+      "nmse": 1.280112194024241e-08,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.014219047036021948,
+      "seconds": {
+        "current_resident_reference": 0.029577827895991504,
+        "packed_compiled": 0.019517382024787366
+      },
+      "speedup": 1.515460826581517,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 2,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 1024,
+      "experts": 8,
+      "topk": 2,
+      "nmse": 1.6682437653514626e-09,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.19714716903399676,
+      "seconds": {
+        "current_resident_reference": 1.2085592290386558,
+        "packed_compiled": 0.009087800048291683
+      },
+      "speedup": 132.98699604045973,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 4,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 1,
+      "experts": 8,
+      "topk": 6,
+      "nmse": 0.0,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.07118050497956574,
+      "seconds": {
+        "current_resident_reference": 0.003185654990375042,
+        "packed_compiled": 0.0024474250385537744
+      },
+      "speedup": 1.301635367862993,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 0,
+      "inter": 256,
+      "dim": 128,
+      "tokens": 65,
+      "experts": 8,
+      "topk": 3,
+      "nmse": 3.5939370945925475e-07,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 1.2301937299780548,
+      "seconds": {
+        "current_resident_reference": 0.004707393003627658,
+        "packed_compiled": 0.0008751970017328858
+      },
+      "speedup": 5.378666739382154,
+      "packed_replay_exact": true
+    },
+    {
+      "bits": 0,
+      "inter": 2304,
+      "dim": 5120,
+      "tokens": 1024,
+      "experts": 8,
+      "topk": 2,
+      "nmse": 4.452379354091818e-09,
+      "finite": true,
+      "cold_compile_and_execution_seconds": 0.011744222021661699,
+      "seconds": {
+        "current_resident_reference": 0.5869373920140788,
+        "packed_compiled": 0.011014693067409098
+      },
+      "speedup": 53.28676781296272,
+      "packed_replay_exact": true
+    }
+  ]
+}

@@ -39,12 +39,30 @@ __device__ unsigned pick(unsigned t0,unsigned t1,unsigned codes) {
   return __builtin_amdgcn_perm(t1,t0,codes*0x202u+0x01000100u);
 }
 
+struct Raw { uint4 codes;unsigned meta; };
+template<int Bits>
+__device__ __forceinline__ Raw load_raw(const unsigned char *w,const unsigned char *sc,
+                                      std::size_t row,int groups,int group) {
+  Raw value;
+  if constexpr(Bits==4) {
+    value.codes=*reinterpret_cast<const uint4*>(w+row*(groups*16)+group*16);
+    value.meta=sc[row*groups+group];
+  } else {
+    const auto *raw=reinterpret_cast<const unsigned short*>(w+(row*groups+group)*10);
+    value.codes=make_uint4(unsigned(raw[0])|(unsigned(raw[1])<<16),
+                          unsigned(raw[2])|(unsigned(raw[3])<<16),0,0);
+    value.meta=raw[4];
+  }
+  return value;
+}
+
 template<int Bits,int BN>
 __global__ __launch_bounds__(256) void project(
  const unsigned long long *wp,const unsigned long long *sp,
  const unsigned short *x,const int2 *tiles,const int *bounds,const int *ids,
- unsigned short *out,int n,int k,int divisor) {
+ unsigned short *out,int n,int k,int divisor,const int *actual_tiles=nullptr) {
   constexpr int BM=128,BK=64,Stride=72,NF=BN/32;
+  if(actual_tiles&&int(blockIdx.y)>=*actual_tiles)return;
   const int2 tile=tiles[blockIdx.y];
   const int expert=tile.x,r0=tile.y,last=min(r0+BN,bounds[expert+1]);
   const auto *w=reinterpret_cast<const unsigned char*>(wp[expert]);
@@ -55,22 +73,34 @@ __global__ __launch_bounds__(256) void project(
   __shared__ __align__(16) unsigned short sw[BM*Stride];
   __shared__ __align__(16) unsigned short sx[BN*Stride];
   V8 acc[2][NF]={};
+  const int decode_row=tid/2,decode_half=tid&1;
+  Raw raw=load_raw<Bits>(w,sc,std::size_t(m0+decode_row),k/32,decode_half);
+  constexpr int Loads=BN*(BK/8)/256;
+  const unsigned short *source[Loads];
+  int lds[Loads];bool live[Loads];uint4 values[Loads];
+  #pragma unroll
+  for(int i=0;i<Loads;++i) {
+    const int slot=tid+i*256,row=slot/(BK/8),col=(slot%(BK/8))*8;
+    live[i]=r0+row<last;
+    const int input=live[i]?ids[r0+row]/divisor:0;
+    source[i]=x+std::size_t(input)*k+col;
+    lds[i]=row*Stride+col;
+    values[i]=live[i]?*reinterpret_cast<const uint4*>(source[i]):make_uint4(0,0,0,0);
+  }
   for(int kb=0;kb<k;kb+=BK) {
     const int row=tid/2,group=(kb/32)+(tid&1);
     auto *dest=reinterpret_cast<unsigned*>(sw+row*Stride+(tid&1)*32);
     if constexpr(Bits==4) {
-      const unsigned scale=sc[std::size_t(m0+row)*(k/32)+group];
-      const uint4 raw=*reinterpret_cast<const uint4*>(w+std::size_t(m0+row)*(k/2)+group*16);
-      const unsigned words[4]={raw.x,raw.y,raw.z,raw.w};
+      const unsigned scale=raw.meta;
+      const unsigned words[4]={raw.codes.x,raw.codes.y,raw.codes.z,raw.codes.w};
       #pragma unroll
       for(int p=0;p<16;++p) {
         const unsigned byte=(words[p/4]>>(8*(p&3)))&255;
         dest[p]=unsigned(fp4_bits(byte&15,scale))|(unsigned(fp4_bits(byte>>4,scale))<<16);
       }
     } else {
-      const auto *raw=reinterpret_cast<const unsigned short*>(w+(std::size_t(m0+row)*(k/32)+group)*10);
-      const unsigned words[2]={unsigned(raw[0])|(unsigned(raw[1])<<16),unsigned(raw[2])|(unsigned(raw[3])<<16)};
-      const unsigned meta=raw[4];
+      const unsigned words[2]={raw.codes.x,raw.codes.y};
+      const unsigned meta=raw.meta;
       #pragma unroll
       for(int half=0;half<2;++half) {
         const unsigned scale=fp2_scale_bits((meta>>(8*half))&255);
@@ -85,28 +115,25 @@ __global__ __launch_bounds__(256) void project(
       }
     }
     #pragma unroll
-    for(int slot=tid;slot<BN*(BK/8);slot+=256) {
-      const int row=slot/(BK/8),col=(slot%(BK/8))*8;
-      uint4 values=make_uint4(0,0,0,0);
-      if(r0+row<last) {
-        const int input=ids[r0+row]/divisor;
-        values=*reinterpret_cast<const uint4*>(x+std::size_t(input)*k+kb+col);
-      }
-      *reinterpret_cast<uint4*>(sx+row*Stride+col)=values;
-    }
+    for(int i=0;i<Loads;++i)*reinterpret_cast<uint4*>(sx+lds[i])=values[i];
     __syncthreads();
+    // Stage the next global reads while the matrix instructions consume LDS.
+    if(kb+BK<k) {
+      raw=load_raw<Bits>(w,sc,std::size_t(m0+decode_row),k/32,(kb+BK)/32+decode_half);
+      #pragma unroll
+      for(int i=0;i<Loads;++i)if(live[i])
+        values[i]=*reinterpret_cast<const uint4*>(source[i]+kb+BK);
+    }
     #pragma unroll
     for(int ks=0;ks<BK;ks+=16) {
-      H16 a[2],b[NF];
+      const H16 a0=frag(sw+(wm+sub)*Stride+ks);
+      const H16 a1=frag(sw+(wm+16+sub)*Stride+ks);
       #pragma unroll
-      for(int i=0;i<2;++i)a[i]=frag(sw+(wm+i*16+sub)*Stride+ks);
-      #pragma unroll
-      for(int j=0;j<NF;++j)if(r0+wn+j*16<last)b[j]=frag(sx+(wn+j*16+sub)*Stride+ks);
-      #pragma unroll
-      for(int i=0;i<2;++i)
-        #pragma unroll
-        for(int j=0;j<NF;++j)if(r0+wn+j*16<last)
-          acc[i][j]=__builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a[i],b[j],acc[i][j]);
+      for(int j=0;j<NF;++j)if(r0+wn+j*16<last) {
+        const H16 b=frag(sx+(wn+j*16+sub)*Stride+ks);
+        acc[0][j]=__builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a0,b,acc[0][j]);
+        acc[1][j]=__builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a1,b,acc[1][j]);
+      }
     }
     __syncthreads();
   }
@@ -124,6 +151,45 @@ __global__ __launch_bounds__(256) void project(
       }
   }
 }
+
+__global__ void build_tiles(const int *bounds,const unsigned long long *active,
+                           int experts,int bn,int2 *tiles,int *total) {
+  __shared__ int scan[1024];
+  const int e=threadIdx.x;
+  int count=0,first=0;
+  if(e<experts&&(!active||active[e])) {
+    first=bounds[e];count=(bounds[e+1]-first+bn-1)/bn;
+  }
+  scan[e]=count;
+  for(int offset=1;offset<1024;offset*=2) {
+    __syncthreads();
+    const int value=e>=offset?scan[e-offset]:0;
+    __syncthreads();
+    scan[e]+=value;
+  }
+  __syncthreads();
+  const int start=scan[e]-count;
+  for(int i=0;i<count;++i)tiles[start+i]=make_int2(e,first+i*bn);
+  if(e==1023)*total=scan[e];
+}
+__global__ void decode_input(const unsigned char *values,const unsigned char *scales,
+                             unsigned short *out,int count) {
+  const int index=blockIdx.x*256+threadIdx.x;
+  if(index<count)out[index]=bf16(ds41::gpu::fp8(values[index])*ds41::gpu::scale8(scales[index/32]));
+}
+}
+extern "C" __attribute__((visibility("default")))
+int ds41_routed_build_tiles(const void *bounds,const void *active,int experts,int bn,
+                            void *tiles,void *count,hipStream_t stream) {
+  if(!bounds||!tiles||!count||experts<1||experts>1024||(bn!=64&&bn!=128))return hipErrorInvalidValue;
+  build_tiles<<<1,1024,0,stream>>>(static_cast<const int*>(bounds),static_cast<const unsigned long long*>(active),experts,bn,static_cast<int2*>(tiles),static_cast<int*>(count));
+  return hipGetLastError();
+}
+extern "C" __attribute__((visibility("default")))
+int ds41_routed_decode_input(const void *values,const void *scales,void *out,int count,hipStream_t stream) {
+  if(!values||!scales||!out||count<1||count%32)return hipErrorInvalidValue;
+  decode_input<<<(unsigned(count)+255u)/256u,256,0,stream>>>(static_cast<const unsigned char*>(values),static_cast<const unsigned char*>(scales),static_cast<unsigned short*>(out),count);
+  return hipGetLastError();
 }
 extern "C" __attribute__((visibility("default")))
 int ds41_routed_wmma(const void *wp,const void *sp,const void *x,const void *tiles,
@@ -136,6 +202,21 @@ int ds41_routed_wmma(const void *wp,const void *sp,const void *x,const void *til
  else if(bits==4&&bn==128){LAUNCH(4,128);}
  else if(bits==2&&bn==64){LAUNCH(2,64);}
  else if(bits==2&&bn==128){LAUNCH(2,128);}
+ else return hipErrorInvalidValue;
+ return hipGetLastError();
+}
+
+extern "C" __attribute__((visibility("default")))
+int ds41_routed_wmma_dynamic(const void *wp,const void *sp,const void *x,const void *tiles,
+ const void *bounds,const void *ids,void *out,const void *actual,int n,int k,int tile_count,
+ int divisor,int bits,int bn,hipStream_t stream) {
+ if(!wp||!sp||!x||!tiles||!bounds||!ids||!out||!actual||n<=0||n%128||k<=0||k%64||tile_count<=0||tile_count>65535||divisor<1)return hipErrorInvalidValue;
+ dim3 grid(n/128,tile_count),block(256);
+ #define DYNAMIC(B,N) project<B,N><<<grid,block,0,stream>>>(static_cast<const unsigned long long*>(wp),static_cast<const unsigned long long*>(sp),static_cast<const unsigned short*>(x),static_cast<const int2*>(tiles),static_cast<const int*>(bounds),static_cast<const int*>(ids),static_cast<unsigned short*>(out),n,k,divisor,static_cast<const int*>(actual))
+ if(bits==4&&bn==64){DYNAMIC(4,64);}
+ else if(bits==4&&bn==128){DYNAMIC(4,128);}
+ else if(bits==2&&bn==64){DYNAMIC(2,64);}
+ else if(bits==2&&bn==128){DYNAMIC(2,128);}
  else return hipErrorInvalidValue;
  return hipGetLastError();
 }

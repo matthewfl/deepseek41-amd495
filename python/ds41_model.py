@@ -742,10 +742,21 @@ class TargetRuntime:
         if torch.cuda.current_stream(self.device).cuda_stream != self._stream:
             raise RuntimeError("initial target runner requires its owning CUDA stream")
 
+    def enable_routed_wmma(self):
+        self._check_context()
+        self.pool.enable_routed_wmma()
+
     def native_kernel_stats(self):
         return dict(
             dense=self.checkpoint.native_kernel_stats(),
             experts=self.pool.ops.kernel_stats(),
+            routed_wmma=dict(
+                enabled=self.pool.routed_wmma is not None,
+                batches=self.pool.routed_batches,
+                projections=(
+                    0 if self.pool.routed_wmma is None else self.pool.routed_wmma.calls
+                ),
+            ),
             indexers=[scorer.stats() for scorer in self.query_indexers],
             suffix_prefill=(
                 None if self.suffix_prefill is None else self.suffix_prefill.stats()
