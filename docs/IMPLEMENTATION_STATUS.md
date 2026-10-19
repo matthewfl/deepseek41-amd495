@@ -1812,3 +1812,21 @@ ownership; close clears policy history. The policy must be fresh at construction
 No CLI/default change is made. A short real-model lifecycle qualification was
 started separately; its result must be inspected before claiming this integration
 passes. Physical performance and default-policy selection remain open.
+
+### Retention lifecycle qualification and layer-balanced windows
+
+The initial opt-in real-model lifecycle test passed: 400 published accepted rows,
+120 discarded provisional rows, zero pending/dropped rows, and request ownership
+cleared on reset/release. `records/request-retention-runtime.json` records that
+initial implementation, before the refinements below; it is not qualification
+of subsequent source edits.
+
+Review found that a single FIFO per phase could retain only the last layers of
+a long layer-major prefill. Policy windows are now independently bounded to 64
+rows per layer per phase, with at most 40 layers and 384 experts. Scores also
+normalize by the number of populated phases so a request with prefill+decode
+has equal total weight to a prefill-only request. Failed default/active-context
+release is validated before changing retention ownership. Five CPU regression
+cases pass, including layer-major overflow and equal request weighting. The
+chronological replay artifact was regenerated for this implementation. A fresh
+real-model lifecycle run with these changes is pending; no TPS claim follows.

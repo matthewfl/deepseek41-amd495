@@ -786,6 +786,11 @@ class TargetRuntime:
     def release_context(self, key):
         with self._call_lock:
             self._check_context()
+            # Validate release constraints before changing policy ownership.
+            if key == 0:
+                raise ValueError("default context cannot be released")
+            if key == self._contexts.active:
+                raise RuntimeError("activate another context before release")
             self._release_retention(key)
             self._contexts.release(key)
             handle = self._transactions.pop(key, None)

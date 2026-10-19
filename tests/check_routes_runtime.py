@@ -32,6 +32,13 @@ try:
     known, _, _ = r.forward(prompt)
     if policy is not None:
         assert policy.requests and r.pool.stats()["preferred_versions"] > 0
+        original = dict(policy.requests)
+        try:
+            r.release_context(0)
+            raise AssertionError("default context release accepted")
+        except ValueError:
+            pass
+        assert policy.requests == original
     baseline = journal.stats()["committed"]
     assert journal.stats()["accepted_route_rows"] == prompt.shape[1] * r.args.n_layers
     assert baseline == min(prompt.shape[1], journal.staging_per_layer) * r.args.n_layers
@@ -65,6 +72,8 @@ try:
     assert len({row["request_hash"] for row in journal.snapshot()}) == 2
     r.begin_transaction()
     r.close()
+    if policy is not None:
+        assert not policy.requests
     assert journal.stats()["pending"] == 0 and journal.stats()["transactions"] == 0
     assert journal.stats()["dropped"] == 0
     print(

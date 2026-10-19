@@ -8,13 +8,36 @@ class RequestRetentionTests(unittest.TestCase):
         return Route(request, 0, ordinal, 0, (expert,), phase, ordinal)
 
     def test_recent_decode_and_balanced_phases(self):
-        p = RequestRetention(rows_per_phase=2)
+        p = RequestRetention(rows_per_layer=2)
         p.observe([self.row(0, 1), self.row(1, 1), self.row(2, 2, "decode")])
         self.assertEqual({v.key[2] for v in p.preferred(2)}, {1, 2})
         p.observe([self.row(3, 3, "decode"), self.row(4, 3, "decode")])
         self.assertEqual({v.key[2] for v in p.preferred(2)}, {1, 3})
         p.release("a")
         self.assertEqual(p.preferred(10), [])
+
+    def test_layer_major_prefill_keeps_each_layer(self):
+        p = RequestRetention(rows_per_layer=2)
+        rows = [
+            Route("a", 0, i, layer, (layer,), "prefill", layer * 10 + i)
+            for layer in range(3)
+            for i in range(10)
+        ]
+        p.observe(rows)
+        self.assertEqual({v.key[1] for v in p.preferred(3)}, {0, 1, 2})
+        self.assertTrue(all(len(w) == 2 for w in p.requests["a"]["prefill"].values()))
+
+    def test_each_request_has_equal_total_weight(self):
+        p = RequestRetention()
+        p.observe(
+            [
+                self.row(0, 2, request="a"),
+                self.row(1, 2, phase="decode", request="a"),
+                self.row(2, 1, request="b"),
+            ]
+        )
+        # Both requests contribute total weight one; deterministic key breaks tie.
+        self.assertEqual(p.preferred(1)[0].key[2], 1)
 
     def test_validation_atomic_and_bounded_requests(self):
         p = RequestRetention(max_requests=1)

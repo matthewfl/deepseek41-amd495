@@ -10,11 +10,11 @@ from ds41_routes import Route
 
 
 class RequestRetention:
-    def __init__(self, *, max_requests=32, rows_per_phase=2560):
-        if any(type(v) is not int or v < 1 for v in (max_requests, rows_per_phase)):
+    def __init__(self, *, max_requests=32, rows_per_layer=64):
+        if any(type(v) is not int or v < 1 for v in (max_requests, rows_per_layer)):
             raise ValueError("positive retention bounds required")
         self.max_requests = max_requests
-        self.rows_per_phase = rows_per_phase
+        self.rows_per_layer = rows_per_layer
         self.requests = {}
         self.last_ordinal = -1
 
@@ -26,7 +26,13 @@ class RequestRetention:
         for row in rows:
             if not isinstance(row, Route) or row.ordinal <= ordinal:
                 raise ValueError("ordered accepted Route rows required")
-            if row.phase not in ("prefill", "decode"):
+            if (
+                row.phase not in ("prefill", "decode")
+                or not 0 <= row.layer < 40
+                or not 1 <= len(row.experts) <= 6
+                or len(set(row.experts)) != len(row.experts)
+                or any(type(e) is not int or not 0 <= e < 384 for e in row.experts)
+            ):
                 raise ValueError("invalid route phase")
             ordinal = row.ordinal
             new_requests.add(row.request_hash)
@@ -34,7 +40,8 @@ class RequestRetention:
             raise OverflowError("active retention request capacity exhausted")
         for row in rows:
             phases = self.requests.setdefault(row.request_hash, {})
-            window = phases.setdefault(row.phase, deque(maxlen=self.rows_per_phase))
+            layers = phases.setdefault(row.phase, {})
+            window = layers.setdefault(row.layer, deque(maxlen=self.rows_per_layer))
             window.append(row)
         self.last_ordinal = ordinal
 
@@ -46,11 +53,16 @@ class RequestRetention:
             raise ValueError("nonnegative expert capacity required")
         scores = Counter()
         for phases in self.requests.values():
-            for window in phases.values():
-                counts = Counter((r.layer, e) for r in window for e in r.experts)
+            for layers in phases.values():
+                counts = Counter(
+                    (r.layer, e)
+                    for window in layers.values()
+                    for r in window
+                    for e in r.experts
+                )
                 total = sum(counts.values())
                 for key, count in counts.items():
-                    scores[key] += count / total
+                    scores[key] += count / (total * len(phases))
         return [
             ExpertVersion(("main", layer, expert))
             for (layer, expert), _ in sorted(

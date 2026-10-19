@@ -41,70 +41,70 @@
       "topic": "code",
       "budget_gib": 8,
       "selections": 30480,
-      "recent_coverage": 0.45803805774278217,
+      "recent_coverage": 0.45223097112860894,
       "frozen_prefill_coverage": 0.3758530183727034
     },
     {
       "topic": "code",
       "budget_gib": 16,
       "selections": 30480,
-      "recent_coverage": 0.6218503937007874,
+      "recent_coverage": 0.6161745406824147,
       "frozen_prefill_coverage": 0.5300524934383202
     },
     {
       "topic": "code",
       "budget_gib": 32,
       "selections": 30480,
-      "recent_coverage": 0.7896325459317586,
+      "recent_coverage": 0.7837926509186351,
       "frozen_prefill_coverage": 0.6942913385826772
     },
     {
       "topic": "code",
       "budget_gib": 64,
       "selections": 30480,
-      "recent_coverage": 0.9257874015748031,
+      "recent_coverage": 0.9258858267716535,
       "frozen_prefill_coverage": 0.8475393700787401
     },
     {
       "topic": "code",
       "budget_gib": 96,
       "selections": 30480,
-      "recent_coverage": 0.9546587926509187,
+      "recent_coverage": 0.9560367454068242,
       "frozen_prefill_coverage": 0.8553149606299213
     },
     {
       "topic": "story",
       "budget_gib": 8,
       "selections": 30480,
-      "recent_coverage": 0.5282152230971129,
+      "recent_coverage": 0.5216863517060367,
       "frozen_prefill_coverage": 0.43231627296587927
     },
     {
       "topic": "story",
       "budget_gib": 16,
       "selections": 30480,
-      "recent_coverage": 0.6765419947506561,
+      "recent_coverage": 0.6700131233595801,
       "frozen_prefill_coverage": 0.5579068241469817
     },
     {
       "topic": "story",
       "budget_gib": 32,
       "selections": 30480,
-      "recent_coverage": 0.8211942257217848,
+      "recent_coverage": 0.8156167979002624,
       "frozen_prefill_coverage": 0.7033792650918635
     },
     {
       "topic": "story",
       "budget_gib": 64,
       "selections": 30480,
-      "recent_coverage": 0.9258530183727034,
+      "recent_coverage": 0.9235564304461942,
       "frozen_prefill_coverage": 0.8217191601049869
     },
     {
       "topic": "story",
       "budget_gib": 96,
       "selections": 30480,
-      "recent_coverage": 0.9395669291338583,
+      "recent_coverage": 0.9429461942257218,
       "frozen_prefill_coverage": 0.8217191601049869
     }
   ]

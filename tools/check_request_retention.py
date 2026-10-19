@@ -24,7 +24,7 @@ for case in data["cases"]:
     ]
     decode = [r for r in rows if r["phase"] == "decode"]
     for gib in (8, 16, 32, 64, 96):
-        policy = RequestRetention(rows_per_phase=2560)
+        policy = RequestRetention(rows_per_layer=2560)
         policy.observe(prefill)
         capacity = (gib << 30) // data["main_expert_bytes"]
         static = {v.key for v in policy.preferred(capacity)}
