@@ -74,6 +74,18 @@ class SampleTransactionTests(unittest.TestCase):
         tx.close()
         self.assertEqual(tx.stats()["reserved_bytes"], 0)
 
+    def test_pressure_clear_preserves_transaction_for_replay(self):
+        parent, tx, stage = self.setup_stage()
+        self.offer(stage)
+        quota = tx.stats()["reserved_bytes"]
+        tx.clear_pending()
+        self.assertEqual(tx.stats()["charged_bytes"], 0)
+        self.assertEqual(tx.stats()["reserved_bytes"], quota)
+        self.assertIs(tx.observer("a"), stage)
+        self.offer(stage, 1)
+        tx.commit("a")
+        self.assertEqual({s.position for s in parent.slots.values()}, {1})
+
     def test_wrong_request_rejected(self):
         _, _, stage = self.setup_stage()
         with self.assertRaises(ValueError):

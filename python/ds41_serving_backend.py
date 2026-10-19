@@ -44,6 +44,9 @@ class TargetBackend:
         journal = getattr(self.runtime, "route_journal", None)
         if journal is not None:
             result["routes"] = journal.stats()
+        staged = getattr(self.runtime, "sample_transactions", None)
+        if staged is not None:
+            result["sample_transactions"] = staged.stats()
         return result
 
     def begin(self, prompt, max_tokens):

@@ -115,6 +115,20 @@ class ServingSpeculationTests(unittest.TestCase):
         self.assertEqual(info["retained"], 1)
         self.assertEqual(info["hot"][0]["expert"], 1)
 
+    def test_provisional_sample_metrics_are_exposed(self):
+        from ds41_samples import SampleBank
+        from ds41_sample_transactions import SampleTransactions
+
+        backend = self.backend()
+        self.assertNotIn("sample_transactions", backend.maintenance())
+        staged = SampleTransactions(SampleBank())
+        staged.begin("test", "request")
+        backend.runtime.sample_transactions = staged
+        info = backend.maintenance()["sample_transactions"]
+        self.assertEqual(info["transactions"], 1)
+        self.assertGreater(info["reserved_bytes"], 0)
+        self.assertEqual(info["charged_bytes"], 0)
+
     def test_buffered_eos_is_reported_without_new_gpu_work(self):
         backend = self.backend()
         sequence = Sequence(9, torch.tensor([[10]]), remaining=3)

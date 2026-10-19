@@ -67,6 +67,9 @@ class MemoryController:
                 samples = getattr(self.runtime, "sample_bank", None)
                 if samples is not None:
                     samples.pause(clear=True, reason="pressure")
+                staged = getattr(self.runtime, "sample_transactions", None)
+                if staged is not None:
+                    staged.clear_pending()
                 if executor is not None:
                     executor.allow_admission = False
                 pool.set_prefetch_enabled(False)
@@ -126,6 +129,9 @@ class MemoryController:
                     samples.resume(reason="pressure")
                 else:
                     samples.pause(clear=decision.pressured, reason="pressure")
+                    staged = getattr(self.runtime, "sample_transactions", None)
+                    if staged is not None:
+                        staged.clear_pending()
             pool.set_prefetch_enabled(decision.allow_background)
             changed = decision.budget != stats["budget_bytes"]
             if changed:

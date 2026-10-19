@@ -12,6 +12,7 @@ from ds41_gpu_experts import GpuExpertPool
 from ds41_memory_controller import MemoryController, MemoryPressureError
 from ds41_pressure import BudgetPolicy, LinuxMemory, MemorySample
 from ds41_samples import SampleBank
+from ds41_sample_transactions import SampleTransactions
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
@@ -64,12 +65,27 @@ try:
         ("main", 0, 0), "request", 0, 0, 32, lambda: (b"\0" * 64, 1.0), phase="prefill"
     )
     assert sample_bank.stats()["retained"] == 1
+    staged = SampleTransactions(sample_bank)
+    staged.begin("verification", "request")
+    stage = staged.observer("verification")
+    stage.offer(
+        ("main", 0, 1),
+        "request",
+        0,
+        0,
+        32,
+        lambda: (b"\1" * 64, 1.0),
+        phase="decode",
+        _selected=True,
+    )
+    assert staged.stats()["charged_bytes"] > 0
     runtime = SimpleNamespace(
         pool=pool,
         device=torch.cuda.current_device(),
         _contexts=SimpleNamespace(bytes_per_context=5472768),
         precision_transitions=transition_observer,
         sample_bank=sample_bank,
+        sample_transactions=staged,
         dense_vendor=dense_cache,
     )
     policy = BudgetPolicy(ceiling=3 * size, floor=size)
@@ -82,6 +98,8 @@ try:
     assert pressured["pool"]["pinned_versions"] == 2
     assert after <= before - size, (before, after)
     assert sample_bank.paused and sample_bank.stats()["charged_bytes"] == 0
+    assert staged.stats()["charged_bytes"] == 0
+    assert staged.stats()["transactions"] == 1
     assert transition_observer.pauses >= 1
     assert not pressured["pool"]["prefetch_enabled"]
     assert not pressured["expert_vendor"]["allow_admission"]
@@ -112,6 +130,18 @@ try:
         def sample(self, **gpu):
             raise OSError("injected telemetry read error")
 
+    sample_bank.resume(reason="pressure")
+    stage.offer(
+        ("main", 0, 1),
+        "request",
+        1,
+        0,
+        32,
+        lambda: (b"\2" * 64, 1.0),
+        phase="decode",
+        _selected=True,
+    )
+    assert staged.stats()["charged_bytes"] > 0
     controller.probe = BrokenProbe()
     dense_cache.set_admission(True)
     assert dense_cache.linear(dense, dense_input) is not None
@@ -121,6 +151,8 @@ try:
     assert not missing["decision"]["allow_admission"]
     assert missing["decision"]["reason"] == "telemetry_unavailable"
     assert missing["sample"] is None
+    assert staged.stats()["charged_bytes"] == 0
+    assert staged.stats()["transactions"] == 1
     assert not missing["expert_vendor"]["allow_admission"]
     live = asdict(LinuxMemory().sample())
     print(
@@ -137,6 +169,7 @@ try:
                 live_linux_sample=live,
                 missing_telemetry_snapshot=missing,
                 transition_pause_calls=transition_observer.pauses,
+                sample_transactions=staged.stats(),
                 scope="Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim",
             ),
             indent=2,

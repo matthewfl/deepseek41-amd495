@@ -68,6 +68,11 @@ class SampleTransactions:
             )
         stage.bank.clear()
 
+    def clear_pending(self):
+        """Pressure reclaim without ending verification transactions."""
+        for handle in tuple(self.pending):
+            self.rollback(handle)
+
     def close(self):
         for handle in tuple(self.pending):
             self.abort(handle)

@@ -1899,3 +1899,25 @@ The reduction in physical loads supports keeping the opt-in retention policy,
 but these results do not justify calling it a major performance fix or enabling
 it by default. The 8 GiB stress configuration is substantially slower than the
 previous 96 GiB native runtime, and absolute performance remains inadequate.
+
+### Sample staging real-model lifecycle and pressure checks pass
+
+`records/sample-transactions-runtime.json` passes the short real-target
+transaction test with retention and sampling together: 93 accepted samples
+published, 279 provisional samples discarded, zero pending transactions and zero
+staging payload/reservations after close. It verifies provisional invisibility,
+rollback, explicit accepted commit, reset and context-release cleanup. This
+exercises the runtime transaction machinery used by MTP, but not an actual MTP
+accept/reject run; that qualification remains open.
+
+The pressure controller now explicitly clears provisional sample payload on
+pressure/background pauses and missing telemetry, without ending the active
+verification transaction. `records/sample-transactions-pressure.json` passes
+injected-pressure checks with real GPU expert allocations, including staged
+payload reclamation in both pressure and missing-telemetry paths. Quotas remain
+reserved for replay until transaction end; they are accounting limits, not live
+payload. A fifth CPU sample-transaction test covers replay after reclamation.
+HTTP backend maintenance now exposes `sample_transactions` statistics when
+configured; all nine serving speculation component tests pass, including the
+new metrics check. Sampling remains opt-in; idle calibration orchestration and
+quality-approved precision policy are still incomplete.
