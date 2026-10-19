@@ -231,7 +231,12 @@ class DenseVendorCache:
                 self.fallbacks += 1
                 return None
             self.peak_workspace = max(self.peak_workspace, charge)
-        flat = x.reshape(rows, k)
+        try:
+            flat = x.view(rows, k)
+        except RuntimeError:
+            # A reshape copy of the full input is outside chunk scratch.
+            self.fallbacks += 1
+            return None
         result = torch.empty((rows, end - start), device=x.device, dtype=torch.bfloat16)
         for begin in range(0, rows, working_rows):
             stop = min(begin + working_rows, rows)
@@ -326,6 +331,7 @@ class TransientFp4Projection:
         self.device = torch.cuda.current_device()
         self.stream = torch.cuda.current_stream(self.device).cuda_stream
         self.calls = self.fallbacks = self.peak_workspace_bytes = 0
+        self.peak_output_bytes = 0
         self.active = True
         self.allow_admission = True
 
@@ -356,10 +362,14 @@ class TransientFp4Projection:
             working_rows = min(rows, self.chunk_rows, affordable)
             charge = fixed_charge + working_rows * per_row
         else:
-            working_rows = rows
-            charge = (
-                n * k * 2 + 4 + 20 * rows * k + 32 * rows * (k // 32) + 2 * rows * n
-            )
+            # Large/hot experts must remain GEMMs instead of dropping to one
+            # GEMV per routed row when the whole activation exceeds scratch.
+            # The returned projection is caller-owned output, not scratch.
+            fixed_charge = n * k * 2 + 4
+            per_row = 20 * k + 32 * (k // 32) + 2 * n
+            affordable = max(0, (self.budget - fixed_charge) // per_row)
+            working_rows = min(rows, 2048, affordable)
+            charge = fixed_charge + working_rows * per_row
         if (
             not self.active
             or working_rows < 1
@@ -376,7 +386,8 @@ class TransientFp4Projection:
             torch.cuda.memory_reserved(self.device)
             - torch.cuda.memory_allocated(self.device),
         )
-        if free + unused < charge + self.reserve:
+        output_charge = 0 if self.grouped else 2 * rows * n
+        if free + unused < charge + output_charge + self.reserve:
             self.fallbacks += 1
             return None
         self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
@@ -386,7 +397,12 @@ class TransientFp4Projection:
         if weight is None:
             self.fallbacks += 1
             return None
-        flat = x.reshape(rows, k)
+        try:
+            flat = x.view(rows, k)
+        except RuntimeError:
+            # A reshape copy of the full input is outside chunk scratch.
+            self.fallbacks += 1
+            return None
         if self.grouped:
             output = torch.empty((rows, n), device=x.device, dtype=torch.bfloat16)
             with vendor_math():
@@ -408,11 +424,18 @@ class TransientFp4Projection:
                     del partials, activation
             output = output.reshape(*x.shape[:-1], n)
         else:
-            activation = self._activation(dense, flat)
-            if activation is None:
-                self.fallbacks += 1
-                return None
-            output = vendor_linear(activation, weight).reshape(*x.shape[:-1], n)
+            output = torch.empty((rows, n), device=x.device, dtype=torch.bfloat16)
+            for begin in range(0, rows, working_rows):
+                end = min(rows, begin + working_rows)
+                activation = self._activation(dense, flat[begin:end])
+                if activation is None:
+                    self.fallbacks += 1
+                    return None
+                output[begin:end].copy_(vendor_linear(activation, weight))
+                self.chunks += 1
+                del activation
+            self.peak_output_bytes = max(self.peak_output_bytes, 2 * rows * n)
+            output = output.reshape(*x.shape[:-1], n)
         self.calls += 1
         self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
         return output
@@ -456,5 +479,7 @@ class TransientFp4Projection:
             fallbacks=self.fallbacks,
             peak_workspace_bytes=self.peak_workspace_bytes,
             resident_weight_bytes=0,
+            peak_returned_output_bytes=self.peak_output_bytes,
+            workspace_includes_full_output=self.grouped,
             allow_admission=self.allow_admission,
         )

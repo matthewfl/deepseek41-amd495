@@ -1,0 +1,60 @@
+[
+  {
+    "case": "bf16_grid_boundary",
+    "rows": 65553,
+    "input_dtype": "torch.bfloat16",
+    "output_dtype": "torch.bfloat16",
+    "boundary_samples_exact": true
+  },
+  {
+    "case": "bf16_grid_boundary",
+    "rows": 65553,
+    "input_dtype": "torch.float32",
+    "output_dtype": "torch.float32",
+    "boundary_samples_exact": true
+  },
+  {
+    "case": "hot_expert",
+    "rows": 8192,
+    "nmse": 7.469534324400229e-09,
+    "seconds": 0.05126370897050947,
+    "stats": {
+      "budget_bytes": 536870912,
+      "active": true,
+      "min_rows": 5,
+      "grouped": false,
+      "chunk_rows": null,
+      "chunks": 48,
+      "calls": 12,
+      "fallbacks": 0,
+      "peak_workspace_bytes": 253231108,
+      "resident_weight_bytes": 0,
+      "peak_returned_output_bytes": 83886080,
+      "workspace_includes_full_output": false,
+      "allow_admission": true
+    },
+    "native_fallback_seconds": 5.189057586016133,
+    "native_fallback_speedup": 101.22282780984982
+  },
+  {
+    "case": "hot_expert",
+    "rows": 16384,
+    "nmse": 7.46950057362028e-09,
+    "seconds": 0.09790163498837501,
+    "stats": {
+      "budget_bytes": 536870912,
+      "active": true,
+      "min_rows": 5,
+      "grouped": false,
+      "chunk_rows": null,
+      "chunks": 144,
+      "calls": 24,
+      "fallbacks": 0,
+      "peak_workspace_bytes": 253231108,
+      "resident_weight_bytes": 0,
+      "peak_returned_output_bytes": 167772160,
+      "workspace_includes_full_output": false,
+      "allow_admission": true
+    }
+  }
+]

@@ -25,9 +25,35 @@ class Bf16Dense(torch.nn.Module):
         self.native_payload_bytes = weight.numel() * 2
 
     def forward(self, x):
-        return self.ops.bf16_linear(
-            x.contiguous(), self.weight, output_dtype=self.output_dtype
+        value = x.contiguous()
+        if (
+            value.ndim < 1
+            or not value.shape[-1]
+            or value.shape[-1] != self.weight.shape[1]
+            or value.dtype not in (torch.bfloat16, torch.float32)
+            or value.device != self.weight.device
+            or value.device.type != "cuda"
+            or value.numel() // value.shape[-1] <= 65535
+        ):
+            return self.ops.bf16_linear(
+                value, self.weight, output_dtype=self.output_dtype
+            )
+        # The HIP kernel uses a bounded grid.y. Split independent rows without
+        # changing any per-row reduction, dtype or source weight storage.
+        flat = value.reshape(-1, value.shape[-1])
+        output = torch.empty(
+            (len(flat), self.weight.shape[0]),
+            device=value.device,
+            dtype=self.output_dtype,
         )
+        for begin in range(0, len(flat), 65535):
+            end = min(len(flat), begin + 65535)
+            output[begin:end].copy_(
+                self.ops.bf16_linear(
+                    flat[begin:end], self.weight, output_dtype=self.output_dtype
+                )
+            )
+        return output.reshape(*value.shape[:-1], self.weight.shape[0])
 
 
 class Bf16Head(Bf16Dense):

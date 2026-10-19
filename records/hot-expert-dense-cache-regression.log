@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "source_scales_dtype": "F8_E8M0",
+  "native_vs_vendor_nmse": 0.0,
+  "rebuild_exact": true,
+  "pressure_released_bytes": 24576,
+  "nonrepresentable_weights_rejected": true,
+  "extreme_activation_fallback": true,
+  "stats": {
+    "budget_bytes": 0,
+    "resident_payload_bytes": 0,
+    "entries": 0,
+    "hits": 2,
+    "builds": 5,
+    "evictions": 5,
+    "fallbacks": 4,
+    "rejected_weights": 1,
+    "allow_admission": true,
+    "active": true,
+    "calls": 6,
+    "chunks": 6,
+    "grouped": false,
+    "workspace_budget_bytes": 134217728,
+    "peak_workspace_bytes": 368640,
+    "conversion": "native_fp8_bf16",
+    "conversion_workspace_bytes": 4,
+    "activation_chunk_rows": 128
+  },
+  "scope": "Small derived cache resource/operator tests; no model-quality or performance qualification"
+}

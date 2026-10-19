@@ -3335,3 +3335,7 @@ The short whole-target reference/fused/reference-confirm run records120actual fu
 ## Batched NVMe Engram path for long initial prefills
 
 An additive native gathered-row API and opt-in `--batched-engram` remove per-row catalog/Python overhead and allow bounded long initial-prefill index batches. Original FP8/E8M0 table storage and BF16 decoded values remain unchanged.4096matched warm actual rows take3.3–3.5ms instead of224ms in the final Python control (~64–68×), while cold65536-row gathers still take2.1s. RealGPUboundary/masked/duplicate/closed-lookup checks pass;20core and20sanitizer CTestgroups pass, as does the legacy checkpoint-loader GPU regression. Evidence and limits are in `PERFORMANCE_64K_ACCEPTANCE.md`; no new full-model TPS claim yet.
+
+## Large-batch fallback fix and first64K admission failure
+
+The first65,536-token candidate failed at layer2 on the65,535-row BF16 launch limit, after completing the first two layers. There is no64Kperformance result. The high-level BF16 adapter now safely tiles independent rows. Investigation also found that large/hot expert batches exceeded transient scratch and silently selected scalar projections. Chunking these GEMMs instead gives101.2× on a measured8192-row real expert component (5.189s→51.26ms), zero fallback, bounded scratch and7.47e-9local FFN NMSE. This is a materially larger defect/fix than the earlier micro-optimizations; full-model validation remains pending. Evidence and the CPU-only suffix dependency planner are documented in `PERFORMANCE_64K_ACCEPTANCE.md`.
