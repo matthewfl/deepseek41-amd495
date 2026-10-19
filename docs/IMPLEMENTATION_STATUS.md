@@ -909,3 +909,30 @@ unconsumed. `target_steps` includes discarded verification and replay work.
 output-limit, EOS and injected-error cases as the sequential oracle, plus real
 native proposals. This remains an optional runtime component; HTTP does not yet
 select it, and speculative accepted-input calibration capture remains pending.
+
+### Initial accepted-output MTP measurement
+
+`records/native-speculation-benchmark.json` records a target/MTP/target/MTP/target
+sequence on one official-template counting prompt: 24 input tokens and 16 output
+tokens (15 timed continuation tokens after the prefill-produced first token).
+All five runs emit identical IDs/text. With a 96 GiB main-expert cap, the final
+warm MTP run has **1.9099 accepted tokens/s** and the adjacent target-only runs
+have **1.6074 and 1.6055 tokens/s**, about **19% higher accepted throughput**.
+Those final three decode measurements have zero expert loads. MTP timing includes
+drafting, verification and any replay; this case accepts all 15 proposals in
+three blocks, so it is a favorable acceptance case rather than a representative
+workload result. The initial MTP run has 14 expert loads and 1.8707 tokens/s.
+
+The initial target-only request is cold (613 expert loads, 0.7319 decode tokens/s)
+and is not used as the speedup denominator. Warm prefill is 2.93–2.99 input
+tokens/s. Prompt prefill and initial draft seeding are reported separately;
+accepted decode excludes the prefill-produced first token from its numerator.
+`records/native-speculation-first-benchmark.json` retains the earlier three-run
+screen, which had unequal nonzero loads and therefore weaker comparison evidence.
+
+This is useful evidence that native MTP can improve actual output throughput,
+but **absolute performance remains poor** compared with the preserved different-
+precision Lucebox baseline. No long-context/concurrent-stream speedup or broad
+quality acceptance is established. Next work still includes faster native-format
+projection kernels, broader acceptance/quality screens, serving integration,
+accepted-input calibration collection and automatic adaptive/idle orchestration.
