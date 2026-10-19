@@ -1313,3 +1313,22 @@ hold are unchanged. Seven pressure-policy test groups pass, including repeated
 PSI, renewed episodes and a physical deficit during an existing episode. This
 change is not active in the already-loaded HTTP process; integrated performance
 and pressure stress with it remain pending.
+
+## Sustained four-stream MTP HTTP smoke passes
+
+The admission-aware sustained test exits zero with four admitted requests and
+an allocation-owned peak of five contexts (four requests plus default). Each
+12-token counting/code chat response matches its sequential reference exactly;
+the independent factual JSON/SSE and chat checks also pass. Disconnect cleanup
+waits until only default context remains, checkpoints are zero, pinned expert
+versions are zero and in-flight expert events are zero. Actual generation
+metrics report 24 draft blocks, 61 accepted proposals and 119 verification
+positions. Evidence: `records/http-mtp-four-admission-live.json` and adjacent
+server logs. The server shuts down cleanly after the client completes.
+
+There are 25 explicit pressure-admission retries. This is a bounded correctness
+and ownership smoke, not good latency, throughput or pressure-stress acceptance.
+It ran the previous repeatedly-shrinking pressure policy; the one-cut-per-episode
+fix still needs integrated validation. No adaptive compact-tier selection or
+online idle requantization is claimed. The queued FP4 expert vendor projection
+microprobe is now running exclusively after server shutdown.
