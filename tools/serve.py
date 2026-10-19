@@ -35,6 +35,11 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--suffix-prefill",
+        action="store_true",
+        help="experimental cold-text dependency-cone prefill; requires indexer workspace, MTP disabled",
+    )
+    p.add_argument(
         "--batched-engram",
         action="store_true",
         help="bounded native Engram row batches for long prefills",
@@ -139,6 +144,10 @@ def main():
         p.error("sample focus requires a positive --sample-mib")
     if a.dense_prefill_cache_mib < 1:
         p.error("dense prefill cache budget must be positive")
+    if a.suffix_prefill and (not a.indexer_workspace_mib or a.compiled_math or a.mtp):
+        p.error(
+            "suffix prefill requires indexer workspace and uncompiled non-MTP execution"
+        )
     if a.indexer_workspace_mib and (
         a.compiled_math or not 16 <= a.indexer_workspace_mib <= 4096
     ):
@@ -223,6 +232,7 @@ def main():
                 fused_sparse_attention=a.fused_sparse_attention,
                 batched_engram=a.batched_engram,
                 indexer_workspace=a.indexer_workspace_mib << 20,
+                suffix_prefill=a.suffix_prefill,
                 dense_prefill_chunk_rows=a.dense_prefill_chunk_rows,
                 dense_vendor_budget=(
                     (a.dense_prefill_cache_mib << 20)

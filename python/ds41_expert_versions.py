@@ -4,6 +4,7 @@ Snapshots pin version identities, not all GPU allocations. Evicted versions can
 be reloaded from their immutable records without changing the transaction view.
 """
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from types import MappingProxyType
 import operator
@@ -119,6 +120,7 @@ class SnapshotExpertPool:
         self.route_transaction = None
         self.request_id = None
         self.start_position = 0
+        self.phase_override = None
 
     @property
     def prefetch_limit(self):
@@ -131,6 +133,17 @@ class SnapshotExpertPool:
         # be added separately; demand reload already preserves the same version.
         native = [key for key in keys if self.snapshot.version(key).artifact is None]
         self.pool.prefetch(native)
+
+    @contextmanager
+    def routed_positions(self, start, phase):
+        if type(start) is not int or start < 0 or phase not in ("prefill", "decode"):
+            raise ValueError("invalid route position/phase override")
+        old_start, old_phase = self.start_position, self.phase_override
+        self.start_position, self.phase_override = start, phase
+        try:
+            yield
+        finally:
+            self.start_position, self.phase_override = old_start, old_phase
 
     def record_routes(self, layer, rows):
         if self.routes is None:
@@ -148,7 +161,8 @@ class SnapshotExpertPool:
                 self.start_position + offset,
                 layer,
                 choices,
-                phase="prefill" if self.start_position == 0 else "decode",
+                phase=self.phase_override
+                or ("prefill" if self.start_position == 0 else "decode"),
                 transaction=self.route_transaction,
             )
 
@@ -167,7 +181,8 @@ class SnapshotExpertPool:
             self.snapshot.epoch,
             inputs,
             routing,
-            phase="prefill" if self.start_position == 0 else "decode",
+            phase=self.phase_override
+            or ("prefill" if self.start_position == 0 else "decode"),
         )
 
     def acquire(self, key, *, wait_for_inflight=False):

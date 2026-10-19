@@ -1,0 +1,14 @@
+{
+  "reason": "500TPS full-prefill target already impossible; avoid spending more time on clearly inadequate path",
+  "input_tokens": 65536,
+  "latest_layer": {
+    "layer": 19,
+    "entered_seconds": 236.72621880401857
+  },
+  "observed_prefill_elapsed_lower_bound": 236.72621880401857,
+  "full_prefill_tps_upper_bound": 276.84301439485284,
+  "full_prefill_completed": false,
+  "signal": "SIGINT",
+  "pid": 2999890,
+  "loaded_runtime_revision": "674f651"
+}

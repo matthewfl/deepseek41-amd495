@@ -262,6 +262,7 @@ class TargetRuntime:
         fused_sparse_attention=False,
         batched_engram=False,
         indexer_workspace=0,
+        suffix_prefill=False,
         dense_prefill_chunk_rows=128,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
@@ -305,6 +306,13 @@ class TargetRuntime:
                 "indexer workspace requires 16..4096 MiB and uncompiled control"
             )
         self.query_indexers = []
+        if type(suffix_prefill) is not bool or (
+            suffix_prefill and (not indexer_workspace or compiled_math or mtp)
+        ):
+            raise ValueError(
+                "suffix prefill requires bounded index scoring and uncompiled non-MTP execution"
+            )
+        self.suffix_prefill = None
         self.dense_prefill_chunk_rows = operator.index(dense_prefill_chunk_rows)
         if (
             not 1
@@ -695,6 +703,13 @@ class TargetRuntime:
                         slots.append((child, name, initial_by_id[id(value)]))
             self._contexts = ContextBank(slots, budget=context_budget)
             self.model.eval()
+            if suffix_prefill:
+                from ds41_suffix_prefill import SuffixPrefill
+
+                self.suffix_prefill = SuffixPrefill(
+                    self.model, module, self.args, self._expert_view
+                )
+                self.model.forward = self.suffix_prefill
             if dense_vendor_budget:
                 self.set_dense_vendor_budget(dense_vendor_budget)
             if native_linear_kernel != "reference":
@@ -732,6 +747,9 @@ class TargetRuntime:
             dense=self.checkpoint.native_kernel_stats(),
             experts=self.pool.ops.kernel_stats(),
             indexers=[scorer.stats() for scorer in self.query_indexers],
+            suffix_prefill=(
+                None if self.suffix_prefill is None else self.suffix_prefill.stats()
+            ),
             attention=(
                 None if self.fused_attention is None else self.fused_attention.stats()
             ),

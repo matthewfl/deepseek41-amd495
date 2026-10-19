@@ -12,6 +12,7 @@
       "workspace_bytes": 16777216,
       "max_query_rows": 17,
       "calls": 1,
+      "suffix_calls": 0,
       "fallbacks": 0,
       "tiles": 8,
       "peak_score_workspace_charge": 61880
@@ -30,6 +31,7 @@
       "workspace_bytes": 16777216,
       "max_query_rows": 17,
       "calls": 1,
+      "suffix_calls": 0,
       "fallbacks": 0,
       "tiles": 8,
       "peak_score_workspace_charge": 122808
@@ -48,9 +50,11 @@
       "workspace_bytes": 16777216,
       "max_query_rows": 17,
       "calls": 1,
+      "suffix_calls": 0,
       "fallbacks": 0,
       "tiles": 8,
       "peak_score_workspace_charge": 124712
-    }
+    },
+    "suffix_indices_exact": true
   }
 ]

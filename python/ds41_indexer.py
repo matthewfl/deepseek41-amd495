@@ -23,6 +23,7 @@ class QueryTiledIndexer:
         if not 16 << 20 <= self.workspace <= 4 << 30 or not 1 <= self.max_rows <= 512:
             raise ValueError("invalid indexer workspace/query tile")
         self.calls = self.fallbacks = self.tiles = self.peak_workspace = 0
+        self.suffix_calls = 0
 
     @torch.inference_mode()
     def __call__(self, x, qr, latent, start_pos, offset):
@@ -45,15 +46,44 @@ class QueryTiledIndexer:
             base.k_cache[:b, : k.size(1)] = k
         if base.owns_k:
             self.helpers.shared_attn.index_k = base.k_cache
+        return self._queries(base, x, qr, 0, offset)
+
+    @torch.inference_mode()
+    def suffix(self, x, qr, first, offset=0):
+        base = self.base()
+        first = operator.index(first)
+        if (
+            base is None
+            or base.owns_k
+            or base.is_candidate_source
+            or base.compress_ratio != 1
+            or first < 0
+        ):
+            raise ValueError(
+                "suffix index scoring requires a non-owner decoder indexer"
+            )
+        if base.freqs_cis is None or self.helpers.shared_attn.index_k is None:
+            raise RuntimeError("suffix index scoring requires source frequencies/keys")
+        result = self._queries(base, x, qr, first, offset)
+        self.suffix_calls += 1
+        return result
+
+    def _queries(self, base, x, qr, first, offset):
+        b, sequence, _ = x.shape
+        ratio, rd = base.compress_ratio, base.rope_head_dim
+        end_position = first + sequence
         q = base.wq_b(qr).unflatten(-1, (base.n_local_heads, base.index_head_dim))
-        self.helpers.apply_rotary_emb(q[..., -rd:], base.freqs_cis[:sequence])
+        self.helpers.apply_rotary_emb(q[..., -rd:], base.freqs_cis[first:end_position])
         fp4_act_quant(q, self.helpers.fp4_block_size, True)
-        index_k = self.helpers.shared_attn.index_k[:b, : sequence // ratio]
+        index_k = self.helpers.shared_attn.index_k[:b, : end_position // ratio]
         keys = index_k.shape[1]
         weights = base.weights_proj(x) * (base.softmax_scale * base.n_heads**-0.5)
         if not keys:
-            self.fallbacks += 1
-            return self.original(base, x, qr, latent, start_pos, offset)
+            if base.is_candidate_source:
+                self.helpers.shared_attn.candidates = torch.empty(
+                    (b, sequence, 0), device=x.device, dtype=torch.bool
+                )
+            return torch.empty((b, sequence, 0), device=x.device, dtype=torch.int32)
         # Simultaneous QK and weighted QK plus reduction/selection temporaries.
         per_row = b * keys * (3 * base.n_local_heads * q.element_size() + 32)
         rows = min(self.max_rows, self.workspace // per_row)
@@ -71,9 +101,10 @@ class QueryTiledIndexer:
             end = min(sequence, begin + rows)
             score = torch.einsum("bshd,btd->bsht", q[:, begin:end], index_k)
             score = (score.relu_() * weights[:, begin:end].unsqueeze(-1)).sum(dim=2)
-            lengths = (torch.arange(begin + 1, end + 1, device=x.device) // ratio).view(
-                1, -1, 1
-            )
+            lengths = (
+                torch.arange(first + begin + 1, first + end + 1, device=x.device)
+                // ratio
+            ).view(1, -1, 1)
             score.masked_fill_(positions >= lengths, -torch.inf)
             if candidates is not None:
                 candidates[:, begin:end] = self.helpers.select_candidate_blocks(
@@ -84,7 +115,10 @@ class QueryTiledIndexer:
                 )
             elif base.uses_candidates:
                 score.masked_fill_(
-                    ~self.helpers.shared_attn.candidates[:, begin:end], -torch.inf
+                    ~self.helpers.shared_attn.candidates[
+                        :, first + begin : first + end
+                    ],
+                    -torch.inf,
                 )
             idx = score.topk(topk, dim=-1, sorted=False).indices.sort(dim=-1).values
             result[:, begin:end] = torch.where(idx < lengths, idx + offset, -1).int()
@@ -101,6 +135,7 @@ class QueryTiledIndexer:
             workspace_bytes=self.workspace,
             max_query_rows=self.max_rows,
             calls=self.calls,
+            suffix_calls=self.suffix_calls,
             fallbacks=self.fallbacks,
             tiles=self.tiles,
             peak_score_workspace_charge=self.peak_workspace,

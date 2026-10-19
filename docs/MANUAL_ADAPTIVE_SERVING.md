@@ -236,3 +236,9 @@ score allocation. Persistent candidates, Q/K and result storage are additional.
 above128require `--bulk-prefill-gemm`. Derived activation/GEMM scratch is capped
 separately at512MiB in bulk mode; full returned output and the weight cache are
 additional. These options still require real long-context and quality validation.
+
+`--suffix-prefill --indexer-workspace-mib 2048` enables experimental cold-text
+prefix pruning after the final global KV source. MTP is currently excluded.
+This path has not passed strict whole-model replay admission; it remains opt-in.
+It preserves logical route/sample positions and raw ring/cache dependencies.
+See `PERFORMANCE_64K_ACCEPTANCE.md` before using its results.

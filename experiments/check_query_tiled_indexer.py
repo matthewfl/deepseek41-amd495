@@ -99,6 +99,12 @@ with torch.inference_mode(), torch.device("cuda"):
             candidate_mask_exact=True,
             stats=tiled.stats(),
         )
+        if consumer:
+            reset_shared()
+            first = sequence - 37
+            suffix = tiled.suffix(x[:, first:], qr[:, first:], first, 128)
+            assert torch.equal(suffix, expected[:, first:])
+            record["suffix_indices_exact"] = True
         records.append(record)
         print(json.dumps(record), flush=True)
 Path("records/query-tiled-indexer.json").write_text(
