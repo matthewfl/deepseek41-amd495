@@ -2,6 +2,6 @@
   cpu = _conversion_method_template(device=torch.device("cpu"))
 ....
 ----------------------------------------------------------------------
-Ran 4 tests in 0.004s
+Ran 4 tests in 0.007s
 
 OK

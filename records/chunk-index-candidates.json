@@ -1,0 +1,38 @@
+{
+  "status": "component_pass",
+  "scope": "Actual-sized random index source/consumer chunks at64K, including candidates.\n\nNo checkpoint weights or initial prefix execution. Compare sequential causal\nindexing with batching, including appended keys, KV and per-position masks/IDs.\n",
+  "context": 65536,
+  "rows": 5,
+  "cases": [
+    {
+      "layer": 0,
+      "role": "candidate_source",
+      "selected_ids_exact": true,
+      "masks_exact": true,
+      "causal_ids": true,
+      "shared_state_restored": true,
+      "appended_cache_exact": true,
+      "batcher": {
+        "mode": "ratio1_causal_chunk_index",
+        "calls": 1,
+        "rows": 5,
+        "fallbacks": 0
+      }
+    },
+    {
+      "layer": 1,
+      "role": "candidate_consumer",
+      "selected_ids_exact": true,
+      "masks_exact": true,
+      "causal_ids": true,
+      "shared_state_restored": true,
+      "appended_cache_exact": null,
+      "batcher": {
+        "mode": "ratio1_causal_chunk_index",
+        "calls": 1,
+        "rows": 5,
+        "fallbacks": 0
+      }
+    }
+  ]
+}

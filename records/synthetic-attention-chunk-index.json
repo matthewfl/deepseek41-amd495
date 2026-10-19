@@ -1,0 +1,346 @@
+{
+  "status": "component_pass",
+  "scope": "Production attention block with random native weights and resident 64K KV.\n\nOne ratio1 KV/index source at released dimensions; no candidate-block filter.\nIncludes projection, normalization, RoPE, compressor/index and ring updates.\nExcludes HC, experts, other layers, checkpoint IO and model quality/TPS claims.\n",
+  "context": 65536,
+  "cases": [
+    {
+      "rows": 1,
+      "modes": {
+        "native": {
+          "first_seconds": 0.0073036849998970865,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 6.445244999667921,
+          "gpu_ms": 6.429934024810791
+        },
+        "grouped": {
+          "first_seconds": 0.18016649800028972,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 5.798983999738994,
+          "gpu_ms": 5.781764030456543
+        },
+        "grouped_dense": {
+          "first_seconds": 0.15503181000076438,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 5.123674000060419,
+          "gpu_ms": 5.110483169555664
+        },
+        "selected_kv": {
+          "first_seconds": 0.14554150300045876,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 4.289473000426369,
+          "gpu_ms": 4.276243209838867,
+          "exact_to_grouped_dense": true
+        },
+        "chunk_index": {
+          "first_seconds": 0.004333733000748907,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 4.2302229994675145,
+          "gpu_ms": 4.2171831130981445,
+          "exact_to_selected_kv": true
+        }
+      },
+      "trace": "records/synthetic-attention-chunk-index-1-trace.json.gz"
+    },
+    {
+      "rows": 5,
+      "modes": {
+        "native": {
+          "first_seconds": 0.03164493300027971,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 25.10015799998655,
+          "gpu_ms": 25.08412742614746
+        },
+        "grouped": {
+          "first_seconds": 0.2044898349995492,
+          "nmse": 0.0,
+          "cache_exact": true,
+          "wall_ms": 22.987536000073305,
+          "gpu_ms": 22.973716735839844
+        },
+        "grouped_dense": {
+          "first_seconds": 0.22443289900002128,
+          "nmse": 6.532114582569193e-08,
+          "cache_exact": true,
+          "wall_ms": 19.241464000515407,
+          "gpu_ms": 19.227243423461914
+        },
+        "selected_kv": {
+          "first_seconds": 0.015014590999271604,
+          "nmse": 6.532114582569193e-08,
+          "cache_exact": true,
+          "wall_ms": 14.916240999809816,
+          "gpu_ms": 14.891770362854004,
+          "exact_to_grouped_dense": true
+        },
+        "chunk_index": {
+          "first_seconds": 0.23407166600009077,
+          "nmse": 6.532114582569193e-08,
+          "cache_exact": true,
+          "wall_ms": 6.635723999352194,
+          "gpu_ms": 6.623155117034912,
+          "exact_to_selected_kv": true
+        }
+      },
+      "trace": "records/synthetic-attention-chunk-index-5-trace.json.gz"
+    }
+  ],
+  "preparation_seconds": 1.3450410640007249,
+  "allocated_bytes": 238665216,
+  "geometry": {
+    "dim": 5120,
+    "n_heads": 64,
+    "head_dim": 512,
+    "q_lora_rank": 1280,
+    "o_groups": 8,
+    "o_lora_rank": 1024,
+    "window_size": 128,
+    "index_n_heads": 32,
+    "index_head_dim": 128,
+    "index_topk": 512
+  },
+  "backend": {
+    "mode": "grouped_output_autotune",
+    "calls": 86,
+    "fallbacks": 26,
+    "max_rows": 16,
+    "tuning_seconds": 0.7058074500000657,
+    "decisions": [
+      {
+        "geometry": [
+          1,
+          8,
+          1024,
+          4096
+        ],
+        "mode": "compiled",
+        "median_gpu_ms": {
+          "native": 0.9883275032043457,
+          "bmm": 1.067737301190694,
+          "compiled": 0.49484699964523315
+        },
+        "median_wall_ms": {
+          "native": 1.002327333329352,
+          "bmm": 1.0733941667240288,
+          "compiled": 0.5017470001196973
+        },
+        "sampled_nmse": {
+          "bmm": 0.0,
+          "compiled": 1.4565399889972637e-16
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          1,
+          1,
+          1280,
+          5120
+        ],
+        "mode": "native",
+        "median_gpu_ms": {
+          "native": 0.17264517148335776,
+          "bmm": 0.240256667137146,
+          "compiled": 0.1840785046418508
+        },
+        "median_wall_ms": {
+          "native": 0.2040551665534925,
+          "bmm": 0.2479001667173482,
+          "compiled": 0.19028683345823083
+        },
+        "sampled_nmse": {
+          "bmm": 0.0,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          1,
+          1,
+          32768,
+          1280
+        ],
+        "mode": "native",
+        "median_gpu_ms": {
+          "native": 0.49625883499781287,
+          "bmm": 0.6689688364664713,
+          "compiled": 0.677692174911499
+        },
+        "median_wall_ms": {
+          "native": 0.5045536666633172,
+          "bmm": 0.677367166493544,
+          "compiled": 0.6856454998948417
+        },
+        "sampled_nmse": {
+          "bmm": 3.594934766537605e-11,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          1,
+          1,
+          5120,
+          8192
+        ],
+        "mode": "compiled",
+        "median_gpu_ms": {
+          "native": 0.6580203175544739,
+          "bmm": 0.7501006523768108,
+          "compiled": 0.5121086637179056
+        },
+        "median_wall_ms": {
+          "native": 0.6660623333421729,
+          "bmm": 0.7680120000562359,
+          "compiled": 0.5198686667426955
+        },
+        "sampled_nmse": {
+          "bmm": 0.0,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          5,
+          8,
+          1024,
+          4096
+        ],
+        "mode": "bmm",
+        "median_gpu_ms": {
+          "native": 3.3204588890075684,
+          "bmm": 1.152519146601359,
+          "compiled": 1.914311408996582
+        },
+        "median_wall_ms": {
+          "native": 3.342410666543098,
+          "bmm": 1.160437499947875,
+          "compiled": 1.9221246666347724
+        },
+        "sampled_nmse": {
+          "bmm": 5.03009668694019e-15,
+          "compiled": 6.292507815264421e-15
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          5,
+          1,
+          1280,
+          5120
+        ],
+        "mode": "compiled",
+        "median_gpu_ms": {
+          "native": 0.636268675327301,
+          "bmm": 0.2599651614824931,
+          "compiled": 0.25729850927988684
+        },
+        "median_wall_ms": {
+          "native": 0.6565988333022688,
+          "bmm": 0.2658568334178805,
+          "compiled": 0.26560183338612353
+        },
+        "sampled_nmse": {
+          "bmm": 0.0,
+          "compiled": 0.0
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          5,
+          1,
+          32768,
+          1280
+        ],
+        "mode": "bmm",
+        "median_gpu_ms": {
+          "native": 2.3678782780965166,
+          "bmm": 0.7589321533838909,
+          "compiled": 3.1910223960876465
+        },
+        "median_wall_ms": {
+          "native": 2.3779383333627875,
+          "bmm": 0.7684238333543666,
+          "compiled": 3.2002090000181243
+        },
+        "sampled_nmse": {
+          "bmm": 1.5356954596867922e-10,
+          "compiled": 2.6301316680132913e-10
+        },
+        "qualification": "operator sample only; no model approval"
+      },
+      {
+        "geometry": [
+          5,
+          1,
+          5120,
+          8192
+        ],
+        "mode": "bmm",
+        "median_gpu_ms": {
+          "native": 2.3838133017222085,
+          "bmm": 0.8603123029073079,
+          "compiled": 2.1490797996520996
+        },
+        "median_wall_ms": {
+          "native": 2.394099999946775,
+          "bmm": 0.8691639998990771,
+          "compiled": 2.1560581667472434
+        },
+        "sampled_nmse": {
+          "bmm": 1.9923165713904437e-15,
+          "compiled": 2.6118475437986177e-11
+        },
+        "qualification": "operator sample only; no model approval"
+      }
+    ],
+    "derived_weights": {
+      "budget_bytes": 268435456,
+      "resident_payload_bytes": 247988224,
+      "entries": 4,
+      "hits": 180,
+      "builds": 4,
+      "evictions": 0,
+      "fallbacks": 0,
+      "rejected_weights": 0,
+      "allow_admission": true,
+      "active": true,
+      "calls": 0,
+      "chunks": 0,
+      "grouped": false,
+      "workspace_budget_bytes": 134217728,
+      "peak_workspace_bytes": 0,
+      "conversion": "native_fp8_bf16",
+      "conversion_workspace_bytes": 4,
+      "activation_chunk_rows": 128
+    },
+    "activation": "native_per32_fp8_roundtrip_bf16",
+    "weight_expansion": "lossless_validated",
+    "accumulation": "experimental_F32_batched_or_parallel"
+  },
+  "selected_kv": {
+    "mode": "selected_two_bank_kv",
+    "implementation_sha256": "328a459efdf1ab3e7b84054e8c6a68b3f5146b4c6c290966a8145132c0f7957d",
+    "max_rows": 16,
+    "workspace_budget_bytes": 33554432,
+    "calls": 54,
+    "fallbacks": 0,
+    "peak_workspace_bytes": 2046976
+  },
+  "chunk_index": {
+    "mode": "ratio1_causal_chunk_index",
+    "calls": 5,
+    "rows": 25,
+    "fallbacks": 0
+  }
+}

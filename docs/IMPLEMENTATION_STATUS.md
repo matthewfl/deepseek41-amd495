@@ -2,6 +2,16 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Late-chunk indexing: optional `--batched-chunk-index` batches ratio1 source/index
+work while preserving causal masks and sequential window/attention updates.
+The random full-sized64K/5row block measured14.92to6.64ms versus the prior
+selected-KV path (25.10ms original native block). Outputs/caches are exact in
+the tested block; separate candidate-source/consumer tests match sequential IDs,
+masks and appended caches. Kernel count fell965to282between the recorded block
+profiles. Dense adapters now exclude unqualified indexer projections. Short
+integrated MTP/rollback, full quality and500/10TPS acceptance remain pending;
+these are component measurements, not a new full-model rate.
+
 Selected-KV incremental work: `--selected-kv --fused-sparse-attention` avoids
 copying the entire compressed prefix per decode token by gathering only selected
 rows with Inductor. A full-sized synthetic attention block with64K resident KV

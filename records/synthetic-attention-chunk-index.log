@@ -1,0 +1,14 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 31196]
+[Detaching after vfork from child process 31198]
+USDT:2026-10-19 16:41:31 31057:31057 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-19 16:41:31 31057:31057 SyncActivityProfilerHandler.cpp:59] profiler_stop
+{"rows": 1, "modes": {"native": {"first_seconds": 0.0073036849998970865, "nmse": 0.0, "cache_exact": true, "wall_ms": 6.445244999667921, "gpu_ms": 6.429934024810791}, "grouped": {"first_seconds": 0.18016649800028972, "nmse": 0.0, "cache_exact": true, "wall_ms": 5.798983999738994, "gpu_ms": 5.781764030456543}, "grouped_dense": {"first_seconds": 0.15503181000076438, "nmse": 0.0, "cache_exact": true, "wall_ms": 5.123674000060419, "gpu_ms": 5.110483169555664}, "selected_kv": {"first_seconds": 0.14554150300045876, "nmse": 0.0, "cache_exact": true, "wall_ms": 4.289473000426369, "gpu_ms": 4.276243209838867, "exact_to_grouped_dense": true}, "chunk_index": {"first_seconds": 0.004333733000748907, "nmse": 0.0, "cache_exact": true, "wall_ms": 4.2302229994675145, "gpu_ms": 4.2171831130981445, "exact_to_selected_kv": true}}, "trace": "records/synthetic-attention-chunk-index-1-trace.json.gz"}
+USDT:2026-10-19 16:41:32 31057:31057 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-19 16:41:32 31057:31057 SyncActivityProfilerHandler.cpp:59] profiler_stop
+{"rows": 5, "modes": {"native": {"first_seconds": 0.03164493300027971, "nmse": 0.0, "cache_exact": true, "wall_ms": 25.10015799998655, "gpu_ms": 25.08412742614746}, "grouped": {"first_seconds": 0.2044898349995492, "nmse": 0.0, "cache_exact": true, "wall_ms": 22.987536000073305, "gpu_ms": 22.973716735839844}, "grouped_dense": {"first_seconds": 0.22443289900002128, "nmse": 6.532114582569193e-08, "cache_exact": true, "wall_ms": 19.241464000515407, "gpu_ms": 19.227243423461914}, "selected_kv": {"first_seconds": 0.015014590999271604, "nmse": 6.532114582569193e-08, "cache_exact": true, "wall_ms": 14.916240999809816, "gpu_ms": 14.891770362854004, "exact_to_grouped_dense": true}, "chunk_index": {"first_seconds": 0.23407166600009077, "nmse": 6.532114582569193e-08, "cache_exact": true, "wall_ms": 6.635723999352194, "gpu_ms": 6.623155117034912, "exact_to_selected_kv": true}}, "trace": "records/synthetic-attention-chunk-index-5-trace.json.gz"}
+[Inferior 1 (process 31057) exited normally]

@@ -18,6 +18,7 @@ import ds41_official_kernels as kernels
 from ds41_attention import FusedSparseAttention
 from ds41_attention_banks import GatheredKVAttention
 from ds41_checkpoint import NativeLinear
+from ds41_chunk_index import BatchedChunkIndexer
 from ds41_dense import Bf16Dense, GroupedOutputProjection, NativeRMSNorm
 from ds41_grouped_decode import GroupedDecode
 from ds41_index_topk import StableIndexTopK
@@ -133,6 +134,7 @@ try:
         block = NativeAttention(base, m, attention=fused_attention)
         backend = GroupedDecode(256 << 20, ops=ops)
         gathered_attention = GatheredKVAttention(attention=fused_attention)
+        chunk_index = BatchedChunkIndexer()
         # Restore only mutable ring/tail rows, never replay/prefill the prefix.
         initial_window = base.window_kv_cache.clone()
         initial_compressed_tail = base.compress_kv_cache[:, 65536:].clone()
@@ -147,16 +149,34 @@ try:
         def bind(mode):
             base.wo_a.decode_executor = backend if mode != "native" else None
             block.attention_banks = (
-                gathered_attention if mode == "selected_kv" else None
+                gathered_attention if mode in ("selected_kv", "chunk_index") else None
             )
+            block.chunk_index = chunk_index if mode == "chunk_index" else None
             for name in ("wq_a", "wq_b", "wo_b"):
                 getattr(base, name).decode_executor = (
-                    backend if mode in ("grouped_dense", "selected_kv") else None
+                    backend
+                    if mode in ("grouped_dense", "selected_kv", "chunk_index")
+                    else None
                 )
 
         torch.cuda.synchronize()
         report["preparation_seconds"] = time.monotonic() - began
         report["allocated_bytes"] = torch.cuda.memory_allocated()
+        report["geometry"] = {
+            name: getattr(args, name)
+            for name in (
+                "dim",
+                "n_heads",
+                "head_dim",
+                "q_lora_rank",
+                "o_groups",
+                "o_lora_rank",
+                "window_size",
+                "index_n_heads",
+                "index_head_dim",
+                "index_topk",
+            )
+        }
         for rows in (1, 5):
             x = torch.randn(1, rows, 5120, dtype=torch.bfloat16) * 0.1
 
@@ -173,7 +193,13 @@ try:
                 base.indexer.k_cache[:, 65536:].clone(),
             )
             case = dict(rows=rows, modes={})
-            for mode in ("native", "grouped", "grouped_dense", "selected_kv"):
+            for mode in (
+                "native",
+                "grouped",
+                "grouped_dense",
+                "selected_kv",
+                "chunk_index",
+            ):
                 reset()
                 bind(mode)
                 began = time.monotonic()
@@ -195,6 +221,12 @@ try:
                     assert torch.equal(actual, before_gather), (
                         rows,
                         "gather changed attention output",
+                    )
+                    before_chunk = actual.clone()
+                if mode == "chunk_index":
+                    assert torch.equal(actual, before_chunk), (
+                        rows,
+                        "chunk index changed output",
                     )
                 state = (
                     base.window_kv_cache,
@@ -228,9 +260,11 @@ try:
                 )
                 if mode == "selected_kv":
                     case["modes"][mode]["exact_to_grouped_dense"] = True
+                if mode == "chunk_index":
+                    case["modes"][mode]["exact_to_selected_kv"] = True
             if a.profile:
                 reset()
-                bind("selected_kv")
+                bind("chunk_index")
                 with torch.profiler.profile(
                     activities=[
                         torch.profiler.ProfilerActivity.CPU,
@@ -250,6 +284,8 @@ try:
             print(json.dumps(case), flush=True)
         report["backend"] = backend.stats()
         report["selected_kv"] = gathered_attention.stats()
+        report["chunk_index"] = chunk_index.stats()
+        assert chunk_index.calls > 0 and base.indexer.forward.continued_calls > 0
         bind("native")
         backend.close()
         backend = None

@@ -233,3 +233,51 @@ is now index scoring (~2.49ms across5calls), with no full-prefix KV-copy kernel.
 This suggests batching the independent late-query index projections/scoring as a
 next candidate, while retaining causal masks, ring ordering and state rollback.
 Full-model acceptance, pressure/concurrency stress and final500/10TPS remain open.
+
+## Batch late-chunk index work
+
+`--batched-chunk-index` is an opt-in serving setting requiring
+`--fused-index-scores --stable-index-ties` and their bounded index workspace.
+It batches independent ratio1 compressor/key/query projections and causal score
+selection for2..16rows after an established prefix. Window writes and attention
+still execute in position order. It publishes each row's selected IDs and
+candidate mask into the existing chunk states; each mask retains that position's
+logical width. Ratio2, short prefixes, missing/shared-cache mismatches and
+unqualified index-projection adapters retain the original path. Single-token
+decode does not enter this path. Initial prefill is unchanged.
+
+The final full-sized random block probe at64K measured:
+
+|5query rows|Warm wall ms|
+|---|---:|
+|Original native block|25.100|
+|Grouped/dense adapters + selected KV|14.916|
+|Those changes + batched index|6.636|
+
+That is2.25x from the new batching and3.78x versus the original block in this
+run. Outputs are bit-identical to the selected-KV variant and all tested cache
+values remain exact. The new trace has282GPU kernels, versus965in the preceding
+selected-KV block profile. Index scoring is one~0.54ms kernel rather than five
+separate calls. Profiles are diagnostic runs; their summed GPU times are not
+the warm wall timings or model TPS. Source files and results:
+`experiments/check_synthetic_attention_block.py`,
+`records/synthetic-attention-chunk-index.{json,log}` and its compressed traces.
+
+`experiments/check_chunk_index_candidates.py` additionally checks actual-sized
+random candidate-source and candidate-consuming indexers at64K/5rows. Selected
+IDs, causal bounds, appended key/KV values and per-position candidate masks
+match sequential execution exactly. CPU tests cover failure restoration of
+shared state, successful publication, cache-alias admission and projection
+fallback. Runtime counters and calibration fingerprints record this mode.
+
+The dense-cache binding was also restricted to the tested main/draft attention
+projections: indexer `wq_b` is excluded. The earlier name-based binding could
+include it even though the dense probe had not qualified it. Keeping native
+index projections avoids introducing a second rounding change into batching;
+an explicitly attached index-projection adapter makes batching fall back.
+The exclusion is covered by the selective-binding regression test.
+
+These checks do not establish full-model quality, accepted MTP-token rate,
+checkpoint/rollback integration, pressure/concurrency behavior or500/10model TPS.
+The large gain warrants the next short integrated correctness gate before a
+final64K acceptance run; it does not warrant converting block rates into model TPS.

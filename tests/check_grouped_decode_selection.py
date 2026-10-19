@@ -28,6 +28,14 @@ class GroupedDecodeSelectionTests(unittest.TestCase):
                     "cpu binding test",
                 ),
             )
+        r.model.attn.indexer = torch.nn.Module()
+        r.model.attn.indexer.wq_b = NativeLinear(
+            torch.empty(32, 64),
+            torch.empty(1, 2, dtype=torch.uint8),
+            8,
+            Mock(),
+            "indexer exclusion",
+        )
         cache = SimpleNamespace(mode="autotune", set_budget=Mock(), close=Mock())
         with patch("ds41_grouped_decode.GroupedDecode", return_value=cache), patch(
             "torch.cuda.current_stream"
@@ -38,6 +46,7 @@ class GroupedDecodeSelectionTests(unittest.TestCase):
                 self.assertIs(getattr(r.model.attn, name).decode_executor, cache)
             self.assertIsNone(r.model.attn.wkv.decode_executor)
             self.assertIsNone(r.model.attn.unrelated.decode_executor)
+            self.assertIsNone(r.model.attn.indexer.wq_b.decode_executor)
             self.assertEqual(
                 r.pool.ops.grouped_decode_identity["dense_projections"],
                 ["wq_a", "wq_b", "wo_b"],
@@ -45,7 +54,11 @@ class GroupedDecodeSelectionTests(unittest.TestCase):
             r.set_grouped_decode_budget(1 << 20)
             self.assertTrue(all(child.decode_executor is cache for child in children))
             self.assertTrue(
-                all(child.decode_executor is None for child in r.model.attn.children())
+                all(
+                    child.decode_executor is None
+                    for child in r.model.attn.modules()
+                    if isinstance(child, NativeLinear)
+                )
             )
             r.set_grouped_decode_budget(0)
             cache.close.assert_called_once()

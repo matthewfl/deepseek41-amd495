@@ -58,6 +58,37 @@ class QueryTiledIndexer:
             raise ValueError("invalid indexer workspace/query tile")
         self.calls = self.fallbacks = self.tiles = self.peak_workspace = 0
         self.suffix_calls = 0
+        self.continued_calls = 0
+
+    @torch.inference_mode()
+    def continued(self, x, qr, latent, first, offset):
+        """Explicit ratio1 late chunk; causal scores mask newly appended keys."""
+        base = self.base()
+        if (
+            base is None
+            or base.compress_ratio != 1
+            or first < base.index_topk
+            or not 2 <= x.shape[1] <= 16
+            or base.freqs_cis is None
+            or self.helpers.world_size != 1
+        ):
+            raise ValueError(
+                "continued index chunk requires ratio1, established prefix and2..16rows"
+            )
+        b, rows, _ = x.shape
+        if base.owns_k:
+            if latent is None or latent.shape[:2] != (b, rows):
+                raise ValueError("owned index chunk needs matching latent rows")
+            k = base.k_norm(base.wk(latent))
+            self.helpers.apply_rotary_emb(
+                k[..., -base.rope_head_dim :], base.freqs_cis[first : first + rows]
+            )
+            fp4_act_quant(k, self.helpers.fp4_block_size, True)
+            base.k_cache[:b, first : first + rows] = k
+            self.helpers.shared_attn.index_k = base.k_cache
+        result = self._queries(base, x, qr, first, offset, candidate_first=first)
+        self.continued_calls += 1
+        return result
 
     @torch.inference_mode()
     def __call__(self, x, qr, latent, start_pos, offset):
@@ -211,6 +242,7 @@ class QueryTiledIndexer:
             max_query_rows=self.max_rows,
             calls=self.calls,
             suffix_calls=self.suffix_calls,
+            continued_calls=self.continued_calls,
             fallbacks=self.fallbacks,
             stable_selection=self.selector is not None,
             fused_scores=self.score_backend is not None,

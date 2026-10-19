@@ -102,6 +102,11 @@ def main():
         help="gather selected KV rows instead of copying the full prefix during decode",
     )
     p.add_argument(
+        "--batched-chunk-index",
+        action="store_true",
+        help="batch causal ratio1 index work for2..16token verification chunks",
+    )
+    p.add_argument(
         "--ordered-hc",
         action="store_true",
         help="experimental ordered source-F32 HC projection",
@@ -234,6 +239,8 @@ def main():
         p.error("fused sparse attention currently requires uncompiled host control")
     if a.selected_kv and not a.fused_sparse_attention:
         p.error("selected KV gathering requires fused sparse attention")
+    if a.batched_chunk_index and (not a.stable_index_ties or not a.fused_index_scores):
+        p.error("batched chunk indexing requires stable index ties and fused scores")
     if a.bulk_prefill_gemm and (
         not a.stable_routing
         or a.compiled_math
@@ -316,6 +323,7 @@ def main():
                 bulk_prefill_gemm=a.bulk_prefill_gemm,
                 fused_sparse_attention=a.fused_sparse_attention,
                 selected_kv=a.selected_kv,
+                batched_chunk_index=a.batched_chunk_index,
                 batched_engram=a.batched_engram,
                 indexer_workspace=a.indexer_workspace_mib << 20,
                 suffix_prefill=a.suffix_prefill,

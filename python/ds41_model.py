@@ -132,11 +132,17 @@ class NativeAttention(torch.nn.Module):
         *,
         prefill_chunk_rows=0,
         attention_banks=None,
+        batch_chunk_index=False,
     ):
         super().__init__()
         self.base, self.helpers = base, helpers
         self.sparse_attention = attention or kernels.sparse_attn
         self.attention_banks = attention_banks
+        self.chunk_index = None
+        if batch_chunk_index:
+            from ds41_chunk_index import BatchedChunkIndexer
+
+            self.chunk_index = BatchedChunkIndexer()
         self.prefill_chunk_rows = operator.index(prefill_chunk_rows)
         if not 0 <= self.prefill_chunk_rows <= 8192:
             raise ValueError("attention query chunk rows must be0..8192")
@@ -198,6 +204,7 @@ class NativeAttention(torch.nn.Module):
             rows=self.prefill_chunk_rows,
             calls=self.prefill_chunk_calls,
             tiles=self.prefill_query_tiles,
+            chunk_index=None if self.chunk_index is None else self.chunk_index.stats(),
         )
 
     def forward(self, x, start_pos):
@@ -219,6 +226,9 @@ class NativeAttention(torch.nn.Module):
             kv_rows = base.kv_norm(base.wkv(x))
             self.helpers.apply_rotary_emb(kv_rows[..., -rd:], frequencies)
             kernels.act_quant(kv_rows, 32, "ue8m0", torch.float8_e8m0fnu, True)
+            prepared_index = self.chunk_index is not None and self.chunk_index.prepare(
+                base, self.helpers, states, x, qr, start_pos
+            )
             outputs = []
             for index in range(s):
                 position = start_pos + index
@@ -232,12 +242,16 @@ class NativeAttention(torch.nn.Module):
                 ).to(q.device)
                 compressed = None
                 if base.compress_ratio:
-                    compressed, selected = base._compress_kv(
-                        x[:, index : index + 1],
-                        qr[:, index : index + 1],
-                        position,
-                        kv.shape[1],
-                    )
+                    if prepared_index:
+                        compressed = states[index].compress_kv[:b, : position + 1]
+                        selected = states[index].topk_idxs
+                    else:
+                        compressed, selected = base._compress_kv(
+                            x[:, index : index + 1],
+                            qr[:, index : index + 1],
+                            position,
+                            kv.shape[1],
+                        )
                     indices = torch.cat([indices, selected], dim=-1)
                 outputs.append(
                     self._attend(
@@ -338,6 +352,7 @@ class TargetRuntime:
         bulk_prefill_gemm=False,
         fused_sparse_attention=False,
         selected_kv=False,
+        batched_chunk_index=False,
         batched_engram=False,
         indexer_workspace=0,
         stable_index_ties=False,
@@ -425,6 +440,13 @@ class TargetRuntime:
         self.index_selector = None
         self.stable_index_ties = False
         self.query_indexers = []
+        if type(batched_chunk_index) is not bool or (
+            batched_chunk_index and (not stable_index_ties or not fused_index_scores)
+        ):
+            raise ValueError(
+                "batched chunk indexing requires fused scores and stable index ties"
+            )
+        self.batched_chunk_index = batched_chunk_index
         if type(suffix_prefill) is not bool or (
             suffix_prefill and (not indexer_workspace or compiled_math)
         ):
@@ -662,6 +684,20 @@ class TargetRuntime:
                 else self.gathered_attention.identity
             )
             self._expert_view = SnapshotExpertPool(self.pool)
+            self.pool.ops.batched_chunk_index_identity = (
+                dict(
+                    mode="ratio1_causal_chunk_index",
+                    max_rows=16,
+                    implementation_sha256=hashlib.sha256(
+                        (Path(__file__).parent / "ds41_chunk_index.py").read_bytes()
+                    ).hexdigest(),
+                    indexer_sha256=hashlib.sha256(
+                        (Path(__file__).parent / "ds41_indexer.py").read_bytes()
+                    ).hexdigest(),
+                )
+                if self.batched_chunk_index
+                else None
+            )
             if sidecars is not None:
                 self.precision_transitions = VersionTransitions(
                     self.pool, self.precision_manifest
@@ -776,6 +812,7 @@ class TargetRuntime:
                     self.fused_attention,
                     prefill_chunk_rows=attention_prefill_chunk_rows,
                     attention_banks=self.gathered_attention,
+                    batch_chunk_index=self.batched_chunk_index,
                 )
                 if indexer_workspace and layer.attn.base.indexer is not None:
                     from ds41_indexer import QueryTiledIndexer
@@ -1291,6 +1328,7 @@ class TargetRuntime:
                     id(child)
                     for name, child in self.model.named_modules()
                     if name.rsplit(".", 1)[-1] in ("wq_a", "wq_b", "wo_b")
+                    and "indexer" not in name.split(".")
                     and isinstance(child, NativeLinear)
                     and child.bits == 8
                 }
@@ -1314,6 +1352,7 @@ class TargetRuntime:
                     activation="native_FP8_QAT",
                     experimental=True,
                     dense_projections=["wq_a", "wq_b", "wo_b"] if dense else [],
+                    dense_scope="main_and_draft_attention" if dense else None,
                 )
             )
             if previous is not None and previous is not replacement:
