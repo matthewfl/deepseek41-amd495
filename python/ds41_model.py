@@ -238,6 +238,7 @@ class TargetRuntime:
         retention_policy=None,
         native_linear_kernel="reference",
         dense_vendor_budget=0,
+        dense_vendor_grouped=False,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
@@ -288,7 +289,12 @@ class TargetRuntime:
         dense_vendor_budget = operator.index(dense_vendor_budget)
         if dense_vendor_budget < 0:
             raise ValueError("negative vendor dense budget")
-        if dense_vendor_budget and not deterministic_math:
+        if type(dense_vendor_grouped) is not bool:
+            raise ValueError("grouped dense vendor mode must be boolean")
+        self.dense_vendor_grouped = dense_vendor_grouped
+        if dense_vendor_grouped and not dense_vendor_prefill_only:
+            raise ValueError("grouped dense projection is prefill-only")
+        if dense_vendor_budget and not deterministic_math and not dense_vendor_grouped:
             raise ValueError("vendor cache requires deterministic_math=True")
         if dense_vendor_budget and mtp and not dense_vendor_prefill_only:
             raise ValueError(
@@ -609,7 +615,7 @@ class TargetRuntime:
             raise ValueError("negative vendor dense budget")
         with self._call_lock:
             self._check_context()
-            if budget and not self.deterministic_math:
+            if budget and not self.deterministic_math and not self.dense_vendor_grouped:
                 raise RuntimeError("vendor cache requires deterministic_math=True")
             if budget and self.mtp_enabled and not self.dense_vendor_prefill_only:
                 raise RuntimeError(
@@ -627,7 +633,9 @@ class TargetRuntime:
                 )
             torch.cuda.current_stream(self.device).synchronize()
             if self.dense_vendor is None:
-                self.dense_vendor = DenseVendorCache(budget, active=False)
+                self.dense_vendor = DenseVendorCache(
+                    budget, active=False, grouped=self.dense_vendor_grouped
+                )
             else:
                 self.dense_vendor.set_budget(budget, reclaim=True)
             for child in self.model.modules():

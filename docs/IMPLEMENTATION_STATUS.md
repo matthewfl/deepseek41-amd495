@@ -2101,3 +2101,34 @@ charged payload and reservations. Overall test totals are 279 committed samples
 and 372 discarded samples. This checks the new ordinary-forward behavior in
 addition to earlier explicit-verification lifecycle tests; combined HTTP with
 this newest source still needs requalification.
+
+## Bounded grouped FP8 prefill integration (experimental)
+
+`DenseVendorCache(grouped=True)` now performs K=32 vendor partial dots and
+native ordered group reduction in row chunks selected from a separate 128 MiB
+logical workspace budget. Accounting includes full BF16 output, partial F32
+dots, ordered-reduction output and conservative activation temporaries; library
+internal workspace/allocator reservations are separate. Source FP8 bytes/scales
+remain canonical and derived BF16 weight residency stays LRU/budgeted. Fewer
+than 32 rows fall back; runtime grouping is restricted to initial prefill.
+
+`TargetRuntime(dense_vendor_grouped=True)` permits this opt-in path with original
+control math. Deterministic full-accumulation flags are scoped around individual
+vendor dots and restored; the existing flat-cache deterministic-profile guard
+remains. Compiled integration and non-prefill grouped dispatch stay rejected.
+No default or manual HTTP flag changes are made.
+
+The small real-GPU cache test passes exact output/slicing, single-row fallback,
+late-chunk extreme-scale fallback, budget rejection before weight admission,
+math-flag restoration and pressure reclamation. Peak logical workspace is
+127168 bytes under its 131072-byte test budget. Evidence:
+`records/grouped-dense-cache.json`. All 17 core groups and two vendor-math tests
+pass. This does not qualify model outputs or larger source distributions.
+
+The first full-target screen was interrupted after discovering old prompts had
+only 16–18 tokens, below grouped dispatch's 32-row minimum. The corrected test
+lengthens prompts and requires actual candidate call counts. It is now running
+reference/vendor/vendor/reference with original control math, a 12 GiB derived
+cache and device-complete timing, under the shared lock and 600-second limit.
+Inspect `records/target-dense-grouped-source.json` before claiming quality or
+performance acceptance; it is currently pending.

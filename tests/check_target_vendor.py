@@ -11,11 +11,14 @@ from ds41_quality import distribution_metrics
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
+p.add_argument("--grouped", action="store_true")
 p.add_argument("--decode-vendor", action="store_true")
 p.add_argument("--source-math", action="store_true")
 p.add_argument("--vendor-gib", type=int, default=1)
 a = p.parse_args()
-if a.source_math and a.vendor_gib:
+if a.grouped and a.decode_vendor:
+    p.error("grouped vendor mode is prefill-only")
+if a.source_math and a.vendor_gib and not a.grouped:
     p.error("vendor cache currently requires the deterministic control profile")
 r = TargetRuntime(
     a.catalog,
@@ -23,6 +26,7 @@ r = TargetRuntime(
     expert_budget=96 << 30,
     deterministic_math=not a.source_math,
     dense_vendor_prefill_only=not a.decode_vendor,
+    dense_vendor_grouped=a.grouped,
 )
 try:
     codec = TextCodec(a.source, max_context=128)
@@ -32,10 +36,21 @@ try:
         "List the integers from 1 to 30, separated by commas.",
         "Write a Python function that returns the larger of two integers.",
     ):
+        if a.grouped:
+            question += (
+                " This is for a careful introductory programming lesson. "
+                "Keep the output readable, use conventional formatting, and avoid "
+                "unnecessary commentary. The examples should be straightforward "
+                "enough for a beginner to follow and check by hand."
+            )
         prompt = codec.chat_prompt([dict(role="user", content=question)])
         ids = torch.tensor(
             [r.tokenizer.encode(prompt, add_special_tokens=True)], device="cuda"
         )
+        if a.grouped:
+            assert (
+                ids.shape[1] >= 32
+            ), "grouped screen did not activate minimum-row dispatch"
         teacher = []
         reference = None
         candidate_reference = None
@@ -90,6 +105,12 @@ try:
                     argmax=output_ids,
                 )
             )
+        if a.grouped:
+            assert any(
+                run["dense_vendor"]["calls"] > 0
+                for run in runs
+                if run["mode"] == "vendor"
+            ), "grouped candidate never executed"
         records.append(
             dict(
                 prompt=question,
@@ -106,6 +127,7 @@ try:
                 timing_completed_device_work=True,
                 deterministic_math=not a.source_math,
                 prefill_only=not a.decode_vendor,
+                grouped=a.grouped,
                 source_identity=r.checkpoint.metadata["source_identity"],
                 records=records,
                 scope="Two short teacher-forced prompts; Derived BF16 dense cache, source FP8 operands preserved, reference FP4 experts; not quality certification or default enablement",

@@ -47,10 +47,27 @@ def vendor_linear(x, weight):
 
 
 class DenseVendorCache:
-    def __init__(self, budget, *, reserve=2 << 30, chunk_rows=128, active=True):
+    def __init__(
+        self,
+        budget,
+        *,
+        reserve=2 << 30,
+        chunk_rows=128,
+        active=True,
+        grouped=False,
+        workspace_bytes=128 << 20
+    ):
         self.budget = operator.index(budget)
         self.reserve = operator.index(reserve)
         self.chunk_rows = operator.index(chunk_rows)
+        if type(grouped) is not bool:
+            raise ValueError("grouped projection must be boolean")
+        self.grouped = grouped
+        self.workspace = operator.index(workspace_bytes)
+        if self.workspace < 0 or (grouped and not self.workspace):
+            raise ValueError("grouped projection requires workspace")
+        self.peak_workspace = 0
+        self.calls = self.chunks = 0
         if self.budget < 0 or self.reserve < 0 or not 1 <= self.chunk_rows <= 128:
             raise ValueError("invalid vendor cache budget/workspace")
         self.owner = threading.get_ident()
@@ -124,7 +141,9 @@ class DenseVendorCache:
             self._evict()
         free, _ = torch.cuda.mem_get_info(self.device)
         # Include bounded conversion/output scratch, beyond permanent cache.
-        if free < size + self.reserve + (32 << 20):
+        if free < size + self.reserve + max(
+            32 << 20, self.workspace if self.grouped else 0
+        ):
             return None
         if w.numel() > 2**31 - 1:
             self.rejected[dense] = "matrix exceeds native conversion indexing"
@@ -165,18 +184,40 @@ class DenseVendorCache:
             not self.budget
             or not self.active
             or not self.allow_admission
+            or (self.grouped and rows < 32)
             or (rows == 1 and (end - start) * k < (16 << 20))
         ):
             self.fallbacks += 1
             return None
+        working_rows = self.chunk_rows
+        charge = 0
+        if self.grouped:
+            output_bytes = rows * (end - start) * 2
+            row_bytes = (end - start) * ((k // 32) * 4 + 2) + k * 16
+            working_rows = min(
+                32, self.chunk_rows, (self.workspace - output_bytes) // row_bytes
+            )
+            if working_rows < 1:
+                self.fallbacks += 1
+                return None
+            charge = output_bytes + working_rows * row_bytes
         weight = self._weight(dense)
         if weight is None:
             self.fallbacks += 1
             return None
+        if self.grouped:
+            free, _ = torch.cuda.mem_get_info(self.device)
+            unused = max(
+                0, torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
+            )
+            if free + unused < charge + self.reserve:
+                self.fallbacks += 1
+                return None
+            self.peak_workspace = max(self.peak_workspace, charge)
         flat = x.reshape(rows, k)
         result = torch.empty((rows, end - start), device=x.device, dtype=torch.bfloat16)
-        for begin in range(0, rows, self.chunk_rows):
-            stop = min(begin + self.chunk_rows, rows)
+        for begin in range(0, rows, working_rows):
+            stop = min(begin + working_rows, rows)
             values, scales = dense.ops.quantize(flat[begin:stop].contiguous())
             # The native quantizer's minimum scale guarantees no BF16
             # underflow. Above this upper bound, use the canonical operator.
@@ -194,7 +235,22 @@ class DenseVendorCache:
                 .flatten(1)
                 .to(torch.bfloat16)
             )
-            result[begin:stop].copy_(vendor_linear(activation, weight[start:end]))
+            if self.grouped:
+                with vendor_math():
+                    partials = torch.bmm(
+                        activation.reshape(stop - begin, k // 32, 32).transpose(0, 1),
+                        weight[start:end]
+                        .reshape(end - start, k // 32, 32)
+                        .permute(1, 2, 0),
+                        out_dtype=torch.float32,
+                    )
+                    result[begin:stop].copy_(dense.ops.ordered_groups(partials))
+                del partials
+            else:
+                result[begin:stop].copy_(vendor_linear(activation, weight[start:end]))
+            self.chunks += 1
+            del activation, values, scales, factor
+        self.calls += 1
         return result.reshape(*x.shape[:-1], end - start)
 
     def stats(self):
@@ -209,6 +265,11 @@ class DenseVendorCache:
             rejected_weights=len(self.rejected),
             allow_admission=self.allow_admission,
             active=self.active,
+            calls=self.calls,
+            chunks=self.chunks,
+            grouped=self.grouped,
+            workspace_budget_bytes=self.workspace if self.grouped else 0,
+            peak_workspace_bytes=self.peak_workspace,
             conversion="native_fp8_bf16",
             conversion_workspace_bytes=4,
             activation_chunk_rows=self.chunk_rows,
