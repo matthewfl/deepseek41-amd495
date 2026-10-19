@@ -3347,3 +3347,13 @@ The repaired native64K trial was stopped once236.73s had elapsed by layer19;500T
 ## Explicit host-mapped weight component
 
 An optional HIP/DLPack file-range mapper passes small actual compact-weight execution, handle/tensor ownership, checkpoint-preserving private-map, invalid-range and nondefault-stream release tests. A3.7MBactual projection incurs zero extra Torch CUDA weight allocation and matches ordinary device weight output bit-for-bit. It is~27%slower on this warm single-row scalar component. Full158GiB residency is untested; the mapper is not yet integrated with serving/cache policy and its final release conservatively synchronizes the GPU. This is a component enabling residency experiments, not a model TPS improvement or precision-quality approval. Evidence: `records/mapped-weights-probe.json`.
+
+### Imported compact base and mapped cache admission
+
+The experimental external-release store now uses distinct quantizer provenance
+and the real pool's immutable version/budget/lease/event machinery. Native plus
+mapped-release mixed FFN execution passes on real expert weights with1.083e-9
+operator NMSE. No extra Torch device copy of the imported weights is allocated.
+`quality_approved=false` remains explicit: full-base/model quality, physical RAM
+peaks, pressure/upgrade stress and64K500/10TPS are still unproven. See
+`records/external-base-cache-probe.json` and `docs/PERFORMANCE_64K_ACCEPTANCE.md`.

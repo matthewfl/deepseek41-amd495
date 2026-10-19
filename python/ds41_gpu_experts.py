@@ -407,10 +407,9 @@ class GpuExpertPool:
         self.sidecars.shapes_valid(shapes)
         return sum(n * (k // 32) * 10 for n, k in shapes.values()), shapes
 
-    def _upload_compact(self, reference, shapes):
-        # Verify a canonical payload hash once per pool lifetime. A sidecar's
-        # self-reported source hash is not proof of its source checkpoint.
-        key = reference.key
+    def canonical_source_hash(self, key):
+        """Verified native gate payload identity, shared by import/admission."""
+        key = self._key(key)
         if key not in self._source_hashes:
             future = self.cpu.request(key)
             source = None
@@ -423,8 +422,20 @@ class GpuExpertPool:
                 if source is not None:
                     source.close()
                 future.close()
+        return self._source_hashes[key]
+
+    def _upload_compact(self, reference, shapes):
+        # Verify a canonical payload hash once per pool lifetime. A sidecar's
+        # self-reported source hash is not proof of its source checkpoint.
+        key = reference.key
+        self.canonical_source_hash(key)
         if self._source_hashes[key] != reference.artifact.source_sha256:
             raise ValueError("compact expert canonical payload hash mismatch")
+        mapped_upload = getattr(self.sidecars, "upload_mapped", None)
+        if mapped_upload is not None:
+            module = mapped_upload(reference, shapes, self.ops, self.device)
+            if module is not None:
+                return module
         artifact = self.sidecars.read_record(reference.artifact, reference.record_id)
         if artifact.shapes != shapes:
             raise ValueError("compact expert shape differs from canonical source")

@@ -60,6 +60,10 @@ add_test(NAME expert-samples COMMAND ${Python3_EXECUTABLE} -m unittest discover 
 set_tests_properties(expert-samples PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
+add_test(NAME compact-release-header COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_compact_gguf.py -v)
+set_tests_properties(compact-release-header PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+
 add_test(NAME expert-versions COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_expert_versions.py -v)
 set_tests_properties(expert-versions PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)

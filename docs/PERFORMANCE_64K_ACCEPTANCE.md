@@ -178,3 +178,32 @@ real-cache regression is rerun after the fix and now also injects a failure
 after GPU submission to check event protection and lease release. Evidence:
 `records/routed-initial-1024.{json,log}`. The earlier native64K cutoff remains the
 actual64K feasibility evidence;1024-token rates are not extrapolated to64K.
+
+## External compact-base admission through the real cache
+
+`ExternalCompactStore` now registers imported release experts under their own
+`rocmfp2s-lucebox-im1017-import-v1` identity. Records retain canonical native gate
+payload hashes, release file identity, projection offsets/shapes and compact
+payload hashes. They explicitly say `quality_approved=false`; the local quantizer
+identity is never assigned to these bytes. Registration is an experimental
+precision assignment, not an idle-quality-policy approval or a new default.
+
+On admission the normal pool verifies the canonical native source hash, then
+checks the immutable release record and all three payload hashes. HIP-visible
+owned mappings supply the FP2S matrices without a separate Torch device weight
+copy. The same cache payload budget, immutable leases, grouped completion events
+and pressure eviction now protect these mappings. File replacement/mutation,
+invalid geometry, reserved scale codes and source mismatches are rejected.
+The current mapping destructor still synchronizes GPU completion before
+unregistering; this conservative prototype can add eviction latency.
+
+A real-source mixed test passes: one mapped compact expert plus one native expert
+at1024tokens has1.083e-9NMSE versus sequential execution of the **same** weights.
+The compact weight admission adds zero Torch CUDA allocation bytes; payload
+residency is still charged by the pool. Bad canonical provenance is rejected,
+pins retire, and zero-budget reclamation releases all payload. This is neither
+compact-vs-native quality nor a full158GiB residency/64K throughput result.
+Evidence: `records/external-base-cache-probe.{json,log}`. A bounded GGUF reader is
+now shared by the inspector and runtime. Three CPU tests cover payload/layout
+identity, unsupported/truncated formats and changed/replaced files;23core CTest
+groups pass.
