@@ -69,7 +69,7 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
     --catalog cache/official-1017.sqlite --probe build/ds41-native-expert-probe
 ```
 
-Set `DS41_TORCH_PYTHON` to select another compatible ROCm Python interpreter. The current wrapper defaults to the existing local `llm-lab/envs/vllm-qwen27` interpreter. These commands validate native operators and the original official Expert implementation; they do not launch a token server or claim full-model throughput. The bridge now includes reference attention/HC/KV operations and passes small random-weight original-Transformer prefill/decode checks; released-checkpoint full-model loading is still pending. No service is installed or started.
+Set `DS41_TORCH_PYTHON` to select another compatible ROCm Python interpreter. The current wrapper defaults to the existing local `llm-lab/envs/vllm-qwen27` interpreter. These commands validate native operators and the original official Expert implementation; they do not launch a token server or claim full-model throughput. The bridge now includes reference attention/HC/KV operations and passes small random-weight original-Transformer prefill/decode checks; released-checkpoint target loading is described below. No service is installed or started.
 
 The execution-host loader and NVMe-backed embedding are in `python/ds41_checkpoint.py`. `NativeCheckpoint.tensor(..., max_bytes=...)` requires an admitted size and preserves source bytes through bounded chunks. `NativeCheckpoint.linear(...)` loads a native FP4/FP8 projection. `DiskEngramEmbedding` provides bounded concurrent lookup with no resident table parameters. Aggregate model/GPU admission remains to be connected; these modules are not a complete model server.
 
@@ -107,3 +107,20 @@ flock -n /home/llm-server/llm-lab/run/suite.lock \
 `tools/profile_target_decode.py --catalog cache/official-1017.sqlite` records a
 warm one-token eager profile and native matrix dimensions. The saved
 `records/target-decode-trace.json.gz` can be opened in Perfetto.
+
+
+## Independent request state
+
+`TargetRuntime.create_context()`, `activate_context(key)` and
+`release_context(key)` provide independent KV/history while sharing model
+weights and the expert pool. Calls remain serialized on the owning CUDA stream.
+Switch to another context before releasing one; context zero is the retained
+default. `context_budget` bounds resident request-buffer payloads, separately
+from the still-pending aggregate memory governor. This is not an HTTP launcher.
+
+```sh
+PYTHONPATH=python .venv-reference/bin/python tests/check_contexts.py
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_target_contexts.py \
+    --catalog cache/official-1017.sqlite
+```

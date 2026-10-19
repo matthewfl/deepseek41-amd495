@@ -206,3 +206,36 @@ selection. Keep this as a rejected component experiment, not a model speedup.
 The result rules out this particular four-warp/shared-partials design; it does
 not rule out better parallel matrix kernels. Evidence: `records/grouped-matvec.json`.
 The test runs in seconds and avoids a full-model load.
+
+
+### Independent request contexts on the shared target
+
+`ContextBank` owns each request's mutable window KV, compressed KV/index,
+compressor partial-group state and Engram token history. Weight buffers and
+rotary/hash constants remain shared. Activation rebinds module buffers without
+copying the cache; outgoing CUDA buffers are recorded on the owning stream
+before their lifetime can end. Source-layer scratch aliases are discarded and
+rebuilt by the next forward. Position/failure metadata follows the context.
+Create, activate, reset and release are serialized by the runtime call lock.
+
+A separate context payload budget admits complete allocations before publishing
+handles; exhaustion rejects a new context. The default context cannot be
+released, and active contexts must be switched out before release. This budget
+counts resident request buffers only: immutable reset templates, allocator
+reservation, dense/expert payloads and workspace still need aggregate admission.
+Changing math execution requires every retained context to be reset.
+
+The real released-target check interleaves France/Japan prompts for two output
+steps and compares against isolated executions: all 517,120 logit values and
+selected tokens match exactly. At max_context=64 each context is 5,472,768 payload
+bytes. Both additional contexts release, leaving the default context at position
+zero. CPU tests cover isolation, unchanged weight ownership, budget rejection,
+reset, active/default release rejection and capacity reuse. Evidence:
+`records/target-contexts.json`, `tests/check_contexts.py`, and
+`tests/check_target_contexts.py`.
+
+This enables independent request state with one shared model/cache, not GPU
+batching or HTTP serving. Long-context/ring-wrap interleaving, failure and
+cancellation integration, scheduler fairness/backpressure and aggregate pressure
+control remain to be qualified. Native MTP and adaptive mixed tiers remain
+unfinished; the overall goal is still active.

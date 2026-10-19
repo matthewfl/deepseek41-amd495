@@ -2,7 +2,8 @@
 
 One model per process, as required by the official module's global attention
 state. This initial execution host implements exact target mode. It does not
-implement MTP scheduling, mixed tiers, concurrent request contexts or HTTP yet.
+implement MTP scheduling, mixed tiers or HTTP yet. Independent request
+contexts share one serialized owning-stream execution path.
 The attention sequence adapts DeepSeek inference/model.py under the MIT license
 retained in third_party/licenses/DeepSeek-MIT.txt.
 """
@@ -17,6 +18,7 @@ import threading
 import torch
 import torch.nn.functional as F
 from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding
+from ds41_contexts import ContextBank
 from ds41_dense import Bf16Dense, Bf16Head, GroupedOutputProjection
 from ds41_gpu_experts import CachedMoE, GpuExpertPool
 import ds41_official_kernels as kernels
@@ -118,10 +120,12 @@ class TargetRuntime:
         expert_budget=8 << 30,
         cpu_expert_budget=256 << 20,
         compiled_math=False,
+        context_budget=256 << 20,
         progress=None,
     ):
         self._call_lock = threading.RLock()
         self._closed = False
+        self._contexts = None
         self._state = []
         self.position = 0
         self._failed = False
@@ -257,6 +261,27 @@ class TargetRuntime:
             ):
                 if tensor.device.type == "meta":
                     raise RuntimeError("unmaterialized model tensor: " + name)
+            # Bind only mutable execution buffers. Rotary/hash constants and
+            # native weight buffers remain shared between every request.
+            mutable = {
+                "cache",
+                "kv_state",
+                "score_state",
+                "k_cache",
+                "window_kv_cache",
+                "compress_kv_cache",
+            }
+            initial_by_id = {id(value): initial for value, initial in self._state}
+            slots = []
+            for child in self.model.modules():
+                for name, value in child._buffers.items():
+                    if (
+                        name in mutable
+                        and value is not None
+                        and id(value) in initial_by_id
+                    ):
+                        slots.append((child, name, initial_by_id[id(value)]))
+            self._contexts = ContextBank(slots, budget=context_budget)
             self.model.eval()
             if compiled_math:
                 self.set_compiled_math(True)
@@ -290,8 +315,19 @@ class TargetRuntime:
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
-            if self.position or self._failed:
-                raise RuntimeError("reset before changing target math execution")
+            if (
+                self.position
+                or self._failed
+                or (
+                    self._contexts is not None
+                    and any(
+                        c.position or c.failed for c in self._contexts.contexts.values()
+                    )
+                )
+            ):
+                raise RuntimeError(
+                    "reset every request context before changing target math execution"
+                )
             torch.cuda.current_stream(self.device).synchronize()
             if enabled and self._compiled_math is None:
                 from ds41_compiled import CompiledMath
@@ -359,12 +395,36 @@ class TargetRuntime:
             self.compiled_regions = tuple(sorted(regions))
 
     @torch.inference_mode()
+    def create_context(self):
+        """Admit independent request KV/history, sharing dense/expert weights."""
+        with self._call_lock:
+            self._check_context()
+            return self._contexts.create()
+
+    @torch.inference_mode()
+    def activate_context(self, key):
+        with self._call_lock:
+            self._check_context()
+            # Validate before altering current metadata or module bindings.
+            if key not in self._contexts.contexts:
+                raise KeyError(key)
+            previous = self._contexts.contexts[self._contexts.active]
+            previous.position, previous.failed = self.position, self._failed
+            context = self._contexts.activate(key)
+            self.position, self._failed = context.position, context.failed
+            self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
+
+    def release_context(self, key):
+        with self._call_lock:
+            self._check_context()
+            self._contexts.release(key)
+
+    @torch.inference_mode()
     def reset(self):
         with self._call_lock:
             self._check_context()
             with torch.cuda.device(self.device), torch.device(f"cuda:{self.device}"):
-                for value, initial in self._state:
-                    value.copy_(initial)
+                self._contexts.reset()
                 self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
             self.position = 0
             self._failed = False
@@ -413,6 +473,9 @@ class TargetRuntime:
                 torch.cuda.current_stream().synchronize()
                 self.model = None
                 self._state = []
+                if self._contexts is not None:
+                    self._contexts.close()
+                    self._contexts = None
                 self.pool = None
                 if hasattr(self, "helpers"):
                     self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
