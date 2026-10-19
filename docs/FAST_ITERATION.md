@@ -532,3 +532,47 @@ with no first differing diagnostic operator. This remains a bounded synthetic
 past integration test, not actual64K prefill, accepted-output TPS or broad quality.
 Evidence: `records/released-wmma-rms-fixed-64k.{json,log}`. Diagnosis now omits the
 redundant old-index rerun unless `--diagnose-original-index` is explicit.
+
+### Uniform fused GEMV for verification chunks
+
+The selected-expert fused GEMV now has a route-major multi-token entry point.
+The existing kernel arithmetic, packed decoding and projection fold are reused;
+only the input stride differs. Quantized token inputs are expanded to their
+routes. No new quantization, projection algorithm or automatic kernel tuning is
+introduced. Original single-token ABI remains supported. Small-batch selection
+is explicit through `enable_routed_wmma(small_batches=True, small_gemv=True)`;
+normal serving CLI/defaults are unchanged.
+
+The cache acquires one immutable lease per unique selected expert, repeats only
+bounded pointer registrations in token-major/ascending-expert route order,
+and retains the same shared completion event through all GPU uses. Mixed FP2/FP4
+masks must cover every route exactly once. The batched greedy verifier admits
+this uniform GEMV path only through16positions; the old mismatched single-token
+GEMV/chunk-WMMA combination remains rejected. This is not pressure/fallback or
+broad quality qualification.
+
+Random full-geometry native-FP4 five-token screen:
+WMMA128 9.00ms, WMMA64 7.86ms, sequential fused GEMV 6.58ms,
+batched fused GEMV 6.33ms wall. Batched GEMV exactly matches sequential GEMV;
+GEMV versus WMMA NMSE is6.19e-9, not exact. Sorting/descriptors are precomputed
+and shared matmul is excluded in this component screen. The4% gain over repeated
+GEMV is not the main reason for this path: consistent chunk GEMV allows replacing
+the slower WMMA path without mixing arithmetic between verification and replay.
+
+Twenty-four bounded random cases cover FP4, FP2, mixed precision, repeated
+experts,1/2/5/16tokens, clamp on/off, missing coverage, wrong route counts and
+native stride rejection. The test body takes~4s with no model initialization.
+Five CPU verifier-admission checks and five runtime selection checks pass.
+Evidence: `records/routed-gemv-rows.{json,log}` and
+`records/synthetic-moe-batched-gemv-fp4.{json,log}`.
+
+Both native-weight synthetic64K integration profiles pass exact logits,
+decisions, features, target/draft cache bytes and draft replay:
+`records/released-uniform-gemv-64k.json` and
+`records/released-uniform-gemv-fixed-dense-64k.json`. The second profile's warm
+five-position chunk median is0.7683s (0.7698/0.7683/0.7664), versus1.6253s warm
+sequential execution, with zero warm expert loads. It uses the same probe-only
+12.24GiB derived BF16 cache. This is evaluated target positions plus draft seeding,
+not learned accepted-token TPS, initial64K prefill or full acceptance. Profiles
+have different expert accumulation math; do not claim cross-profile model quality
+from within-profile replay. The input tokens and initial-state hashes are frozen.

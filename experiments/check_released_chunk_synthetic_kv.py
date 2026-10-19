@@ -31,6 +31,7 @@ p.add_argument("--diagnose-original-index", action="store_true")
 p.add_argument("--warm-reference", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-small-batches", action="store_true")
+p.add_argument("--routed-small-gemv", action="store_true")
 p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
 p.add_argument("--profile", action="store_true")
 p.add_argument("--fixed-dense", action="store_true")
@@ -42,6 +43,10 @@ if input_case is not None and input_case.get("prefix") != a.prefix:
     p.error("input report must have the same synthetic prefix")
 if not 1 <= a.inference_seconds <= 600:
     p.error("inference budget must be1..600seconds")
+if a.routed_small_gemv and not (
+    a.routed_wmma and a.routed_small_batches and a.routed_decode == "gemv"
+):
+    p.error("small GEMV requires routed WMMA, small batches and GEMV decode")
 if a.routed_small_batches and not a.routed_wmma:
     p.error("small routed batches require routed WMMA")
 if a.routed_decode == "wmma" and not (a.routed_wmma and a.routed_small_batches):
@@ -60,6 +65,7 @@ report = dict(
     steps=[],
     routed_wmma=a.routed_wmma,
     routed_small_batches=a.routed_small_batches,
+    routed_small_gemv=a.routed_small_gemv,
     routed_decode=a.routed_decode,
     fixed_dense=a.fixed_dense,
     synthetic_seed=4951017,
@@ -116,7 +122,9 @@ try:
         raise ValueError("input report checkpoint identity differs")
     if a.routed_wmma:
         r.enable_routed_wmma(
-            small_batches=a.routed_small_batches, decode=a.routed_decode == "gemv"
+            small_batches=a.routed_small_batches,
+            decode=a.routed_decode == "gemv",
+            small_gemv=a.routed_small_gemv,
         )
     if a.fixed_dense:
         # Probe-only cold binding, before contexts/transactions or execution.

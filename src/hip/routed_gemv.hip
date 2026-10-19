@@ -116,3 +116,17 @@ extern "C" __attribute__((visibility("default"))) int ds41_routed_glu(
     else routed<4,true><<<dim3((n+7)/8,experts),128,0,stream>>>(gate,up,gs,us,x,routing,output,n,k,0,limit);
     return int(hipGetLastError());
 }
+
+// Route-major input for several token rows. Arithmetic and weight decoding are
+// identical to ds41_routed_glu; callers expand each quantized token to its routes.
+extern "C" __attribute__((visibility("default"))) int ds41_routed_glu_strided(
+    const std::uint64_t* gate,const std::uint64_t* up,const std::uint64_t* gs,const std::uint64_t* us,
+    const unsigned short* x,const float* routing,unsigned short* output,
+    int n,int k,int experts,int bits,int input_stride,float limit,hipStream_t stream) {
+    if(!gate||!up||!x||!routing||!output||n<8||n%8||n>INT_MAX-8||k<128||k>8192||k%128||experts<1||experts>1024||
+       (bits!=2&&bits!=4)||(bits==4&&(!gs||!us))||(input_stride!=0&&input_stride!=k)||!std::isfinite(limit)||limit<0)
+        return hipErrorInvalidValue;
+    if(bits==2)routed<2,true><<<dim3((n+7)/8,experts),128,0,stream>>>(gate,up,gs,us,x,routing,output,n,k,input_stride,limit);
+    else routed<4,true><<<dim3((n+7)/8,experts),128,0,stream>>>(gate,up,gs,us,x,routing,output,n,k,input_stride,limit);
+    return int(hipGetLastError());
+}

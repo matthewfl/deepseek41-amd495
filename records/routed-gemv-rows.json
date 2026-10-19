@@ -1,0 +1,154 @@
+{
+  "status": "pass",
+  "scope": "Random resident mixed-format small GEMV batches versus sequential GEMV.\n\nNo checkpoint, KV state, expert IO, text quality or serving throughput claim.\n",
+  "cases": [
+    {
+      "mode": "fp4",
+      "tokens": 1,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 1,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 2,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 2,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 5,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 5,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 16,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp4",
+      "tokens": 16,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 1,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 1,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 2,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 2,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 5,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 5,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 16,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "fp2",
+      "tokens": 16,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 1,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 1,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 2,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 2,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 5,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 5,
+      "limit": 10.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 16,
+      "limit": 0.0,
+      "sequential_exact": true
+    },
+    {
+      "mode": "mixed",
+      "tokens": 16,
+      "limit": 10.0,
+      "sequential_exact": true
+    }
+  ],
+  "invalid_native_stride_rejected": true,
+  "seconds": 2.890327659999457,
+  "missing_group_rejected": true,
+  "wrong_route_count_rejected": true
+}

@@ -23,10 +23,13 @@ p.add_argument("--experts", type=int, default=32)
 p.add_argument("--tokens", type=int, default=5462)
 p.add_argument("--repeats", type=int, default=3)
 p.add_argument("--compare-gemv", action="store_true")
+p.add_argument("--compare-batched-gemv", action="store_true")
 p.add_argument("--report", type=Path, default=Path("records/synthetic-moe.json"))
 a = p.parse_args()
 if not 6 <= a.experts <= 64 or not 1 <= a.tokens <= 8192 or not 1 <= a.repeats <= 10:
     p.error("bounded expert/token/repeat counts required")
+if a.compare_batched_gemv and not a.compare_gemv:
+    p.error("batched GEMV comparison requires sequential GEMV")
 if a.compare_gemv and a.tokens > 5:
     p.error("sequential GEMV screen is limited to1..5tokens")
 torch.set_num_threads(32)
@@ -137,9 +140,11 @@ try:
             backend = RoutedWmma(ops=ops)
             gemv = RoutedGemv(backend)
             rows = []
+            route_ids = []
             for row in range(a.tokens):
                 selected, order = indices[row].sort()
                 ids = selected.cpu().tolist()
+                route_ids.extend(ids)
                 projections = tuple(
                     backend.register(
                         [matrices[name][expert] for expert in ids],
@@ -194,6 +199,50 @@ try:
                 scope="existing fused GEMV called per token; precomputed descriptors/route sorting and shared matmul excluded; no chunk kernel implemented",
             )
             print(json.dumps(report["sequential_gemv"]), flush=True)
+            if a.compare_batched_gemv:
+                projections = tuple(
+                    backend.register(
+                        [matrices[name][expert] for expert in route_ids],
+                        [scales[name][expert] for expert in route_ids],
+                        bits=a.bits,
+                    )
+                    for name in ("w1", "w3", "w2")
+                )
+                sorted_routing = torch.stack([weights for _, weights in rows])
+
+                def batched_gemv():
+                    return gemv.ffn_rows(
+                        (projections,), x, sorted_routing, shared_fn=lambda: shared
+                    )
+
+                candidate = batched_gemv()
+                torch.cuda.synchronize()
+                assert torch.equal(
+                    candidate, actual
+                ), "batched GEMV changed sequential outputs"
+                gpu, wall = [], []
+                for _ in range(a.repeats):
+                    torch.cuda.synchronize()
+                    start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(
+                        enable_timing=True
+                    )
+                    began = time.monotonic()
+                    start.record()
+                    candidate = batched_gemv()
+                    end.record()
+                    end.synchronize()
+                    gpu.append(start.elapsed_time(end))
+                    wall.append((time.monotonic() - began) * 1000)
+                report["batched_gemv"] = dict(
+                    median_gpu_ms=statistics.median(gpu),
+                    median_wall_ms=statistics.median(wall),
+                    sequential_exact=True,
+                    sequential_speedup=report["sequential_gemv"]["median_wall_ms"]
+                    / statistics.median(wall),
+                    scope="route-major fused GEMV; descriptors/sorting precomputed, shared matmul excluded; not serving performance",
+                )
+                print(json.dumps(report["batched_gemv"]), flush=True)
+
         report["status"] = "pass"
         save()
 except BaseException as error:

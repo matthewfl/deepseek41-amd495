@@ -26,6 +26,14 @@ class RoutedGemv:
         self.glu = self.library.ds41_routed_glu
         self.glu.argtypes = [C.c_void_p] * 7 + [C.c_int] * 4 + [C.c_float, C.c_void_p]
         self.glu.restype = C.c_int
+        # Optional symbol keeps the original one-token ABI usable with older
+        # builds. Multi-token callers must explicitly select the rebuilt path.
+        self.glu_rows = getattr(self.library, "ds41_routed_glu_strided", None)
+        if self.glu_rows is not None:
+            self.glu_rows.argtypes = (
+                [C.c_void_p] * 7 + [C.c_int] * 5 + [C.c_float, C.c_void_p]
+            )
+            self.glu_rows.restype = C.c_int
         self.calls = 0
 
     def linear(self, projection, x, *, repeat=False, out=None):
@@ -67,6 +75,32 @@ class RoutedGemv:
         return output
 
     def ffn(self, groups, x, routing, *, limit=10.0, shared_fn=None):
+        if x.ndim != 2 or x.shape[0] != 1 or routing.ndim != 1:
+            raise ValueError("single-token GEMV requires one row")
+        return self._ffn(groups, x, routing, limit=limit, shared_fn=shared_fn)
+
+    def ffn_rows(self, groups, x, routing, *, limit=10.0, shared_fn=None):
+        """Small route-major batch with the identical one-token GEMV fold.
+
+        Registrations must contain token-major, ascending-expert route slots,
+        including repeated experts. Their tensors/leases stay caller-owned.
+        Sorting and descriptor construction belong in complete-adapter timings.
+        """
+        if self.glu_rows is None:
+            raise RuntimeError("rebuild routed-gemv-probe for multi-token GEMV")
+        if (
+            x.ndim != 2
+            or not 1 <= x.shape[0] <= 16
+            or routing.ndim != 2
+            or routing.shape[0] != x.shape[0]
+            or not 1 <= routing.shape[1] <= 32
+        ):
+            raise ValueError("invalid multi-token GEMV rows/routes")
+        return self._ffn(
+            groups, x, routing.contiguous().flatten(), limit=limit, shared_fn=shared_fn
+        )
+
+    def _ffn(self, groups, x, routing, *, limit, shared_fn):
         b = self.backend
         b.check((x, routing))
         if not groups or not math.isfinite(limit) or limit < 0:
@@ -74,7 +108,10 @@ class RoutedGemv:
         experts = len(groups[0][0].weights)
         dim, inter = groups[0][0].k, groups[0][0].n
         if (
-            x.shape != (1, dim)
+            x.ndim != 2
+            or not 1 <= x.shape[0] <= 16
+            or experts % x.shape[0]
+            or x.shape[1] != dim
             or x.dtype != torch.bfloat16
             or routing.shape != (experts,)
             or routing.dtype != torch.float32
@@ -101,14 +138,18 @@ class RoutedGemv:
                 coverage[e] += active
         if any(count != 1 for count in coverage):
             raise ValueError("selected groups must cover experts exactly once")
+        topk = experts // x.shape[0]
         activation = b.quantized_input(x)
+        batched = x.shape[0] > 1
+        if batched:
+            activation = activation.repeat_interleave(topk, dim=0).contiguous()
         hidden = torch.empty((experts, inter), device=x.device, dtype=torch.bfloat16)
         for gate, up, down in groups:
             b.check(
                 (gate.pointers, up.pointers, gate.scale_pointers, up.scale_pointers)
             )
             b.ops._check(
-                self.glu(
+                (self.glu_rows if batched else self.glu)(
                     gate.pointers.data_ptr(),
                     up.pointers.data_ptr(),
                     gate.scale_pointers.data_ptr(),
@@ -120,6 +161,7 @@ class RoutedGemv:
                     dim,
                     experts,
                     gate.bits,
+                    *((dim,) if batched else ()),
                     limit,
                     b.stream,
                 )
@@ -136,4 +178,4 @@ class RoutedGemv:
             torch.float32,
         ):
             raise ValueError("invalid shared expert output")
-        return b.reduction(output, shared, experts)
+        return b.reduction(output, shared, topk)

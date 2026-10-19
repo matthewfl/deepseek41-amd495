@@ -105,9 +105,10 @@ def verify_batched_greedy(
     if (
         getattr(pool, "routed_wmma", None) is not None
         and getattr(pool, "routed_gemv", None) is not None
+        and not (getattr(pool, "routed_small_gemv", False) and limit <= 16)
     ):
         raise ValueError(
-            "batched MTP requires one WMMA expert path; enable routed execution with decode=False and small_batches=True"
+            "batched MTP requires a uniform expert path; select uniform WMMA or small GEMV with at most16positions"
         )
     transaction = runtime.begin_transaction()
     start = runtime.position

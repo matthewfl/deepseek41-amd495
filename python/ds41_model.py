@@ -1111,7 +1111,9 @@ class TargetRuntime:
             )
             return self._external_base_provenance.copy()
 
-    def enable_routed_wmma(self, *, chunk_rows=8192, small_batches=False, decode=True):
+    def enable_routed_wmma(
+        self, *, chunk_rows=8192, small_batches=False, decode=True, small_gemv=False
+    ):
         with self._call_lock:
             self._check_context()
             if (
@@ -1129,13 +1131,17 @@ class TargetRuntime:
                     "grouped routed execution requires separate host control"
                 )
             self.pool.enable_routed_wmma(
-                chunk_rows=chunk_rows, small_batches=small_batches, decode=decode
+                chunk_rows=chunk_rows,
+                small_batches=small_batches,
+                decode=decode,
+                small_gemv=small_gemv,
             )
             wmma = getattr(self.pool, "routed_wmma", None)
             gemv = getattr(self.pool, "routed_gemv", None)
             self.pool.ops.routed_execution_identity = dict(
                 mode="packed_routed",
                 small_batches=small_batches,
+                small_gemv=small_gemv,
                 decode="gemv" if decode else ("wmma" if small_batches else "legacy"),
                 chunk_rows=chunk_rows,
                 wmma_library_sha256=(
@@ -1189,6 +1195,8 @@ class TargetRuntime:
                 enabled=self.pool.routed_wmma is not None,
                 batches=self.pool.routed_batches,
                 small_batches=self.pool.routed_small_batches,
+                small_gemv=self.pool.routed_small_gemv,
+                small_gemv_batches=self.pool.routed_small_gemv_batches,
                 small_batch_calls=self.pool.routed_small_batch_calls,
                 decode_enabled=self.pool.routed_gemv is not None,
                 decode_batches=self.pool.routed_decode_batches,

@@ -30,7 +30,7 @@ class RoutedMTPSelectionTests(unittest.TestCase):
 
     def test_mixed_profile_rejects_before_transaction(self):
         runtime = self.runtime(object())
-        with self.assertRaisesRegex(ValueError, "one WMMA expert path"):
+        with self.assertRaisesRegex(ValueError, "uniform expert path"):
             self.call(verify_batched_greedy, runtime)
         runtime.begin_transaction.assert_not_called()
 
@@ -42,6 +42,28 @@ class RoutedMTPSelectionTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "admitted policy"):
                 self.call(verify_batched_greedy, runtime)
             runtime.begin_transaction.assert_called_once()
+
+    def test_small_gemv_profile_reaches_transaction(self):
+        runtime = self.runtime(object())
+        runtime.pool.routed_small_gemv = True
+        with self.assertRaisesRegex(RuntimeError, "admitted policy"):
+            self.call(verify_batched_greedy, runtime)
+        runtime.begin_transaction.assert_called_once()
+
+    def test_small_gemv_rejects_oversized_verification(self):
+        runtime = self.runtime(object())
+        runtime.pool.routed_small_gemv = True
+        runtime.args.dspark_block_size = 17
+        with self.assertRaisesRegex(ValueError, "uniform expert path"):
+            verify_batched_greedy(
+                runtime,
+                torch.tensor([0]),
+                torch.zeros(1, 1, 2, dtype=torch.bfloat16),
+                torch.zeros(1, 18, dtype=torch.int64),
+                max_tokens=17,
+                eos_id=99,
+            )
+        runtime.begin_transaction.assert_not_called()
 
     def test_sequential_verifier_retains_gemv_support(self):
         with self.assertRaisesRegex(RuntimeError, "admitted policy"):

@@ -16,7 +16,7 @@ class GroupedDecodeSelectionTests(unittest.TestCase):
         r.pool.enable_routed_wmma = Mock()
         r.enable_routed_wmma(chunk_rows=1024, small_batches=True, decode=False)
         r.pool.enable_routed_wmma.assert_called_once_with(
-            chunk_rows=1024, small_batches=True, decode=False
+            chunk_rows=1024, small_batches=True, decode=False, small_gemv=False
         )
         r.position = 1
         with self.assertRaises(RuntimeError):

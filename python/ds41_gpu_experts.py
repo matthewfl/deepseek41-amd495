@@ -180,7 +180,9 @@ class GpuExpertPool:
         self.compiled_executor = None
         self.routed_wmma = None
         self.routed_gemv = None
+        self.routed_small_gemv = False
         self.routed_decode_batches = 0
+        self.routed_small_gemv_batches = 0
         self.routed_batches = 0
         self.routed_chunks = 0
         self.routed_chunk_rows = 8192
@@ -196,7 +198,9 @@ class GpuExpertPool:
         self._closed = False
         self.hits = self.loads = self.evictions = 0
 
-    def enable_routed_wmma(self, *, chunk_rows=8192, decode=True, small_batches=False):
+    def enable_routed_wmma(
+        self, *, chunk_rows=8192, decode=True, small_batches=False, small_gemv=False
+    ):
         """Opt-in packed grouped FFN; bound route workspace by token chunks."""
         from ds41_routed_wmma import RoutedWmma
 
@@ -205,10 +209,17 @@ class GpuExpertPool:
             raise ValueError("routed chunk rows must be32..32768")
         if type(decode) is not bool or type(small_batches) is not bool:
             raise ValueError("decode and small-batch selections must be boolean")
+        if type(small_gemv) is not bool or (
+            small_gemv and not (decode and small_batches)
+        ):
+            raise ValueError("small GEMV requires decode and small batches")
         backend = RoutedWmma(ops=self.ops)
         from ds41_routed_gemv import RoutedGemv
 
         gemv = RoutedGemv(backend) if decode else None
+        if small_gemv and gemv.glu_rows is None:
+            raise RuntimeError("rebuild routed-gemv-probe for small GEMV")
+        self.routed_small_gemv = small_gemv
         self.routed_chunk_rows = chunk_rows
         self.routed_small_batches = small_batches
         self.routed_wmma, self.routed_gemv = backend, gemv
@@ -221,6 +232,8 @@ class GpuExpertPool:
         retires all grouped projections. Descriptors exist only for this call.
         """
         decode = x.shape[0] == 1 and self.routed_gemv is not None
+        small_gemv = 1 < x.shape[0] <= 16 and self.routed_small_gemv
+        route_ids = None
         if self.routed_wmma is None or (
             x.shape[0] < 32 and not decode and not self.routed_small_batches
         ):
@@ -237,6 +250,12 @@ class GpuExpertPool:
             if bool((selected != expected).any()):
                 raise ValueError("decode references differ from gate selection")
             routing = weights[0].gather(0, order).contiguous()
+        if small_gemv:
+            selected, order = indices.sort(dim=1)
+            route_ids = selected.flatten().cpu().tolist()
+            if sorted(set(route_ids)) != sorted(ref.key[2] for ref in references):
+                raise ValueError("small GEMV references differ from gate selection")
+            routing = weights.gather(1, order).contiguous()
         required = sum(
             (
                 self._bytes(ref.key)
@@ -269,13 +288,27 @@ class GpuExpertPool:
             self.routed_wall["acquire"] += time.monotonic() - phase_started
             phase_started = time.monotonic()
             groups = []
-            count = len(references) if decode else indices.max().item() + 1
+            count = (
+                len(route_ids)
+                if small_gemv
+                else len(references) if decode else indices.max().item() + 1
+            )
+            route_positions = {}
+            if small_gemv:
+                for slot, expert in enumerate(route_ids):
+                    route_positions.setdefault(expert, []).append(slot)
             for bits in (2, 4):
                 entries = [
                     (offset if decode else ref.key[2], lease._version.module)
                     for offset, (ref, lease) in enumerate(zip(references, leases))
                     if (2 if ref.artifact is not None else 4) == bits
                 ]
+                if small_gemv:
+                    entries = [
+                        (slot, module)
+                        for expert, module in entries
+                        for slot in route_positions[expert]
+                    ]
                 if not entries:
                     continue
                 projections = []
@@ -307,15 +340,21 @@ class GpuExpertPool:
             phase_started = time.monotonic()
             outputs = []
             limit = limits.pop()
-            if decode:
-                result = self.routed_gemv.ffn(
+            if decode or small_gemv:
+                execute = (
+                    self.routed_gemv.ffn_rows if small_gemv else self.routed_gemv.ffn
+                )
+                result = execute(
                     groups,
                     x.contiguous(),
                     routing,
                     limit=limit,
                     shared_fn=lambda: shared_fn(x),
                 )
-                self.routed_decode_batches += 1
+                if small_gemv:
+                    self.routed_small_gemv_batches += 1
+                else:
+                    self.routed_decode_batches += 1
                 self.routed_wall["dispatch"] += time.monotonic() - phase_started
                 return result
             for first in range(0, x.shape[0], self.routed_chunk_rows):
@@ -734,6 +773,8 @@ class GpuExpertPool:
                 "routed_decode_batches": self.routed_decode_batches,
                 "routed_chunk_rows": self.routed_chunk_rows,
                 "routed_small_batches": self.routed_small_batches,
+                "routed_small_gemv": self.routed_small_gemv,
+                "routed_small_gemv_batches": self.routed_small_gemv_batches,
                 "routed_small_batch_calls": self.routed_small_batch_calls,
                 "routed_host_wall_seconds": self.routed_wall.copy(),
                 "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",

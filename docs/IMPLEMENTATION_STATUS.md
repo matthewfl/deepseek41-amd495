@@ -3905,3 +3905,12 @@ RMSNorm inside verification fixes that case; the full released-weight synthetic
 64K replay now matches exact logits/features/cache bytes/MTP replay. Chunk control
 identity is version3. This expands narrow integration evidence, not broad quality
 or actual64K throughput. See `docs/FAST_ITERATION.md` for evidence and limitations.
+
+Uniform small GEMV is now an explicit kernel/API candidate for1..16position
+verification. It reuses the existing fused selected-expert kernel with strided
+route-major inputs and shared immutable leases/events. Released native-weight
+synthetic64K replay passes; the fixed-dense variant evaluates five positions plus
+draft seeding in0.768s warm versus1.625s sequentially. Mixed-format component
+coverage passes, but pressure/fallback, learned acceptance, model quality and
+actual500/10TPS remain open. It is not a new serving default. Full evidence and
+scope are in `docs/FAST_ITERATION.md`.
