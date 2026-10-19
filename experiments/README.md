@@ -134,5 +134,8 @@ six nonblocking copies and one completion wait. Random buffers match the main
 expert's source part shapes; all CPU owners are retained through completion.
 Two warmups precede A/B/B/A wall timings, including allocations, with byte-exact
 checks. Run with the native Python wrapper, GPU lock and `timeout 600`.
-The initial probe is queued; no result or runtime change is claimed yet. This
+The initial probe passes byte checks but shows no useful gain: blocking copies
+take about 0.415/0.421 ms per expert, nonblocking about 0.412/0.432 ms (0.990x
+aggregate speedup). No runtime copy change is justified by this result. This
 does not test checkpoint IO or external/native owner lifetime management.
+Evidence: `records/expert-upload-component.json`.

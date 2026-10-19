@@ -2777,3 +2777,30 @@ Startup is included and these counts do not establish latency fractions.
 Evidence: `records/lookahead-http-mid-metrics.json` and
 `records/lookahead-owner-summary.json` (explicitly partial). GPU dispatch and
 upload probes remain queued behind this confirmed live server.
+
+### Lookahead HTTP and queued component results
+
+The lookahead HTTP run completes PASS, including two-stream exact response
+equivalence and disconnect/resource cleanup. It executes 2,440 dense GEMM and
+8,436 expert GEMM calls, peaks at three contexts, has zero admission retries and
+ends with zero staged transactions/bytes. Sequential long requests took
+65.55/43.05 seconds; concurrent requests 62.44/64.60 seconds. Cache conditions
+were uncontrolled between runs, so this is not a causal speedup measurement.
+The mid-run snapshot proves IO pressure used the two-slot window; at the end,
+quiet operation restored eight. Idle reports no eligible samples, not successful
+calibration. The server stopped cleanly. Evidence: `records/lookahead-http-live.json`
+and adjacent phase/server/final-metrics logs. Source at server launch predates
+the new combined native profile.
+
+The combined native profile's dispatch check passes exact FP4 and FP8 outputs,
+workspace/unaligned fallbacks, invalid-request rejection and reset to reference
+(`records/combined-native-dispatch.json`). Its short model replay is now running
+under the 600-second cap, so model-level correctness and additive TPS benefit
+remain unproven.
+
+The source-shape upload probe passes byte checks but gives no useful speedup:
+blocking 0.415/0.421 ms per expert versus nonblocking 0.412/0.432 ms, aggregate
+0.990x. Runtime copy semantics remain unchanged; native-owner lifetime changes
+are unnecessary for this tested hypothesis. This is allocation/copy/completion
+timing only, not native-store reads or disk bandwidth. Evidence:
+`records/expert-upload-component.json`.

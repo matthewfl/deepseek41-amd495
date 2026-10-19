@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "records": [
+    {
+      "nonblocking": false,
+      "ms_per_expert": 0.41474843164905906,
+      "bytes_exact": true
+    },
+    {
+      "nonblocking": true,
+      "ms_per_expert": 0.4122054670006037,
+      "bytes_exact": true
+    },
+    {
+      "nonblocking": true,
+      "ms_per_expert": 0.4319458346193035,
+      "bytes_exact": true
+    },
+    {
+      "nonblocking": false,
+      "ms_per_expert": 0.42075033610065776,
+      "bytes_exact": true
+    }
+  ],
+  "payload_bytes": 18800640,
+  "speedup": 0.9897500201047059,
+  "scope": "Random pageable CPU buffers matching six source expert parts; allocation/copy/completion wall time, A/B/B/A. Not disk reads, native-owner lifetime qualification or model TPS."
+}
