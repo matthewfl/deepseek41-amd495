@@ -14,8 +14,9 @@ scripts/serve.sh --port 8041 --max-context 128 --expert-gib 96 \
 The normal launcher defaults still omit these experimental options. The combined
 HTTP smoke test uses the same settings with port 18041 and `--sample-every 1`
 to exercise capture; that dense sampling adds overhead and is not a TPS setting.
-This combined live test is pending at the time this guide was introduced; consult
-`IMPLEMENTATION_STATUS.md` and `records/http-adaptive-live.json` for its result.
+The combined live test passed (`records/http-adaptive-live.json`), but required
+177 pressure-admission retries. It validates protocol/state cleanup rather than
+good latency or actual idle tuning. Later source changes need their own checks.
 Only 128-token context is used in this smoke configuration. Larger contexts need
 separate memory, correctness and performance qualification.
 

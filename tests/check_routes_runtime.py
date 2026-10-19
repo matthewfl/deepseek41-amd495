@@ -90,6 +90,28 @@ try:
     if bank is not None:
         assert r.sample_transactions.stats()["reserved_bytes"] == 0
     assert len({row["request_hash"] for row in journal.snapshot()}) == 2
+    if bank is not None:
+        bank.clear()
+        before_failure = journal.stats()["committed"]
+        original_head = r.model.head.forward
+
+        def failed_head(*args, **kwargs):
+            assert bank.stats()["retained"] == 0
+            assert r.sample_transactions.stats()["charged_bytes"] > 0
+            raise RuntimeError("injected ordinary-forward failure")
+
+        r.model.head.forward = failed_head
+        try:
+            r.forward(prompt)
+            raise AssertionError("injected failure was not raised")
+        except RuntimeError as exc:
+            assert "injected ordinary-forward failure" in str(exc)
+        finally:
+            r.model.head.forward = original_head
+        assert bank.stats()["retained"] == 0
+        assert r.sample_transactions.stats()["reserved_bytes"] == 0
+        assert journal.stats()["committed"] == before_failure
+        r.reset()
     r.begin_transaction()
     r.close()
     if policy is not None:

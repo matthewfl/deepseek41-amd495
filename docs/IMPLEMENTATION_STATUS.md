@@ -2044,3 +2044,35 @@ The probe and the IO-only capture allocation regression are queued under the
 shared GPU lock behind the live HTTP test. Both processes are individually
 limited to 600 seconds once they acquire the lock. Their results remain pending;
 do not infer success from the queued command or empty output files.
+
+## Combined manual adaptive HTTP smoke passes; latency remains poor
+
+The live combined test completed successfully and the foreground server was
+explicitly stopped with clean Uvicorn shutdown. Evidence:
+`records/http-adaptive-live.json` and adjacent server/client logs. MTP, grouped
+prefill, soft retention, sampling and idle configuration ran together through
+standard-client JSON/SSE/chat, two simultaneous contexts and disconnect cleanup.
+There were 17 draft blocks, 42 accepted drafts and 82 verification positions;
+535 staged samples committed, 279 discarded, 10 sampling transactions skipped.
+Afterward all request-owned retention rows and staging reservations were zero.
+Idle state had no eligible calibration samples and no errors: this does not
+qualify real-request-triggered fitting or precision publication.
+
+There were 177 admission retries, substantially worse than a useful latency
+result. Dense sampling was intentionally enabled for coverage; the run also
+used the earlier IO/capture policy loaded before the source fix. Do not present
+this as an optimized serving result or evidence for subsequent source edits.
+`records/io-capture-pressure.json` separately passes the revised real-allocation
+pressure test: IO-only stalls permit capture while disabling prefetch; real
+memory pressure and missing telemetry still clear samples/staging.
+
+## Ordinary forward sample publication is now transactional
+
+Review identified that non-speculative prefills previously wrote directly into
+the parent sample reservoir before forward success. They now use the same
+bounded staging mechanism and publish only after GPU completion. Failed ordinary
+forwards abort their samples; explicit verification still owns the longer
+transaction. No-sampling defaults add no extra synchronization. The real model
+lifecycle test now injects an output-head failure after routed vectors have been
+staged and checks parent invisibility, route rollback and quota release. All 17
+core groups pass; this expanded GPU lifecycle test is queued and not yet accepted.

@@ -1005,12 +1005,6 @@ class TargetRuntime:
                 snapshot = precision_snapshot or self.precision_manifest.snapshot()
             self._expert_view.snapshot = snapshot
             self._expert_view.observer = None
-            if self.sample_bank is not None and not self.sample_bank.paused:
-                self._expert_view.observer = (
-                    self.sample_bank
-                    if active_transaction is None
-                    else self.sample_transactions.observer(active_transaction)
-                )
             self._expert_view.request_id = self._contexts.contexts[
                 self._contexts.active
             ].request_id
@@ -1019,7 +1013,18 @@ class TargetRuntime:
                 active_transaction if active_transaction is not None else object()
             )
             trace_started = False
+            sample_started = False
             try:
+                if self.sample_transactions is not None:
+                    if active_transaction is None:
+                        self.sample_transactions.begin(
+                            trace_handle, self._expert_view.request_id
+                        )
+                        sample_started = True
+                    if not self.sample_bank.paused:
+                        self._expert_view.observer = self.sample_transactions.observer(
+                            trace_handle
+                        )
                 if self.route_journal is not None:
                     if active_transaction is None:
                         self.route_journal.begin(trace_handle)
@@ -1051,18 +1056,25 @@ class TargetRuntime:
                             )
                     else:
                         result = self.model(ids.to(f"cuda:{self.device}"), start_pos)
-                if self.route_journal is not None and active_transaction is None:
-                    torch.cuda.current_stream(self.device).synchronize()
-                    self.route_journal.commit(trace_handle)
-                    trace_started = False
-                    self._refresh_retention()
+                if active_transaction is None:
+                    if self.route_journal is not None or sample_started:
+                        torch.cuda.current_stream(self.device).synchronize()
+                    if self.route_journal is not None:
+                        self.route_journal.commit(trace_handle)
+                        trace_started = False
+                        self._refresh_retention()
+                    if sample_started:
+                        self.sample_transactions.commit(trace_handle)
+                        sample_started = False
             except BaseException:
                 if trace_started:
                     if active_transaction is None:
                         self.route_journal.abort(trace_handle)
                     else:
                         self.route_journal.rollback(trace_handle)
-                if (
+                if sample_started:
+                    self.sample_transactions.abort(trace_handle)
+                elif (
                     self.sample_transactions is not None
                     and active_transaction is not None
                 ):
