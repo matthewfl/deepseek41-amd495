@@ -125,7 +125,10 @@ class MemoryController:
                     transitions.pause(reason="pressure")
             samples = getattr(self.runtime, "sample_bank", None)
             if samples is not None:
-                if decision.allow_background:
+                # Capturing accepted inputs does not issue disk IO. Pausing it
+                # for IO-only contention can starve the adaptive policy of all
+                # observations while ordinary demand streaming keeps running.
+                if decision.allow_admission and not decision.pressured:
                     samples.resume(reason="pressure")
                 else:
                     samples.pause(clear=decision.pressured, reason="pressure")

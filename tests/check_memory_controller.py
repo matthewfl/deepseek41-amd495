@@ -126,6 +126,18 @@ try:
     with pool.acquire(("main", 0, 3), wait_for_inflight=True) as lease:
         assert torch.isfinite(lease.execute(x, route)).all()
 
+    class IoProbe:
+        def sample(self, **gpu):
+            return MemorySample(available=1 << 40, io_some_avg10=20, **gpu)
+
+    controller.probe = IoProbe()
+    controller.policy.last_pressure = None
+    io_only = controller.tick(force=True)
+    assert io_only["decision"]["reason"] == "io_pressure"
+    assert not io_only["decision"]["allow_background"]
+    assert not sample_bank.paused, "IO-only stalls suppressed non-IO input capture"
+    assert not pool.prefetch_enabled
+
     class BrokenProbe:
         def sample(self, **gpu):
             raise OSError("injected telemetry read error")
@@ -170,6 +182,7 @@ try:
                 missing_telemetry_snapshot=missing,
                 transition_pause_calls=transition_observer.pauses,
                 sample_transactions=staged.stats(),
+                io_only_capture_allowed=True,
                 scope="Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim",
             ),
             indent=2,

@@ -2010,3 +2010,20 @@ and idle artifact generation configured. It checks standard JSON/SSE/chat,
 two concurrent requests, disconnect cleanup, zero request-owned retention/staging
 state afterward and maintenance errors. The result is pending; this is not yet
 acceptance of the combined live configuration or actual HTTP-triggered tuning.
+
+### Live observation: IO-only contention must not starve input capture
+
+The running combined server reports IO PSI above the background threshold while
+MemAvailable and GPU free memory remain ample. Existing policy correctly stops
+background IO, but also paused SampleBank because capture was tied to
+`allow_background`. Accepted-input capture itself issues no disk reads, so
+streaming experts could indefinitely prevent the runtime from collecting its
+adaptive observations.
+
+Capture admission now follows `allow_admission && !pressured`; IO-only pressure
+continues to stop prefetch, idle quantization and calibration. Memory pressure,
+recovery admission holds and missing telemetry still pause capture. The real
+allocation pressure check now includes an IO-only case asserting capture resumes
+while prefetch stays disabled. This source change is not active in the running
+HTTP server and is not yet GPU-qualified; its test must run after that server
+releases the shared lock. No completed live result is claimed here.
