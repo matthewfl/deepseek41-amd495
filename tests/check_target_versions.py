@@ -50,6 +50,8 @@ try:
         service = QuantizationService(runtime.checkpoint, root)
         result = service.request(selected).result(30)
         compact = ExpertVersion(selected, result.key, result.record_id)
+        native = ExpertVersion(selected)
+        native_hint_checks = []
         job = runtime.precision_transitions.stage(compact)
         while not job.future.done():
             assert time.monotonic() < deadline
@@ -70,6 +72,22 @@ try:
             assert runtime.native_promotions.staged == 1
             assert selected in runtime.precision_transitions.pending
             assert runtime.precision_manifest.snapshot().version(selected) == compact
+            job = runtime.precision_transitions.pending[selected]
+            while not job.future.done():
+                assert time.monotonic() < deadline
+                time.sleep(0.002)
+            # Keep this request's accepted usage alive. A reset intentionally
+            # removes its retention hints and cannot test stale-version remapping.
+            handle = runtime.begin_transaction()
+            assert runtime.precision_manifest.snapshot().version(selected) == native
+            assert selected in runtime.pool._preferred_versions
+            assert compact not in runtime.pool._preferred_versions
+            assert (
+                runtime._contexts._valid_saved(handle).precision.version(selected)
+                == native
+            )
+            native_hint_checks.append(True)
+            runtime.commit_transaction(handle)
         # Replaying the old transaction view must not inherit the published tier.
         observed.clear()
         runtime.reset()
@@ -78,24 +96,26 @@ try:
         assert torch.equal(reference, replayed.cpu())
         assert int(token.item()) == int(replay.item())
         native = ExpertVersion(selected)
-        job = (
-            runtime.precision_transitions.pending[selected]
-            if a.auto_promote
-            else runtime.precision_transitions.stage(native)
-        )
-        while not job.future.done():
-            assert time.monotonic() < deadline
-            time.sleep(0.002)
+        if not a.auto_promote:
+            job = runtime.precision_transitions.stage(native)
+            while not job.future.done():
+                assert time.monotonic() < deadline
+                time.sleep(0.002)
         runtime.reset()
         promoted, promoted_score, _ = runtime.forward(ids)
         assert runtime.last_precision_epoch == 2
         assert torch.equal(reference, promoted_score.cpu())
+        if a.auto_promote:
+            assert native_hint_checks, "pre-use promotion hint was not observed"
         error = mixed_score.cpu() - reference
         print(
             json.dumps(
                 dict(
                     status="PASS",
                     automatic_native_promotion=a.auto_promote,
+                    native_retention_remapped_before_next_transaction=bool(
+                        native_hint_checks
+                    ),
                     changed_expert=selected,
                     compact_expert_actually_executed=True,
                     native_first_token=int(token.item()),

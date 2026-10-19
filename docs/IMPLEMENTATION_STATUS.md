@@ -2292,3 +2292,24 @@ expected a Tensor. Its failure log is preserved as
 `records/grouped-fp8-native-replay-tuple-failure.stderr`. The corrected hook
 records both tensor slots and is running within the 600-second cap. No replay
 finding is inferred from the failed attempt or pending output.
+
+## Native-output replay localizes the first drift to layer 36
+
+The corrected diagnostic completed (`records/grouped-fp8-native-replay.json`).
+All candidate projection outputs were discarded. Baseline and probe/native-repeat
+agree through layer 35. The first difference is two BF16 hidden values at layer
+36 (maximum absolute difference 16); layer 37 adds three mixing-state differences,
+and layer 38 amplifies the change across many hidden values. Probe-returning-
+native and subsequent native-repeat logits match one another (both differ from
+the first baseline by logit NMSE 0.0001919). This narrows the target to layer-36
+control/state replay; it does not prove a cause or implicate substituted FP8
+outputs, since none were used. The probe still covers only the NativeLinear path.
+
+The first pre-use native-retention test had an invalid assumption: it reset the
+request before asserting an old request's hot hint remained. Reset intentionally
+removes that ownership. The failure log is retained as
+`records/target-native-promotion-hints-test-failure.stderr`. The corrected test
+keeps the active accepted request, waits for staging, then opens a new public
+verification transaction. It requires native publication/hint remapping before
+the new snapshot, and still checks frozen/native replay afterward. This version
+is running; the earlier failed assertion is not evidence against runtime remapping.
