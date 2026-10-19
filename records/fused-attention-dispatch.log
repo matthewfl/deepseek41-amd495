@@ -1,0 +1,1 @@
+{"status": "pass", "nmse": 0.0, "stats": {"mode": "tilelang_bf16_online64_head32_dim256_wave32", "kernel_sha256": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48", "reduction_sha256": "fcff17c059083a9e0121482b7930db7a5e630ea52cf0f0a5b17a0ab4f7d87fc3", "calls": 1, "fallbacks": 4}}

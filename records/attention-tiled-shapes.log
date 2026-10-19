@@ -1,0 +1,8 @@
+2026-10-19 09:47:41  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
+2026-10-19 09:47:43  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:137): TileLang completes to compile kernel `run`
+{"batch": 1, "sequence": 1, "kv_rows": 65536, "selected_keys": 512, "nmse": 1.7999631394204595e-14, "seconds": {"reference": 0.0008543646739174923, "candidate": 9.14053525775671e-05}, "replay_exact": true}
+{"batch": 1, "sequence": 128, "kv_rows": 65536, "selected_keys": 512, "nmse": 1.1701051239043636e-09, "seconds": {"reference": 0.014019513657937447, "candidate": 0.002407922331864635}, "replay_exact": true}
+{"batch": 1, "sequence": 1024, "kv_rows": 65536, "selected_keys": 512, "nmse": 3.5903067185927284e-09, "seconds": {"reference": 0.1092270896382009, "candidate": 0.01929097467412551}, "replay_exact": true}
+{"batch": 2, "sequence": 17, "kv_rows": 137, "selected_keys": 65, "nmse": 1.0845119247093749e-10, "seconds": {"reference": 0.0008132649818435311, "candidate": 0.00011614166821042697}, "replay_exact": true}
+{"batch": 1, "sequence": 19, "kv_rows": 257, "selected_keys": 127, "nmse": 3.970188067192737e-10, "seconds": {"reference": 0.0007304196866850058, "candidate": 6.970899024357398e-05}, "replay_exact": true}
+{"batch": 1, "sequence": 3, "kv_rows": 1024, "selected_keys": 513, "nmse": 3.7845421241300414e-12, "seconds": {"reference": 0.0009714993260179957, "candidate": 0.00011159200221300125}, "replay_exact": true}

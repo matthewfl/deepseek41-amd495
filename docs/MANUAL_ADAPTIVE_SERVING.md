@@ -216,3 +216,10 @@ Experimental bulk prefill: add `--bulk-prefill-gemm --stable-routing` instead of
 cache/workspace. This changes GEMM accumulation order and has substantial
 whole-target distribution drift on the initial screen; it is not quality-qualified
 or the default. See `PERFORMANCE_64K_ACCEPTANCE.md` before interpreting throughput.
+
+Experimental compiled sparse attention is available with
+`--fused-sparse-attention` and
+`CPATH=/home/llm-server/llm-lab/src/ds41-review/rocWMMA/library/include` in the
+launcher environment. It is restricted to gfx1151 wave32 and uses compiled
+TileLang GPU attention with eager host control. This changes floating-point
+accumulation order; full-model quality and64Kthroughput remain unqualified.

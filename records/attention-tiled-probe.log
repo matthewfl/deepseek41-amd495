@@ -1,0 +1,8 @@
+{"stage": "compile", "capture": "before", "q": [1, 18, 64, 512], "kv": [1, 36, 512], "indices": [1, 18, 36]}
+2026-10-19 09:46:28  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
+2026-10-19 09:46:31  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:137): TileLang completes to compile kernel `run`
+{"stage": "numerical", "capture": "before", "nmse": 2.3628043965828738e-09, "finite": true, "actual_max": 2.8125, "expected_max": 2.8125}
+{"capture": "before", "nmse": 2.3628043965828738e-09, "cold_seconds": 3.5231851680437103, "seconds": {"reference": 0.00033379020169377327, "candidate": 4.663530271500349e-05}, "exact": false, "replay_exact": true}
+{"stage": "compile", "capture": "after", "q": [1, 18, 64, 512], "kv": [1, 36, 512], "indices": [1, 18, 36]}
+{"stage": "numerical", "capture": "after", "nmse": 2.904560592043026e-09, "finite": true, "actual_max": 2.8125, "expected_max": 2.8125}
+{"capture": "after", "nmse": 2.904560592043026e-09, "cold_seconds": 0.00012230791617184877, "seconds": {"reference": 0.00032174739753827454, "candidate": 4.4817395973950624e-05}, "exact": false, "replay_exact": true}

@@ -122,9 +122,10 @@ def attention_chunk(helpers, length):
 class NativeAttention(torch.nn.Module):
     """Official target attention sequence with native grouped output weights."""
 
-    def __init__(self, base, helpers):
+    def __init__(self, base, helpers, attention=None):
         super().__init__()
         self.base, self.helpers = base, helpers
+        self.sparse_attention = attention or kernels.sparse_attn
 
     def forward(self, x, start_pos):
         base = self.base
@@ -164,7 +165,7 @@ class NativeAttention(torch.nn.Module):
                     kv = torch.cat([kv, compressed], dim=1)
                     indices = torch.cat([indices, selected], dim=-1)
                 outputs.append(
-                    kernels.sparse_attn(
+                    self.sparse_attention(
                         q[:, index : index + 1],
                         kv,
                         base.attn_sink,
@@ -179,7 +180,7 @@ class NativeAttention(torch.nn.Module):
                 compressed, selected = base._compress_kv(x, qr, start_pos, kv.shape[1])
                 kv = torch.cat([kv, compressed], dim=1)
                 indices = torch.cat([indices, selected], dim=-1)
-            output = kernels.sparse_attn(
+            output = self.sparse_attention(
                 q, kv, base.attn_sink, indices, base.softmax_scale
             )
         self.helpers.apply_rotary_emb(output[..., -rd:], frequencies, True)
@@ -258,6 +259,7 @@ class TargetRuntime:
         dense_vendor_budget=0,
         dense_vendor_grouped=False,
         bulk_prefill_gemm=False,
+        fused_sparse_attention=False,
         expert_vendor_workspace=0,
         expert_vendor_grouped=False,
         dense_vendor_prefill_only=True,
@@ -292,6 +294,17 @@ class TargetRuntime:
         if type(stable_routing) is not bool or (stable_routing and compiled_math):
             raise ValueError("stable routing requires boolean/uncompiled execution")
         self.stable_routing = stable_routing
+        if type(fused_sparse_attention) is not bool or (
+            fused_sparse_attention and compiled_math
+        ):
+            raise ValueError(
+                "fused sparse attention requires boolean/uncompiled control"
+            )
+        self.fused_attention = None
+        if fused_sparse_attention:
+            from ds41_attention import FusedSparseAttention
+
+            self.fused_attention = FusedSparseAttention()
         if type(ordered_hc) is not bool or (
             ordered_hc and (not stable_routing or compiled_math or deterministic_math)
         ):
@@ -571,7 +584,7 @@ class TargetRuntime:
                     layer=layer.layer_id,
                     dim=self.args.dim,
                 )
-                layer.attn = NativeAttention(layer.attn, module)
+                layer.attn = NativeAttention(layer.attn, module, self.fused_attention)
             if self.mtp_enabled:
                 keys = [
                     ("mtp", stage, expert)
@@ -681,6 +694,9 @@ class TargetRuntime:
         return dict(
             dense=self.checkpoint.native_kernel_stats(),
             experts=self.pool.ops.kernel_stats(),
+            attention=(
+                None if self.fused_attention is None else self.fused_attention.stats()
+            ),
         )
 
     def set_native_linear_kernel(self, name):

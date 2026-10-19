@@ -35,6 +35,11 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--fused-sparse-attention",
+        action="store_true",
+        help="experimental compiled TileLang sparse attention for gfx1151; eager host control",
+    )
+    p.add_argument(
         "--ordered-hc",
         action="store_true",
         help="experimental ordered source-F32 HC projection",
@@ -117,6 +122,8 @@ def main():
         p.error("sample focus requires a positive --sample-mib")
     if a.dense_prefill_cache_mib < 1:
         p.error("dense prefill cache budget must be positive")
+    if a.fused_sparse_attention and a.compiled_math:
+        p.error("fused sparse attention currently requires uncompiled host control")
     if a.bulk_prefill_gemm and (
         not a.stable_routing
         or a.compiled_math
@@ -190,6 +197,7 @@ def main():
                 ordered_hc=a.ordered_hc,
                 dense_vendor_grouped=a.dense_prefill_gemm,
                 bulk_prefill_gemm=a.bulk_prefill_gemm,
+                fused_sparse_attention=a.fused_sparse_attention,
                 dense_vendor_budget=(
                     (a.dense_prefill_cache_mib << 20)
                     if (a.dense_prefill_gemm or a.bulk_prefill_gemm)
