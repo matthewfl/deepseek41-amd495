@@ -274,3 +274,49 @@ with length and the cancelled request releases its context before completion,
 leaving only the default context. Evidence: `records/serving-scheduler.json`.
 HTTP transport, sampling and templates, long-prefill fairness, native MTP,
 adaptive mixed tiers and useful TPS remain required.
+
+
+### First manual HTTP text server and standard-client qualification
+
+`ds41_http.py` now connects the scheduler to the installed Starlette/Uvicorn
+transport. It implements `/v1/completions`, `/v1/chat/completions`, `/v1/models`,
+`/health`, `/ready` and JSON `/metrics`. Lucebox's existing large C++ server was
+reviewed as a reuse candidate; importing its backend/global-state ownership into
+the Python host would couple the wrong execution core. Reuse the existing ASGI
+transport and the official checkpoint's standalone `encoding.py` instead.
+`TextCodec` selects the official non-thinking chat format, validates context
+before streaming headers, and preserves cumulative byte-level decoding. SSE
+holds incomplete trailing UTF-8 until it becomes decodable, emits finish/usage
+chunks and `[DONE]`, and cancels the scheduler request on transport failure.
+Non-streaming disconnection also cancels the request. Queues remain bounded.
+
+The initial API deliberately supports only greedy (`temperature=0`, `top_p=1`,
+`n=1`) text generation, plain prompts or text system/user/assistant messages,
+JSON/SSE responses and usage. Unknown options, sampling, stop strings, tools,
+reasoning options, images, token-ID prompts and multiple choices are rejected.
+This is partial OpenAI compatibility, not full serving-plan completion. Generic
+API errors have JSON envelopes; runtime errors after SSE headers are SSE errors.
+The transport has a 1 MiB body limit and bounded concurrent connections; scheduler
+capacity, active contexts and per-request output queues have independent limits.
+Metrics currently cover scheduler admission/completion, not all GPU/cache/IO or
+pressure diagnostics required by the full plan.
+
+Manual launcher: `scripts/serve.sh` (foreground, localhost:8041, one worker).
+It acquires the lab GPU lock and owns the model only in the scheduler thread.
+Ctrl-C drains the server and closes the runtime. Default context is 2048, expert
+payload budget 32 GiB and request-buffer budget 256 MiB; all are explicit CLI
+options. No service/startup hook is installed. Existing private Python packages
+satisfy the pinned transport/client versions in `requirements/serving.txt`;
+no root installation was needed.
+
+Seven fake-backend HTTP tests pass: JSON/chat, SSE usage/finish, split UTF-8,
+validation/body limits, queue saturation, transport-failure cancellation and
+runtime errors. Six core CTest groups still pass. The live local server also
+passes the standard OpenAI SDK test: JSON ` Paris.`, SSE ` Tokyo.`, official-chat
+`OK`, simultaneous France/Japan completions, and a closed stream whose request
+retires (metrics admitted=0 and cancelled=1). The smoke server was then stopped
+with verified-process SIGINT and exited successfully. Evidence:
+`records/http-live.json`, `records/http-server-smoke.log`, and
+`tests/check_http_live.py`. These are protocol/resource checks, not model quality
+or performance benchmarks. MTP, adaptive mixed tiers/quantization, aggregate
+pressure control, broader API semantics and good prefill/decode TPS remain open.

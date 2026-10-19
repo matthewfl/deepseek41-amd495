@@ -1,0 +1,6 @@
+# Transport only; use the qualified ROCm Python environment for inference.
+starlette==1.7.0
+uvicorn==0.54.0
+# HTTP qualification clients:
+httpx==0.28.1
+openai==3.29.0

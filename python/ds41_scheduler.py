@@ -5,7 +5,7 @@ A step (including initial prefill) is non-preemptible. Output backpressure skips
 that request, and a slow consumer eventually loses its request resources.
 """
 
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 import queue
 import threading
@@ -80,6 +80,7 @@ class Scheduler:
         self._condition = threading.Condition()
         self._pending = deque()
         self._admitted = 0
+        self._finished = Counter()
         self._stopping = False
         self._startup_error = None
         self.ready = threading.Event()
@@ -112,6 +113,18 @@ class Scheduler:
             self._condition.notify()
             return request
 
+    def stats(self):
+        with self._condition:
+            return dict(
+                admitted=self._admitted,
+                queued=len(self._pending),
+                capacity=self.capacity,
+                max_active=self.max_active,
+                finished=dict(self._finished),
+                stopping=self._stopping,
+                stopped=self.stopped.is_set(),
+            )
+
     def close(self, timeout=None):
         with self._condition:
             self._stopping = True
@@ -130,6 +143,7 @@ class Scheduler:
         request.terminal = Finished(reason, request.generated, error)
         with self._condition:
             self._admitted -= 1
+            self._finished[reason] += 1
         request.done.set()
 
     def _run(self):

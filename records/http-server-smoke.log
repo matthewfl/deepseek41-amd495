@@ -1,0 +1,28 @@
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+INFO:     Started server process [2923378]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18041 (Press CTRL+C to quit)
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+INFO:     127.0.0.1:33286 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33292 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33292 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33292 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51188 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51188 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40258 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39082 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51188 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44986 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45002 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45006 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45008 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45024 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45030 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45040 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45046 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45060 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2923378]

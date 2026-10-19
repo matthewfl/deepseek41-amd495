@@ -1,0 +1,63 @@
+"""Manual foreground text API; no daemon or automatic startup."""
+
+import argparse
+import fcntl
+from pathlib import Path
+import sqlite3
+from urllib.parse import quote
+import uvicorn
+from ds41_codec import TextCodec
+from ds41_http import create_app
+from ds41_scheduler import Scheduler
+from ds41_serving_backend import TargetBackend
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--catalog", type=Path, default=root / "cache/official-1017.sqlite")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8041)
+    p.add_argument("--max-context", type=int, default=2048)
+    p.add_argument("--expert-gib", type=int, default=32)
+    p.add_argument("--context-mib", type=int, default=256)
+    p.add_argument("--max-active", type=int, default=4)
+    p.add_argument("--queue-capacity", type=int, default=16)
+    p.add_argument("--compiled-math", action="store_true")
+    a = p.parse_args()
+    if (
+        min(a.max_context, a.expert_gib, a.context_mib, a.max_active, a.queue_capacity)
+        < 1
+    ):
+        p.error("context, memory and queue limits must be positive")
+    # Shared with the lab: do not collide with profiling/benchmark jobs.
+    with open("/home/llm-server/llm-lab/run/suite.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with sqlite3.connect(
+            f'file:{quote(str(a.catalog.resolve()),safe="/")}?mode=ro', uri=True
+        ) as db:
+            metadata = dict(db.execute("SELECT key,value FROM metadata"))
+        codec = TextCodec(metadata["source_root"], max_context=a.max_context)
+
+        def factory():
+            return TargetBackend(
+                a.catalog,
+                max_context=a.max_context,
+                expert_budget=a.expert_gib << 30,
+                context_budget=a.context_mib << 20,
+                compiled_math=a.compiled_math,
+            )
+
+        scheduler = Scheduler(
+            factory, capacity=a.queue_capacity, max_active=a.max_active
+        )
+        try:
+            app = create_app(scheduler, codec)
+            # One process owns the model. ASGI handles HTTP concurrency only.
+            uvicorn.run(app, host=a.host, port=a.port, workers=1, limit_concurrency=64)
+        finally:
+            scheduler.close()
+
+
+if __name__ == "__main__":
+    main()

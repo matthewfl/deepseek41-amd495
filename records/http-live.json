@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "completion": " Paris.",
+  "streamed_completion": " Tokyo.",
+  "chat_content": "OK",
+  "simultaneous_completions": [
+    " Paris.",
+    " Tokyo."
+  ],
+  "usage": {
+    "completion_tokens": 3,
+    "prompt_tokens": 5,
+    "total_tokens": 8,
+    "completion_tokens_details": null,
+    "prompt_tokens_details": null
+  },
+  "scheduler": {
+    "admitted": 0,
+    "queued": 0,
+    "capacity": 16,
+    "max_active": 4,
+    "finished": {
+      "stop": 3,
+      "length": 2,
+      "cancelled": 1
+    },
+    "stopping": false,
+    "stopped": false
+  },
+  "scope": "Real localhost native target with standard OpenAI client; JSON/SSE text/chat, concurrent requests and disconnect cancellation. Not quality, TPS, MTP or mixed-tier acceptance."
+}

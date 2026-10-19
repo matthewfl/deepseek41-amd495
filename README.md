@@ -129,10 +129,46 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 The internal serving scheduler is `python/ds41_scheduler.py`, with the native
 owning-thread adapter in `python/ds41_serving_backend.py`. It supports bounded
 round-robin requests, cancellation and slow-consumer retirement. This stage is
-greedy text execution; HTTP transport is not yet connected.
+greedy text execution; the manual HTTP adapter is described below.
 
 ```sh
 flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
   scripts/native-python.sh tests/check_serving_scheduler.py \
     --catalog cache/official-1017.sqlite
 ```
+
+
+## Manual HTTP text server
+
+```sh
+./scripts/serve.sh --max-context 2048 --expert-gib 32
+```
+
+The server runs in the foreground at `http://127.0.0.1:8041`; stop it with Ctrl-C.
+It holds the shared lab GPU lock. Nothing is configured to launch automatically.
+`GET /ready` returns 503 during model loading and 200 once ready. `GET /metrics`
+returns JSON scheduler counters. One model/cache serves all admitted requests.
+
+```sh
+curl http://127.0.0.1:8041/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"ds41-adaptive","prompt":"The capital of France is","max_tokens":8,"temperature":0,"stream":true}'
+```
+
+Chat uses `/v1/chat/completions` with `messages` and the official DeepSeek chat
+encoding. `/v1/models` lists `ds41-adaptive`. JSON and SSE, usage counts, concurrent
+requests and disconnect cancellation have passed a live standard OpenAI-client
+check. Supported generation is currently greedy text only (`temperature=0`,
+`top_p=1`, `n=1`). Sampling, stop strings, tools, reasoning and images are explicit
+errors; the complete adaptive serving plan is still unfinished. CPU reference
+operations also make this a development server, not a good-TPS release.
+
+Run transport tests in the existing ROCm Python environment:
+
+```sh
+scripts/native-python.sh -m unittest discover -s tests -p test_http.py -v
+```
+
+Pinned transport/client versions are in `requirements/serving.txt`; they are
+already installed in the current private environment. The live-check script
+expects an explicitly launched test server on port 18041 with context >=128.
