@@ -2092,3 +2092,12 @@ existing deterministic-control requirements can safely be removed. The next
 meaningful performance step is bounded prefill-only integration and actual
 teacher-forced/native-control quality comparison, rather than more tile tuning.
 No production dispatch has changed.
+
+The expanded real-target ordinary-forward sample test passes
+(`records/samples-ordinary-transaction.json`): the injected head failure observes
+nonempty staged vectors and an empty parent, then aborts without publishing
+routes or samples. Reset recovers, and shutdown leaves zero staging transactions,
+charged payload and reservations. Overall test totals are 279 committed samples
+and 372 discarded samples. This checks the new ordinary-forward behavior in
+addition to earlier explicit-verification lifecycle tests; combined HTTP with
+this newest source still needs requalification.
