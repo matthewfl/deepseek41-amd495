@@ -1,0 +1,111 @@
+{
+  "scope": "Logical expert selection coverage before observing each decode position; no physical cache, transfer latency or TPS claim",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "results": [
+    {
+      "topic": "math",
+      "budget_gib": 8,
+      "selections": 2400,
+      "recent_coverage": 0.5354166666666667,
+      "frozen_prefill_coverage": 0.5045833333333334
+    },
+    {
+      "topic": "math",
+      "budget_gib": 16,
+      "selections": 2400,
+      "recent_coverage": 0.65625,
+      "frozen_prefill_coverage": 0.6141666666666666
+    },
+    {
+      "topic": "math",
+      "budget_gib": 32,
+      "selections": 2400,
+      "recent_coverage": 0.785,
+      "frozen_prefill_coverage": 0.74125
+    },
+    {
+      "topic": "math",
+      "budget_gib": 64,
+      "selections": 2400,
+      "recent_coverage": 0.8845833333333334,
+      "frozen_prefill_coverage": 0.8575
+    },
+    {
+      "topic": "math",
+      "budget_gib": 96,
+      "selections": 2400,
+      "recent_coverage": 0.885,
+      "frozen_prefill_coverage": 0.8575
+    },
+    {
+      "topic": "code",
+      "budget_gib": 8,
+      "selections": 30480,
+      "recent_coverage": 0.45803805774278217,
+      "frozen_prefill_coverage": 0.3758530183727034
+    },
+    {
+      "topic": "code",
+      "budget_gib": 16,
+      "selections": 30480,
+      "recent_coverage": 0.6218503937007874,
+      "frozen_prefill_coverage": 0.5300524934383202
+    },
+    {
+      "topic": "code",
+      "budget_gib": 32,
+      "selections": 30480,
+      "recent_coverage": 0.7896325459317586,
+      "frozen_prefill_coverage": 0.6942913385826772
+    },
+    {
+      "topic": "code",
+      "budget_gib": 64,
+      "selections": 30480,
+      "recent_coverage": 0.9257874015748031,
+      "frozen_prefill_coverage": 0.8475393700787401
+    },
+    {
+      "topic": "code",
+      "budget_gib": 96,
+      "selections": 30480,
+      "recent_coverage": 0.9546587926509187,
+      "frozen_prefill_coverage": 0.8553149606299213
+    },
+    {
+      "topic": "story",
+      "budget_gib": 8,
+      "selections": 30480,
+      "recent_coverage": 0.5282152230971129,
+      "frozen_prefill_coverage": 0.43231627296587927
+    },
+    {
+      "topic": "story",
+      "budget_gib": 16,
+      "selections": 30480,
+      "recent_coverage": 0.6765419947506561,
+      "frozen_prefill_coverage": 0.5579068241469817
+    },
+    {
+      "topic": "story",
+      "budget_gib": 32,
+      "selections": 30480,
+      "recent_coverage": 0.8211942257217848,
+      "frozen_prefill_coverage": 0.7033792650918635
+    },
+    {
+      "topic": "story",
+      "budget_gib": 64,
+      "selections": 30480,
+      "recent_coverage": 0.9258530183727034,
+      "frozen_prefill_coverage": 0.8217191601049869
+    },
+    {
+      "topic": "story",
+      "budget_gib": 96,
+      "selections": 30480,
+      "recent_coverage": 0.9395669291338583,
+      "frozen_prefill_coverage": 0.8217191601049869
+    }
+  ]
+}

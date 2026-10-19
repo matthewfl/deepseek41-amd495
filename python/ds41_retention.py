@@ -1,0 +1,59 @@
+"""Bounded request-local retention scores from accepted immutable Route rows.
+
+Scores balance requests and phases rather than letting a long prefill dominate.
+This selects soft cache hints only; precision publication remains independent.
+"""
+
+from collections import Counter, deque
+from ds41_expert_versions import ExpertVersion
+from ds41_routes import Route
+
+
+class RequestRetention:
+    def __init__(self, *, max_requests=32, rows_per_phase=2560):
+        if any(type(v) is not int or v < 1 for v in (max_requests, rows_per_phase)):
+            raise ValueError("positive retention bounds required")
+        self.max_requests = max_requests
+        self.rows_per_phase = rows_per_phase
+        self.requests = {}
+        self.last_ordinal = -1
+
+    def observe(self, rows):
+        # Validate whole batch before mutation; caller owns policy serialization.
+        rows = tuple(rows)
+        ordinal = self.last_ordinal
+        new_requests = set(self.requests)
+        for row in rows:
+            if not isinstance(row, Route) or row.ordinal <= ordinal:
+                raise ValueError("ordered accepted Route rows required")
+            if row.phase not in ("prefill", "decode"):
+                raise ValueError("invalid route phase")
+            ordinal = row.ordinal
+            new_requests.add(row.request_hash)
+        if len(new_requests) > self.max_requests:
+            raise OverflowError("active retention request capacity exhausted")
+        for row in rows:
+            phases = self.requests.setdefault(row.request_hash, {})
+            window = phases.setdefault(row.phase, deque(maxlen=self.rows_per_phase))
+            window.append(row)
+        self.last_ordinal = ordinal
+
+    def release(self, request_hash):
+        self.requests.pop(request_hash, None)
+
+    def preferred(self, capacity):
+        if type(capacity) is not int or capacity < 0:
+            raise ValueError("nonnegative expert capacity required")
+        scores = Counter()
+        for phases in self.requests.values():
+            for window in phases.values():
+                counts = Counter((r.layer, e) for r in window for e in r.experts)
+                total = sum(counts.values())
+                for key, count in counts.items():
+                    scores[key] += count / total
+        return [
+            ExpertVersion(("main", layer, expert))
+            for (layer, expert), _ in sorted(
+                scores.items(), key=lambda x: (-x[1], x[0])
+            )[:capacity]
+        ]

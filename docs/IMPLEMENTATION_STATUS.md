@@ -1787,3 +1787,28 @@ All 14 existing CTest groups pass. This is a policy primitive only: automatic
 request-local preference selection and online comparison against default LRU
 remain to be implemented. Default serving still has no preferences; no speedup
 or automatic mixed-precision qualification is claimed.
+
+## Request-local retention policy and chronological replay
+
+`RequestRetention` now maintains bounded prefill and recent-decode route windows
+per active request, balancing each phase and request by normalized selection
+frequency. Input batches validate atomically; request count and window sizes are
+bounded. `RouteJournal.accepted_after` supplies immutable retained accepted rows
+without prompt/token export or deep-copying dictionaries. Journal truncation can
+still omit old rows; this is an advisory policy, not a lossless route subscriber.
+
+Chronological replay scores each decode position before observing its routes.
+At 32 GiB payload capacity, updated preferences cover 78.5%/79.0%/82.1% of
+math/code/story decode selections, versus 74.1%/69.4%/70.3% with frozen prefill
+preferences. See `records/request-retention-replay.json` and its replay tool.
+This is logical-selection coverage, not physical cache hits, transfer-cost
+modeling, or TPS. Three policy tests and eight existing journal tests pass.
+
+An opt-in `TargetRuntime(retention_policy=..., route_journal=...)` integration
+refreshes preferences after ordinary accepted forwards and speculative commits,
+never provisional verification. It maps choices through the existing immutable
+precision manifest and does not change precision. Reset/release remove request
+ownership; close clears policy history. The policy must be fresh at construction.
+No CLI/default change is made. A short real-model lifecycle qualification was
+started separately; its result must be inspected before claiming this integration
+passes. Physical performance and default-policy selection remain open.

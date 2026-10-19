@@ -5,14 +5,21 @@ import json
 import torch
 from ds41_model import TargetRuntime
 from ds41_routes import RouteJournal
+from ds41_retention import RequestRetention
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--retention", action="store_true")
 p.add_argument("--pending", type=int, default=8192)
 a = p.parse_args()
 journal = RouteJournal(max_pending=a.pending)
+policy = RequestRetention() if a.retention else None
 r = TargetRuntime(
-    a.catalog, max_context=128, expert_budget=24 << 30, route_journal=journal
+    a.catalog,
+    max_context=128,
+    expert_budget=24 << 30,
+    route_journal=journal,
+    retention_policy=policy,
 )
 try:
     assert (
@@ -23,6 +30,8 @@ try:
         device="cuda",
     )
     known, _, _ = r.forward(prompt)
+    if policy is not None:
+        assert policy.requests and r.pool.stats()["preferred_versions"] > 0
     baseline = journal.stats()["committed"]
     assert journal.stats()["accepted_route_rows"] == prompt.shape[1] * r.args.n_layers
     assert baseline == min(prompt.shape[1], journal.staging_per_layer) * r.args.n_layers
@@ -40,6 +49,8 @@ try:
     handle = r.begin_transaction()
     r.forward(known.reshape(1, 1), r.position)
     r.reset()
+    if policy is not None:
+        assert not policy.requests and r.pool.stats()["preferred_versions"] == 0
     assert journal.stats()["pending"] == 0 and journal.stats()["transactions"] == 0
     key = r.create_context()
     r.activate_context(key)
@@ -48,6 +59,8 @@ try:
     r.forward(token.reshape(1, 1), r.position)
     r.activate_context(0)
     r.release_context(key)
+    if policy is not None:
+        assert not policy.requests
     assert journal.stats()["pending"] == 0 and journal.stats()["transactions"] == 0
     assert len({row["request_hash"] for row in journal.snapshot()}) == 2
     r.begin_transaction()
@@ -58,6 +71,7 @@ try:
         json.dumps(
             dict(
                 status="PASS",
+                retention_enabled=a.retention,
                 routes=journal.stats(),
                 rollback_reset_release_close=True,
                 independent_request_identities=True,

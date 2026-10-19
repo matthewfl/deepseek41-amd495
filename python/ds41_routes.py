@@ -177,6 +177,27 @@ class RouteJournal:
             del self.pending[transaction]
             del self.pending_seen[transaction]
 
+    def accepted_after(self, ordinal):
+        """Immutable accepted rows still retained after a publication cursor.
+
+        Bounded journal windows may have evicted earlier rows; this does not
+        promise a lossless subscriber queue. Provisional rows are never exposed.
+        """
+        if type(ordinal) is not int or ordinal < -1:
+            raise ValueError("valid publication cursor required")
+        with self.lock:
+            return tuple(
+                sorted(
+                    (
+                        row
+                        for window in self.history
+                        for row in window
+                        if row.ordinal > ordinal
+                    ),
+                    key=lambda row: row.ordinal,
+                )
+            )
+
     def snapshot(self):
         """Per-layer accepted windows, no prompts, tokens or raw request IDs."""
         with self.lock:

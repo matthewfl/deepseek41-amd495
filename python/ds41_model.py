@@ -11,6 +11,7 @@ retained in third_party/licenses/DeepSeek-MIT.txt.
 
 from contextlib import contextmanager, nullcontext
 import functools
+import hashlib
 import importlib.util
 import json
 import operator
@@ -22,6 +23,7 @@ import torch.nn.functional as F
 from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding, NativeLinear
 from ds41_vendor import DenseVendorCache, vendor_math
 from ds41_routes import RouteJournal
+from ds41_retention import RequestRetention
 from ds41_contexts import ContextBank
 from ds41_draft_attention import NativeDraftAttention
 from ds41_expert_versions import (
@@ -232,6 +234,7 @@ class TargetRuntime:
         sidecars=None,
         sample_bank=None,
         route_journal=None,
+        retention_policy=None,
         native_linear_kernel="reference",
         dense_vendor_budget=0,
         expert_vendor_workspace=0,
@@ -245,6 +248,13 @@ class TargetRuntime:
             raise ValueError("unknown native linear kernel")
         if route_journal is not None and not isinstance(route_journal, RouteJournal):
             raise ValueError("RouteJournal instance required")
+        if retention_policy is not None and (
+            not isinstance(retention_policy, RequestRetention)
+            or route_journal is None
+            or retention_policy.last_ordinal != -1
+            or retention_policy.requests
+        ):
+            raise ValueError("request retention requires a policy and RouteJournal")
         if mtp and compiled_math:
             raise ValueError(
                 "native DSpark currently requires uncompiled reference math"
@@ -295,6 +305,7 @@ class TargetRuntime:
         self._transactions = {}
         self.sample_bank = sample_bank
         self.route_journal = route_journal
+        self.retention_policy = retention_policy
         self.precision_manifest = PrecisionManifest()
         self.precision_transitions = None
         self._expert_view = None
@@ -748,9 +759,34 @@ class TargetRuntime:
             self.last_precision_epoch = context.last_precision_epoch
             self.helpers.shared_attn = self.helpers.SharedAttentionRuntime()
 
+    def _refresh_retention(self):
+        if self.retention_policy is None:
+            return
+        self.retention_policy.observe(
+            self.route_journal.accepted_after(self.retention_policy.last_ordinal)
+        )
+        self._publish_retention()
+
+    def _publish_retention(self):
+        # Native payload capacity is conservative for smaller compact versions.
+        capacity = self.pool.budget // self.pool._bytes(("main", 0, 0))
+        snapshot = self.precision_manifest.snapshot()
+        self.pool.set_preferred_versions(
+            snapshot.version(v.key) for v in self.retention_policy.preferred(capacity)
+        )
+
+    def _release_retention(self, key):
+        if self.retention_policy is not None:
+            request = self._contexts.contexts[key].request_id
+            digest = hashlib.blake2b(request.encode(), digest_size=16).hexdigest()
+            self.retention_policy.release(digest)
+            # Do not replay old journal rows after removing request ownership.
+            self._publish_retention()
+
     def release_context(self, key):
         with self._call_lock:
             self._check_context()
+            self._release_retention(key)
             self._contexts.release(key)
             handle = self._transactions.pop(key, None)
             if self.route_journal is not None and handle is not None:
@@ -761,6 +797,7 @@ class TargetRuntime:
         with self._call_lock:
             self._check_context()
             with torch.cuda.device(self.device), torch.device(f"cuda:{self.device}"):
+                self._release_retention(self._contexts.active)
                 self._contexts.reset()
                 handle = self._transactions.pop(self._contexts.active, None)
                 if self.route_journal is not None and handle is not None:
@@ -891,6 +928,7 @@ class TargetRuntime:
             if self.route_journal is not None:
                 torch.cuda.current_stream(self.device).synchronize()
                 self.route_journal.commit(handle)
+                self._refresh_retention()
             self._contexts.discard(handle)
             del self._transactions[self._contexts.active]
 
@@ -996,6 +1034,7 @@ class TargetRuntime:
                     torch.cuda.current_stream(self.device).synchronize()
                     self.route_journal.commit(trace_handle)
                     trace_started = False
+                    self._refresh_retention()
             except BaseException:
                 if trace_started:
                     if active_transaction is None:
@@ -1048,6 +1087,8 @@ class TargetRuntime:
                     for handle in self._transactions.values():
                         self.route_journal.abort(handle)
                 self._transactions.clear()
+                if self.retention_policy is not None:
+                    self.retention_policy.requests.clear()
                 self._state = []
                 if self._contexts is not None:
                     self._contexts.close()
