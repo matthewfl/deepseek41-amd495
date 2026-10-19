@@ -249,3 +249,19 @@ The first test checks real coexisting expert versions, blocked-load continuation
 transition budget failure and snapshot reload. The second checks a genuinely
 routed compact expert and exact native replay/promotion. Its mixed logits drift
 substantially; these are mechanics checks, not an approved quality configuration.
+
+
+The precision diagnostic now includes centered logits, KL, total variation and
+layer/routing propagation rather than relying on raw logit NMSE or one unchanged
+top token. It confirmed real distribution drift from the initial compact expert
+on the short prompt. Automatic demotion remains disabled.
+
+```sh
+PYTHONPATH=python .venv-reference/bin/python tests/check_quality_metrics.py
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tools/diagnose_precision_drift.py \
+    --catalog cache/official-1017.sqlite
+```
+
+The tracing command loads the model once and captures bounded short-prompt CPU
+layer tensors; it is a numerical diagnosis, not a TPS benchmark.

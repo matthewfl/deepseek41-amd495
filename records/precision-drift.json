@@ -1,0 +1,1094 @@
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt": "The capital of France is",
+  "prompt_tokens": 5,
+  "changed_expert": [
+    "main",
+    0,
+    32
+  ],
+  "native_token": 11111,
+  "compact_token": 11111,
+  "actual_expert_input_rows": 1,
+  "actual_routing_weights": [
+    0.4217015504837036
+  ],
+  "local_expert_output": {
+    "nmse": 0.1076612429133744,
+    "max_abs_error": 0.043212890625,
+    "cosine": 0.9504131695363509,
+    "exact_values": 25,
+    "values": 5120
+  },
+  "logits": {
+    "nmse": 0.5462832460069371,
+    "max_abs_error": 7.865679025650024,
+    "cosine": 0.8065337351863905,
+    "exact_values": 0,
+    "values": 129280,
+    "centered_logit_nmse": 0.39802211289358835,
+    "rows": 1,
+    "top1_agreement": 1.0,
+    "top_k": 20,
+    "top_k_overlap": 0.8500000238418579,
+    "mean_kl_reference_to_candidate": 0.14058784627530127,
+    "mean_total_variation": 0.2059841875933677,
+    "reference_winner_probabilities": [
+      0.5918786261846306
+    ],
+    "candidate_reference_winner_probabilities": [
+      0.4506919635143461
+    ],
+    "reference_top1": [
+      11111
+    ],
+    "candidate_top1": [
+      11111
+    ]
+  },
+  "layers": [
+    {
+      "layer": 0,
+      "hidden": {
+        "nmse": 8.299328923401065e-05,
+        "max_abs_error": 0.009765625,
+        "cosine": 0.999958528872025,
+        "exact_values": 83811,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 0.9999999999999999,
+        "exact_values": 20480,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0,
+        "max_abs_error": 0.0,
+        "cosine": 1.0000000000000002,
+        "exact_values": 20,
+        "values": 20
+      },
+      "selected_expert_overlap": 1.0,
+      "tokens_with_different_expert_sets": 0
+    },
+    {
+      "layer": 1,
+      "hidden": {
+        "nmse": 0.0004214312787637051,
+        "max_abs_error": 0.03125,
+        "cosine": 0.9997904123542525,
+        "exact_values": 56910,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0008344482426791569,
+        "max_abs_error": 0.015625,
+        "cosine": 0.9995924424532365,
+        "exact_values": 6677,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 3.451947849098053e-05,
+        "max_abs_error": 0.009304165840148926,
+        "cosine": 0.9999828639565695,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 1.0,
+      "tokens_with_different_expert_sets": 0
+    },
+    {
+      "layer": 2,
+      "hidden": {
+        "nmse": 0.001327637227953166,
+        "max_abs_error": 0.06512451171875,
+        "cosine": 0.9993368327394894,
+        "exact_values": 50514,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.002476120147579714,
+        "max_abs_error": 0.03564453125,
+        "cosine": 0.9987948988262816,
+        "exact_values": 3637,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 4.887177014961027e-05,
+        "max_abs_error": 0.012218043208122253,
+        "cosine": 0.999975587016402,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 1.0,
+      "tokens_with_different_expert_sets": 0
+    },
+    {
+      "layer": 3,
+      "hidden": {
+        "nmse": 0.0013016187794742124,
+        "max_abs_error": 0.05865478515625,
+        "cosine": 0.9993502941264865,
+        "exact_values": 46723,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0027165615874570584,
+        "max_abs_error": 0.03271484375,
+        "cosine": 0.9986716006963388,
+        "exact_values": 1972,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.00010180421487700417,
+        "max_abs_error": 0.012761533260345459,
+        "cosine": 0.9999511666794261,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 1.0,
+      "tokens_with_different_expert_sets": 0
+    },
+    {
+      "layer": 4,
+      "hidden": {
+        "nmse": 0.005048163481332697,
+        "max_abs_error": 0.151611328125,
+        "cosine": 0.9974737844164103,
+        "exact_values": 45965,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.03424271195752142,
+        "max_abs_error": 0.151611328125,
+        "cosine": 0.9827698721910221,
+        "exact_values": 1392,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 4.096991827020211e-05,
+        "max_abs_error": 0.00869685411453247,
+        "cosine": 0.9999795170167745,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 5,
+      "hidden": {
+        "nmse": 0.004324960784760739,
+        "max_abs_error": 0.166015625,
+        "cosine": 0.9978358314330763,
+        "exact_values": 44883,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.022159217616747762,
+        "max_abs_error": 0.166015625,
+        "cosine": 0.9888659790497987,
+        "exact_values": 840,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 7.511899834060869e-05,
+        "max_abs_error": 0.008687794208526611,
+        "cosine": 0.999962444168162,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 1.0,
+      "tokens_with_different_expert_sets": 0
+    },
+    {
+      "layer": 6,
+      "hidden": {
+        "nmse": 0.007654344178387747,
+        "max_abs_error": 0.209716796875,
+        "cosine": 0.9961794525403509,
+        "exact_values": 43293,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.01496099578179543,
+        "max_abs_error": 0.16015625,
+        "cosine": 0.9924936536774478,
+        "exact_values": 574,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0001818579874846554,
+        "max_abs_error": 0.019499540328979492,
+        "cosine": 0.9999102123010647,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 7,
+      "hidden": {
+        "nmse": 0.008168527617252992,
+        "max_abs_error": 0.21337890625,
+        "cosine": 0.99593909981019,
+        "exact_values": 42943,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.023712438212890225,
+        "max_abs_error": 0.21337890625,
+        "cosine": 0.9880898313713761,
+        "exact_values": 501,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0001765869909353105,
+        "max_abs_error": 0.013618320226669312,
+        "cosine": 0.9999128742776826,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 8,
+      "hidden": {
+        "nmse": 0.009215860613343214,
+        "max_abs_error": 0.2578125,
+        "cosine": 0.9954288308500188,
+        "exact_values": 42942,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.03366322196261213,
+        "max_abs_error": 0.2578125,
+        "cosine": 0.9830529793681121,
+        "exact_values": 504,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 4.633106830252074e-05,
+        "max_abs_error": 0.011456847190856934,
+        "cosine": 0.9999776341042345,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 9,
+      "hidden": {
+        "nmse": 0.011886834551690895,
+        "max_abs_error": 0.26171875,
+        "cosine": 0.9941173214723191,
+        "exact_values": 42783,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.040516714488025865,
+        "max_abs_error": 0.26171875,
+        "cosine": 0.9796547502866652,
+        "exact_values": 464,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 6.657532061260026e-05,
+        "max_abs_error": 0.012054011225700378,
+        "cosine": 0.9999669435472095,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 10,
+      "hidden": {
+        "nmse": 0.013037474542393793,
+        "max_abs_error": 0.236328125,
+        "cosine": 0.9936078638445639,
+        "exact_values": 42666,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.044511976211171284,
+        "max_abs_error": 0.236328125,
+        "cosine": 0.9775722753647789,
+        "exact_values": 450,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.00013720066143154783,
+        "max_abs_error": 0.013902127742767334,
+        "cosine": 0.9999471816595197,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 1.0,
+      "tokens_with_different_expert_sets": 0
+    },
+    {
+      "layer": 11,
+      "hidden": {
+        "nmse": 0.013521633526044994,
+        "max_abs_error": 0.2421875,
+        "cosine": 0.9933072523510503,
+        "exact_values": 42555,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.03954537317692733,
+        "max_abs_error": 0.2421875,
+        "cosine": 0.9800295364944773,
+        "exact_values": 418,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.00013091758810239307,
+        "max_abs_error": 0.02067369595170021,
+        "cosine": 0.9999348323667768,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 12,
+      "hidden": {
+        "nmse": 0.021535336831109923,
+        "max_abs_error": 0.375,
+        "cosine": 0.989329124289958,
+        "exact_values": 42296,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.055566218433195425,
+        "max_abs_error": 0.3349609375,
+        "cosine": 0.9718972854115017,
+        "exact_values": 349,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0009051099844616848,
+        "max_abs_error": 0.03531068563461304,
+        "cosine": 0.9996575640303706,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 13,
+      "hidden": {
+        "nmse": 0.02283806792360066,
+        "max_abs_error": 0.3955078125,
+        "cosine": 0.988663077882954,
+        "exact_values": 42036,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.05970548876105265,
+        "max_abs_error": 0.3955078125,
+        "cosine": 0.9700606120383461,
+        "exact_values": 264,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0006706842866745266,
+        "max_abs_error": 0.01762378215789795,
+        "cosine": 0.999669910912902,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 14,
+      "hidden": {
+        "nmse": 0.020583983152814397,
+        "max_abs_error": 0.5625,
+        "cosine": 0.9897124952113197,
+        "exact_values": 41827,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.04135596775773486,
+        "max_abs_error": 0.5625,
+        "cosine": 0.9793287351474429,
+        "exact_values": 258,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.00010978087286632603,
+        "max_abs_error": 0.016405850648880005,
+        "cosine": 0.9999459432154679,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 15,
+      "hidden": {
+        "nmse": 0.019563115599974628,
+        "max_abs_error": 0.4921875,
+        "cosine": 0.9901985701969194,
+        "exact_values": 41610,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.035079424078029886,
+        "max_abs_error": 0.455078125,
+        "cosine": 0.9825318875554838,
+        "exact_values": 191,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0012254306794597487,
+        "max_abs_error": 0.05877125263214111,
+        "cosine": 0.9993990369179174,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 16,
+      "hidden": {
+        "nmse": 0.026606762983991596,
+        "max_abs_error": 0.65625,
+        "cosine": 0.9866572923101945,
+        "exact_values": 41602,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.04839312221793607,
+        "max_abs_error": 0.654296875,
+        "cosine": 0.9757628772416854,
+        "exact_values": 203,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0005462568334079151,
+        "max_abs_error": 0.038497745990753174,
+        "cosine": 0.9997555798924895,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 17,
+      "hidden": {
+        "nmse": 0.03824786716331215,
+        "max_abs_error": 1.0,
+        "cosine": 0.9808817629164077,
+        "exact_values": 41512,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.07669050376992997,
+        "max_abs_error": 1.0,
+        "cosine": 0.9615326989977169,
+        "exact_values": 174,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.003566592802096852,
+        "max_abs_error": 0.09175162017345428,
+        "cosine": 0.9983760681364621,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 18,
+      "hidden": {
+        "nmse": 0.03674617748808882,
+        "max_abs_error": 1.296875,
+        "cosine": 0.9815616930607843,
+        "exact_values": 41513,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.07746965646911932,
+        "max_abs_error": 1.296875,
+        "cosine": 0.9606635178438557,
+        "exact_values": 176,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0020269947209269916,
+        "max_abs_error": 0.04183381795883179,
+        "cosine": 0.9989908292068181,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 19,
+      "hidden": {
+        "nmse": 0.029482462034206375,
+        "max_abs_error": 1.208984375,
+        "cosine": 0.9852889171039079,
+        "exact_values": 41530,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.06900921683809981,
+        "max_abs_error": 1.19921875,
+        "cosine": 0.966034484416997,
+        "exact_values": 165,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0012238279007837788,
+        "max_abs_error": 0.0725751519203186,
+        "cosine": 0.9994464248762269,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 20,
+      "hidden": {
+        "nmse": 0.02936912475892816,
+        "max_abs_error": 1.255859375,
+        "cosine": 0.9853447361933236,
+        "exact_values": 41519,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0673417400836253,
+        "max_abs_error": 1.255859375,
+        "cosine": 0.9669883502778824,
+        "exact_values": 146,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0005482185713470818,
+        "max_abs_error": 0.022202730178833008,
+        "cosine": 0.9997303405291315,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 21,
+      "hidden": {
+        "nmse": 0.02785616841403289,
+        "max_abs_error": 1.546875,
+        "cosine": 0.9861466525869245,
+        "exact_values": 41543,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.053672939286917555,
+        "max_abs_error": 1.45703125,
+        "cosine": 0.9737722006812757,
+        "exact_values": 170,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0007133279317756403,
+        "max_abs_error": 0.02890944480895996,
+        "cosine": 0.9996438039495884,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 22,
+      "hidden": {
+        "nmse": 0.027141244996589525,
+        "max_abs_error": 1.484375,
+        "cosine": 0.9864700791523815,
+        "exact_values": 41526,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.05544651732899355,
+        "max_abs_error": 1.33984375,
+        "cosine": 0.9729003789682243,
+        "exact_values": 173,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.002165117725210283,
+        "max_abs_error": 0.06558001041412354,
+        "cosine": 0.9991962774057488,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 23,
+      "hidden": {
+        "nmse": 0.02707621612469476,
+        "max_abs_error": 1.796875,
+        "cosine": 0.9865643007598897,
+        "exact_values": 41532,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.054566932853366085,
+        "max_abs_error": 1.796875,
+        "cosine": 0.9740666045550952,
+        "exact_values": 174,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.007344769966133375,
+        "max_abs_error": 0.05028321593999863,
+        "cosine": 0.9970556414622332,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 24,
+      "hidden": {
+        "nmse": 0.027606225105363806,
+        "max_abs_error": 1.5,
+        "cosine": 0.9862267652985292,
+        "exact_values": 41498,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.05401466542078315,
+        "max_abs_error": 1.5,
+        "cosine": 0.9739483504983756,
+        "exact_values": 163,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.002482588001851341,
+        "max_abs_error": 0.08634454011917114,
+        "cosine": 0.9988310931553087,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 25,
+      "hidden": {
+        "nmse": 0.02856349805421475,
+        "max_abs_error": 1.459716796875,
+        "cosine": 0.9856682847157671,
+        "exact_values": 41506,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0559050881833906,
+        "max_abs_error": 1.44140625,
+        "cosine": 0.9726366741899439,
+        "exact_values": 153,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0010755640045389857,
+        "max_abs_error": 0.03828960657119751,
+        "cosine": 0.9994620901744512,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 26,
+      "hidden": {
+        "nmse": 0.02562907530144275,
+        "max_abs_error": 2.015625,
+        "cosine": 0.9871578571299362,
+        "exact_values": 41490,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.052036994283299096,
+        "max_abs_error": 2.015625,
+        "cosine": 0.9748715579175531,
+        "exact_values": 152,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.002407324758825856,
+        "max_abs_error": 0.034957155585289,
+        "cosine": 0.9990163624418804,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 27,
+      "hidden": {
+        "nmse": 0.02733841439441791,
+        "max_abs_error": 2.0625,
+        "cosine": 0.9863109454621501,
+        "exact_values": 41435,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.055247648862528836,
+        "max_abs_error": 2.0625,
+        "cosine": 0.9732849920740236,
+        "exact_values": 154,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.003273238237379031,
+        "max_abs_error": 0.05855199694633484,
+        "cosine": 0.9987006327779484,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 28,
+      "hidden": {
+        "nmse": 0.027950592380161943,
+        "max_abs_error": 1.96875,
+        "cosine": 0.9859662479692972,
+        "exact_values": 41489,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.05539797163810808,
+        "max_abs_error": 1.96875,
+        "cosine": 0.972652980555812,
+        "exact_values": 164,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.003927026108630615,
+        "max_abs_error": 0.04533347487449646,
+        "cosine": 0.9980697182014201,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8666666746139526,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 29,
+      "hidden": {
+        "nmse": 0.029342366863914983,
+        "max_abs_error": 2.1328125,
+        "cosine": 0.9852490204071244,
+        "exact_values": 41438,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.05797353357457158,
+        "max_abs_error": 1.98095703125,
+        "cosine": 0.9710708667922316,
+        "exact_values": 144,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.00019986732194053315,
+        "max_abs_error": 0.01948222517967224,
+        "cosine": 0.9999011020898165,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9666666388511658,
+      "tokens_with_different_expert_sets": 1
+    },
+    {
+      "layer": 30,
+      "hidden": {
+        "nmse": 0.030745476480891046,
+        "max_abs_error": 2.1875,
+        "cosine": 0.9845448000547634,
+        "exact_values": 41423,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0601621066457748,
+        "max_abs_error": 2.1015625,
+        "cosine": 0.9700895132573353,
+        "exact_values": 143,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0007058174132760633,
+        "max_abs_error": 0.024295508861541748,
+        "cosine": 0.9997548982169498,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 31,
+      "hidden": {
+        "nmse": 0.033087252728144605,
+        "max_abs_error": 2.9296875,
+        "cosine": 0.9834322332188389,
+        "exact_values": 41387,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.06566038742367025,
+        "max_abs_error": 2.60546875,
+        "cosine": 0.9679565423651019,
+        "exact_values": 132,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0020350415383330253,
+        "max_abs_error": 0.05714571475982666,
+        "cosine": 0.9989893328122815,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8666666746139526,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 32,
+      "hidden": {
+        "nmse": 0.040460639484673544,
+        "max_abs_error": 3.1640625,
+        "cosine": 0.9797018397041692,
+        "exact_values": 41321,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.07597378304810937,
+        "max_abs_error": 2.921875,
+        "cosine": 0.9628773014312739,
+        "exact_values": 114,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0022080304287497147,
+        "max_abs_error": 0.05485326051712036,
+        "cosine": 0.998899179151046,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8999999761581421,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 33,
+      "hidden": {
+        "nmse": 0.04352606768574953,
+        "max_abs_error": 3.5234375,
+        "cosine": 0.9781901208112722,
+        "exact_values": 41347,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.08652685887455853,
+        "max_abs_error": 3.5234375,
+        "cosine": 0.9575445820387908,
+        "exact_values": 121,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.007554306365644775,
+        "max_abs_error": 0.10267162322998047,
+        "cosine": 0.9975415679644997,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8333333134651184,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 34,
+      "hidden": {
+        "nmse": 0.04397037161929066,
+        "max_abs_error": 4.2578125,
+        "cosine": 0.9779168118689207,
+        "exact_values": 41335,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0856496324330402,
+        "max_abs_error": 4.2578125,
+        "cosine": 0.9572992093021196,
+        "exact_values": 116,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.003307357733920353,
+        "max_abs_error": 0.06736898422241211,
+        "cosine": 0.998405597674011,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8666666746139526,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 35,
+      "hidden": {
+        "nmse": 0.04780950155265322,
+        "max_abs_error": 4.263671875,
+        "cosine": 0.9761500674248,
+        "exact_values": 41351,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0958896882043037,
+        "max_abs_error": 4.263671875,
+        "cosine": 0.9538237174579104,
+        "exact_values": 106,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0018140920660155888,
+        "max_abs_error": 0.04352211952209473,
+        "cosine": 0.9990930254326174,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.9333333373069763,
+      "tokens_with_different_expert_sets": 2
+    },
+    {
+      "layer": 36,
+      "hidden": {
+        "nmse": 0.05522863418513006,
+        "max_abs_error": 5.0,
+        "cosine": 0.9725668544304679,
+        "exact_values": 41306,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.11687143023998314,
+        "max_abs_error": 5.0,
+        "cosine": 0.9439599337029466,
+        "exact_values": 102,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0023003555031380365,
+        "max_abs_error": 0.05734342336654663,
+        "cosine": 0.9990996299477152,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8666666746139526,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 37,
+      "hidden": {
+        "nmse": 0.06445644232902839,
+        "max_abs_error": 4.890625,
+        "cosine": 0.9679489422504758,
+        "exact_values": 41293,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.1224839251789651,
+        "max_abs_error": 4.890625,
+        "cosine": 0.9410350639875649,
+        "exact_values": 94,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.0015965603608701232,
+        "max_abs_error": 0.06518837809562683,
+        "cosine": 0.999201420660993,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8333333134651184,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 38,
+      "hidden": {
+        "nmse": 0.07075572276204423,
+        "max_abs_error": 5.203125,
+        "cosine": 0.9649382685201565,
+        "exact_values": 41275,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.13389601163882123,
+        "max_abs_error": 5.203125,
+        "cosine": 0.9365616045765486,
+        "exact_values": 98,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.005355716854150563,
+        "max_abs_error": 0.05820724368095398,
+        "cosine": 0.9974014075727099,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8666666746139526,
+      "tokens_with_different_expert_sets": 3
+    },
+    {
+      "layer": 39,
+      "hidden": {
+        "nmse": 0.019923069051405406,
+        "max_abs_error": 62.0,
+        "cosine": 0.9902334462755679,
+        "exact_values": 41286,
+        "values": 102400
+      },
+      "last_token_hidden": {
+        "nmse": 0.0771916042855998,
+        "max_abs_error": 62.0,
+        "cosine": 0.9611385968911313,
+        "exact_values": 83,
+        "values": 20480
+      },
+      "next_pre_mix": {
+        "nmse": 0.00016952981987159444,
+        "max_abs_error": 0.024362847208976746,
+        "cosine": 0.9999153990977586,
+        "exact_values": 8,
+        "values": 20
+      },
+      "selected_expert_overlap": 0.8666666746139526,
+      "tokens_with_different_expert_sets": 2
+    }
+  ],
+  "native_replay_all_layers_exact": true,
+  "scope": "Single teacher-forced prompt numerical diagnosis; PASS verifies tracing and native replay, NOT quantization quality or TPS acceptance"
+}

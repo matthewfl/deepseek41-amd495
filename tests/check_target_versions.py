@@ -10,6 +10,7 @@ from ds41_artifacts import SidecarStore
 from ds41_expert_versions import ExpertVersion
 from ds41_model import TargetRuntime
 from ds41_quantization_service import QuantizationService
+from ds41_quality import distribution_metrics
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
@@ -86,6 +87,9 @@ try:
                     mixed_first_token=int(mixed_token.item()),
                     mixed_logit_nmse=float(
                         error.square().sum() / reference.square().sum().clamp_min(1e-30)
+                    ),
+                    output_distribution=distribution_metrics(
+                        reference, mixed_score.cpu()
                     ),
                     frozen_native_replay_logits_exact=True,
                     promoted_native_logits_exact=True,

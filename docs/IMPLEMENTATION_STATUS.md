@@ -538,3 +538,47 @@ Automatic usage/error-based tier selection, held-out calibration and quality
 gates, sampling/refinement, sidecar retirement/GC, complete aggregate pressure
 admission, native MTP/KV rollback and good prefill/decode TPS remain required.
 The adaptive goal remains active and no completion notification is due.
+
+
+### Distribution-aware precision diagnosis and actual layer propagation
+
+`ds41_quality.py` now reports centered-logit NMSE, top-k overlap, top-one
+agreement, KL(reference || candidate), total variation and probability of the
+reference winner alongside raw tensor error. This avoids mistaking softmax-
+invariant constant shifts for distribution changes. CPU analytical checks verify
+constant-shift invariance (within F64 rounding), swapped winners, extreme finite
+logits and invalid inputs. These metrics are diagnostics, not task-quality or
+statistical acceptance gates.
+
+`tools/diagnose_precision_drift.py` loads the released target once, captures
+bounded CPU layer/routing traces for the same teacher-forced prompt, compares
+one compact expert on its actual native input/routing weight, and replays the
+frozen native view. Captures are bounded to a 64-token diagnostic prompt; it is
+not a default online sample collector. It does not report instrumented timing
+as a throughput benchmark. The ordinary mixed-version check now also records
+distribution metrics whenever rerun.
+
+For `The capital of France is`, changed expert main/0/32 sees one actual vector
+with routing weight 0.4217. Its complete-expert output NMSE is 0.10766 and cosine
+0.95041 versus native FP4 (less error than the earlier random-input screen, but
+still significant). Full-logit centered NMSE is 0.3980, KL is 0.14059 and total
+variation is 0.20598. Paris remains top-one, with probability falling from
+0.59188 to 0.45069; 17 of the top 20 IDs overlap. This is genuine distribution
+drift on one prompt, not just a common logit offset or a passed quality screen.
+
+The altered expert affects an earlier prompt position: layer-0 aggregate hidden
+NMSE is 8.3e-5 while its last-token hidden state is still exact. At layer 1 the
+last-token hidden NMSE is 8.34e-4. Routing sets first diverge at layer 4 (one
+prompt position), where last-token NMSE reaches 0.0342; later attention/routing
+propagates the perturbation. Every layer in a subsequent native replay matches
+its original native tensor exactly. This supports error propagation through
+the model rather than stale-cache contamination in this particular test; it
+does not prove absence of every runtime defect or equivalence to an external
+official teacher. Evidence: `records/precision-drift.json`.
+
+Consequently the initial FP2S encoding remains ineligible for automatic demotion.
+Actual-input sampling, held-out calibration/refinement and broader distribution/
+task-quality screens are needed before assigning a quality threshold. The
+observation also reinforces why locally close compiled arithmetic needs whole-
+model validation. Automatic adaptive policy, native MTP and good prefill/decode
+throughput remain unfinished; the goal is still active.
