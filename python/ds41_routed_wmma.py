@@ -77,11 +77,20 @@ def ordered_reduce(contributions, shared, topk: int):
 
 class RoutedWmma:
     def __init__(
-        self, *, ops=None, compiled_pointwise=True, library=None, route_tile=128
+        self,
+        *,
+        ops=None,
+        compiled_pointwise=True,
+        library=None,
+        route_tile=128,
+        fp4_decode="scalar"
     ):
+        if fp4_decode not in ("scalar", "pair"):
+            raise ValueError("invalid FP4 decoder")
+        self.fp4_decode = fp4_decode
         self.route_tile = operator.index(route_tile)
-        if self.route_tile not in (64, 128):
-            raise ValueError("route tile must be64or128")
+        if self.route_tile not in (64, 128, 256):
+            raise ValueError("route tile must be64,128or256")
         self.ops = ops or NativeOps()
         self._admission_identity = object()
         self.device = torch.cuda.current_device()
@@ -105,7 +114,14 @@ class RoutedWmma:
         self.builder = self.library.ds41_routed_build_tiles
         self.builder.argtypes = [C.c_void_p] * 2 + [C.c_int] * 2 + [C.c_void_p] * 3
         self.builder.restype = C.c_int
-        self.project = self.library.ds41_routed_wmma_dynamic
+        self.project = getattr(
+            self.library,
+            (
+                "ds41_routed_wmma_dynamic_pair"
+                if fp4_decode == "pair"
+                else "ds41_routed_wmma_dynamic"
+            ),
+        )
         self.project.argtypes = [C.c_void_p] * 8 + [C.c_int] * 6 + [C.c_void_p]
         self.project.restype = C.c_int
         self.activation = swiglu
@@ -241,7 +257,7 @@ class RoutedWmma:
             indices.ndim != 2
             or indices.dtype not in (torch.int32, torch.int64)
             or not 1 <= experts <= 1024
-            or bn not in (64, 128)
+            or bn not in (64, 128, 256)
         ):
             raise ValueError("invalid route geometry")
         tokens, topk = indices.shape

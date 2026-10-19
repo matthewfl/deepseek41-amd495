@@ -576,3 +576,70 @@ sequential execution, with zero warm expert loads. It uses the same probe-only
 not learned accepted-token TPS, initial64K prefill or full acceptance. Profiles
 have different expert accumulation math; do not claim cross-profile model quality
 from within-profile replay. The input tokens and initial-state hashes are frozen.
+
+### Packed FP4 decoding for larger prefills
+
+A separate native-FP4 occupancy screen uses32resident random experts and5462
+input tokens/top6, approximately1024routes per expert. Original128-route FFN
+costs202ms wall (~11.5 effective BF16 TFLOP/s). A256-route variant reduces weight
+reload/decode repetitions and costs175–176ms, but does not remain the best choice
+with the new decoder. No full-model TPS is inferred by multiplying this result.
+
+The optional `pair` decoder reuses the existing FP2 `amdgcn_perm` lookup technique
+for FP4. It builds eight scaled BF16 magnitudes once per32-value block, selects
+two values per packed byte, and applies signs. Original scalar handling remains
+for the exceptional NaN scale. This preserves codes, scales, signed zeros,
+rounding and storage; it introduces no quantization or persistent weight copy.
+The original scalar decoder remains available through an independent native
+entry point. ABI and serving defaults remain unchanged.
+
+Exhaustive GPU checking covers all65536byte/scale combinations bit for bit against
+the original decoder, plus61440cases against the independent existing FP4/BF16
+expansion kernel. Its body takes0.234s. Forty-eight small routed FFN cases cover
+FP4/FP2/mixed formats,1/5/129/513tokens, inactive experts, route tails and both128/
+256tiles. Outputs match the old128/scalar path exactly; body time3.43s.
+Evidence: `records/fp4-pair-decode.{json,log}` and
+`records/wmma-layout-variants.{json,log}`.
+
+On the same random full-sized prefill input:
+
+| Decoder | Route tile | Warm FFN wall ms | Effective BF16 TFLOP/s |
+| --- | --- | ---: | ---: |
+| scalar | 128 | 201.68 | 11.51 |
+| scalar | 256 | 176.41 | 13.16 |
+| pair | 128 | 150.27 | 15.44 |
+| pair | 256 | 152.06 | 15.26 |
+
+All outputs are exact in this screen. The1.34x faster128/pair candidate keeps the
+existing default tile size; choosing a larger tile alone would miss the larger
+decoding improvement. FLOPs count the BF16 expert matrix operations only, not
+advertised INT4/INT8/NPU TOPS. Timings include routing/activation quantization/
+combination, exclude shared matmul, checkpoint IO and model execution. Source
+weights are native FP4; this is not an FP2 quality tradeoff. Evidence:
+`records/synthetic-moe-native-prefill-pair.{json,log}`. The32-expert pool does not
+simulate the full384-expert memory working set or cold NVMe traffic.
+
+Released native weights with the128/pair WMMA path also pass synthetic64K
+sequential/chunk exact logits, decisions, features, cache bytes and draft replay.
+Warm five-position chunk median is0.9704s versus1.7138s sequential, with no warm
+expert loads. This profile has no fixed-dense BF16 copies and is distinct from
+the faster0.768s GEMV/fixed-dense candidate. The result checks integration, not
+initial prefill throughput or accepted decoding TPS. Artifact:
+`records/released-pair-wmma-64k.{json,log}`.
+
+Manual serving now accepts the additional experimental flags
+`--routed-fp4-decode pair` (requires `--routed-wmma`) and
+`--routed-small-gemv` (requires routed WMMA, small batches and GEMV decode).
+Execution/calibration identities record decoder selection. Normal defaults and
+autostart behavior are unchanged. Native-environment help/invalid-option checks,
+16CPU serving checks, four calibration policy checks and the small actual-model
+MTP/context transaction regression pass. CPU-only reference Python lacks the
+HTTP dependencies; CLI checks use the existing qualified native environment.
+
+Portable lessons: first capture an actual failing operator when random data does
+not reproduce a rounding issue; reuse that small artifact for development. Packed
+weight decoding can materially limit a matrix-core GEMM even when weights have
+not changed. Test decoding separately and exhaustively, then compare complete
+operator timings at realistic expert occupancy. Larger tiles can trade decoding
+reuse against register/LDS pressure; a tile winner may change after the decoder
+improves. These findings do not establish final adaptive-runtime acceptance.

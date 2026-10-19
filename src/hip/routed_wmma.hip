@@ -39,6 +39,29 @@ __device__ unsigned pick(unsigned t0,unsigned t1,unsigned codes) {
   return __builtin_amdgcn_perm(t1,t0,codes*0x202u+0x01000100u);
 }
 
+// Reuse the FP2 permute selection for pairs of FP4 values. Build the eight
+// magnitudes once per 32-value scale block instead of decoding 32 scalar codes.
+struct Fp4Lut {unsigned t0,t1,t2,t3;};
+__device__ __forceinline__ Fp4Lut fp4_lut(unsigned scale) {
+  return {unsigned(fp4_bits(0,scale))|(unsigned(fp4_bits(1,scale))<<16),
+          unsigned(fp4_bits(2,scale))|(unsigned(fp4_bits(3,scale))<<16),
+          unsigned(fp4_bits(4,scale))|(unsigned(fp4_bits(5,scale))<<16),
+          unsigned(fp4_bits(6,scale))|(unsigned(fp4_bits(7,scale))<<16)};
+}
+__device__ __forceinline__ unsigned fp4_pair(unsigned byte,unsigned scale,const Fp4Lut& lut) {
+  if(scale==255)return unsigned(fp4_bits(byte&15,scale))|(unsigned(fp4_bits(byte>>4,scale))<<16);
+  unsigned codes=(byte&3)|((byte&0x30)<<12);
+  unsigned lo=pick(lut.t0,lut.t1,codes),hi=pick(lut.t2,lut.t3,codes);
+  unsigned mask=((byte&4)?0xffffu:0)|((byte&64)?0xffff0000u:0);
+  return ((lo&~mask)|(hi&mask))^(((byte&8)<<12)|((byte&128)<<24));
+}
+__global__ void fp4_pair_probe(unsigned *out,unsigned *reference) {
+  unsigned index=blockIdx.x*blockDim.x+threadIdx.x;
+  unsigned byte=index&255,scale=index>>8;
+  out[index]=fp4_pair(byte,scale,fp4_lut(scale));
+  reference[index]=unsigned(fp4_bits(byte&15,scale))|(unsigned(fp4_bits(byte>>4,scale))<<16);
+}
+
 struct Raw { uint4 codes;unsigned meta; };
 template<int Bits>
 __device__ __forceinline__ Raw load_raw(const unsigned char *w,const unsigned char *sc,
@@ -56,7 +79,7 @@ __device__ __forceinline__ Raw load_raw(const unsigned char *w,const unsigned ch
   return value;
 }
 
-template<int Bits,int BN>
+template<int Bits,int BN,bool Pair=false>
 __global__ __launch_bounds__(256) void project(
  const unsigned long long *wp,const unsigned long long *sp,
  const unsigned short *x,const int2 *tiles,const int *bounds,const int *ids,
@@ -93,10 +116,19 @@ __global__ __launch_bounds__(256) void project(
     if constexpr(Bits==4) {
       const unsigned scale=raw.meta;
       const unsigned words[4]={raw.codes.x,raw.codes.y,raw.codes.z,raw.codes.w};
-      #pragma unroll
-      for(int p=0;p<16;++p) {
-        const unsigned byte=(words[p/4]>>(8*(p&3)))&255;
-        dest[p]=unsigned(fp4_bits(byte&15,scale))|(unsigned(fp4_bits(byte>>4,scale))<<16);
+      if constexpr(Pair) {
+        const Fp4Lut lut=fp4_lut(scale);
+        #pragma unroll
+        for(int p=0;p<16;++p) {
+          const unsigned byte=(words[p/4]>>(8*(p&3)))&255;
+          dest[p]=fp4_pair(byte,scale,lut);
+        }
+      } else {
+        #pragma unroll
+        for(int p=0;p<16;++p) {
+          const unsigned byte=(words[p/4]>>(8*(p&3)))&255;
+          dest[p]=unsigned(fp4_bits(byte&15,scale))|(unsigned(fp4_bits(byte>>4,scale))<<16);
+        }
       }
     } else {
       const unsigned words[2]={raw.codes.x,raw.codes.y};
@@ -181,7 +213,7 @@ __global__ void decode_input(const unsigned char *values,const unsigned char *sc
 extern "C" __attribute__((visibility("default")))
 int ds41_routed_build_tiles(const void *bounds,const void *active,int experts,int bn,
                             void *tiles,void *count,hipStream_t stream) {
-  if(!bounds||!tiles||!count||experts<1||experts>1024||(bn!=64&&bn!=128))return hipErrorInvalidValue;
+  if(!bounds||!tiles||!count||experts<1||experts>1024||(bn!=64&&bn!=128&&bn!=256))return hipErrorInvalidValue;
   build_tiles<<<1,1024,0,stream>>>(static_cast<const int*>(bounds),static_cast<const unsigned long long*>(active),experts,bn,static_cast<int2*>(tiles),static_cast<int*>(count));
   return hipGetLastError();
 }
@@ -200,8 +232,10 @@ int ds41_routed_wmma(const void *wp,const void *sp,const void *x,const void *til
  #define LAUNCH(B,N) project<B,N><<<grid,block,0,stream>>>(static_cast<const unsigned long long*>(wp),static_cast<const unsigned long long*>(sp),static_cast<const unsigned short*>(x),static_cast<const int2*>(tiles),static_cast<const int*>(bounds),static_cast<const int*>(ids),static_cast<unsigned short*>(out),n,k,divisor)
  if(bits==4&&bn==64){LAUNCH(4,64);}
  else if(bits==4&&bn==128){LAUNCH(4,128);}
+ else if(bits==4&&bn==256){LAUNCH(4,256);}
  else if(bits==2&&bn==64){LAUNCH(2,64);}
  else if(bits==2&&bn==128){LAUNCH(2,128);}
+ else if(bits==2&&bn==256){LAUNCH(2,256);}
  else return hipErrorInvalidValue;
  return hipGetLastError();
 }
@@ -215,8 +249,35 @@ int ds41_routed_wmma_dynamic(const void *wp,const void *sp,const void *x,const v
  #define DYNAMIC(B,N) project<B,N><<<grid,block,0,stream>>>(static_cast<const unsigned long long*>(wp),static_cast<const unsigned long long*>(sp),static_cast<const unsigned short*>(x),static_cast<const int2*>(tiles),static_cast<const int*>(bounds),static_cast<const int*>(ids),static_cast<unsigned short*>(out),n,k,divisor,static_cast<const int*>(actual))
  if(bits==4&&bn==64){DYNAMIC(4,64);}
  else if(bits==4&&bn==128){DYNAMIC(4,128);}
+ else if(bits==4&&bn==256){DYNAMIC(4,256);}
  else if(bits==2&&bn==64){DYNAMIC(2,64);}
  else if(bits==2&&bn==128){DYNAMIC(2,128);}
+ else if(bits==2&&bn==256){DYNAMIC(2,256);}
  else return hipErrorInvalidValue;
  return hipGetLastError();
+}
+
+extern "C" __attribute__((visibility("default")))
+int ds41_routed_wmma_dynamic_pair(const void *wp,const void *sp,const void *x,const void *tiles,
+ const void *bounds,const void *ids,void *out,const void *actual,int n,int k,int tile_count,
+ int divisor,int bits,int bn,hipStream_t stream) {
+ if(!wp||!sp||!x||!tiles||!bounds||!ids||!out||!actual||n<=0||n%128||k<=0||k%64||tile_count<=0||tile_count>65535||divisor<1)return hipErrorInvalidValue;
+ dim3 grid(n/128,tile_count),block(256);
+ #undef DYNAMIC
+ #define DYNAMIC_PAIR(B,N) project<B,N,true><<<grid,block,0,stream>>>(static_cast<const unsigned long long*>(wp),static_cast<const unsigned long long*>(sp),static_cast<const unsigned short*>(x),static_cast<const int2*>(tiles),static_cast<const int*>(bounds),static_cast<const int*>(ids),static_cast<unsigned short*>(out),n,k,divisor,static_cast<const int*>(actual))
+ if(bits==4&&bn==64){DYNAMIC_PAIR(4,64);}
+ else if(bits==4&&bn==128){DYNAMIC_PAIR(4,128);}
+ else if(bits==4&&bn==256){DYNAMIC_PAIR(4,256);}
+ else if(bits==2&&bn==64){DYNAMIC_PAIR(2,64);}
+ else if(bits==2&&bn==128){DYNAMIC_PAIR(2,128);}
+ else if(bits==2&&bn==256){DYNAMIC_PAIR(2,256);}
+ else return hipErrorInvalidValue;
+ return hipGetLastError();
+}
+
+extern "C" __attribute__((visibility("default")))
+int ds41_fp4_pair_probe(unsigned *out,unsigned *reference,hipStream_t stream) {
+  if(!out||!reference)return hipErrorInvalidValue;
+  fp4_pair_probe<<<256,256,0,stream>>>(out,reference);
+  return int(hipGetLastError());
 }

@@ -1112,7 +1112,13 @@ class TargetRuntime:
             return self._external_base_provenance.copy()
 
     def enable_routed_wmma(
-        self, *, chunk_rows=8192, small_batches=False, decode=True, small_gemv=False
+        self,
+        *,
+        chunk_rows=8192,
+        small_batches=False,
+        decode=True,
+        small_gemv=False,
+        fp4_decode="scalar",
     ):
         with self._call_lock:
             self._check_context()
@@ -1135,6 +1141,7 @@ class TargetRuntime:
                 small_batches=small_batches,
                 decode=decode,
                 small_gemv=small_gemv,
+                fp4_decode=fp4_decode,
             )
             wmma = getattr(self.pool, "routed_wmma", None)
             gemv = getattr(self.pool, "routed_gemv", None)
@@ -1142,6 +1149,7 @@ class TargetRuntime:
                 mode="packed_routed",
                 small_batches=small_batches,
                 small_gemv=small_gemv,
+                fp4_decode=fp4_decode,
                 decode="gemv" if decode else ("wmma" if small_batches else "legacy"),
                 chunk_rows=chunk_rows,
                 wmma_library_sha256=(
@@ -1196,6 +1204,11 @@ class TargetRuntime:
                 batches=self.pool.routed_batches,
                 small_batches=self.pool.routed_small_batches,
                 small_gemv=self.pool.routed_small_gemv,
+                fp4_decode=(
+                    None
+                    if self.pool.routed_wmma is None
+                    else self.pool.routed_wmma.fp4_decode
+                ),
                 small_gemv_batches=self.pool.routed_small_gemv_batches,
                 small_batch_calls=self.pool.routed_small_batch_calls,
                 decode_enabled=self.pool.routed_gemv is not None,

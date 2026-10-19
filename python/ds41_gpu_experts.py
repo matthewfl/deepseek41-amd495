@@ -199,7 +199,13 @@ class GpuExpertPool:
         self.hits = self.loads = self.evictions = 0
 
     def enable_routed_wmma(
-        self, *, chunk_rows=8192, decode=True, small_batches=False, small_gemv=False
+        self,
+        *,
+        chunk_rows=8192,
+        decode=True,
+        small_batches=False,
+        small_gemv=False,
+        fp4_decode="scalar",
     ):
         """Opt-in packed grouped FFN; bound route workspace by token chunks."""
         from ds41_routed_wmma import RoutedWmma
@@ -213,7 +219,7 @@ class GpuExpertPool:
             small_gemv and not (decode and small_batches)
         ):
             raise ValueError("small GEMV requires decode and small batches")
-        backend = RoutedWmma(ops=self.ops)
+        backend = RoutedWmma(ops=self.ops, fp4_decode=fp4_decode)
         from ds41_routed_gemv import RoutedGemv
 
         gemv = RoutedGemv(backend) if decode else None
@@ -774,6 +780,9 @@ class GpuExpertPool:
                 "routed_chunk_rows": self.routed_chunk_rows,
                 "routed_small_batches": self.routed_small_batches,
                 "routed_small_gemv": self.routed_small_gemv,
+                "routed_fp4_decode": (
+                    None if self.routed_wmma is None else self.routed_wmma.fp4_decode
+                ),
                 "routed_small_gemv_batches": self.routed_small_gemv_batches,
                 "routed_small_batch_calls": self.routed_small_batch_calls,
                 "routed_host_wall_seconds": self.routed_wall.copy(),

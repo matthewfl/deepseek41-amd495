@@ -60,6 +60,17 @@ def main():
         action="store_true",
         help="experimental grouped expert verification batches below32rows",
     )
+    p.add_argument(
+        "--routed-small-gemv",
+        action="store_true",
+        help="experimental uniform GEMV verification through16positions",
+    )
+    p.add_argument(
+        "--routed-fp4-decode",
+        choices=("scalar", "pair"),
+        default="scalar",
+        help="packed FP4 decoder for routed WMMA prefill",
+    )
     p.add_argument("--routed-chunk-rows", type=int, default=8192)
     p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
     p.add_argument(
@@ -199,13 +210,24 @@ def main():
         a.grouped_decode_cache_mib and a.compiled_math
     ):
         p.error("grouped decode needs0..16384MiB and separate host control")
+    if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
+        p.error("packed FP4 decoder requires routed WMMA")
+    if a.routed_small_gemv and not (
+        a.routed_wmma and a.routed_small_batches and a.routed_decode == "gemv"
+    ):
+        p.error("small GEMV requires routed WMMA, small batches and GEMV decode")
     if a.routed_small_batches and not a.routed_wmma:
         p.error("small routed batches require routed WMMA")
     if a.routed_decode == "wmma" and not (a.routed_wmma and a.routed_small_batches):
         p.error("WMMA decode requires routed WMMA and small-batch admission")
-    if a.mtp and a.routed_wmma and a.routed_decode == "gemv":
+    if (
+        a.mtp
+        and a.routed_wmma
+        and a.routed_decode == "gemv"
+        and not a.routed_small_gemv
+    ):
         p.error(
-            "routed batched MTP requires --routed-decode wmma --routed-small-batches"
+            "routed batched MTP requires uniform WMMA or --routed-small-gemv, with --routed-small-batches"
         )
     if a.routed_wmma and (a.compiled_math or not 32 <= a.routed_chunk_rows <= 32768):
         p.error("routed WMMA requires separate control and32..32768chunk rows")
@@ -363,6 +385,8 @@ def main():
                         chunk_rows=a.routed_chunk_rows,
                         small_batches=a.routed_small_batches,
                         decode=a.routed_decode == "gemv",
+                        small_gemv=a.routed_small_gemv,
+                        fp4_decode=a.routed_fp4_decode,
                     )
                 if a.idle_quantization_dir is not None:
                     backend.enable_idle_calibration(

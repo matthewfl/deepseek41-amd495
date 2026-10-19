@@ -2,6 +2,17 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Latest native-FP4 prefill component: packed-pair decoding reduces the full-sized
+random routed FFN screen from201.68to150.27ms (1.34x), with unchanged source
+weights and exact outputs. All65536byte/scale combinations match the original
+decoder; small mixed-format/tail cases and released-weight synthetic64K replay
+pass. Select explicitly with `--routed-wmma --routed-fp4-decode pair`.
+The fastest current synthetic64K verification candidate remains uniform small
+GEMV plus probe-only fixed dense projections:0.768s for five evaluated positions
+plus draft seeding. These are component/synthetic-state results. Actual full64K
+500prefill/10decode TPS, learned MTP acceptance and broad adaptive quality remain
+unverified. See `docs/FAST_ITERATION.md` for artifacts and limitations.
+
 Fixed-shape dense BMM is now a probe-only candidate: it pads1..5rows to a constant
 vendor matrix geometry and gives2–4x5-row component gains, with slower single-row
 calls. A released-weight synthetic512gate passes exact logits/features/caches
