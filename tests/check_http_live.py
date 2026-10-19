@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--base-url", default="http://127.0.0.1:18041")
 parser.add_argument("--mode-label", choices=("target", "mtp"), default="target")
 parser.add_argument("--streams", type=int, choices=(1, 2, 4), default=2)
+parser.add_argument("--expect-expert-gemm", action="store_true")
 args = parser.parse_args()
 base = args.base_url.rstrip("/")
 deadline = time.monotonic() + 600
@@ -144,6 +145,11 @@ expected_mode = "native_mtp_greedy" if args.mode_label == "mtp" else "target_gre
 assert generation["mode"] == expected_mode, generation
 if args.mode_label == "mtp":
     assert generation["draft_blocks"] > 0, generation
+if args.expect_expert_gemm:
+    expert = stats["backend"]["expert_vendor"]
+    assert expert["grouped"] and expert["calls"] > 0, expert
+    assert not expert["active"], expert
+    assert expert["peak_workspace_bytes"] <= expert["budget_bytes"], expert
 print(
     json.dumps(
         dict(
@@ -157,6 +163,7 @@ print(
             scheduler=stats,
             mode_label=args.mode_label,
             streams=args.streams,
+            expected_expert_gemm=args.expect_expert_gemm,
             pressure_admission_retries=len(admission_retries),
             peak_contexts=peak_contexts,
             peak_admitted=peak_admitted,

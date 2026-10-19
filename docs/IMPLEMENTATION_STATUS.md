@@ -6,13 +6,13 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 | --- | --- | --- |
 | Native tensor catalog and exact expert reads | Component implemented | 96,085 tensors/48 shards; native main/MTP expert reads independently hash-checked; malformed catalog/source and concurrent-reader tests pass |
 | Native BF16 FP8 FP4 kernels | Native format and FP4 GEMV components implemented | CPU/PyTorch formats and native FP8 activation quantization agree; real expert gate/up/down GPU projections exact on tested inputs. Batched reference projection operators and FP8 dense path are qualified below; optimized GEMM remains pending |
-| Routing collection and locality simulation | Pending | Real routing traces, cache capacity curves and combined NVMe traffic |
+| Routing collection and locality simulation | Bounded transactional journal component implemented | Real routing integration, cache capacity curves and combined NVMe traffic remain pending |
 | Async expert cache and actual memory reclamation | CPU/GPU components implemented | Native leases, completion events, actual release and budget shrink tested; automatic adaptive policy and integrated stress acceptance remain pending |
 | Official-precision target execution and disk-backed Engram | Initial text target assembled; qualification pending | Released 40-layer target generates Paris/EOS; reset/replay and unload pass. Full teacher/quality/context evaluation still pending |
 | Native MTP and state rollback | Resident draft, rollback and batched verification implemented | Native replay, rejection/EOS/error recovery and short accepted-output measurements pass; initial MTP HTTP integration passes below; broader quality/acceptance and long-context performance remain pending |
 | Mixed formats and live promotion | Explicit real FP2S/FP4 versions implemented | Delayed native loads leave compact execution usable, immutable snapshots replay, and explicit full-target mixed dispatch runs; acceptable quality and automatic selection remain pending |
 | Server-owned quantization and idle adaptation | Preparation and held-out service implemented | Checksummed restart artifacts and bounded calibration exist; tested candidate failed quality gate, automatic idle orchestration remains pending |
-| HTTP streaming concurrency and cancellation | Manual greedy target and experimental MTP server implemented | Real standard-client MTP JSON/SSE, two concurrent requests and cancellation smoke pass; automatic adaptive serving, full reclamation/stress and 1/2/4-stream acceptance remain pending |
+| HTTP streaming concurrency and cancellation | Manual greedy target and experimental MTP server implemented | Real MTP JSON/SSE and four-stream smoke pass; grouped-prefill + MTP two-stream smoke passes. Automatic adaptive serving, stress and 1/2/4-stream latency/TPS acceptance remain pending |
 | Linux pressure response and resource admission | Controller integrated; stress acceptance pending | Real-cache budget control and admission tested; complete memory-pressure/concurrency/foreground-latency acceptance remains pending |
 | Useful prefill and decode performance | Pending | Cold/warm full requests, quality tradeoffs and comparison with baseline |
 | Manual launcher documentation and completion notification | Manual launcher implemented; completion pending | Foreground-only serving scripts exist; integrated acceptance audit and final completion notification remain pending |
@@ -1633,3 +1633,25 @@ connected to actual model routing or used for automatic cache promotion. Its
 logical accepted-route history deliberately excludes discarded verification
 work and is not a physical cache-load/access trace. Real routing integration,
 capacity simulation, accepted input sampling and automatic policy remain pending.
+
+## Manual grouped-prefill + MTP HTTP smoke passes
+
+The real manual launcher with both --expert-prefill-gemm and --mtp passes the
+standard OpenAI-client JSON completion, SSE completion, chat, sustained two-
+request comparison and disconnect cleanup. Expected capitals and chat `OK`
+remain unchanged; concurrent responses match sequential references. Peak context
+count is three (two requests plus default); completion returns to one context,
+zero checkpoints and zero pinned/in-flight expert uses. Actual metrics confirm
+native MTP (17 draft blocks, 42 accepted proposals, 82 verification positions)
+and grouped prefill (2,808 projection calls/chunks, inactive after prefill,
+99,422,212-byte peak charge under 128 MiB). Evidence:
+`records/http-mtp-grouped-live.json` and adjacent server logs. The server is
+explicitly stopped after the successful client exits.
+
+There are 23 reported admission-pause retries, despite the one-cut-per-episode
+policy now being active. This is correctness/ownership evidence, not good
+latency or pressure-stress acceptance; admission behavior still needs diagnosis
+under a representative workload. This combined flag has not been qualified at
+four active streams or large context. The client now requires actual grouped
+execution and budget stats when --expect-expert-gemm is supplied, rather than
+trusting the launch flags alone. Default launch remains unchanged.

@@ -381,5 +381,7 @@ A synchronized 128-token screen measured 3.84 versus 3.28 warm prefill TPS,
 with identical tested distributions. This is a small quality/performance screen,
 not general context/quality acceptance. The workspace setting limits logical
 operator payload; existing model/KV/FFN storage and allocator/library workspace
-are separate. The new launcher option and its combination with MTP still need
-live HTTP qualification. No default or automatic startup is changed.
+are separate. Combined with `--mtp`, this launcher passes a real standard-client
+JSON/SSE, two-stream and cancellation-cleanup smoke at 128-token context. Broader
+quality, latency and pressure-stress qualification remain pending. No default or
+automatic startup is changed.
