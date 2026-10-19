@@ -3636,3 +3636,38 @@ At128queries it measures17.486→5.818ms, extra allocation1090519040→16777216b
 on this random FP4-QAT sample. All eight component cases pass. This is still an
 unwired experimental operator, not a whole-model speed/quality result. Evidence:
 `records/fused-indexer-score.json` and`records/fused-indexer-score-32heads.log`.
+
+### HC control launch reduction: graph control and reused Gufo fusion
+
+A no-arithmetic-change single-token graph of the original Torch split/Sinkhorn
+passes exact outputs and lifetime tests, but only changes0.405→0.283ms per HC4
+call in this component. It is preserved as a diagnostic (`ds41_hc_graph.py`,
+`check_hc_graph.py`, `records/hc-graph.*`) and is **not** selected by the runtime.
+
+The unmodified Gufo `hc4_split_one` is much faster (~0.021ms vs0.40ms), and
+pre/post coefficients match in every tested case. Its comb coefficients differ
+by a few F32 ULPs. Rather than accepting that from small NMSE, a focused GPU probe
+identified the reference associations: four-way softmax sums use alternate
+pairs, contiguous sums adjacent pairs, and strided column sums an ascending
+fold; epsilon is added after the sum. The Gufo adaptation now preserves those
+orders. All coefficients match exactly for two captured layer36 nodes and
+random1/128/2048/65536-row cases. The65536-row region is2.660→0.261ms.
+The original function and source/hash/MIT provenance remain preserved separately.
+Evidence: `records/hc-reduction-diagnosis.log`, `hc-split.json` (original Gufo),
+and `hc-split-torch-order.{json,log}` (adapted exact tested cases).
+
+The experimental `--native-hc-split` runtime flag changes only split/Sinkhorn,
+retaining ordered/native HC projection and F32 storage. It binds one guarded
+operator to main and MTP blocks, requires ordered/deterministic HC control,
+rejects active/saved/failed contexts or compiled-host overlap, and restores the
+reference callback when disabled. Four CPU selection tests pass. The paired
+128-token whole-target startup gate in `external-hc-split-256.json` passes with
+exact logits at both prefill and teacher-forced decode positions. Its following
+256-token diagnostic/profile is still pending; no new64K rate is claimed.
+
+The fused index-score component is also now wired behind `--fused-index-scores`
+with clean-state guards and bounded128-wide geometry. Three selection tests and
+six indexer-flow tests pass on CPU, including local decode/global suffix offset
+handling. `--smoke-index-score-compare` independently gates it in the pilot.
+The small native Transformer GPU replay with this backend is queued; no released
+model fidelity/speed claim follows from the earlier component result alone.

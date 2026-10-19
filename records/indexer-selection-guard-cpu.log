@@ -1,11 +1,6 @@
 /home/llm-server/ds41-adaptive-runtime/.venv-reference/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
   cpu = _conversion_method_template(device=torch.device("cpu"))
-test_compiled_region_restore_cannot_bypass_selector_contract (__main__.SelectionGuardTests.test_compiled_region_restore_cannot_bypass_selector_contract) ... ok
-test_constructor_rejects_invalid_mode_before_checkpoint_or_gpu (__main__.SelectionGuardTests.test_constructor_rejects_invalid_mode_before_checkpoint_or_gpu) ... ok
-test_enable_disable_reuses_one_selector_for_all_indexers (__main__.SelectionGuardTests.test_enable_disable_reuses_one_selector_for_all_indexers) ... ok
-test_failed_creation_publishes_no_selector (__main__.SelectionGuardTests.test_failed_creation_publishes_no_selector) ... ok
-test_live_requests_saved_views_and_unsupported_control_reject (__main__.SelectionGuardTests.test_live_requests_saved_views_and_unsupported_control_reject) ... ok
-
+.....
 ----------------------------------------------------------------------
 Ran 5 tests in 0.002s
 

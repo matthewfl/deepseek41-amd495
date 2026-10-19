@@ -34,7 +34,14 @@ def stable_candidate_blocks(logits, compress_lens, topk_blocks, block_size, sele
 
 class QueryTiledIndexer:
     def __init__(
-        self, base, helpers, *, workspace_bytes=2 << 30, max_rows=128, selector=None
+        self,
+        base,
+        helpers,
+        *,
+        workspace_bytes=2 << 30,
+        max_rows=128,
+        selector=None,
+        score_backend=None
     ):
         self.base = weakref.ref(base)
         self.helpers = helpers
@@ -44,6 +51,9 @@ class QueryTiledIndexer:
         if selector is not None and not callable(selector):
             raise TypeError("index selector must be callable")
         self.selector = selector
+        if score_backend is not None and not callable(score_backend):
+            raise TypeError("index score backend must be callable")
+        self.score_backend = score_backend
         if not 16 << 20 <= self.workspace <= 4 << 30 or not 1 <= self.max_rows <= 512:
             raise ValueError("invalid indexer workspace/query tile")
         self.calls = self.fallbacks = self.tiles = self.peak_workspace = 0
@@ -54,7 +64,11 @@ class QueryTiledIndexer:
         base = self.base()
         if base is None:
             raise RuntimeError("indexer owner was released")
-        if self.selector is None and (start_pos != 0 or x.shape[1] <= self.max_rows):
+        if (
+            self.selector is None
+            and self.score_backend is None
+            and (start_pos != 0 or x.shape[1] <= self.max_rows)
+        ):
             self.fallbacks += 1
             return self.original(base, x, qr, latent, start_pos, offset)
         assert base.freqs_cis is not None
@@ -137,8 +151,17 @@ class QueryTiledIndexer:
         positions = torch.arange(keys, device=x.device)
         for begin in range(0, sequence, rows):
             end = min(sequence, begin + rows)
-            score = torch.einsum("bshd,btd->bsht", q[:, begin:end], index_k)
-            score = (score.relu_() * weights[:, begin:end].unsqueeze(-1)).sum(dim=2)
+            if self.score_backend is None:
+                score = torch.einsum("bshd,btd->bsht", q[:, begin:end], index_k)
+                score = (score.relu_() * weights[:, begin:end].unsqueeze(-1)).sum(dim=2)
+            else:
+                score = self.score_backend(
+                    q[:, begin:end].contiguous(),
+                    index_k.contiguous(),
+                    weights[:, begin:end].contiguous(),
+                    first=first + begin,
+                    ratio=ratio,
+                )
             lengths = (
                 torch.arange(first + begin + 1, first + end + 1, device=x.device)
                 // ratio
@@ -190,6 +213,7 @@ class QueryTiledIndexer:
             suffix_calls=self.suffix_calls,
             fallbacks=self.fallbacks,
             stable_selection=self.selector is not None,
+            fused_scores=self.score_backend is not None,
             tiles=self.tiles,
             peak_score_workspace_charge=self.peak_workspace,
         )

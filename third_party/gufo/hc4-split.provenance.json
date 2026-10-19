@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/gufo-org/gufo",
+  "revision": "89d6185532ff6d5de0336000fc6ad62e869b82b6",
+  "source_path": "src/models/deepseek_v4_flash/kernels/rocm/detail/ds4_rocm_hc.hip.hpp",
+  "source_sha256": "b527bf3c25c27d489ba15940b018f79954b0f3e93632a700c5a7d2036dd191b3",
+  "preserved_sha256": "9f2f9e2a5fd8fa8ac575dfb45170d8f10b9e4faee677753d1a3aeb5a39fdf7c7",
+  "license": "MIT",
+  "adaptation": "Unmodified hc4_split_one scalar function; standalone per-row launch and guarded Torch F32 ABI."
+}

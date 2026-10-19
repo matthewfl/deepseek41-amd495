@@ -21,10 +21,14 @@ p.add_argument("--decode", type=int, default=16)
 p.add_argument("--expert-gib", type=int, default=96)
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--stable-index-ties", action="store_true")
+p.add_argument("--fused-index-scores", action="store_true")
+p.add_argument("--smoke-index-score-compare", action="store_true")
 p.add_argument("--dense-chunk-rows", type=int, default=128)
 p.add_argument("--attention-prefill-chunk-rows", type=int, default=0)
 p.add_argument("--smoke-attention-compare", action="store_true")
 p.add_argument("--fused-hc", action="store_true")
+p.add_argument("--native-hc-split", action="store_true")
+p.add_argument("--smoke-hc-split-compare", action="store_true")
 p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument(
@@ -41,12 +45,18 @@ p.add_argument("--external-store", type=Path, default=Path("cache/external-base"
 p.add_argument("--warm-fixed-base", action="store_true")
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if a.fused_index_scores and not a.indexer_workspace_mib:
+    p.error("fused index scores require bounded index scoring")
+if a.smoke_index_score_compare and (a.smoke_tokens < 2 or not a.fused_index_scores):
+    p.error("index score comparison requires smoke tokens and fused score opt-in")
 if a.stable_index_ties and not a.indexer_workspace_mib:
     p.error("stable index ties require bounded index scoring")
 if a.smoke_attention_compare and (
     a.smoke_tokens < 2 or not a.attention_prefill_chunk_rows
 ):
     p.error("attention comparison requires smoke tokens and attention query chunks")
+if a.smoke_hc_split_compare and (a.smoke_tokens < 2 or not a.native_hc_split):
+    p.error("HC split comparison requires smoke tokens and native split opt-in")
 if a.smoke_hc_compare and (a.smoke_tokens < 2 or not a.fused_hc):
     p.error("HC comparison requires smoke tokens and fused HC opt-in")
 if not 0 <= a.smoke_tokens <= 1024 or a.smoke_tokens >= a.tokens:
@@ -64,9 +74,11 @@ report = dict(
     expert_gib=a.expert_gib,
     indexer_workspace_mib=a.indexer_workspace_mib,
     stable_index_ties=a.stable_index_ties,
+    fused_index_scores=a.fused_index_scores,
     dense_chunk_rows=a.dense_chunk_rows,
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
     fused_hc=a.fused_hc,
+    native_hc_split=a.native_hc_split,
     routed_wmma=a.routed_wmma,
     profile_decode_requested=a.profile_decode,
     routed_chunk_rows=a.routed_chunk_rows,
@@ -123,7 +135,11 @@ report["execution_source_sha256"] = {
         Path("python/ds41_model.py"),
         Path("python/ds41_indexer.py"),
         Path("python/ds41_index_topk.py"),
+        Path("python/ds41_indexer_score.py"),
+        Path("build/libds41_indexer_score_probe.so"),
         Path("python/ds41_hc_fused.py"),
+        Path("python/ds41_hc_split.py"),
+        Path("build/libds41_hc_split.so"),
         Path("python/ds41_compiled.py"),
         Path("python/ds41_gpu_experts.py"),
         Path("python/ds41_external_base.py"),
@@ -170,6 +186,7 @@ runtime = TargetRuntime(
     stable_routing=True,
     ordered_hc=True,
     fused_hc=a.fused_hc,
+    native_hc_split=a.native_hc_split,
     native_linear_kernel="fp4_integer_fp8_vector",
     bulk_prefill_gemm=True,
     fused_sparse_attention=True,
@@ -179,6 +196,7 @@ runtime = TargetRuntime(
     expert_vendor_workspace=512 << 20,
     indexer_workspace=a.indexer_workspace_mib << 20,
     stable_index_ties=a.stable_index_ties,
+    fused_index_scores=a.fused_index_scores,
     dense_prefill_chunk_rows=a.dense_chunk_rows,
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
 )
@@ -268,7 +286,12 @@ try:
             report["status"] = "startup_smoke"
             save()
             reference_scores = None
-            if a.smoke_attention_compare or a.smoke_hc_compare:
+            if (
+                a.smoke_attention_compare
+                or a.smoke_hc_compare
+                or a.smoke_hc_split_compare
+                or a.smoke_index_score_compare
+            ):
                 configured_dense_rows = runtime.dense_vendor.chunk_rows
                 # Hold GEMM batch geometry equal in both executions. Otherwise
                 # the synthetic64-query tile also changes128-row GEMMs to64,
@@ -287,6 +310,10 @@ try:
                         layer.attn.prefill_chunk_rows = 0
                 if a.smoke_hc_compare:
                     runtime.set_fused_hc(False)
+                if a.smoke_hc_split_compare:
+                    runtime.set_native_hc_split(False)
+                if a.smoke_index_score_compare:
+                    runtime.set_fused_index_scores(False)
                 reference_first, prefill_score, _ = runtime.forward(smoke_ids, 0)
                 prefill_score = prefill_score.cpu()
                 _, decode_score, _ = runtime.forward(
@@ -302,6 +329,10 @@ try:
                         )
                 if a.smoke_hc_compare:
                     runtime.set_fused_hc(True)
+                if a.smoke_hc_split_compare:
+                    runtime.set_native_hc_split(True)
+                if a.smoke_index_score_compare:
+                    runtime.set_fused_index_scores(True)
             torch.cuda.synchronize()
             smoke_started = time.monotonic()
             first, first_score, _ = runtime.forward(smoke_ids, 0)
@@ -337,6 +368,8 @@ try:
                     matched_dense_chunk_rows=runtime.dense_vendor.chunk_rows,
                     attention_query_tiling=a.smoke_attention_compare,
                     hc_fusion=a.smoke_hc_compare,
+                    hc_split=a.smoke_hc_split_compare,
+                    index_scores=a.smoke_index_score_compare,
                     scope="same weight precision; two teacher-forced positions compare selected execution changes; not global model/quantization quality",
                 )
                 if a.smoke_attention_compare:

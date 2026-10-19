@@ -24,6 +24,7 @@ p.add_argument(
     "--report", type=Path, default=Path("records/suffix-mtp-transformer.json")
 )
 p.add_argument("--stable-index-ties", action="store_true")
+p.add_argument("--fused-index-scores", action="store_true")
 p.add_argument(
     "--selector-implementation", choices=("argsort", "priority"), default="argsort"
 )
@@ -63,7 +64,7 @@ args = m.ModelArgs(
     kv_source_layers=(2, 3),
     index_source_layers=(2, 3, 4, 6),
     index_n_heads=4,
-    index_head_dim=32,
+    index_head_dim=128 if a.fused_index_scores else 32,
     index_topk=8,
     hc_mult=2,
     hc_sinkhorn_iters=4,
@@ -142,6 +143,10 @@ with torch.inference_mode():
         else None
     )
 
+    from ds41_indexer_score import FusedIndexerScore
+
+    score_backend = FusedIndexerScore() if a.fused_index_scores else None
+
     # Keep row arithmetic fixed while testing dependency scheduling. Vendor
     # batch-shape changes are an independent numerical experiment.
     for name, child in list(model.named_modules()):
@@ -173,6 +178,7 @@ with torch.inference_mode():
                     m,
                     workspace_bytes=16 << 20,
                     max_rows=16,
+                    score_backend=score_backend,
                     **(
                         {"selector": priority_selector}
                         if priority_selector is not None
@@ -288,6 +294,7 @@ with torch.inference_mode():
                     scope=__doc__,
                     stable_index_ties=a.stable_index_ties,
                     selector_implementation=a.selector_implementation,
+                    fused_index_scores=a.fused_index_scores,
                     cases=results,
                     suffix=suffix.stats(),
                 ),
@@ -324,6 +331,7 @@ with torch.inference_mode():
                 scope=__doc__,
                 stable_index_ties=a.stable_index_ties,
                 selector_implementation=a.selector_implementation,
+                fused_index_scores=a.fused_index_scores,
                 cases=results,
                 suffix=suffix.stats(),
             ),

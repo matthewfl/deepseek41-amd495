@@ -64,7 +64,8 @@ def native_hc_mixes(block, x, hc_fn, hc_scale, hc_base):
     mixes = (
         block._native_control_ops.f32_linear(x.contiguous(), hc_fn.contiguous()) * rsqrt
     )
-    return kernels.hc_split_sinkhorn(
+    split = getattr(block, "_native_hc_split", None) or kernels.hc_split_sinkhorn
+    return split(
         mixes, hc_scale, hc_base, block.hc_mult, block.hc_sinkhorn_iters, block.hc_eps
     )
 
@@ -75,7 +76,8 @@ def ordered_hc_mixes(block, x, hc_fn, hc_scale, hc_base):
     projected = block._ordered_hc.linear(value, hc_fn)
     if projected is None:
         projected = F.linear(value, hc_fn)
-    return kernels.hc_split_sinkhorn(
+    split = getattr(block, "_native_hc_split", None) or kernels.hc_split_sinkhorn
+    return split(
         projected * normalization,
         hc_scale,
         hc_base,
@@ -296,6 +298,7 @@ class TargetRuntime:
         cpu_expert_budget=256 << 20,
         compiled_math=False,
         fused_hc=False,
+        native_hc_split=False,
         context_budget=256 << 20,
         sidecars=None,
         sample_bank=None,
@@ -310,6 +313,7 @@ class TargetRuntime:
         batched_engram=False,
         indexer_workspace=0,
         stable_index_ties=False,
+        fused_index_scores=False,
         suffix_prefill=False,
         dense_prefill_chunk_rows=128,
         attention_prefill_chunk_rows=0,
@@ -365,6 +369,15 @@ class TargetRuntime:
             raise ValueError(
                 "fused HC requires boolean opt-in and separate host control"
             )
+        if type(native_hc_split) is not bool or (
+            native_hc_split
+            and (compiled_math or not (ordered_hc or deterministic_math))
+        ):
+            raise ValueError(
+                "native HC split requires ordered/deterministic HC and separate host control"
+            )
+        self.hc_split = None
+        self.native_hc_split_enabled = False
         self.fused_hc = None
         self.fused_hc_enabled = False
         if type(stable_index_ties) is not bool or (
@@ -373,6 +386,14 @@ class TargetRuntime:
             raise ValueError(
                 "stable index ties require bounded index scoring and separate host control"
             )
+        if type(fused_index_scores) is not bool or (
+            fused_index_scores and (not indexer_workspace or compiled_math)
+        ):
+            raise ValueError(
+                "fused index scores require bounded scoring and separate control"
+            )
+        self.index_score_backend = None
+        self.fused_index_scores = False
         self.index_selector = None
         self.stable_index_ties = False
         self.query_indexers = []
@@ -795,6 +816,10 @@ class TargetRuntime:
                 self.set_fused_hc(True)
             if stable_index_ties:
                 self.set_stable_index_ties(True)
+            if native_hc_split:
+                self.set_native_hc_split(True)
+            if fused_index_scores:
+                self.set_fused_index_scores(True)
             torch.cuda.empty_cache()
             self.progress(
                 f"target loaded: {self.dense_bytes} native dense payload bytes"
@@ -945,6 +970,18 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            hc_split=dict(
+                enabled=self.native_hc_split_enabled,
+                operator=None if self.hc_split is None else self.hc_split.stats(),
+            ),
+            index_scores=dict(
+                enabled=self.fused_index_scores,
+                operator=(
+                    None
+                    if self.index_score_backend is None
+                    else self.index_score_backend.stats()
+                ),
+            ),
             index_selector=dict(
                 enabled=self.stable_index_ties,
                 operator=(
@@ -1168,6 +1205,39 @@ class TargetRuntime:
                 if isinstance(child, NativeLinear) and child.bits == 8:
                     child.vendor_cache = self.dense_vendor if budget else None
 
+    def set_fused_index_scores(self, enabled):
+        """Use the bounded fused score operator only at clean context boundaries."""
+        if type(enabled) is not bool:
+            raise ValueError("fused index scores selection must be boolean")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing index scores"
+                )
+            if (
+                self.compiled_math_enabled
+                or not self.query_indexers
+                or self.args.index_head_dim != 128
+            ):
+                raise RuntimeError(
+                    "fused index scores require bounded 128-wide scoring and separate control"
+                )
+            torch.cuda.current_stream(self.device).synchronize()
+            if enabled and self.index_score_backend is None:
+                from ds41_indexer_score import FusedIndexerScore
+
+                self.index_score_backend = FusedIndexerScore(ops=self.pool.ops)
+            for scorer in self.query_indexers:
+                scorer.score_backend = self.index_score_backend if enabled else None
+            self.fused_index_scores = enabled
+
     def set_stable_index_ties(self, enabled):
         """Select unique score/index priorities only with empty request state."""
         if type(enabled) is not bool:
@@ -1196,6 +1266,39 @@ class TargetRuntime:
             for scorer in self.query_indexers:
                 scorer.selector = self.index_selector if enabled else None
             self.stable_index_ties = enabled
+
+    def set_native_hc_split(self, enabled):
+        """Swap only split/Sinkhorn at an empty request-state boundary."""
+        if type(enabled) is not bool:
+            raise ValueError("native HC split selection must be boolean")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing HC split"
+                )
+            if (
+                self.compiled_math_enabled
+                or not (self.ordered_hc_enabled or self.deterministic_math)
+                or self.args.hc_mult != 4
+            ):
+                raise RuntimeError(
+                    "native HC4 split requires ordered/deterministic HC and separate control"
+                )
+            torch.cuda.current_stream(self.device).synchronize()
+            if enabled and self.hc_split is None:
+                from ds41_hc_split import NativeHCSplit
+
+                self.hc_split = NativeHCSplit(ops=self.pool.ops, decode_only=False)
+            for block in list(self.model.layers) + list(self.model.mtp):
+                block._native_hc_split = self.hc_split if enabled else None
+            self.native_hc_split_enabled = enabled
 
     def set_fused_hc(self, enabled):
         """Select compiled pre/post at a clean boundary; keep HC mixes unchanged."""
@@ -1243,6 +1346,14 @@ class TargetRuntime:
             self._check_context()
             if getattr(self, "fused_hc_enabled", False):
                 raise RuntimeError("disable fused HC before changing compiled regions")
+            if getattr(self, "native_hc_split_enabled", False):
+                raise RuntimeError(
+                    "disable native HC split before changing compiled regions"
+                )
+            if getattr(self, "fused_index_scores", False):
+                raise RuntimeError(
+                    "disable fused index scores before changing compiled regions"
+                )
             if getattr(self, "stable_index_ties", False):
                 raise RuntimeError(
                     "disable stable index ties before changing compiled regions"

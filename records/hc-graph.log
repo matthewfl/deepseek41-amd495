@@ -1,0 +1,8 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"hc": 4, "iters": 20, "exact": true, "old_outputs_preserved": true, "timings": {"eager": {"wall_ms": 0.40528949999497854, "gpu_region_ms": 0.4041506958007812}, "graph": {"wall_ms": 0.2828477999992174, "gpu_region_ms": 0.2826176071166992}}, "stats": {"mode": "original_hc_split_graph", "calls": 59, "fallbacks": 1, "captures": 1, "configuration": [4, 20, 1e-06], "return_storage": "independent_clones"}}
+{"hc": 2, "iters": 4, "exact": true, "old_outputs_preserved": true, "timings": {"eager": {"wall_ms": 0.09382707999975537, "gpu_region_ms": 0.09347124099731445}, "graph": {"wall_ms": 0.08454026000435988, "gpu_region_ms": 0.0843490219116211}}, "stats": {"mode": "original_hc_split_graph", "calls": 59, "fallbacks": 1, "captures": 1, "configuration": [2, 4, 1e-06], "return_storage": "independent_clones"}}
+[Inferior 1 (process 9901) exited normally]

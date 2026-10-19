@@ -35,6 +35,16 @@ def main():
     )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
+        "--fused-index-scores",
+        action="store_true",
+        help="experimental fused BF16 index scoring",
+    )
+    p.add_argument(
+        "--native-hc-split",
+        action="store_true",
+        help="experimental Gufo HC4 split with Torch reduction order",
+    )
+    p.add_argument(
         "--stable-index-ties",
         action="store_true",
         help="experimental deterministic score/index priorities; requires bounded index scoring",
@@ -143,8 +153,16 @@ def main():
         help="focus accepted capture on one calibration expert per layer",
     )
     a = p.parse_args()
+    if a.native_hc_split and (
+        a.compiled_math or not (a.ordered_hc or a.deterministic_math)
+    ):
+        p.error(
+            "native HC split requires ordered/deterministic HC and separate host control"
+        )
     if a.fused_hc and a.compiled_math:
         p.error("select fused HC separately from the compiled-math control profile")
+    if a.fused_index_scores and (not a.indexer_workspace_mib or a.compiled_math):
+        p.error("fused index scores require bounded scoring and separate control")
     if a.stable_index_ties and (not a.indexer_workspace_mib or a.compiled_math):
         p.error("stable index ties require indexer workspace and separate control math")
     if (
@@ -239,7 +257,9 @@ def main():
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 fused_hc=a.fused_hc,
+                native_hc_split=a.native_hc_split,
                 stable_index_ties=a.stable_index_ties,
+                fused_index_scores=a.fused_index_scores,
                 speculation=a.mtp,
                 stable_routing=a.stable_routing,
                 ordered_hc=a.ordered_hc,

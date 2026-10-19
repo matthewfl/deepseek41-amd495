@@ -48,6 +48,22 @@ class IndexerFlowTests(unittest.TestCase):
         )
         return base, helpers, scorer
 
+    def test_fused_score_backend_receives_global_positions_with_local_rows(self):
+        base, helpers, scorer = self.setup_case(owner=False, ratio=1)
+        helpers.shared_attn.index_k = torch.ones(1, 8, 32, dtype=torch.bfloat16)
+        calls = []
+
+        def backend(q, k, w, *, first, ratio):
+            calls.append((q.shape, k.shape, w.shape, first, ratio))
+            return torch.arange(k.shape[1], dtype=torch.bfloat16).reshape(1, 1, -1)
+
+        scorer.score_backend = backend
+        x = torch.ones(1, 1, 32, dtype=torch.bfloat16)
+        with patch("ds41_indexer.fp4_act_quant", side_effect=lambda *a: None):
+            result = scorer(x, x, None, 7, 13)
+        self.assertEqual(calls[0][3:], (7, 1))
+        self.assertEqual(result.tolist(), [[[19, 20]]])
+
     def test_candidate_block_ties_pin_newest_and_drop_unreachable(self):
         selector = StableIndexTopK(compiled=False)
         score = torch.tensor(
