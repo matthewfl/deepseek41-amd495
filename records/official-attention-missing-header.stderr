@@ -1,0 +1,255 @@
+[02:59:49] : Warning: [ThreadSync] Hoisting sync from inside if to before if. Condition is not safe for in-if sync: thread_binding % 32 // 16 * 4 + thread_binding % 128 // 32 == 0
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/tests/check_official_attention.py", line 27, in <module>
+    candidate = module.sparse_attn(q, kv, sink, indices, case["scale"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/inference/kernel.py", line 399, in sparse_attn
+    kernel = sparse_attn_kernel(q.size(2), d, softmax_scale)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 461, in __call__
+    kernel = self.compile(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 391, in compile
+    kernel_result = compile(
+                    ^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 111, in compile
+    return cached(
+           ^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/cache/__init__.py", line 74, in cached
+    return _dispatch_map[execution_backend].cached(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/cache/kernel_cache.py", line 365, in cached
+    kernel = JITKernel(
+             ^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 132, in __init__
+    adapter = self._compile_and_create_adapter(func, out_idx)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 247, in _compile_and_create_adapter
+    artifact = tilelang.lower(
+               ^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 337, in lower
+    codegen_mod = device_codegen(device_mod, target) if enable_device_compile else device_codegen_without_compile(device_mod, target)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 241, in device_codegen
+    device_mod = tvm.ffi.get_global_func("target.build.tilelang_hip")(device_mod, target)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/tvm_ffi/cython/function.pxi", line 929, in tvm_ffi.core.Function.__call__
+  File "<unknown>", line 0, in tvm::codegen::BuildTileLangHIP(tvm::IRModule, tvm::Target)
+  File "python/tvm_ffi/cython/function.pxi", line 1083, in tvm_ffi.core.tvm_ffi_callback
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 166, in tilelang_callback_hip_compile
+    hsaco = hipcc.compile_hip(
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/contrib/hipcc.py", line 113, in compile_hip
+    raise RuntimeError(msg)
+
+RuntimeError: #include <hip/hip_runtime.h>
+#include <tl_templates/hip/gemm.h>
+#include <tl_templates/hip/copy.h>
+#include <tl_templates/hip/reduce.h>
+#include <tl_templates/hip/ldsm.h>
+#include <tl_templates/hip/threadblock_swizzle.h>
+#include <tl_templates/hip/debug.h>
+
+extern "C" __global__ void __launch_bounds__(256) sparse_attn_kernel__kernel(float* __restrict__ attn_sink, bfloat16_t* __restrict__ kv, bfloat16_t* __restrict__ o, bfloat16_t* __restrict__ q, int* __restrict__ topk_idxs, int b, int m, int n, int topk) {
+  extern __shared__ __align__(1024) uchar buf_dyn_shmem[];
+  void* o_shared = ((void*)((char*)buf_dyn_shmem + 0));
+  void* q_shared = ((void*)((char*)buf_dyn_shmem + 0));
+  void* kv_shared = ((void*)((char*)buf_dyn_shmem + 65536));
+  void* acc_s_cast = ((void*)((char*)buf_dyn_shmem + 131072));
+  void* workspace = ((void*)((char*)buf_dyn_shmem + 139264));
+  void* workspace_1 = ((void*)((char*)buf_dyn_shmem + 140288));
+  float acc_o[128];
+  float sum_exp[8];
+  float scores_max[8];
+  int idxs[2];
+  float acc_s[16];
+  float scores_max_prev[8];
+  float scores_max_clear[8];
+  float scores_scale[8];
+  float scores_sum[8];
+  #pragma unroll
+  for (int i = 0; i < 32; ++i) {
+    float broadcast_var = 0.000000e+00f;
+    *(float4*)(acc_o + (i * 4)) = make_float4(broadcast_var, broadcast_var, broadcast_var, broadcast_var);
+  }
+  #pragma unroll
+  for (int i_1 = 0; i_1 < 2; ++i_1) {
+    float broadcast_var_1 = 0.000000e+00f;
+    *(float4*)(sum_exp + (i_1 * 4)) = make_float4(broadcast_var_1, broadcast_var_1, broadcast_var_1, broadcast_var_1);
+  }
+  #pragma unroll
+  for (int i_2 = 0; i_2 < 2; ++i_2) {
+    float broadcast_var_2 = -1.000000e+30f;
+    *(float4*)(scores_max + (i_2 * 4)) = make_float4(broadcast_var_2, broadcast_var_2, broadcast_var_2, broadcast_var_2);
+  }
+  #pragma unroll
+  for (int i_3 = 0; i_3 < 16; ++i_3) {
+    *(uint4*)(((bfloat16_t*)q_shared) + ((((((((((int)threadIdx.x) & 63) >> 3) * 4096) + (i_3 * 256)) + ((((int)threadIdx.x) >> 6) * 64)) + (((((((int)threadIdx.x) & 7) >> 2) + (i_3 & 1)) & 1) * 32)) + ((((((int)threadIdx.x) >> 7) + ((((int)threadIdx.x) & 3) >> 1)) & 1) * 16)) + (((((((int)threadIdx.x) & 127) >> 6) + (((int)threadIdx.x) & 1)) & 1) * 8))) = *(uint4*)(q + ((((((int64_t)((int)blockIdx.x)) * (int64_t)32768) + ((((int64_t)((int)blockIdx.y)) * ((int64_t)m)) * (int64_t)32768)) + (((int64_t)i_3) * (int64_t)2048)) + (((int64_t)((int)threadIdx.x)) * (int64_t)8)));
+  }
+  for (int t = 0; t < ((topk + 63) >> 6); ++t) {
+    #pragma unroll
+    for (int i_4 = 0; i_4 < 2; ++i_4) {
+      int condval;
+      if ((((((t * 64) + ((((int)threadIdx.x) >> 7) * 32)) + (i_4 * 16)) + (((int)threadIdx.x) & 15)) < topk)) {
+        condval = topk_idxs[((((((((int64_t)t) * (int64_t)64) + ((((int64_t)((int)threadIdx.x)) >> (int64_t)7) * (int64_t)32)) + (((int64_t)i_4) * (int64_t)16)) + ((((int64_t)((int)blockIdx.y)) * ((int64_t)topk)) * ((int64_t)m))) + (((int64_t)((int)blockIdx.x)) * ((int64_t)topk))) + (((int64_t)((int)threadIdx.x)) & (int64_t)15))];
+      } else {
+        condval = -1;
+      }
+      idxs[i_4] = condval;
+    }
+    __syncthreads();
+    if (((((((int)threadIdx.x) & 31) >> 4) * 4) + ((((int)threadIdx.x) & 127) >> 5)) == 0) {
+      #pragma unroll
+      for (int i_5 = 0; i_5 < 128; ++i_5) {
+        bfloat16_t broadcast_var_3 = bfloat16_t(0.000000e+00f);
+        uint4 condval_1;
+        if ((((idxs[(i_5 >> 6)] != -1) && (0 <= idxs[(i_5 >> 6)])) && (idxs[(i_5 >> 6)] < n))) {
+          condval_1 = *(uint4*)(kv + (((((int64_t)idxs[(((int64_t)i_5) >> (int64_t)6)]) * (int64_t)512) + ((((int64_t)((int)blockIdx.y)) * ((int64_t)n)) * (int64_t)512)) + ((((int64_t)i_5) & (int64_t)63) * (int64_t)8)));
+        } else {
+          condval_1 = make_uint4(__pack_bfloat162(broadcast_var_3, broadcast_var_3), __pack_bfloat162(broadcast_var_3, broadcast_var_3), __pack_bfloat162(broadcast_var_3, broadcast_var_3), __pack_bfloat162(broadcast_var_3, broadcast_var_3));
+        }
+        *(uint4*)(((bfloat16_t*)kv_shared) + (((((((((i_5 & 63) >> 3) * 4096) + ((((int)threadIdx.x) >> 7) * 2048)) + ((i_5 >> 6) * 1024)) + ((((int)threadIdx.x) & 15) * 64)) + (((((i_5 & 7) >> 2) + ((((int)threadIdx.x) & 7) >> 2)) & 1) * 32)) + (((((i_5 & 3) >> 1) + ((((int)threadIdx.x) & 3) >> 1)) & 1) * 16)) + ((((i_5 & 1) + (((int)threadIdx.x) & 1)) & 1) * 8))) = condval_1;
+      }
+    }
+    #pragma unroll
+    for (int i_6 = 0; i_6 < 16; ++i_6) {
+      float condval_2;
+      if ((idxs[(i_6 >> 3)] != -1)) {
+        condval_2 = 0.000000e+00f;
+      } else {
+        condval_2 = -HUGE_VALF;
+      }
+      acc_s[i_6] = condval_2;
+    }
+    {
+      bfloat16_t A_local[16];
+      bfloat16_t B_local[32];
+      __syncthreads();
+      for (int ki = 0; ki < 32; ++ki) {
+        for (int col = 0; col < 2; ++col) {
+          *(uint4*)(A_local + (col * 8)) = *(uint4*)(((bfloat16_t*)q_shared) + (((((((ki >> 2) * 4096) + (((((int)threadIdx.x) & 127) >> 5) * 1024)) + ((((int)threadIdx.x) & 15) * 64)) + (((((((int)threadIdx.x) & 7) >> 2) + ((ki & 3) >> 1)) & 1) * 32)) + (((((((int)threadIdx.x) & 3) >> 1) + (ki & 1)) & 1) * 16)) + (((col + (((int)threadIdx.x) & 1)) & 1) * 8)));
+        }
+        for (int j = 0; j < 2; ++j) {
+          for (int col_1 = 0; col_1 < 2; ++col_1) {
+            *(uint4*)(B_local + ((j * 16) + (col_1 * 8))) = *(uint4*)(((bfloat16_t*)kv_shared) + ((((((((ki >> 2) * 4096) + ((((int)threadIdx.x) >> 7) * 2048)) + (j * 1024)) + ((((int)threadIdx.x) & 15) * 64)) + (((((((int)threadIdx.x) & 7) >> 2) + ((ki & 3) >> 1)) & 1) * 32)) + (((((((int)threadIdx.x) & 3) >> 1) + (ki & 1)) & 1) * 16)) + (((col_1 + (((int)threadIdx.x) & 1)) & 1) * 8)));
+          }
+        }
+        for (int j_1 = 0; j_1 < 2; ++j_1) {
+          {
+      typedef __attribute__((__vector_size__(16 * sizeof(__fp16)))) __fp16 tl_v16f16;
+      typedef __attribute__((__vector_size__(8 * sizeof(float)))) float tl_v8f32;
+      *((tl_v8f32*)acc_s + j_1) = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(
+          *((tl_v16f16*)A_local + 0),
+          *((tl_v16f16*)B_local + j_1),
+          *((tl_v8f32*)acc_s + j_1));
+    };
+        }
+      }
+    }
+    #pragma unroll
+    for (int i_7 = 0; i_7 < 16; ++i_7) {
+      acc_s[i_7] = (acc_s[i_7] * 4.419417e-02f);
+    }
+    #pragma unroll
+    for (int i_8 = 0; i_8 < 2; ++i_8) {
+      *(float4*)(scores_max_prev + (i_8 * 4)) = *(float4*)(scores_max + (i_8 * 4));
+    }
+    __syncthreads();
+    #pragma unroll
+    for (int i_9 = 0; i_9 < 8; ++i_9) {
+      scores_max_clear[i_9] = -HUGE_VALF;
+      #pragma unroll
+      for (int rv = 0; rv < 2; ++rv) {
+        scores_max_clear[i_9] = max(scores_max_clear[i_9], acc_s[((rv * 8) + i_9)]);
+      }
+      scores_max_clear[i_9] = tl::AllReduce<tl::MaxOp, 256, 128, 0>::run(scores_max_clear[i_9], (&(((float*)workspace_1)[0])));
+      scores_max_clear[i_9] = tl::AllReduce<tl::MaxOp, 16, 1, 0>::run(scores_max_clear[i_9]);
+      scores_max[i_9] = max(scores_max[i_9], scores_max_clear[i_9]);
+    }
+    #pragma unroll
+    for (int i_10 = 0; i_10 < 8; ++i_10) {
+      scores_scale[i_10] = expf((scores_max_prev[i_10] - scores_max[i_10]));
+    }
+    #pragma unroll
+    for (int i_11 = 0; i_11 < 16; ++i_11) {
+      acc_s[i_11] = expf((acc_s[i_11] - scores_max[(i_11 & 7)]));
+    }
+    __syncthreads();
+    #pragma unroll
+    for (int i_12 = 0; i_12 < 8; ++i_12) {
+      scores_sum[i_12] = 0.000000e+00f;
+      #pragma unroll
+      for (int rv_1 = 0; rv_1 < 2; ++rv_1) {
+        scores_sum[i_12] = (scores_sum[i_12] + acc_s[((rv_1 * 8) + i_12)]);
+      }
+      scores_sum[i_12] = tl::AllReduce<tl::SumOp, 256, 128, 0>::run(scores_sum[i_12], (&(((float*)workspace)[0])));
+      scores_sum[i_12] = tl::AllReduce<tl::SumOp, 16, 1, 0>::run(scores_sum[i_12]);
+    }
+    #pragma unroll
+    for (int i_13 = 0; i_13 < 8; ++i_13) {
+      sum_exp[i_13] = ((sum_exp[i_13] * scores_scale[i_13]) + scores_sum[i_13]);
+    }
+    __syncthreads();
+    #pragma unroll
+    for (int i_14 = 0; i_14 < 16; ++i_14) {
+      ((bfloat16_t*)acc_s_cast)[(((((((((((int)threadIdx.x) & 127) >> 5) * 1024) + ((i_14 & 7) * 128)) + (((((int)threadIdx.x) & 31) >> 4) * 64)) + ((((((int)threadIdx.x) >> 7) + ((i_14 & 3) >> 1)) & 1) * 32)) + ((((i_14 >> 3) + (i_14 & 1)) & 1) * 16)) + (((((((int)threadIdx.x) & 31) >> 4) + ((((int)threadIdx.x) & 15) >> 3)) & 1) * 8)) + (((int)threadIdx.x) & 7))] = ((bfloat16_t)acc_s[i_14]);
+    }
+    #pragma unroll
+    for (int i_15 = 0; i_15 < 128; ++i_15) {
+      acc_o[i_15] = (acc_o[i_15] * scores_scale[(i_15 & 7)]);
+    }
+    {
+      bfloat16_t A_local_1[16];
+      bfloat16_t B_local_1[256];
+      __syncthreads();
+      for (int ki_1 = 0; ki_1 < 4; ++ki_1) {
+        for (int col_2 = 0; col_2 < 2; ++col_2) {
+          *(uint4*)(A_local_1 + (col_2 * 8)) = *(uint4*)(((bfloat16_t*)acc_s_cast) + (((((((((int)threadIdx.x) & 127) >> 5) * 1024) + ((((int)threadIdx.x) & 15) * 64)) + (((((((int)threadIdx.x) & 7) >> 2) + (ki_1 >> 1)) & 1) * 32)) + (((((((int)threadIdx.x) & 3) >> 1) + (ki_1 & 1)) & 1) * 16)) + (((col_2 + (((int)threadIdx.x) & 1)) & 1) * 8)));
+        }
+        for (int j_2 = 0; j_2 < 16; ++j_2) {
+          for (int row = 0; row < 16; ++row) {
+            B_local_1[((j_2 * 16) + row)] = ((bfloat16_t*)kv_shared)[(((((((((((int)threadIdx.x) >> 7) * 16384) + ((j_2 >> 2) * 4096)) + (ki_1 * 1024)) + (row * 64)) + (((((row & 7) >> 2) + ((j_2 & 3) >> 1)) & 1) * 32)) + (((((row & 3) >> 1) + (j_2 & 1)) & 1) * 16)) + (((((((int)threadIdx.x) & 15) >> 3) + (row & 1)) & 1) * 8)) + (((int)threadIdx.x) & 7))];
+          }
+        }
+        for (int j_3 = 0; j_3 < 16; ++j_3) {
+          {
+      typedef __attribute__((__vector_size__(16 * sizeof(__fp16)))) __fp16 tl_v16f16;
+      typedef __attribute__((__vector_size__(8 * sizeof(float)))) float tl_v8f32;
+      *((tl_v8f32*)acc_o + j_3) = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(
+          *((tl_v16f16*)A_local_1 + 0),
+          *((tl_v16f16*)B_local_1 + j_3),
+          *((tl_v8f32*)acc_o + j_3));
+    };
+        }
+      }
+    }
+  }
+  #pragma unroll
+  for (int i_16 = 0; i_16 < 8; ++i_16) {
+    sum_exp[i_16] = (sum_exp[i_16] + expf((attn_sink[(((((((int)threadIdx.x) & 127) >> 5) * 16) + (i_16 * 2)) + ((((int)threadIdx.x) & 31) >> 4))] - scores_max[i_16])));
+  }
+  #pragma unroll
+  for (int i_17 = 0; i_17 < 128; ++i_17) {
+    acc_o[i_17] = (acc_o[i_17] / sum_exp[(i_17 & 7)]);
+  }
+  #pragma unroll
+  for (int i_18 = 0; i_18 < 128; ++i_18) {
+    ((bfloat16_t*)o_shared)[((((((((((int)threadIdx.x) & 127) >> 5) * 8192) + ((i_18 & 7) * 1024)) + (((((int)threadIdx.x) & 31) >> 4) * 512)) + ((((int)threadIdx.x) >> 7) * 256)) + ((i_18 >> 3) * 16)) + (((int)threadIdx.x) & 15))] = ((bfloat16_t)acc_o[i_18]);
+  }
+  __syncthreads();
+  #pragma unroll
+  for (int i_19 = 0; i_19 < 16; ++i_19) {
+    *(uint4*)(o + ((((((int64_t)((int)blockIdx.x)) * (int64_t)32768) + ((((int64_t)((int)blockIdx.y)) * ((int64_t)m)) * (int64_t)32768)) + (((int64_t)i_19) * (int64_t)2048)) + (((int64_t)((int)threadIdx.x)) * (int64_t)8))) = *(uint4*)(((bfloat16_t*)o_shared) + ((i_19 * 2048) + (((int)threadIdx.x) * 8)));
+  }
+}
+
+
+Compilation error:
+In file included from /tmp/tmp3dra0uw1/my_kernel.cc:2:
+In file included from /home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/gemm.h:3:
+/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/hip/common.h:9:10: fatal error: 'rocwmma/rocwmma.hpp' file not found
+    9 | #include <rocwmma/rocwmma.hpp>
+      |          ^~~~~~~~~~~~~~~~~~~~~
+1 error generated when compiling for gfx1151.
+failed to execute:/opt/rocm/lib/llvm/bin/clang++  --offload-arch=gfx1151  -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/../src -I/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/composable_kernel/include -Rpass-analysis=kernel-resource-usage -o "/tmp/tmp3dra0uw1/my_kernel.hsaco" -x hip /tmp/tmp3dra0uw1/my_kernel.cc
+

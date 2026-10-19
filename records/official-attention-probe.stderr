@@ -1,0 +1,18 @@
+[03:00:16] : Warning: [ThreadSync] Hoisting sync from inside if to before if. Condition is not safe for in-if sync: thread_binding % 32 // 16 * 4 + thread_binding % 128 // 32 == 0
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/tests/check_official_attention.py", line 27, in <module>
+    candidate = module.sparse_attn(q, kv, sink, indices, case["scale"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/inference/kernel.py", line 400, in sparse_attn
+    kernel(q, kv, o, attn_sink, topk_idxs)
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 202, in __call__
+    return self.torch_function(*args, **kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/adapter/tvm_ffi.py", line 253, in func
+    executable(*tensor_list)
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/tvm/python/tvm/runtime/executable.py", line 46, in __call__
+    return self.jit().main(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/tvm_ffi/cython/function.pxi", line 929, in tvm_ffi.core.Function.__call__
+  File "/project/3rdparty/tvm/src/runtime/rocm/rocm_module.cc", line 183, in void tvm::runtime::ROCMWrappedFunc::operator()(tvm::ffi::PackedArgs, tvm::ffi::Any*, void*, size_t) const
+tvm.error.InternalError: ROCM HIP Error: hipModuleLaunchKernel(fcache_[device_id], wl.grid_dim(0), wl.grid_dim(1), wl.grid_dim(2), wl.block_dim(0), wl.block_dim(1), wl.block_dim(2), wl.dyn_shmem_size, strm, nullptr, reinterpret_cast<void**>(&config)) failed with error: invalid argument

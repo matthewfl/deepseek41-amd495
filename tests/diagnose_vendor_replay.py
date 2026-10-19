@@ -38,7 +38,9 @@ try:
     for i, layer in enumerate(r.model.layers):
         for name, child in [
             ("attn", layer.attn),
+            ("attn_norm", layer.attn_norm),
             ("ffn_norm", layer.ffn_norm),
+            ("shared", layer.ffn.shared_experts),
             ("gate", layer.ffn.gate),
             ("ffn", layer.ffn),
             ("layer", layer),
@@ -50,7 +52,7 @@ try:
     original = captures.copy()
     captures.clear()
     r.reset()
-    r.set_dense_vendor_budget(24 << 30)
+    r.set_dense_vendor_budget(1 << 30)
     r.forward(ids)
     vendor = captures.copy()
     captures.clear()

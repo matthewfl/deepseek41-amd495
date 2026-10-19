@@ -1089,3 +1089,23 @@ online softmax, BF16 probabilities and F32 accumulation. TileLang is installed,
 but this kernel has not yet been compiled or qualified on the AMD device.
 Next numerical isolation should inspect the layer preceding the changed Q/KV;
 attention performance can be evaluated separately using this small saved case.
+
+## Official attention compile attempt and fixed-control drift localization
+
+The released TileLang kernel initially failed compilation because rocWMMA headers
+were absent from its include path. Retrying with the existing checkout's
+`library/include` through CPATH compiles, but the first launch fails with HIP
+`invalid argument`; no valid output or timing was obtained. The launch failure's
+cause has not been established. The original checkpoint is unchanged. The
+reproducer is `tests/check_official_attention.py`; evidence is
+`records/official-attention-{missing-header,probe}.stderr`. The empty JSON file
+is not a successful benchmark. Do not select this backend from compile success.
+
+A fresh fixed-control reference/vendor/reference layer-hook run still first
+changes layer 36's gate weights despite an identical FFN-normalized input.
+The router NMSE is 1.80e-13 and maximum absolute weight change 1.19e-6; downstream
+FP4 rounding amplifies it. Shared-expert outputs remain exact at that layer.
+This narrows the next isolation to the router projection/postprocessing with
+actual layer-36 inputs, rather than attention or generic full-model tuning.
+Evidence: `records/vendor-fixed-control-diagnosis.json`. A previously passing
+layer-37 random/captured gate test does not cover this failing layer-36 case.
