@@ -1,0 +1,11 @@
+test_evaluation_remains_visible_and_is_persisted_after_idle_poll (test_idle.IdleTests.test_evaluation_remains_visible_and_is_persisted_after_idle_poll) ... ok
+test_foreground_and_pressure_cancel (test_idle.IdleTests.test_foreground_and_pressure_cancel) ... ok
+test_idle_initial_candidate_then_calibration_without_publication (test_idle.IdleTests.test_idle_initial_candidate_then_calibration_without_publication) ... ok
+test_missing_coverage_and_worker_error (test_idle.IdleTests.test_missing_coverage_and_worker_error) ... ok
+test_scan_cursor_survives_sample_eviction (test_idle.IdleTests.test_scan_cursor_survives_sample_eviction) ... ok
+test_slow_jobs_do_not_starve_later_experts (test_idle.IdleTests.test_slow_jobs_do_not_starve_later_experts) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

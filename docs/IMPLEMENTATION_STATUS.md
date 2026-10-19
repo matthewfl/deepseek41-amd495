@@ -2651,3 +2651,20 @@ with the fix is now running under the same flags and separate 600-second
 server/client caps. The client requires actual dense/expert candidate calls
 and concurrent equivalence; no pass is claimed yet. Current logs use the
 `records/integer-http-fixed-` prefix. Stop the server after the client finishes.
+
+### Fair idle expert monitoring
+
+Idle candidate scans now resume after the last selected expert and wrap through
+the current bounded sample-key set. Previously, sorted scans restarted at layer
+zero; when jobs or foreground gaps exceeded the retry interval, early layers
+could become eligible again before later layers were ever examined. The cursor
+is advisory and survives sample eviction; all coverage, cooldown, foreground
+cancellation and pressure checks remain in force. No precision is published by
+this change. Six idle-controller tests pass, including long-gap fairness and
+eviction of the cursor's sample key. Evidence: `records/idle-fairness-unit.stderr`.
+The already-running HTTP process predates this idle-controller change.
+
+The fixed HTTP run's early snapshot confirms IO-only pressure with foreground
+dense-cache admission true, whereas the prior run had admission false. The
+longer prompt must still prove actual GEMM execution. Snapshot:
+`records/integer-http-fixed-mid-metrics.json`.

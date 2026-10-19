@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 from collections import deque
+from bisect import bisect_right
 from ds41_expert_versions import ExpertVersion
 
 
@@ -36,6 +37,7 @@ class IdleCalibration:
         self.last_foreground = clock()
         self.attempted = {}
         self.next_scan = 0
+        self.scan_after = None
         self.ticket = None
         self.key = None
         self.report_path = None if report_path is None else Path(report_path)
@@ -154,6 +156,13 @@ class IdleCalibration:
                     }
                 )
             snapshot = self.manifest.snapshot()
+            # Slow jobs can outlast the retry interval. Starting from the
+            # lowest key on every scan would then repeatedly revisit early
+            # layers and starve later experts. Resume after the last selection,
+            # including when its samples have since been evicted.
+            if self.scan_after is not None:
+                start = bisect_right(keys, self.scan_after)
+                keys = keys[start:] + keys[:start]
             for key in keys:
                 if now - self.attempted.get(key, float("-inf")) < self.retry:
                     continue
@@ -162,6 +171,7 @@ class IdleCalibration:
                 if self.calibration.limits.coverage(key, training, validation):
                     continue
                 self.attempted[key] = now
+                self.scan_after = key
                 baseline = snapshot.version(key)
                 if baseline.artifact is None:
                     self.ticket = self.service.request(key)
@@ -192,6 +202,7 @@ class IdleCalibration:
             errors=self.errors,
             calibration_ticks=self.steps,
             attempted_experts=len(self.attempted),
+            scan_after=self.scan_after,
             latest_evaluation=self.latest_evaluation,
             recent_evaluations=list(self.evaluations),
             publication_authorized=False,

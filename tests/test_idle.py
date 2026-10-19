@@ -108,6 +108,39 @@ class IdleTests(unittest.TestCase):
         self.assertEqual(c.last["reason"], "pressure")
         self.assertEqual(c.last_foreground, 10)
 
+    def test_slow_jobs_do_not_starve_later_experts(self):
+        c = self.setup_controller()
+        keys = [("main", layer, 1) for layer in (0, 20, 39)]
+        self.samples.buckets = {(key, "training"): {} for key in keys}
+        selected = []
+
+        def request(key):
+            selected.append(key)
+            return self.ticket
+
+        self.service.request = request
+        for _ in range(4):
+            # Simulate work/foreground gaps exceeding every expert's cooldown.
+            self.now += 400
+            c.tick(idle=True, allow_background=True)
+            c.tick(idle=False, allow_background=True)
+        self.assertEqual(selected, keys + keys[:1])
+        self.assertEqual(c.stats()["scan_after"], keys[0])
+        self.assertEqual(self.manifest.snapshot().epoch, 0)
+
+    def test_scan_cursor_survives_sample_eviction(self):
+        c = self.setup_controller()
+        keys = [("main", layer, 1) for layer in (0, 20, 39)]
+        self.samples.buckets = {(key, "training"): {} for key in keys}
+        self.now = 3
+        c.tick(idle=True, allow_background=True)
+        self.assertEqual(c.key, keys[0])
+        c.tick(idle=False, allow_background=True)
+        del self.samples.buckets[(keys[0], "training")]
+        self.now = 403
+        c.tick(idle=True, allow_background=True)
+        self.assertEqual(c.key, keys[1])
+
     def test_missing_coverage_and_worker_error(self):
         c = self.setup_controller()
         self.cal.limits.coverage = lambda *args: "insufficient_rows"
