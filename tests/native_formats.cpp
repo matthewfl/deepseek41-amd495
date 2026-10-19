@@ -70,6 +70,25 @@ int main() {
     x[3] = 0x7fc0;
     throws([&] { quantize_activations(x, 1, 64); });
     throws([&] { quantize_activations(x, 1, 63); });
+    std::array<std::uint16_t, 2> gate{float_to_bf16(20), float_to_bf16(-2)};
+    std::array<std::uint16_t, 2> up{float_to_bf16(30), float_to_bf16(-3)};
+    std::array<float, 1> routing{0};
+    auto hidden = reference_swiglu(gate, up, 1, 2, routing);
+    CHECK(bf16_to_float(hidden[0]) == 0);
+    CHECK(bf16_to_float(hidden[1]) == 0);
+    routing[0] = .125f;
+    hidden = reference_swiglu(gate, up, 1, 2, routing);
+    CHECK(hidden[0] ==
+          float_to_bf16((10.0f / (1 + std::exp(-10.0f))) * 10 * .125f));
+    throws([&] { reference_swiglu(gate, up, 2, 2, routing); });
+    throws([&] { reference_swiglu(gate, up, 1, 2, routing, -1); });
+    routing[0] = -1;
+    throws([&] { reference_swiglu(gate, up, 1, 2, routing); });
+    routing[0] = NAN;
+    throws([&] { reference_swiglu(gate, up, 1, 2, routing); });
+    routing[0] = 1;
+    gate[0] = 0x7fc0;
+    throws([&] { reference_swiglu(gate, up, 1, 2, routing); });
     std::cout << "PASS: BF16 round trips, exhaustive FP8 codes and halfway "
                  "ties, FP4 values, scale range, activation blocks and scalar "
                  "expert projections\n";

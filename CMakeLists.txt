@@ -50,7 +50,21 @@ if(DS41_GPU_PROBES)
       -I${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_probe.hip
       -x none $<TARGET_FILE:ds41_core> -lsqlite3 -lcrypto -pthread
       -o ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-gpu-probe
-    DEPENDS ds41_core src/hip/native_probe.hip include/ds41/native_formats.hpp
+    DEPENDS ds41_core src/hip/native_probe.hip src/hip/native_kernels.cuh src/hip/probe_util.cuh include/ds41/native_formats.hpp
     VERBATIM)
   add_custom_target(native-gpu-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-gpu-probe)
+endif()
+add_executable(ds41-swiglu-fixture src/swiglu_fixture.cpp)
+target_link_libraries(ds41-swiglu-fixture PRIVATE ds41_core)
+
+if(DS41_GPU_PROBES)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-expert-probe
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_expert_probe.hip
+      -x none $<TARGET_FILE:ds41_core> -lsqlite3 -lcrypto -pthread
+      -o ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-expert-probe
+    DEPENDS ds41_core src/hip/native_expert_probe.hip src/hip/native_kernels.cuh src/hip/probe_util.cuh
+    VERBATIM)
+  add_custom_target(native-expert-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ds41-native-expert-probe)
 endif()

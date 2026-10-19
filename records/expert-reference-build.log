@@ -1,0 +1,16 @@
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/llm-server/ds41-adaptive-runtime/build
+[1/13] Building CXX object CMakeFiles/ds41-native-formats-test.dir/tests/native_formats.cpp.o
+[2/13] Building CXX object CMakeFiles/ds41_core.dir/src/native_formats.cpp.o
+[3/13] Linking CXX static library libds41_core.a
+[4/13] Linking CXX executable ds41-store-concurrent-test
+[5/13] Linking CXX executable ds41-expert-probe
+[6/13] Linking CXX executable ds41-cache-test
+[7/13] Linking CXX executable ds41-native-formats-test
+[8/13] Building CXX object CMakeFiles/ds41-swiglu-fixture.dir/src/swiglu_fixture.cpp.o
+[9/13] Linking CXX executable ds41-cache-probe
+[10/13] Building CXX object CMakeFiles/ds41-native-fixture.dir/src/native_fixture.cpp.o
+[11/13] Linking CXX executable ds41-swiglu-fixture
+[12/13] Linking CXX executable ds41-native-fixture

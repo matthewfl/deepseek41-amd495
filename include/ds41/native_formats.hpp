@@ -25,4 +25,11 @@ Activations quantize_activations(std::span<const std::uint16_t> bf16,
 std::vector<std::uint16_t> reference_fp4_linear(
     const Activations &input, std::span<const std::uint8_t> packed_weights,
     std::span<const std::uint8_t> weight_scales, std::size_t outputs);
+// Gate/up are BF16 projection outputs. Preserve official F32 clamp/SiLU,
+// routing multiply, then BF16 conversion before the down activation quantizer.
+std::vector<std::uint16_t>
+reference_swiglu(std::span<const std::uint16_t> gate,
+                 std::span<const std::uint16_t> up, std::size_t rows,
+                 std::size_t hidden, std::span<const float> routing_weights,
+                 float limit = 10.0f);
 } // namespace ds41::native

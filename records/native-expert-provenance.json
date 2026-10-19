@@ -1,0 +1,14 @@
+{
+  "parent_commit": "50c1d79b4dcde281c192bd4ff88efaaf51916c6c",
+  "sha256": {
+    "src/hip/native_expert_probe.hip": "757578f941d7ce1531b8d1f1d2a8b8ac468af341bec32a4e8deff6000853ed79",
+    "src/hip/native_kernels.cuh": "9b1cf87601ba15255c2f6ef9e050eafca9fb70f3555af09ef881fb0a81288029",
+    "src/hip/probe_util.cuh": "70bafb6d17c84e05c432336838b6233d801f6594fa5be8b82e831e1b6ff4b7cb",
+    "src/native_formats.cpp": "fd8f86a67cf14997930461a7282d144e6c65492de0302263f08f050136395814",
+    "src/swiglu_fixture.cpp": "024ff08819feeca2c682b6a4e0ec0bdf5de6181bfa68a6fc512283ee66d4f8d8",
+    "tests/check_swiglu_torch.py": "33710390d4130a8b465f283feac8ee359e673c94cfcfe6ad89ec01a83bcf5ebb",
+    "build/ds41-native-expert-probe": "560e613b4ea640c78946e3ef83111cfba6c263be281a7827b56e1fd2efbb7591"
+  },
+  "result": "native-expert-gpu.json",
+  "scope": "Component qualification only; not integrated serving"
+}

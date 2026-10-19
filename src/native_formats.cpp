@@ -128,4 +128,34 @@ std::vector<std::uint16_t> reference_fp4_linear(
     }
   return result;
 }
+std::vector<std::uint16_t>
+reference_swiglu(std::span<const std::uint16_t> gate,
+                 std::span<const std::uint16_t> up, std::size_t rows,
+                 std::size_t hidden, std::span<const float> routing_weights,
+                 float limit) {
+  if (!rows || !hidden || gate.size() != product(rows, hidden) ||
+      up.size() != gate.size() || routing_weights.size() != rows ||
+      !std::isfinite(limit) || limit < 0)
+    throw std::invalid_argument("invalid SwiGLU shape/limit");
+  for (float weight : routing_weights)
+    if (!std::isfinite(weight) || weight < 0)
+      throw std::invalid_argument("invalid routing weight");
+  std::vector<std::uint16_t> output(gate.size());
+  for (std::size_t row = 0; row < rows; ++row)
+    for (std::size_t column = 0; column < hidden; ++column) {
+      const auto i = row * hidden + column;
+      float g = bf16_to_float(gate[i]), u = bf16_to_float(up[i]);
+      if (!std::isfinite(g) || !std::isfinite(u))
+        throw std::invalid_argument("nonfinite SwiGLU input");
+      if (limit > 0) {
+        g = std::min(g, limit);
+        u = std::clamp(u, -limit, limit);
+      }
+      float value = g / (1.0f + std::exp(-g));
+      value *= u;
+      value *= routing_weights[row];
+      output[i] = float_to_bf16(value);
+    }
+  return output;
+}
 } // namespace ds41::native

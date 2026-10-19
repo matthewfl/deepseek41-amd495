@@ -1,0 +1,100 @@
+#pragma once
+#include <cstdint>
+#include <hip/hip_runtime.h>
+namespace ds41::gpu {
+__device__ float fp8(unsigned x) {
+  unsigned sign = x & 128, e = (x & 127) >> 3, m = x & 7;
+  if ((x & 127) == 127)
+    return __uint_as_float(0x7fc00000u);
+  if (!e)
+    return sign ? -float(m) * (1.0f / 512) : float(m) * (1.0f / 512);
+  return __uint_as_float((sign << 24) | ((e + 120) << 23) | (m << 20));
+}
+__device__ unsigned encode_fp8(float x) {
+  unsigned sign = __float_as_uint(x) >> 31;
+  float v = fminf(fabsf(x), 448.0f);
+  unsigned lo = 0, hi = 126;
+  while (lo < hi) {
+    unsigned mid = (lo + hi) / 2;
+    if (fp8(mid) < v)
+      lo = mid + 1;
+    else
+      hi = mid;
+  }
+  if (lo) {
+    float a = v - fp8(lo - 1), b = fp8(lo) - v;
+    if (a < b || (a == b && !((lo - 1) & 1)))
+      --lo;
+  }
+  return lo | (sign << 7);
+}
+__device__ float scale8(unsigned code) {
+  if (code == 255)
+    return __uint_as_float(0x7fc00000u);
+  return __uint_as_float(code ? code << 23 : 0x00400000u);
+}
+__global__ void activation_quant(const std::uint16_t *x, std::uint8_t *q,
+                                 std::uint8_t *scales, int groups) {
+  int group = int(blockIdx.x) * 4 + int(threadIdx.x) / 32,
+      lane = int(threadIdx.x) % 32;
+  if (group >= groups)
+    return;
+  float value = __uint_as_float(unsigned(x[group * 32 + lane]) << 16),
+        maximum = fabsf(value);
+  for (int offset = 16; offset; offset /= 2)
+    maximum = fmaxf(maximum, __shfl_xor(maximum, offset, 32));
+  maximum = fmaxf(maximum, 1e-4f);
+  unsigned bits = __float_as_uint(maximum * (1.0f / 448.0f));
+  unsigned exponent = ((bits >> 23) & 255) + ((bits & 0x7fffff) != 0);
+  if (lane == 0)
+    scales[group] = std::uint8_t(exponent);
+  q[group * 32 + lane] = std::uint8_t(encode_fp8(value / scale8(exponent)));
+}
+__global__ void fp4_matvec(const std::uint8_t *x, const std::uint8_t *xs,
+                           const std::uint8_t *w, const std::uint8_t *ws,
+                           std::uint16_t *y, int M, int K) {
+  int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32,
+      lane = int(threadIdx.x) % 32;
+  if (row >= M)
+    return;
+  float total = 0;
+  constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+  for (int group = 0; group < K / 32; ++group) {
+    int k = group * 32 + lane;
+    unsigned code =
+        (unsigned(w[std::size_t(row) * (K / 2) + k / 2]) >> (4 * (k & 1))) & 15;
+    float weight = (code & 8) ? -table[code & 7] : table[code & 7];
+    float partial = fp8(x[k]) * weight;
+    for (int offset = 16; offset; offset /= 2)
+      partial += __shfl_down(partial, offset, 32);
+    if (lane == 0)
+      total = fmaf(partial * scale8(xs[group]),
+                   scale8(ws[std::size_t(row) * (K / 32) + group]), total);
+  }
+  if (lane == 0) {
+    unsigned bits = __float_as_uint(total);
+    bits += 0x7fff + ((bits >> 16) & 1);
+    y[row] = std::uint16_t(bits >> 16);
+  }
+}
+
+__global__ void swiglu(const std::uint16_t *gate, const std::uint16_t *up,
+                       std::uint16_t *hidden, int size, float routing,
+                       float limit) {
+  const int i = int(blockIdx.x) * int(blockDim.x) + int(threadIdx.x);
+  if (i >= size)
+    return;
+  float g = __uint_as_float(unsigned(gate[i]) << 16),
+        u = __uint_as_float(unsigned(up[i]) << 16);
+  if (limit > 0) {
+    g = fminf(g, limit);
+    u = fmaxf(-limit, fminf(u, limit));
+  }
+  float value = g / (1.0f + expf(-g));
+  value *= u;
+  value *= routing;
+  unsigned bits = __float_as_uint(value);
+  bits += 0x7fff + ((bits >> 16) & 1);
+  hidden[i] = std::uint16_t(bits >> 16);
+}
+} // namespace ds41::gpu

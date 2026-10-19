@@ -1,5 +1,6 @@
 #include "ds41/expert_store.hpp"
 #include "ds41/native_formats.hpp"
+#include "probe_util.cuh"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -7,129 +8,6 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
-#define HIP(x)                                                                 \
-  do {                                                                         \
-    auto e = (x);                                                              \
-    if (e != hipSuccess)                                                       \
-      throw std::runtime_error(std::string(#x) + ": " + hipGetErrorString(e)); \
-  } while (0)
-__device__ float fp8(unsigned x) {
-  unsigned sign = x & 128, e = (x & 127) >> 3, m = x & 7;
-  if ((x & 127) == 127)
-    return __uint_as_float(0x7fc00000u);
-  if (!e)
-    return sign ? -float(m) * (1.0f / 512) : float(m) * (1.0f / 512);
-  return __uint_as_float((sign << 24) | ((e + 120) << 23) | (m << 20));
-}
-__device__ unsigned encode_fp8(float x) {
-  unsigned sign = __float_as_uint(x) >> 31;
-  float v = fminf(fabsf(x), 448.0f);
-  unsigned lo = 0, hi = 126;
-  while (lo < hi) {
-    unsigned mid = (lo + hi) / 2;
-    if (fp8(mid) < v)
-      lo = mid + 1;
-    else
-      hi = mid;
-  }
-  if (lo) {
-    float a = v - fp8(lo - 1), b = fp8(lo) - v;
-    if (a < b || (a == b && !((lo - 1) & 1)))
-      --lo;
-  }
-  return lo | (sign << 7);
-}
-__device__ float scale8(unsigned code) {
-  if (code == 255)
-    return __uint_as_float(0x7fc00000u);
-  return __uint_as_float(code ? code << 23 : 0x00400000u);
-}
-__global__ void activation_quant(const std::uint16_t *x, std::uint8_t *q,
-                                 std::uint8_t *scales, int groups) {
-  int group = int(blockIdx.x) * 4 + int(threadIdx.x) / 32,
-      lane = int(threadIdx.x) % 32;
-  if (group >= groups)
-    return;
-  float value = __uint_as_float(unsigned(x[group * 32 + lane]) << 16),
-        maximum = fabsf(value);
-  for (int offset = 16; offset; offset /= 2)
-    maximum = fmaxf(maximum, __shfl_xor(maximum, offset, 32));
-  maximum = fmaxf(maximum, 1e-4f);
-  unsigned bits = __float_as_uint(maximum * (1.0f / 448.0f));
-  unsigned exponent = ((bits >> 23) & 255) + ((bits & 0x7fffff) != 0);
-  if (lane == 0)
-    scales[group] = std::uint8_t(exponent);
-  q[group * 32 + lane] = std::uint8_t(encode_fp8(value / scale8(exponent)));
-}
-__global__ void fp4_matvec(const std::uint8_t *x, const std::uint8_t *xs,
-                           const std::uint8_t *w, const std::uint8_t *ws,
-                           std::uint16_t *y, int M, int K) {
-  int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32,
-      lane = int(threadIdx.x) % 32;
-  if (row >= M)
-    return;
-  float total = 0;
-  constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
-  for (int group = 0; group < K / 32; ++group) {
-    int k = group * 32 + lane;
-    unsigned code =
-        (unsigned(w[std::size_t(row) * (K / 2) + k / 2]) >> (4 * (k & 1))) & 15;
-    float weight = (code & 8) ? -table[code & 7] : table[code & 7];
-    float partial = fp8(x[k]) * weight;
-    for (int offset = 16; offset; offset /= 2)
-      partial += __shfl_down(partial, offset, 32);
-    if (lane == 0)
-      total = fmaf(partial * scale8(xs[group]),
-                   scale8(ws[std::size_t(row) * (K / 32) + group]), total);
-  }
-  if (lane == 0) {
-    unsigned bits = __float_as_uint(total);
-    bits += 0x7fff + ((bits >> 16) & 1);
-    y[row] = std::uint16_t(bits >> 16);
-  }
-}
-template <class T> struct Device {
-  T *ptr{};
-  explicit Device(std::size_t count) {
-    HIP(hipMalloc(&ptr, count * sizeof(T)));
-  }
-  ~Device() {
-    if (ptr)
-      (void)hipFree(ptr);
-  }
-  Device(const Device &) = delete;
-};
-struct Events {
-  hipEvent_t a{}, b{};
-  Events() {
-    HIP(hipEventCreate(&a));
-    HIP(hipEventCreate(&b));
-  }
-  ~Events() {
-    if (a)
-      (void)hipEventDestroy(a);
-    if (b)
-      (void)hipEventDestroy(b);
-  }
-};
-template <class F> float median(F call) {
-  Events event;
-  for (int i = 0; i < 5; ++i)
-    call();
-  HIP(hipDeviceSynchronize());
-  std::vector<float> samples;
-  for (int i = 0; i < 31; ++i) {
-    HIP(hipEventRecord(event.a));
-    call();
-    HIP(hipEventRecord(event.b));
-    HIP(hipEventSynchronize(event.b));
-    float ms;
-    HIP(hipEventElapsedTime(&ms, event.a, event.b));
-    samples.push_back(ms);
-  }
-  std::sort(samples.begin(), samples.end());
-  return samples[15];
-}
 int main(int argc, char **argv) {
   try {
     if (argc != 2 && argc != 3)
