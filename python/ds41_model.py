@@ -809,6 +809,11 @@ class TargetRuntime:
             routed_wmma=dict(
                 enabled=self.pool.routed_wmma is not None,
                 batches=self.pool.routed_batches,
+                decode_enabled=self.pool.routed_gemv is not None,
+                decode_batches=self.pool.routed_decode_batches,
+                gemv_calls=(
+                    0 if self.pool.routed_gemv is None else self.pool.routed_gemv.calls
+                ),
                 projections=(
                     0 if self.pool.routed_wmma is None else self.pool.routed_wmma.calls
                 ),

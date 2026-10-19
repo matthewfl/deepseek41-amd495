@@ -93,9 +93,11 @@ report["execution_source_sha256"] = {
         Path("python/ds41_gpu_experts.py"),
         Path("python/ds41_external_base.py"),
         Path("python/ds41_routed_wmma.py"),
+        Path("python/ds41_routed_gemv.py"),
         Path("python/ds41_attention_kernel.py"),
         Path("python/ds41_suffix_prefill.py"),
         Path("build/libds41_routed_wmma_probe.so"),
+        Path("build/libds41_routed_gemv_probe.so"),
         Path("build/libds41_mapped_weights.so"),
     )
 }
