@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "layer": 36,
+  "expert": 76,
+  "captured_rows": 9,
+  "records": [
+    {
+      "rows": 1,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.0005611580098047852,
+      "vendor_seconds": 0.002022531209513545
+    },
+    {
+      "rows": 9,
+      "nmse": 7.469862950415518e-09,
+      "max_abs": 0.001953125,
+      "replay_exact": true,
+      "native_seconds": 0.005549847008660435,
+      "vendor_seconds": 0.0021235698135569693
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "One actual expert, actual routed inputs; per-projection BF16 expansion cap32MiB, no runtime workspace/admission integration or model quality claim"
+}

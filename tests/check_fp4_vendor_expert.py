@@ -1,0 +1,123 @@
+"""Actual expert and routed BF16 inputs: transient vendor full-FFN fidelity."""
+
+import argparse
+import json
+import time
+from pathlib import Path
+import torch
+from ds41_checkpoint import NativeCheckpoint
+from ds41_gpu_experts import NativeExpertModule
+from ds41_native import NativeOps
+from ds41_vendor import vendor_linear, vendor_math, TransientFp4Projection
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--catalog", required=True)
+p.add_argument("--case", required=True)
+p.add_argument("--bounded", action="store_true")
+a = p.parse_args()
+data = torch.load(a.case, map_location="cpu", weights_only=True)
+checkpoint = NativeCheckpoint(a.catalog)
+ops = NativeOps()
+try:
+    assert checkpoint.metadata["source_identity"] == data["source_identity"]
+    captured = data["captures"][0]
+    ids, counts = captured["indices"].flatten().unique(return_counts=True)
+    expert = int(ids[counts.argmax()])
+    row, slot = torch.where(captured["indices"] == expert)
+    x = captured["x"][row].cuda()
+    routing = captured["weights"][row, slot, None].cuda()
+    matrices = {}
+    for name in ("w1", "w3", "w2"):
+        dense = checkpoint.linear(
+            f'layers.{data["layer"]}.ffn.experts.{expert}.{name}', max_bytes=64 << 20
+        )
+        matrices[name] = (dense.weight, dense.scale)
+    config = json.loads(
+        (Path(checkpoint.metadata["source_root"]) / "inference/config.json").read_text()
+    )
+    reference = NativeExpertModule(
+        matrices, ops, data["source_identity"], limit=config["swiglu_limit"]
+    )
+    candidate = NativeExpertModule(
+        matrices, ops, data["source_identity"], limit=config["swiglu_limit"]
+    )
+
+    executor = TransientFp4Projection(32 << 20) if a.bounded else None
+
+    def projection(dense, value):
+        if executor is not None:
+            output = executor.linear(dense, value)
+            if output is not None:
+                return output
+            values, scales = ops.quantize(value.contiguous())
+            return ops.linear(values, scales, dense.weight, dense.scale, bits=4)
+        n, packed_k = dense.weight.shape
+        k = packed_k * 2
+        weight = ops.expand_fp4_bf16(dense.weight, dense.scale, max_bytes=32 << 20)
+        if weight is None:
+            raise RuntimeError("actual expert expansion rejected")
+        values, scales = ops.quantize(value.contiguous())
+        factor = torch.ldexp(
+            torch.ones_like(scales, dtype=torch.float32), scales.int() - 127
+        )
+        activation = (
+            (values.float().reshape(-1, k // 32, 32) * factor.reshape(-1, k // 32, 1))
+            .reshape_as(value)
+            .to(torch.bfloat16)
+        )
+        return vendor_linear(activation, weight)
+
+    for name in matrices:
+        dense = getattr(candidate, name)
+        dense.forward = lambda value, dense=dense: projection(dense, value)
+
+    def measure(call):
+        call()
+        torch.cuda.synchronize()
+        started = time.monotonic()
+        for _ in range(5):
+            call()
+        torch.cuda.synchronize()
+        return (time.monotonic() - started) / 5
+
+    records = []
+    with torch.inference_mode(), vendor_math():
+        for rows in sorted(set((1, x.shape[0]))):
+            inputs, weights = x[:rows].contiguous(), routing[:rows].contiguous()
+            expected = reference(inputs, weights)
+            actual = candidate(inputs, weights)
+            replay = candidate(inputs, weights)
+            error = actual.float() - expected.float()
+            nmse = float(
+                error.square().sum() / expected.float().square().sum().clamp_min(1e-30)
+            )
+            records.append(
+                dict(
+                    rows=rows,
+                    nmse=nmse,
+                    max_abs=float(error.abs().max()),
+                    replay_exact=torch.equal(actual, replay),
+                    native_seconds=measure(lambda: reference(inputs, weights)),
+                    vendor_seconds=measure(lambda: candidate(inputs, weights)),
+                )
+            )
+    valid = all(r["nmse"] < 0.001 and r["replay_exact"] for r in records)
+    print(
+        json.dumps(
+            dict(
+                status="PASS" if valid else "FIDELITY_FAIL",
+                layer=data["layer"],
+                expert=expert,
+                captured_rows=x.shape[0],
+                bounded_projection=None if executor is None else executor.stats(),
+                records=records,
+                source_identity=data["source_identity"],
+                scope="One actual expert, actual routed inputs; per-projection BF16 expansion cap32MiB, no runtime workspace/admission integration or model quality claim",
+            ),
+            indent=2,
+        ),
+        flush=True,
+    )
+    assert valid, "real expert fidelity screen failed"
+finally:
+    checkpoint.close()

@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "layer": 36,
+  "expert": 76,
+  "captured_rows": 9,
+  "bounded_projection": {
+    "budget_bytes": 33554432,
+    "min_rows": 5,
+    "calls": 24,
+    "fallbacks": 24,
+    "peak_workspace_bytes": 24602116,
+    "resident_weight_bytes": 0,
+    "allow_admission": true
+  },
+  "records": [
+    {
+      "rows": 1,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.0005422462010756135,
+      "vendor_seconds": 0.000607949192635715
+    },
+    {
+      "rows": 9,
+      "nmse": 7.469862950415518e-09,
+      "max_abs": 0.001953125,
+      "replay_exact": true,
+      "native_seconds": 0.0055000096093863245,
+      "vendor_seconds": 0.0023358485894277694
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "One actual expert, actual routed inputs; per-projection BF16 expansion cap32MiB, no runtime workspace/admission integration or model quality claim"
+}

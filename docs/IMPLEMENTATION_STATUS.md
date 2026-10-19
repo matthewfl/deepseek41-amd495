@@ -1385,3 +1385,34 @@ quantization is excluded on both sides. Record:
 `records/fp4-vendor-native-expansion.json`. These are synthetic projection ratios,
 not FFN/model TPS; full expert fidelity on actual routed vectors, workspace
 admission/lifetime integration and model quality remain required.
+
+## Actual routed expert full-FFN screen and bounded transient operator
+
+The layer-36 input capture selects expert 76 as its most-used expert, with nine
+actual routed BF16 input rows and their routing weights. All three original
+checkpoint FP4 matrices are loaded unchanged. The complete native expert and
+transient vendor expert include the same clamps/SwiGLU/routing and native FP8
+activation quantization. Nine-row output NMSE is 7.47e-9, max absolute difference
+0.001953125 and replay exact. Initial timings are 5.55 ms native versus 2.12 ms
+transient; one-row transient regresses. Evidence:
+`records/fp4-vendor-real-expert.json`. This is one captured expert, not whole-
+model quality, accepted speculative TPS or a distribution-wide error bound.
+
+`TransientFp4Projection` now provides an optional standalone operator with a
+caller-specified logical workspace cap, conservative conversion/output charge,
+GPU headroom guard, owning thread/device/stream checks, minimum five-row
+selection and admission pause. It retains no source modules, expanded weights
+or expert cache keys. It declines single rows, insufficient workspace/headroom,
+invalid expansion or the different-Q8-activation profile. It remains disconnected
+from normal model/cache serving. The caller must budget existing FFN tensors
+and apply admission/pressure policy; the cap is logical tensor payload, not
+Torch allocator reservation or a globally integrated memory governor.
+
+The bounded 32 MiB version runs the same nine-row expert in 2.34 ms versus
+5.50 ms native (about 2.35x), with identical error/replay results and a maximum
+charged operator workspace of 24,602,116 bytes
+(`records/fp4-vendor-bounded-expert.json`). A small resource test verifies exact
+cap admission, low-row fallback, pause, foreign-stream rejection and that the
+source module can be collected (`records/transient-projection.json`). Runtime
+attachment, joint memory accounting, fallback overhead and full-model quality/
+performance are the next gates; no default is changed.

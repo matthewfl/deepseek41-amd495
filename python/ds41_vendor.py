@@ -217,3 +217,95 @@ class DenseVendorCache:
     def close(self):
         self.set_budget(0, reclaim=True)
         self.rejected.clear()
+
+
+class TransientFp4Projection:
+    """Opt-in derived compute workspace; owns no source or expanded weights.
+
+    Budget covers this call's output and conservative conversion temporaries.
+    Caller retains responsibility for existing input/FFN tensors and admission.
+    Stream-aware Torch allocation handles queued derived-weight GEMM uses.
+    """
+
+    def __init__(self, budget, *, min_rows=5, reserve=2 << 30):
+        self.budget = operator.index(budget)
+        self.min_rows = operator.index(min_rows)
+        self.reserve = operator.index(reserve)
+        if self.budget < 0 or self.min_rows < 2 or self.reserve < 0:
+            raise ValueError("invalid transient projection limits")
+        self.owner = threading.get_ident()
+        self.device = torch.cuda.current_device()
+        self.stream = torch.cuda.current_stream(self.device).cuda_stream
+        self.calls = self.fallbacks = self.peak_workspace_bytes = 0
+        self.allow_admission = True
+
+    def linear(self, dense, x):
+        if (
+            threading.get_ident() != self.owner
+            or torch.cuda.current_device() != self.device
+            or torch.cuda.current_stream(self.device).cuda_stream != self.stream
+        ):
+            raise RuntimeError(
+                "transient projection requires owning thread/device/stream"
+            )
+        if dense.bits != 4 or x.dtype != torch.bfloat16 or x.ndim < 1:
+            raise ValueError("native FP4 projection and BF16 inputs required")
+        n, packed_k = dense.weight.shape
+        k = packed_k * 2
+        if x.shape[-1] != k or x.device != dense.weight.device:
+            raise ValueError("invalid transient FP4 projection operands")
+        rows = math.prod(x.shape[:-1])
+        charge = n * k * 2 + 4 + 20 * rows * k + 32 * rows * (k // 32) + 2 * rows * n
+        if (
+            rows < self.min_rows
+            or charge > self.budget
+            or not self.allow_admission
+            or dense.ops.linear_kernel == "mxfp4_q8"
+        ):
+            self.fallbacks += 1
+            return None
+        free, _ = torch.cuda.mem_get_info(self.device)
+        unused = max(
+            0,
+            torch.cuda.memory_reserved(self.device)
+            - torch.cuda.memory_allocated(self.device),
+        )
+        if free + unused < charge + self.reserve:
+            self.fallbacks += 1
+            return None
+        weight = dense.ops.expand_fp4_bf16(
+            dense.weight, dense.scale, max_bytes=n * k * 2 + 4
+        )
+        if weight is None:
+            self.fallbacks += 1
+            return None
+        values, scales = dense.ops.quantize(x.contiguous())
+        if bool((scales > 246).any()):
+            self.fallbacks += 1
+            return None
+        factor = torch.ldexp(
+            torch.ones_like(scales, dtype=torch.float32), scales.int() - 127
+        )
+        activation = (
+            (
+                values.float().reshape(rows, k // 32, 32)
+                * factor.reshape(rows, k // 32, 1)
+            )
+            .reshape(rows, k)
+            .to(torch.bfloat16)
+        )
+        output = vendor_linear(activation, weight).reshape(*x.shape[:-1], n)
+        self.calls += 1
+        self.peak_workspace_bytes = max(self.peak_workspace_bytes, charge)
+        return output
+
+    def stats(self):
+        return dict(
+            budget_bytes=self.budget,
+            min_rows=self.min_rows,
+            calls=self.calls,
+            fallbacks=self.fallbacks,
+            peak_workspace_bytes=self.peak_workspace_bytes,
+            resident_weight_bytes=0,
+            allow_admission=self.allow_admission,
+        )
