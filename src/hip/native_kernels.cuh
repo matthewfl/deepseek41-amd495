@@ -57,6 +57,10 @@ __global__ void fp4_matvec(const std::uint8_t *x, const std::uint8_t *xs,
       lane = int(threadIdx.x) % 32;
   if (row >= M)
     return;
+  const std::size_t token = blockIdx.y;
+  x += token * K;
+  xs += token * (K / 32);
+  y += token * M;
   float total = 0;
   constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
   for (int group = 0; group < K / 32; ++group) {
@@ -85,6 +89,10 @@ __global__ void fp8_matvec(const std::uint8_t *x, const std::uint8_t *xs,
       lane = int(threadIdx.x) % 32;
   if (row >= M)
     return;
+  const std::size_t token = blockIdx.y;
+  x += token * K;
+  xs += token * (K / 32);
+  y += token * M;
   float total = 0;
   for (int group = 0; group < K / 32; ++group) {
     int k = group * 32 + lane;

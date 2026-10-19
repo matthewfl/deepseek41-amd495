@@ -1,0 +1,7 @@
+{
+  "source": "https://archive.archlinux.org/packages/o/openmpi/openmpi-4.1.6-1-x86_64.pkg.tar.zst",
+  "sha256": "b33d0da750794ae30fcb6813a77607a0a4c48d060a9ed5ec5f3b2a5eab0dc77b",
+  "signature_verified": true,
+  "prefix": "cache/dependencies/openmpi4",
+  "purpose": "Isolated OpenMPI 4 ABI for existing ROCm PyTorch; no system modifications"
+}

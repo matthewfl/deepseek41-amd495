@@ -2,14 +2,17 @@
 #include "ds41/native_formats.hpp"
 #include "probe_util.cuh"
 #include <array>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 
 using namespace ds41;
 using namespace ds41::native;
 int main(int argc, char **argv) {
   try {
-    if (argc != 2)
-      throw std::runtime_error("usage: ds41-native-expert-probe CATALOG");
+    if (argc != 2 && argc != 3)
+      throw std::runtime_error(
+          "usage: ds41-native-expert-probe CATALOG [FIXTURE_DIRECTORY]");
     ExpertStore store(argv[1]);
     ExpertCache cache(store.source_identity(), 18800640, 1,
                       [&](const RepresentationKey &key, std::stop_token stop) {
@@ -54,6 +57,19 @@ int main(int argc, char **argv) {
       random = random * 1664525u + 1013904223u;
       v = float_to_bf16(float(int(random % 4097) - 2048) / 512);
     }
+    auto dump = [&](const std::string &name,
+                    const std::vector<std::uint16_t> &data) {
+      if (argc != 3)
+        return;
+      std::filesystem::create_directories(argv[2]);
+      std::ofstream out(std::filesystem::path(argv[2]) / name,
+                        std::ios::binary);
+      out.write(reinterpret_cast<const char *>(data.data()),
+                data.size() * sizeof(std::uint16_t));
+      if (!out)
+        throw std::runtime_error("expert fixture write failed");
+    };
+    dump("input.bf16", input);
     auto x = quantize_activations(input, 1, 5120);
     auto g = reference_fp4_linear(x, gate.weights, gate.scales, 2304);
     auto u = reference_fp4_linear(x, up.weights, up.scales, 2304);
@@ -86,6 +102,7 @@ int main(int argc, char **argv) {
     std::cout << "{\"source_identity\":\"" << store.source_identity()
               << "\",\"expert_sha256\":\"" << blob.sha256 << "\",\"routes\":[";
     bool first = true;
+    int route_index = 0;
     for (float route : {0.0f, 0.125f, 1.5f}) {
       std::array routing{route};
       auto hidden = reference_swiglu(g, u, 1, 2304, routing);
@@ -111,6 +128,7 @@ int main(int argc, char **argv) {
       check(h.values, qh.ptr, "hidden FP8");
       check(h.scales, sh.ptr, "hidden scales");
       check(expected, dy.ptr, "down");
+      dump("output-" + std::to_string(route_index++) + ".bf16", expected);
       float ms = median(execute);
       if (!first)
         std::cout << ',';

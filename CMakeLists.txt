@@ -96,3 +96,14 @@ endif()
 
 add_executable(ds41-tensor-probe src/tensor_probe.cpp)
 target_link_libraries(ds41-tensor-probe PRIVATE ds41_core)
+
+if(DS41_GPU_PROBES)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151 -fPIC -shared -fvisibility=hidden
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_ffi.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so
+    DEPENDS src/hip/native_ffi.hip src/hip/native_kernels.cuh
+    VERBATIM)
+  add_custom_target(native-ffi DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so)
+endif()

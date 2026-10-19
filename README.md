@@ -54,3 +54,19 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 ```
 
 Use `w2` or `w3` for the down/up projection checks. GPU probes are explicit manual commands; they are not started by the CPU test suite or any service. See `docs/NATIVE_OPERATOR_CONTRACT.md` for the official activation/scale semantics and `records/native-gpu-w*.json` for the real-weight checks. The current kernels are numerical reference components, not a completed serving engine.
+
+## Native PyTorch bridge (component integration)
+
+The existing ROCm Python environment can be used with private missing ABI libraries, leaving system packages and the original environment unchanged:
+
+```sh
+python3 tools/bootstrap_native_python.py
+cmake --build build --target native-ffi native-expert-probe -j32
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_native_ffi.py --fixture build/ds41-native-fixture
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_official_expert.py \
+    --catalog cache/official-1017.sqlite --probe build/ds41-native-expert-probe
+```
+
+Set `DS41_TORCH_PYTHON` to select another compatible ROCm Python interpreter. The current wrapper defaults to the existing local `llm-lab/envs/vllm-qwen27` interpreter. These commands validate native operators and the original official Expert implementation; they do not launch a token server or claim full-model throughput. The incomplete model bridge fails explicitly for attention/HC operations. No service is installed or started.

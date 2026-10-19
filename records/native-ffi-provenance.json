@@ -1,0 +1,15 @@
+{
+  "parent_commit": "7ae2aadda5bad8a4e568c2d59c2e93315f541f60",
+  "sha256": {
+    "python/ds41_native.py": "949605a480dc6d0f959166147263b3ec23d60c68b5a219a31f22e5103b11c86b",
+    "python/ds41_official_kernels.py": "ca48fe142828a221073924aa04db7199f2f3c2948937694a317aeb28c1d1403a",
+    "src/hip/native_ffi.hip": "f7d75773726394d97ecb52922d270a05ad26fec001eed2e19a47b3a3ee5feec8",
+    "src/hip/native_kernels.cuh": "ca7cb804683b6b247a978e4871267c9dd3654f8979a1b921fda212f3e7269a0a",
+    "scripts/native-python.sh": "14c72e7c0f20d4d048b1b0eb5a34c9227973fadd4042c6d4772f6ec8c714e2ef",
+    "tools/bootstrap_native_python.py": "8877238126ec3c65df429aba2fbd05075e9ebe294bf7a592aa27ff3f6e19e907",
+    "tests/check_native_ffi.py": "3bcdbcebc2a12391cfed5480ab7acf4f1b5e3c3461c6996b1126ea869628617c",
+    "tests/check_official_expert.py": "eb54aecbec2d2bf409d6abeb7c1f0a6842cc7efb83ca181e66219ba70fb0306d",
+    "build/libds41_native_ffi.so": "cc39e565c0f4d803b4a7e211dc2f58e188dd97a212daa9c04a0ea66a88a4bb07"
+  },
+  "scope": "Native PyTorch operator and original official Expert integration; no full-model/compile/TPS claim"
+}
