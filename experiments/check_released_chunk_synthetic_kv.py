@@ -2,7 +2,7 @@
 
 Checks numerical/state integration with the real streamed expert cache. Synthetic
 KV/ngram/draft features are not a text-quality or full-context performance test.
-No compact expert quantization or dense compute adapter. Grouped expert kernels
+No compact expert quantization. Grouped expert and derived dense compute kernels
 are explicit opt-ins; source storage stays unchanged.
 """
 
@@ -31,6 +31,7 @@ p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-small-batches", action="store_true")
 p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
 p.add_argument("--profile", action="store_true")
+p.add_argument("--fixed-dense", action="store_true")
 a = p.parse_args()
 if not 1 <= a.inference_seconds <= 600:
     p.error("inference budget must be1..600seconds")
@@ -51,6 +52,7 @@ report = dict(
     routed_wmma=a.routed_wmma,
     routed_small_batches=a.routed_small_batches,
     routed_decode=a.routed_decode,
+    fixed_dense=a.fixed_dense,
 )
 
 
@@ -99,6 +101,40 @@ try:
         r.enable_routed_wmma(
             small_batches=a.routed_small_batches, decode=a.routed_decode == "gemv"
         )
+    if a.fixed_dense:
+        # Probe-only cold binding, before contexts/transactions or execution.
+        # Production serving exposure requires this integrated numerical gate.
+        from ds41_checkpoint import NativeLinear
+        from ds41_dense import GroupedOutputProjection
+        from ds41_grouped_decode import GroupedDecode
+
+        fixed = GroupedDecode(
+            16 << 30, ops=r.pool.ops, mode="bmm", max_rows=5, compute_rows=5
+        )
+        r.grouped_decode = fixed
+        bound = []
+        for name, child in r.model.named_modules():
+            if isinstance(child, GroupedOutputProjection):
+                child.decode_executor = fixed
+                bound.append(name)
+            elif (
+                isinstance(child, NativeLinear)
+                and child.bits == 8
+                and "indexer" not in name.split(".")
+            ):
+                leaf = name.rsplit(".", 1)[-1]
+                if leaf in ("wq_b", "wo_b") or (
+                    "shared_experts" in name.split(".") and leaf in ("w1", "w2", "w3")
+                ):
+                    child.decode_executor = fixed
+                    bound.append(name)
+        report["fixed_dense_bindings"] = bound
+        r.pool.ops.grouped_decode_identity = dict(
+            mode="probe_fixed_bmm",
+            compute_rows=5,
+            dense_scope="attention_wq_b_wo_b_and_shared_experts",
+            experimental=True,
+        )
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(a.inference_seconds)
     phase("synthetic_state")
@@ -136,6 +172,7 @@ try:
         phase("real_mtp_draft")
         draft = tuple(value.clone() for value in r.draft(known, last))
         inputs = draft[0][:, :5].contiguous()
+        report["input_ids"] = inputs.detach().cpu().tolist()
         transaction = r.begin_transaction()
         captures = {}
         if a.diagnose:

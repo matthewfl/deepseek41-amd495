@@ -416,3 +416,57 @@ this supports testing existing smaller routed tiles and vendor dense kernels
 with small matched-precision probes before another full model run. MTP accepted
 rate, quality, pressure-induced fallback, concurrent requests and the500/10TPS
 real64K gates remain unqualified.
+
+## Small routed tiles and fixed-shape dense BMM
+
+The existing routed tile64was tested with random native FP4 experts at1/5tokens,
+without loading a checkpoint (`records/synthetic-moe-native-small{1,5}.*`).
+It was~8%slower at1token and~13%faster at5tokens, with exact outputs. That is
+not a large enough overall gain to change the128default or warrant another
+full-model run for this choice. The synthetic MoE harness now accepts small
+token counts; these are explicitly separate from its1024routes/expert prefill case.
+
+`GroupedDecode` now accepts optional `compute_rows` for an experimental fixed
+vendor-BMM shape. It requires BMM and `max_rows<=compute_rows<=16`; the default
+remains zero/variable shape. Padding1..5logical rows to the same5-row physical
+matrix keeps the vendor algorithm/geometry fixed. Original FP8 weights and native
+FP8 activation QAT are preserved; validated BF16 copies change accumulation
+order versus native projections, not stored weight values.
+
+`experiments/check_fixed_dense_batch.py` tests complete adapter costs and all
+prefixes1..5of a common input. The tested prefixes are bit-identical to the
+corresponding5-row result. Native-projection NMSE remains below1e-6; prefill and
+pressure-disable fallback are exact. Warm component speedups:
+
+|Projection|1row|5rows|
+|---|---:|---:|
+|Grouped wo_a|0.80x|3.30x|
+|wq_b|0.69x|3.97x|
+|wo_b|0.85x|3.23x|
+|Shared gate/up shape|0.60x|2.00x|
+|Shared down shape|0.65x|2.33x|
+
+Padding trades single-token speed for chunk reuse/consistency. The large5-row
+gains justified a released-weight check, rather than more small-tile tuning.
+`check_released_chunk_synthetic_kv.py --fixed-dense` binds this candidate before
+any execution, for attention wo_a/wq_b/wo_b and shared-expert w1/w3/w2, including
+MTP. It excludes indexers and wq_a. This is a **probe-only binding**, not a new
+ordinary serving profile. It uses a16GiB derived-cache budget.
+
+`records/released-chunk-fixed-dense.json` passes exact sequential/chunk logits,
+features, cache bytes and draft rollback on the released-weight synthetic512
+workload. It used12.24GiB of lossless BF16 compute copies (258matrices), with
+no evictions, rejections or warm expert loads. Five sequential positions plus
+draft seeding took1.904seconds; the chunk median was0.807seconds across
+0.817/0.807/0.807samples, a2.36x within-profile improvement. Single-token steps
+were slightly slower than the preceding uniform-WMMA profile. The earlier
+1.041second chunk measurement was a separate execution profile/run; proposals
+and routing were not frozen across those reports, so it is not a strict paired
+causal comparison. Future probe runs now record input token IDs for this purpose.
+
+No accepted-output TPS, full64K rate or broad model quality is established here.
+Before exposing this profile in serving, pressure/admission/fallback must preserve
+verification math consistently; this fixed-budget test does not prove that.
+The additional12.24GiB also competes with expert precision/residency, so it is a
+tradeoff rather than a universally preferable configuration. Existing default
+grouped decode regression checks pass after the optional fixed-shape extension.

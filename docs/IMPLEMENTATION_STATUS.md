@@ -2,6 +2,17 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Fixed-shape dense BMM is now a probe-only candidate: it pads1..5rows to a constant
+vendor matrix geometry and gives2–4x5-row component gains, with slower single-row
+calls. A released-weight synthetic512gate passes exact logits/features/caches
+and MTP rollback. Five warm evaluated positions plus draft seeding take0.807s
+as a chunk versus1.904s sequentially in that profile, using12.24GiB of derived
+BF16 weight copies. This is not accepted-output TPS or a matched cross-profile
+comparison. Serving integration, pressure-safe math fallback, quality and64K
+acceptance remain open. Evidence: `records/released-chunk-fixed-dense.json`
+and `docs/FAST_ITERATION.md`. Small routed tile tests did not justify changing
+the existing128default.
+
 Routed execution: the mixed single-token GEMV / chunk WMMA configuration failed
 released-weight replay, so batched MTP now rejects that combination. Uniform
 WMMA (`--routed-decode wmma --routed-small-batches --routed-wmma`) passes exact

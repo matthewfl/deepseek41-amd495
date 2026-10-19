@@ -34,12 +34,21 @@ class _DenseProjection:
 
 
 class GroupedDecode:
-    def __init__(self, budget, *, ops=None, mode="autotune", max_rows=16):
+    def __init__(
+        self, budget, *, ops=None, mode="autotune", max_rows=16, compute_rows=0
+    ):
         if mode not in ("bmm", "compiled", "autotune"):
             raise ValueError("grouped decode mode must be bmm, compiled or autotune")
         self.max_rows = operator.index(max_rows)
         if not 1 <= self.max_rows <= 16:
             raise ValueError("grouped decode supports1..16rows")
+        self.compute_rows = operator.index(compute_rows)
+        if self.compute_rows and (
+            not self.max_rows <= self.compute_rows <= 16 or mode != "bmm"
+        ):
+            raise ValueError(
+                "fixed compute rows require BMM and max_rows<=compute_rows<=16"
+            )
         self.weights = DenseVendorCache(budget, active=True)
         self.quantizer = RoutedWmma(ops=ops)
         self.mode = mode
@@ -109,6 +118,14 @@ class GroupedDecode:
             if activation is None:
                 return None
             activation = activation.reshape(rows, projection.groups, -1)
+            if self.compute_rows and rows < self.compute_rows:
+                padded = torch.zeros(
+                    (self.compute_rows, projection.groups, x.shape[-1]),
+                    dtype=activation.dtype,
+                    device=activation.device,
+                )
+                padded[:rows].copy_(activation)
+                activation = padded
             if mode == "compiled":
                 result = self.compiled(activation, weight)
             else:
@@ -116,7 +133,7 @@ class GroupedDecode:
                     result = torch.bmm(
                         activation.transpose(0, 1), weight.transpose(1, 2)
                     ).transpose(0, 1)
-            return result.reshape(*x.shape[:-1], projection.rows_per_group)
+            return result[:rows].reshape(*x.shape[:-1], projection.rows_per_group)
 
         mode = self.mode
         if mode == "autotune":
@@ -226,6 +243,7 @@ class GroupedDecode:
             calls=self.calls,
             fallbacks=self.fallbacks,
             max_rows=self.max_rows,
+            compute_rows=self.compute_rows,
             tuning_seconds=self.tuning_seconds,
             decisions=[
                 dict(geometry=list(key), **value)

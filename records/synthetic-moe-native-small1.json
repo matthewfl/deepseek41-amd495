@@ -1,0 +1,33 @@
+{
+  "status": "pass",
+  "scope": "Routed FFN occupancy with a bounded random weight pool.\n\n32 resident experts and5462tokens/top6 approximate1024routes per expert, as in\n65536tokens/top6 over384experts. This is a component experiment, not model TPS,\nfull working-set IO or quality. Source packed precision and BF16 compute remain\nunchanged between tile choices. Small token counts test decode/verification\noccupancy instead; they do not represent the prefill workload described above.\nNo checkpoint weights are loaded.\n",
+  "bits": 4,
+  "experts": 32,
+  "tokens": 1,
+  "topk": 6,
+  "expected_routes_per_expert": 0.1875,
+  "cases": [
+    {
+      "route_tile": 128,
+      "first_call_seconds": 2.0706230380001216,
+      "median_gpu_ms": 2.650362014770508,
+      "median_wall_ms": 2.666091999344644,
+      "output_exact": true,
+      "bf16_matmul_flops": 424673280,
+      "effective_bf16_tflops": 0.16023217871116827,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    },
+    {
+      "route_tile": 64,
+      "first_call_seconds": 0.0025225820008927258,
+      "median_gpu_ms": 2.864161968231201,
+      "median_wall_ms": 2.8747220003424445,
+      "output_exact": true,
+      "bf16_matmul_flops": 424673280,
+      "effective_bf16_tflops": 0.14827139132158168,
+      "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"
+    }
+  ],
+  "preparation_seconds": 0.3233386800002336,
+  "weight_bytes": 601620480
+}

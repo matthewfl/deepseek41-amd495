@@ -1,0 +1,10 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 36639]
+[Detaching after vfork from child process 36653]
+{"route_tile": 128, "first_call_seconds": 2.0706230380001216, "median_gpu_ms": 2.650362014770508, "median_wall_ms": 2.666091999344644, "output_exact": true, "bf16_matmul_flops": 424673280, "effective_bf16_tflops": 0.16023217871116827, "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"}
+{"route_tile": 64, "first_call_seconds": 0.0025225820008927258, "median_gpu_ms": 2.864161968231201, "median_wall_ms": 2.8747220003424445, "output_exact": true, "bf16_matmul_flops": 424673280, "effective_bf16_tflops": 0.14827139132158168, "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"}
+[Inferior 1 (process 36566) exited normally]

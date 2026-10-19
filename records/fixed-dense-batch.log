@@ -1,0 +1,16 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"name": "wo_a", "groups": 8, "n": 8192, "k": 4096, "rows": 1, "native_nmse": 9.709226755916234e-10, "all_prefixes_exact": true, "wall_ms": {"native": 0.8054688332777005, "fixed_bmm": 1.0029173333047463}, "speedup": 0.803125847494901}
+{"name": "wo_a", "groups": 8, "n": 8192, "k": 4096, "rows": 5, "native_nmse": 2.421502443006318e-10, "all_prefixes_exact": true, "wall_ms": {"native": 3.213962166834487, "fixed_bmm": 0.9737690000595952}, "speedup": 3.300538594510393}
+{"name": "wq_b", "groups": 1, "n": 32768, "k": 1280, "rows": 1, "native_nmse": 3.931256431499719e-10, "all_prefixes_exact": true, "wall_ms": {"native": 0.4227336667099735, "fixed_bmm": 0.6141736666904762}, "speedup": 0.6882966327552067}
+{"name": "wq_b", "groups": 1, "n": 32768, "k": 1280, "rows": 5, "native_nmse": 1.6640413491586514e-09, "all_prefixes_exact": true, "wall_ms": {"native": 2.4528950001088865, "fixed_bmm": 0.6171936668882457}, "speedup": 3.97427117565195}
+{"name": "wo_b", "groups": 1, "n": 5120, "k": 8192, "rows": 1, "native_nmse": 1.5499367123084085e-08, "all_prefixes_exact": true, "wall_ms": {"native": 0.6221303334920474, "fixed_bmm": 0.7310289999319745}, "speedup": 0.85103372581654}
+{"name": "wo_b", "groups": 1, "n": 5120, "k": 8192, "rows": 5, "native_nmse": 3.2163809393637166e-09, "all_prefixes_exact": true, "wall_ms": {"native": 2.4065999999341634, "fixed_bmm": 0.7455806665651228}, "speedup": 3.2278197488962905}
+{"name": "shared_gate", "groups": 1, "n": 2304, "k": 5120, "rows": 1, "native_nmse": 0.0, "all_prefixes_exact": true, "wall_ms": {"native": 0.15132016687857686, "fixed_bmm": 0.252295166925857}, "speedup": 0.5997743386144448}
+{"name": "shared_gate", "groups": 1, "n": 2304, "k": 5120, "rows": 5, "native_nmse": 1.7060972426485854e-11, "all_prefixes_exact": true, "wall_ms": {"native": 0.5098038333623359, "fixed_bmm": 0.25482850014668657}, "speedup": 2.000576203481472}
+{"name": "shared_down", "groups": 1, "n": 5120, "k": 2304, "rows": 1, "native_nmse": 6.937550035314433e-13, "all_prefixes_exact": true, "wall_ms": {"native": 0.11540666643365208, "fixed_bmm": 0.1782985000318149}, "speedup": 0.6472666142062853}
+{"name": "shared_down", "groups": 1, "n": 5120, "k": 2304, "rows": 5, "native_nmse": 1.4889943444895692e-10, "all_prefixes_exact": true, "wall_ms": {"native": 0.4884086668729045, "fixed_bmm": 0.20925200018003426}, "speedup": 2.3340692870447692}
+[Inferior 1 (process 37167) exited normally]

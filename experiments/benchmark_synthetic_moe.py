@@ -1,9 +1,11 @@
-"""Representative per-expert prefill occupancy with a bounded random weight pool.
+"""Routed FFN occupancy with a bounded random weight pool.
 
 32 resident experts and5462tokens/top6 approximate1024routes per expert, as in
 65536tokens/top6 over384experts. This is a component experiment, not model TPS,
 full working-set IO or quality. Source packed precision and BF16 compute remain
-unchanged between tile choices. No checkpoint weights are loaded.
+unchanged between tile choices. Small token counts test decode/verification
+occupancy instead; they do not represent the prefill workload described above.
+No checkpoint weights are loaded.
 """
 
 import argparse
@@ -22,7 +24,7 @@ p.add_argument("--tokens", type=int, default=5462)
 p.add_argument("--repeats", type=int, default=3)
 p.add_argument("--report", type=Path, default=Path("records/synthetic-moe.json"))
 a = p.parse_args()
-if not 6 <= a.experts <= 64 or not 32 <= a.tokens <= 8192 or not 1 <= a.repeats <= 10:
+if not 6 <= a.experts <= 64 or not 1 <= a.tokens <= 8192 or not 1 <= a.repeats <= 10:
     p.error("bounded expert/token/repeat counts required")
 torch.set_num_threads(32)
 torch.manual_seed(4951017)
