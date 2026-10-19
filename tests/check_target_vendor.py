@@ -39,8 +39,10 @@ try:
             logits, times, output_ids = [], [], []
             value = ids
             for step in range(5):
+                torch.cuda.synchronize(r.device)
                 started = time.monotonic()
                 output, score, _ = r.forward(value, r.position)
+                torch.cuda.synchronize(r.device)
                 token = int(output.item())
                 times.append(time.monotonic() - started)
                 output_ids.append(token)
@@ -93,6 +95,7 @@ try:
             dict(
                 status="SCREEN_COMPLETE" if replay_exact else "REPLAY_DIFF",
                 within_mode_replay_exact=replay_exact,
+                timing_completed_device_work=True,
                 deterministic_math=True,
                 prefill_only=True,
                 source_identity=r.checkpoint.metadata["source_identity"],

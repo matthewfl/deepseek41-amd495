@@ -60,8 +60,10 @@ try:
             before_loads = r.pool.stats()["loads"]
             value, logits, tokens, times = inputs, [], [], []
             for step in range(3):
+                torch.cuda.synchronize(r.device)
                 started = time.monotonic()
                 token, score, _ = r.forward(value, r.position)
+                torch.cuda.synchronize(r.device)
                 times.append(time.monotonic() - started)
                 tokens.append(int(token.item()))
                 logits.append(score.cpu())
@@ -107,6 +109,7 @@ try:
         json.dumps(
             dict(
                 status="PASS" if valid else "QUALITY_FAIL",
+                timing_completed_device_work=True,
                 rows=rows,
                 expert_vendor=r.pool.transient_fp4.stats(),
                 source_identity=r.checkpoint.metadata["source_identity"],

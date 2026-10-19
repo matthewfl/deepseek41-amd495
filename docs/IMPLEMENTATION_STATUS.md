@@ -1443,3 +1443,22 @@ A four-prompt full-target screen is running with original control math, comparin
 native/vendor/native prefill, factual answers and teacher-forced distributions.
 It also asserts no transient calls during decode. This component integration is
 not a model-quality, MTP or end-to-end TPS acceptance result.
+
+## Timing audit for vendor target screens
+
+The target vendor screens stopped their step timers immediately after the
+asynchronous forward call, before final token materialization/device completion.
+Consequently the earlier rates from `tests/check_target_vendor.py` (including
+the 4.13–4.59 versus 2.87–2.91 prefill comparison) are provisional host-return
+measurements, not accepted completed-GPU TPS. The first in-progress
+`check_target_expert_vendor.py` pass has the same defect; retain its quality
+results but do not use its rates as completed inference throughput.
+
+Both screens now synchronize the owning device before and after each measured
+forward and identify completed-device timing in their future output. This fixes
+measurement only, not runtime performance. The isolated GEMM/converter/real-expert
+measurements already synchronize their CUDA events or wall-clock endpoint and
+are unaffected. The accepted-output speculation benchmark also explicitly
+synchronizes at its measured endpoints. No blanket claim is made about other
+historical timers without auditing them. A new synchronized expert-prefill
+screen is required after the current process completes.
