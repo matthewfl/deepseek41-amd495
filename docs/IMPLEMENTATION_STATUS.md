@@ -2027,3 +2027,20 @@ allocation pressure check now includes an IO-only case asserting capture resumes
 while prefetch stays disabled. This source change is not active in the running
 HTTP server and is not yet GPU-qualified; its test must run after that server
 releases the shared lock. No completed live result is claimed here.
+
+## Grouped FP8 projection component probe queued
+
+The flat vendor FP8 path cannot currently be exercised with original control
+math through the runtime guard, and flat accumulation can change BF16 results.
+`tests/check_vendor_bf16.py --grouped` now probes K=32 BF16 vendor partial dots
+with native ordered F32 group reduction, analogous to the qualified FP4 prefill
+component. It tests random FP8 weights/scales and BF16 inputs at realistic dense
+shapes and 1/5/32/128 rows, with row chunks of at most 32. It reports exact output
+agreement, NMSE and steady-state device timings against native FP8. Weight and
+activation expansion costs are excluded; this is not a production cache budget
+or full-model performance claim. No runtime dispatch is changed.
+
+The probe and the IO-only capture allocation regression are queued under the
+shared GPU lock behind the live HTTP test. Both processes are individually
+limited to 600 seconds once they acquire the lock. Their results remain pending;
+do not infer success from the queued command or empty output files.

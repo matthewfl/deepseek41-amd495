@@ -1,11 +1,15 @@
 """Vendor BF16 GEMM screen with losslessly expanded native FP8 operands."""
 
+import argparse
 import json
 import torch
 import torch.nn.functional as F
-from ds41_vendor import vendor_linear
+from ds41_vendor import vendor_linear, vendor_math
 from ds41_native import NativeOps
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--grouped", action="store_true")
+args = parser.parse_args()
 ops = NativeOps()
 torch.manual_seed(49541)
 records = []
@@ -38,7 +42,25 @@ with torch.inference_mode():
             vendor_x = full_x.to(torch.bfloat16)
             assert torch.equal(vendor_x.float(), full_x)
             reference = ops.linear(values, scales, native_weight, weight_scales, bits=8)
-            candidate = vendor_linear(vendor_x, expanded)
+
+            def project():
+                if not args.grouped:
+                    return vendor_linear(vendor_x, expanded)
+                output = torch.empty((rows, n), device="cuda", dtype=torch.bfloat16)
+                with vendor_math():
+                    for begin in range(0, rows, 32):
+                        end = min(rows, begin + 32)
+                        partials = torch.bmm(
+                            vendor_x[begin:end]
+                            .reshape(end - begin, k // 32, 32)
+                            .transpose(0, 1),
+                            expanded.reshape(n, k // 32, 32).permute(1, 2, 0),
+                            out_dtype=torch.float32,
+                        )
+                        output[begin:end].copy_(ops.ordered_groups(partials))
+                return output
+
+            candidate = project()
             error = candidate.float() - reference.float()
             nmse = float(
                 error.square().sum() / reference.float().square().sum().clamp_min(1e-30)
@@ -61,7 +83,7 @@ with torch.inference_mode():
             ref_ms = measure(
                 lambda: ops.linear(values, scales, native_weight, weight_scales, bits=8)
             )
-            candidate_ms = measure(lambda: vendor_linear(vendor_x, expanded))
+            candidate_ms = measure(project)
             records.append(
                 dict(
                     n=n,
@@ -81,6 +103,7 @@ print(
     json.dumps(
         dict(
             status="PASS",
+            grouped=args.grouped,
             records=records,
             scope="Synthetic component; lossless BF16 operand expansion, changed GEMM accumulation; conversion and persistent-cache costs excluded from timing, no runtime enablement",
         ),
