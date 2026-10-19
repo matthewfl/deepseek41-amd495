@@ -173,6 +173,18 @@ if(DS41_GPU_PROBES)
       -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so
     DEPENDS src/hip/integer_fp4.hip src/hip/native_kernels.cuh)
   add_custom_target(integer-fp4 DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so)
+  find_path(DS41_DLPACK_INCLUDE dlpack.h HINTS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/include/ATen"
+    "${CMAKE_CURRENT_SOURCE_DIR}/.venv-reference/lib/python3.12/site-packages/torch/include/ATen")
+  if(DS41_DLPACK_INCLUDE)
+    add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_mapped_weights.so
+      COMMAND ${DS41_HIPCC} -std=c++20 -O2 --offload-arch=gfx1151 -shared -fPIC -fvisibility=hidden
+        -I${DS41_DLPACK_INCLUDE} ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/mapped_weights.hip
+        -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_mapped_weights.so
+      DEPENDS src/hip/mapped_weights.hip VERBATIM)
+    add_custom_target(mapped-weights DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_mapped_weights.so)
+  endif()
+
   add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_ordered_hc.so
     COMMAND ${DS41_HIPCC} -std=c++17 -O3 --offload-arch=gfx1151 -shared -fPIC
       -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee

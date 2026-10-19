@@ -155,6 +155,7 @@ class CompactHeader:
                 shape=(n, k // 32, 10),
                 data=data,
                 sha256=hashlib.sha256(data).hexdigest(),
+                file_offset=start,
             )
         return result
 
