@@ -51,6 +51,37 @@ class RequestRetentionTests(unittest.TestCase):
         self.assertEqual(p.last_ordinal, 0)
         self.assertEqual(p.preferred(1)[0].key[2], 1)
 
+    def test_layer_floor_precedes_global_popularity(self):
+        p = RequestRetention()
+        rows = [self.row(i, i % 2) for i in range(20)]
+        rows.append(Route("a", 0, 20, 39, (383,), "prefill", 20))
+        p.observe(rows)
+        self.assertEqual(
+            [v.key for v in p.preferred(2)], [("main", 0, 0), ("main", 39, 383)]
+        )
+        self.assertEqual(len(p.preferred(3)), 3)
+        self.assertEqual(p.preferred(0), [])
+        # A tiny cache cannot cover both layers and keeps the stronger winner.
+        self.assertEqual(p.preferred(1)[0].key, ("main", 0, 0))
+        old = RequestRetention(min_per_layer=0)
+        old.observe(rows)
+        self.assertEqual([v.key[1] for v in old.preferred(2)], [0, 0])
+
+    def test_multiple_floor_rounds_and_validation(self):
+        p = RequestRetention(min_per_layer=2)
+        p.observe(
+            [
+                Route("a", 0, i, layer, (expert,), "decode", i)
+                for i, (layer, expert) in enumerate(
+                    ((0, 0), (0, 1), (0, 2), (39, 0), (39, 1))
+                )
+            ]
+        )
+        self.assertEqual([v.key[1] for v in p.preferred(4)], [0, 39, 0, 39])
+        for value in (-1, 385, True):
+            with self.assertRaises(ValueError):
+                RequestRetention(min_per_layer=value)
+
     def test_journal_excludes_provisional_and_aborted(self):
         j = RouteJournal(layers=1, experts=4, topk=1)
         j.begin("tx")

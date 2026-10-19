@@ -2827,3 +2827,17 @@ reach that decision. These results reject the tested layouts, not all possible
 parallel-group designs. Evidence: `records/integer-parallel{2,4}-component.json`,
 with adjacent build logs. Production libraries and default profiles remain
 unchanged by this experiment.
+
+### Per-layer coverage in retention preferences
+
+Accepted-route retention now reserves one preference slot per observed layer
+before filling the rest by the existing request/phase-balanced popularity score.
+When capacity cannot cover all observed layers, the stronger layer winners take
+priority. `min_per_layer=0` restores the earlier global policy; larger bounded
+floors use rounds so every layer gets its first slot before second slots.
+This is soft preferred-set coverage, not hard GPU residency reservations: lease,
+event, memory-budget eviction and precision publication rules are unchanged.
+It does not complete quality-weighted tier allocation. Seven retention tests
+pass, including a dominant layer excluding a rare layer under the old policy,
+tiny/zero capacities, multiple floor rounds and input validation. Evidence:
+`records/layer-retention-floor-unit.stderr`. No throughput gain is claimed.

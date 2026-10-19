@@ -63,6 +63,10 @@ reclaim them, while live GPU leases/events remain protected. This does not chang
 expert precision. The measured 8 GiB stress test reduced expert loads by 5.9%,
 with only a modest warm decode speed gain; it is not a major performance fix.
 
+The preferred set now covers one expert per observed layer before filling by
+popularity when its capacity permits. This later policy refinement has unit
+coverage but no measured throughput benefit; the earlier 5.9% result predates it.
+
 `--sample-mib` budgets the parent input reservoir. MTP verification samples are
 staged separately (up to 16 MiB of conservative payload/metadata quota across
 transactions), then admitted only for committed work. Pressure clears payload.

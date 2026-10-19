@@ -1,0 +1,12 @@
+test_each_request_has_equal_total_weight (test_request_retention.RequestRetentionTests.test_each_request_has_equal_total_weight) ... ok
+test_journal_excludes_provisional_and_aborted (test_request_retention.RequestRetentionTests.test_journal_excludes_provisional_and_aborted) ... ok
+test_layer_floor_precedes_global_popularity (test_request_retention.RequestRetentionTests.test_layer_floor_precedes_global_popularity) ... ok
+test_layer_major_prefill_keeps_each_layer (test_request_retention.RequestRetentionTests.test_layer_major_prefill_keeps_each_layer) ... ok
+test_multiple_floor_rounds_and_validation (test_request_retention.RequestRetentionTests.test_multiple_floor_rounds_and_validation) ... ok
+test_recent_decode_and_balanced_phases (test_request_retention.RequestRetentionTests.test_recent_decode_and_balanced_phases) ... ok
+test_validation_atomic_and_bounded_requests (test_request_retention.RequestRetentionTests.test_validation_atomic_and_bounded_requests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK
