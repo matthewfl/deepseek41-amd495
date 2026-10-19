@@ -68,6 +68,16 @@ try:
                         rows,
                         "prefix changed",
                     )
+                # Sequential decode puts every token at physical row zero.
+                # Prefix tests alone do not check this column-position effect.
+                for index in range(5):
+                    assert torch.equal(
+                        grouped(x[:, index : index + 1]), full[:, index : index + 1]
+                    ), (
+                        name,
+                        index,
+                        "individual row changed",
+                    )
                 for rows in (1, 5):
                     value = x[:, :rows]
                     grouped.decode_executor = None
@@ -93,6 +103,7 @@ try:
                         rows=rows,
                         native_nmse=error,
                         all_prefixes_exact=True,
+                        all_individual_rows_exact=True,
                         wall_ms={
                             key: statistics.median(values)
                             for key, values in timings.items()

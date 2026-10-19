@@ -1,0 +1,11 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 38570]
+[Detaching after vfork from child process 38573]
+{"route_tile": 128, "first_call_seconds": 1.6641265409998596, "median_gpu_ms": 8.771137237548828, "median_wall_ms": 8.830885999486782, "output_exact": true, "bf16_matmul_flops": 2123366400, "effective_bf16_tflops": 0.24208564322878998, "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"}
+{"route_tile": 64, "first_call_seconds": 0.007087375000992324, "median_gpu_ms": 8.110556602478027, "median_wall_ms": 8.14473500031454, "output_exact": true, "bf16_matmul_flops": 2123366400, "effective_bf16_tflops": 0.26180279653695354, "scope": "FFN region includes quantization/routes/combination; excludes shared expert matmul and setup; no NPU contribution"}
+{"first_call_seconds": 0.09241642499910085, "median_gpu_ms": 6.664454936981201, "median_wall_ms": 6.695023999782279, "wmma_nmse": 6.19022699765992e-09, "scope": "existing fused GEMV called per token; precomputed descriptors/route sorting and shared matmul excluded; no chunk kernel implemented"}
+[Inferior 1 (process 38496) exited normally]

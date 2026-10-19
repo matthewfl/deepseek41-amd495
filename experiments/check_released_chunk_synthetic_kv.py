@@ -1,4 +1,4 @@
-"""Released native weights/MTP with synthetic512-token KV; no initial prefill.
+"""Released native weights/MTP with synthetic resident KV; no initial prefill.
 
 Checks numerical/state integration with the real streamed expert cache. Synthetic
 KV/ngram/draft features are not a text-quality or full-context performance test.
@@ -9,6 +9,7 @@ are explicit opt-ins; source storage stays unchanged.
 import argparse
 from collections import defaultdict
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,7 +33,12 @@ p.add_argument("--routed-small-batches", action="store_true")
 p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
 p.add_argument("--profile", action="store_true")
 p.add_argument("--fixed-dense", action="store_true")
+p.add_argument("--prefix", type=int, choices=(512, 65536), default=512)
+p.add_argument("--input-report", type=Path)
 a = p.parse_args()
+input_case = None if a.input_report is None else json.loads(a.input_report.read_text())
+if input_case is not None and input_case.get("prefix") != a.prefix:
+    p.error("input report must have the same synthetic prefix")
 if not 1 <= a.inference_seconds <= 600:
     p.error("inference budget must be1..600seconds")
 if a.routed_small_batches and not a.routed_wmma:
@@ -45,7 +51,7 @@ report = dict(
     status="running",
     phase="loading",
     scope=__doc__,
-    prefix=512,
+    prefix=a.prefix,
     debugger_gdb=os.environ.get("DS41_GDB_ATTACHED") == "1",
     inference_limit_seconds=a.inference_seconds,
     steps=[],
@@ -53,6 +59,8 @@ report = dict(
     routed_small_batches=a.routed_small_batches,
     routed_decode=a.routed_decode,
     fixed_dense=a.fixed_dense,
+    synthetic_seed=4951017,
+    input_report=None if a.input_report is None else str(a.input_report),
 )
 
 
@@ -79,7 +87,8 @@ try:
     started = time.monotonic()
     r = TargetRuntime(
         a.catalog,
-        max_context=640,
+        max_context=a.prefix + 128,
+        context_budget=2 << 30,
         expert_budget=48 << 30,
         mtp=True,
         stable_routing=True,
@@ -97,6 +106,11 @@ try:
     )
     report["loaded_seconds"] = time.monotonic() - started
     report["source_identity"] = r.checkpoint.metadata["source_identity"]
+    if (
+        input_case is not None
+        and input_case.get("source_identity") != report["source_identity"]
+    ):
+        raise ValueError("input report checkpoint identity differs")
     if a.routed_wmma:
         r.enable_routed_wmma(
             small_batches=a.routed_small_batches, decode=a.routed_decode == "gemv"
@@ -137,6 +151,8 @@ try:
         )
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(a.inference_seconds)
+    # Isolate synthetic data from any RNG consumption during model/backend init.
+    torch.manual_seed(report["synthetic_seed"])
     phase("synthetic_state")
     with torch.inference_mode(), torch.device("cuda"):
         context = r._contexts.contexts[0]
@@ -153,7 +169,7 @@ try:
                 kernels.fp4_act_quant(value, 32, True)
             elif name == "cache" and value.dtype == torch.int64:
                 value.random_(0, r.args.engram_compressed_vocab_size)
-        r.position = context.position = 512
+        r.position = context.position = a.prefix
         feature_width = r.args.dim * len(r.args.dspark_target_layer_ids)
         hidden = (
             torch.randn(1, r.args.window_size, feature_width, dtype=torch.bfloat16)
@@ -172,14 +188,51 @@ try:
         phase("real_mtp_draft")
         draft = tuple(value.clone() for value in r.draft(known, last))
         inputs = draft[0][:, :5].contiguous()
+        if input_case is not None:
+            tokens = input_case.get("input_ids")
+            if (
+                not isinstance(tokens, list)
+                or len(tokens) != 1
+                or len(tokens[0]) != 5
+                or any(
+                    type(token) is not int or not 0 <= token < r.args.vocab_size
+                    for token in tokens[0]
+                )
+                or tokens[0][0] != int(known.item())
+            ):
+                raise ValueError(
+                    "input report needs five valid token IDs starting with the known token"
+                )
+            inputs = torch.tensor(tokens, dtype=torch.int64, device="cuda")
         report["input_ids"] = inputs.detach().cpu().tolist()
+        digest = hashlib.sha256()
+        for index, (child, name, _) in enumerate(r._contexts.slots):
+            value = getattr(child, name)
+            digest.update(f"{index}:{name}:{tuple(value.shape)}:{value.dtype}".encode())
+            digest.update(
+                value.detach().contiguous().view(torch.uint8).cpu().numpy().tobytes()
+            )
+        report["synthetic_state_sha256"] = digest.hexdigest()
+        expected_digest = (
+            None if input_case is None else input_case.get("synthetic_state_sha256")
+        )
+        if (
+            expected_digest is not None
+            and expected_digest != report["synthetic_state_sha256"]
+        ):
+            raise ValueError("synthetic request state differs from input report")
         transaction = r.begin_transaction()
         captures = {}
+        norm_inputs = {}
         if a.diagnose:
 
             def capture(name):
                 def hook(module, args, output):
                     value = output[0] if isinstance(output, tuple) else output
+                    if name.endswith(".ffn_norm"):
+                        norm_inputs.setdefault(name, []).append(
+                            args[0].detach().clone()
+                        )
                     captures.setdefault(name, []).append(value.detach().clone())
 
                 return hook
@@ -243,6 +296,10 @@ try:
         expected_captures = {
             name: torch.cat(values, dim=1) for name, values in captures.items()
         }
+        expected_norm_inputs = {
+            name: torch.cat(values, dim=1) for name, values in norm_inputs.items()
+        }
+        norm_inputs.clear()
         captures.clear()
         r.rollback_transaction(transaction)
         if a.warm_reference:
@@ -274,12 +331,13 @@ try:
             ), "sequential replay drift"
             r.rollback_transaction(transaction)
             captures.clear()
+            norm_inputs.clear()
         phase("batched_verification")
         loads = r.pool.stats()["loads"]
         torch.cuda.synchronize()
         began = time.monotonic()
         _, logits, features = r.forward(inputs, r.position, full_logits=True)
-        r.seed_draft(features, 512)
+        r.seed_draft(features, a.prefix)
         torch.cuda.synchronize()
         report["chunk_seconds"] = time.monotonic() - began
         report["chunk_expert_loads"] = r.pool.stats()["loads"] - loads
@@ -319,7 +377,7 @@ try:
                 _, warm_logits, warm_features = r.forward(
                     inputs, r.position, full_logits=True
                 )
-                r.seed_draft(warm_features, 512)
+                r.seed_draft(warm_features, a.prefix)
                 torch.cuda.synchronize()
                 samples.append(
                     dict(
@@ -392,7 +450,7 @@ try:
                             r.position,
                             full_logits=rows > 1,
                         )
-                        r.seed_draft(profile_features, 512)
+                        r.seed_draft(profile_features, a.prefix)
                         torch.cuda.synchronize()
                     assert torch.equal(
                         profile_logits,
@@ -462,7 +520,31 @@ try:
                 return result
 
             report["batched_index_differences"] = differences()
+            # Save a bounded first-divergent norm case for isolated replay. No
+            # checkpoint, expert weights, or KV cache is needed by that replay.
+            for difference in report["batched_index_differences"]:
+                name = difference["operator"]
+                if name.endswith(".ffn_norm"):
+                    layer = r.model.layers[int(name.split(".")[0])]
+                    norm = layer.ffn_norm
+                    capture_path = a.report.with_suffix(".norm.pt")
+                    torch.save(
+                        dict(
+                            source_identity=report["source_identity"],
+                            operator=name,
+                            input=expected_norm_inputs[name].cpu(),
+                            chunk_input=torch.cat(norm_inputs[name], dim=1).cpu(),
+                            expected=expected_captures[name].cpu(),
+                            chunk_output=torch.cat(captures[name], dim=1).cpu(),
+                            weight=norm.weight.detach().cpu(),
+                            eps=norm.eps,
+                        ),
+                        capture_path,
+                    )
+                    report["first_norm_capture"] = str(capture_path)
+                    break
             captures.clear()
+            norm_inputs.clear()
             r.rollback_transaction(transaction)
             for layer in r.model.layers:
                 layer.attn.chunk_index = None
@@ -470,7 +552,7 @@ try:
             _, baseline_logits, baseline_features = r.forward(
                 inputs, r.position, full_logits=True
             )
-            r.seed_draft(baseline_features, 512)
+            r.seed_draft(baseline_features, a.prefix)
             report["original_index_chunk"] = dict(
                 logits_exact=torch.equal(baseline_logits, expected_logits),
                 token_ids_exact=torch.equal(

@@ -1,0 +1,1061 @@
+{
+  "status": "released_weight_synthetic_state_pass",
+  "phase": "complete",
+  "scope": "Released native weights/MTP with synthetic resident KV; no initial prefill.\n\nChecks numerical/state integration with the real streamed expert cache. Synthetic\nKV/ngram/draft features are not a text-quality or full-context performance test.\nNo compact expert quantization. Grouped expert and derived dense compute kernels\nare explicit opt-ins; source storage stays unchanged.\n",
+  "prefix": 65536,
+  "debugger_gdb": true,
+  "inference_limit_seconds": 240,
+  "steps": [
+    {
+      "index": 0,
+      "seconds": 5.0988735369992355,
+      "expert_loads": 240
+    },
+    {
+      "index": 1,
+      "seconds": 7.624354928000685,
+      "expert_loads": 429
+    },
+    {
+      "index": 2,
+      "seconds": 9.845976544000223,
+      "expert_loads": 599
+    },
+    {
+      "index": 3,
+      "seconds": 12.476127818999885,
+      "expert_loads": 763
+    },
+    {
+      "index": 4,
+      "seconds": 15.112365418999616,
+      "expert_loads": 938
+    }
+  ],
+  "routed_wmma": true,
+  "routed_small_batches": true,
+  "routed_decode": "wmma",
+  "fixed_dense": true,
+  "loaded_seconds": 12.398358944001302,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "fixed_dense_bindings": [
+    "layers.0.attn.base.wq_b",
+    "layers.0.attn.base.wo_a",
+    "layers.0.attn.base.wo_b",
+    "layers.0.ffn.shared_experts.w1",
+    "layers.0.ffn.shared_experts.w2",
+    "layers.0.ffn.shared_experts.w3",
+    "layers.1.attn.base.wq_b",
+    "layers.1.attn.base.wo_a",
+    "layers.1.attn.base.wo_b",
+    "layers.1.ffn.shared_experts.w1",
+    "layers.1.ffn.shared_experts.w2",
+    "layers.1.ffn.shared_experts.w3",
+    "layers.2.attn.base.wq_b",
+    "layers.2.attn.base.wo_a",
+    "layers.2.attn.base.wo_b",
+    "layers.2.ffn.shared_experts.w1",
+    "layers.2.ffn.shared_experts.w2",
+    "layers.2.ffn.shared_experts.w3",
+    "layers.3.attn.base.wq_b",
+    "layers.3.attn.base.wo_a",
+    "layers.3.attn.base.wo_b",
+    "layers.3.ffn.shared_experts.w1",
+    "layers.3.ffn.shared_experts.w2",
+    "layers.3.ffn.shared_experts.w3",
+    "layers.4.attn.base.wq_b",
+    "layers.4.attn.base.wo_a",
+    "layers.4.attn.base.wo_b",
+    "layers.4.ffn.shared_experts.w1",
+    "layers.4.ffn.shared_experts.w2",
+    "layers.4.ffn.shared_experts.w3",
+    "layers.5.attn.base.wq_b",
+    "layers.5.attn.base.wo_a",
+    "layers.5.attn.base.wo_b",
+    "layers.5.ffn.shared_experts.w1",
+    "layers.5.ffn.shared_experts.w2",
+    "layers.5.ffn.shared_experts.w3",
+    "layers.6.attn.base.wq_b",
+    "layers.6.attn.base.wo_a",
+    "layers.6.attn.base.wo_b",
+    "layers.6.ffn.shared_experts.w1",
+    "layers.6.ffn.shared_experts.w2",
+    "layers.6.ffn.shared_experts.w3",
+    "layers.7.attn.base.wq_b",
+    "layers.7.attn.base.wo_a",
+    "layers.7.attn.base.wo_b",
+    "layers.7.ffn.shared_experts.w1",
+    "layers.7.ffn.shared_experts.w2",
+    "layers.7.ffn.shared_experts.w3",
+    "layers.8.attn.base.wq_b",
+    "layers.8.attn.base.wo_a",
+    "layers.8.attn.base.wo_b",
+    "layers.8.ffn.shared_experts.w1",
+    "layers.8.ffn.shared_experts.w2",
+    "layers.8.ffn.shared_experts.w3",
+    "layers.9.attn.base.wq_b",
+    "layers.9.attn.base.wo_a",
+    "layers.9.attn.base.wo_b",
+    "layers.9.ffn.shared_experts.w1",
+    "layers.9.ffn.shared_experts.w2",
+    "layers.9.ffn.shared_experts.w3",
+    "layers.10.attn.base.wq_b",
+    "layers.10.attn.base.wo_a",
+    "layers.10.attn.base.wo_b",
+    "layers.10.ffn.shared_experts.w1",
+    "layers.10.ffn.shared_experts.w2",
+    "layers.10.ffn.shared_experts.w3",
+    "layers.11.attn.base.wq_b",
+    "layers.11.attn.base.wo_a",
+    "layers.11.attn.base.wo_b",
+    "layers.11.ffn.shared_experts.w1",
+    "layers.11.ffn.shared_experts.w2",
+    "layers.11.ffn.shared_experts.w3",
+    "layers.12.attn.base.wq_b",
+    "layers.12.attn.base.wo_a",
+    "layers.12.attn.base.wo_b",
+    "layers.12.ffn.shared_experts.w1",
+    "layers.12.ffn.shared_experts.w2",
+    "layers.12.ffn.shared_experts.w3",
+    "layers.13.attn.base.wq_b",
+    "layers.13.attn.base.wo_a",
+    "layers.13.attn.base.wo_b",
+    "layers.13.ffn.shared_experts.w1",
+    "layers.13.ffn.shared_experts.w2",
+    "layers.13.ffn.shared_experts.w3",
+    "layers.14.attn.base.wq_b",
+    "layers.14.attn.base.wo_a",
+    "layers.14.attn.base.wo_b",
+    "layers.14.ffn.shared_experts.w1",
+    "layers.14.ffn.shared_experts.w2",
+    "layers.14.ffn.shared_experts.w3",
+    "layers.15.attn.base.wq_b",
+    "layers.15.attn.base.wo_a",
+    "layers.15.attn.base.wo_b",
+    "layers.15.ffn.shared_experts.w1",
+    "layers.15.ffn.shared_experts.w2",
+    "layers.15.ffn.shared_experts.w3",
+    "layers.16.attn.base.wq_b",
+    "layers.16.attn.base.wo_a",
+    "layers.16.attn.base.wo_b",
+    "layers.16.ffn.shared_experts.w1",
+    "layers.16.ffn.shared_experts.w2",
+    "layers.16.ffn.shared_experts.w3",
+    "layers.17.attn.base.wq_b",
+    "layers.17.attn.base.wo_a",
+    "layers.17.attn.base.wo_b",
+    "layers.17.ffn.shared_experts.w1",
+    "layers.17.ffn.shared_experts.w2",
+    "layers.17.ffn.shared_experts.w3",
+    "layers.18.attn.base.wq_b",
+    "layers.18.attn.base.wo_a",
+    "layers.18.attn.base.wo_b",
+    "layers.18.ffn.shared_experts.w1",
+    "layers.18.ffn.shared_experts.w2",
+    "layers.18.ffn.shared_experts.w3",
+    "layers.19.attn.base.wq_b",
+    "layers.19.attn.base.wo_a",
+    "layers.19.attn.base.wo_b",
+    "layers.19.ffn.shared_experts.w1",
+    "layers.19.ffn.shared_experts.w2",
+    "layers.19.ffn.shared_experts.w3",
+    "layers.20.attn.base.wq_b",
+    "layers.20.attn.base.wo_a",
+    "layers.20.attn.base.wo_b",
+    "layers.20.ffn.shared_experts.w1",
+    "layers.20.ffn.shared_experts.w2",
+    "layers.20.ffn.shared_experts.w3",
+    "layers.21.attn.base.wq_b",
+    "layers.21.attn.base.wo_a",
+    "layers.21.attn.base.wo_b",
+    "layers.21.ffn.shared_experts.w1",
+    "layers.21.ffn.shared_experts.w2",
+    "layers.21.ffn.shared_experts.w3",
+    "layers.22.attn.base.wq_b",
+    "layers.22.attn.base.wo_a",
+    "layers.22.attn.base.wo_b",
+    "layers.22.ffn.shared_experts.w1",
+    "layers.22.ffn.shared_experts.w2",
+    "layers.22.ffn.shared_experts.w3",
+    "layers.23.attn.base.wq_b",
+    "layers.23.attn.base.wo_a",
+    "layers.23.attn.base.wo_b",
+    "layers.23.ffn.shared_experts.w1",
+    "layers.23.ffn.shared_experts.w2",
+    "layers.23.ffn.shared_experts.w3",
+    "layers.24.attn.base.wq_b",
+    "layers.24.attn.base.wo_a",
+    "layers.24.attn.base.wo_b",
+    "layers.24.ffn.shared_experts.w1",
+    "layers.24.ffn.shared_experts.w2",
+    "layers.24.ffn.shared_experts.w3",
+    "layers.25.attn.base.wq_b",
+    "layers.25.attn.base.wo_a",
+    "layers.25.attn.base.wo_b",
+    "layers.25.ffn.shared_experts.w1",
+    "layers.25.ffn.shared_experts.w2",
+    "layers.25.ffn.shared_experts.w3",
+    "layers.26.attn.base.wq_b",
+    "layers.26.attn.base.wo_a",
+    "layers.26.attn.base.wo_b",
+    "layers.26.ffn.shared_experts.w1",
+    "layers.26.ffn.shared_experts.w2",
+    "layers.26.ffn.shared_experts.w3",
+    "layers.27.attn.base.wq_b",
+    "layers.27.attn.base.wo_a",
+    "layers.27.attn.base.wo_b",
+    "layers.27.ffn.shared_experts.w1",
+    "layers.27.ffn.shared_experts.w2",
+    "layers.27.ffn.shared_experts.w3",
+    "layers.28.attn.base.wq_b",
+    "layers.28.attn.base.wo_a",
+    "layers.28.attn.base.wo_b",
+    "layers.28.ffn.shared_experts.w1",
+    "layers.28.ffn.shared_experts.w2",
+    "layers.28.ffn.shared_experts.w3",
+    "layers.29.attn.base.wq_b",
+    "layers.29.attn.base.wo_a",
+    "layers.29.attn.base.wo_b",
+    "layers.29.ffn.shared_experts.w1",
+    "layers.29.ffn.shared_experts.w2",
+    "layers.29.ffn.shared_experts.w3",
+    "layers.30.attn.base.wq_b",
+    "layers.30.attn.base.wo_a",
+    "layers.30.attn.base.wo_b",
+    "layers.30.ffn.shared_experts.w1",
+    "layers.30.ffn.shared_experts.w2",
+    "layers.30.ffn.shared_experts.w3",
+    "layers.31.attn.base.wq_b",
+    "layers.31.attn.base.wo_a",
+    "layers.31.attn.base.wo_b",
+    "layers.31.ffn.shared_experts.w1",
+    "layers.31.ffn.shared_experts.w2",
+    "layers.31.ffn.shared_experts.w3",
+    "layers.32.attn.base.wq_b",
+    "layers.32.attn.base.wo_a",
+    "layers.32.attn.base.wo_b",
+    "layers.32.ffn.shared_experts.w1",
+    "layers.32.ffn.shared_experts.w2",
+    "layers.32.ffn.shared_experts.w3",
+    "layers.33.attn.base.wq_b",
+    "layers.33.attn.base.wo_a",
+    "layers.33.attn.base.wo_b",
+    "layers.33.ffn.shared_experts.w1",
+    "layers.33.ffn.shared_experts.w2",
+    "layers.33.ffn.shared_experts.w3",
+    "layers.34.attn.base.wq_b",
+    "layers.34.attn.base.wo_a",
+    "layers.34.attn.base.wo_b",
+    "layers.34.ffn.shared_experts.w1",
+    "layers.34.ffn.shared_experts.w2",
+    "layers.34.ffn.shared_experts.w3",
+    "layers.35.attn.base.wq_b",
+    "layers.35.attn.base.wo_a",
+    "layers.35.attn.base.wo_b",
+    "layers.35.ffn.shared_experts.w1",
+    "layers.35.ffn.shared_experts.w2",
+    "layers.35.ffn.shared_experts.w3",
+    "layers.36.attn.base.wq_b",
+    "layers.36.attn.base.wo_a",
+    "layers.36.attn.base.wo_b",
+    "layers.36.ffn.shared_experts.w1",
+    "layers.36.ffn.shared_experts.w2",
+    "layers.36.ffn.shared_experts.w3",
+    "layers.37.attn.base.wq_b",
+    "layers.37.attn.base.wo_a",
+    "layers.37.attn.base.wo_b",
+    "layers.37.ffn.shared_experts.w1",
+    "layers.37.ffn.shared_experts.w2",
+    "layers.37.ffn.shared_experts.w3",
+    "layers.38.attn.base.wq_b",
+    "layers.38.attn.base.wo_a",
+    "layers.38.attn.base.wo_b",
+    "layers.38.ffn.shared_experts.w1",
+    "layers.38.ffn.shared_experts.w2",
+    "layers.38.ffn.shared_experts.w3",
+    "layers.39.attn.base.wq_b",
+    "layers.39.attn.base.wo_a",
+    "layers.39.attn.base.wo_b",
+    "layers.39.ffn.shared_experts.w1",
+    "layers.39.ffn.shared_experts.w2",
+    "layers.39.ffn.shared_experts.w3",
+    "mtp.0.attn.base.wq_b",
+    "mtp.0.attn.base.wo_a",
+    "mtp.0.attn.base.wo_b",
+    "mtp.0.ffn.shared_experts.w1",
+    "mtp.0.ffn.shared_experts.w2",
+    "mtp.0.ffn.shared_experts.w3",
+    "mtp.1.attn.base.wq_b",
+    "mtp.1.attn.base.wo_a",
+    "mtp.1.attn.base.wo_b",
+    "mtp.1.ffn.shared_experts.w1",
+    "mtp.1.ffn.shared_experts.w2",
+    "mtp.1.ffn.shared_experts.w3",
+    "mtp.2.attn.base.wq_b",
+    "mtp.2.attn.base.wo_a",
+    "mtp.2.attn.base.wo_b",
+    "mtp.2.ffn.shared_experts.w1",
+    "mtp.2.ffn.shared_experts.w2",
+    "mtp.2.ffn.shared_experts.w3"
+  ],
+  "input_ids": [
+    [
+      344,
+      2595,
+      50,
+      78143,
+      28
+    ]
+  ],
+  "sequential_seconds_including_cold_loads": 15.122479875999488,
+  "warm_sequential": {
+    "seconds": 1.9398908059993119,
+    "expert_loads": 0,
+    "logits_exact": true,
+    "features_exact": true
+  },
+  "chunk_seconds": 1.7691060649995052,
+  "chunk_expert_loads": 0,
+  "comparison": {
+    "logits_exact": true,
+    "token_ids_exact": true,
+    "features_exact": true,
+    "logit_nmse": 0.0,
+    "changed_buffers": []
+  },
+  "batched_index_calls": 5,
+  "warm_chunk": {
+    "samples": [
+      {
+        "seconds": 0.8192876310004067,
+        "expert_loads": 0
+      },
+      {
+        "seconds": 0.8133896170002117,
+        "expert_loads": 0
+      },
+      {
+        "seconds": 0.8192427710000629,
+        "expert_loads": 0
+      }
+    ],
+    "median_seconds": 0.8192427710000629,
+    "scope": "five evaluated positions plus draft seeding; not accepted-output TPS"
+  },
+  "draft_replay_exact": true,
+  "native_operators": {
+    "chunk_control": {
+      "mode": "row_hc_and_engram",
+      "version": 2,
+      "implementation_sha256": "e5a70bef3ae5ac78bdb3b61df399872ee1f34320ead0b6826f387055b8816d10"
+    },
+    "routed_execution": {
+      "mode": "packed_routed",
+      "small_batches": true,
+      "decode": "wmma",
+      "chunk_rows": 8192,
+      "wmma_library_sha256": "1a2885261cda985f03f86499a255bc69719828a95db481f05ef09c777aef4aaa",
+      "gemv_library_sha256": null
+    },
+    "grouped_decode": {
+      "mode": "grouped_output_bmm",
+      "calls": 3396,
+      "fallbacks": 0,
+      "max_rows": 5,
+      "compute_rows": 5,
+      "tuning_seconds": 0.0,
+      "decisions": [],
+      "derived_weights": {
+        "budget_bytes": 17179869184,
+        "resident_payload_bytes": 13143375872,
+        "entries": 258,
+        "hits": 3138,
+        "builds": 258,
+        "evictions": 0,
+        "fallbacks": 0,
+        "rejected_weights": 0,
+        "allow_admission": true,
+        "active": true,
+        "calls": 0,
+        "chunks": 0,
+        "grouped": false,
+        "workspace_budget_bytes": 134217728,
+        "peak_workspace_bytes": 0,
+        "conversion": "native_fp8_bf16",
+        "conversion_workspace_bytes": 4,
+        "activation_chunk_rows": 128
+      },
+      "activation": "native_per32_fp8_roundtrip_bf16",
+      "weight_expansion": "lossless_validated",
+      "accumulation": "experimental_F32_batched_or_parallel"
+    },
+    "hc_split": {
+      "enabled": true,
+      "operator": {
+        "mode": "gufo_hc4_split",
+        "library_sha256": "f7154f167dc3966309c884884f1eaff61f955a0422857e6846d3ce345c9a732a",
+        "decode_only": false,
+        "calls": 2412,
+        "fallbacks": 0,
+        "arithmetic": "Torch reduction order"
+      }
+    },
+    "index_scores": {
+      "enabled": true,
+      "operator": {
+        "library_sha256": "0be47e9409ca2278ad6cffe31460afe4ce511470814dc133b028ee96b5da08c1",
+        "mode": "fused_bf16_wmma_head_scores",
+        "calls": 160,
+        "max_output_bytes": 536870912,
+        "peak_output_bytes": 655410,
+        "scope": "score output only; input/candidate/topk memory remains caller-owned"
+      }
+    },
+    "index_selector": {
+      "enabled": true,
+      "operator": {
+        "mode": "bf16_unique_score_index_keys",
+        "compiled_priority": true,
+        "calls": 174,
+        "peak_priority_bytes": 2621640,
+        "tie_order": "lower_index",
+        "output_order": "ascending_index",
+        "source_score_dtype": "BF16"
+      }
+    },
+    "fused_hc": {
+      "enabled": true,
+      "operator": {
+        "backend": "inductor",
+        "eager_precision_casts": true,
+        "reduction_order": "ascending_hc_left_fold",
+        "fullgraph": true,
+        "dynamic": true,
+        "cudagraphs": false,
+        "pre_calls": 1148,
+        "post_calls": 1132,
+        "scope": "HC pre/post only; original projection/normalization/Sinkhorn"
+      }
+    },
+    "external_base": null,
+    "attention_query_chunks": [
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 4,
+          "rows": 20,
+          "fallbacks": 0
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 4,
+          "rows": 20,
+          "fallbacks": 0
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 4,
+          "rows": 20,
+          "fallbacks": 0
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 4,
+          "rows": 20,
+          "fallbacks": 0
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 4,
+          "rows": 20,
+          "fallbacks": 0
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      },
+      {
+        "rows": 0,
+        "calls": 0,
+        "tiles": 0,
+        "chunk_index": {
+          "mode": "ratio1_causal_chunk_index",
+          "calls": 0,
+          "rows": 0,
+          "fallbacks": 4
+        }
+      }
+    ],
+    "dense": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 220,
+      "fp8_vector_fallbacks": 1200,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "experts": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 0,
+      "fp8_vector_fallbacks": 0,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "routed_wmma": {
+      "enabled": true,
+      "batches": 560,
+      "small_batches": true,
+      "small_batch_calls": 160,
+      "decode_enabled": false,
+      "decode_batches": 0,
+      "gemv_calls": 0,
+      "projections": 1680
+    },
+    "indexers": [
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 30,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 30,
+        "peak_score_workspace_charge": 7340480
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 30,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 30,
+        "peak_score_workspace_charge": 7340480
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 30,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 30,
+        "peak_score_workspace_charge": 7340480
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 14,
+        "suffix_calls": 0,
+        "continued_calls": 4,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 14,
+        "peak_score_workspace_charge": 73405920
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 14,
+        "suffix_calls": 0,
+        "continued_calls": 4,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 14,
+        "peak_score_workspace_charge": 73405920
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 14,
+        "suffix_calls": 0,
+        "continued_calls": 4,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 14,
+        "peak_score_workspace_charge": 73405920
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 14,
+        "suffix_calls": 0,
+        "continued_calls": 4,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 14,
+        "peak_score_workspace_charge": 73405920
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 134217728,
+        "max_query_rows": 128,
+        "calls": 14,
+        "suffix_calls": 0,
+        "continued_calls": 4,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "fused_scores": true,
+        "tiles": 14,
+        "peak_score_workspace_charge": 73405920
+      }
+    ],
+    "suffix_prefill": null,
+    "attention": {
+      "mode": "tilelang_bf16_online64_head32_dim256_wave32",
+      "kernel_sha256": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+      "reduction_sha256": "fcff17c059083a9e0121482b7930db7a5e630ea52cf0f0a5b17a0ab4f7d87fc3",
+      "calls": 1200,
+      "fallbacks": 0
+    },
+    "selected_kv": {
+      "mode": "selected_two_bank_kv",
+      "implementation_sha256": "328a459efdf1ab3e7b84054e8c6a68b3f5146b4c6c290966a8145132c0f7957d",
+      "max_rows": 16,
+      "workspace_budget_bytes": 33554432,
+      "calls": 1140,
+      "fallbacks": 0,
+      "peak_workspace_bytes": 2046976
+    }
+  },
+  "expert_cache": {
+    "budget_bytes": 51539607552,
+    "host_mapped_payload_bytes": 0,
+    "routed_batches": 560,
+    "routed_chunks": 560,
+    "routed_decode_batches": 0,
+    "routed_chunk_rows": 8192,
+    "routed_small_batches": true,
+    "routed_small_batch_calls": 160,
+    "routed_host_wall_seconds": {
+      "acquire": 9.463144650955655,
+      "descriptors": 1.1089019199916947,
+      "dispatch": 3.5860499830141634
+    },
+    "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
+    "preferred_versions": 0,
+    "resident_payload_bytes": 17635000320,
+    "reserved_payload_bytes": 0,
+    "over_budget_bytes": 0,
+    "versions": 938,
+    "compact_versions": 0,
+    "pinned_versions": 0,
+    "inflight_events": 0,
+    "prefetch_slots": 0,
+    "prefetch_enabled": true,
+    "prefetch_window": 8,
+    "hits": 5214,
+    "loads": 938,
+    "evictions": 0
+  }
+}
