@@ -27,6 +27,7 @@ class Finished:
     reason: str
     output_tokens: int
     error: str | None = None
+    status_code: int = 500
 
 
 class Request:
@@ -81,6 +82,7 @@ class Scheduler:
         self._pending = deque()
         self._admitted = 0
         self._finished = Counter()
+        self._backend_metrics = None
         self._stopping = False
         self._startup_error = None
         self.ready = threading.Event()
@@ -121,6 +123,7 @@ class Scheduler:
                 capacity=self.capacity,
                 max_active=self.max_active,
                 finished=dict(self._finished),
+                backend=self._backend_metrics,
                 stopping=self._stopping,
                 stopped=self.stopped.is_set(),
             )
@@ -133,14 +136,15 @@ class Scheduler:
         if self.thread.is_alive():
             raise TimeoutError("model worker is draining in-flight work")
 
-    def _finish(self, backend, request, reason, error=None):
+    def _finish(self, backend, request, reason, error=None, status_code=500):
         try:
             if request.handle is not None:
                 backend.release(request.handle)
         except Exception as exc:
             reason, error = "error", f"request cleanup failed: {exc}"
+            status_code = 500
         request.handle = None
-        request.terminal = Finished(reason, request.generated, error)
+        request.terminal = Finished(reason, request.generated, error, status_code)
         with self._condition:
             self._admitted -= 1
             self._finished[reason] += 1
@@ -154,6 +158,10 @@ class Scheduler:
             backend = self.factory()
             self.ready.set()
             while True:
+                if hasattr(backend, "maintenance"):
+                    info = backend.maintenance()
+                    with self._condition:
+                        self._backend_metrics = info
                 with self._condition:
                     remaining = deque()
                     while self._pending:
@@ -210,7 +218,13 @@ class Scheduler:
                     else:
                         active.append(request)
                 except Exception as exc:
-                    self._finish(backend, request, "error", str(exc))
+                    self._finish(
+                        backend,
+                        request,
+                        "error",
+                        str(exc),
+                        getattr(exc, "status_code", 500),
+                    )
         except BaseException as exc:
             self._startup_error = exc
             with self._condition:

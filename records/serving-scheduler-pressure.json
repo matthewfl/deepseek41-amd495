@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "prompts": [
+    "The capital of France is",
+    "The capital of Japan is"
+  ],
+  "tokens": [
+    [
+      11111,
+      16
+    ],
+    [
+      30228,
+      16
+    ]
+  ],
+  "reference_tokens": [
+    [
+      11111,
+      16
+    ],
+    [
+      30228,
+      16
+    ]
+  ],
+  "completion_reasons": [
+    "length",
+    "length"
+  ],
+  "prompt_tokens": [
+    5,
+    5
+  ],
+  "cancelled_reason": "cancelled",
+  "remaining_contexts": 1,
+  "memory_controller": {
+    "sample": {
+      "available": 164068573184,
+      "memory_some_avg10": 0.0,
+      "memory_full_avg10": 0.0,
+      "io_some_avg10": 0.11,
+      "cgroup_headroom": null,
+      "gpu_free": 139670392832,
+      "gpu_allocator_unused": 3396558848
+    },
+    "decision": {
+      "budget": 34359738368,
+      "allow_admission": true,
+      "allow_background": true,
+      "pressured": false,
+      "reason": "quiet"
+    },
+    "pool": {
+      "budget_bytes": 34359738368,
+      "resident_payload_bytes": 18405826560,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 979,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": true,
+      "hits": 3801,
+      "loads": 979,
+      "evictions": 0
+    },
+    "torch_allocated_bytes": 28375293952,
+    "torch_reserved_bytes": 31771852800,
+    "cpu_cache": {
+      "budget_bytes": 268435456,
+      "resident_bytes": 263208960,
+      "reserved_bytes": 0,
+      "over_budget_bytes": 0,
+      "resident_versions": 14,
+      "pending_loads": 0,
+      "epoch": 979,
+      "hits": 0,
+      "deduplicated": 0,
+      "loader_calls": 979,
+      "cancelled": 0,
+      "failed": 0,
+      "evicted": 965
+    }
+  },
+  "scope": "Real exact-FP4 target on one scheduler owner; simultaneous serialized requests and cancellation, not HTTP/MTP/mixed-tier/TPS acceptance"
+}

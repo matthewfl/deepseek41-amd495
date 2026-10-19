@@ -136,6 +136,30 @@ class SchedulerTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             scheduler.submit("late", max_tokens=1)
 
+    def test_maintenance_and_resource_rejection(self):
+        class Busy(RuntimeError):
+            status_code = 503
+
+        class Backend(FakeBackend):
+            def maintenance(self):
+                self.check()
+                return {"pressure": True}
+
+            def begin(self, prompt, max_tokens):
+                self.check()
+                raise Busy("admission paused")
+
+        scheduler = Scheduler(Backend)
+        try:
+            scheduler.wait_ready(3)
+            request = scheduler.submit("a", max_tokens=1)
+            self.assertEqual(self.collect(request), [])
+            self.assertEqual(request.terminal.status_code, 503)
+            self.assertEqual(scheduler.stats()["backend"], {"pressure": True})
+            self.assertEqual(scheduler.stats()["admitted"], 0)
+        finally:
+            scheduler.close(3)
+
     def test_startup_failure(self):
         gate = threading.Event()
 

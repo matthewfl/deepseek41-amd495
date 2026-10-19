@@ -320,3 +320,56 @@ with verified-process SIGINT and exited successfully. Evidence:
 `tests/check_http_live.py`. These are protocol/resource checks, not model quality
 or performance benchmarks. MTP, adaptive mixed tiers/quantization, aggregate
 pressure control, broader API semantics and good prefill/decode TPS remain open.
+
+
+### Pressure-aware expert budget and serving admission
+
+`ds41_pressure.py` separates Linux telemetry from a deterministic budget policy.
+It periodically reads MemAvailable and memory/IO PSI, and checks memory.max and
+memory.high headroom through the current cgroup's ancestors. Missing optional
+PSI/cgroup files are tolerated; mandatory telemetry failure pauses admission
+rather than inventing headroom. It does not create cgroups, write kernel
+settings or require root. The current path assumes the usual unified cgroup-v2
+mount at `/sys/fs/cgroup`; unusual mount/namespace layouts need explicit probe
+configuration and qualification.
+
+The cache target adds current resident/reserved expert payload back to observed
+spare memory, avoiding self-induced free-memory oscillation. It respects system,
+cgroup and GPU/allocator headroom plus upcoming request-state/workspace allowance.
+Pressure shrinks quickly, stops new-request admission and prefetch, and reduces
+CPU expert staging. Recovery holds for 30 seconds and then grows at up to
+1 GiB/s. IO pressure alone pauses background prefetch. Defaults reserve 8 GiB
+system headroom, 2 GiB device headroom and 2 GiB upcoming workspace; these are
+conservative policy parameters, not measured per-shape workspace guarantees.
+
+`MemoryController` runs on the scheduler owner between model steps and before
+new context admission. It calls actual pool budget/collection/allocator release,
+retains leases and pending GPU users, and exposes samples, decisions, payload,
+CPU cache and PyTorch allocation counters under HTTP JSON `/metrics.backend`.
+Exact demand loads remain enabled when prefetch is paused. Pressure admission
+errors return HTTP 503 for non-streaming requests or a streaming error after
+headers. This changes residency, not expert precision or routing.
+
+Injected pressure with three actual experts keeps two pinned, evicts the third,
+and releases 18,800,640 active tensor bytes plus 20,971,520 allocator-reserved
+bytes. It reports the remaining over-budget pinned bytes until leases retire,
+then reaches the one-expert target. Pinned execution and a subsequent exact
+demand miss work with prefetch disabled. Missing-telemetry injection pauses
+admission and is visible as an error. This proves allocator release in the
+component, not a machine-wide MemAvailable change under external load.
+Evidence: `records/memory-controller.json`.
+
+The full serving scheduler still matches both direct-reference token sequences
+and cancels/reclaims its extra context with the default controller enabled.
+Its live sample records quiet memory/IO PSI, the unchanged 32 GiB configured cap,
+and no outstanding expert events. Evidence:
+`records/serving-scheduler-pressure.json`. Six deterministic pressure-policy
+checks, six scheduler checks and the other five core groups pass through seven
+CTest groups; eight HTTP checks also pass, including 503 admission propagation.
+
+Limitations remain explicit: polling occurs between non-preemptible steps, so a
+long initial prefill delays response. No delegated-cgroup stress/PSI poll-trigger
+integration, model-bootstrap admission, exact workspace estimator, MTP lookahead
+control or idle-quantizer cancellation is claimed yet. New representations and
+maintenance jobs do not exist to reclaim or pause. Real mixed tiers, MTP,
+quantization/quality work and good prefill/decode TPS are still unfinished.

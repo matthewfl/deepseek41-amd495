@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import torch
 from ds41_model import TargetRuntime
+from ds41_memory_controller import MemoryController
 
 
 @dataclass
@@ -13,8 +14,12 @@ class Sequence:
 
 
 class TargetBackend:
-    def __init__(self, catalog, **runtime_options):
+    def __init__(self, catalog, *, memory_controller=True, **runtime_options):
         self.runtime = TargetRuntime(catalog, **runtime_options)
+        self.memory = MemoryController(self.runtime) if memory_controller else None
+
+    def maintenance(self):
+        return self.memory.tick() if self.memory is not None else None
 
     def begin(self, prompt, max_tokens):
         runtime = self.runtime
@@ -22,6 +27,8 @@ class TargetBackend:
         if not ids or len(ids) + max_tokens > runtime.args.max_seq_len:
             raise ValueError("prompt and requested output exceed the context limit")
         # Prepare input before acquiring a context, so allocation errors leak none.
+        if self.memory is not None:
+            self.memory.admit()
         tensor = torch.tensor([ids], device=f"cuda:{runtime.device}", dtype=torch.int64)
         key = runtime.create_context()
         return Sequence(key, tensor), len(ids)

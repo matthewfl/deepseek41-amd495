@@ -1,0 +1,108 @@
+"""Owning-thread integration of pressure policy and actual expert eviction."""
+
+from dataclasses import asdict
+import time
+import torch
+from ds41_pressure import BudgetPolicy, Decision, LinuxMemory
+
+
+class MemoryPressureError(RuntimeError):
+    status_code = 503
+
+
+class MemoryController:
+    def __init__(
+        self, runtime, *, policy=None, probe=None, interval=1, workspace_reserve=2 << 30
+    ):
+        if interval <= 0 or workspace_reserve < 0:
+            raise ValueError("invalid memory controller limits")
+        self.runtime = runtime
+        self.probe = probe or LinuxMemory()
+        self.policy = policy or BudgetPolicy(
+            ceiling=runtime.pool.budget, floor=min(64 << 20, runtime.pool.budget)
+        )
+        self.interval = interval
+        self.workspace_reserve = workspace_reserve
+        self.next_poll = 0
+        self.last = None
+        self.cpu_ceiling = runtime.pool.cpu.stats()["budget_bytes"]
+        self.cpu_reduced = False
+
+    def tick(self, *, upcoming=0, force=False):
+        now = time.monotonic()
+        if not force and now < self.next_poll:
+            return self.last
+        self.next_poll = now + self.interval
+        pool = self.runtime.pool
+        stats = pool.stats()
+        with torch.cuda.device(self.runtime.device):
+            free, _ = torch.cuda.mem_get_info()
+            allocated = torch.cuda.memory_allocated()
+            reserved = torch.cuda.memory_reserved()
+            try:
+                sample = self.probe.sample(
+                    gpu_free=free, gpu_allocator_unused=max(0, reserved - allocated)
+                )
+            except (OSError, ValueError, RuntimeError) as exc:
+                # Missing telemetry is not proof of headroom. Preserve active
+                # contexts/expert precision, pause new work and stop prefetch.
+                pool.set_prefetch_enabled(False)
+                pool.collect(reclaim=True)
+                self.policy.last_pressure = now
+                self.last = dict(
+                    sample=None,
+                    decision=asdict(
+                        Decision(
+                            stats["budget_bytes"],
+                            False,
+                            False,
+                            True,
+                            "telemetry_unavailable",
+                        )
+                    ),
+                    error=str(exc),
+                    pool=pool.stats(),
+                    cpu_cache=pool.cpu.stats(),
+                    torch_allocated_bytes=torch.cuda.memory_allocated(),
+                    torch_reserved_bytes=torch.cuda.memory_reserved(),
+                )
+                return self.last
+            decision = self.policy.decide(
+                sample,
+                resident=stats["resident_payload_bytes"]
+                + stats["reserved_payload_bytes"],
+                current_budget=stats["budget_bytes"],
+                upcoming=upcoming,
+                now=now,
+            )
+            pool.set_prefetch_enabled(decision.allow_background)
+            changed = decision.budget != stats["budget_bytes"]
+            if changed:
+                pool.set_budget(
+                    decision.budget, reclaim=decision.budget < stats["budget_bytes"]
+                )
+            else:
+                pool.collect(reclaim=decision.pressured)
+            cpu_budget = (
+                min(self.cpu_ceiling, 64 << 20)
+                if not decision.allow_background
+                else self.cpu_ceiling
+            )
+            if self.cpu_reduced != (cpu_budget < self.cpu_ceiling):
+                pool.cpu.set_budget(cpu_budget)
+                self.cpu_reduced = cpu_budget < self.cpu_ceiling
+            self.last = dict(
+                sample=asdict(sample),
+                decision=asdict(decision),
+                pool=pool.stats(),
+                torch_allocated_bytes=torch.cuda.memory_allocated(),
+                torch_reserved_bytes=torch.cuda.memory_reserved(),
+                cpu_cache=pool.cpu.stats(),
+            )
+        return self.last
+
+    def admit(self):
+        upcoming = self.runtime._contexts.bytes_per_context + self.workspace_reserve
+        result = self.tick(upcoming=upcoming, force=True)
+        if not result["decision"]["allow_admission"]:
+            raise MemoryPressureError("memory pressure: new request admission paused")

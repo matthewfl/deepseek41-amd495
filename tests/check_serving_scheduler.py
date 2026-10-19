@@ -66,6 +66,7 @@ try:
                 prompt_tokens=[r.prompt_tokens for r in requests],
                 cancelled_reason=cancelled.terminal.reason,
                 remaining_contexts=len(runtime._contexts.contexts),
+                memory_controller=state["backend"].memory.last,
                 scope="Real exact-FP4 target on one scheduler owner; simultaneous serialized requests and cancellation, not HTTP/MTP/mixed-tier/TPS acceptance",
             ),
             indent=2,

@@ -134,6 +134,7 @@ class GpuExpertPool:
         if self.budget < 0 or not 1 <= prefetch_limit <= 32:
             raise ValueError("invalid expert residency limits")
         self.prefetch_limit = prefetch_limit
+        self.prefetch_enabled = True
         self.cpu = checkpoint.store.cache(cpu_budget, workers=workers)
         self.ops = NativeOps()
         self.compiled_executor = None
@@ -166,12 +167,27 @@ class GpuExpertPool:
         with self._lock:
             if self._closed:
                 raise RuntimeError("GPU expert pool is closed")
+            if not self.prefetch_enabled:
+                return
             for key in map(self._key, keys):
                 if key in self._versions or key in self._pending:
                     continue
                 if len(self._pending) >= self.prefetch_limit:
                     break
                 self._pending[key] = self.cpu.request(key)
+
+    def set_prefetch_enabled(self, enabled):
+        """Stop speculative IO; demand loads remain available in exact mode."""
+        with self._lock:
+            self.prefetch_enabled = bool(enabled)
+            pending = [] if enabled else list(self._pending.items())
+            if not enabled:
+                self._pending.clear()
+        for key, future in pending:
+            try:
+                self.cpu.cancel_load(key)
+            finally:
+                future.close()
 
     def _trim(self, needed=0):
         # Caller holds _lock. Evict only after leases AND GPU uses retire.
@@ -345,6 +361,7 @@ class GpuExpertPool:
                     for v in self._versions.values()
                 ),
                 "prefetch_slots": len(self._pending),
+                "prefetch_enabled": self.prefetch_enabled,
                 "hits": self.hits,
                 "loads": self.loads,
                 "evictions": self.evictions,

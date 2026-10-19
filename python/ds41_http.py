@@ -243,7 +243,10 @@ def create_app(scheduler, codec, *, model_id="ds41-adaptive", max_body_bytes=1 <
                 else:
                     await asyncio.sleep(0.005)
             if request.terminal.reason not in ("stop", "length"):
-                return error(request.terminal.error or request.terminal.reason, 500)
+                return error(
+                    request.terminal.error or request.terminal.reason,
+                    request.terminal.status_code,
+                )
             choice_value = {"index": 0, "finish_reason": request.terminal.reason}
             text = codec.decode(ids)
             if chat:

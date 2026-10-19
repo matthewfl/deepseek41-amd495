@@ -172,3 +172,21 @@ scripts/native-python.sh -m unittest discover -s tests -p test_http.py -v
 Pinned transport/client versions are in `requirements/serving.txt`; they are
 already installed in the current private environment. The live-check script
 expects an explicitly launched test server on port 18041 with context >=128.
+
+
+The serving backend now enables a pressure controller by default. It polls Linux
+and GPU headroom between steps, shrinks the expert cache, pauses prefetch and
+rejects new work during pressure, then recovers capacity gradually. `/metrics`
+includes its latest decision and allocation counters. Existing requests preserve
+exact expert precision. Long prefills are currently non-preemptible, so this is
+not yet complete pressure protection or exact aggregate workspace admission.
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_memory_controller.py \
+    --catalog cache/official-1017.sqlite
+```
+
+The component test injects pressure against real expert allocations without
+loading the full model. It checks actual allocator release, pinned lifetimes,
+continued demand loading, admission rejection and missing telemetry handling.

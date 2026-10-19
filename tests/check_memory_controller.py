@@ -1,0 +1,106 @@
+"""Injected pressure on real expert allocations, without loading the model."""
+
+import argparse
+from dataclasses import asdict
+import json
+from types import SimpleNamespace
+import torch
+from ds41_checkpoint import NativeCheckpoint
+from ds41_gpu_experts import GpuExpertPool
+from ds41_memory_controller import MemoryController, MemoryPressureError
+from ds41_pressure import BudgetPolicy, LinuxMemory, MemorySample
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--catalog", required=True)
+a = p.parse_args()
+checkpoint = NativeCheckpoint(a.catalog)
+size = 18800640
+pool = GpuExpertPool(checkpoint, gpu_budget=3 * size)
+held = []
+
+
+class Probe:
+    def sample(self, **gpu):
+        return MemorySample(available=1 << 30, **gpu)
+
+
+try:
+    for expert in range(3):
+        lease = pool.acquire(("main", 0, expert))
+        if expert < 2:
+            held.append(lease)
+        else:
+            lease.close()
+    torch.cuda.synchronize()
+    before = torch.cuda.memory_allocated()
+    before_reserved = torch.cuda.memory_reserved()
+    pool.prefetch([("main", 0, 3)])
+    runtime = SimpleNamespace(
+        pool=pool,
+        device=torch.cuda.current_device(),
+        _contexts=SimpleNamespace(bytes_per_context=5472768),
+    )
+    policy = BudgetPolicy(ceiling=3 * size, floor=size)
+    controller = MemoryController(runtime, policy=policy, probe=Probe())
+    pressured = controller.tick(force=True)
+    after = torch.cuda.memory_allocated()
+    after_reserved = torch.cuda.memory_reserved()
+    assert pressured["pool"]["resident_payload_bytes"] == 2 * size
+    assert pressured["pool"]["over_budget_bytes"] == size
+    assert pressured["pool"]["pinned_versions"] == 2
+    assert after <= before - size, (before, after)
+    assert not pressured["pool"]["prefetch_enabled"]
+    assert pressured["pool"]["prefetch_slots"] == 0
+    try:
+        controller.admit()
+    except MemoryPressureError as exc:
+        assert exc.status_code == 503
+    else:
+        raise AssertionError("pressure admitted new request")
+    x = torch.ones((1, 5120), device="cuda", dtype=torch.bfloat16)
+    route = torch.ones((1, 1), device="cuda", dtype=torch.float32)
+    assert torch.isfinite(held[0].execute(x, route)).all()
+    for lease in held:
+        lease.close()
+    held.clear()
+    torch.cuda.synchronize()
+    retired = controller.tick(force=True)
+    assert retired["pool"]["resident_payload_bytes"] == size
+    assert retired["pool"]["over_budget_bytes"] == 0
+    # Exact demand loading remains operational while prefetch is disabled.
+    with pool.acquire(("main", 0, 3), wait_for_inflight=True) as lease:
+        assert torch.isfinite(lease.execute(x, route)).all()
+
+    class BrokenProbe:
+        def sample(self, **gpu):
+            raise OSError("injected telemetry read error")
+
+    controller.probe = BrokenProbe()
+    missing = controller.tick(force=True)
+    assert not missing["decision"]["allow_admission"]
+    assert missing["decision"]["reason"] == "telemetry_unavailable"
+    assert missing["sample"] is None
+    live = asdict(LinuxMemory().sample())
+    print(
+        json.dumps(
+            dict(
+                status="PASS",
+                expert_bytes=size,
+                pressure_snapshot=pressured,
+                retired_snapshot=retired,
+                torch_active_bytes_released=before - after,
+                torch_reserved_bytes_released=before_reserved - after_reserved,
+                pinned_expert_execution_finite=True,
+                demand_load_with_prefetch_disabled=True,
+                live_linux_sample=live,
+                missing_telemetry_snapshot=missing,
+                scope="Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim",
+            ),
+            indent=2,
+        )
+    )
+finally:
+    for lease in held:
+        lease.close()
+    pool.close()
+    checkpoint.close()

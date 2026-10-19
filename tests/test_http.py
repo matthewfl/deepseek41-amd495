@@ -154,6 +154,24 @@ class HTTPTests(unittest.TestCase):
             text = "".join(chunk["choices"][0]["text"] for chunk in chunks)
             self.assertEqual(text, "€a")
 
+    def test_pressure_admission_returns_503(self):
+        class Busy(RuntimeError):
+            status_code = 503
+
+        class Backend(FakeBackend):
+            def begin(self, prompt, max_tokens):
+                raise Busy("memory pressure")
+
+        scheduler = Scheduler(Backend)
+        try:
+            scheduler.wait_ready(3)
+            with TestClient(create_app(scheduler, Codec())) as client:
+                response = client.post("/v1/completions", json=self.body())
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(scheduler.stats()["admitted"], 0)
+        finally:
+            scheduler.close(3)
+
     def test_runtime_error_json_and_stream(self):
         body = self.body()
         body["prompt"] = "fail"
