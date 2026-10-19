@@ -3407,3 +3407,10 @@ MTP acceptance-rate or throughput qualification. GPU attention/cache equivalence
 and real MTP/suffix execution remain required before treating the combination as
 qualified. The concurrent64K pilot started before this change and executes its
 recorded earlier source fingerprints, with MTP disabled.
+
+The small real DSpark attention test now also seeds directly from each complete
+initial tail at its actual nonzero logical position. Prefix lengths3/8/11/19,
+including ring wraps, preserve exact window state and the next12draft outputs
+against the full-seed reference. This is real GPU operator-flow evidence, still
+not released full-model MTP/suffix qualification. Evidence:
+`records/suffix-mtp-draft-attention.log`.

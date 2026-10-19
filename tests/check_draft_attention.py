@@ -69,6 +69,10 @@ with torch.inference_mode():
         reference(dummy, 0, features)
         candidate(dummy, 0, features)
         assert torch.equal(reference.window_kv_cache, candidate_base.window_kv_cache)
+        candidate_base.window_kv_cache.zero_()
+        tail_rows = min(prefix, args.window_size)
+        candidate.seed(features[:, -tail_rows:], prefix - tail_rows)
+        assert torch.equal(reference.window_kv_cache, candidate_base.window_kv_cache)
         for position in (prefix - 1, prefix, prefix + 1):
             last = torch.randn(1, 1, 128, dtype=torch.bfloat16) * 0.1
             x = torch.randn(1, 5, 128, dtype=torch.bfloat16) * 0.1
@@ -90,6 +94,7 @@ with torch.inference_mode():
                 prefix_lengths=cases,
                 draft_calls=12,
                 output_and_window_exact=True,
+                complete_initial_tail_seed_exact=True,
                 scope="Small BF16 projection flow oracle; not released-model quality or native grouped projection qualification",
             ),
             indent=2,

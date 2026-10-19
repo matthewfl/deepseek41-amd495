@@ -243,6 +243,14 @@ try:
             save()
             reference_scores = None
             if a.smoke_attention_compare:
+                configured_dense_rows = runtime.dense_vendor.chunk_rows
+                # Hold GEMM batch geometry equal in both executions. Otherwise
+                # the synthetic64-query tile also changes128-row GEMMs to64,
+                # confounding attention tiling with vendor accumulation order.
+                # The real64K run uses matched2048-row dense/query tiles.
+                runtime.dense_vendor.chunk_rows = min(
+                    configured_dense_rows, max(1, a.smoke_tokens // 2)
+                )
                 from ds41_quality import distribution_metrics
 
                 configured = [
@@ -293,6 +301,7 @@ try:
                 ]
                 report["attention_chunk_smoke_comparison"] = dict(
                     positions=comparison,
+                    matched_dense_chunk_rows=runtime.dense_vendor.chunk_rows,
                     scope="same experimental imported precision; two teacher-forced positions compare whole vs chunked attention; not global model/quantization quality",
                 )
                 save()
@@ -302,6 +311,7 @@ try:
                     )
                 for layer, rows in zip(runtime.model.layers, configured):
                     layer.attn.prefill_chunk_rows = rows
+                runtime.dense_vendor.chunk_rows = configured_dense_rows
             runtime.reset()
             torch.cuda.synchronize()
             torch.cuda.reset_peak_memory_stats()

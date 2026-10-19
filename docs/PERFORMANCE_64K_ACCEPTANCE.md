@@ -356,3 +356,22 @@ The next pilot uses128GiBexpert budget,2048-row attention queries and32768-row
 FFNs. Its startup compares whole and chunked attention at two teacher-forced
 positions before KV reset. A fresh real native-source verification creates the
 guarded reuse proof; future cache replay still needs a real restart check.
+
+## Query-tiling smoke rejection and matched-GEMM isolation
+
+The128-token whole-model startup gate rejected the first bounded-attention run:
+prefill distribution TV0.036246 exceeded the provisional0.02limit; the following
+teacher-forced decode TV was0.001634. Both argmax tokens matched82/8508. No64K
+inference began and no64K TPS is reported. Evidence is preserved in
+`records/external-initial-65536-attention-gate-failure.{json,log}`.
+
+That smoke compared128-row vendor GEMMs with64-row GEMMs as well as changing
+query tiling. Real native FP8 projection tests at layers0/20/39 confirmed tiny
+BF16 changes for differing GEMM shapes (up to1.43e-9projection NMSE in these
+random-input cases), while repeated full projections and all nine matched64-row
+GEMM/query comparisons were bit-exact. See
+`records/attention-projection-chunks.{json,log}`. This isolates a confound; it
+does not prove the whole-model TV is solely due to it. The next startup check
+holds dense GEMM tiles at64rows for both reference and candidate, then restores
+2048dense/query tiles for64K. The TV threshold is unchanged; full-model replay
+must still pass. Small-input projection agreement is not model quality approval.
