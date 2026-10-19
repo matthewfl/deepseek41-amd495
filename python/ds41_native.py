@@ -83,8 +83,23 @@ class NativeOps:
         self.library.ds41_hip_error.restype = ctypes.c_char_p
 
     def set_linear_kernel(self, name):
-        if name not in ("reference", "fp8_tiled", "mxfp4_q8"):
+        if name not in ("reference", "fp8_tiled", "mxfp4_q8", "fp4_integer"):
             raise ValueError("unknown native linear kernel")
+        if name == "fp4_integer" and not hasattr(self, "integer_fp4_library"):
+            library = ctypes.CDLL(
+                str(
+                    Path(__file__).resolve().parents[1] / "build/libds41_integer_fp4.so"
+                )
+            )
+            library.ds41_fp4_integer_prepare.argtypes = (
+                [ctypes.c_void_p] * 2 + [ctypes.c_int] * 2 + [ctypes.c_void_p]
+            )
+            library.ds41_fp4_integer_prepare.restype = ctypes.c_int
+            library.ds41_fp4_integer_project.argtypes = (
+                [ctypes.c_void_p] * 6 + [ctypes.c_int] * 3 + [ctypes.c_void_p]
+            )
+            library.ds41_fp4_integer_project.restype = ctypes.c_int
+            self.integer_fp4_library = library
         self.linear_kernel = name
 
     def _check(self, status):
@@ -429,6 +444,39 @@ class NativeOps:
         output = torch.empty(
             (*values.shape[:-1], outputs), dtype=torch.bfloat16, device=values.device
         )
+        # Bounded temporary representation; larger prefills keep the reference
+        # path. Source activation/weight formats and output shape are unchanged.
+        if (
+            bits == 4
+            and self.linear_kernel == "fp4_integer"
+            and values.numel() <= (2**31 - 1)
+            and values.numel() * 3 <= (16 << 20)
+            and outputs <= 2**31 - 16
+            and weights.data_ptr() % 16 == 0
+        ):
+            digits = torch.empty(
+                (values.numel() * 3 // 4,), device=values.device, dtype=torch.int32
+            )
+            self._check(
+                self.integer_fp4_library.ds41_fp4_integer_prepare(
+                    values.data_ptr(), digits.data_ptr(), rows, inputs, stream
+                )
+            )
+            self._check(
+                self.integer_fp4_library.ds41_fp4_integer_project(
+                    values.data_ptr(),
+                    digits.data_ptr(),
+                    activation_scales.data_ptr(),
+                    weights.data_ptr(),
+                    weight_scales.data_ptr(),
+                    output.data_ptr(),
+                    rows,
+                    outputs,
+                    inputs,
+                    stream,
+                )
+            )
+            return output
         function = (
             self.library.ds41_linear_tiled
             if bits == 8 and inputs <= 8192 and self.linear_kernel == "fp8_tiled"

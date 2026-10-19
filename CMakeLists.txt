@@ -153,6 +153,14 @@ if(DS41_GPU_PROBES)
     DEPENDS src/hip/native_ffi.hip src/hip/native_kernels.cuh src/hip/mxfp4_q8.cuh
     VERBATIM)
   add_custom_target(native-ffi DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so)
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so
+    COMMAND ${DS41_HIPCC} -std=c++17 -O3 --offload-arch=gfx1151 -shared -fPIC
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/src/hip
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/integer_fp4.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so
+    DEPENDS src/hip/integer_fp4.hip src/hip/native_kernels.cuh)
+  add_custom_target(integer-fp4 DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_integer_fp4.so)
 endif()
 
 set_target_properties(ds41_core PROPERTIES POSITION_INDEPENDENT_CODE ON)

@@ -2582,3 +2582,22 @@ This is a short single-stream source-format target test, not sustained TPS,
 MTP, HTTP, mixed-tier or good-throughput acceptance. Evidence:
 `records/fp4-integer-target.jsonl`. The process exited successfully and released
 its runtime. The candidate still has no production dispatch option.
+
+### Opt-in integer FP4 integration under qualification
+
+The candidate now has a separate `integer-fp4` CMake target and explicit
+`fp4_integer` native profile, accepted by the manual launcher. Defaults remain
+reference. The profile retains ordinary input validation and stream ownership,
+caps temporary integer limbs at 16 MiB, and falls back above that bound or for
+unaligned packed-weight storage. Existing compiled-region restrictions apply.
+Production native FFI was not rebuilt or replaced.
+
+All FP8 encodings paired with all FP4 nibbles pass bitwise, including NaNs,
+signed zeros and an extreme-scale case; the strict production-library build
+also passes all eight component cases. Real NativeOps dispatch passes both
+expert shapes and a >16 MiB fallback; invalid requests are rejected before
+dispatch and switching back to reference is exact. The later unaligned-storage
+test has been added and awaits its own run. All 18 CTest groups pass.
+See `records/integer-fp4-{strict-component,dispatch}.json` and CTest/build logs.
+Integrated source-model A/B/B/A and MTP adapter checks are running/queued under
+the shared GPU lock with 600-second caps; they are not yet accepted evidence.

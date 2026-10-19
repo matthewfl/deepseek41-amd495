@@ -14,6 +14,9 @@ p.add_argument("--plain-capitals", action="store_true")
 p.add_argument("--grouped-prefill", action="store_true")
 p.add_argument("--stable-routing", action="store_true")
 p.add_argument("--source-math", action="store_true")
+p.add_argument(
+    "--native-linear-kernel", choices=("reference", "fp4_integer"), default="reference"
+)
 a = p.parse_args()
 if a.grouped_prefill and a.plain_capitals:
     p.error("combined grouped exercise requires longer prompts")
@@ -23,6 +26,7 @@ b = TargetBackend(
     a.catalog,
     memory_controller=False,
     speculation=True,
+    native_linear_kernel=a.native_linear_kernel,
     deterministic_math=not a.source_math,
     stable_routing=a.stable_routing,
     dense_vendor_grouped=a.grouped_prefill,
@@ -97,6 +101,7 @@ try:
         assert b.runtime.pool.transient_fp4.calls > 0, "expert candidate never executed"
     result = dict(
         status="PASS" if output == reference else "TOKEN_DIFF",
+        native_linear_kernel=a.native_linear_kernel,
         reference=reference,
         speculative=output,
         remaining=[s.remaining for s in active],

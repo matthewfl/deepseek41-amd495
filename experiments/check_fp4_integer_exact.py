@@ -1,6 +1,7 @@
 """Finite native FP8 x FP4 integer decomposition; no model or dispatch change."""
 
 import ctypes
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -8,7 +9,11 @@ import torch
 from ds41_native import NativeOps
 
 torch.manual_seed(4950419)
-path = Path("build/libds41_fp4_integer_probe.so")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--library", type=Path, default=Path("build/libds41_fp4_integer_probe.so")
+)
+path = parser.parse_args().library
 lib = ctypes.CDLL(str(path.resolve()))
 prep = lib.ds41_fp4_integer_prepare
 prep.argtypes = [ctypes.c_void_p] * 2 + [ctypes.c_int] * 2 + [ctypes.c_void_p]
@@ -41,6 +46,8 @@ def measure(call):
 records = []
 with torch.inference_mode():
     for n, k, rows, raw in (
+        (16, 64, 256, "all_codes"),
+        (16, 64, 256, "extreme_scales"),
         (32, 32, 1, False),
         (97, 128, 3, True),
         (2304, 5120, 1, False),
@@ -50,7 +57,12 @@ with torch.inference_mode():
     ):
         x = torch.randn(rows, k, device="cuda", dtype=torch.bfloat16)
         q, s = ops.quantize(x)
-        if raw:
+        if raw in ("all_codes", "extreme_scales"):
+            # All activation encodings and FP4 nibbles, including NaNs/zeros.
+            raw_q = torch.arange(256, device="cuda", dtype=torch.int32).to(torch.uint8)
+            q = raw_q[:, None].expand(rows, k).contiguous().view(torch.float8_e4m3fn)
+            s.fill_(127)
+        elif raw:
             # Include the full finite FP8 range, signed zeros and subnormals.
             q = torch.randint(0, 256, (rows, k), device="cuda", dtype=torch.uint8)
             q[(q & 127) == 127] = 0
@@ -59,6 +71,16 @@ with torch.inference_mode():
             s.fill_(127)
         w = torch.randint(0, 256, (n, k // 2), device="cuda", dtype=torch.uint8)
         ws = torch.randint(120, 131, (n, k // 32), device="cuda", dtype=torch.uint8)
+        if raw in ("all_codes", "extreme_scales"):
+            codes = torch.arange(16, device="cuda", dtype=torch.uint8)
+            w = (codes * 17)[:, None].expand(n, k // 2).contiguous()
+            ws.fill_(127)
+            if raw == "extreme_scales":
+                s[:, 0] = 0
+                s[:, 1] = 254
+                ws[:, 0] = 254
+                ws[:, 1] = 0
+                ws[0, 0] = 255
         digits = torch.empty(
             (rows * k // 32 * 3 * 8,), device="cuda", dtype=torch.int32
         )

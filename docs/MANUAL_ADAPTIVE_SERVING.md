@@ -34,6 +34,17 @@ are rejected. `/health` reports liveness; `/ready` also checks admission state;
 `/metrics` reports scheduler and backend state. This launcher binds localhost by
 default; it has no authentication layer.
 
+An experimental exact FP4 expert projection can be selected with
+`--native-linear-kernel fp4_integer`. Build its separate library first with
+`cmake --build build --target integer-fp4 -j32` (the existing CMake configuration
+must enable `DS41_GPU_PROBES`). Do not rebuild this library while a process is
+using it. It preserves source FP8 activations/FP4 weights and BF16 outputs;
+temporary integer limbs are capped at 16 MiB per call, with reference fallback
+for larger calls or unaligned weight storage. FP8 dense execution is unchanged.
+This option is incompatible with compiled regions and remains opt-in. The
+standalone short model test improved warm decode about 15%; qualification of
+the integrated profile with MTP/concurrent HTTP is still pending.
+
 `--retain-experts` uses accepted per-request prefill/recent-decode routes to
 prefer resident experts during eviction. Preferences are soft: pressure can still
 reclaim them, while live GPU leases/events remain protected. This does not change

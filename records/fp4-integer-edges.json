@@ -1,0 +1,231 @@
+{
+  "status": "PASS",
+  "library_sha256": "0457d63c63d2d5142583352aea29629bb1b8a702e61dcd2797a640ef68330924",
+  "records": [
+    {
+      "n": 16,
+      "k": 64,
+      "rows": 256,
+      "raw_finite_codes": "all_codes",
+      "bitwise_differences": 0,
+      "elements": 4096,
+      "temporary_bytes": 49152,
+      "native_ms": 0.021191765864690144,
+      "prepare_ms": 0.0023132999738057452,
+      "projection_ms": 0.004987933238347371,
+      "combined_ms": 0.006834566593170166,
+      "speedup_including_prepare": 3.1006744284073893,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.008029233415921528,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.010171866416931153,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.010535867015520731,
+          "bitwise_differences": 32
+        }
+      }
+    },
+    {
+      "n": 16,
+      "k": 64,
+      "rows": 256,
+      "raw_finite_codes": "extreme_scales",
+      "bitwise_differences": 0,
+      "elements": 4096,
+      "temporary_bytes": 49152,
+      "native_ms": 0.008937233686447143,
+      "prepare_ms": 0.0022013001143932343,
+      "projection_ms": 0.004247933129469554,
+      "combined_ms": 0.006349266568819682,
+      "speedup_including_prepare": 1.4076009550987494,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.006849899888038635,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.008246600131193797,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.007689233124256134,
+          "bitwise_differences": 32
+        }
+      }
+    },
+    {
+      "n": 32,
+      "k": 32,
+      "rows": 1,
+      "raw_finite_codes": false,
+      "bitwise_differences": 0,
+      "elements": 32,
+      "temporary_bytes": 96,
+      "native_ms": 0.008136566480000813,
+      "prepare_ms": 0.0022172999878724417,
+      "projection_ms": 0.002578633278608322,
+      "combined_ms": 0.004650599757830302,
+      "speedup_including_prepare": 1.749573582697828,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.0027866333723068236,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.002983966718117396,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.0031493000686168672,
+          "bitwise_differences": 0
+        }
+      }
+    },
+    {
+      "n": 97,
+      "k": 128,
+      "rows": 3,
+      "raw_finite_codes": true,
+      "bitwise_differences": 0,
+      "elements": 291,
+      "temporary_bytes": 1152,
+      "native_ms": 0.011879866321881613,
+      "prepare_ms": 0.007073233524958293,
+      "projection_ms": 0.003479933242003123,
+      "combined_ms": 0.00563726673523585,
+      "speedup_including_prepare": 2.107380558671504,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.0032679667075475056,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.002931966632604599,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.0036666333675384522,
+          "bitwise_differences": 0
+        }
+      }
+    },
+    {
+      "n": 2304,
+      "k": 5120,
+      "rows": 1,
+      "raw_finite_codes": false,
+      "bitwise_differences": 0,
+      "elements": 2304,
+      "temporary_bytes": 15360,
+      "native_ms": 0.18114439646402994,
+      "prepare_ms": 0.003206633279720942,
+      "projection_ms": 0.1365596294403076,
+      "combined_ms": 0.1411635716756185,
+      "speedup_including_prepare": 1.2832233862733644,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.22522385915120444,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.18371769587198894,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.20366819699605307,
+          "bitwise_differences": 0
+        }
+      }
+    },
+    {
+      "n": 2304,
+      "k": 5120,
+      "rows": 3,
+      "raw_finite_codes": false,
+      "bitwise_differences": 0,
+      "elements": 6912,
+      "temporary_bytes": 46080,
+      "native_ms": 0.6579972585042317,
+      "prepare_ms": 0.0029253001014391583,
+      "projection_ms": 0.359470272064209,
+      "combined_ms": 0.3724269231160482,
+      "speedup_including_prepare": 1.7667821998443434,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.665228271484375,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.5396766026814779,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.5869080225626627,
+          "bitwise_differences": 1
+        }
+      }
+    },
+    {
+      "n": 5120,
+      "k": 2304,
+      "rows": 1,
+      "raw_finite_codes": false,
+      "bitwise_differences": 0,
+      "elements": 5120,
+      "temporary_bytes": 6912,
+      "native_ms": 0.2013932704925537,
+      "prepare_ms": 0.0028839667638142904,
+      "projection_ms": 0.1021866003672282,
+      "combined_ms": 0.11423713366190592,
+      "speedup_including_prepare": 1.762940508369139,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.22300896644592286,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.17356430689493815,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.1887934366861979,
+          "bitwise_differences": 0
+        }
+      }
+    },
+    {
+      "n": 5120,
+      "k": 2304,
+      "rows": 3,
+      "raw_finite_codes": false,
+      "bitwise_differences": 0,
+      "elements": 15360,
+      "temporary_bytes": 20736,
+      "native_ms": 0.6336926778157552,
+      "prepare_ms": 0.002949299911657969,
+      "projection_ms": 0.3206556955973307,
+      "combined_ms": 0.34407269159952797,
+      "speedup_including_prepare": 1.8417406940081162,
+      "preallocated_alternatives": {
+        "native": {
+          "ms": 0.6442753473917643,
+          "bitwise_differences": 0
+        },
+        "subgroup": {
+          "ms": 0.5233742713928222,
+          "bitwise_differences": 0
+        },
+        "dot2": {
+          "ms": 0.566624132792155,
+          "bitwise_differences": 2
+        }
+      }
+    }
+  ],
+  "scope": "Finite synthetic component only; includes preparation, no model quality or runtime dispatch qualification"
+}

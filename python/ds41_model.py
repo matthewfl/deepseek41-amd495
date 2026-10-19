@@ -249,7 +249,12 @@ class TargetRuntime:
         mtp=False,
         progress=None,
     ):
-        if native_linear_kernel not in ("reference", "fp8_tiled", "mxfp4_q8"):
+        if native_linear_kernel not in (
+            "reference",
+            "fp8_tiled",
+            "mxfp4_q8",
+            "fp4_integer",
+        ):
             raise ValueError("unknown native linear kernel")
         if route_journal is not None and not isinstance(route_journal, RouteJournal):
             raise ValueError("RouteJournal instance required")
