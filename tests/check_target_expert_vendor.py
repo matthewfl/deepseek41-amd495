@@ -3,6 +3,7 @@
 import argparse
 import json
 import time
+import sys
 import torch
 from ds41_model import TargetRuntime
 from ds41_codec import TextCodec
@@ -12,17 +13,21 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
 p.add_argument("--grouped", action="store_true")
+p.add_argument("--prefill-tokens", type=int, default=0)
 a = p.parse_args()
+if a.prefill_tokens and not 32 <= a.prefill_tokens <= 4096:
+    p.error("larger prefill screen requires 32..4096 tokens")
+context_limit = max(128, a.prefill_tokens + 8)
 r = TargetRuntime(
     a.catalog,
-    max_context=128,
+    max_context=context_limit,
     expert_budget=96 << 30,
     expert_vendor_workspace=(128 if a.grouped else 32) << 20,
     expert_vendor_grouped=a.grouped,
 )
 try:
     assert r.pool.transient_fp4.grouped == a.grouped
-    codec = TextCodec(a.source, max_context=128)
+    codec = TextCodec(a.source, max_context=context_limit)
     cases = [
         ("The capital of France is", " Paris."),
         ("The capital of Japan is", " Tokyo."),
@@ -49,16 +54,35 @@ try:
             None,
         ),
     ]
+    if a.prefill_tokens:
+        passage = "The research team measured memory traffic and computation separately. Each observation was recorded before comparing the results. "
+        cases = [(passage * a.prefill_tokens, None)]
     rows = []
     valid = True
     total_calls = 0
-    for prompt, expected_text in cases:
+    for case_index, (prompt, expected_text) in enumerate(cases):
         inputs = torch.tensor(
             [r.tokenizer.encode(prompt, add_special_tokens=True)], device="cuda"
         )
+        if a.prefill_tokens:
+            inputs = inputs[:, : a.prefill_tokens].contiguous()
+            assert inputs.shape[1] == a.prefill_tokens
+            prompt = r.tokenizer.decode(inputs[0].tolist())
         reference = teacher = None
         runs = []
         for mode in ("native", "vendor", "native"):
+            print(
+                json.dumps(
+                    dict(
+                        event="mode_start",
+                        case=case_index,
+                        mode=mode,
+                        prompt_tokens=inputs.shape[1],
+                    )
+                ),
+                file=sys.stderr,
+                flush=True,
+            )
             r.reset()
             executor = r.pool.transient_fp4
             executor.allow_admission = mode == "vendor"
@@ -109,17 +133,40 @@ try:
                     expert_loads=r.pool.stats()["loads"] - before_loads,
                 )
             )
-        rows.append(dict(prompt=prompt, prompt_tokens=inputs.shape[1], runs=runs))
+            print(
+                json.dumps(
+                    dict(
+                        event="mode_end",
+                        case=case_index,
+                        mode=mode,
+                        prefill_tps=runs[-1]["prefill_tps"],
+                        decode_tps=runs[-1]["decode_tps"],
+                        expert_loads=runs[-1]["expert_loads"],
+                        screen_pass=passes,
+                    )
+                ),
+                file=sys.stderr,
+                flush=True,
+            )
+        rows.append(
+            dict(
+                prompt=prompt,
+                prompt_tokens=inputs.shape[1],
+                input_token_ids=inputs[0].tolist(),
+                runs=runs,
+            )
+        )
     valid = valid and total_calls > 0
     print(
         json.dumps(
             dict(
                 status="PASS" if valid else "QUALITY_FAIL",
                 timing_completed_device_work=True,
+                larger_prefill_tokens=a.prefill_tokens,
                 rows=rows,
                 expert_vendor=r.pool.transient_fp4.stats(),
                 source_identity=r.checkpoint.metadata["source_identity"],
-                scope="Four prompts, three teacher-forced logit rows each; original control math, transient expert prefill only; small quality screen, not corpus/MTP/long-context qualification",
+                scope="Three teacher-forced logit rows per recorded prompt; original control math, transient expert prefill only; small quality screen, not corpus/MTP/long-context qualification",
             ),
             indent=2,
         ),

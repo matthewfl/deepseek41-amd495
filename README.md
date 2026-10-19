@@ -367,3 +367,19 @@ limit. Two real interleaved adapter requests match ordinary target output;
 full MTP HTTP streaming, pressure and 1/2/4-stream qualification are still pending.
 The flag is experimental and does not promise a speedup on every prompt. Launch
 manually in the foreground; no service/autostart is installed.
+
+### Experimental grouped expert prefill
+
+```bash
+./scripts/serve.sh --expert-prefill-gemm --expert-gib 96 --expert-prefill-workspace-mib 128
+```
+
+This opt-in uses grouped BF16/F32 GEMM with ordered accumulation for initial
+FP4 expert prefill. Checkpoint weights stay packed FP4; decode stays native.
+It retains the original control math and requires uncompiled execution.
+A synchronized 128-token screen measured 3.84 versus 3.28 warm prefill TPS,
+with identical tested distributions. This is a small quality/performance screen,
+not general context/quality acceptance. The workspace setting limits logical
+operator payload; existing model/KV/FFN storage and allocator/library workspace
+are separate. The new launcher option and its combination with MTP still need
+live HTTP qualification. No default or automatic startup is changed.

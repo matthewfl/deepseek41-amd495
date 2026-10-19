@@ -35,6 +35,12 @@ def main():
         choices=("reference", "fp8_tiled"),
         default="reference",
     )
+    p.add_argument(
+        "--expert-prefill-gemm",
+        action="store_true",
+        help="experimental grouped FP4 expert prefill; decode stays native",
+    )
+    p.add_argument("--expert-prefill-workspace-mib", type=int, default=128)
     p.add_argument("--sample-mib", type=int, default=0)
     p.add_argument("--sample-every", type=int, default=1024)
     a = p.parse_args()
@@ -45,6 +51,10 @@ def main():
         p.error("context, memory and queue limits must be positive")
     if a.sample_mib < 0 or a.sample_every < 1:
         p.error("sample memory must be nonnegative and sample interval positive")
+    if a.expert_prefill_workspace_mib < 1:
+        p.error("expert prefill workspace must be positive")
+    if a.expert_prefill_gemm and a.compiled_math:
+        p.error("expert prefill GEMM currently requires uncompiled native execution")
     if a.mtp and a.compiled_math:
         p.error("MTP currently requires eager control math")
     if a.compiled_math and a.native_linear_kernel != "reference":
@@ -66,6 +76,12 @@ def main():
                 context_budget=a.context_mib << 20,
                 compiled_math=a.compiled_math,
                 speculation=a.mtp,
+                expert_vendor_workspace=(
+                    (a.expert_prefill_workspace_mib << 20)
+                    if a.expert_prefill_gemm
+                    else 0
+                ),
+                expert_vendor_grouped=a.expert_prefill_gemm,
                 native_linear_kernel=a.native_linear_kernel,
                 sample_bank=(
                     None

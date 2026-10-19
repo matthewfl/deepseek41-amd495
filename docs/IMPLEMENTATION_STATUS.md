@@ -1587,3 +1587,30 @@ decode checks pass after the refactor (`records/transient-projection-after-chunk
 `records/pool-vendor-after-chunks.json`). The earlier four-prompt target screen
 predates this refactor; a larger model workload still needs quality/performance
 validation. Defaults and HTTP launch options are unchanged.
+
+## Synchronized 128-token grouped-prefill screen passes
+
+The larger single-prompt screen passes with identical tested distributions and
+all three teacher-forced predictions for both grouped and repeated native runs.
+Input token IDs are retained for reproducibility. Cold native prefill is 2.026
+TPS with 3,613 expert loads. Warm grouped prefill is 3.845 TPS versus warm native
+3.276 TPS, both zero loads (about 17.4% faster). Decode is 1.599 versus 1.615 TPS.
+Do not compare cold native with warm grouped as a kernel speedup. Record:
+`records/target-expert-grouped-128.json`. Peak charged workspace is 122,124,292
+bytes under 128 MiB, with 4,638 transient projections and 5,520 row chunks.
+This qualifies this small longer screen, not corpus/MTP/large-context performance.
+
+The test supports an explicitly bounded larger prompt and emits per-mode start/
+end records to stderr so completed partial results remain reviewable while a
+later mode runs. GPU completion remains inside every timing interval. The manual
+launcher now exposes `--expert-prefill-gemm` with a separate positive workspace
+limit; compiled execution is rejected and defaults stay native. Help/invalid-
+combination checks pass, but a live HTTP run with this new flag remains pending.
+
+A separate standalone contiguous-layout packing probe preserves the captured
+expert/oracle exactly, but takes about 12.9 ms for nine rows and 15.0 ms for 32
+rows, worse than the selected strided/chunked operator. At 128 rows its full-
+partial prototype takes 22.6 ms, but uses different unintegrated workspace and
+is not a drop-in 128 MiB comparison (`records/fp4-expert-packed.json`). No packing
+change is selected from this limited screen; optimized packing/converter fusion
+and wider layout tuning remain untested. Existing vendor kernels are reused.

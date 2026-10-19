@@ -1,0 +1,8 @@
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+{"event": "mode_start", "case": 0, "mode": "native", "prompt_tokens": 128}
+{"event": "mode_end", "case": 0, "mode": "native", "prefill_tps": 2.0263184460242454, "decode_tps": 1.2086423161595226, "expert_loads": 3613, "screen_pass": true}
+{"event": "mode_start", "case": 0, "mode": "vendor", "prompt_tokens": 128}
+{"event": "mode_end", "case": 0, "mode": "vendor", "prefill_tps": 3.8447424142962707, "decode_tps": 1.5987035116326584, "expert_loads": 0, "screen_pass": true}
+{"event": "mode_start", "case": 0, "mode": "native", "prompt_tokens": 128}
+{"event": "mode_end", "case": 0, "mode": "native", "prefill_tps": 3.275680402833938, "decode_tps": 1.614549729388978, "expert_loads": 0, "screen_pass": true}

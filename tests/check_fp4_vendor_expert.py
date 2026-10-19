@@ -19,7 +19,10 @@ p.add_argument("--grouped", action="store_true")
 p.add_argument("--native-reduction", action="store_true")
 p.add_argument("--double", action="store_true")
 p.add_argument("--rows", type=int, nargs="*", default=[])
+p.add_argument("--pack", action="store_true")
 a = p.parse_args()
+if a.pack and (not a.grouped or a.bounded):
+    p.error("packing probe requires standalone grouped mode")
 if a.double and (a.grouped or a.bounded):
     p.error("double prototype has separate workspace")
 if any(rows < 1 for rows in a.rows):
@@ -83,11 +86,11 @@ try:
         if a.double:
             return (activation.double() @ weight.double().T).to(torch.bfloat16)
         if a.grouped:
-            partials = torch.bmm(
-                activation.reshape(-1, k // 32, 32).transpose(0, 1),
-                weight.reshape(n, k // 32, 32).permute(1, 2, 0),
-                out_dtype=torch.float32,
-            )
+            grouped_x = activation.reshape(-1, k // 32, 32).transpose(0, 1)
+            grouped_w = weight.reshape(n, k // 32, 32).permute(1, 2, 0)
+            if a.pack:
+                grouped_x, grouped_w = grouped_x.contiguous(), grouped_w.contiguous()
+            partials = torch.bmm(grouped_x, grouped_w, out_dtype=torch.float32)
             if a.native_reduction:
                 return ops.ordered_groups(partials).reshape(*value.shape[:-1], n)
             combined = torch.zeros_like(partials[0])
@@ -177,6 +180,7 @@ try:
                 captured_rows=x.shape[0],
                 float64_projection_oracle=oracle_records,
                 grouped_prototype=a.grouped,
+                packed_prototype=a.pack,
                 native_reduction=a.native_reduction or (a.bounded and a.grouped),
                 additional_rows_repeat_captured_inputs=bool(a.rows),
                 double_prototype=a.double,

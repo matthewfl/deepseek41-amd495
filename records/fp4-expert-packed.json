@@ -1,0 +1,74 @@
+{
+  "status": "PASS",
+  "layer": 36,
+  "expert": 76,
+  "captured_rows": 9,
+  "float64_projection_oracle": [
+    {
+      "projection": "w1",
+      "elements": 20736,
+      "native_different_elements": 0,
+      "native_nmse": 0.0,
+      "vendor_different_elements": 0,
+      "vendor_nmse": 0.0
+    },
+    {
+      "projection": "w3",
+      "elements": 20736,
+      "native_different_elements": 0,
+      "native_nmse": 0.0,
+      "vendor_different_elements": 0,
+      "vendor_nmse": 0.0
+    },
+    {
+      "projection": "w2",
+      "elements": 46080,
+      "native_different_elements": 0,
+      "native_nmse": 0.0,
+      "vendor_different_elements": 0,
+      "vendor_nmse": 0.0
+    }
+  ],
+  "grouped_prototype": true,
+  "packed_prototype": true,
+  "native_reduction": true,
+  "additional_rows_repeat_captured_inputs": true,
+  "double_prototype": false,
+  "bounded_projection": null,
+  "records": [
+    {
+      "rows": 1,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.0005252545932307839,
+      "vendor_seconds": 0.012499291822314263
+    },
+    {
+      "rows": 9,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.005532267200760543,
+      "vendor_seconds": 0.012907809996977448
+    },
+    {
+      "rows": 32,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.02045500238891691,
+      "vendor_seconds": 0.014992256206460297
+    },
+    {
+      "rows": 128,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "replay_exact": true,
+      "native_seconds": 0.07991031261626631,
+      "vendor_seconds": 0.022554610413499175
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "One actual expert, actual routed inputs; per-projection BF16 expansion cap32MiB, no runtime workspace/admission integration or model quality claim"
+}
