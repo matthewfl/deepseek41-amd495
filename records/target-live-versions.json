@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "changed_expert": [
+    "main",
+    0,
+    32
+  ],
+  "compact_expert_actually_executed": true,
+  "native_first_token": 11111,
+  "mixed_first_token": 11111,
+  "mixed_logit_nmse": 0.5462832450866699,
+  "frozen_native_replay_logits_exact": true,
+  "promoted_native_logits_exact": true,
+  "final_precision_epoch": 2,
+  "scope": "Released full target explicit one-expert mixed tier and snapshot replay; not automatic policy, acceptable model quality, MTP or TPS acceptance"
+}

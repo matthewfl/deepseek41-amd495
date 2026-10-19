@@ -46,6 +46,9 @@ class MemoryController:
             except (OSError, ValueError, RuntimeError) as exc:
                 # Missing telemetry is not proof of headroom. Preserve active
                 # contexts/expert precision, pause new work and stop prefetch.
+                transitions = getattr(self.runtime, "precision_transitions", None)
+                if transitions is not None:
+                    transitions.pause()
                 pool.set_prefetch_enabled(False)
                 pool.collect(reclaim=True)
                 self.policy.last_pressure = now
@@ -75,6 +78,12 @@ class MemoryController:
                 upcoming=upcoming,
                 now=now,
             )
+            transitions = getattr(self.runtime, "precision_transitions", None)
+            if transitions is not None:
+                if decision.allow_background:
+                    transitions.resume()
+                else:
+                    transitions.pause()
             pool.set_prefetch_enabled(decision.allow_background)
             changed = decision.budget != stats["budget_bytes"]
             if changed:

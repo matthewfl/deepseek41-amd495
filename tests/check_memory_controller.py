@@ -35,10 +35,22 @@ try:
     before = torch.cuda.memory_allocated()
     before_reserved = torch.cuda.memory_reserved()
     pool.prefetch([("main", 0, 3)])
+
+    class TransitionObserver:
+        pauses = 0
+
+        def pause(self):
+            self.pauses += 1
+
+        def resume(self):
+            pass
+
+    transition_observer = TransitionObserver()
     runtime = SimpleNamespace(
         pool=pool,
         device=torch.cuda.current_device(),
         _contexts=SimpleNamespace(bytes_per_context=5472768),
+        precision_transitions=transition_observer,
     )
     policy = BudgetPolicy(ceiling=3 * size, floor=size)
     controller = MemoryController(runtime, policy=policy, probe=Probe())
@@ -49,6 +61,7 @@ try:
     assert pressured["pool"]["over_budget_bytes"] == size
     assert pressured["pool"]["pinned_versions"] == 2
     assert after <= before - size, (before, after)
+    assert transition_observer.pauses >= 1
     assert not pressured["pool"]["prefetch_enabled"]
     assert pressured["pool"]["prefetch_slots"] == 0
     try:
@@ -94,6 +107,7 @@ try:
                 demand_load_with_prefetch_disabled=True,
                 live_linux_sample=live,
                 missing_telemetry_snapshot=missing,
+                transition_pause_calls=transition_observer.pauses,
                 scope="Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim",
             ),
             indent=2,

@@ -19,6 +19,12 @@ import torch
 import torch.nn.functional as F
 from ds41_checkpoint import NativeCheckpoint, DiskEngramEmbedding
 from ds41_contexts import ContextBank
+from ds41_expert_versions import (
+    PrecisionManifest,
+    PrecisionSnapshot,
+    SnapshotExpertPool,
+)
+from ds41_transitions import VersionTransitions
 from ds41_dense import Bf16Dense, Bf16Head, GroupedOutputProjection
 from ds41_gpu_experts import CachedMoE, GpuExpertPool
 import ds41_official_kernels as kernels
@@ -121,11 +127,16 @@ class TargetRuntime:
         cpu_expert_budget=256 << 20,
         compiled_math=False,
         context_budget=256 << 20,
+        sidecars=None,
         progress=None,
     ):
         self._call_lock = threading.RLock()
         self._closed = False
         self._contexts = None
+        self.precision_manifest = PrecisionManifest()
+        self.precision_transitions = None
+        self._expert_view = None
+        self.last_precision_epoch = None
         self._state = []
         self.position = 0
         self._failed = False
@@ -191,8 +202,16 @@ class TargetRuntime:
                     (value, value.clone()) for _, value in self.model.named_buffers()
                 ]
             self.pool = GpuExpertPool(
-                self.checkpoint, gpu_budget=expert_budget, cpu_budget=cpu_expert_budget
+                self.checkpoint,
+                gpu_budget=expert_budget,
+                cpu_budget=cpu_expert_budget,
+                sidecars=sidecars,
             )
+            self._expert_view = SnapshotExpertPool(self.pool)
+            if sidecars is not None:
+                self.precision_transitions = VersionTransitions(
+                    self.pool, self.precision_manifest
+                )
             # Replace disk tables before enumerating parameters: these arrays
             # must never be admitted as resident tensors.
             for layer in self.model.layers:
@@ -248,7 +267,7 @@ class TargetRuntime:
                 layer.ffn = CachedMoE(
                     original.gate,
                     original.shared_experts,
-                    self.pool,
+                    self._expert_view,
                     family="main",
                     layer=layer.layer_id,
                     dim=self.args.dim,
@@ -430,7 +449,7 @@ class TargetRuntime:
             self._failed = False
 
     @torch.inference_mode()
-    def forward(self, ids, start_pos=0):
+    def forward(self, ids, start_pos=0, *, precision_snapshot=None):
         with self._call_lock:
             self._check_context()
             if self._failed:
@@ -449,6 +468,14 @@ class TargetRuntime:
                 raise ValueError(
                     "initial official decode path accepts one position at a time"
                 )
+            if precision_snapshot is not None and not isinstance(
+                precision_snapshot, PrecisionSnapshot
+            ):
+                raise ValueError("immutable PrecisionSnapshot required")
+            if precision_snapshot is None and self.precision_transitions is not None:
+                self.precision_transitions.poll()
+            snapshot = precision_snapshot or self.precision_manifest.snapshot()
+            self._expert_view.snapshot = snapshot
             try:
                 with torch.cuda.device(self.device), torch.device(
                     f"cuda:{self.device}"
@@ -457,6 +484,9 @@ class TargetRuntime:
             except BaseException:
                 self._failed = True
                 raise
+            finally:
+                self._expert_view.snapshot = None
+            self.last_precision_epoch = snapshot.epoch
             self.position += ids.shape[1]
             return result
 
@@ -467,11 +497,15 @@ class TargetRuntime:
             self._closed = True
             for disk in self.disk_embeddings:
                 disk.close()
+            if self.precision_transitions is not None:
+                self.precision_transitions.close()
+                self.precision_transitions = None
             if self.pool is not None:
                 self.pool.close()
             with torch.cuda.device(self.device):
                 torch.cuda.current_stream().synchronize()
                 self.model = None
+                self._expert_view = None
                 self._state = []
                 if self._contexts is not None:
                     self._contexts.close()

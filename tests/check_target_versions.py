@@ -1,0 +1,102 @@
+"""Released model with one genuinely routed compact expert and frozen replay."""
+
+import argparse
+import json
+from pathlib import Path
+import tempfile
+import time
+import torch
+from ds41_artifacts import SidecarStore
+from ds41_expert_versions import ExpertVersion
+from ds41_model import TargetRuntime
+from ds41_quantization_service import QuantizationService
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--catalog", required=True)
+a = p.parse_args()
+runtime = service = None
+try:
+    with tempfile.TemporaryDirectory(
+        dir=Path(__file__).resolve().parents[1] / "cache"
+    ) as root:
+        runtime = TargetRuntime(
+            a.catalog,
+            max_context=64,
+            expert_budget=32 << 30,
+            sidecars=SidecarStore(root),
+        )
+        ids = torch.tensor(
+            [
+                runtime.tokenizer.encode(
+                    "The capital of France is", add_special_tokens=True
+                )
+            ],
+            device="cuda",
+        )
+        deadline = time.monotonic() + 600
+        native_snapshot = runtime.precision_manifest.snapshot()
+        token, score, _ = runtime.forward(ids, precision_snapshot=native_snapshot)
+        reference = score.cpu()
+        selected = min(
+            key for key in runtime.pool._versions if key[0] == "main" and key[1] == 0
+        )
+        service = QuantizationService(runtime.checkpoint, root)
+        result = service.request(selected).result(30)
+        compact = ExpertVersion(selected, result.key, result.record_id)
+        job = runtime.precision_transitions.stage(compact)
+        while not job.future.done():
+            assert time.monotonic() < deadline
+            time.sleep(0.002)
+        observed = []
+        original = runtime.pool.acquire_version
+
+        def track(reference, **kwargs):
+            observed.append(reference)
+            return original(reference, **kwargs)
+
+        runtime.pool.acquire_version = track
+        runtime.reset()
+        mixed_token, mixed_score, _ = runtime.forward(ids)
+        assert compact in observed, "compact expert was not used in real routing"
+        assert runtime.last_precision_epoch == 1
+        # Replaying the old transaction view must not inherit the published tier.
+        observed.clear()
+        runtime.reset()
+        replay, replayed, _ = runtime.forward(ids, precision_snapshot=native_snapshot)
+        assert compact not in observed
+        assert torch.equal(reference, replayed.cpu())
+        assert int(token.item()) == int(replay.item())
+        native = ExpertVersion(selected)
+        job = runtime.precision_transitions.stage(native)
+        while not job.future.done():
+            assert time.monotonic() < deadline
+            time.sleep(0.002)
+        runtime.reset()
+        promoted, promoted_score, _ = runtime.forward(ids)
+        assert runtime.last_precision_epoch == 2
+        assert torch.equal(reference, promoted_score.cpu())
+        error = mixed_score.cpu() - reference
+        print(
+            json.dumps(
+                dict(
+                    status="PASS",
+                    changed_expert=selected,
+                    compact_expert_actually_executed=True,
+                    native_first_token=int(token.item()),
+                    mixed_first_token=int(mixed_token.item()),
+                    mixed_logit_nmse=float(
+                        error.square().sum() / reference.square().sum().clamp_min(1e-30)
+                    ),
+                    frozen_native_replay_logits_exact=True,
+                    promoted_native_logits_exact=True,
+                    final_precision_epoch=runtime.last_precision_epoch,
+                    scope="Released full target explicit one-expert mixed tier and snapshot replay; not automatic policy, acceptable model quality, MTP or TPS acceptance",
+                ),
+                indent=2,
+            )
+        )
+finally:
+    if service is not None:
+        service.close()
+    if runtime is not None:
+        runtime.close()

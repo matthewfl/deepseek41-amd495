@@ -1,0 +1,162 @@
+{
+  "status": "PASS",
+  "expert_bytes": 18800640,
+  "pressure_snapshot": {
+    "sample": {
+      "available": 1073741824,
+      "memory_some_avg10": 0,
+      "memory_full_avg10": 0,
+      "io_some_avg10": 0,
+      "cgroup_headroom": null,
+      "gpu_free": 171578384384,
+      "gpu_allocator_unused": 10706944
+    },
+    "decision": {
+      "budget": 18800640,
+      "allow_admission": false,
+      "allow_background": false,
+      "pressured": true,
+      "reason": "memory_pressure"
+    },
+    "pool": {
+      "budget_bytes": 18800640,
+      "resident_payload_bytes": 37601280,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 18800640,
+      "versions": 2,
+      "compact_versions": 0,
+      "pinned_versions": 2,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": false,
+      "hits": 0,
+      "loads": 3,
+      "evictions": 1
+    },
+    "torch_allocated_bytes": 37601280,
+    "torch_reserved_bytes": 46137344,
+    "cpu_cache": {
+      "budget_bytes": 67108864,
+      "resident_bytes": 37601280,
+      "reserved_bytes": 18800640,
+      "over_budget_bytes": 0,
+      "resident_versions": 2,
+      "pending_loads": 1,
+      "epoch": 3,
+      "hits": 0,
+      "deduplicated": 0,
+      "loader_calls": 4,
+      "cancelled": 0,
+      "failed": 0,
+      "evicted": 1
+    }
+  },
+  "retired_snapshot": {
+    "sample": {
+      "available": 1073741824,
+      "memory_some_avg10": 0,
+      "memory_full_avg10": 0,
+      "io_some_avg10": 0,
+      "cgroup_headroom": null,
+      "gpu_free": 171574136832,
+      "gpu_allocator_unused": 8525312
+    },
+    "decision": {
+      "budget": 18800640,
+      "allow_admission": false,
+      "allow_background": false,
+      "pressured": true,
+      "reason": "memory_pressure"
+    },
+    "pool": {
+      "budget_bytes": 18800640,
+      "resident_payload_bytes": 18800640,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 1,
+      "compact_versions": 0,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": false,
+      "hits": 0,
+      "loads": 3,
+      "evictions": 2
+    },
+    "torch_allocated_bytes": 18811392,
+    "torch_reserved_bytes": 25165824,
+    "cpu_cache": {
+      "budget_bytes": 67108864,
+      "resident_bytes": 37601280,
+      "reserved_bytes": 0,
+      "over_budget_bytes": 0,
+      "resident_versions": 2,
+      "pending_loads": 0,
+      "epoch": 3,
+      "hits": 0,
+      "deduplicated": 0,
+      "loader_calls": 4,
+      "cancelled": 1,
+      "failed": 1,
+      "evicted": 1
+    }
+  },
+  "torch_active_bytes_released": 18800640,
+  "torch_reserved_bytes_released": 20971520,
+  "pinned_expert_execution_finite": true,
+  "demand_load_with_prefetch_disabled": true,
+  "live_linux_sample": {
+    "available": 196798070784,
+    "memory_some_avg10": 0.0,
+    "memory_full_avg10": 0.0,
+    "io_some_avg10": 0.25,
+    "cgroup_headroom": null,
+    "gpu_free": null,
+    "gpu_allocator_unused": 0
+  },
+  "missing_telemetry_snapshot": {
+    "sample": null,
+    "decision": {
+      "budget": 18800640,
+      "allow_admission": false,
+      "allow_background": false,
+      "pressured": true,
+      "reason": "telemetry_unavailable"
+    },
+    "error": "injected telemetry read error",
+    "pool": {
+      "budget_bytes": 18800640,
+      "resident_payload_bytes": 18800640,
+      "reserved_payload_bytes": 0,
+      "over_budget_bytes": 0,
+      "versions": 1,
+      "compact_versions": 0,
+      "pinned_versions": 0,
+      "inflight_events": 0,
+      "prefetch_slots": 0,
+      "prefetch_enabled": false,
+      "hits": 0,
+      "loads": 4,
+      "evictions": 3
+    },
+    "cpu_cache": {
+      "budget_bytes": 67108864,
+      "resident_bytes": 56401920,
+      "reserved_bytes": 0,
+      "over_budget_bytes": 0,
+      "resident_versions": 3,
+      "pending_loads": 0,
+      "epoch": 4,
+      "hits": 0,
+      "deduplicated": 0,
+      "loader_calls": 5,
+      "cancelled": 1,
+      "failed": 1,
+      "evicted": 1
+    },
+    "torch_allocated_bytes": 18811392,
+    "torch_reserved_bytes": 23068672
+  },
+  "transition_pause_calls": 4,
+  "scope": "Injected memory pressure with real native expert allocations; no whole-model/KV/MTP/quantization or OS-level available-memory claim"
+}

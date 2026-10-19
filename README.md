@@ -225,3 +225,27 @@ flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
 This CPU-only real-source check exercises generation, shared-job cancellation,
 restart reuse and pause before publication. No conversion script or root package
 installation is required for the service component.
+
+
+## Live expert versions (experimental integration)
+
+The pool can now hold explicit native FP4 and compact FP2S revisions under one
+shared budget. Immutable precision snapshots survive GPU eviction; background
+staging preserves the old version until an owner-boundary publication. Pressure
+pauses staging. `TargetRuntime(..., sidecars=SidecarStore(path))` enables this
+infrastructure; explicit `precision_snapshot` fixes the expert view across calls.
+Default HTTP serving remains native-only, pending automatic quality-gated policy.
+
+```sh
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_live_versions.py \
+    --catalog cache/official-1017.sqlite
+flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
+  scripts/native-python.sh tests/check_target_versions.py \
+    --catalog cache/official-1017.sqlite
+```
+
+The first test checks real coexisting expert versions, blocked-load continuation,
+transition budget failure and snapshot reload. The second checks a genuinely
+routed compact expert and exact native replay/promotion. Its mixed logits drift
+substantially; these are mechanics checks, not an approved quality configuration.

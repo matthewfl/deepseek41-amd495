@@ -1,8 +1,9 @@
-"""Budgeted exact-FP4 GPU expert residency for the official-model host.
+"""Shared-budget native FP4 and explicit immutable compact expert residency.
 
-CPU reads use the existing asynchronous cache. GPU versions are immutable and
-leases/events prevent eviction while referenced or in flight. Mixed tiers and
-policy selection will extend this boundary; this is the exact reference mode.
+CPU native reads use the asynchronous cache. Separate version identities share
+one GPU budget; leases/events protect both tiers. Default acquire is exact FP4.
+Precision manifests and owner-boundary transitions select compact versions only
+when explicitly configured; this module does not decide quantization quality.
 """
 
 from collections import OrderedDict
@@ -14,6 +15,7 @@ import torch
 import torch.nn.functional as F
 from ds41_checkpoint import NativeLinear
 from ds41_native import NativeOps
+from ds41_expert_versions import ExpertVersion
 
 
 class NativeExpertModule(torch.nn.Module):
@@ -126,8 +128,11 @@ class GpuExpertPool:
         cpu_budget=256 << 20,
         workers=4,
         prefetch_limit=8,
+        sidecars=None,
     ):
         self.checkpoint = checkpoint
+        self.sidecars = sidecars
+        self._source_hashes = {}
         self.device = torch.cuda.current_device()
         self.budget = operator.index(gpu_budget)
         prefetch_limit = operator.index(prefetch_limit)
@@ -206,7 +211,69 @@ class GpuExpertPool:
             self.evictions += 1
 
     def acquire(self, key, *, wait_for_inflight=False):
-        key = self._key(key)
+        return self.acquire_version(
+            ExpertVersion(self._key(key)), wait_for_inflight=wait_for_inflight
+        )
+
+    def _compact_bytes(self, reference):
+        if self.sidecars is None:
+            raise RuntimeError("compact expert store is not configured")
+        if (
+            reference.artifact.source_identity
+            != self.checkpoint.metadata["source_identity"]
+        ):
+            raise ValueError("compact expert source identity mismatch")
+        family, layer, expert = reference.key
+        prefix = (
+            f'{"layers" if family == "main" else "mtp"}.{layer}.ffn.experts.{expert}'
+        )
+        shapes = {}
+        for name in ("w1", "w2", "w3"):
+            info = self.checkpoint.info(f"{prefix}.{name}.weight")
+            if info["dtype"] != "I8" or len(info["shape"]) != 2:
+                raise ValueError("compact representation requires canonical FP4 expert")
+            n, k = info["shape"]
+            shapes[name] = [n, k * 2]
+        self.sidecars.shapes_valid(shapes)
+        return sum(n * (k // 32) * 10 for n, k in shapes.values()), shapes
+
+    def _upload_compact(self, reference, shapes):
+        # Verify a canonical payload hash once per pool lifetime. A sidecar's
+        # self-reported source hash is not proof of its source checkpoint.
+        key = reference.key
+        if key not in self._source_hashes:
+            future = self.cpu.request(key)
+            source = None
+            try:
+                source = future.result()
+                self._source_hashes[key] = source.part("w1", "weight").metadata[
+                    "sha256"
+                ]
+            finally:
+                if source is not None:
+                    source.close()
+                future.close()
+        if self._source_hashes[key] != reference.artifact.source_sha256:
+            raise ValueError("compact expert canonical payload hash mismatch")
+        artifact = self.sidecars.read_record(reference.artifact, reference.record_id)
+        if artifact.shapes != shapes:
+            raise ValueError("compact expert shape differs from canonical source")
+        from ds41_quantize import Fp2ExpertModule
+
+        matrices = {
+            name: torch.frombuffer(bytearray(data), dtype=torch.uint8)
+            .reshape(shapes[name][0], shapes[name][1] // 32, 10)
+            .to(device=f"cuda:{self.device}", non_blocking=False)
+            for name, data in artifact.payloads.items()
+        }
+        return Fp2ExpertModule(matrices, self.ops, reference.artifact.source_identity)
+
+    def acquire_version(self, reference, *, wait_for_inflight=False):
+        if not isinstance(reference, ExpertVersion):
+            raise ValueError("immutable ExpertVersion required")
+        native_key = reference.key
+        key = native_key if reference.artifact is None else reference
+
         with self._lock:
             if self._closed:
                 raise RuntimeError("GPU expert pool is closed")
@@ -218,7 +285,11 @@ class GpuExpertPool:
                 return ExpertLease(self, version)
         # Serialize uploads, not ready-cache hits. IO can prefetch concurrently.
         with self._load_lock:
-            size = self._bytes(key)
+            size, shapes = (
+                (self._bytes(native_key), None)
+                if reference.artifact is None
+                else self._compact_bytes(reference)
+            )
             while True:
                 with self._lock:
                     if self._closed:
@@ -232,7 +303,11 @@ class GpuExpertPool:
                     self._trim(size)
                     if self._resident + self._reserved + size <= self.budget:
                         self._reserved += size
-                        pending = self._pending.pop(key, None)
+                        pending = (
+                            self._pending.pop(native_key, None)
+                            if reference.artifact is None
+                            else None
+                        )
                         break
                     events = [
                         event
@@ -254,33 +329,41 @@ class GpuExpertPool:
             reserved = True
             published = False
             try:
-                if pending is None:
-                    pending = self.cpu.request(key)
-                loaded = pending.result()
-                pending.close()
-                pending = None
-                if not self.cpu.publish([key]):
-                    raise RuntimeError("native source publication failed")
-                snapshot = self.cpu.snapshot([key])
-                epoch = snapshot.epoch
-                source = snapshot.expert(key)
-                loaded.close()
-                loaded = None
-                identity = None
-                with torch.cuda.device(self.device):
-                    for name in ("w1", "w2", "w3"):
-                        part = source.part(name, "weight")
-                        if identity is None:
-                            identity = part.metadata["source_identity"]
-                        if identity != part.metadata["source_identity"]:
-                            raise RuntimeError("expert source identity mismatch")
-                        weight = part.tensor(device=f"cuda:{self.device}")
-                        scale = source.part(name, "scale").tensor(
-                            device=f"cuda:{self.device}"
-                        )
-                        matrices[name] = (weight, scale)
-                    module = NativeExpertModule(matrices, self.ops, identity)
-                    module.compiled_executor = self.compiled_executor
+                if reference.artifact is not None:
+                    with torch.cuda.device(self.device):
+                        module = self._upload_compact(reference, shapes)
+                    epoch = 0
+                else:
+                    if pending is None:
+                        pending = self.cpu.request(key)
+                    loaded = pending.result()
+                    pending.close()
+                    pending = None
+                    if not self.cpu.publish([key]):
+                        raise RuntimeError("native source publication failed")
+                    snapshot = self.cpu.snapshot([key])
+                    epoch = snapshot.epoch
+                    source = snapshot.expert(key)
+                    self._source_hashes[native_key] = source.part(
+                        "w1", "weight"
+                    ).metadata["sha256"]
+                    loaded.close()
+                    loaded = None
+                    identity = None
+                    with torch.cuda.device(self.device):
+                        for name in ("w1", "w2", "w3"):
+                            part = source.part(name, "weight")
+                            if identity is None:
+                                identity = part.metadata["source_identity"]
+                            if identity != part.metadata["source_identity"]:
+                                raise RuntimeError("expert source identity mismatch")
+                            weight = part.tensor(device=f"cuda:{self.device}")
+                            scale = source.part(name, "scale").tensor(
+                                device=f"cuda:{self.device}"
+                            )
+                            matrices[name] = (weight, scale)
+                        module = NativeExpertModule(matrices, self.ops, identity)
+                        module.compiled_executor = self.compiled_executor
                 version = _Version(module, size, epoch, pins=1)
                 lease = ExpertLease(self, version)
                 with self._lock:
@@ -325,7 +408,8 @@ class GpuExpertPool:
                 )
             self.compiled_executor = executor
             for version in self._versions.values():
-                version.module.compiled_executor = executor
+                if isinstance(version.module, NativeExpertModule):
+                    version.module.compiled_executor = executor
 
     def set_budget(self, bytes, *, reclaim=True):
         bytes = operator.index(bytes)
@@ -355,6 +439,9 @@ class GpuExpertPool:
                     0, self._resident + self._reserved - self.budget
                 ),
                 "versions": len(self._versions),
+                "compact_versions": sum(
+                    isinstance(k, ExpertVersion) for k in self._versions
+                ),
                 "pinned_versions": sum(v.pins > 0 for v in self._versions.values()),
                 "inflight_events": sum(
                     sum(not e.query() for e in v.events)

@@ -478,3 +478,63 @@ native-only. Automatic adaptive preparation, governor pause/budget linkage,
 quality-gated live FP2/FP4 version selection/promotion and sidecar garbage
 collection remain required. Held-out sampling/refinement, FP1, native MTP and
 good end-to-end TPS are also still unfinished. No completion notification is due.
+
+
+### Live compact/native versions and transaction precision views
+
+`GpuExpertPool.acquire_version()` now supports immutable FP2S sidecar versions
+alongside native FP4 in the same payload/reservation/LRU budget. Default
+`acquire()` remains native. A compact load validates catalog identity, canonical
+expert payload SHA (verified once per pool lifetime), sidecar integrity and all
+projection dimensions before upload. Both tiers reuse the existing lease/event
+retirement rules. Distinct revisions can coexist; no live allocation is
+rewritten or disguised as another format.
+
+`PrecisionManifest` publishes compare-and-swap version changes with epochs.
+`PrecisionSnapshot` defensively copies a read-only mapping and resolves missing
+entries to native precision. Snapshots retain logical immutable record identities,
+not every GPU allocation. An evicted old version can be reloaded while preserving
+the snapshot's selected arithmetic. Sidecar GC must retain snapshot-reachable
+records; no such GC currently deletes them.
+
+`VersionTransitions` stages bounded jobs on one background stream/worker. The
+old version remains pinned during preparation; both old and target footprints
+must fit the shared budget. Load completion alone does not publish precision.
+Owner-boundary `poll()` checks the expected prior version, publishes an accepted
+transition, and releases staging leases. Cancellation/stale/failure leave the
+manifest unchanged. The pressure controller pauses/cancels transitions before
+trimming and resumes staging after recovery. Publication still requires explicit
+caller/policy approval; this component does not establish quantization quality.
+
+The real expert test proves FP2 execution remains exact to its own reference
+while FP4 loading is blocked, with 11,059,200 resident FP2 bytes plus 18,800,640
+reserved FP4 bytes. Insufficient transition space fails without changing precision.
+FP4 appears only after polling; frozen FP2 snapshots survive physical eviction
+and reproduce their old outputs after reload. Cancelling a ready target does not
+publish it. Final reclaim releases 29,859,840 active bytes. Evidence:
+`records/live-expert-versions.json`. The original native pending-event/eviction
+regression also passes (`gpu-expert-pool-versioned.json`), as does pressure
+reclamation with the transition-pause hook (`memory-controller-versioned.json`).
+
+`TargetRuntime` now binds one precision view across every routed expert in a
+forward. It accepts an explicit `precision_snapshot` for a longer transaction;
+otherwise it polls ready transitions at the forward boundary and captures the
+current manifest. Supplying a snapshot suppresses that automatic publication.
+Optional `sidecars` enable transition staging; default HTTP construction still
+selects only native precision. Attention/KV and the BF16 hidden-state interface
+remain unchanged by expert tiers. Compact demand reload works; compact miss
+prefetch is not implemented yet.
+
+A released-target test actually substitutes routed expert main/0/32. Its first
+token remains Paris, but raw full-logit NMSE is 0.5463 for this explicit one-expert
+approximation. This is substantial logit drift; raw NMSE alone is not a
+translation-invariant distribution or task-quality metric. It must not be taken
+as a passed quality screen. Replaying the frozen native snapshot and subsequently
+promoting back to FP4 both reproduce every native reference logit exactly.
+Evidence: `records/target-live-versions.json`. Ten CTest groups and eight HTTP
+protocol tests pass. These establish mechanics and replay, not speed or quality.
+
+Automatic usage/error-based tier selection, held-out calibration and quality
+gates, sampling/refinement, sidecar retirement/GC, complete aggregate pressure
+admission, native MTP/KV rollback and good prefill/decode TPS remain required.
+The adaptive goal remains active and no completion notification is due.

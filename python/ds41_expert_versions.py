@@ -1,0 +1,112 @@
+"""Immutable precision manifests, separate from evictable GPU residency.
+
+Snapshots pin version identities, not all GPU allocations. Evicted versions can
+be reloaded from their immutable records without changing the transaction view.
+"""
+
+from dataclasses import dataclass
+from types import MappingProxyType
+import operator
+import threading
+from ds41_artifacts import ArtifactKey, valid_hash
+
+
+def expert_key(key):
+    family, layer, expert = key
+    layer, expert = operator.index(layer), operator.index(expert)
+    if family not in ("main", "mtp") or min(layer, expert) < 0:
+        raise ValueError("invalid expert key")
+    return family, layer, expert
+
+
+@dataclass(frozen=True)
+class ExpertVersion:
+    key: tuple
+    artifact: ArtifactKey | None = None
+    record_id: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "key", expert_key(self.key))
+        if self.artifact is None:
+            if self.record_id is not None:
+                raise ValueError("native version has no sidecar")
+        else:
+            self.artifact.validate()
+            if (
+                self.artifact.family,
+                self.artifact.layer,
+                self.artifact.expert,
+            ) != self.key or not valid_hash(self.record_id):
+                raise ValueError("sidecar version/expert mismatch")
+
+    @property
+    def tier(self):
+        return "fp4" if self.artifact is None else "fp2s"
+
+
+@dataclass(frozen=True)
+class PrecisionSnapshot:
+    epoch: int
+    versions: object
+
+    def __post_init__(self):
+        object.__setattr__(self, "versions", MappingProxyType(dict(self.versions)))
+
+    def version(self, key):
+        key = expert_key(key)
+        return self.versions.get(key, ExpertVersion(key))
+
+
+class PrecisionManifest:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.epoch = 0
+        self.versions = {}
+
+    def snapshot(self):
+        with self.lock:
+            return PrecisionSnapshot(self.epoch, self.versions)
+
+    def publish(self, version, *, expected):
+        if (
+            not isinstance(version, ExpertVersion)
+            or not isinstance(expected, ExpertVersion)
+            or version.key != expected.key
+        ):
+            raise ValueError("invalid version transition")
+        with self.lock:
+            current = self.versions.get(version.key, ExpertVersion(version.key))
+            if current != expected:
+                return False
+            if current == version:
+                return True
+            self.versions[version.key] = version
+            self.epoch += 1
+            return True
+
+
+class SnapshotExpertPool:
+    """One serialized model forward uses one fixed logical precision view."""
+
+    def __init__(self, pool):
+        self.pool = pool
+        self.snapshot = None
+
+    @property
+    def prefetch_limit(self):
+        return self.pool.prefetch_limit
+
+    def prefetch(self, keys):
+        if self.snapshot is None:
+            raise RuntimeError("expert precision snapshot not bound")
+        # Native reads use the existing async cache. Compact miss prefetch will
+        # be added separately; demand reload already preserves the same version.
+        native = [key for key in keys if self.snapshot.version(key).artifact is None]
+        self.pool.prefetch(native)
+
+    def acquire(self, key, *, wait_for_inflight=False):
+        if self.snapshot is None:
+            raise RuntimeError("expert precision snapshot not bound")
+        return self.pool.acquire_version(
+            self.snapshot.version(key), wait_for_inflight=wait_for_inflight
+        )
