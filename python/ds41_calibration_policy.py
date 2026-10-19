@@ -38,12 +38,15 @@ class CalibrationLimits:
 
     def coverage(self, key, training, validation, *, now=None):
         now = time.monotonic() if now is None else now
+        if not math.isfinite(now):
+            return "invalid_or_stale_samples"
         if len(training) < self.min_training or len(validation) < self.min_validation:
             return "insufficient_rows"
         for split, rows in (("training", training), ("validation", validation)):
             if any(
                 s.expert != key
                 or s.split != split
+                or not math.isfinite(s.captured_at)
                 or now - s.captured_at > self.max_age_seconds
                 or s.captured_at > now + 1
                 for s in rows

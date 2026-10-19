@@ -3095,3 +3095,24 @@ four training and five disjoint validation rows from one request, insufficient
 independent-request coverage. Packed three-bit GPU serving and end-to-end quality
 are untested. No limits are relaxed and no serving format/default changes.
 Evidence: `records/three-bit-ffn-{screen,expert181}.{jsonl,stderr}`.
+
+### Revalidate calibration evidence at completion
+
+Code review found that sample freshness was checked at calibration start only.
+Bounded asynchronous work can outlast that validity window. Completion now checks
+coverage, request separation and timestamps again before assigning a local-candidate
+verdict. Reports include coverage failure, completion time and oldest-sample time.
+Nonfinite clocks/sample timestamps are rejected. An evaluation with invalid
+coverage clears prior advisory error hints and supplies no replacement hint.
+No serving precision publication or quality-limit change is introduced.
+
+A CPU regression fixture has identical output/error tensors in fresh and expired
+runs: the fresh candidate qualifies locally; the expired one is rejected. Five
+calibration unit tests pass. The real main/0/0 GPU pipeline with deliberately aged
+snapshot timestamps performs all eight GPU steps and rejects stale evidence. The
+normal focused idle pipeline also passes, with fresh coverage and the existing
+absolute-error rejection, including persisted reporting and cohort retirement.
+All 18 CTest groups pass. The Torch-dependent completion unit runs separately in
+the CPU Torch environment; CTest keeps its dependency-light policy group. Evidence:
+`records/calibration-{completion-unit,completion-ctest,expired-snapshot,completion-focused}`
+with stdout/JSON and stderr files.

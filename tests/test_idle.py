@@ -34,6 +34,24 @@ class IdleTests(unittest.TestCase):
         )
         self.assertEqual(c.estimated_error(baseline), 0.31)
         self.assertEqual(c.estimated_error(candidate), 0.21)
+        c._record_evaluation(
+            dict(
+                key=key,
+                baseline=asdict(baseline),
+                baseline_nmse=dict(all=0.01, older=0.01, recent=0.01),
+                coverage_reason="invalid_or_stale_samples",
+            )
+        )
+        self.assertIsNone(c.estimated_error(baseline))
+        c._record_evaluation(
+            dict(
+                key=key,
+                baseline=asdict(baseline),
+                candidate=asdict(candidate),
+                baseline_nmse=dict(all=0.3, older=0.31, recent=0.29),
+                candidate_nmse=dict(all=0.2, older=0.21, recent=0.19),
+            )
+        )
         self.assertIsNone(
             c.estimated_error(ExpertVersion(key, baseline.artifact, "f" * 64))
         )

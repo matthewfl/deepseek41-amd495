@@ -72,6 +72,8 @@ class IdleCalibration:
             self.quality_observations.pop(tuple(report_key), None)
         observations = []
         for label in ("baseline", "candidate"):
+            if report.get("coverage_reason") is not None:
+                break
             try:
                 raw = report[label]
                 version = ExpertVersion(

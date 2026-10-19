@@ -188,6 +188,12 @@ class ExpertCalibration:
 
     def _finish(self):
         job = self.job
+        completed_at = time.monotonic()
+        # Quantization and bounded GPU steps may outlast sample validity. The
+        # immutable snapshot must still qualify when its evidence is produced.
+        coverage_reason = self.limits.coverage(
+            job["key"], job["training"], job["validation"], now=completed_at
+        )
         reference = torch.cat(job["reference"])
         baseline = torch.cat(job["baseline_output"])
         candidate = torch.cat(job["candidate_output"])
@@ -201,7 +207,11 @@ class ExpertCalibration:
             )
 
         before, after = errors(baseline), errors(candidate)
-        verdict = self.limits.decide(before, after)
+        verdict = (
+            "reject_" + coverage_reason
+            if coverage_reason is not None
+            else self.limits.decide(before, after)
+        )
 
         def signature(rows):
             # Retain hashes/provenance, not raw sample values in the report.
@@ -218,6 +228,7 @@ class ExpertCalibration:
         self.last_report = dict(
             status="evaluated",
             decision=verdict,
+            coverage_reason=coverage_reason,
             key=job["key"],
             baseline=asdict(job["baseline"]),
             candidate=asdict(job["candidate"]),
@@ -235,7 +246,11 @@ class ExpertCalibration:
             limits=asdict(self.limits),
             working_charge_bytes=job["charge"],
             gpu_steps=job["gpu_steps"],
-            elapsed_seconds=time.monotonic() - job["started"],
+            completed_at=completed_at,
+            oldest_sample_at=min(
+                s.captured_at for s in (*job["training"], *job["validation"])
+            ),
+            elapsed_seconds=completed_at - job["started"],
             runtime_fingerprint=dict(
                 torch=torch.__version__,
                 hip=torch.version.hip,

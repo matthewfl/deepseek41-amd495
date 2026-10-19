@@ -70,6 +70,32 @@ class PolicyTests(unittest.TestCase):
             "reject_nonfinite_error",
         )
 
+    def test_nonfinite_sample_timestamps_and_clock_cannot_pass_coverage(self):
+        limits = CalibrationLimits()
+        training, validation = self.rows("training"), self.rows("validation")
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    limits.coverage(("main", 0, 0), training, validation, now=value),
+                    "invalid_or_stale_samples",
+                )
+                for split in ("training", "validation"):
+                    changed = tuple(
+                        replace(s, captured_at=value) if i == 0 else s
+                        for i, s in enumerate(
+                            training if split == "training" else validation
+                        )
+                    )
+                    self.assertEqual(
+                        limits.coverage(
+                            ("main", 0, 0),
+                            changed if split == "training" else training,
+                            changed if split == "validation" else validation,
+                            now=101,
+                        ),
+                        "invalid_or_stale_samples",
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

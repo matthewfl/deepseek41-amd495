@@ -2,6 +2,7 @@
 
 import argparse
 import ctypes
+from dataclasses import replace
 import json
 from pathlib import Path
 import tempfile
@@ -20,9 +21,12 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--idle", action="store_true")
 p.add_argument("--focused", action="store_true")
+p.add_argument("--expire-samples", action="store_true")
 a = p.parse_args()
 if a.focused and not a.idle:
     p.error("focused capture qualification requires idle evaluation")
+if a.expire_samples and a.idle:
+    p.error("sample-expiry qualification uses the direct calibration path")
 checkpoint = NativeCheckpoint(a.catalog)
 service = pool = None
 torch.manual_seed(7021)
@@ -80,6 +84,13 @@ try:
             )
         else:
             assert calibration.begin(baseline)
+            if a.expire_samples:
+                expired_at = time.monotonic() - calibration.limits.max_age_seconds - 1
+                for split in ("training", "validation"):
+                    calibration.job[split] = tuple(
+                        replace(row, captured_at=expired_at)
+                        for row in calibration.job[split]
+                    )
         deadline = time.monotonic() + 600
         while (
             calibration.last_report is None
@@ -96,6 +107,10 @@ try:
             assert progress.get("status") != "error", progress
         result = calibration.last_report
         assert result["status"] == "evaluated" and not result["publication_authorized"]
+        if a.expire_samples:
+            assert result["decision"] == "reject_invalid_or_stale_samples", result
+        else:
+            assert result["coverage_reason"] is None, result
         assert result["training_signature"] != result["validation_signature"]
         assert result["candidate"]["artifact"]["calibration_sha256"] != "none"
         if idle is not None:
@@ -136,6 +151,7 @@ try:
                     native_feature_path_exact=True,
                     insufficient_coverage_skipped=True,
                     cancel_released_job=not a.focused,
+                    expired_snapshot_rejected=a.expire_samples,
                     scope="Real main/0/0 and synthetic disjoint request-grouped inputs; validates bounded calibration mechanics, not actual-workload/global quality or TPS",
                 ),
                 indent=2,
