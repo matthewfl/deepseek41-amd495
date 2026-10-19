@@ -2251,3 +2251,27 @@ mechanics test only, with resets between replay cases; it does not prove
 uninterrupted-sequence quality or useful performance. The process started before
 the last hot-set-capacity edit, as noted above; final-source qualification is
 still required.
+
+## Identical-input FP8 comparison and final bounded promotion qualification
+
+`records/grouped-fp8-same-inputs.json` completed. The 290 NativeLinear FP8
+projections compared on identical real inputs contain 113315840 output values;
+84 values differ across 63 projections, all finite. The largest per-projection
+NMSE is 1.80e-10. This is a tiny local discrepancy, despite larger final-logit
+changes in the paired target screen. This instrumentation covers NativeLinear
+forward calls, not the separate grouped-attention range path (320 more calls in
+the paired screen), so do not generalize it to every FP8 operation.
+
+A native-baseline / probe-returning-native / native-repeat diagnostic is running
+with block-output snapshots (bounded to 256 MiB CPU payload) to find the first
+block divergence without substituting candidate outputs. Its synchronization,
+CPU snapshots and doubled projection work invalidate throughput comparisons.
+`records/grouped-fp8-native-replay.json` remains pending.
+
+`records/target-auto-native-promotion-bounded.json` passes on the final
+hot-set-limited runtime source: actual compact routing, automatic native staging,
+deferred publication, frozen replay and exact promoted native logits. A fourth
+CPU promotion-policy case now verifies capacity zero/one excludes a lower-ranked
+compact expert and capacity two admits it. All 18 CTest groups pass. These tests
+still do not approve compact quality, test uninterrupted long-sequence drift,
+or establish an automatic downgrade/memory-allocation policy.

@@ -66,6 +66,39 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(policy.failed, 2)
         self.assertEqual(manifest.snapshot().version(key), compact)
 
+    def test_memory_hot_set_capacity_excludes_lower_ranked_experts(self):
+        from ds41_retention import RequestRetention
+        from ds41_routes import Route
+
+        retention = RequestRetention()
+        retention.observe(
+            [
+                Route("request", 0, i, 0, (expert,), "decode", i)
+                for i, expert in enumerate((1, 1, 2))
+            ]
+        )
+        key = ("main", 0, 2)
+        manifest = PrecisionManifest()
+        compact = ExpertVersion(
+            key, ArtifactKey("a" * 64, "b" * 64, *key, "codec-v1"), "c" * 64
+        )
+        manifest.publish(compact, expected=ExpertVersion(key))
+        calls = []
+
+        def stage(target, **kwargs):
+            calls.append(target)
+            return object()
+
+        transitions = SimpleNamespace(
+            paused=False, pending={}, max_pending=1, stage=stage
+        )
+        policy = NativePromotions(retention, manifest, transitions)
+        policy.tick(capacity=0)
+        policy.tick(capacity=1)
+        self.assertEqual(calls, [])
+        policy.tick(capacity=2)
+        self.assertEqual(calls, [ExpertVersion(key)])
+
     def test_cold_source_is_skipped(self):
         key = ("main", 0, 1)
         compact = ExpertVersion(

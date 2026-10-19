@@ -12,12 +12,42 @@ from ds41_codec import TextCodec
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--source", required=True)
+p.add_argument("--replay", action="store_true")
 a = p.parse_args()
 r = TargetRuntime(a.catalog, max_context=128, expert_budget=96 << 30)
 cache = DenseVendorCache(12 << 30, grouped=True)
 original = NativeLinear.forward
 rows = []
 names = {id(module): name for name, module in r.model.named_modules()}
+baseline_blocks = {}
+block_checks = []
+phase = "single_probe"
+hooks = []
+
+
+def block_hook(layer):
+    def observe(module, inputs, output):
+        value = output.detach().cpu()
+        if phase == "native_baseline":
+            baseline_blocks[layer] = value
+            assert (
+                sum(v.numel() * v.element_size() for v in baseline_blocks.values())
+                <= 256 << 20
+            )
+        elif a.replay:
+            reference = baseline_blocks[layer]
+            error = value.float() - reference.float()
+            block_checks.append(
+                dict(
+                    phase=phase,
+                    layer=layer,
+                    different=int((value != reference).sum()),
+                    elements=value.numel(),
+                    max_abs_error=float(error.abs().max()),
+                )
+            )
+
+    return observe
 
 
 def compare(module, x):
@@ -67,10 +97,40 @@ try:
         device="cuda",
     )
     assert ids.shape[1] >= 32
-    NativeLinear.forward = compare
-    token, logits, _ = r.forward(ids)
-    torch.cuda.synchronize()
-    assert torch.isfinite(logits).all()
+    phases = (
+        ("native_baseline", "probe_native_output", "native_repeat")
+        if a.replay
+        else ("single_probe",)
+    )
+    if a.replay:
+        hooks = [
+            block.register_forward_hook(block_hook(i))
+            for i, block in enumerate(r.model.layers)
+        ]
+    replay_outputs = []
+    reference_logits = None
+    for phase in phases:
+        r.reset()
+        NativeLinear.forward = (
+            compare if phase in ("single_probe", "probe_native_output") else original
+        )
+        token, logits, _ = r.forward(ids)
+        torch.cuda.synchronize()
+        assert torch.isfinite(logits).all()
+        value = logits.cpu()
+        if reference_logits is None:
+            reference_logits = value
+        replay_outputs.append(
+            dict(
+                phase=phase,
+                token=int(token.item()),
+                logits_exact=bool(torch.equal(value, reference_logits)),
+                logit_nmse=float(
+                    (value - reference_logits).square().sum()
+                    / reference_logits.square().sum().clamp_min(1e-30)
+                ),
+            )
+        )
     print(
         json.dumps(
             dict(
@@ -79,6 +139,8 @@ try:
                 prompt_tokens=ids.shape[1],
                 first_token=int(token.item()),
                 comparisons=rows,
+                block_replay=block_checks,
+                replay_outputs=replay_outputs,
                 cache=cache.stats(),
                 scope="Native output is always returned; grouped dots compared on identical real per-node inputs; synchronization and doubled work invalidate TPS, not a quality or replay pass",
             ),
@@ -86,6 +148,8 @@ try:
         )
     )
 finally:
+    for hook in hooks:
+        hook.remove()
     NativeLinear.forward = original
     cache.close()
     r.close()
