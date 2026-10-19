@@ -23,6 +23,11 @@ p.add_argument("--dense-chunk-rows", type=int, default=128)
 p.add_argument("--attention-prefill-chunk-rows", type=int, default=0)
 p.add_argument("--smoke-attention-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
+p.add_argument(
+    "--profile-decode",
+    action="store_true",
+    help="capture one extra decode after timed samples; profiler time is not TPS",
+)
 p.add_argument("--routed-chunk-rows", type=int, default=8192)
 p.add_argument("--suffix-prefill", action="store_true")
 p.add_argument("--smoke-tokens", type=int, default=0)
@@ -50,6 +55,7 @@ report = dict(
     dense_chunk_rows=a.dense_chunk_rows,
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
     routed_wmma=a.routed_wmma,
+    profile_decode_requested=a.profile_decode,
     routed_chunk_rows=a.routed_chunk_rows,
     suffix_prefill=a.suffix_prefill,
     scope=(
@@ -100,6 +106,7 @@ def memory_sample():
 report["execution_source_sha256"] = {
     str(path): hashlib.sha256(path.read_bytes()).hexdigest()
     for path in (
+        Path(__file__),
         Path("python/ds41_model.py"),
         Path("python/ds41_gpu_experts.py"),
         Path("python/ds41_external_base.py"),
@@ -139,7 +146,7 @@ if a.experimental_external_base is not None:
         catalog.close()
 runtime = TargetRuntime(
     "cache/official-1017.sqlite",
-    max_context=a.tokens + a.decode,
+    max_context=a.tokens + a.decode + int(a.profile_decode),
     sidecars=store,
     expert_budget=a.expert_gib << 30,
     context_budget=4 << 30,
@@ -293,6 +300,7 @@ try:
                     first if reference_scores is None else reference_first
                 ),
                 scope="startup smoke only; decode teacher-forced during attention comparison; one sample is not throughput/quality qualification",
+                expert_cache=runtime.pool.stats(),
             )
             if reference_scores is not None:
                 comparison = [
@@ -398,6 +406,60 @@ try:
             checkpoint=runtime.checkpoint.stats(),
         )
         save()
+        if a.profile_decode:
+            from collections import defaultdict
+            import gzip
+            import shutil
+
+            report["status"] = "profiling_decode"
+            save()
+            profile_position = runtime.position
+            profile_loads = runtime.pool.stats()["loads"]
+            profile_ids = torch.tensor([[output[-1]]], device="cuda")
+            profile_started = time.monotonic()
+            with torch.profiler.profile(
+                activities=[
+                    torch.profiler.ProfilerActivity.CPU,
+                    torch.profiler.ProfilerActivity.CUDA,
+                ],
+                record_shapes=True,
+            ) as profile:
+                profile_token, _, _ = runtime.forward(profile_ids, profile_position)
+                torch.cuda.synchronize()
+            profile_seconds = time.monotonic() - profile_started
+            trace = path.with_name(path.stem + "-decode-trace.json")
+            profile.export_chrome_trace(str(trace))
+            with trace.open("rb") as source, gzip.open(
+                str(trace) + ".gz", "wb"
+            ) as target:
+                shutil.copyfileobj(source, target)
+            trace.unlink()
+            kernels = [
+                event
+                for event in profile.events()
+                if event.device_type == torch.autograd.DeviceType.CUDA
+            ]
+            groups = defaultdict(lambda: dict(count=0, gpu_us=0.0))
+            for event in kernels:
+                groups[event.name]["count"] += 1
+                groups[event.name]["gpu_us"] += event.device_time_total
+            report["decode_profile"] = dict(
+                scope="one extra profiled decode; excluded from timed TPS/output IDs; GPU sums are not elapsed time",
+                input_position=profile_position,
+                output_id=int(profile_token),
+                instrumented_seconds=profile_seconds,
+                expert_loads=runtime.pool.stats()["loads"] - profile_loads,
+                kernel_count=len(kernels),
+                summed_gpu_kernel_ms=sum(e.device_time_total for e in kernels) / 1000,
+                trace=str(trace) + ".gz",
+                kernel_groups=sorted(
+                    [dict(kernel=name, **values) for name, values in groups.items()],
+                    key=lambda row: row["gpu_us"],
+                    reverse=True,
+                ),
+            )
+            report["status"] = "complete"
+            save()
         print(
             json.dumps(
                 {

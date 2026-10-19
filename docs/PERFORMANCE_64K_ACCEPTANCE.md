@@ -375,3 +375,17 @@ does not prove the whole-model TV is solely due to it. The next startup check
 holds dense GEMM tiles at64rows for both reference and candidate, then restores
 2048dense/query tiles for64K. The TV threshold is unchanged; full-model replay
 must still pass. Small-input projection agreement is not model quality approval.
+
+The subsequent whole-model matched-geometry replay passed **exactly** on both
+teacher-forced positions: all129,280logits per position equal, TV/KL/NMSE zero.
+It reused the guarded native-source verification proof on a fresh runtime.
+`records/attention-chunk-matched-smoke.{json,log}` preserves the evidence. This
+qualifies the tested query-tiling comparison only; imported FP2S quality and64K
+numerics/performance remain separate gates. Its extra256-token cold request
+loaded2116experts and is explicitly not a competitive throughput result.
+
+The pilot has an optional `--profile-decode` switch: after timed output samples,
+it records one extra forward at the resulting context position, exports a
+compressed Chrome/Perfetto trace, and reports grouped kernel counts/time plus
+expert loads. Instrumented elapsed time and that extra token are excluded from
+TPS/output IDs. Kernel time sums remain distinct from request elapsed time.
