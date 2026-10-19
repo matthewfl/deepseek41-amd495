@@ -20,6 +20,9 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME calibration-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_calibration_policy.py -v)
 set_tests_properties(calibration-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+add_test(NAME local-refinement-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_refinement.py -v)
+set_tests_properties(local-refinement-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
 add_test(NAME native-promotion-policy COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_promotion.py -v)
 set_tests_properties(native-promotion-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}

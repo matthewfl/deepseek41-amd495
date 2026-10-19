@@ -39,6 +39,25 @@ are rejected. `/health` reports liveness; `/ready` also checks admission state;
 `/metrics` reports scheduler and backend state. This launcher binds localhost by
 default; it has no authentication layer.
 
+To experiment with automatic improvement of already compact experts, add
+`--publish-local-refinements` together with `--idle-quantization-dir`. This is
+disabled by default. A fresh live calibration must pass the configured complete
+expert error, improvement and held-out cohort checks; the candidate must match
+the checkpoint, codec and currently assigned immutable baseline. The old compact
+expert must already be resident. Loading is asynchronous, publication uses the
+existing owner boundary, and evidence expiry is checked again at publication.
+Pressure pauses staging. This option does not convert native experts to compact
+ones, bootstrap a mixed assignment, or certify global model quality. An all-native
+server therefore will not refine anything merely because the flag is enabled.
+
+`/metrics` exposes `local_refinements`, `precision_transitions` and
+`precision_epoch` when configured. Transition metrics distinguish staging from
+publication, failure and cancellation, and show the bounded pending jobs and their
+evidence deadlines. Calibration reports remain local observations; their
+`publication_authorized: false` field is not global model-quality approval. The
+separate, explicitly enabled refinement policy consumes qualifying live reports;
+saved report files are not restored as approval on restart.
+
 An experimental exact FP4 expert projection can be selected with
 `--native-linear-kernel fp4_integer`. Build its separate library first with
 `cmake --build build --target integer-fp4 -j32` (the existing CMake configuration

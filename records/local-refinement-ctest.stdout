@@ -1,0 +1,43 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build
+      Start  1: calibration-policy
+ 1/19 Test  #1: calibration-policy ...............   Passed    0.05 sec
+      Start  2: local-refinement-policy
+ 2/19 Test  #2: local-refinement-policy ..........   Passed    0.05 sec
+      Start  3: native-promotion-policy
+ 3/19 Test  #3: native-promotion-policy ..........   Passed    0.05 sec
+      Start  4: idle-calibration
+ 4/19 Test  #4: idle-calibration .................   Passed    0.05 sec
+      Start  5: sample-transactions
+ 5/19 Test  #5: sample-transactions ..............   Passed    0.05 sec
+      Start  6: request-retention
+ 6/19 Test  #6: request-retention ................   Passed    0.06 sec
+      Start  7: route-locality
+ 7/19 Test  #7: route-locality ...................   Passed    0.05 sec
+      Start  8: routing-journal
+ 8/19 Test  #8: routing-journal ..................   Passed    0.06 sec
+      Start  9: expert-samples
+ 9/19 Test  #9: expert-samples ...................   Passed    0.08 sec
+      Start 10: expert-versions
+10/19 Test #10: expert-versions ..................   Passed    0.05 sec
+      Start 11: expert-sidecars
+11/19 Test #11: expert-sidecars ..................   Passed    0.08 sec
+      Start 12: pressure-policy
+12/19 Test #12: pressure-policy ..................   Passed    0.05 sec
+      Start 13: scheduler
+13/19 Test #13: scheduler ........................   Passed    0.21 sec
+      Start 14: catalog
+14/19 Test #14: catalog ..........................   Passed    0.07 sec
+      Start 15: native-reader
+15/19 Test #15: native-reader ....................   Passed    0.17 sec
+      Start 16: expert-cache
+16/19 Test #16: expert-cache .....................   Passed    0.00 sec
+      Start 17: native-formats
+17/19 Test #17: native-formats ...................   Passed    0.00 sec
+      Start 18: store-ffi
+18/19 Test #18: store-ffi ........................   Passed    0.09 sec
+      Start 19: expert-quantizer
+19/19 Test #19: expert-quantizer .................   Passed    0.06 sec
+
+100% tests passed out of 19
+
+Total Test time (real) =   1.31 sec

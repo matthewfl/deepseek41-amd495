@@ -1,9 +1,13 @@
 """Live startup wiring: focused capture and error-ranked upward-only policy."""
 
 import json
+import argparse
 import time
 import httpx
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--expect-local-refinements", action="store_true")
+args = parser.parse_args()
 base = "http://127.0.0.1:18041"
 deadline = time.monotonic() + 180
 while True:
@@ -42,11 +46,21 @@ assert backend["native_promotions"]["staged"] == 0, backend
 assert backend["samples"]["calibration_focus"], backend
 assert 0 < len(backend["samples"]["focus_targets"]) <= 40, backend
 assert backend["sample_transactions"]["charged_bytes"] == 0, backend
+if args.expect_local_refinements:
+    refinements = backend["local_refinements"]
+    assert refinements["direction"] == "same_codec_compact_refinement", backend
+    assert refinements["staged"] == 0 and refinements["stage_errors"] == 0, backend
+    assert backend["precision_epoch"] == 0, backend
+    assert backend["precision_transitions"]["pending"] == 0, backend
+    assert backend["precision_transitions"]["published"] == 0, backend
+else:
+    assert "local_refinements" not in backend, backend
 print(
     json.dumps(
         dict(
             status="PASS",
             completion=completion,
+            expected_local_refinements=args.expect_local_refinements,
             metrics=metrics,
             scope="Actual manual HTTP initialization and one short MTP request, focused capture and native-only policy wiring. No compact versions active, so no actual promotion or model quality approval.",
         ),

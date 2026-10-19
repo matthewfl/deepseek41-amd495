@@ -76,6 +76,11 @@ def main():
         help="opt-in idle quantization/calibration; no automatic lower-tier publication",
     )
     p.add_argument("--sample-mib", type=int, default=0)
+    p.add_argument(
+        "--publish-local-refinements",
+        action="store_true",
+        help="experimental same-codec compact replacement after local held-out improvement; no native downgrades",
+    )
     p.add_argument("--sample-every", type=int, default=1024)
     p.add_argument(
         "--sample-focus",
@@ -110,6 +115,8 @@ def main():
         p.error("compiled math currently requires reference native kernels")
     if a.idle_quantization_dir is not None and not a.sample_mib:
         p.error("idle quantization requires a positive --sample-mib")
+    if a.publish_local_refinements and a.idle_quantization_dir is None:
+        p.error("local refinement publication requires --idle-quantization-dir")
     if a.compiled_math and (a.retain_experts or a.idle_quantization_dir is not None):
         p.error("retention/idle maintenance are not qualified with compiled math")
     if not 0 <= a.owner_stack_seconds <= 600:
@@ -166,7 +173,10 @@ def main():
             )
             try:
                 if a.idle_quantization_dir is not None:
-                    backend.enable_idle_calibration(a.idle_quantization_dir)
+                    backend.enable_idle_calibration(
+                        a.idle_quantization_dir,
+                        publish_refinements=a.publish_local_refinements,
+                    )
                 return backend
             except BaseException:
                 backend.close()

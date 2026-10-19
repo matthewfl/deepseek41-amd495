@@ -8,7 +8,8 @@ import torch
 from ds41_artifacts import ArtifactKey
 from ds41_calibration import ExpertCalibration
 from ds41_calibration_policy import CalibrationLimits
-from ds41_expert_versions import ExpertVersion
+from ds41_expert_versions import ExpertVersion, PrecisionManifest
+from ds41_refinement import LocalRefinements
 from ds41_samples import ExpertSample
 
 
@@ -94,6 +95,35 @@ class CompletionTests(unittest.TestCase):
         result = self.finish(calibration, 101.0)
         self.assertEqual(result["decision"], "reject_insufficient_requests")
         self.assertIsNone(calibration.job)
+
+    def test_actual_completion_report_can_nominate_only_the_live_baseline(self):
+        calibration = self.calibration()
+        baseline = calibration.job["baseline"]
+        manifest = PrecisionManifest()
+        manifest.publish(baseline, expected=ExpertVersion(baseline.key))
+        staged = []
+        transitions = SimpleNamespace(
+            paused=False,
+            pending={},
+            max_pending=2,
+            stage=lambda target, **options: staged.append((target, options))
+            or object(),
+        )
+        policy = LocalRefinements(
+            manifest,
+            transitions,
+            source_identity="a" * 64,
+            limits=calibration.limits,
+            clock=lambda: 109.0,
+        )
+        report = self.finish(calibration, 109.0)
+        self.assertEqual(policy.consider(report)["status"], "staged")
+        self.assertEqual(staged[0][1]["expected"], baseline)
+        self.assertEqual(staged[0][1]["deadline"], 110.0)
+        self.assertEqual(manifest.snapshot().version(baseline.key), baseline)
+        manifest.publish(ExpertVersion(baseline.key), expected=baseline)
+        self.assertEqual(policy.consider(report)["reason"], "stale_baseline")
+        self.assertEqual(len(staged), 1)
 
 
 if __name__ == "__main__":

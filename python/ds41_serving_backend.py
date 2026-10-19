@@ -37,8 +37,10 @@ class TargetBackend:
         self.runtime = TargetRuntime(catalog, **runtime_options)
         self.memory = MemoryController(self.runtime) if memory_controller else None
 
-    def enable_idle_calibration(self, root):
-        """Own idle quantization and optional native upgrades; no compact publication."""
+    def enable_idle_calibration(self, root, *, publish_refinements=False):
+        """Own idle work, optional native upgrades and opt-in compact refinements."""
+        if type(publish_refinements) is not bool:
+            raise ValueError("refinement publication must be boolean")
         if self.idle_calibration is not None:
             raise RuntimeError("idle calibration already configured")
         if self.runtime.sample_bank is None or self.runtime.pool.sidecars is not None:
@@ -68,6 +70,9 @@ class TargetBackend:
             self.runtime.enable_native_promotions(
                 quality_estimator=controller.estimated_error
             )
+        if publish_refinements:
+            self.runtime.enable_local_refinements(limits=calibration.limits)
+            controller.on_evaluation = self.runtime.local_refinements.consider
 
     def background(self, *, idle):
         controller = getattr(self, "idle_calibration", None)
@@ -105,6 +110,13 @@ class TargetBackend:
         promotions = getattr(self.runtime, "native_promotions", None)
         if promotions is not None:
             result["native_promotions"] = promotions.stats()
+        refinements = getattr(self.runtime, "local_refinements", None)
+        if refinements is not None:
+            result["local_refinements"] = refinements.stats()
+        transitions = getattr(self.runtime, "precision_transitions", None)
+        if transitions is not None:
+            result["precision_transitions"] = transitions.stats()
+            result["precision_epoch"] = self.runtime.precision_manifest.snapshot().epoch
         retention = getattr(self.runtime, "retention_policy", None)
         if retention is not None:
             result["retention"] = retention.stats()

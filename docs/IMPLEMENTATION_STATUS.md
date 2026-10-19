@@ -3116,3 +3116,53 @@ All 18 CTest groups pass. The Torch-dependent completion unit runs separately in
 the CPU Torch environment; CTest keeps its dependency-light policy group. Evidence:
 `records/calibration-{completion-unit,completion-ctest,expired-snapshot,completion-focused}`
 with stdout/JSON and stderr files.
+
+### Opt-in automatic refinement of compact versions
+
+`LocalRefinements` now consumes live completed calibration reports through an
+idle-owner callback after report persistence. Manual
+`--publish-local-refinements` enables it; the default remains off. It may replace
+an already assigned, resident compact version with a different record using the
+same codec, source payload and checkpoint. It rechecks limits, cohort counts,
+sample signatures, finite timestamps, local error/improvement gates and the live
+baseline. It cannot select a compact version for a native assignment. No quality
+limits have been loosened. A compact replacement is an experimental local-quality
+decision, not a global model-quality certification or an adaptive allocation policy.
+
+The existing transition engine now accepts an expected baseline and an evidence
+deadline. A stale expected baseline skips staging before any load. Expired ready
+jobs retire both leases without publication. Duplicate staging may tighten but
+never loosen a deadline. Existing native upgrades keep their previous behavior.
+Metrics expose bounded pending version identities, readiness/deadlines, publication,
+failure/cancellation counts and precision epoch. Pressure uses the existing shared
+transition pause; publication remains at the existing owner boundaries.
+
+Validation includes six dependency-light policy tests, 11 idle tests, six CPU
+calibration/completion tests, 13 serving tests and all 19 CTest groups. The released
+main/0/0 GPU transition test passes existing FP2/FP4 coexistence, frozen replay,
+blocked-load execution and pressure cleanup, plus the new expected-version skip,
+deadline tightening and ready-job expiry checks. Separate real HTTP startup checks
+pass both with the opt-in policy and with it absent by default. Both short MTP
+requests produce Paris, remain at precision epoch zero, and the servers are stopped
+cleanly. These HTTP runs do not demonstrate a qualified real-model refinement.
+
+The accepted path is exercised separately with a tiny synthetic 64x32 FP4 expert,
+an intentionally zeroed initial FP2 sidecar and four independent sampled request
+identities. The actual server quantizer and eight GPU calibration steps produce a
+local candidate with zero held-out NMSE versus baseline NMSE 1.0. The idle callback
+evicts its evaluated candidate, stages a fresh sidecar load behind an IO gate, and
+the old compact expert remains executable while that load is blocked. Finishing
+the load alone leaves the manifest unchanged; an owner poll publishes it. The new
+expert exactly matches native execution on additional inputs, and the frozen old
+version remains usable. This is pipeline correctness on constructed data, not
+released DeepSeek quality or throughput evidence.
+
+The synthetic fixture explicitly includes every codebook endpoint in each half
+block. An initial random-only fixture exposed the documented narrow scale search:
+an absent maximum can put an exact scale outside the fitter's five candidates,
+leaving small weight error even for representable inputs. No codec implementation
+or source checkpoint was changed to make this control test pass. The real-model
+FP2 candidates remain above the existing error threshold. Automatic initial tier
+allocation, native downgrades, broader quality and good sustained TPS still remain
+unfinished. Evidence: `records/local-refinement-*`, particularly
+`gpu-pipeline.json`, `transition.json`, both HTTP JSON records and unit/CTest logs.

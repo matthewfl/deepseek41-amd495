@@ -22,6 +22,7 @@ class IdleCalibration:
         retry_seconds=300,
         clock=time.monotonic,
         report_path=None,
+        on_evaluation=None,
     ):
         if (
             not all(math.isfinite(v) for v in (grace_seconds, retry_seconds))
@@ -30,6 +31,9 @@ class IdleCalibration:
         ):
             raise ValueError("invalid idle timing limits")
         self.calibration = calibration
+        if on_evaluation is not None and not callable(on_evaluation):
+            raise ValueError("evaluation callback must be callable")
+        self.on_evaluation = on_evaluation
         self.manifest = manifest
         self.service = calibration.service
         self.samples = calibration.samples
@@ -214,6 +218,8 @@ class IdleCalibration:
                 if self.last.get("status") == "evaluated":
                     self._record_evaluation(self.last)
                     self.last = self.latest_evaluation
+                    if self.on_evaluation is not None:
+                        self.on_evaluation(self.last)
                     retire = getattr(self.samples, "retire_focus", None)
                     if retire is not None and self.last.get("key") is not None:
                         retire(self.last["key"])

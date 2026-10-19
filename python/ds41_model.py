@@ -360,6 +360,7 @@ class TargetRuntime:
         self.precision_manifest = PrecisionManifest()
         self.precision_transitions = None
         self.native_promotions = None
+        self.local_refinements = None
         self._expert_view = None
         self.last_precision_epoch = None
         self._state = []
@@ -708,6 +709,42 @@ class TargetRuntime:
                 raise
             self.precision_transitions = transitions
             self.native_promotions = policy
+
+    def enable_local_refinements(self, *, limits):
+        """Opt-in local-error-gated replacement of already compact versions."""
+        from ds41_refinement import LocalRefinements
+
+        with self._call_lock:
+            self._check_context()
+            if self.local_refinements is not None:
+                raise RuntimeError("local refinements already enabled")
+            if (
+                self.compiled_math_enabled
+                or self._contexts.saved
+                or self.position
+                or self._failed
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError("reset all contexts before enabling refinements")
+            if self.pool.sidecars is None:
+                raise ValueError("local refinements require sidecars")
+            transitions = self.precision_transitions
+            created = transitions is None
+            if created:
+                transitions = VersionTransitions(self.pool, self.precision_manifest)
+            try:
+                policy = LocalRefinements(
+                    self.precision_manifest,
+                    transitions,
+                    source_identity=self.checkpoint.metadata["source_identity"],
+                    limits=limits,
+                )
+            except BaseException:
+                if created:
+                    transitions.close()
+                raise
+            self.precision_transitions = transitions
+            self.local_refinements = policy
 
     def set_dense_vendor_budget(self, budget):
         """Change the derived dense cache only at a clean request boundary."""

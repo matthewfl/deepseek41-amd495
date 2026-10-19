@@ -1,11 +1,15 @@
 """Serving budget, buffered acceptance and cancellation without GPU inference."""
 
 import unittest
+import threading
 from types import SimpleNamespace
 from unittest.mock import patch
 import torch
 from ds41_serving_backend import TargetBackend, Sequence
 from ds41_routes import RouteJournal
+from ds41_model import TargetRuntime
+from ds41_expert_versions import PrecisionManifest
+from ds41_calibration_policy import CalibrationLimits
 
 
 class FakeRuntime:
@@ -37,6 +41,50 @@ class FakeRuntime:
 
 
 class ServingSpeculationTests(unittest.TestCase):
+    def refinement_runtime(self):
+        runtime = TargetRuntime.__new__(TargetRuntime)
+        runtime._call_lock = threading.RLock()
+        runtime._check_context = lambda: None
+        runtime.local_refinements = runtime.precision_transitions = None
+        runtime.compiled_math_enabled = runtime._failed = False
+        runtime.position = 0
+        runtime._contexts = SimpleNamespace(
+            saved={}, contexts={0: SimpleNamespace(position=0, failed=False)}
+        )
+        runtime.pool = SimpleNamespace(sidecars=object())
+        runtime.precision_manifest = PrecisionManifest()
+        runtime.checkpoint = SimpleNamespace(metadata={"source_identity": "a" * 64})
+        return runtime
+
+    def test_local_refinement_setup_is_explicit_and_requires_clean_contexts(self):
+        runtime = self.refinement_runtime()
+        runtime.enable_local_refinements(limits=CalibrationLimits())
+        try:
+            self.assertIs(
+                runtime.local_refinements.transitions, runtime.precision_transitions
+            )
+            with self.assertRaisesRegex(RuntimeError, "already enabled"):
+                runtime.enable_local_refinements(limits=CalibrationLimits())
+        finally:
+            runtime.precision_transitions.close()
+        for field in ("position", "failed", "saved", "compiled", "sidecars"):
+            runtime = self.refinement_runtime()
+            if field == "position":
+                runtime._contexts.contexts[0].position = 1
+            elif field == "failed":
+                runtime._contexts.contexts[0].failed = True
+            elif field == "saved":
+                runtime._contexts.saved = {1: object()}
+            elif field == "compiled":
+                runtime.compiled_math_enabled = True
+            else:
+                runtime.pool.sidecars = None
+            with self.subTest(field=field), self.assertRaises(
+                (RuntimeError, ValueError)
+            ):
+                runtime.enable_local_refinements(limits=CalibrationLimits())
+            self.assertIsNone(runtime.precision_transitions)
+
     def backend(self):
         backend = TargetBackend.__new__(TargetBackend)
         backend.runtime = FakeRuntime()

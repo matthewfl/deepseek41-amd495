@@ -112,6 +112,28 @@ try:
         assert transitions.paused, "pressure recovery overrode manual pause"
         transitions.resume()
         assert not transitions.paused
+        loads_before = pool.stats()["loads"]
+        assert transitions.stage(compact, expected=compact) is None
+        assert not transitions.pending
+        assert pool.stats()["loads"] == loads_before
+        # A quality report can expire after staging but before publication.
+        expiry = time.monotonic() + 0.25
+        expired = transitions.stage(compact, expected=native, deadline=expiry + 60)
+        assert transitions.stage(compact, expected=native, deadline=expiry) is expired
+        assert (
+            transitions.stage(compact, expected=native, deadline=expiry + 120)
+            is expired
+        )
+        assert expired.deadline == expiry
+        wait(expired)
+        time.sleep(max(0, expiry - time.monotonic()) + 0.002)
+        expired_results = transitions.poll()
+        assert expired_results[0]["status"] == "expired", expired_results
+        assert manifest.snapshot().version(key) == native
+        assert pool.stats()["pinned_versions"] == 0
+        transition_stats = transitions.stats()
+        assert transition_stats["pending"] == 0 and transition_stats["published"] == 2
+        assert transition_stats["cancelled"] == 2 and transition_stats["failed"] == 1
         transitions.close()
         transitions = None
         torch.cuda.synchronize()
@@ -136,6 +158,9 @@ try:
                     fp4_after_publication_exact=True,
                     frozen_fp2_reload_after_eviction_exact=True,
                     cancelled_ready_transition=cancelled_results,
+                    expired_ready_transition=expired_results,
+                    transition_stats=transition_stats,
+                    stale_expected_version_skipped_without_load=True,
                     torch_active_bytes_released=released,
                     final_pool=pool.stats(),
                     scope="Real single-expert cross-tier residency, background promotion and immutable manifests; not adaptive full-model quality, MTP rollback or TPS acceptance",

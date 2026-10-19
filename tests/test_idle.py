@@ -11,6 +11,33 @@ from ds41_idle import IdleCalibration
 
 
 class IdleTests(unittest.TestCase):
+    def test_live_evaluation_callback_follows_persistence_before_retirement(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "latest.json"
+            called = []
+
+            def consider(report):
+                self.assertEqual(json.loads(path.read_text()), report)
+                called.append(report)
+
+            c = self.setup_controller(report_path=path, on_evaluation=consider)
+            self.samples.retire_focus = lambda key: self.assertEqual(len(called), 1)
+            self.cal.job = object()
+
+            def finish():
+                self.cal.job = None
+                return dict(
+                    status="evaluated",
+                    key=("main", 0, 1),
+                    decision="reject_absolute_error",
+                )
+
+            self.cal.step = finish
+            self.now = 3
+            c.tick(idle=True, allow_background=True)
+            self.assertEqual(len(called), 1)
+            self.assertEqual(self.manifest.snapshot().epoch, 0)
+
     def test_error_hints_match_immutable_version_and_expire(self):
         from dataclasses import asdict
         from ds41_expert_versions import ExpertVersion

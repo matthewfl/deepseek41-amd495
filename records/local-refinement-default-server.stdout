@@ -1,0 +1,40 @@
+INFO:     127.0.0.1:49666 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49680 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49688 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49700 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49710 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49714 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49726 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49740 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49746 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49754 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49760 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49774 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49784 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49788 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49800 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49802 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49810 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49812 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49814 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49820 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49830 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49834 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49840 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44610 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44626 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44628 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44642 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44646 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44656 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44670 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44684 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44698 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44710 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44716 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44730 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44732 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:44734 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44742 - "POST /v1/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44752 - "GET /metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38626 - "GET /metrics HTTP/1.1" 200 OK
