@@ -58,6 +58,45 @@ class SchedulerTests(unittest.TestCase):
                 return result
         self.fail("request did not finish")
 
+    def test_idle_background_yields_without_holding_admission_lock(self):
+        entered, resume, submitted = (threading.Event() for _ in range(3))
+        modes = []
+
+        class BackgroundBackend(FakeBackend):
+            def background(self, *, idle):
+                self.check()
+                modes.append(idle)
+                if idle and not entered.is_set():
+                    entered.set()
+                    resume.wait(2)
+
+        backend = BackgroundBackend.__new__(BackgroundBackend)
+
+        def factory():
+            BackgroundBackend.__init__(backend)
+            return backend
+
+        scheduler = Scheduler(factory)
+        requests = []
+
+        def submit():
+            requests.append(scheduler.submit("request", max_tokens=1))
+            submitted.set()
+
+        thread = threading.Thread(target=submit)
+        try:
+            self.assertTrue(entered.wait(2))
+            thread.start()
+            self.assertTrue(submitted.wait(1), "idle callback held admission lock")
+            resume.set()
+            self.assertEqual(self.collect(requests[0]), [42])
+            self.assertIn(False, modes)
+        finally:
+            resume.set()
+            if thread.ident is not None:
+                thread.join(2)
+            scheduler.close(3)
+
     def test_fairness_and_owner(self):
         gate = threading.Event()
 

@@ -1949,3 +1949,37 @@ prompts, synchronizes GPU work for timing, checks repeated-mode equality and
 reports cross-mode distribution errors. It is running under the GPU lock and
 600-second limit; inspect `records/target-vendor-decode-source.json` and terminal
 process state before using any result. No default/runtime code change is made.
+
+## Idle-owned quantization and calibration coordinator
+
+`IdleCalibration` now selects main experts with sufficient disjoint training and
+validation coverage, starts server-owned initial quantization for native experts,
+and advances existing complete-FFN calibration one owner-thread chunk at a time.
+It waits for an idle grace period, limits empty scans, retries experts only after
+a cooldown, and cancels calibration/quantization on foreground work or pressure.
+Failures become maintenance status rather than terminating generation. It never
+publishes a candidate into serving precision: existing local/global quality
+requirements remain mandatory. In particular, current FP2S candidates have not
+met the quality target.
+
+The scheduler now supplies an optional background hook only after inspecting
+active/pending requests, outside its admission lock. A new concurrency test
+verifies incoming requests can queue while an idle step is in progress, and the
+next foreground iteration cancels background work. One already-running chunk
+can still delay a newly arriving request; there is no fixed wall-time guarantee
+for that chunk or storage IO. Backpressured active streams count as foreground.
+
+`TargetBackend.enable_idle_calibration(root)` configures a dedicated bounded
+quantization service and connects its sidecar store to the expert pool. It
+requires sampling and no existing sidecar store; setup stays opt-in through a
+backend factory. Status is exposed in HTTP backend metrics, and shutdown closes
+the coordinator/service before the model. No CLI/default launch change yet.
+Three idle-policy tests, seven scheduler tests, all 17 CTest groups and nine
+serving component tests pass. A real single-expert/synthetic-input idle pipeline
+check is running; no actual-workload or HTTP idle qualification is claimed yet.
+
+The source-control-math vendor decode experiment failed at its existing
+`deterministic_math=True` requirement before any vendor comparison. The empty
+JSON and stderr preserve the failure; there is no valid new decode speed/quality
+measurement. The test now rejects this unsupported combination before loading
+the model. The runtime guard is retained.

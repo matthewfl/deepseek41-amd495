@@ -15,6 +15,8 @@ p.add_argument("--decode-vendor", action="store_true")
 p.add_argument("--source-math", action="store_true")
 p.add_argument("--vendor-gib", type=int, default=1)
 a = p.parse_args()
+if a.source_math and a.vendor_gib:
+    p.error("vendor cache currently requires the deterministic control profile")
 r = TargetRuntime(
     a.catalog,
     max_context=128,

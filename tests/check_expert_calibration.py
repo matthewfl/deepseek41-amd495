@@ -10,13 +10,15 @@ import torch
 from ds41_calibration import ExpertCalibration
 from ds41_calibration_policy import CalibrationLimits
 from ds41_checkpoint import NativeCheckpoint
-from ds41_expert_versions import ExpertVersion
+from ds41_expert_versions import ExpertVersion, PrecisionManifest
+from ds41_idle import IdleCalibration
 from ds41_gpu_experts import GpuExpertPool
 from ds41_quantization_service import QuantizationService
 from ds41_samples import SampleBank
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--idle", action="store_true")
 a = p.parse_args()
 checkpoint = NativeCheckpoint(a.catalog)
 service = pool = None
@@ -62,13 +64,26 @@ try:
             explicit = lease._version.module.w2(hidden).cpu()
             reference = lease.execute(x, routing).cpu()
             assert torch.equal(explicit, reference)
-        assert calibration.begin(baseline)
+        idle = None
+        manifest = PrecisionManifest()
+        if a.idle:
+            idle = IdleCalibration(calibration, manifest, grace_seconds=0)
+        else:
+            assert calibration.begin(baseline)
         deadline = time.monotonic() + 600
-        while calibration.job is not None:
+        while (
+            calibration.last_report is None
+            or calibration.last_report.get("status") != "evaluated"
+        ):
             assert time.monotonic() < deadline
-            progress = calibration.step()
-            if progress.get("phase") == "quantizing":
+            progress = (
+                idle.tick(idle=True, allow_background=True)
+                if idle is not None
+                else calibration.step()
+            )
+            if progress.get("phase") in ("quantizing", "initial_quantization"):
                 time.sleep(0.005)
+            assert progress.get("status") != "error", progress
         result = calibration.last_report
         assert result["status"] == "evaluated" and not result["publication_authorized"]
         assert result["training_signature"] != result["validation_signature"]
@@ -78,11 +93,15 @@ try:
         assert calibration.begin(baseline)
         calibration.cancel()
         assert calibration.job is None
+        assert manifest.snapshot().epoch == 0
+        if idle is not None:
+            idle.close()
         print(
             json.dumps(
                 dict(
                     status="PASS",
                     report=result,
+                    idle_coordinator=None if idle is None else idle.stats(),
                     native_feature_path_exact=True,
                     insufficient_coverage_skipped=True,
                     cancel_released_job=True,

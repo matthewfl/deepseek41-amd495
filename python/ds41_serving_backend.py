@@ -28,12 +28,47 @@ class TargetBackend:
             if runtime_options.get("compiled_math", False):
                 raise ValueError("speculation currently requires eager control math")
             runtime_options["mtp"] = True
+        self.idle_calibration = None
+        self.idle_service = None
         self.speculation = speculation
         self.generation = dict(
             draft_blocks=0, accepted_draft=0, verification_positions=0
         )
         self.runtime = TargetRuntime(catalog, **runtime_options)
         self.memory = MemoryController(self.runtime) if memory_controller else None
+
+    def enable_idle_calibration(self, root):
+        """Opt-in server-owned artifact generation, without serving publication."""
+        if self.idle_calibration is not None:
+            raise RuntimeError("idle calibration already configured")
+        if self.runtime.sample_bank is None or self.runtime.pool.sidecars is not None:
+            raise ValueError(
+                "idle setup requires sampling and an unconfigured sidecar store"
+            )
+        from ds41_quantization_service import QuantizationService
+        from ds41_calibration import ExpertCalibration
+        from ds41_idle import IdleCalibration
+
+        service = QuantizationService(self.runtime.checkpoint, root)
+        try:
+            calibration = ExpertCalibration(
+                self.runtime.pool, service, self.runtime.sample_bank
+            )
+            controller = IdleCalibration(calibration, self.runtime.precision_manifest)
+        except BaseException:
+            service.close()
+            raise
+        self.runtime.pool.sidecars = service.store
+        self.idle_service, self.idle_calibration = service, controller
+
+    def background(self, *, idle):
+        controller = getattr(self, "idle_calibration", None)
+        if controller is not None:
+            decision = self.memory.last if self.memory is not None else None
+            allowed = self.memory is None or bool(
+                decision and decision.get("decision", {}).get("allow_background", False)
+            )
+            controller.tick(idle=idle, allow_background=allowed)
 
     def maintenance(self):
         result = dict(self.memory.tick() or {}) if self.memory is not None else {}
@@ -47,6 +82,9 @@ class TargetBackend:
         staged = getattr(self.runtime, "sample_transactions", None)
         if staged is not None:
             result["sample_transactions"] = staged.stats()
+        controller = getattr(self, "idle_calibration", None)
+        if controller is not None:
+            result["idle_calibration"] = controller.stats()
         return result
 
     def begin(self, prompt, max_tokens):
@@ -111,4 +149,8 @@ class TargetBackend:
         sequence.hidden = None
 
     def close(self):
+        if getattr(self, "idle_calibration", None) is not None:
+            self.idle_calibration.close()
+        if getattr(self, "idle_service", None) is not None:
+            self.idle_service.close()
         self.runtime.close()

@@ -1,0 +1,129 @@
+"""Owner-thread idle quantization/calibration; never publishes precision changes."""
+
+import time
+import math
+from ds41_expert_versions import ExpertVersion
+
+
+class IdleCalibration:
+    def __init__(
+        self,
+        calibration,
+        manifest,
+        *,
+        grace_seconds=2,
+        retry_seconds=300,
+        clock=time.monotonic
+    ):
+        if (
+            not all(math.isfinite(v) for v in (grace_seconds, retry_seconds))
+            or grace_seconds < 0
+            or retry_seconds <= 0
+        ):
+            raise ValueError("invalid idle timing limits")
+        self.calibration = calibration
+        self.manifest = manifest
+        self.service = calibration.service
+        self.samples = calibration.samples
+        self.clock = clock
+        self.grace, self.retry = grace_seconds, retry_seconds
+        self.last_foreground = clock()
+        self.attempted = {}
+        self.next_scan = 0
+        self.ticket = None
+        self.key = None
+        self.last = dict(status="waiting")
+        self.errors = self.steps = 0
+
+    def _cancel(self):
+        self.calibration.cancel()
+        if self.ticket is not None:
+            self.ticket.cancel()
+        self.ticket = None
+        self.key = None
+        self.service.pause()
+
+    def tick(self, *, idle, allow_background):
+        now = self.clock()
+        if not idle or not allow_background or self.samples.paused:
+            self._cancel()
+            self.last_foreground = now
+            self.last = dict(
+                status="paused", reason="foreground" if not idle else "pressure"
+            )
+            return self.last
+        if now - self.last_foreground < self.grace:
+            return self.last
+        try:
+            self.service.resume()
+            if self.calibration.job is not None:
+                self.steps += 1
+                self.last = self.calibration.step()
+                return self.last
+            if self.ticket is not None:
+                if not self.ticket.future.done():
+                    self.last = dict(
+                        status="working", phase="initial_quantization", key=self.key
+                    )
+                    return self.last
+                result = self.ticket.result()
+                self.ticket = None
+                baseline = ExpertVersion(self.key, result.key, result.record_id)
+                self.key = None
+                self.calibration.begin(baseline)
+                self.last = dict(status="working", phase="calibration_started")
+                return self.last
+            if now < self.next_scan:
+                return self.last
+            self.next_scan = now + 5
+            # Only keys that have actual captured samples are considered. The
+            # main model has a fixed bounded expert universe.
+            with self.samples.lock:
+                keys = sorted(
+                    {
+                        key
+                        for key, _ in self.samples.buckets
+                        if key[0] == "main" and 0 <= key[1] < 40 and 0 <= key[2] < 384
+                    }
+                )
+            snapshot = self.manifest.snapshot()
+            for key in keys:
+                if now - self.attempted.get(key, float("-inf")) < self.retry:
+                    continue
+                training = self.samples.samples(key, "training")
+                validation = self.samples.samples(key, "validation")
+                if self.calibration.limits.coverage(key, training, validation):
+                    continue
+                self.attempted[key] = now
+                baseline = snapshot.version(key)
+                if baseline.artifact is None:
+                    self.ticket = self.service.request(key)
+                    self.key = key
+                    self.last = dict(
+                        status="working", phase="initial_quantization", key=key
+                    )
+                else:
+                    self.calibration.begin(baseline)
+                    self.last = dict(
+                        status="working", phase="calibration_started", key=key
+                    )
+                return self.last
+            self.last = dict(status="idle", reason="no_eligible_samples")
+            return self.last
+        except Exception as exc:
+            self.errors += 1
+            self._cancel()
+            self.last = dict(status="error", error=type(exc).__name__)
+            return self.last
+
+    def close(self):
+        self._cancel()
+
+    def stats(self):
+        return dict(
+            last=self.last,
+            errors=self.errors,
+            gpu_steps=self.steps,
+            attempted_experts=len(self.attempted),
+            publication_authorized=False,
+        )

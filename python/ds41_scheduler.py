@@ -179,11 +179,18 @@ class Scheduler:
                         while self._pending:
                             active.append(self._pending.popleft())
                             active[-1].cancel()
-                    if not active:
-                        if self._stopping:
-                            break
-                        self._condition.wait(0.05)
-                        continue
+                    if not active and self._stopping:
+                        break
+                    idle = not active
+                # Optional bounded maintenance runs on the GPU owner, outside
+                # the admission lock. Arriving requests wait at most one step.
+                if hasattr(backend, "background"):
+                    backend.background(idle=idle)
+                if idle:
+                    with self._condition:
+                        if not self._pending and not self._stopping:
+                            self._condition.wait(0.05)
+                    continue
                 request = active.popleft()
                 if request.cancelled.is_set():
                     self._finish(backend, request, "cancelled")

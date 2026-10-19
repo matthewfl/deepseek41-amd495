@@ -21,6 +21,10 @@ add_test(NAME calibration-policy COMMAND ${Python3_EXECUTABLE} -m unittest disco
 set_tests_properties(calibration-policy PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
 
+add_test(NAME idle-calibration COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_idle.py -v)
+set_tests_properties(idle-calibration PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
+
 add_test(NAME sample-transactions COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_sample_transactions.py -v)
 set_tests_properties(sample-transactions PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
  ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python" TIMEOUT 20)
