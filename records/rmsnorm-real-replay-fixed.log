@@ -1,0 +1,7 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"scope": "Screen the released RMSNorm equations for sequential/batched rounding changes.\n\nNo checkpoint weights, KV, model initialization, or compiler warmup required.\n", "status": "complete", "capture": {"row_control_exact": true, "operator": "11.ffn_norm", "inputs_exact": true, "sequential_reproduced": true, "batch_reproduced": true, "sequential_vs_batch_nonexact": 4}, "seconds": 0.28858697400028177, "differing_cases": 0}
+[Inferior 1 (process 40852) exited normally]

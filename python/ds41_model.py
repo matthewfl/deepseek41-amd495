@@ -101,6 +101,17 @@ def attention_chunk(helpers, length):
         helpers.SharedAttentionRuntime() for _ in range(length)
     ]
     original_mixes = helpers.Block.hc_mixes
+    norm_type = getattr(helpers, "RMSNorm", None)
+    original_norm = None if norm_type is None else norm_type.forward
+
+    def row_norm(norm, x):
+        # Reduce.cuh may change its F32 statistics/rsqrt rounding with S even
+        # for identical BF16 rows. Reproduce T1 arithmetic during verification.
+        if x.ndim < 3 or x.shape[1] <= 1:
+            return original_norm(norm, x)
+        return torch.cat(
+            [original_norm(norm, x[:, i : i + 1]) for i in range(x.shape[1])], dim=1
+        )
 
     def row_mixes(block, x, *args):
         # BLAS may change accumulation order when the token batch changes.
@@ -114,6 +125,8 @@ def attention_chunk(helpers, length):
         )
 
     helpers.Block.hc_mixes = row_mixes
+    if norm_type is not None:
+        norm_type.forward = row_norm
     engram_type = getattr(helpers, "Engram", None)
     original_engram = None if engram_type is None else engram_type.forward
 
@@ -140,6 +153,8 @@ def attention_chunk(helpers, length):
         yield
     finally:
         helpers.Block.hc_mixes = original_mixes
+        if norm_type is not None:
+            norm_type.forward = original_norm
         if engram_type is not None:
             engram_type.forward = original_engram
         del helpers._ds41_chunk_states
@@ -710,8 +725,8 @@ class TargetRuntime:
             )
             self._expert_view = SnapshotExpertPool(self.pool)
             self.pool.ops.chunk_control_identity = dict(
-                mode="row_hc_and_engram",
-                version=2,
+                mode="row_hc_engram_and_rms",
+                version=3,
                 implementation_sha256=hashlib.sha256(
                     inspect.getsource(attention_chunk).encode()
                 ).hexdigest(),

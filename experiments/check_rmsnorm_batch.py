@@ -6,8 +6,10 @@ No checkpoint weights, KV, model initialization, or compiler warmup required.
 import argparse
 import json
 import time
+import types
 from pathlib import Path
 import torch
+from ds41_model import attention_chunk
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--capture", type=Path)
@@ -34,7 +36,25 @@ with torch.inference_mode(), torch.device("cuda"):
         sequential = torch.cat(
             [replay(x[:, i : i + 1]) for i in range(x.shape[1])], dim=1
         )
+
+        class Norm:
+            def forward(self, value):
+                return replay(value)
+
+        helpers = types.SimpleNamespace(
+            RMSNorm=Norm,
+            Block=type("Block", (), {"hc_mixes": lambda *args: None}),
+            SharedAttentionRuntime=types.SimpleNamespace,
+        )
+        original = Norm.forward
+        with attention_chunk(helpers, x.shape[1]):
+            controlled = Norm().forward(x)
+        assert Norm.forward is original
+        assert torch.equal(
+            controlled, sequential
+        ), "row norm changed sequential arithmetic"
         report["capture"] = dict(
+            row_control_exact=bool(torch.equal(controlled, saved["expected"])),
             operator=saved["operator"],
             inputs_exact=bool(torch.equal(x, saved["chunk_input"])),
             sequential_reproduced=bool(torch.equal(sequential, saved["expected"])),

@@ -1,0 +1,208 @@
+{
+  "scope": "Screen the released RMSNorm equations for sequential/batched rounding changes.\n\nNo checkpoint weights, KV, model initialization, or compiler warmup required.\n",
+  "cases": [
+    {
+      "dim": 128,
+      "case": 0,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 1,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 2,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 3,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 4,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 5,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 6,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 7,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 8,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 9,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 10,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 11,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 12,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 13,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 14,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 128,
+      "case": 15,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 0,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 1,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 2,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 3,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 4,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 5,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 6,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 7,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 8,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 9,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 10,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 11,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 12,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 13,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 14,
+      "nonexact_values": 0,
+      "finite": true
+    },
+    {
+      "dim": 5120,
+      "case": 15,
+      "nonexact_values": 0,
+      "finite": true
+    }
+  ],
+  "status": "complete",
+  "capture": {
+    "row_control_exact": true,
+    "operator": "11.ffn_norm",
+    "inputs_exact": true,
+    "sequential_reproduced": true,
+    "batch_reproduced": true,
+    "sequential_vs_batch_nonexact": 4
+  },
+  "seconds": 0.28858697400028177,
+  "differing_cases": 0
+}

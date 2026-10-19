@@ -25,7 +25,16 @@ class ChunkStateTests(unittest.TestCase):
                 )
                 return x + delta
 
+        class RMSNorm:
+            def __init__(self):
+                self.rows = []
+
+            def forward(self, x):
+                self.rows.append(tuple(x.shape))
+                return x + 1
+
         return types.SimpleNamespace(
+            RMSNorm=RMSNorm,
             Block=Block,
             Engram=Engram,
             SharedAttentionRuntime=types.SimpleNamespace,
@@ -49,6 +58,7 @@ class ChunkStateTests(unittest.TestCase):
         helpers = self.helper()
         original = helpers.Block.hc_mixes
         original_engram = helpers.Engram.forward
+        original_norm = helpers.RMSNorm.forward
         with self.assertRaisesRegex(RuntimeError, "injected"):
             with attention_chunk(helpers, 5):
                 outer = helpers.Block.hc_mixes
@@ -59,7 +69,22 @@ class ChunkStateTests(unittest.TestCase):
                 raise RuntimeError("injected")
         self.assertIs(helpers.Block.hc_mixes, original)
         self.assertIs(helpers.Engram.forward, original_engram)
+        self.assertIs(helpers.RMSNorm.forward, original_norm)
         self.assertFalse(hasattr(helpers, "_ds41_chunk_states"))
+
+    def test_norm_rows_and_restoration(self):
+        helpers = self.helper()
+        original = helpers.RMSNorm.forward
+        module = helpers.RMSNorm()
+        x = torch.arange(15).reshape(1, 5, 3)
+        with attention_chunk(helpers, 5):
+            self.assertTrue(torch.equal(module.forward(x), x + 1))
+            self.assertEqual(module.rows, [(1, 1, 3)] * 5)
+            module.rows.clear()
+            small = x[:, 0]
+            self.assertTrue(torch.equal(module.forward(small), small + 1))
+            self.assertEqual(module.rows, [(1, 3)])
+        self.assertIs(helpers.RMSNorm.forward, original)
 
     def test_engram_rows_masks_and_restoration(self):
         helpers = self.helper()

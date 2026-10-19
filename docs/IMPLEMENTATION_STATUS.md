@@ -3897,3 +3897,11 @@ IO-only admission, and missing-telemetry rejection without loading a model.
 The cache participates in memory telemetry, calibration identity and shutdown.
 Full model quality, MTP parity and64K rates for this option remain unverified;
 no full-model job has been started. The final500/10TPS acceptance remains open.
+
+2026-10-19 qualification correction: a second synthetic64K data case exposed
+source RMSNorm batch-size rounding drift after the earlier passing cases.
+A 214KiB actual input capture reproduces it without the model. Per-token source
+RMSNorm inside verification fixes that case; the full released-weight synthetic
+64K replay now matches exact logits/features/cache bytes/MTP replay. Chunk control
+identity is version3. This expands narrow integration evidence, not broad quality
+or actual64K throughput. See `docs/FAST_ITERATION.md` for evidence and limitations.

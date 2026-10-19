@@ -27,6 +27,7 @@ p.add_argument(
 )
 p.add_argument("--inference-seconds", type=int, default=240)
 p.add_argument("--diagnose", action="store_true")
+p.add_argument("--diagnose-original-index", action="store_true")
 p.add_argument("--warm-reference", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-small-batches", action="store_true")
@@ -45,6 +46,8 @@ if a.routed_small_batches and not a.routed_wmma:
     p.error("small routed batches require routed WMMA")
 if a.routed_decode == "wmma" and not (a.routed_wmma and a.routed_small_batches):
     p.error("WMMA decode requires routed WMMA and small-batch admission")
+if a.diagnose_original_index and not a.diagnose:
+    p.error("original index comparison requires diagnosis")
 if a.profile and a.diagnose:
     p.error("choose operator diagnosis or warm profiling in one run")
 report = dict(
@@ -545,25 +548,29 @@ try:
                     break
             captures.clear()
             norm_inputs.clear()
-            r.rollback_transaction(transaction)
-            for layer in r.model.layers:
-                layer.attn.chunk_index = None
-            phase("original_index_chunk_diagnostic")
-            _, baseline_logits, baseline_features = r.forward(
-                inputs, r.position, full_logits=True
-            )
-            r.seed_draft(baseline_features, a.prefix)
-            report["original_index_chunk"] = dict(
-                logits_exact=torch.equal(baseline_logits, expected_logits),
-                token_ids_exact=torch.equal(
-                    baseline_logits.argmax(-1), expected_logits.argmax(-1)
-                ),
-                logit_nmse=float(
-                    (baseline_logits - expected_logits).square().sum()
-                    / expected_logits.square().sum().clamp_min(1e-30)
-                ),
-                differences=differences(),
-            )
+            if a.diagnose_original_index:
+                r.rollback_transaction(transaction)
+                original_indexers = [layer.attn.chunk_index for layer in r.model.layers]
+                for layer in r.model.layers:
+                    layer.attn.chunk_index = None
+                phase("original_index_chunk_diagnostic")
+                _, baseline_logits, baseline_features = r.forward(
+                    inputs, r.position, full_logits=True
+                )
+                r.seed_draft(baseline_features, a.prefix)
+                report["original_index_chunk"] = dict(
+                    logits_exact=torch.equal(baseline_logits, expected_logits),
+                    token_ids_exact=torch.equal(
+                        baseline_logits.argmax(-1), expected_logits.argmax(-1)
+                    ),
+                    logit_nmse=float(
+                        (baseline_logits - expected_logits).square().sum()
+                        / expected_logits.square().sum().clamp_min(1e-30)
+                    ),
+                    differences=differences(),
+                )
+                for layer, indexer in zip(r.model.layers, original_indexers):
+                    layer.attn.chunk_index = indexer
             save()
         r.rollback_transaction(transaction)
         r.commit_transaction(transaction)

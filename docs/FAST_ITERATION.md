@@ -509,3 +509,26 @@ Routing sort and descriptors were precomputed and excluded, as was the shared
 expert matmul for all candidates. This supports investigating a bulk GEMV path;
 it does not establish a runtime speedup or exact MTP equivalence. No new bulk
 kernel or serving default was introduced.
+
+### Captured RMSNorm rounding fix
+
+The next instrumented run saved `records/released-wmma-norm-capture.norm.pt`
+(214 KiB). Checkpoint-free replay confirms identical norm inputs, reproduces both
+recorded outputs exactly, and reproduces four BF16 differences between sequential
+and batched source RMSNorm. The capture resolves the previously unproven root
+cause: this is the norm itself, not a hidden input difference from HC mixing.
+Random screens alone missed it. Replay plus the random screen takes 0.30s.
+
+`attention_chunk` now applies source RMSNorm per token during target verification,
+as it already does for HC mixes and Engram. It restores the source method after
+normal exit/errors; ordinary prefill and single-token execution stay outside this
+scope. The chunk-control identity is version 3 and includes the source hash.
+Four CPU context tests pass, including norm row shapes and exception cleanup.
+The isolated captured case passes exact output comparison with row control.
+
+The formerly failing released-weight synthetic64K case now passes exact logits,
+token decisions, features, every target/draft cache byte and MTP draft replay,
+with no first differing diagnostic operator. This remains a bounded synthetic
+past integration test, not actual64K prefill, accepted-output TPS or broad quality.
+Evidence: `records/released-wmma-rms-fixed-64k.{json,log}`. Diagnosis now omits the
+redundant old-index rerun unless `--diagnose-original-index` is explicit.
