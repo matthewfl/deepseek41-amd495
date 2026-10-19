@@ -1,9 +1,31 @@
+#include "mxfp4_q8.cuh"
 #include "native_kernels.cuh"
 #include <climits>
 #include <cstdint>
 // Borrowed device buffers and stream supplied by the host engine. No hidden
 // allocations, synchronization, or ownership transfer across the ABI.
 #define EXPORT extern "C" __attribute__((visibility("default")))
+EXPORT int ds41_q8_activation(const std::uint16_t *x, std::int8_t *q,
+                              float *scales, int groups, void *stream) {
+  if (!x || !q || !scales || groups <= 0 || groups > INT_MAX / 32)
+    return int(hipErrorInvalidValue);
+  hipLaunchKernelGGL(ds41::gpu::q8_activation, dim3((groups + 3) / 4),
+                     dim3(128), 0, reinterpret_cast<hipStream_t>(stream), x, q,
+                     scales, groups);
+  return int(hipGetLastError());
+}
+EXPORT int ds41_mxfp4_q8_linear(const std::int8_t *x, const float *xs,
+                                const std::uint8_t *w, const std::uint8_t *ws,
+                                std::uint16_t *y, int rows, int outputs,
+                                int inputs, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs % 32)
+    return int(hipErrorInvalidValue);
+  hipLaunchKernelGGL(ds41::gpu::mxfp4_q8_matvec, dim3((outputs + 3) / 4, rows),
+                     dim3(128), 0, reinterpret_cast<hipStream_t>(stream), x, xs,
+                     w, ws, y, outputs, inputs);
+  return int(hipGetLastError());
+}
 EXPORT int ds41_activation_quant(const std::uint16_t *x, std::uint8_t *q,
                                  std::uint8_t *scales, int groups,
                                  void *stream) {
@@ -194,6 +216,46 @@ EXPORT int ds41_linear_tiled_bits(const std::uint8_t *x, const std::uint8_t *xs,
   } else {
     hipLaunchKernelGGL((ds41::gpu::tiled_matvec<8, 4>), grid, block, 0, st, x,
                        xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_subgroup(const std::uint8_t *x, const std::uint8_t *xs,
+                                const std::uint8_t *w, const std::uint8_t *ws,
+                                std::uint16_t *y, int rows, int outputs,
+                                int inputs, int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs % 32 ||
+      (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::subgroup_matvec<4>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::subgroup_matvec<8>), grid, block, 0, st, x,
+                       xs, w, ws, y, outputs, inputs);
+  }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_linear_dot2(const std::uint8_t *x, const std::uint8_t *xs,
+                            const std::uint8_t *w, const std::uint8_t *ws,
+                            std::uint16_t *y, int rows, int outputs, int inputs,
+                            int bits, void *stream) {
+  if (!x || !xs || !w || !ws || !y || rows <= 0 || rows > 65535 ||
+      outputs <= 0 || outputs > INT_MAX - 3 || inputs <= 0 || inputs % 32 ||
+      (bits != 4 && bits != 8))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  const dim3 grid((outputs + 3) / 4, rows), block(128);
+  if (bits == 4) {
+    hipLaunchKernelGGL((ds41::gpu::subgroup_matvec<4, true>), grid, block, 0,
+                       st, x, xs, w, ws, y, outputs, inputs);
+  } else {
+    hipLaunchKernelGGL((ds41::gpu::subgroup_matvec<8, true>), grid, block, 0,
+                       st, x, xs, w, ws, y, outputs, inputs);
   }
   return int(hipGetLastError());
 }

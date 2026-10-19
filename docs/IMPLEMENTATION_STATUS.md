@@ -7,15 +7,15 @@ The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN
 | Native tensor catalog and exact expert reads | Component implemented | 96,085 tensors/48 shards; native main/MTP expert reads independently hash-checked; malformed catalog/source and concurrent-reader tests pass |
 | Native BF16 FP8 FP4 kernels | Native format and FP4 GEMV components implemented | CPU/PyTorch formats and native FP8 activation quantization agree; real expert gate/up/down GPU projections exact on tested inputs. Batched reference projection operators and FP8 dense path are qualified below; optimized GEMM remains pending |
 | Routing collection and locality simulation | Pending | Real routing traces, cache capacity curves and combined NVMe traffic |
-| Async expert cache and actual memory reclamation | CPU component implemented | Immutable leases/epochs, deduplicated loads, cancellation, LRU and budget shrink pass; real native payloads return process RSS. GPU slabs/events and pressure controller remain pending |
+| Async expert cache and actual memory reclamation | CPU/GPU components implemented | Native leases, completion events, actual release and budget shrink tested; automatic adaptive policy and integrated stress acceptance remain pending |
 | Official-precision target execution and disk-backed Engram | Initial text target assembled; qualification pending | Released 40-layer target generates Paris/EOS; reset/replay and unload pass. Full teacher/quality/context evaluation still pending |
-| Native MTP and state rollback | Resident draft execution and transactional rollback implemented | Native three-stage draft replay and small attention-flow comparisons pass; target verification, acceptance and throughput remain pending |
-| Mixed formats and live promotion | Publication core implemented | Delayed-load synthetic representations verify fallback availability and old snapshot lifetime; real low-tier codecs/kernels and model dispatch remain pending |
-| Server-owned quantization and idle adaptation | Pending | Bootstrap without scripts, held-out improvements, restart and rollback |
-| HTTP streaming concurrency and cancellation | Pending | Standard clients and 1/2/4 real streams |
-| Linux pressure response and resource admission | Pending | Returned physical memory, bounded KV/workspace and foreground latency |
+| Native MTP and state rollback | Resident draft, rollback and batched verification implemented | Native replay, rejection/EOS/error recovery and short accepted-output measurements pass; broader quality/acceptance, serving integration and long-context performance remain pending |
+| Mixed formats and live promotion | Explicit real FP2S/FP4 versions implemented | Delayed native loads leave compact execution usable, immutable snapshots replay, and explicit full-target mixed dispatch runs; acceptable quality and automatic selection remain pending |
+| Server-owned quantization and idle adaptation | Preparation and held-out service implemented | Checksummed restart artifacts and bounded calibration exist; tested candidate failed quality gate, automatic idle orchestration remains pending |
+| HTTP streaming concurrency and cancellation | Manual greedy server implemented | Real standard-client JSON/SSE, concurrent requests and cancellation smoke tests pass; complete MTP/adaptive serving and 1/2/4-stream acceptance remain pending |
+| Linux pressure response and resource admission | Controller integrated; stress acceptance pending | Real-cache budget control and admission tested; complete memory-pressure/concurrency/foreground-latency acceptance remains pending |
 | Useful prefill and decode performance | Pending | Cold/warm full requests, quality tradeoffs and comparison with baseline |
-| Manual launcher documentation and completion notification | Pending | Integrated acceptance audit; no autostart |
+| Manual launcher documentation and completion notification | Manual launcher implemented; completion pending | Foreground-only serving scripts exist; integrated acceptance audit and final completion notification remain pending |
 
 ## Performance reference
 
@@ -936,3 +936,67 @@ precision Lucebox baseline. No long-context/concurrent-stream speedup or broad
 quality acceptance is established. Next work still includes faster native-format
 projection kernels, broader acceptance/quality screens, serving integration,
 accepted-input calibration collection and automatic adaptive/idle orchestration.
+
+## Existing MXFP4 integer-dot strategy and original-precision alternatives
+
+The optional experimental `mxfp4_q8` native-linear mode adapts the existing ggml
+MXFP4/Q8 integer-dot strategy for this chip. Original official adjacent-nibble
+FP4 expert weights and E8M0 scales are unchanged. The temporary activations use
+per-32 signed Q8 values with F32 scales rather than the reference's FP8/E8M0
+activations. Eight lanes cooperate per group; RDNA3's mixed signed dot4 intrinsic
+computes four products per lane. This changes activation precision and reduction
+order; it is not an exact native-FP8 execution path. Source hashes, the reused
+instruction patterns and MIT attribution are recorded in
+`third_party/ggml-mxfp4.json` and `third_party/licenses/ggml-MIT.txt`.
+
+The mode is available for controlled TargetRuntime experiments only; default
+execution and HTTP launcher choices remain unchanged. Kernel-mode changes still
+require every context reset, no open checkpoints, and no compiled regions. Main
+FP4 expert projections select the candidate explicitly; FP8 dense/attention and
+the separately resident MTP pool retain their existing arithmetic.
+
+`records/mxfp4-q8-component.json` passes a small independent integer-dot oracle,
+zero inputs, multirow execution, the high-level bridge and invalid-input checks.
+The scale oracle uses a separately rounded F64 quotient because Torch's F32
+scalar division can multiply by a rounded reciprocal and differ by one ULP.
+For realistic expert projection shapes, including Q8 preparation conservatively
+in the candidate time while excluding reference FP8 preparation, initial
+component speedups are roughly 2.2–2.9x. Synthetic output NMSE versus the FP8
+reference is about 0.0007–0.0008. This is a component screen, not a model-quality
+gate or a streaming-bandwidth measurement.
+
+`records/target-q8-screen.json` compares two official-template prompts with five
+teacher-forced logit vectors each. Reference replay and candidate replay are
+independently exact within their own mode. All ten top tokens agree between
+modes. The second candidate run and final reference run have zero expert loads:
+
+| Prompt | Reference prefill TPS | Q8 prefill TPS | Reference decode TPS | Q8 decode TPS | Mean KL | Mean total variation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Counting | 2.908 | 4.045 | 1.613 | 1.954 | 0.000304 | 0.000692 |
+| Python function | 2.878 | 3.969 | 1.608 | 1.956 | 0.03274 | 0.04973 |
+
+Warm gains are about 38–39% for this short prefill and 21–22% for decode. Centered
+logit NMSE is 0.0246 / 0.00919 respectively. The code distribution change is
+material despite matching top tokens. This screen is far too small to approve
+quality, generalize throughput, or enable the candidate by default. A held-out
+teacher/perplexity and task evaluation must precede such a decision. The source
+checkpoint identity is included in the record.
+
+Two alternatives keep the original FP8 activations. `subgroup_matvec` uses four
+eight-lane groups per wave while reproducing the original width-32 reduction
+tree and ascending-group FMA order. The synthetic screen is bit-exact, but gains
+are mostly modest (about 1.0–1.3x for tested larger shapes), so it is not selected.
+The `dot2` variant losslessly expands unscaled FP8/FP4 values into FP16 registers
+and uses the existing ggml hardware dot2 instruction pattern. No persistent
+weight expansion or source dtype change is involved. It is not uniformly exact
+on this chip: the component numerical screen records sparse BF16 differences
+with very small NMSE. Its measured gains are modest and the single-row expert
+gate case regresses, so it is also not selected. Records:
+`records/subgroup-matvec.json` and `records/dot2-matvec.json`. The dot2 screen uses
+an explicit finite-output NMSE bound of 1e-7; the other variants still require
+bit equality. No full-model quality claim is made for either alternative.
+
+The original native FFI fixture regression still passes after the additions
+(`records/native-ffi-after-q8.json`), and all 12 core CTest groups pass. Absolute
+performance is still poor; neither a faster component nor ten matching top
+tokens completes the adaptive-runtime or performance goal.

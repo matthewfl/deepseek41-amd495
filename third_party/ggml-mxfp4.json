@@ -1,0 +1,10 @@
+{
+  "source": "/home/llm-server/llm-lab/src/ds41-review/lucebox/server/deps/llama.cpp/ggml/src/ggml-cuda/vecdotq.cuh",
+  "source_sha256": "be7e753fe33a8c1598d28e2b834269f019f430dc08e0d7428c324a96868f2864",
+  "git_revision": "5da14bb1d8e98d2755acd8c929858d0ad02a1920",
+  "license": "licenses/ggml-MIT.txt",
+  "adaptation": "MXFP4 doubled integer values and Q8 dot4 strategy from vec_dot_mxfp4_q8_1; adjacent-nibble source layout, F32 activation scales and eight-lane group reductions adapted for native DS41",
+  "common_source": "/home/llm-server/llm-lab/src/ds41-review/lucebox/server/deps/llama.cpp/ggml/src/ggml-cuda/common.cuh",
+  "common_source_sha256": "c94ffdd0eac07f03fb6978f00d3322c98685947a5e5a592c4ff53be77ba00fb4",
+  "common_adaptation": "RDNA3 signed mixed dot4 builtin selection and v_dot2_f32_f16 inline instruction form"
+}

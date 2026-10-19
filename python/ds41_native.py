@@ -3,6 +3,8 @@
 Calls enqueue work on the caller's current stream. Packed weights remain in
 original checkpoint formats. These initial kernels prioritize fidelity; batched
 GEMV is not an optimized prefill GEMM implementation.
+The explicit mxfp4_q8 candidate changes temporary FP4-projection activations
+to Q8; it is never selected automatically.
 """
 
 import ctypes
@@ -28,6 +30,15 @@ class NativeOps:
             pointer,
         ]
         self.library.ds41_activation_quant.restype = ctypes.c_int
+        self.library.ds41_q8_activation.argtypes = [pointer] * 3 + [
+            ctypes.c_int,
+            pointer,
+        ]
+        self.library.ds41_q8_activation.restype = ctypes.c_int
+        self.library.ds41_mxfp4_q8_linear.argtypes = (
+            [pointer] * 5 + [ctypes.c_int] * 3 + [pointer]
+        )
+        self.library.ds41_mxfp4_q8_linear.restype = ctypes.c_int
         self.library.ds41_linear.argtypes = (
             [pointer] * 5 + [ctypes.c_int] * 4 + [pointer]
         )
@@ -47,7 +58,7 @@ class NativeOps:
         self.library.ds41_hip_error.restype = ctypes.c_char_p
 
     def set_linear_kernel(self, name):
-        if name not in ("reference", "fp8_tiled"):
+        if name not in ("reference", "fp8_tiled", "mxfp4_q8"):
             raise ValueError("unknown native linear kernel")
         self.linear_kernel = name
 
@@ -93,6 +104,59 @@ class NativeOps:
             )
         )
         return values, scales
+
+    def fp4_q8(self, x, weights, weight_scales):
+        """Experimental Q8 activations with unchanged official FP4 weights."""
+        if x.ndim < 1 or x.dtype != torch.bfloat16 or weights.ndim != 2:
+            raise ValueError("MXFP4/Q8 requires BF16 inputs and a packed matrix")
+        inputs, outputs = x.shape[-1], weights.shape[0]
+        rows = math.prod(x.shape[:-1])
+        if (
+            not 0 < inputs < 2**31
+            or inputs % 32
+            or not 0 < outputs <= 2**31 - 4
+            or not 0 < rows <= 65535
+            or x.numel() > 2**31 - 1
+            or weights.shape[1] != inputs // 2
+        ):
+            raise ValueError("invalid MXFP4/Q8 geometry")
+        if weights.dtype not in (torch.int8, torch.uint8, torch.float4_e2m1fn_x2):
+            raise ValueError("original packed E2M1 weights required")
+        if weight_scales.dtype not in (torch.uint8, torch.float8_e8m0fnu) or tuple(
+            weight_scales.shape
+        ) != (outputs, inputs // 32):
+            raise ValueError("original expert E8M0 scale layout required")
+        stream = self._validate([x, weights, weight_scales])
+        values = torch.empty_like(x, dtype=torch.int8)
+        scales = torch.empty(
+            (*x.shape[:-1], inputs // 32), device=x.device, dtype=torch.float32
+        )
+        output = torch.empty(
+            (*x.shape[:-1], outputs), device=x.device, dtype=torch.bfloat16
+        )
+        self._check(
+            self.library.ds41_q8_activation(
+                x.data_ptr(),
+                values.data_ptr(),
+                scales.data_ptr(),
+                x.numel() // 32,
+                stream,
+            )
+        )
+        self._check(
+            self.library.ds41_mxfp4_q8_linear(
+                values.data_ptr(),
+                scales.data_ptr(),
+                weights.data_ptr(),
+                weight_scales.data_ptr(),
+                output.data_ptr(),
+                rows,
+                outputs,
+                inputs,
+                stream,
+            )
+        )
+        return output
 
     def fp2_linear(self, values, activation_scales, weights):
         """Explicit ROCMFP2S operator, retaining native block32 FP8 inputs."""

@@ -211,7 +211,7 @@ class TargetRuntime:
         mtp=False,
         progress=None,
     ):
-        if native_linear_kernel not in ("reference", "fp8_tiled"):
+        if native_linear_kernel not in ("reference", "fp8_tiled", "mxfp4_q8"):
             raise ValueError("unknown native linear kernel")
         if mtp and compiled_math:
             raise ValueError(

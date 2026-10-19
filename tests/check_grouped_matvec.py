@@ -1,4 +1,4 @@
-"""Exact-output and timing screen for independent-group matrix candidate."""
+"""Component timings: exact outputs except dot2's explicit numerical screen."""
 
 import argparse
 import ctypes
@@ -10,7 +10,16 @@ from ds41_native import NativeOps
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument(
     "--kernel",
-    choices=("grouped", "tiled", "tiled2", "tiled8", "tiled16", "tiled_bits"),
+    choices=(
+        "grouped",
+        "tiled",
+        "tiled2",
+        "tiled8",
+        "tiled16",
+        "tiled_bits",
+        "subgroup",
+        "dot2",
+    ),
     default="grouped",
 )
 a = p.parse_args()
@@ -65,11 +74,24 @@ for bits, n, k in [
             )
 
         candidate()
-        assert torch.equal(ref.view(torch.int16), got.view(torch.int16)), (
+        exact = torch.equal(ref.view(torch.int16), got.view(torch.int16))
+        error_nmse = float(
+            (ref.float() - got.float()).square().sum()
+            / ref.float().square().sum().clamp_min(1e-30)
+        )
+        assert exact or (
+            a.kernel == "dot2" and torch.isfinite(got).all() and error_nmse < 1e-7
+        ), (
             bits,
             n,
             k,
             rows,
+            int((ref != got).sum()),
+            float((ref.float() - got.float()).abs().max()),
+            float(
+                (ref.float() - got.float()).square().sum()
+                / ref.float().square().sum().clamp_min(1e-30)
+            ),
         )
 
         def measure(call):
@@ -109,7 +131,9 @@ for bits, n, k in [
                 n=n,
                 k=k,
                 rows=rows,
-                exact=ref.numel(),
+                exact=int((ref.view(torch.int16) == got.view(torch.int16)).sum()),
+                values=ref.numel(),
+                nmse=error_nmse,
                 reference_ms=baseline,
                 candidate_ms=proposed,
                 speedup=baseline / proposed,

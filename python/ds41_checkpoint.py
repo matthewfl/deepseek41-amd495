@@ -125,6 +125,8 @@ class NativeLinear(torch.nn.Module):
         self.native_payload_bytes = weight.numel()*weight.element_size()+scale.numel()*scale.element_size()
 
     def forward(self, x):
+        if self.bits == 4 and self.ops.linear_kernel == 'mxfp4_q8':
+            return self.ops.fp4_q8(x.contiguous(), self.weight, self.scale)
         values, scales = self.ops.quantize(x.contiguous())
         return self.ops.linear(values, scales, self.weight, self.scale, bits=self.bits)
 

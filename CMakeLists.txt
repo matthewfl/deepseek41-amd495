@@ -127,7 +127,7 @@ if(DS41_GPU_PROBES)
       -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
       ${CMAKE_CURRENT_SOURCE_DIR}/src/hip/native_ffi.hip
       -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so
-    DEPENDS src/hip/native_ffi.hip src/hip/native_kernels.cuh
+    DEPENDS src/hip/native_ffi.hip src/hip/native_kernels.cuh src/hip/mxfp4_q8.cuh
     VERBATIM)
   add_custom_target(native-ffi DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so)
 endif()

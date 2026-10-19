@@ -1,0 +1,223 @@
+{
+  "status": "SCREEN_COMPLETE",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "records": [
+    {
+      "prompt": "List the integers from 1 to 30, separated by commas.",
+      "prompt_tokens": 18,
+      "quality": {
+        "nmse": 0.01662438424001487,
+        "max_abs_error": 2.510261058807373,
+        "cosine": 0.9916554991331678,
+        "exact_values": 0,
+        "values": 646400,
+        "centered_logit_nmse": 0.024623783002584762,
+        "rows": 5,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.9399999856948853,
+        "mean_kl_reference_to_candidate": 0.00030440282826904797,
+        "mean_total_variation": 0.0006917667701434569,
+        "reference_winner_probabilities": [
+          0.9935933971701769,
+          0.9999998664860593,
+          0.9999989872347345,
+          0.9999996695725576,
+          0.9999999637787034
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9970510553851187,
+          0.9999998658329892,
+          0.9999985017663499,
+          0.9999991732992757,
+          0.9999999787682974
+        ],
+        "reference_top1": [
+          19,
+          14,
+          223,
+          20,
+          14
+        ],
+        "candidate_top1": [
+          19,
+          14,
+          223,
+          20,
+          14
+        ]
+      },
+      "runs": [
+        {
+          "mode": "reference",
+          "prefill_seconds": 12.253742460976355,
+          "prefill_tps": 1.4689389839327336,
+          "decode_seconds": 5.269970041932538,
+          "decode_tps": 0.7590175974763548,
+          "expert_loads": 2138,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "mxfp4_q8",
+          "prefill_seconds": 6.528383060009219,
+          "prefill_tps": 2.7571911504798527,
+          "decode_seconds": 2.583461254835129,
+          "decode_tps": 1.5483104275373667,
+          "expert_loads": 142,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "mxfp4_q8",
+          "prefill_seconds": 4.449965263949707,
+          "prefill_tps": 4.044975394712077,
+          "decode_seconds": 2.046833146014251,
+          "decode_tps": 1.9542384330589448,
+          "expert_loads": 0,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        },
+        {
+          "mode": "reference",
+          "prefill_seconds": 6.189404884004034,
+          "prefill_tps": 2.908195591876595,
+          "decode_seconds": 2.4797126749763265,
+          "decode_tps": 1.6130901133689561,
+          "expert_loads": 0,
+          "argmax": [
+            19,
+            14,
+            223,
+            20,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "prompt": "Write a Python function that returns the larger of two integers.",
+      "prompt_tokens": 16,
+      "quality": {
+        "nmse": 0.008134065239722035,
+        "max_abs_error": 3.0025405883789062,
+        "cosine": 0.9959248691249438,
+        "exact_values": 0,
+        "values": 646400,
+        "centered_logit_nmse": 0.00919483348858488,
+        "rows": 5,
+        "top1_agreement": 1.0,
+        "top_k": 20,
+        "top_k_overlap": 0.9299999833106994,
+        "mean_kl_reference_to_candidate": 0.0327438079919406,
+        "mean_total_variation": 0.049730783753398115,
+        "reference_winner_probabilities": [
+          0.8875508989029509,
+          0.8238710491619583,
+          0.9983153351968701,
+          0.9489990986693928,
+          0.9813449971784813
+        ],
+        "candidate_reference_winner_probabilities": [
+          0.9022112236953319,
+          0.9437916162036665,
+          0.9999326214907126,
+          0.8494912623663616,
+          0.990981337490636
+        ],
+        "reference_top1": [
+          5,
+          15255,
+          14478,
+          28,
+          20870
+        ],
+        "candidate_top1": [
+          5,
+          15255,
+          14478,
+          28,
+          20870
+        ]
+      },
+      "runs": [
+        {
+          "mode": "reference",
+          "prefill_seconds": 13.304237872944213,
+          "prefill_tps": 1.2026243181158047,
+          "decode_seconds": 7.184381927945651,
+          "decode_tps": 0.5567632734614077,
+          "expert_loads": 1003,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        },
+        {
+          "mode": "mxfp4_q8",
+          "prefill_seconds": 5.414029777981341,
+          "prefill_tps": 2.955284816694472,
+          "decode_seconds": 2.357914251857437,
+          "decode_tps": 1.69641453112598,
+          "expert_loads": 63,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        },
+        {
+          "mode": "mxfp4_q8",
+          "prefill_seconds": 4.031387342023663,
+          "prefill_tps": 3.9688570317255523,
+          "decode_seconds": 2.0449394930619746,
+          "decode_tps": 1.9560480951006674,
+          "expert_loads": 0,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        },
+        {
+          "mode": "reference",
+          "prefill_seconds": 5.558979231980629,
+          "prefill_tps": 2.8782262592298444,
+          "decode_seconds": 2.487066511064768,
+          "decode_tps": 1.6083204780428297,
+          "expert_loads": 0,
+          "argmax": [
+            5,
+            15255,
+            14478,
+            28,
+            20870
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "Two short teacher-forced prompts; Q8 main-expert activations, original FP4 weights, native FP8 dense/attention unchanged; not quality certification or default enablement"
+}

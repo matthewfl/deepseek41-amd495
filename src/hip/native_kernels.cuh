@@ -303,3 +303,99 @@ __global__ void swiglu(const std::uint16_t *gate, const std::uint16_t *up,
   hidden[i] = std::uint16_t(bits >> 16);
 }
 } // namespace ds41::gpu
+
+namespace ds41::gpu {
+// Four eight-lane groups per wave, with four strided products per lane.
+// The local (0+16)+(8+24) and subsequent width-eight reduction reproduce
+// the original width-32 tree exactly. Lane zero retains ascending-group FMA.
+// Unlike grouped_matvec this needs neither additional waves nor LDS per row.
+__device__ unsigned fp8_half_bits(unsigned code) {
+  const unsigned sign = (code & 128) << 8, magnitude = code & 127;
+  if (magnitude == 127)
+    return sign | 0x7e00;
+  if (magnitude >= 8)
+    return sign | (((magnitude >> 3) + 8) << 10) | ((magnitude & 7) << 7);
+  constexpr unsigned subnormal[8] = {0,      0x1800, 0x1c00, 0x1e00,
+                                     0x2000, 0x2100, 0x2200, 0x2300};
+  return sign | subnormal[magnitude];
+}
+__device__ unsigned fp4_half_bits(unsigned code) {
+  const unsigned magnitude = code & 7;
+  return ((code & 8) << 12) | (magnitude < 2 ? magnitude * 0x3800
+                                             : (((magnitude >> 1) + 14) << 10) |
+                                                   ((magnitude & 1) << 9));
+}
+template <int Bits, bool Dot2 = false>
+__global__ void subgroup_matvec(const std::uint8_t *x, const std::uint8_t *xs,
+                                const std::uint8_t *w, const std::uint8_t *ws,
+                                std::uint16_t *y, int M, int K) {
+  const int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32;
+  const int lane = int(threadIdx.x) % 32;
+  if (row >= M)
+    return;
+  const auto token = std::size_t(blockIdx.y);
+  const int groups = K / 32, local = lane % 8;
+  constexpr float table[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+  float total = 0;
+  for (int first = 0; first < groups; first += 4) {
+    const int group = first + lane / 8;
+    float products[4] = {};
+    unsigned ah[4] = {}, bh[4] = {};
+#pragma unroll
+    for (int item = 0; item < 4; ++item) {
+      if (group < groups) {
+        const int k = group * 32 + local + item * 8;
+        float weight;
+        if constexpr (Bits == 4) {
+          const unsigned code =
+              (w[std::size_t(row) * (K / 2) + k / 2] >> (4 * (k & 1))) & 15;
+          weight = (code & 8) ? -table[code & 7] : table[code & 7];
+          if constexpr (Dot2)
+            bh[item] = fp4_half_bits(code);
+        } else {
+          weight = fp8(w[std::size_t(row) * K + k]);
+          if constexpr (Dot2)
+            bh[item] = fp8_half_bits(w[std::size_t(row) * K + k]);
+        }
+        if constexpr (Dot2)
+          ah[item] = fp8_half_bits(x[token * K + k]);
+        else
+          products[item] = fp8(x[token * K + k]) * weight;
+      }
+    }
+    float partial = (products[0] + products[2]) + (products[1] + products[3]);
+    if constexpr (Dot2) {
+      const unsigned a0 = ah[0] | (ah[2] << 16), a1 = ah[1] | (ah[3] << 16);
+      const unsigned b0 = bh[0] | (bh[2] << 16), b1 = bh[1] | (bh[3] << 16);
+      float first_pair = 0, second_pair = 0;
+      // Instruction form follows ggml common.cuh; see retained MIT notice
+      // and source hashes in third_party/ggml-mxfp4.json.
+      asm volatile("v_dot2_f32_f16 %0, %1, %2, %0"
+                   : "+v"(first_pair)
+                   : "v"(a0), "v"(b0));
+      asm volatile("v_dot2_f32_f16 %0, %1, %2, %0"
+                   : "+v"(second_pair)
+                   : "v"(a1), "v"(b1));
+      partial = first_pair + second_pair;
+    }
+    for (int offset = 4; offset; offset /= 2)
+      partial += __shfl_down(partial, offset, 8);
+#pragma unroll
+    for (int item = 0; item < 4; ++item) {
+      const float dot = __shfl(partial, item * 8, 32);
+      if (lane == 0 && first + item < groups) {
+        const int g = first + item;
+        total = fmaf(
+            dot * scale8(xs[token * groups + g]),
+            scale8(ws[std::size_t(Bits == 4 ? row : row / 32) * groups + g]),
+            total);
+      }
+    }
+  }
+  if (lane == 0) {
+    unsigned bits = __float_as_uint(total);
+    bits += 0x7fff + ((bits >> 16) & 1);
+    y[token * M + row] = std::uint16_t(bits >> 16);
+  }
+}
+} // namespace ds41::gpu
