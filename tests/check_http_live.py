@@ -5,7 +5,7 @@ import concurrent.futures
 import json
 import time
 import httpx
-from openai import OpenAI
+from openai import OpenAI, APIStatusError
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--base-url", default="http://127.0.0.1:18041")
@@ -55,7 +55,23 @@ assert chat.choices[0].message.content
 
 
 # Concurrent requests share the owner while preserving request state.
+admission_retries = []
+
+
 def run(prompt):
+    while True:
+        try:
+            return request_chat(prompt)
+        except APIStatusError as exc:
+            if exc.status_code != 503 or "admission paused" not in str(exc):
+                raise
+            admission_retries.append(time.monotonic())
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+
+
+def request_chat(prompt):
     return (
         client.chat.completions.create(
             model="ds41-adaptive",
@@ -141,6 +157,7 @@ print(
             scheduler=stats,
             mode_label=args.mode_label,
             streams=args.streams,
+            pressure_admission_retries=len(admission_retries),
             peak_contexts=peak_contexts,
             peak_admitted=peak_admitted,
             scope="Real localhost standard OpenAI client; JSON/SSE text/chat, concurrent requests and post-disconnect context/checkpoint retirement. Mode label is supplied by operator; not quality, TPS or mixed-tier acceptance.",

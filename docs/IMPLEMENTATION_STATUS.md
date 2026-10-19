@@ -1276,3 +1276,22 @@ exactly. This provides a longer overlap opportunity while keeping the separate
 factual JSON/SSE assertions. The longer test is running against the same live
 four-capacity server; server logs therefore span both attempts. Cancellation
 and post-release checks remain required after the concurrency assertion passes.
+
+## Admission-aware readiness after sustained HTTP probe
+
+The longer four-stream probe stops during sequential reference generation with
+HTTP 503, before four-way comparison: memory PSI caused budget reduction and a
+30-second recovery hold. The captured metrics show 95.2 GB MemAvailable, 71.2 GB
+GPU free, no active requests/checkpoints/pinned versions or in-flight events,
+and `allow_admission=false` with `recovery_hold`. This is an intentional policy
+pause, not proof of an OOM or leak. Evidence:
+`records/http-mtp-four-long-live.stderr` and `records/http-mtp-four-pressure.json`.
+
+This uncovered a real readiness mismatch: /ready previously reported success
+during an admission pause. It now returns 503 with the policy reason (and during
+worker shutdown), while /health remains liveness. Nine HTTP component tests
+pass, including pause/recovery readiness. Readiness is a snapshot, not an
+admission reservation. The sustained client retries only explicit admission-
+paused 503s within its existing overall deadline and reports the retry count;
+other failures and all output/concurrency/cleanup assertions remain fatal.
+The original server is stopped; its logs span the short and sustained probes.

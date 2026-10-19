@@ -58,6 +58,20 @@ class HTTPTests(unittest.TestCase):
             r.json()["choices"][0]["message"], dict(role="assistant", content="xx")
         )
 
+    def test_ready_reflects_admission_pause(self):
+        with self.scheduler._condition:
+            self.scheduler._backend_metrics = dict(
+                decision=dict(allow_admission=False, reason="recovery_hold")
+            )
+        response = self.client.get("/ready")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("recovery_hold", response.json()["error"]["message"])
+        with self.scheduler._condition:
+            self.scheduler._backend_metrics = dict(
+                decision=dict(allow_admission=True, reason="quiet")
+            )
+        self.assertEqual(self.client.get("/ready").status_code, 200)
+
     def test_sse_usage_and_done(self):
         r = self.client.post(
             "/v1/completions",

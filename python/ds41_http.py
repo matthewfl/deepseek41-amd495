@@ -53,6 +53,15 @@ def create_app(scheduler, codec, *, model_id="ds41-adaptive", max_body_bytes=1 <
             return error("model not ready", 503)
         if scheduler.stopped.is_set():
             return error("model worker stopped", 503)
+        stats = scheduler.stats()
+        if stats["stopping"]:
+            return error("model worker stopping", 503)
+        decision = (stats.get("backend") or {}).get("decision")
+        if decision is not None and not decision.get("allow_admission", False):
+            return error(
+                "request admission paused: " + decision.get("reason", "unavailable"),
+                503,
+            )
         return JSONResponse({"status": "ready"})
 
     async def metrics(request):
