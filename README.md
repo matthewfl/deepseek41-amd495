@@ -61,7 +61,7 @@ The existing ROCm Python environment can be used with private missing ABI librar
 
 ```sh
 python3 tools/bootstrap_native_python.py
-cmake --build build --target native-ffi native-expert-probe -j32
+cmake --build build --target native-ffi native-expert-probe ds41_store_ffi -j32
 flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \
   scripts/native-python.sh tests/check_native_ffi.py --fixture build/ds41-native-fixture
 flock -n /home/llm-server/llm-lab/run/suite.lock timeout 600 \

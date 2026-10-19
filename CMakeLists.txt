@@ -107,3 +107,20 @@ if(DS41_GPU_PROBES)
     VERBATIM)
   add_custom_target(native-ffi DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_native_ffi.so)
 endif()
+
+set_target_properties(ds41_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(ds41_store_ffi SHARED src/store_ffi.cpp)
+target_link_libraries(ds41_store_ffi PRIVATE ds41_core)
+target_compile_options(ds41_store_ffi PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME store-ffi COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_store_ffi.py -v)
+set_tests_properties(store-ffi PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+ ENVIRONMENT "DS41_STORE_FFI=$<TARGET_FILE:ds41_store_ffi>")
+
+if(DS41_SANITIZE)
+  execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libasan.so
+    OUTPUT_VARIABLE DS41_ASAN_LIBRARY OUTPUT_STRIP_TRAILING_WHITESPACE)
+  # Python dlopens the instrumented shared library. Preload ASan so it is first;
+  # Python interpreter allocations are outside this test's leak accounting.
+  set_property(TEST store-ffi APPEND PROPERTY ENVIRONMENT
+    "LD_PRELOAD=${DS41_ASAN_LIBRARY}" "ASAN_OPTIONS=detect_leaks=0")
+endif()
