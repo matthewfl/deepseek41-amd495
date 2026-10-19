@@ -2683,3 +2683,22 @@ and do not form a growing historical list. Eight idle-controller tests pass,
 including per-expert replacement, restart persistence and invalid-key rejection.
 Evidence: `records/idle-per-expert-reports-unit.stderr`. The running HTTP process
 predates this reporting change and cannot qualify these new writes.
+
+### Fixed HTTP path execution and owner diagnostics
+
+The first longer request in the fixed run completed in 108.77 seconds. Its
+subsequent metrics prove 610 dense candidate calls, 330 builds and 280 hits,
+with 1,042,808,832 resident bytes inside the 1 GiB budget despite IO pressure.
+This verifies the foreground-admission fix executes the intended path. The
+timing remains poor and is not a controlled speedup comparison with the older
+run. Evidence: `records/integer-http-fixed-gemm-metrics.json`. The second
+reference/concurrent portion remains active under its existing cap.
+
+The manual launcher now offers `--owner-stack-seconds N` (zero/default off,
+1..600 enabled) for future diagnosis without model changes or root tracing.
+A separate thread samples at most 32 Python file/line/function entries from the
+model owner and emits JSON to stderr. It does not read tensor values or enqueue
+GPU work. These snapshots are advisory, not a GPU runtime profile. Two tests
+cover a blocked owner, bounded metadata, absent finished threads, prompt sampler
+shutdown even with a 600-second interval and invalid intervals. Evidence:
+`records/owner-stack-unit.stderr`. The running server predates this option.

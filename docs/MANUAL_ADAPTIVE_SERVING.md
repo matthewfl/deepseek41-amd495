@@ -4,6 +4,11 @@ Run from `/home/llm-server/ds41-adaptive-runtime`. This starts a foreground
 localhost server and holds the shared GPU benchmark lock. Stop with Ctrl+C.
 No service or automatic startup is installed.
 
+For latency diagnosis, add `--owner-stack-seconds 15` to periodically write the
+model owner's Python stack to server stderr. It records at most 32 file/line/
+function entries per sample, without locals, tensor values or source lines.
+This is opt-in sampling, not a GPU profiler or a proof of time spent in a phase.
+
 ```bash
 scripts/serve.sh --port 8041 --max-context 128 --expert-gib 96 \
   --context-mib 512 --max-active 2 --mtp --expert-prefill-gemm \

@@ -26,6 +26,12 @@ def main():
     p.add_argument("--context-mib", type=int, default=256)
     p.add_argument("--max-active", type=int, default=4)
     p.add_argument("--queue-capacity", type=int, default=16)
+    p.add_argument(
+        "--owner-stack-seconds",
+        type=int,
+        default=0,
+        help="diagnostic owner Python stack interval 1..600; zero disables",
+    )
     p.add_argument("--compiled-math", action="store_true")
     p.add_argument(
         "--mtp",
@@ -92,6 +98,8 @@ def main():
         p.error("idle quantization requires a positive --sample-mib")
     if a.compiled_math and (a.retain_experts or a.idle_quantization_dir is not None):
         p.error("retention/idle maintenance are not qualified with compiled math")
+    if not 0 <= a.owner_stack_seconds <= 600:
+        p.error("owner stack interval must be 0..600 seconds")
     # Shared with the lab: do not collide with profiling/benchmark jobs.
     with open("/home/llm-server/llm-lab/run/suite.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -150,11 +158,20 @@ def main():
         scheduler = Scheduler(
             factory, capacity=a.queue_capacity, max_active=a.max_active
         )
+        sampler = None
         try:
+            if a.owner_stack_seconds:
+                from ds41_diagnostics import OwnerStackSampler
+
+                sampler = OwnerStackSampler(
+                    scheduler.thread, interval=a.owner_stack_seconds
+                )
             app = create_app(scheduler, codec)
             # One process owns the model. ASGI handles HTTP concurrency only.
             uvicorn.run(app, host=a.host, port=a.port, workers=1, limit_concurrency=64)
         finally:
+            if sampler is not None:
+                sampler.close()
             scheduler.close()
 
 
