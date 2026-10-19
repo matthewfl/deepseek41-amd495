@@ -1,0 +1,113 @@
+{
+  "status": "PARTIAL",
+  "samples": 12,
+  "frame_counts": [
+    {
+      "file": "ds41_store.py",
+      "function": "_call",
+      "count": 7
+    },
+    {
+      "file": "ds41_gpu_experts.py",
+      "function": "forward",
+      "count": 3
+    },
+    {
+      "file": "ds41_official_kernels.py",
+      "function": "hc_split_sinkhorn",
+      "count": 1
+    },
+    {
+      "file": "ds41_store.py",
+      "function": "tensor",
+      "count": 1
+    }
+  ],
+  "observations": [
+    {
+      "monotonic": 590932.029312016,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 590947.033437093,
+      "deepest_runtime_frame": {
+        "file": "ds41_gpu_experts.py",
+        "function": "forward"
+      }
+    },
+    {
+      "monotonic": 590962.04247181,
+      "deepest_runtime_frame": {
+        "file": "ds41_official_kernels.py",
+        "function": "hc_split_sinkhorn"
+      }
+    },
+    {
+      "monotonic": 590977.043035547,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 590992.043691143,
+      "deepest_runtime_frame": {
+        "file": "ds41_gpu_experts.py",
+        "function": "forward"
+      }
+    },
+    {
+      "monotonic": 591007.044199402,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 591022.04469025,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "tensor"
+      }
+    },
+    {
+      "monotonic": 591037.04506069,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 591052.046574554,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 591067.047035863,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 591082.047466332,
+      "deepest_runtime_frame": {
+        "file": "ds41_store.py",
+        "function": "_call"
+      }
+    },
+    {
+      "monotonic": 591097.047922041,
+      "deepest_runtime_frame": {
+        "file": "ds41_gpu_experts.py",
+        "function": "forward"
+      }
+    }
+  ],
+  "scope": "Sparse 15-second Python stack snapshots from a live run, including startup. Counts are not GPU time, request latency attribution or bottleneck percentages."
+}

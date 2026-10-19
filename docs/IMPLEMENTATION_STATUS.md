@@ -2766,3 +2766,14 @@ dimensions, byte checks and A/B/B/A wall timings; it is queued behind the active
 HTTP run and combined-profile dispatch check. No runtime copy semantics have
 changed, and no performance result is claimed. Native-owner lifetime handling
 would require separate qualification before any integration.
+
+The lookahead HTTP run has completed its sequential references in 65.55 and
+43.05 seconds; concurrent equivalence is still pending. Its live snapshot
+proves the two-slot policy is active under IO-only pressure, with 6,597 expert
+loads, no CPU loader failures and 1,220 dense GEMM calls so far. The first twelve
+15-second owner snapshots most often end in native-store calls (seven), with
+three ending in routed expert forward, one HC Sinkhorn and one tensor upload.
+Startup is included and these counts do not establish latency fractions.
+Evidence: `records/lookahead-http-mid-metrics.json` and
+`records/lookahead-owner-summary.json` (explicitly partial). GPU dispatch and
+upload probes remain queued behind this confirmed live server.
