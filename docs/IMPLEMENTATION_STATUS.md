@@ -2,6 +2,17 @@
 
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
+Released-weight synthetic-state integration now passes using all three native
+MTP stages and the real streamed main expert cache. It exposed an existing
+Engram batch-reduction rounding defect in both old/new verification chunks;
+per-token Engram execution during verification fixes it. Logits, decisions,
+features, all target/draft cache bytes and draft replay are exact in the tested
+512prefix/five-position case. Initial prefill is unchanged. A no-weight Engram
+probe reproduces the defect and checks the fix; failed diagnostics remain in
+`records/`. This is not text-quality,64K throughput or faster-adapter approval.
+Evidence/limits: `docs/FAST_ITERATION.md` and
+`records/released-chunk-synthetic-kv.json`.
+
 Small-model MTP/control integration now passes with batched chunk indexing:
 actual runtime forward/draft/transaction/context methods and both greedy
 verifiers match exact logits, features and cache bytes through acceptance,

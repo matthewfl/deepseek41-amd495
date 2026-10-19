@@ -313,3 +313,50 @@ The next released-weight integration probe can also start from synthetic residen
 KV past a512token prefix instead of performing an initial prefill: it can check
 actual projection/expert/MTP loading and rollback while clearly excluding text
 quality and full-prefill TPS. A full real-prompt64K gate remains necessary later.
+
+## Released-weight synthetic-state gate and Engram rounding fix
+
+`experiments/check_released_chunk_synthetic_kv.py` loads released native dense
+weights, streams only the main experts used by five test positions, and loads
+all three real MTP stages. It seeds512synthetic KV/ngram positions and a random
+draft-feature tail instead of executing initial prefill. Inference is bounded
+to240seconds by default (maximum600); model loading is reported separately.
+No compact experts, dense adapters or grouped expert WMMA are used in this gate.
+The default report is `records/released-chunk-synthetic-kv.json`.
+
+This caught a real integration defect missed by the small model. Both the new
+batched-index path and the original chunk path diverged first in layer1Engram:
+five BF16 output values differed from token-by-token execution (NMSE2.32e-13).
+Those tiny differences crossed later quantization boundaries; final logit NMSE
+was0.185and decisions changed. This was not a new-index-kernel discrepancy.
+The failed run and per-operator diagnostic are preserved as
+`records/released-chunk-synthetic-kv-first-failure.*` and
+`records/released-chunk-synthetic-kv-diagnostic.*`.
+
+Verification chunks now execute Engram per token, alongside the existing
+per-token HC mixes in `attention_chunk`. Hash computation remains causal and
+initial prefill keeps its existing execution. The method override is restored
+on success/error; no persistent class patch or extra model copy is introduced.
+Index batching and selected-KV gathering remain enabled. The chunk-control
+version/source identity is included in runtime stats and calibration fingerprints.
+
+The fixed released-weight gate passes with exact logits, decisions, features,
+all target/draft cache bytes and MTP draft replay after rollback. Both new and
+original index paths have no nonexact captured operators in the diagnostic;
+see `records/released-chunk-synthetic-kv-engram-fixed.*`. The final uninstrumented
+run also passes, exercises five batched indexers, and closes cleanly. It loaded
+in12.4seconds; the reference included cold expert loads, whereas the chunk had
+zero new expert loads. Its2.34second five-position latency is a synthetic-state
+diagnostic, not accepted-token TPS or a fair speedup over that cold reference.
+
+For the next fast regression, `experiments/check_engram_row_control.py` isolates
+the actual Engram F32 gate equations with identity embed/projection and random
+projected KV. It loads no weights, reproduces27nonexact BF16 values across eight
+unwrapped cases, and confirms exact sequential outputs with the chunk wrapper,
+including token masks. CPU tests also cover row dispatch and exception cleanup;
+the small MTP transaction/context probe is rerun after the fix.
+
+This establishes bounded released-weight state/numerical integration at a
+synthetic512prefix. It does not establish text quality, learned MTP acceptance,
+64K latency/full prefill TPS, concurrent serving performance or qualification of
+the faster grouped expert/dense adapters. Those gates remain open.

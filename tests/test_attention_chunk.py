@@ -12,8 +12,22 @@ class ChunkStateTests(unittest.TestCase):
             def hc_mixes(self, x, factor):
                 return x * factor, x + factor, x - factor
 
+        class Engram:
+            def __init__(self):
+                self.rows = []
+
+            def forward(self, x, hash_ids, token_mask=None):
+                self.rows.append(x.shape[1])
+                delta = (
+                    hash_ids
+                    if token_mask is None
+                    else hash_ids * token_mask.unsqueeze(-1)
+                )
+                return x + delta
+
         return types.SimpleNamespace(
             Block=Block,
+            Engram=Engram,
             SharedAttentionRuntime=types.SimpleNamespace,
             shared_attn=types.SimpleNamespace(),
         )
@@ -34,6 +48,7 @@ class ChunkStateTests(unittest.TestCase):
     def test_exception_and_nested_guard_restore(self):
         helpers = self.helper()
         original = helpers.Block.hc_mixes
+        original_engram = helpers.Engram.forward
         with self.assertRaisesRegex(RuntimeError, "injected"):
             with attention_chunk(helpers, 5):
                 outer = helpers.Block.hc_mixes
@@ -43,7 +58,23 @@ class ChunkStateTests(unittest.TestCase):
                 self.assertIs(helpers.Block.hc_mixes, outer)
                 raise RuntimeError("injected")
         self.assertIs(helpers.Block.hc_mixes, original)
+        self.assertIs(helpers.Engram.forward, original_engram)
         self.assertFalse(hasattr(helpers, "_ds41_chunk_states"))
+
+    def test_engram_rows_masks_and_restoration(self):
+        helpers = self.helper()
+        original = helpers.Engram.forward
+        module = helpers.Engram()
+        x = torch.arange(15).reshape(1, 5, 3)
+        hashes = torch.ones_like(x)
+        mask = torch.tensor([[True, False, True, False, True]])
+        expected = original(module, x, hashes, mask)
+        module.rows.clear()
+        with attention_chunk(helpers, 5):
+            actual = module.forward(x, hashes, mask)
+            self.assertTrue(torch.equal(actual, expected))
+            self.assertEqual(module.rows, [1] * 5)
+        self.assertIs(helpers.Engram.forward, original)
 
 
 if __name__ == "__main__":

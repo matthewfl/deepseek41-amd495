@@ -13,6 +13,7 @@ from contextlib import contextmanager, nullcontext
 import functools
 import hashlib
 import importlib.util
+import inspect
 import json
 import operator
 from pathlib import Path
@@ -113,10 +114,34 @@ def attention_chunk(helpers, length):
         )
 
     helpers.Block.hc_mixes = row_mixes
+    engram_type = getattr(helpers, "Engram", None)
+    original_engram = None if engram_type is None else engram_type.forward
+
+    def row_engram(engram, x, hash_ids, token_mask=None):
+        # Engram's F32 gate reductions can select different trees for a token
+        # batch and tip BF16 midpoints. Preserve the sequential equations in a
+        # verification chunk just as HC mixes do; n-gram hashes are already causal.
+        return torch.cat(
+            [
+                original_engram(
+                    engram,
+                    x[:, i : i + 1],
+                    hash_ids[:, i : i + 1],
+                    None if token_mask is None else token_mask[:, i : i + 1],
+                )
+                for i in range(x.shape[1])
+            ],
+            dim=1,
+        )
+
+    if engram_type is not None:
+        engram_type.forward = row_engram
     try:
         yield
     finally:
         helpers.Block.hc_mixes = original_mixes
+        if engram_type is not None:
+            engram_type.forward = original_engram
         del helpers._ds41_chunk_states
         helpers.shared_attn = helpers.SharedAttentionRuntime()
 
@@ -684,6 +709,13 @@ class TargetRuntime:
                 else self.gathered_attention.identity
             )
             self._expert_view = SnapshotExpertPool(self.pool)
+            self.pool.ops.chunk_control_identity = dict(
+                mode="row_hc_and_engram",
+                version=2,
+                implementation_sha256=hashlib.sha256(
+                    inspect.getsource(attention_chunk).encode()
+                ).hexdigest(),
+            )
             self.pool.ops.batched_chunk_index_identity = (
                 dict(
                     mode="ratio1_causal_chunk_index",
@@ -1087,6 +1119,7 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            chunk_control=getattr(self.pool.ops, "chunk_control_identity", None),
             grouped_decode=(
                 None if self.grouped_decode is None else self.grouped_decode.stats()
             ),

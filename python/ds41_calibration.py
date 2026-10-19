@@ -274,6 +274,7 @@ class ExpertCalibration:
                 linear_kernel=self.pool.ops.linear_kernel,
                 grouped_decode=getattr(self.pool.ops, "grouped_decode_identity", None),
                 selected_kv=getattr(self.pool.ops, "selected_kv_identity", None),
+                chunk_control=getattr(self.pool.ops, "chunk_control_identity", None),
                 batched_chunk_index=getattr(
                     self.pool.ops, "batched_chunk_index_identity", None
                 ),
