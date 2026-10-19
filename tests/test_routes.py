@@ -54,14 +54,33 @@ class RouteTests(unittest.TestCase):
         j.begin("b")
         self.put(j, 0, transaction="a")
         self.put(j, 1, transaction="b")
-        self.assertFalse(self.put(j, 2, transaction="b"))
+        self.assertFalse(self.put(j, 2, layer=1, transaction="b"))
         with self.assertRaises(OverflowError):
             j.begin("c")
         j.abort("a")
-        self.assertTrue(self.put(j, 2, transaction="b"))
+        self.assertTrue(self.put(j, 2, layer=1, transaction="b"))
         j.commit("b")
         self.assertEqual([r["position"] for r in j.snapshot()], [1, 2])
         self.assertEqual(j.stats()["dropped"], 1)
+
+    def test_large_layer_major_prefill_keeps_each_layer_tail(self):
+        j = self.journal(max_pending=4)
+        j.begin("prefill")
+        for layer in range(2):
+            for position in range(20):
+                self.assertTrue(
+                    self.put(j, position, layer=layer, transaction="prefill")
+                )
+        self.assertEqual(j.stats()["pending"], 4)
+        self.assertEqual(j.stats()["dropped"], 0)
+        j.commit("prefill")
+        self.assertEqual(j.stats()["retained_by_layer"], [2, 2])
+        self.assertEqual([r["position"] for r in j.snapshot()], [18, 19, 18, 19])
+        self.assertEqual(j.stats()["accepted_route_rows"], 40)
+        self.assertEqual(j.stats()["staging_evicted"], 36)
+        self.assertEqual(j.stats()["committed"], 4)
+        self.assertEqual(j.stats()["observed_route_rows"], 40)
+        self.assertEqual(j.stats()["provisional_route_rows"], 0)
 
     def test_publication_order_survives_per_layer_storage(self):
         j = self.journal()

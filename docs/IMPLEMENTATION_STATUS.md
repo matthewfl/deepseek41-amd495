@@ -1686,3 +1686,30 @@ unqualified hotness/locality conclusions. Live multi-topic traces, capacity
 simulation and policy selection remain pending. This collects route metadata,
 not accepted input vectors for calibration; speculative sample staging remains
 unfinished.
+
+## Balanced provisional route windows under small caps
+
+Provisional staging now keeps a bounded recent window for each layer, rather
+than filling a flat queue with the earliest layer-major prefill rows. Its
+per-layer quota is limited by the global event capacity; the configured cap
+must admit at least one row per layer. Multiple open transactions still share
+one global cap and may drop rows under contention, which is reported. Accepted
+logical-row count is separate from the number of published retained rows;
+staging overwrites, global drops and final history eviction are distinct metrics.
+Publication order is preserved across the retained layer windows.
+
+Eight CPU journal tests cover long layer-major staging, recent-tail retention,
+shared transaction capacity and rollback/publication invariants. All 13 core
+CTest groups pass (`records/core-after-balanced-routes.log`). The real lifecycle
+test with only 120 pending slots retains three rows per layer for each five-token
+prefill, covering all 40 layers. It reports 400 accepted rows, 240 published
+retained rows, 160 staging overwrites, zero global drops and no pending state;
+rollback/reset/release/close checks pass (`records/routes-balanced-runtime.json`).
+The observed/provisional logical-count telemetry fields were added afterward
+and checked in the CPU suite; they do not change model execution.
+
+This fixes a collection bias, not automatic cache policy or a full locality
+study. Compacted history is explicitly incomplete and cannot be used as an
+exact physical cache-traffic trace. A multi-topic pilot with enough capacity
+to avoid compaction is the next step for resident-coverage analysis. No inference
+math, default collection settings or serving launch options change.

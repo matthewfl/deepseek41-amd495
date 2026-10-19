@@ -8,8 +8,9 @@ from ds41_routes import RouteJournal
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
+p.add_argument("--pending", type=int, default=8192)
 a = p.parse_args()
-journal = RouteJournal(max_pending=8192)
+journal = RouteJournal(max_pending=a.pending)
 r = TargetRuntime(
     a.catalog, max_context=128, expert_budget=24 << 30, route_journal=journal
 )
@@ -23,7 +24,12 @@ try:
     )
     known, _, _ = r.forward(prompt)
     baseline = journal.stats()["committed"]
-    assert baseline == prompt.shape[1] * r.args.n_layers
+    assert journal.stats()["accepted_route_rows"] == prompt.shape[1] * r.args.n_layers
+    assert baseline == min(prompt.shape[1], journal.staging_per_layer) * r.args.n_layers
+    assert all(
+        count == min(prompt.shape[1], journal.staging_per_layer)
+        for count in journal.stats()["retained_by_layer"]
+    )
     handle = r.begin_transaction()
     r.forward(known.reshape(1, 1), r.position)
     assert journal.stats()["committed"] == baseline

@@ -41,7 +41,7 @@ class RouteJournal:
             and 1 <= experts <= 4096
             and 1 <= topk <= min(64, experts)
             and per_layer >= 1
-            and max_pending >= 1
+            and max_pending >= layers
             and max_transactions >= 1
         ):
             raise ValueError("invalid route journal limits")
@@ -54,7 +54,10 @@ class RouteJournal:
         self.history = [deque() for _ in range(layers)]
         self.counts = Counter()
         self.pending = {}
+        self.pending_seen = {}
         self.pending_rows = 0
+        self.staging_per_layer = min(per_layer, max_pending // layers)
+        self.staging_evicted = self.accepted_route_rows = self.observed = 0
         self.committed = self.discarded = self.dropped = self.evicted = 0
         self.lock = threading.RLock()
         self.source_identity = None
@@ -81,7 +84,8 @@ class RouteJournal:
                 raise ValueError("route transaction already exists")
             if len(self.pending) >= self.max_transactions:
                 raise OverflowError("route transaction capacity exhausted")
-            self.pending[transaction] = []
+            self.pending[transaction] = {}
+            self.pending_seen[transaction] = 0
 
     def record(
         self, request, epoch, position, layer, experts, *, phase, transaction=None
@@ -103,17 +107,30 @@ class RouteJournal:
         ):
             raise ValueError("invalid routed token metadata")
         request_hash = hashlib.blake2b(request.encode(), digest_size=16).hexdigest()
-        route = Route(request_hash, epoch, position, layer, choices, phase)
         with self.lock:
+            if transaction is not None and transaction not in self.pending:
+                raise ValueError("unknown route transaction")
+            route = Route(
+                request_hash, epoch, position, layer, choices, phase, self.observed
+            )
+            self.observed += 1
             if transaction is None:
+                self.accepted_route_rows += 1
                 self._publish(route)
             else:
-                if transaction not in self.pending:
-                    raise ValueError("unknown route transaction")
+                self.pending_seen[transaction] += 1
+                windows = self.pending[transaction]
+                window = windows.get(layer)
+                if window is not None and len(window) >= self.staging_per_layer:
+                    window.popleft()
+                    self.pending_rows -= 1
+                    self.staging_evicted += 1
                 if self.pending_rows >= self.max_pending:
                     self.dropped += 1
                     return False
-                self.pending[transaction].append(route)
+                if window is None:
+                    window = windows[layer] = deque()
+                window.append(route)
                 self.pending_rows += 1
         return True
 
@@ -136,15 +153,21 @@ class RouteJournal:
     def rollback(self, transaction):
         """Discard provisional rows; leave transaction open for valid replay."""
         with self.lock:
-            rows = self.pending[transaction]
-            self.discarded += len(rows)
-            self.pending_rows -= len(rows)
-            rows.clear()
+            windows = self.pending[transaction]
+            self.discarded += self.pending_seen[transaction]
+            self.pending_rows -= sum(map(len, windows.values()))
+            self.pending_seen[transaction] = 0
+            windows.clear()
 
     def commit(self, transaction):
         with self.lock:
-            rows = self.pending.pop(transaction)
+            windows = self.pending.pop(transaction)
+            rows = sorted(
+                (row for window in windows.values() for row in window),
+                key=lambda row: row.ordinal,
+            )
             self.pending_rows -= len(rows)
+            self.accepted_route_rows += self.pending_seen.pop(transaction)
             for row in rows:
                 self._publish(row)
 
@@ -152,6 +175,7 @@ class RouteJournal:
         with self.lock:
             self.rollback(transaction)
             del self.pending[transaction]
+            del self.pending_seen[transaction]
 
     def snapshot(self):
         """Per-layer accepted windows, no prompts, tokens or raw request IDs."""
@@ -177,6 +201,12 @@ class RouteJournal:
                 capacity=self.layers * self.per_layer,
                 pending=self.pending_rows,
                 pending_capacity=self.max_pending,
+                staging_per_layer=self.staging_per_layer,
+                staging_evicted=self.staging_evicted,
+                accepted_route_rows=self.accepted_route_rows,
+                observed_route_rows=self.observed,
+                provisional_route_rows=sum(self.pending_seen.values()),
+                retained_by_layer=[len(window) for window in self.history],
                 transactions=len(self.pending),
                 committed=self.committed,
                 discarded=self.discarded,
