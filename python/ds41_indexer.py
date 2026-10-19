@@ -13,6 +13,25 @@ import torch
 from ds41_official_kernels import fp4_act_quant
 
 
+def stable_candidate_blocks(logits, compress_lens, topk_blocks, block_size, selector):
+    """Official block maxima/newest-block pinning with deterministic tie order."""
+    width = logits.shape[-1]
+    scores = (
+        torch.nn.functional.pad(logits, (0, -width % block_size), value=-torch.inf)
+        .unflatten(-1, (-1, block_size))
+        .amax(dim=-1)
+    )
+    last = (compress_lens - 1) // block_size
+    scores = scores.masked_fill(
+        torch.arange(scores.shape[-1], device=logits.device) == last, torch.inf
+    )
+    indices = selector(scores.contiguous(), min(topk_blocks, scores.shape[-1]))
+    keep = torch.zeros_like(scores, dtype=torch.bool).scatter_(
+        -1, indices, scores.gather(-1, indices) > -torch.inf
+    )
+    return keep.repeat_interleave(block_size, dim=-1)[..., :width]
+
+
 class QueryTiledIndexer:
     def __init__(
         self, base, helpers, *, workspace_bytes=2 << 30, max_rows=128, selector=None
@@ -126,12 +145,21 @@ class QueryTiledIndexer:
             ).view(1, -1, 1)
             score.masked_fill_(positions >= lengths, -torch.inf)
             if candidates is not None:
-                candidates[:, begin:end] = self.helpers.select_candidate_blocks(
-                    score,
-                    lengths,
-                    base.candidate_topk_blocks,
-                    base.candidate_block_size,
-                )
+                if self.selector is None:
+                    candidates[:, begin:end] = self.helpers.select_candidate_blocks(
+                        score,
+                        lengths,
+                        base.candidate_topk_blocks,
+                        base.candidate_block_size,
+                    )
+                else:
+                    candidates[:, begin:end] = stable_candidate_blocks(
+                        score,
+                        lengths,
+                        base.candidate_topk_blocks,
+                        base.candidate_block_size,
+                        self.selector,
+                    )
             elif base.uses_candidates:
                 score.masked_fill_(
                     ~self.helpers.shared_attn.candidates[

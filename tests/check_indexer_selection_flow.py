@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import unittest
 import torch
-from ds41_indexer import QueryTiledIndexer
+from ds41_indexer import QueryTiledIndexer, stable_candidate_blocks
 from ds41_index_topk import StableIndexTopK
 
 
@@ -47,6 +47,22 @@ class IndexerFlowTests(unittest.TestCase):
             selector=StableIndexTopK(compiled=False),
         )
         return base, helpers, scorer
+
+    def test_candidate_block_ties_pin_newest_and_drop_unreachable(self):
+        selector = StableIndexTopK(compiled=False)
+        score = torch.tensor(
+            [[[1, 1, 1, 1, 1, 1, 1, -torch.inf]]], dtype=torch.bfloat16
+        )
+        mask = stable_candidate_blocks(score, torch.tensor([[[7]]]), 2, 2, selector)
+        self.assertEqual(
+            mask.tolist(), [[[True, True, False, False, False, False, True, True]]]
+        )
+        score.fill_(-torch.inf)
+        score[..., :1] = 0
+        mask = stable_candidate_blocks(score, torch.tensor([[[1]]]), 3, 2, selector)
+        self.assertEqual(
+            mask.tolist(), [[[True, True, False, False, False, False, False, False]]]
+        )
 
     def test_owner_decode_appends_completed_group_at_global_offset(self):
         base, helpers, scorer = self.setup_case()

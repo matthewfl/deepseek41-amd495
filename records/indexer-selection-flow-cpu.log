@@ -1,11 +1,7 @@
 /home/llm-server/ds41-adaptive-runtime/.venv-reference/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:279: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
   cpu = _conversion_method_template(device=torch.device("cpu"))
-test_decode_candidates_are_local_rows_suffix_candidates_global (__main__.IndexerFlowTests.test_decode_candidates_are_local_rows_suffix_candidates_global) ... ok
-test_initial_owner_keeps_unreachable_indices_invalid (__main__.IndexerFlowTests.test_initial_owner_keeps_unreachable_indices_invalid) ... ok
-test_owner_decode_appends_completed_group_at_global_offset (__main__.IndexerFlowTests.test_owner_decode_appends_completed_group_at_global_offset) ... ok
-test_unselected_mode_keeps_original_short_decode_fallback (__main__.IndexerFlowTests.test_unselected_mode_keeps_original_short_decode_fallback) ... ok
-
+.....
 ----------------------------------------------------------------------
-Ran 4 tests in 0.018s
+Ran 5 tests in 0.034s
 
 OK

@@ -3581,3 +3581,8 @@ indexer-flow tests and five runtime-control tests pass on CPU. GPU qualification
 is pending; `experiments/check_index_topk.py` and the Transformer probe's
 `--stable-index-ties --selector-implementation priority` exercise that next without
 loading the full checkpoint. This mode is experimental and is not yet a speed claim.
+
+Deterministic selection also covers the first-level candidate block maxima, with
+the original newest-block pinning and unreachable-block removal. Stabilizing only
+final key selection would leave candidate-source ties uncontrolled. A fifth CPU
+flow test checks block ties, pinned newest blocks and unreachable padding.
