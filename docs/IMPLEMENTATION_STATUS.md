@@ -2668,3 +2668,18 @@ The fixed HTTP run's early snapshot confirms IO-only pressure with foreground
 dense-cache admission true, whereas the prior run had admission false. The
 longer prompt must still prove actual GEMM execution. Snapshot:
 `records/integer-http-fixed-mid-metrics.json`.
+
+### Persistent per-expert idle quality observations
+
+Configured idle reporting now also writes the latest full report for each
+evaluated expert to `idle-evaluations/main-LAYER-EXPERT.json` beside the global
+latest report. Previously only that global file and 16 in-memory summaries
+survived, so another evaluation could erase the only durable observation for
+an earlier expert. Each file is atomically replaced and fsynced; filenames are
+restricted to the 40x384 main-model expert universe. Candidate, source and
+runtime fingerprints remain in the report payload. These observations are not
+automatically loaded as publication authorization. They contain no raw samples
+and do not form a growing historical list. Eight idle-controller tests pass,
+including per-expert replacement, restart persistence and invalid-key rejection.
+Evidence: `records/idle-per-expert-reports-unit.stderr`. The running HTTP process
+predates this reporting change and cannot qualify these new writes.

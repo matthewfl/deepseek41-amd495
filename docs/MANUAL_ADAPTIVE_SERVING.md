@@ -83,8 +83,9 @@ command above remains the previously smoke-tested configuration.
 Idle results remain available in `backend.idle_calibration.latest_evaluation`
 and the 16-entry `recent_evaluations` list after status returns to idle. The
 latest full report is also saved at
-`<idle-quantization-dir>/idle-latest-evaluation.json`; only this latest report
-persists across shutdown. These reports do not authorize precision publication.
+`<idle-quantization-dir>/idle-latest-evaluation.json`. The latest observation for
+each expert also persists under `idle-evaluations/main-LAYER-EXPERT.json` in that
+directory. These reports do not authorize precision publication.
 
 `--dense-prefill-gemm --dense-prefill-cache-mib 1024` optionally adds grouped
 FP8 dense prefill and requires `--stable-routing`. Combined with

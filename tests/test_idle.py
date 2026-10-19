@@ -108,6 +108,52 @@ class IdleTests(unittest.TestCase):
         self.assertEqual(c.last["reason"], "pressure")
         self.assertEqual(c.last_foreground, 10)
 
+    def test_latest_reports_survive_for_each_expert_without_publication(self):
+        with tempfile.TemporaryDirectory() as root:
+            c = self.setup_controller(report_path=Path(root) / "latest.json")
+            for layer, expert, error in ((0, 1, 0.2), (39, 383, 0.3), (0, 1, 0.1)):
+                c._record_evaluation(
+                    dict(
+                        key=("main", layer, expert),
+                        candidate_nmse={"all": error},
+                        publication_authorized=False,
+                    )
+                )
+            reports = Path(root) / "idle-evaluations"
+            self.assertEqual(len(list(reports.iterdir())), 2)
+            self.assertEqual(
+                json.loads((reports / "main-0-1.json").read_text())["candidate_nmse"][
+                    "all"
+                ],
+                0.1,
+            )
+            self.assertEqual(
+                json.loads((reports / "main-39-383.json").read_text())[
+                    "candidate_nmse"
+                ]["all"],
+                0.3,
+            )
+            self.assertEqual(self.manifest.snapshot().epoch, 0)
+            self.setup_controller(report_path=Path(root) / "latest.json")
+            self.assertFalse(
+                json.loads((reports / "main-0-1.json").read_text())[
+                    "publication_authorized"
+                ]
+            )
+
+    def test_report_paths_require_bounded_expert_keys(self):
+        with tempfile.TemporaryDirectory() as root:
+            c = self.setup_controller(report_path=Path(root) / "latest.json")
+            for key in (
+                ("../outside", 0, 0),
+                ("main", 40, 0),
+                ("main", 0, -1),
+                ("main", True, 0),
+            ):
+                with self.assertRaises(ValueError):
+                    c._record_evaluation(dict(key=key))
+            self.assertEqual(list(Path(root).iterdir()), [])
+
     def test_slow_jobs_do_not_starve_later_experts(self):
         c = self.setup_controller()
         keys = [("main", layer, 1) for layer in (0, 20, 39)]

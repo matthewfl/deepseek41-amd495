@@ -20,7 +20,7 @@ class IdleCalibration:
         grace_seconds=2,
         retry_seconds=300,
         clock=time.monotonic,
-        report_path=None
+        report_path=None,
     ):
         if (
             not all(math.isfinite(v) for v in (grace_seconds, retry_seconds))
@@ -71,18 +71,43 @@ class IdleCalibration:
         )
         if self.report_path is None:
             return
-        self.report_path.parent.mkdir(parents=True, exist_ok=True)
+        key = self.latest_evaluation.get("key")
+        if key is not None:
+            if (
+                not isinstance(key, list)
+                or len(key) != 3
+                or key[0] != "main"
+                or type(key[1]) is not int
+                or not 0 <= key[1] < 40
+                or type(key[2]) is not int
+                or not 0 <= key[2] < 384
+            ):
+                raise ValueError("invalid idle evaluation expert key")
+            # One latest report per expert, bounded by the main-model universe.
+            # These are local observations, never serving authorization. Retain
+            # immutable candidate/source identity in the report for later checks.
+            path = (
+                self.report_path.parent
+                / "idle-evaluations"
+                / f"main-{key[1]}-{key[2]}.json"
+            )
+            self._persist_evaluation(path, self.latest_evaluation)
+        self._persist_evaluation(self.report_path, self.latest_evaluation)
+
+    @staticmethod
+    def _persist_evaluation(path, report):
+        path.parent.mkdir(parents=True, exist_ok=True)
         temporary = None
         try:
             with tempfile.NamedTemporaryFile(
                 mode="w",
-                dir=self.report_path.parent,
+                dir=path.parent,
                 prefix=".idle-evaluation-",
                 delete=False,
             ) as handle:
                 temporary = Path(handle.name)
                 json.dump(
-                    self.latest_evaluation,
+                    report,
                     handle,
                     indent=2,
                     sort_keys=True,
@@ -91,8 +116,8 @@ class IdleCalibration:
                 handle.write("\n")
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temporary, self.report_path)
-            directory = os.open(self.report_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            os.replace(temporary, path)
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
             try:
                 os.fsync(directory)
             finally:
