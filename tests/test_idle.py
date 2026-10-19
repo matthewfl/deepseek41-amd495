@@ -108,6 +108,26 @@ class IdleTests(unittest.TestCase):
         self.assertEqual(c.last["reason"], "pressure")
         self.assertEqual(c.last_foreground, 10)
 
+    def test_evaluation_retires_focused_samples_after_recording(self):
+        c = self.setup_controller()
+        retired = []
+        self.samples.retire_focus = lambda key: retired.append(
+            (key, c.latest_evaluation is not None)
+        )
+        self.cal.job = object()
+
+        def finish():
+            self.cal.job = None
+            return dict(
+                status="evaluated", key=("main", 0, 1), decision="reject_absolute_error"
+            )
+
+        self.cal.step = finish
+        self.now = 3
+        c.tick(idle=True, allow_background=True)
+        self.assertEqual(retired, [(["main", 0, 1], True)])
+        self.assertEqual(self.manifest.snapshot().epoch, 0)
+
     def test_latest_reports_survive_for_each_expert_without_publication(self):
         with tempfile.TemporaryDirectory() as root:
             c = self.setup_controller(report_path=Path(root) / "latest.json")

@@ -2895,3 +2895,33 @@ mixed-projection payload estimates use native packed bytes for untouched parts.
 Evidence: `records/low-tier-ffn-ablation.jsonl`; the initial whole-expert-only
 screen is retained in `records/low-tier-ffn-screen.jsonl`. All jobs exited
 successfully and no full model load or benchmark was needed.
+
+### Focused capture to make idle calibration coverage achievable
+
+Before implementing quality-weighted allocation, inspection found an upstream
+coverage gap: live 16 MiB reservoirs scattered observations over hundreds of
+experts, and idle calibration had no eligible cohorts. The existing global
+reservoir remains the default. New opt-in `--sample-focus` concentrates accepted
+samples on one main-model expert per layer, initially the first accepted expert.
+Per-stratum capacity accounts for forty layers, two splits and sample width;
+per-request caps reserve room for at least two independent requests when the
+budget is large enough. Existing global payload/metadata accounting still bounds
+all retained vectors. This is not yet a usage-optimal cohort selector.
+
+Provisional capture only checks admission: only committed payloads choose a
+target. Parent focus filters staged copies as well. After a completed local
+evaluation (including rejection), reporting completes before the cohort is
+released and cooled down for 300 seconds. Incomplete cohorts can yield to another
+observed expert after 300 seconds; provisional checks cannot trigger rotation.
+Pressure clearing releases cohort targets and vectors. No precision is published.
+
+Ten sample tests cover valid request-separated calibration coverage, budgets,
+lazy-copy exclusion, accepted versus rolled-back assignment, timeout and cohort
+rotation. Nine idle tests pass, including report-before-retirement ordering.
+All eighteen CTest groups pass. The actual-expert focused idle probe also passes
+with synthetic disjoint request-grouped vectors: eight GPU calibration steps,
+persisted rejection, released samples, and admission of the next expert. This
+validates mechanics rather than actual LLM-distribution quality or approval.
+Evidence: `records/focused-idle-calibration.json`, focused unit/CTest logs.
+Real-traffic focus qualification and quality-weighted tier allocation remain
+unfinished; the earlier HTTP passes do not cover this opt-in mode.

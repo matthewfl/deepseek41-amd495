@@ -102,6 +102,15 @@ latest full report is also saved at
 each expert also persists under `idle-evaluations/main-LAYER-EXPERT.json` in that
 directory. These reports do not authorize precision publication.
 
+`--sample-focus --sample-every 1` is an additional opt-in capture experiment.
+It initially chooses the first accepted main-model expert in each layer and
+concentrates samples there. Per-request caps leave room for independent requests
+in each training/validation stratum; per-stratum limits account for the shared
+sample budget. An evaluated cohort releases its samples and cools down for five
+minutes. An incomplete cohort can yield to another observed expert after five
+minutes. Selection from provisional work does not choose a focus target.
+This mode has component coverage but still needs actual-traffic qualification.
+
 `--dense-prefill-gemm --dense-prefill-cache-mib 1024` optionally adds grouped
 FP8 dense prefill and requires `--stable-routing`. Combined with
 `--expert-prefill-gemm`, the 1 GiB paired screen repeats exactly within modes

@@ -153,6 +153,9 @@ class IdleCalibration:
                 if self.last.get("status") == "evaluated":
                     self._record_evaluation(self.last)
                     self.last = self.latest_evaluation
+                    retire = getattr(self.samples, "retire_focus", None)
+                    if retire is not None and self.last.get("key") is not None:
+                        retire(self.last["key"])
                 return self.last
             if self.ticket is not None:
                 if not self.ticket.future.done():

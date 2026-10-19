@@ -37,7 +37,13 @@ class ExpertSample:
 
 class SampleBank:
     def __init__(
-        self, *, budget_bytes=256 << 20, per_stratum=32, sample_every=1024, seed=495
+        self,
+        *,
+        budget_bytes=256 << 20,
+        per_stratum=32,
+        sample_every=1024,
+        seed=495,
+        calibration_focus=False
     ):
         if (
             type(budget_bytes) is not int
@@ -48,6 +54,12 @@ class SampleBank:
             or sample_every < 1
         ):
             raise ValueError("invalid sample retention limits")
+        if type(calibration_focus) is not bool:
+            raise ValueError("calibration focus must be boolean")
+        self.calibration_focus = calibration_focus
+        self.focus_targets = {}
+        self.focus_started = {}
+        self.focus_cooldowns = {}
         self.budget, self.per_stratum, self.sample_every = (
             budget_bytes,
             per_stratum,
@@ -83,6 +95,41 @@ class SampleBank:
             del self.buckets[(sample.expert, sample.split)]
         del self.content[(sample.expert, hashlib.sha256(sample.values).digest())]
 
+    def _focus_allows(self, key):
+        if not self.calibration_focus:
+            return True
+        if key[0] != "main" or not 0 <= key[1] < 40 or not 0 <= key[2] < 384:
+            return False
+        if self.focus_cooldowns.get(key, 0) > time.monotonic():
+            return False
+        target = self.focus_targets.get(key[1])
+        return (
+            target is None
+            or target == key
+            or time.monotonic() - self.focus_started[key[1]] >= 300
+        )
+
+    def capture_allowed(self, key):
+        """Read-only prefilter for provisional capture; never chooses a target."""
+        key = expert_key(key)
+        with self.lock:
+            return not self.paused and self._focus_allows(key)
+
+    def retire_focus(self, key):
+        """Advance a completed calibration cohort; no precision publication."""
+        key = expert_key(key)
+        with self.lock:
+            if not self.calibration_focus or self.focus_targets.get(key[1]) != key:
+                return
+            for split in ("training", "validation"):
+                for identity in list(self.buckets.get((key, split), {})):
+                    self._drop(identity)
+            del self.focus_targets[key[1]]
+            del self.focus_started[key[1]]
+            self.focus_cooldowns[key] = time.monotonic() + 300
+            self.heap = [(s.priority, i) for i, s in self.slots.items()]
+            heapq.heapify(self.heap)
+
     def select_rows(self, key, request_id, position, epoch, total, *, phase):
         """Random-phase stride: marginal 1/N sampling without N row hashes."""
         key = expert_key(key)
@@ -98,7 +145,9 @@ class SampleBank:
         )
         with self.lock:
             rows = (
-                range(0, 0) if self.paused else range(offset, total, self.sample_every)
+                range(0, 0)
+                if self.paused or not self._focus_allows(key)
+                else range(offset, total, self.sample_every)
             )
             self.observations += total - len(rows)
             return rows
@@ -135,8 +184,16 @@ class SampleBank:
         charge = width * 2 + OVERHEAD
         with self.lock:
             self.observations += 1
+            if self.calibration_focus and not self.paused and self._focus_allows(key):
+                previous = self.focus_targets.get(key[1])
+                if previous is not None and previous != key:
+                    # An incomplete low-frequency cohort must not monopolize a
+                    # layer forever. Provisional selection only permits capture;
+                    # this rotation happens on a committed offer.
+                    self.retire_focus(previous)
             if (
                 self.paused
+                or not self._focus_allows(key)
                 or (
                     not _selected
                     and int.from_bytes(hashed[:8], "little") % self.sample_every
@@ -149,8 +206,21 @@ class SampleBank:
                 return False
             bucket = self.buckets.get((key, split), {})
             victims = {}
-            if len(bucket) >= self.per_stratum:
-                victim = min(bucket, key=lambda item: bucket[item].priority)
+            limit = (
+                min(self.per_stratum, max(1, self.budget // (40 * 2 * charge)))
+                if self.calibration_focus
+                else self.per_stratum
+            )
+            same_request = {
+                i: s for i, s in bucket.items() if s.request_hash == request_hash
+            }
+            eligible = (
+                same_request
+                if self.calibration_focus and len(same_request) >= max(1, limit // 2)
+                else bucket if len(bucket) >= limit else {}
+            )
+            if eligible:
+                victim = min(eligible, key=lambda item: eligible[item].priority)
                 if priority <= bucket[victim].priority:
                     return False
                 victims[victim] = bucket[victim]
@@ -214,6 +284,12 @@ class SampleBank:
             heapq.heappush(self.heap, (priority, identifier))
             self.used += charge
             self.accepted += 1
+            if self.calibration_focus:
+                # Only accepted payloads choose the target. Provisional capture
+                # selection must not permanently steer a cohort on rollback.
+                if key[1] not in self.focus_targets:
+                    self.focus_targets[key[1]] = key
+                    self.focus_started[key[1]] = time.monotonic()
             if len(self.heap) > 2 * len(self.slots) + 32:
                 self.heap = [
                     (s.priority, identity) for identity, s in self.slots.items()
@@ -247,6 +323,8 @@ class SampleBank:
             self.content.clear()
             self.heap.clear()
             self.used = 0
+            self.focus_targets.clear()
+            self.focus_started.clear()
 
     def resume(self, *, reason="manual"):
         with self.lock:
@@ -268,4 +346,6 @@ class SampleBank:
                 errors=self.errors,
                 paused=self.paused,
                 sample_every=self.sample_every,
+                calibration_focus=self.calibration_focus,
+                focus_targets=list(self.focus_targets.values()),
             )

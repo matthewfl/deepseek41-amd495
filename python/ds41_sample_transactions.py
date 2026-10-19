@@ -106,14 +106,14 @@ class _Stage:
             return True
         return False
 
-    def select_rows(self, *args, **kwargs):
-        if self.paused:
+    def select_rows(self, key, *args, **kwargs):
+        if self.paused or not self.parent.capture_allowed(key):
             return range(0)
-        return self.bank.select_rows(*args, **kwargs)
+        return self.bank.select_rows(key, *args, **kwargs)
 
     def offer(self, key, request_id, *args, **kwargs):
         if request_id != self.request_id:
             raise ValueError("sample transaction request mismatch")
-        if self.paused:
+        if self.paused or not self.parent.capture_allowed(key):
             return False
         return self.bank.offer(key, request_id, *args, **kwargs)

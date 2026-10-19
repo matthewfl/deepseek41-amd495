@@ -11,6 +11,154 @@ def vector(value, width=32):
 
 
 class SampleTests(unittest.TestCase):
+    def test_incomplete_focus_expires_without_provisional_rotation(self):
+        from unittest.mock import patch
+
+        bank = SampleBank(budget_bytes=1 << 20, sample_every=1, calibration_focus=True)
+        with patch("ds41_samples.time.monotonic", return_value=10):
+            bank.offer(
+                ("main", 0, 1),
+                "request",
+                0,
+                0,
+                32,
+                lambda: (vector(1), 1.0),
+                phase="decode",
+            )
+        with patch("ds41_samples.time.monotonic", return_value=311):
+            self.assertTrue(bank.capture_allowed(("main", 0, 2)))
+            self.assertEqual(bank.stats()["focus_targets"], [("main", 0, 1)])
+            bank.offer(
+                ("main", 0, 2),
+                "request",
+                1,
+                0,
+                32,
+                lambda: (vector(2), 1.0),
+                phase="decode",
+            )
+            self.assertEqual(bank.stats()["focus_targets"], [("main", 0, 2)])
+            self.assertFalse(bank.samples(("main", 0, 1), "training"))
+            self.assertFalse(bank.capture_allowed(("main", 0, 1)))
+
+    def test_focused_cohort_builds_request_separated_coverage(self):
+        from ds41_calibration_policy import CalibrationLimits
+
+        bank = SampleBank(
+            budget_bytes=40 * 2 * 8 * (64 + OVERHEAD),
+            sample_every=1,
+            per_stratum=8,
+            calibration_focus=True,
+        )
+        requests = []
+        for split in ("training", "validation"):
+            requests.extend(
+                [
+                    str(i)
+                    for i in range(1000)
+                    if bank.request_identity(str(i))[1] == split
+                ][:2]
+            )
+        key = ("main", 0, 1)
+        for request_index, request in enumerate(requests):
+            for position in range(20):
+                bank.offer(
+                    key,
+                    request,
+                    position,
+                    0,
+                    32,
+                    lambda value=request_index * 100 + position: (vector(value), 1.0),
+                    phase="prefill",
+                )
+        train, valid = bank.samples(key, "training"), bank.samples(key, "validation")
+        self.assertEqual((len(train), len(valid)), (8, 8))
+        self.assertIsNone(CalibrationLimits().coverage(key, train, valid))
+        called = []
+        self.assertFalse(
+            bank.offer(
+                ("main", 0, 2),
+                requests[0],
+                1,
+                0,
+                32,
+                lambda: called.append(True),
+                phase="decode",
+            )
+        )
+        self.assertFalse(called)
+        self.assertFalse(
+            bank.select_rows(("main", 0, 2), requests[0], 0, 0, 20, phase="decode")
+        )
+        self.assertLessEqual(bank.stats()["charged_bytes"], bank.budget)
+        bank.retire_focus(key)
+        self.assertEqual(bank.stats()["retained"], 0)
+        self.assertFalse(bank.capture_allowed(key))
+        self.assertTrue(
+            bank.offer(
+                ("main", 0, 2),
+                requests[0],
+                0,
+                0,
+                32,
+                lambda: (vector(900), 1.0),
+                phase="decode",
+            )
+        )
+        bank.clear()
+        self.assertEqual(bank.stats()["focus_targets"], [])
+
+    def test_focus_assignment_requires_accepted_payload(self):
+        from ds41_sample_transactions import SampleTransactions
+
+        bank = SampleBank(budget_bytes=1 << 20, sample_every=1, calibration_focus=True)
+        tx = SampleTransactions(bank)
+        tx.begin("discard", "request")
+        stage = tx.observer("discard")
+        self.assertTrue(
+            stage.offer(
+                ("main", 0, 1),
+                "request",
+                0,
+                0,
+                32,
+                lambda: (vector(1), 1.0),
+                phase="decode",
+            )
+        )
+        self.assertEqual(bank.stats()["focus_targets"], [])
+        tx.abort("discard")
+        self.assertEqual(bank.stats()["focus_targets"], [])
+        tx.begin("accepted", "request")
+        self.assertTrue(
+            tx.observer("accepted").offer(
+                ("main", 0, 2),
+                "request",
+                1,
+                0,
+                32,
+                lambda: (vector(2), 1.0),
+                phase="decode",
+            )
+        )
+        tx.commit("accepted")
+        self.assertEqual(bank.stats()["focus_targets"], [("main", 0, 2)])
+        tx.begin("new", "request")
+        called = []
+        self.assertFalse(
+            tx.observer("new").offer(
+                ("main", 0, 1),
+                "request",
+                2,
+                0,
+                32,
+                lambda: called.append(True),
+                phase="decode",
+            )
+        )
+        self.assertFalse(called)
+        tx.close()
+
     def request(self, bank, split):
         return next(
             str(i) for i in range(1000) if bank.request_identity(str(i))[1] == split

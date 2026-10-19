@@ -19,7 +19,10 @@ from ds41_samples import SampleBank
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--catalog", required=True)
 p.add_argument("--idle", action="store_true")
+p.add_argument("--focused", action="store_true")
 a = p.parse_args()
+if a.focused and not a.idle:
+    p.error("focused capture qualification requires idle evaluation")
 checkpoint = NativeCheckpoint(a.catalog)
 service = pool = None
 torch.manual_seed(7021)
@@ -34,7 +37,7 @@ try:
         pool = GpuExpertPool(
             checkpoint, gpu_budget=3 * 18800640, sidecars=service.store
         )
-        bank = SampleBank(sample_every=1)
+        bank = SampleBank(sample_every=1, calibration_focus=a.focused)
         calibration = ExpertCalibration(pool, service, bank)
         assert not calibration.begin(baseline)
         assert calibration.last_report["reason"] == "insufficient_rows"
@@ -67,7 +70,14 @@ try:
         idle = None
         manifest = PrecisionManifest()
         if a.idle:
-            idle = IdleCalibration(calibration, manifest, grace_seconds=0)
+            idle = IdleCalibration(
+                calibration,
+                manifest,
+                grace_seconds=0,
+                report_path=(
+                    Path(root) / "idle-latest-evaluation.json" if a.focused else None
+                ),
+            )
         else:
             assert calibration.begin(baseline)
         deadline = time.monotonic() + 600
@@ -88,10 +98,26 @@ try:
         assert result["status"] == "evaluated" and not result["publication_authorized"]
         assert result["training_signature"] != result["validation_signature"]
         assert result["candidate"]["artifact"]["calibration_sha256"] != "none"
+        if a.focused:
+            assert bank.stats()["retained"] == 0
+            assert bank.stats()["focus_targets"] == []
+            assert not bank.capture_allowed(key)
+            assert (Path(root) / "idle-evaluations/main-0-0.json").is_file()
+            assert bank.offer(
+                ("main", 0, 1),
+                requests[0],
+                0,
+                0,
+                5120,
+                lambda: (values, 1.0),
+                phase="prefill",
+            )
+            result["focused_cohort_released_and_advanced"] = True
         assert result["gpu_steps"] == 8, result["gpu_steps"]
         # Cancellation before work must release the retained job snapshot.
-        assert calibration.begin(baseline)
-        calibration.cancel()
+        if not a.focused:
+            assert calibration.begin(baseline)
+            calibration.cancel()
         assert calibration.job is None
         assert manifest.snapshot().epoch == 0
         if idle is not None:
@@ -104,7 +130,7 @@ try:
                     idle_coordinator=None if idle is None else idle.stats(),
                     native_feature_path_exact=True,
                     insufficient_coverage_skipped=True,
-                    cancel_released_job=True,
+                    cancel_released_job=not a.focused,
                     scope="Real main/0/0 and synthetic disjoint request-grouped inputs; validates bounded calibration mechanics, not actual-workload/global quality or TPS",
                 ),
                 indent=2,

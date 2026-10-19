@@ -72,6 +72,11 @@ def main():
     )
     p.add_argument("--sample-mib", type=int, default=0)
     p.add_argument("--sample-every", type=int, default=1024)
+    p.add_argument(
+        "--sample-focus",
+        action="store_true",
+        help="focus accepted capture on one calibration expert per layer",
+    )
     a = p.parse_args()
     if (
         min(a.max_context, a.expert_gib, a.context_mib, a.max_active, a.queue_capacity)
@@ -80,6 +85,8 @@ def main():
         p.error("context, memory and queue limits must be positive")
     if a.sample_mib < 0 or a.sample_every < 1:
         p.error("sample memory must be nonnegative and sample interval positive")
+    if a.sample_focus and not a.sample_mib:
+        p.error("sample focus requires a positive --sample-mib")
     if a.dense_prefill_cache_mib < 1:
         p.error("dense prefill cache budget must be positive")
     if a.dense_prefill_gemm and (not a.stable_routing or a.compiled_math):
@@ -143,7 +150,9 @@ def main():
                     None
                     if not a.sample_mib
                     else SampleBank(
-                        budget_bytes=a.sample_mib << 20, sample_every=a.sample_every
+                        budget_bytes=a.sample_mib << 20,
+                        sample_every=a.sample_every,
+                        calibration_focus=a.sample_focus,
                     )
                 ),
             )
