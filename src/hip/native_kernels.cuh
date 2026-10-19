@@ -258,9 +258,9 @@ __device__ inline float as_float(float x) { return x; }
 __device__ inline float as_float(std::uint16_t x) {
   return __uint_as_float(unsigned(x) << 16);
 }
-template <class Input, class Output>
-__global__ void bf16_linear(const Input *x, const std::uint16_t *w, Output *y,
-                            int M, int K) {
+template <class Input, class Output, class Weight = std::uint16_t>
+__global__ void bf16_linear(const Input *x, const Weight *w, Output *y, int M,
+                            int K) {
   int row = int(blockIdx.x) * 4 + int(threadIdx.x) / 32;
   int lane = int(threadIdx.x) % 32;
   if (row >= M)
@@ -396,6 +396,65 @@ __global__ void subgroup_matvec(const std::uint8_t *x, const std::uint8_t *xs,
     unsigned bits = __float_as_uint(total);
     bits += 0x7fff + ((bits >> 16) & 1);
     y[token * M + row] = std::uint16_t(bits >> 16);
+  }
+}
+} // namespace ds41::gpu
+
+namespace ds41::gpu {
+// A derived compute representation, not a new checkpoint quantization. Only
+// publish the matrix when every decoded value is exactly finite BF16.
+__global__ void expand_fp8_bf16(const std::uint8_t *w,
+                                const std::uint8_t *scales, std::uint16_t *out,
+                                unsigned *invalid, int outputs, int inputs) {
+  const auto index = std::size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+  if (index >= std::size_t(outputs) * inputs)
+    return;
+  const auto row = index / inputs, column = index % inputs;
+  const float value =
+      fp8(w[index]) * scale8(scales[(row / 32) * (inputs / 32) + column / 32]);
+  const unsigned bits = __float_as_uint(value);
+  if ((bits & 0x7f800000u) == 0x7f800000u || (bits & 0xffffu))
+    atomicOr(invalid, 1u);
+  out[index] = std::uint16_t(bits >> 16);
+}
+} // namespace ds41::gpu
+
+namespace ds41::gpu {
+template <class Input, class Weight, bool Stats = false>
+__global__ void row_rms(const Input *x, const Weight *w, void *output,
+                        int width, float eps) {
+  const auto row = std::size_t(blockIdx.x);
+  const int thread = threadIdx.x;
+  __shared__ float squares[256];
+  float sum = 0;
+  for (int k = thread; k < width; k += 256) {
+    const float value = as_float(x[row * width + k]);
+    sum += value * value;
+  }
+  squares[thread] = sum;
+  __syncthreads();
+  for (int offset = 128; offset; offset /= 2) {
+    if (thread < offset)
+      squares[thread] += squares[thread + offset];
+    __syncthreads();
+  }
+  const float inverse = rsqrtf(squares[0] / float(width) + eps);
+  if constexpr (Stats) {
+    if (!thread)
+      static_cast<float *>(output)[row] = inverse;
+  } else {
+    for (int k = thread; k < width; k += 256) {
+      const float normalized = as_float(x[row * width + k]) * inverse;
+      const float value = as_float(w[k]) * normalized;
+      if constexpr (std::is_same_v<Input, float>)
+        static_cast<float *>(output)[row * width + k] = value;
+      else {
+        unsigned bits = __float_as_uint(value);
+        bits += 0x7fff + ((bits >> 16) & 1);
+        static_cast<std::uint16_t *>(output)[row * width + k] =
+            std::uint16_t(bits >> 16);
+      }
+    }
   }
 }
 } // namespace ds41::gpu

@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "records": [
+    {
+      "width": 96,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 96,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 96,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 5.587138587339561e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 96,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 3.3708072123887723e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 1280,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 1280,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 1280,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 3.058781026927496e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 1280,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 4.0539064618226595e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 5120,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 5120,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 1.192038134867346e-10,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 5120,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 3.007087453189513e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 5120,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 5.974558328402995e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 20480,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 20480,
+      "input_dtype": "torch.bfloat16",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 0.0,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 20480,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.bfloat16",
+      "float64_oracle_nmse": 4.343493473961749e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    },
+    {
+      "width": 20480,
+      "input_dtype": "torch.float32",
+      "weight_dtype": "torch.float32",
+      "float64_oracle_nmse": 2.368033281738139e-15,
+      "batch_exact": true,
+      "statistics_batch_exact": true
+    }
+  ],
+  "scope": "Native F32 reduction with source BF16/F32 dtypes preserved; no full-model quality claim"
+}

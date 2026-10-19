@@ -30,6 +30,22 @@ class NativeOps:
             pointer,
         ]
         self.library.ds41_activation_quant.restype = ctypes.c_int
+        self.library.ds41_expand_fp8_bf16.argtypes = (
+            [pointer] * 4 + [ctypes.c_int] * 2 + [pointer]
+        )
+        self.library.ds41_expand_fp8_bf16.restype = ctypes.c_int
+        self.library.ds41_f32_linear.argtypes = (
+            [pointer] * 3 + [ctypes.c_int] * 3 + [pointer]
+        )
+        self.library.ds41_f32_linear.restype = ctypes.c_int
+        self.library.ds41_rms.argtypes = (
+            [pointer] * 3 + [ctypes.c_int] * 4 + [ctypes.c_float, pointer]
+        )
+        self.library.ds41_rms.restype = ctypes.c_int
+        self.library.ds41_row_rsqrt.argtypes = (
+            [pointer] * 2 + [ctypes.c_int] * 2 + [ctypes.c_float, pointer]
+        )
+        self.library.ds41_row_rsqrt.restype = ctypes.c_int
         self.library.ds41_q8_activation.argtypes = [pointer] * 3 + [
             ctypes.c_int,
             pointer,
@@ -153,6 +169,116 @@ class NativeOps:
                 rows,
                 outputs,
                 inputs,
+                stream,
+            )
+        )
+        return output
+
+    def expand_fp8_bf16(self, weights, scales):
+        """Checked derived representation; None means lossless expansion failed."""
+        if weights.ndim != 2 or weights.dtype != torch.float8_e4m3fn:
+            raise ValueError("native FP8 matrix required")
+        n, k = weights.shape
+        if not n or not k or k % 32 or weights.numel() > 2**31 - 1:
+            raise ValueError("invalid FP8 expansion geometry")
+        if scales.dtype not in (torch.uint8, torch.float8_e8m0fnu) or tuple(
+            scales.shape
+        ) != ((n + 31) // 32, k // 32):
+            raise ValueError("invalid FP8 tile-scale layout")
+        stream = self._validate([weights, scales])
+        output = torch.empty((n, k), device=weights.device, dtype=torch.bfloat16)
+        invalid = torch.zeros(1, device=weights.device, dtype=torch.int32)
+        self._check(
+            self.library.ds41_expand_fp8_bf16(
+                weights.data_ptr(),
+                scales.data_ptr(),
+                output.data_ptr(),
+                invalid.data_ptr(),
+                n,
+                k,
+                stream,
+            )
+        )
+        return None if int(invalid.item()) else output
+
+    def f32_linear(self, x, weight):
+        """Full F32 operands/output with a fixed per-row reduction order."""
+        if (
+            x.ndim < 1
+            or weight.ndim != 2
+            or x.dtype != torch.float32
+            or weight.dtype != torch.float32
+            or x.shape[-1] != weight.shape[1]
+        ):
+            raise ValueError("matching F32 matrix operands required")
+        inputs, outputs = x.shape[-1], weight.shape[0]
+        rows = math.prod(x.shape[:-1])
+        if (
+            not 0 < inputs <= 2**31 - 33
+            or not 0 < outputs <= 2**31 - 4
+            or not 0 < rows <= 65535
+        ):
+            raise ValueError("invalid F32 projection geometry")
+        stream = self._validate([x, weight])
+        output = torch.empty(
+            (*x.shape[:-1], outputs), device=x.device, dtype=torch.float32
+        )
+        self._check(
+            self.library.ds41_f32_linear(
+                x.data_ptr(),
+                weight.data_ptr(),
+                output.data_ptr(),
+                rows,
+                outputs,
+                inputs,
+                stream,
+            )
+        )
+        return output
+
+    def row_rsqrt(self, x, eps):
+        if x.ndim < 1 or x.dtype != torch.float32 or not math.isfinite(eps) or eps <= 0:
+            raise ValueError("finite positive epsilon and F32 rows required")
+        width, rows = x.shape[-1], math.prod(x.shape[:-1])
+        if not 0 < width <= 2**31 - 257 or not 0 < rows <= 65535:
+            raise ValueError("invalid RMS geometry")
+        stream = self._validate([x])
+        result = torch.empty((*x.shape[:-1], 1), dtype=torch.float32, device=x.device)
+        self._check(
+            self.library.ds41_row_rsqrt(
+                x.data_ptr(), result.data_ptr(), rows, width, eps, stream
+            )
+        )
+        return result
+
+    def rms(self, x, weight, eps):
+        if (
+            x.ndim < 1
+            or weight.ndim != 1
+            or x.shape[-1] != weight.shape[0]
+            or x.dtype not in (torch.bfloat16, torch.float32)
+            or weight.dtype not in (torch.bfloat16, torch.float32)
+            or not math.isfinite(eps)
+            or eps <= 0
+        ):
+            raise ValueError(
+                "matching BF16/F32 RMS operands and positive epsilon required"
+            )
+        width, rows = x.shape[-1], math.prod(x.shape[:-1])
+        if not 0 < width <= 2**31 - 257 or not 0 < rows <= 65535:
+            raise ValueError("invalid RMS geometry")
+        stream = self._validate([x, weight])
+        output = torch.empty_like(x)
+        self._check(
+            self.library.ds41_rms(
+                x.data_ptr(),
+                weight.data_ptr(),
+                output.data_ptr(),
+                rows,
+                width,
+                int(x.dtype == torch.float32),
+                int(weight.dtype == torch.float32),
+                eps,
                 stream,
             )
         )

@@ -1000,3 +1000,38 @@ The original native FFI fixture regression still passes after the additions
 (`records/native-ffi-after-q8.json`), and all 12 core CTest groups pass. Absolute
 performance is still poor; neither a faster component nor ten matching top
 tokens completes the adaptive-runtime or performance goal.
+
+## Vendor dense and fixed-control components (integration in progress)
+
+The isolated BF16 vendor-GEMM screen losslessly expands FP8/E8M0 operands into
+BF16 compute tensors. It changes accumulation order, not stored checkpoint
+values. At 32/128 rows the tested projections are about 21–281x faster than
+reference batched GEMV; large single-row cases improve about 1.8–2.4x, while a
+small single-row case regresses. Conversion/cache costs are excluded from those
+component timings. The largest measured component reaches 20.49 logical
+TFLOP/s (2*N*K*rows/time, BF16 operands); this is not model throughput or combined
+GPU/NPU utilization. Evidence: `records/vendor-bf16-component.json`.
+
+`DenseVendorCache` is a bounded derived-weight LRU with owning-thread/stream
+checks, native fallback, admission pause, actual storage eviction and bounded
+activation chunks. Canonical FP8 tensors stay in their original modules. The
+GPU converter checks every expanded element for exact finite BF16
+representability before publication, including rejection of underflow/overflow
+and NaNs. It avoids per-32-row Python conversion loops and synchronizations.
+Only one four-byte device validity flag is needed beyond the derived matrix.
+The conversion fixture covers all finite FP8 codes, signed zero, partial tiles
+and a nondefault stream (`records/fp8-expansion.json`). Small cache tests verify
+rebuild equality, the cap, pressure release and fallback (`records/vendor-cache.json`).
+
+Full-F32 projection and fixed per-row RMS/statistics operators preserve F32
+operands instead of downcasting control arithmetic. Projection checks against a
+float64 oracle have NMSE below 2e-13 and exact batch-versus-row replay. On the
+24-by-20,480 HC shape the isolated F32 operator is about 6.7–8.4x faster than the
+vendor F32 projection in this screen; tiny shapes regress. RMS checks cover
+BF16/F32 inputs and weights at widths 96/1280/5120/20480, preserve output dtype
+and match per-row replay exactly. Evidence: `records/f32-control.json` and
+`records/row-rms.json`.
+
+These components are not a full-model acceptance result. Vendor dense execution
+remains off by default; integrated replay, speculative verification and quality
+checks are required before selecting it for normal serving.

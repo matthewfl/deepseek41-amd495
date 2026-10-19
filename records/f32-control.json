@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "records": [
+    {
+      "outputs": 35,
+      "inputs": 96,
+      "rows": 1,
+      "native_ms": 0.013043850660324097,
+      "vendor_ms": 0.005275949835777283,
+      "speedup": 0.40447793931168735,
+      "float64_oracle_nmse": 6.450184692461704e-15,
+      "batch_replay_exact": true
+    },
+    {
+      "outputs": 35,
+      "inputs": 96,
+      "rows": 7,
+      "native_ms": 0.00818689987063408,
+      "vendor_ms": 0.005257949978113174,
+      "speedup": 0.6422394387615666,
+      "float64_oracle_nmse": 6.450184692461704e-15,
+      "batch_replay_exact": true
+    },
+    {
+      "outputs": 24,
+      "inputs": 20480,
+      "rows": 1,
+      "native_ms": 0.07921689748764038,
+      "vendor_ms": 0.665494728088379,
+      "speedup": 8.400918859416466,
+      "float64_oracle_nmse": 1.907537712855789e-13,
+      "batch_replay_exact": true
+    },
+    {
+      "outputs": 24,
+      "inputs": 20480,
+      "rows": 7,
+      "native_ms": 0.09903265237808227,
+      "vendor_ms": 0.6585913181304932,
+      "speedup": 6.65024416003879,
+      "float64_oracle_nmse": 1.907537712855789e-13,
+      "batch_replay_exact": true
+    }
+  ],
+  "scope": "F32 operands remain F32; isolated projection with fixed reduction order, not full-model quality"
+}

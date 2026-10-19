@@ -1,0 +1,219 @@
+"""Optional bounded derived BF16 cache for original FP8 dense matrices.
+
+Canonical FP8/E8M0 weights stay in their owning modules. Expansion is checked
+for exact representability; vendor accumulation may differ from the reference.
+Only the owning runtime thread/stream may use this cache. Torch owns derived
+storage and retains queued uses through its stream-aware allocator.
+"""
+
+from collections import OrderedDict
+from contextlib import contextmanager
+import math
+import operator
+import threading
+import weakref
+import torch
+import torch.nn.functional as F
+
+
+@contextmanager
+def vendor_math():
+    """Select full accumulation and deterministic BLAS for owned execution.
+
+    Runtime GPU submission is serialized. Restore process-wide Torch settings
+    before returning so unrelated regions keep their configured behavior.
+    """
+    reduced = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+    deterministic = torch.are_deterministic_algorithms_enabled()
+    warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    try:
+        torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+        torch.use_deterministic_algorithms(True)
+        yield
+    finally:
+        torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = reduced
+        torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
+
+
+def vendor_linear(x, weight):
+    if (
+        torch.are_deterministic_algorithms_enabled()
+        and not torch.is_deterministic_algorithms_warn_only_enabled()
+        and not torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+    ):
+        return F.linear(x, weight)
+    with vendor_math():
+        return F.linear(x, weight)
+
+
+class DenseVendorCache:
+    def __init__(self, budget, *, reserve=2 << 30, chunk_rows=128, active=True):
+        self.budget = operator.index(budget)
+        self.reserve = operator.index(reserve)
+        self.chunk_rows = operator.index(chunk_rows)
+        if self.budget < 0 or self.reserve < 0 or not 1 <= self.chunk_rows <= 128:
+            raise ValueError("invalid vendor cache budget/workspace")
+        self.owner = threading.get_ident()
+        self.device = torch.cuda.current_device()
+        self.stream = torch.cuda.current_stream().cuda_stream
+        self.entries = OrderedDict()
+        self.rejected = weakref.WeakKeyDictionary()
+        self.resident = self.hits = self.builds = self.evictions = self.fallbacks = 0
+        self.allow_admission = True
+        self.active = bool(active)
+
+    @contextmanager
+    def scope(self, enabled):
+        self._check()
+        previous = self.active
+        self.active = bool(enabled)
+        try:
+            yield
+        finally:
+            self.active = previous
+
+    def _check(self):
+        if (
+            threading.get_ident() != self.owner
+            or torch.cuda.current_device() != self.device
+            or torch.cuda.current_stream().cuda_stream != self.stream
+        ):
+            raise RuntimeError(
+                "vendor dense cache requires its owning thread/device/stream"
+            )
+
+    def _evict(self):
+        _, value = self.entries.popitem(last=False)
+        self.resident -= value.numel() * 2
+        self.evictions += 1
+
+    def set_budget(self, budget, *, reclaim=False):
+        self._check()
+        budget = operator.index(budget)
+        if budget < 0:
+            raise ValueError("negative vendor cache budget")
+        self.budget = budget
+        while self.resident > budget:
+            self._evict()
+        if reclaim:
+            torch.cuda.empty_cache()
+
+    def set_admission(self, enabled, *, reclaim=False):
+        self._check()
+        self.allow_admission = bool(enabled)
+        if not enabled:
+            while self.entries:
+                self._evict()
+        if reclaim:
+            torch.cuda.empty_cache()
+
+    @torch.inference_mode()
+    def _weight(self, dense):
+        if dense in self.entries:
+            self.hits += 1
+            self.entries.move_to_end(dense)
+            return self.entries[dense]
+        if not self.allow_admission or dense in self.rejected:
+            return None
+        w, scales = dense.weight, dense.scale.view(torch.uint8)
+        n, k = w.shape
+        size = n * k * 2
+        if size > self.budget:
+            return None
+        while self.resident + size > self.budget:
+            self._evict()
+        free, _ = torch.cuda.mem_get_info(self.device)
+        # Include bounded conversion/output scratch, beyond permanent cache.
+        if free < size + self.reserve + (32 << 20):
+            return None
+        if w.numel() > 2**31 - 1:
+            self.rejected[dense] = "matrix exceeds native conversion indexing"
+            return None
+        try:
+            expanded = dense.ops.expand_fp8_bf16(w, scales)
+        except torch.OutOfMemoryError:
+            return None
+        if expanded is None:
+            self.rejected[dense] = "not exactly representable as finite BF16"
+            return None
+        self.entries[dense] = expanded
+        self.resident += size
+        self.builds += 1
+        return expanded
+
+    @torch.inference_mode()
+    def linear(self, dense, x, *, start=0, end=None):
+        self._check()
+        n, k = dense.weight.shape
+        end = n if end is None else end
+        if (
+            dense.bits != 8
+            or x.dtype != torch.bfloat16
+            or x.shape[-1] != k
+            or not 0 <= start < end <= n
+        ):
+            raise ValueError("invalid native FP8 vendor projection")
+        rows = math.prod(x.shape[:-1])
+        if (
+            not rows
+            or x.device != dense.weight.device
+            or x.device.type != "cuda"
+            or x.device.index != self.device
+        ):
+            raise ValueError("nonempty same-device vendor operands required")
+        if (
+            not self.budget
+            or not self.active
+            or not self.allow_admission
+            or (rows == 1 and (end - start) * k < (16 << 20))
+        ):
+            self.fallbacks += 1
+            return None
+        weight = self._weight(dense)
+        if weight is None:
+            self.fallbacks += 1
+            return None
+        flat = x.reshape(rows, k)
+        result = torch.empty((rows, end - start), device=x.device, dtype=torch.bfloat16)
+        for begin in range(0, rows, self.chunk_rows):
+            stop = min(begin + self.chunk_rows, rows)
+            values, scales = dense.ops.quantize(flat[begin:stop].contiguous())
+            # The native quantizer's minimum scale guarantees no BF16
+            # underflow. Above this upper bound, use the canonical operator.
+            if bool((scales > 246).any()):
+                self.fallbacks += 1
+                return None
+            factor = torch.ldexp(
+                torch.ones_like(scales, dtype=torch.float32), scales.int() - 127
+            )
+            activation = (
+                (
+                    values.float().reshape(stop - begin, k // 32, 32)
+                    * factor.unsqueeze(-1)
+                )
+                .flatten(1)
+                .to(torch.bfloat16)
+            )
+            result[begin:stop].copy_(vendor_linear(activation, weight[start:end]))
+        return result.reshape(*x.shape[:-1], end - start)
+
+    def stats(self):
+        return dict(
+            budget_bytes=self.budget,
+            resident_payload_bytes=self.resident,
+            entries=len(self.entries),
+            hits=self.hits,
+            builds=self.builds,
+            evictions=self.evictions,
+            fallbacks=self.fallbacks,
+            rejected_weights=len(self.rejected),
+            allow_admission=self.allow_admission,
+            active=self.active,
+            conversion="native_fp8_bf16",
+            conversion_workspace_bytes=4,
+            activation_chunk_rows=self.chunk_rows,
+        )
+
+    def close(self):
+        self.set_budget(0, reclaim=True)
+        self.rejected.clear()

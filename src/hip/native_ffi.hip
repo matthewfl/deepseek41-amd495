@@ -1,6 +1,7 @@
 #include "mxfp4_q8.cuh"
 #include "native_kernels.cuh"
 #include <climits>
+#include <cmath>
 #include <cstdint>
 // Borrowed device buffers and stream supplied by the host engine. No hidden
 // allocations, synchronization, or ownership transfer across the ABI.
@@ -257,5 +258,72 @@ EXPORT int ds41_linear_dot2(const std::uint8_t *x, const std::uint8_t *xs,
     hipLaunchKernelGGL((ds41::gpu::subgroup_matvec<8, true>), grid, block, 0,
                        st, x, xs, w, ws, y, outputs, inputs);
   }
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_expand_fp8_bf16(const std::uint8_t *w,
+                                const std::uint8_t *scales, std::uint16_t *out,
+                                unsigned *invalid, int outputs, int inputs,
+                                void *stream) {
+  if (!w || !scales || !out || !invalid || outputs <= 0 || inputs <= 0 ||
+      inputs % 32 || std::size_t(outputs) * inputs > INT_MAX)
+    return int(hipErrorInvalidValue);
+  const auto size = std::size_t(outputs) * inputs;
+  hipLaunchKernelGGL(ds41::gpu::expand_fp8_bf16, dim3((size + 255) / 256),
+                     dim3(256), 0, reinterpret_cast<hipStream_t>(stream), w,
+                     scales, out, invalid, outputs, inputs);
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_f32_linear(const float *x, const float *w, float *y, int rows,
+                           int outputs, int inputs, void *stream) {
+  if (!x || !w || !y || rows <= 0 || rows > 65535 || outputs <= 0 ||
+      outputs > INT_MAX - 3 || inputs <= 0 || inputs > INT_MAX - 32)
+    return int(hipErrorInvalidValue);
+  hipLaunchKernelGGL((ds41::gpu::bf16_linear<float, float, float>),
+                     dim3((outputs + 3) / 4, rows), dim3(128), 0,
+                     reinterpret_cast<hipStream_t>(stream), x, w, y, outputs,
+                     inputs);
+  return int(hipGetLastError());
+}
+
+EXPORT int ds41_rms(const void *x, const void *weight, void *out, int rows,
+                    int width, int input_f32, int weight_f32, float eps,
+                    void *stream) {
+  if (!x || !weight || !out || rows <= 0 || rows > 65535 || width <= 0 ||
+      width > INT_MAX - 256 || !std::isfinite(eps) || eps <= 0 ||
+      (input_f32 != 0 && input_f32 != 1) ||
+      (weight_f32 != 0 && weight_f32 != 1))
+    return int(hipErrorInvalidValue);
+  auto st = reinterpret_cast<hipStream_t>(stream);
+  if (input_f32 && weight_f32) {
+    hipLaunchKernelGGL((ds41::gpu::row_rms<float, float>), dim3(rows),
+                       dim3(256), 0, st, static_cast<const float *>(x),
+                       static_cast<const float *>(weight), out, width, eps);
+  } else if (input_f32) {
+    hipLaunchKernelGGL((ds41::gpu::row_rms<float, std::uint16_t>), dim3(rows),
+                       dim3(256), 0, st, static_cast<const float *>(x),
+                       static_cast<const std::uint16_t *>(weight), out, width,
+                       eps);
+  } else if (weight_f32) {
+    hipLaunchKernelGGL((ds41::gpu::row_rms<std::uint16_t, float>), dim3(rows),
+                       dim3(256), 0, st, static_cast<const std::uint16_t *>(x),
+                       static_cast<const float *>(weight), out, width, eps);
+  } else {
+    hipLaunchKernelGGL(
+        (ds41::gpu::row_rms<std::uint16_t, std::uint16_t>), dim3(rows),
+        dim3(256), 0, st, static_cast<const std::uint16_t *>(x),
+        static_cast<const std::uint16_t *>(weight), out, width, eps);
+  }
+  return int(hipGetLastError());
+}
+EXPORT int ds41_row_rsqrt(const float *x, float *out, int rows, int width,
+                          float eps, void *stream) {
+  if (!x || !out || rows <= 0 || rows > 65535 || width <= 0 ||
+      width > INT_MAX - 256 || !std::isfinite(eps) || eps <= 0)
+    return int(hipErrorInvalidValue);
+  hipLaunchKernelGGL((ds41::gpu::row_rms<float, float, true>), dim3(rows),
+                     dim3(256), 0, reinterpret_cast<hipStream_t>(stream), x,
+                     static_cast<const float *>(nullptr), out, width, eps);
   return int(hipGetLastError());
 }
