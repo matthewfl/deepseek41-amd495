@@ -41,6 +41,18 @@
     "server": 8218,
     "guard": 33524,
     "baseline_observer": 1061,
-    "independent_http_waiter": 30094
+    "independent_http_waiter": 30094,
+    "campaign_guard": 62909,
+    "campaign": 56023
+  },
+  "completed_initial_checks": {
+    "baseline_observer_exit_code": 1,
+    "http_waiter_exit_code": 0,
+    "initial_guard_exit_code": 0,
+    "semantic_passes": 7,
+    "generated_turn_reuse_passes": 4,
+    "global_growth_bytes": 878071808,
+    "pool_growth_bytes": 675440128,
+    "tracked_device_bytes": 128054400
   }
 }
