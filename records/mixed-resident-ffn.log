@@ -1,0 +1,362 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{
+  "status": "component_pass",
+  "full_geometry": false,
+  "dim": 256,
+  "inter": 256,
+  "codec_quality_approved": false,
+  "already_route_weighted": true,
+  "native_activation": "BF16/FP8 block32, BF16 hidden and projection",
+  "cold_activation": "F32/Q8_1 block32, F32 projections and hidden",
+  "routing_location": "cold after down; native before down activation quantization",
+  "binary_sha256": "28f36b92421aee143ef1afb427c8885f958005a7c301674fcb11486d4bfada04",
+  "cases": [
+    {
+      "hot_experts": 0,
+      "ids": [
+        5,
+        1,
+        3,
+        0,
+        4,
+        2
+      ],
+      "hip_graph_exact": true,
+      "comparison": [
+        {
+          "slot": 0,
+          "expert": 5,
+          "native": false,
+          "nmse": 8.528226546180087e-14,
+          "max_abs": 3.5762786865234375e-07
+        },
+        {
+          "slot": 1,
+          "expert": 1,
+          "native": false,
+          "nmse": 8.443226451109939e-14,
+          "max_abs": 1.0803341865539551e-07
+        },
+        {
+          "slot": 2,
+          "expert": 3,
+          "native": false,
+          "nmse": 7.240176069355647e-14,
+          "max_abs": 8.940696716308594e-08
+        },
+        {
+          "slot": 3,
+          "expert": 0,
+          "native": false,
+          "nmse": 9.580724614263042e-14,
+          "max_abs": 2.086162567138672e-07
+        },
+        {
+          "slot": 4,
+          "expert": 4,
+          "native": false,
+          "nmse": 1.0501540229860412e-13,
+          "max_abs": 4.76837158203125e-07
+        },
+        {
+          "slot": 5,
+          "expert": 2,
+          "native": false,
+          "nmse": 1.0400020959439732e-13,
+          "max_abs": 2.086162567138672e-07
+        }
+      ],
+      "timing": null
+    },
+    {
+      "hot_experts": 0,
+      "ids": [
+        0,
+        0,
+        1,
+        1,
+        5,
+        5
+      ],
+      "hip_graph_exact": true,
+      "comparison": [
+        {
+          "slot": 0,
+          "expert": 0,
+          "native": false,
+          "nmse": 9.65789202626334e-14,
+          "max_abs": 4.172325134277344e-07
+        },
+        {
+          "slot": 1,
+          "expert": 0,
+          "native": false,
+          "nmse": 9.829834971171458e-14,
+          "max_abs": 1.4901161193847656e-07
+        },
+        {
+          "slot": 2,
+          "expert": 1,
+          "native": false,
+          "nmse": 8.770730723726278e-14,
+          "max_abs": 6.146728992462158e-08
+        },
+        {
+          "slot": 3,
+          "expert": 1,
+          "native": false,
+          "nmse": 8.742079326065633e-14,
+          "max_abs": 1.564621925354004e-07
+        },
+        {
+          "slot": 4,
+          "expert": 5,
+          "native": false,
+          "nmse": 8.536674513982823e-14,
+          "max_abs": 3.5762786865234375e-07
+        },
+        {
+          "slot": 5,
+          "expert": 5,
+          "native": false,
+          "nmse": 8.441828507933791e-14,
+          "max_abs": 2.086162567138672e-07
+        }
+      ],
+      "timing": null
+    },
+    {
+      "hot_experts": 1,
+      "ids": [
+        5,
+        1,
+        3,
+        0,
+        4,
+        2
+      ],
+      "hip_graph_exact": true,
+      "comparison": [
+        {
+          "slot": 0,
+          "expert": 5,
+          "native": false,
+          "nmse": 8.528226546180087e-14,
+          "max_abs": 3.5762786865234375e-07
+        },
+        {
+          "slot": 1,
+          "expert": 1,
+          "native": false,
+          "nmse": 8.443226451109939e-14,
+          "max_abs": 1.0803341865539551e-07
+        },
+        {
+          "slot": 2,
+          "expert": 3,
+          "native": false,
+          "nmse": 7.240176069355647e-14,
+          "max_abs": 8.940696716308594e-08
+        },
+        {
+          "slot": 3,
+          "expert": 0,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 4,
+          "expert": 4,
+          "native": false,
+          "nmse": 1.0501540229860412e-13,
+          "max_abs": 4.76837158203125e-07
+        },
+        {
+          "slot": 5,
+          "expert": 2,
+          "native": false,
+          "nmse": 1.0400020959439732e-13,
+          "max_abs": 2.086162567138672e-07
+        }
+      ],
+      "timing": null
+    },
+    {
+      "hot_experts": 1,
+      "ids": [
+        0,
+        0,
+        1,
+        1,
+        5,
+        5
+      ],
+      "hip_graph_exact": true,
+      "comparison": [
+        {
+          "slot": 0,
+          "expert": 0,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 1,
+          "expert": 0,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 2,
+          "expert": 1,
+          "native": false,
+          "nmse": 8.770730723726278e-14,
+          "max_abs": 6.146728992462158e-08
+        },
+        {
+          "slot": 3,
+          "expert": 1,
+          "native": false,
+          "nmse": 8.742079326065633e-14,
+          "max_abs": 1.564621925354004e-07
+        },
+        {
+          "slot": 4,
+          "expert": 5,
+          "native": false,
+          "nmse": 8.536674513982823e-14,
+          "max_abs": 3.5762786865234375e-07
+        },
+        {
+          "slot": 5,
+          "expert": 5,
+          "native": false,
+          "nmse": 8.441828507933791e-14,
+          "max_abs": 2.086162567138672e-07
+        }
+      ],
+      "timing": null
+    },
+    {
+      "hot_experts": 6,
+      "ids": [
+        5,
+        1,
+        3,
+        0,
+        4,
+        2
+      ],
+      "hip_graph_exact": true,
+      "comparison": [
+        {
+          "slot": 0,
+          "expert": 5,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 1,
+          "expert": 1,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 2,
+          "expert": 3,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 3,
+          "expert": 0,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 4,
+          "expert": 4,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 5,
+          "expert": 2,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        }
+      ],
+      "timing": null
+    },
+    {
+      "hot_experts": 6,
+      "ids": [
+        0,
+        0,
+        1,
+        1,
+        5,
+        5
+      ],
+      "hip_graph_exact": true,
+      "comparison": [
+        {
+          "slot": 0,
+          "expert": 0,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 1,
+          "expert": 0,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 2,
+          "expert": 1,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 3,
+          "expert": 1,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 4,
+          "expert": 5,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        },
+        {
+          "slot": 5,
+          "expert": 5,
+          "native": true,
+          "nmse": 0.0,
+          "max_abs": 0.0
+        }
+      ],
+      "timing": null
+    }
+  ]
+}
+[Inferior 1 (process 149513) exited normally]

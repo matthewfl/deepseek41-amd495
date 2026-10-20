@@ -21,19 +21,19 @@ static __global__ void quantize_rows(const float * x, block_q8_1 * y,
     if (column % 32 == 0) y[block].ds = make_half2(d, sum);
 }
 
-template<int Format>
+template<int Format, int SelectionFormat = Format>
 static __global__ void route_gemv(const uintptr_t * expert_ptrs,
                                   const uint8_t * formats, const int32_t * ids,
                                   const block_q8_1 * x, float * output,
                                   int columns, int rows, int routes, int input_rows,
-                                  int experts, int64_t output_stride) {
+                                  int experts, int64_t output_stride, const float * final_routing = nullptr) {
     int row = blockIdx.x * 4 + threadIdx.x / 32;
     int slot = blockIdx.y;
     int lane = threadIdx.x % 32;
     int expert = ids[slot];
     if (row >= rows || slot >= routes || expert < 0 || expert >= experts) return;
     // All kernels in a mixed launch preserve slots owned by other formats.
-    if (formats[expert] != Format) return;
+    if (formats[expert] != SelectionFormat) return;
     const auto * matrix = reinterpret_cast<const uint8_t *>(expert_ptrs[expert]);
     const auto * vector = x + (slot % input_rows) * (columns / 32);
     const void * weight = matrix + row * (columns / 256) * (Format == 1 ? 50 : Format == 16 ? 66 : 84);
@@ -46,7 +46,7 @@ static __global__ void route_gemv(const uintptr_t * expert_ptrs,
         else value += vec_dot_q2_K_q8_1(weight, vector + block * 8, block, iqs);
     }
     value = warp_reduce_sum<32>(value);
-    if (lane == 0) output[slot * output_stride + row] = value;
+    if (lane == 0) output[slot * output_stride + row] = final_routing ? value * final_routing[slot] : value;
 }
 
 // One token; input_rows=1 for gate/up, input_rows=routes for down. All strides
