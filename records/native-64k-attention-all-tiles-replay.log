@@ -1,0 +1,12 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[Detaching after vfork from child process 101057]
+[Detaching after vfork from child process 101059]
+[Detaching after vfork from child process 101061]
+2026-10-19 21:33:08  [TileLang:tilelang.cache.kernel_cache:WARNING] (kernel_cache.py:342): Found kernel 'run' in memory cache. For better performance, consider using `@tilelang.jit` instead of direct kernel caching.
+{"status": "layer_probe_complete", "seconds": 28.70257232899894, "layers": 3}
+[Inferior 1 (process 100983) exited normally]

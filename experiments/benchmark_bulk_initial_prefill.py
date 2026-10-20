@@ -38,6 +38,11 @@ p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
 p.add_argument("--prefill-op-timing", action="store_true")
 p.add_argument(
+    "--attention-replay-probe",
+    action="store_true",
+    help="diagnostic real last-tile A/B; requires 64K and stopping after at least3 layers",
+)
+p.add_argument(
     "--compiled-fp4-indexer",
     action="store_true",
     help="experimental compiled existing indexer QAT equations; prepare outside timing",
@@ -77,6 +82,14 @@ p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
 if not 0 <= a.stop_after_layers <= 40 or (a.stop_after_layers and a.suffix_prefill):
     p.error("layer stop requires 1..40 ordinary layers, without suffix prefill")
+if a.attention_replay_probe and (
+    a.tokens != 65536
+    or a.stop_after_layers < 3
+    or a.attention_prefill_chunk_rows != 2048
+):
+    p.error(
+        "attention replay requires64K,2048query chunks and diagnostic stop after at least3layers"
+    )
 if not 0 <= a.engram_prefetch_mib <= 1024:
     p.error("Engram prefetch must be0..1024MiB")
 if not (1 <= a.expert_io_workers <= 32 and 1 <= a.expert_prefetch <= 32):
@@ -145,6 +158,7 @@ report = dict(
     routed_wmma=a.routed_wmma,
     routed_fp4_decode=a.routed_fp4_decode,
     prefill_op_timing=a.prefill_op_timing,
+    attention_replay_probe_requested=a.attention_replay_probe,
     compiled_fp4_indexer=a.compiled_fp4_indexer,
     routed_small_batches=a.routed_small_batches,
     profile_decode_requested=a.profile_decode,
@@ -288,6 +302,18 @@ watchdog = InferenceDeadline(
 )
 report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
+    if a.attention_replay_probe:
+        from attention_replay_probe import AttentionReplayProbe
+
+        def publish_attention_probe(value):
+            report["attention_replay_probe"] = value
+            save()
+
+        runtime.fused_attention.function = AttentionReplayProbe(
+            runtime.fused_attention.function,
+            scale=runtime.model.layers[2].attn.base.softmax_scale,
+            publish=publish_attention_probe,
+        )
     if a.compiled_fp4_indexer:
         from ds41_official_kernels import fp4_act_quant
 
@@ -545,6 +571,11 @@ try:
             )
             save()
             if a.stop_after_layers and layer.layer_id + 1 == a.stop_after_layers:
+                if (
+                    a.attention_replay_probe
+                    and report["attention_replay_probe"]["status"] != "complete"
+                ):
+                    raise RuntimeError("attention replay did not reach all32 tiles")
                 raise LayerProbeComplete()
 
         if runtime.suffix_prefill is not None:

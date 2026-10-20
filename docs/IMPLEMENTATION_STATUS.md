@@ -4040,3 +4040,12 @@ matches tested BF16 outputs/row replay exactly:8192/top640 improves204.1ms to180
 Unrolled versions spill registers and lose; a quarter-output variant is slightly
 faster but numerically different. Keep both experimental; real-model replay,
 KV/MTP qualification and actual64K performance acceptance are still required.
+
+### Real64K layer attention replay passes exactly
+
+The score-reuse candidate now matches all32tiles/65,536queries of the actual
+first compressed-attention layer bit-for-bit, plus sampled single-row replay.
+Last-tile ABBA is34.758/31.864/31.767/35.013ms (existing/candidate/candidate/existing),
+an8–9% kernel gain. The probe returns baseline outputs and stops after layer2;
+its extra work is not model TPS. Opt-in serving integration, full-target quality/
+MTP and actual64K500/10TPS acceptance remain open. See `FAST_ITERATION.md`.

@@ -1617,3 +1617,37 @@ earlier unrolled screens. Evidence: `attention-full-output*.{json,log}` and
 source digests/cache keys; the test records also fingerprint experiment sources.
 All successful tests exited0 in seconds; no full model was loaded for kernel
 iteration. Failed candidates were neither published nor substituted silently.
+
+### Real64K attention replay, including every tile in layer2
+
+`attention_replay_probe.py` attaches only in the diagnostic prefill harness via
+`--attention-replay-probe`, requiring65,536tokens,2048query chunks and a stop after
+at least3layers. Candidate compilation is prepared outside inference timing.
+The first check replays the last compressed-attention tile; the strengthened
+version checks every one of layer2's32tiles and refuses successful diagnostic
+completion if the capture point was not reached. Baseline outputs continue into
+the model, so replay overhead must not be presented as model TPS or natural
+attention latency.
+
+Both jobs exit0. The full-layer check verifies65,536queries bit-for-bit against
+the current attention kernel, with actual native-source model inputs, all masks,
+selected indices and source KV. The last tile has Q `[1,2048,64,512]`, combined
+window/compressed KV `[1,98304,512]`, and indices `[1,2048,640]`; the98304bank rows
+are the combined representation of this64K prefix, not a98K input context.
+Last-tile single-row replay at0/1024/2047 is exact too.
+
+Last-tile ABBA (existing /candidate /candidate /existing):
+**34.758 /31.864 /31.767 /35.013ms**. The earlier tail-only check is consistent:
+34.766 /31.913 /31.730 /35.001ms. This is an8–9% real kernel improvement, not
+an8–9% whole-model gain. Both candidates use generated kernel source digest
+`fdffb51ec78edd2f31ac0242dd1027b39fcc3bee644994b460e45be7137acc77`.
+The strengthened partial-forward time28.703s includes extra comparisons/replays
+and cannot be compared as a speed result to the27.519s tail-only diagnostic.
+
+Evidence: `native-64k-attention-replay.{json,log}` and
+`native-64k-attention-all-tiles-replay.{json,log}`. Each stops after layer2; there
+is no full40-layer logits/quality/MTP or500/10TPS acceptance yet. Next expose a
+bounded, opt-in prefill runtime selection and qualify whole-target replay before
+choosing a default. Small decode keeps its current kernel unless separately
+justified. This one-load layer probe avoids a full prefix pass and token decoding
+while testing all actual query tiles rather than extrapolating random-data tests.
