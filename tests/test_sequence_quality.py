@@ -44,4 +44,25 @@ class SequenceQualityTests(unittest.TestCase):
             a=self.fixture(Path(tmp));np.array([np.nan,0],dtype='<f4').tofile(Path(tmp)/'candidate-0.bin')
             with self.assertRaisesRegex(ValueError,'finite'):quality.compare(a)
 
+    def test_incremental_paths_and_evidence_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);a=self.fixture(root)
+            manifest=json.loads((a.teacher/'manifest.json').read_text())
+            row=dict(manifest['positions'][0],index=1,step=1,prefix_token_ids=[1,2,3])
+            manifest['positions'].append(row)
+            a.candidate_tokens.write_text('1 2\n1 2 3\n')
+            manifest['token_prefixes_sha256']=quality.digest(a.candidate_tokens)
+            (a.teacher/'manifest.json').write_text(json.dumps(manifest))
+            (root/'candidate-1.bin').write_bytes((root/'candidate-0.bin').read_bytes())
+            a.candidate_execution_log=root/'execution.log'
+            a.candidate_execution_log.write_text('QUALITY_POSITION 0 tokens=2 path=prefill_seed cached_prefix_tokens=0\nQUALITY_POSITION 1 tokens=3 path=q1_decode cached_prefix_tokens=2\n')
+            quality.compare(a)
+            result=json.loads(a.output.read_text())
+            self.assertEqual(result['by_execution_path']['q1_decode']['positions'],1)
+            self.assertEqual(result['by_execution_path']['prefill_seed']['positions'],1)
+            a.candidate_execution_log.write_text(a.candidate_execution_log.read_text().replace('cached_prefix_tokens=2','cached_prefix_tokens=0'))
+            with self.assertRaisesRegex(ValueError,'does not match'):quality.compare(a)
+            a.candidate_execution_log.write_text('')
+            with self.assertRaisesRegex(ValueError,'incomplete incremental'):quality.compare(a)
+
 if __name__=='__main__':unittest.main()

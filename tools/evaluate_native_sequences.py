@@ -7,6 +7,7 @@ recorded token prefixes, without a chat-template/tokenizer round trip.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -133,6 +134,26 @@ def compare(args):
                   aggregate=distribution_metrics(torch.stack(refs), torch.stack(candidates)),
                   continuation_score=continuation_score,
                   scope='Full-vocabulary teacher-forced distribution fidelity on explicitly listed short prefixes; no automatic quality acceptance threshold')
+    if getattr(args, 'candidate_execution_log', None):
+        execution = re.findall(r'^QUALITY_POSITION (\d+) tokens=(\d+) path=(prefill_seed|q1_decode) cached_prefix_tokens=(\d+)$',
+                               args.candidate_execution_log.read_text(), re.MULTILINE)
+        if len(execution) != len(expected):
+            raise ValueError('incomplete incremental execution evidence')
+        groups = {'prefill_seed': [], 'q1_decode': []}
+        for index, (row_id, tokens, path, cached) in enumerate(execution):
+            position = manifest['positions'][index]
+            required_path = 'prefill_seed' if position['step'] == 0 else 'q1_decode'
+            if (int(row_id) != index or int(tokens) != len(expected[index]) or
+                    path != required_path or int(cached) != (0 if path == 'prefill_seed' else len(expected[index])-1)):
+                raise ValueError('incremental execution does not match teacher prefixes')
+            rows[index]['execution_path'] = path
+            groups[path].append(index)
+        result['execution_log_sha256'] = digest(args.candidate_execution_log)
+        result['by_execution_path'] = {
+            path: dict(positions=len(indices), **distribution_metrics(
+                torch.stack([refs[i] for i in indices]),
+                torch.stack([candidates[i] for i in indices])))
+            for path, indices in groups.items() if indices}
     write_json(args.output, result)
     print(json.dumps(result['aggregate'], indent=2))
 
@@ -151,6 +172,8 @@ def main():
     candidate.add_argument('--candidate-prefix', required=True)
     candidate.add_argument('--candidate-tokens', type=Path, required=True)
     candidate.add_argument('--candidate-revision', required=True)
+    candidate.add_argument('--candidate-execution-log', type=Path,
+                           help='Require incremental probe row evidence and report seed/q1 metrics separately')
     candidate.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
     if args.command == 'teacher':
