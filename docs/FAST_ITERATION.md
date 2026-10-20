@@ -1152,3 +1152,65 @@ control with `git show 9c6b5d2:python/ds41_gpu_experts.py` saved to a cache file
 the benchmark accepts `--baseline-source` and records its SHA256. The source
 reader/checkpoint encodings and all kernels are unchanged by this scheduling
 feature. These short one-layer tests do not substitute for actual64K acceptance.
+
+### Router projection: fixed vendor geometry and F32 output
+
+The deterministic router uses native BF16-stored weights, F32 inputs/output and
+a per-row FMA reduction even for large prefill batches. A random384×5120router
+screen finds8192-row native latency~130–131ms versus~20–21ms for ordinary vendor
+F32 GEMM. Source BF16 weights widen losslessly to a transient7.5MiB F32 matrix;
+F32 activations are not downcast. All sampled top6 decisions agree, with score
+NMSE~1.7e-12. Summation order differs, so this is not exact native arithmetic.
+
+Keeping a fixed128row GEMM geometry, including zero-padded short calls, takes
+~27.6ms at8192rows and~0.355ms at128rows. Fixed32 is slower (~57.9ms at8192).
+The fixed128 projection replays the first five rows exactly when each is evaluated
+separately. This is the proposed mechanism for avoiding batch-dependent rounding
+in a future speculative router configuration; whole-model MTP is not yet tested.
+
+`FixedF32Projection` is a bounded, owner-stream operator with fixed geometry,
+full F32 inputs/output and transient lossless weight expansion. It retains no
+derived-weight cache and raises on insufficient scratch or changed precision/
+BLAS configuration instead of silently changing arithmetic. Returned output is
+admitted separately; scratch includes an explicit4MiB allocator allowance and
+excludes vendor/driver workspace. Unusual allocator settings require qualification.
+This operator is not bound into the serving runtime yet.
+
+Real router weights/biases from layers0/20/39, random BF16-representable inputs,
+both text/image bias selection, and1/5/129/2048positions pass local tests. All
+sampled top6 rows agree with the current router; within the candidate, selected
+IDs and normalized routing weights replay exactly across single-row evaluation.
+The real layer39 operator takes~25.8ms for8192rows. Actual extra Torch allocation
+is23,527,424bytes, below its27,459,584byte scratch-plus-output charge. The first
+test failed because a tensor-byte-only bound underestimated the allocator peak
+by256KiB; that failed artifact is preserved, and the corrected allowance is
+charged rather than hidden by relaxing the measured peak. Zero budget rejects
+before allocation; wrong dtype, stream and changed precision are rejected.
+
+An additional source-preserving opportunity uses actual BF16 activations/weights
+directly in a fixed128row BMM with F32 output and full F32 accumulation. The
+reference receives an exact F32 widening of those same BF16 values; this test
+does not justify rounding arbitrary F32 activations to BF16. With one actual
+layer0 router, eager BMM takes~22.0ms versus~132.0ms native at8192rows, with all
+sampled routes agreeing and exact row replay within the new geometry.
+
+Inductor ATEN/TRITON autotune selects `extern_kernels.bmm_dtype`; its trace
+executes the vendor `BSS_BH_MT64x32x8...FMA...` kernel. Forced Triton-only uses an
+actual `triton_tem_fused_bmm_permute_unsqueeze_0` kernel and takes **9.56ms versus
+137.60ms** for its native control. This is~14× projection-only speedup, not model
+TPS. Score NMSE is~6.0e-11 and8191/8192top6 rows match the old router; row replay
+within the candidate is exact. Generated code and separate untimed Chrome traces
+prove selection. The mixed-backend chooser did not select this faster measured
+path, which deserves investigation before relying on the default tuner.
+
+Next: verify actual runtime router input dtypes, qualify the BF16/F32-output
+candidate on more real activations/MTP shapes, and add a clean-boundary optional
+runtime configuration with execution identity. Genuine F32 operands must keep
+their precision. The bounded F32 operator is also a fallback candidate for true
+F32 control paths, not evidence that those paths have already been qualified.
+No router serving default has changed, and broad quality/MTP/500/10TPS remain open.
+
+Evidence: `records/router-f32-{projection,fixed-projection}.{json,log}`,
+`fixed-f32-real-router{,-bounded}.{json,log}`,
+`router-bf16-f32-output{,-compiled,-triton}.{json,log}` and the two compressed
+kernel traces. These tests load only selected small router tensors, not the model.

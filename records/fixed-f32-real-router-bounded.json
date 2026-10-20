@@ -1,0 +1,127 @@
+{
+  "status": "component_pass",
+  "scope": "Real router weights: bounded fixed-F32 projection and local routing replay.\n\nNo model/KV load. Random BF16-representable activations are not a model-quality\ndistribution. Native summation differs; within the new mode, row replay is exact.\n",
+  "cases": [
+    {
+      "layer": 0,
+      "rows": 1,
+      "projection_nmse": 3.846436786702351e-13,
+      "top6_exact_rows": 1,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 1.4901161193847656e-07
+    },
+    {
+      "layer": 0,
+      "rows": 5,
+      "projection_nmse": 5.283103598693883e-13,
+      "top6_exact_rows": 5,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 1.4901161193847656e-07
+    },
+    {
+      "layer": 0,
+      "rows": 129,
+      "projection_nmse": 5.080852730730834e-13,
+      "top6_exact_rows": 129,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 3.2782554626464844e-07
+    },
+    {
+      "layer": 0,
+      "rows": 2048,
+      "projection_nmse": 5.168101190056174e-13,
+      "top6_exact_rows": 2048,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 3.8743019104003906e-07
+    },
+    {
+      "layer": 20,
+      "rows": 1,
+      "projection_nmse": 5.063920745403128e-13,
+      "top6_exact_rows": 1,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 1.4901161193847656e-07
+    },
+    {
+      "layer": 20,
+      "rows": 5,
+      "projection_nmse": 5.034776306804545e-13,
+      "top6_exact_rows": 5,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 2.086162567138672e-07
+    },
+    {
+      "layer": 20,
+      "rows": 129,
+      "projection_nmse": 5.094178117531767e-13,
+      "top6_exact_rows": 129,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 2.682209014892578e-07
+    },
+    {
+      "layer": 20,
+      "rows": 2048,
+      "projection_nmse": 5.092467788604671e-13,
+      "top6_exact_rows": 2048,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 5.066394805908203e-07
+    },
+    {
+      "layer": 39,
+      "rows": 1,
+      "projection_nmse": 3.4409213217449774e-13,
+      "top6_exact_rows": 1,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 5.960464477539063e-08
+    },
+    {
+      "layer": 39,
+      "rows": 5,
+      "projection_nmse": 4.726171168832616e-13,
+      "top6_exact_rows": 5,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 1.7881393432617188e-07
+    },
+    {
+      "layer": 39,
+      "rows": 129,
+      "projection_nmse": 5.185291757602017e-13,
+      "top6_exact_rows": 129,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 2.980232238769531e-07
+    },
+    {
+      "layer": 39,
+      "rows": 2048,
+      "projection_nmse": 5.163214148763695e-13,
+      "top6_exact_rows": 2048,
+      "row_replay_exact": true,
+      "weight_max_abs_error": 3.8743019104003906e-07
+    }
+  ],
+  "real_weight_timing": {
+    "layer": 39,
+    "rows": 8192,
+    "median_wall_ms": 25.763598998310044,
+    "torch_peak_delta_bytes": 23527424,
+    "planned_scratch_plus_output_bytes": 27459584
+  },
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "operator": {
+    "mode": "fixed_vendor_f32",
+    "rows": 128,
+    "workspace_bytes": 67108864,
+    "preferred_blas": "_BlasBackend.Cublas",
+    "torch_version": "2.13.0+git733fca1",
+    "hip_version": "7.2.53211",
+    "implementation_sha256": "217666a12520b4ef40b4c3d7e5d3236155904f71fc77fbb2f2b9ce80ba0a251c",
+    "calls": 77,
+    "chunks": 488,
+    "peak_workspace_bytes": 14876672,
+    "peak_output_bytes": 12582912,
+    "derived_weight_cache_bytes": 0,
+    "memory_scope": "scratch includes transient F32 weight, fixed input pad, GEMM output and4MiB allocator allowance; returned output separate; excludes vendor/driver workspace; unusual allocator policies need separate qualification"
+  },
+  "zero_budget_rejected_before_allocation": true,
+  "wrong_dtype_stream_and_precision_rejected": true
+}

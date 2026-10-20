@@ -1,0 +1,15 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"rows": 128, "mode": "native", "gpu_ms": 1.1412409543991089, "wall_ms": 1.15293099952396, "nmse": 0.0, "top6_exact_rows": 128, "total_rows": 128, "repeat_exact": true, "effective_f32_tflops": 0.441025602928006}
+{"rows": 128, "mode": "vendor_resident", "gpu_ms": 0.28600001335144043, "wall_ms": 0.3057300018554088, "nmse": 1.7103802098586418e-12, "top6_exact_rows": 128, "total_rows": 128, "repeat_exact": true, "effective_f32_tflops": 1.7598477500122294}
+{"rows": 128, "mode": "vendor_transient", "gpu_ms": 0.33852100372314453, "wall_ms": 0.3557700001692865, "nmse": 1.7103802098586418e-12, "top6_exact_rows": 128, "total_rows": 128, "repeat_exact": true, "effective_f32_tflops": 1.4868101963080305}
+{"rows": 2048, "mode": "native", "gpu_ms": 33.31614303588867, "wall_ms": 33.34023400020669, "nmse": 0.0, "top6_exact_rows": 2048, "total_rows": 2048, "repeat_exact": true, "effective_f32_tflops": 0.24171656578989692}
+{"rows": 2048, "mode": "vendor_resident", "gpu_ms": 5.3270440101623535, "wall_ms": 5.352393000066513, "nmse": 1.7084176955062258e-12, "top6_exact_rows": 2048, "total_rows": 2048, "repeat_exact": true, "effective_f32_tflops": 1.5117321472541325}
+{"rows": 2048, "mode": "vendor_transient", "gpu_ms": 5.25408411026001, "wall_ms": 5.275233001157176, "nmse": 1.7084176955062258e-12, "top6_exact_rows": 2048, "total_rows": 2048, "repeat_exact": true, "effective_f32_tflops": 1.5327245455157885}
+{"rows": 8192, "mode": "native", "gpu_ms": 131.24046325683594, "wall_ms": 131.27610299852677, "nmse": 0.0, "top6_exact_rows": 8192, "total_rows": 8192, "repeat_exact": true, "effective_f32_tflops": 0.24544453684959205}
+{"rows": 8192, "mode": "vendor_resident", "gpu_ms": 20.423494338989258, "wall_ms": 20.438505001948215, "nmse": 1.713315578820429e-12, "top6_exact_rows": 8192, "total_rows": 8192, "repeat_exact": true, "effective_f32_tflops": 1.5772156412287164}
+{"rows": 8192, "mode": "vendor_transient", "gpu_ms": 20.546974182128906, "wall_ms": 20.563124999171123, "nmse": 1.713315578820429e-12, "top6_exact_rows": 8192, "total_rows": 8192, "repeat_exact": true, "effective_f32_tflops": 1.5677371487631098}
+[Inferior 1 (process 79381) exited normally]
