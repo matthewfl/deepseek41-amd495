@@ -37,6 +37,7 @@ p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
 p.add_argument("--prefill-op-timing", action="store_true")
+p.add_argument("--profile-prefill-layers", nargs="*", type=int, default=[])
 p.add_argument("--attention-projection-timing", action="store_true")
 p.add_argument("--attention-score-reuse", action="store_true")
 p.add_argument("--compressor-projection", choices=("bf16_triton",))
@@ -83,6 +84,10 @@ p.add_argument(
 )
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if any(not 0 <= layer < 40 for layer in a.profile_prefill_layers) or (
+    a.profile_prefill_layers and (a.stop_after_layers or a.suffix_prefill)
+):
+    p.error("prefill profiles require full ordinary prefill and layer IDs0..39")
 if not 0 <= a.stop_after_layers <= 40 or (a.stop_after_layers and a.suffix_prefill):
     p.error("layer stop requires 1..40 ordinary layers, without suffix prefill")
 if a.attention_projection_timing and not a.prefill_op_timing:
@@ -307,6 +312,7 @@ runtime = TargetRuntime(
     attention_prefill_chunk_rows=a.attention_prefill_chunk_rows,
 )
 handles = []
+prefill_profiles = None
 watchdog = InferenceDeadline(
     a.inference_seconds, event_path=path.with_name(path.stem + "-deadline.json")
 )
@@ -714,11 +720,25 @@ try:
         torch.cuda.synchronize()
         from torch._dynamo.utils import counters as compiler_counters
 
+        if a.profile_prefill_layers:
+            from checkpoint_profile import PrefillProfiles
+
+            def publish_prefill_profile(value):
+                report.setdefault("prefill_profiles", []).append(value)
+                save()
+
+            prefill_profiles = PrefillProfiles(
+                runtime, a.profile_prefill_layers, path, publish_prefill_profile
+            )
+            report["instrumented_prefill"] = True
         report["compiler_stats_before_prefill"] = dict(compiler_counters["stats"])
         prefill_started = time.monotonic()
         token, logits, _ = runtime.forward(ids, 0)
         torch.cuda.synchronize()
         seconds = time.monotonic() - prefill_started
+        if prefill_profiles is not None:
+            prefill_profiles.close()
+            prefill_profiles = None
         report.update(
             status="decode",
             compiler_stats_after_prefill=dict(compiler_counters["stats"]),
@@ -795,6 +815,7 @@ try:
         )
         save()
         if a.profile_decode:
+            from checkpoint_profile import ModuleLabels
             from collections import defaultdict
             import gzip
             import shutil
@@ -812,8 +833,12 @@ try:
                 ],
                 record_shapes=True,
             ) as profile:
-                profile_token, _, _ = runtime.forward(profile_ids, profile_position)
-                torch.cuda.synchronize()
+                labels = ModuleLabels(runtime.model)
+                try:
+                    profile_token, _, _ = runtime.forward(profile_ids, profile_position)
+                    torch.cuda.synchronize()
+                finally:
+                    labels.close()
             profile_seconds = time.monotonic() - profile_started
             trace = path.with_name(path.stem + "-decode-trace.json")
             profile.export_chrome_trace(str(trace))
@@ -906,6 +931,8 @@ except BaseException as error:
 finally:
     signal.alarm(0)
     watchdog.cancel()
+    if prefill_profiles is not None:
+        prefill_profiles.close()
     for handle in handles:
         handle.remove()
     runtime.close()
