@@ -1,0 +1,20 @@
+{
+  "status": "RUNNING",
+  "source": "01db201",
+  "pid": 365281,
+  "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-01db201/luce_server",
+  "start_ticks": "8055885",
+  "server_session": 36973,
+  "guard_session": 18185,
+  "observer_session": 62761,
+  "purpose": "Actual seed-prefill scratch retirement before quality q1; same512MiB quota with real foreground interruption",
+  "qualification_context": 512,
+  "workspace_mib": 512,
+  "guard_available_gib": 16,
+  "started_at": 1792516364.4017763,
+  "not_proven": [
+    "owner baseline completion",
+    "candidate full-sequence confirmation/rollback",
+    "integrated64K throughput"
+  ]
+}
