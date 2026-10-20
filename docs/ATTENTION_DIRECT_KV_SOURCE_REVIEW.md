@@ -101,3 +101,24 @@ above64KiB, requiring a fallback or a different scratch design. HG2/NWAVES8
 would use17,920B, but its larger per-thread query/output fragments may constrain
 register occupancy. Validate actual compiled resources rather than assuming a
 new occupancy level from source arrays alone.
+
+## Actual wave-owned resource audit
+
+The new four-wave prototype's accum_tile has8F32 elements on AMD WMMA, so eight
+persistent PV tiles require64VGPR, not128. Both compiled prototypes already used
+eight lanes per softmax head; a serial64-score softmax was **not** the cause of
+their measured register count. The query-LDS/PV-outer-loop follow-on still had
+192VGPR and200B/thread scratch and was over twice as slow as the established
+kernel, so further work requires specific compiler evidence.
+
+Actual disassembly of its maskless indexed symbol (a1d1fd6c07ad90da object)
+provides that evidence: all128 `global_load_u16` operations for eight PV slices
+occur in the0xEDDC4..0xF2EAC loading region, then branch back to a cluster of
+eight WMMAs at0xEDC54..0xEDDB8. Packed live inputs reachv191, and scratch reloads
+of accumulator blocks are interleaved with that WMMA cluster. This confirms
+hoisted live PV operands, not a mistaken fragment-element count. One scheduling
+barrier test after each static PV MMA is justified by that evidence; no further
+performance claim is made here. LLVM declares sched_barrier(0) to block instruction
+motion during scheduling but IntrNoMem, so it need not undo prior IR-level
+hoisting/CSE. Dynamic-indexing output_acc to disable unrolling can itself spill
+the register array and is not an automatic fix.
