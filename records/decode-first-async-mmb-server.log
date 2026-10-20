@@ -1,0 +1,27 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[server] load balancing disabled; primary=luce target=hip:0
+[server] loading tokenizer from /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[tokenizer] 48 DeepSeek control tokens were typed normal in the GGUF; matching them as whole tokens
+[tokenizer] added_tokens: 1277 special tokens
+[tokenizer] loaded vocab=129280 merges=127741 bos=0 eos=1 eot=-1 pre=qwen2 sp=no
+[server] creating backend...
+[backend_factory] detected arch=deepseek41
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] monolithic execution requested (forced=no, paged=off, fused_decode=off, fused_verify_f16_kv=off, prefill=dense)
+[deepseek4] monolithic weight placement: 16384.0 MiB native scratch headroom
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[ds41-adaptive-admission] weights=152.003GiB mtp_reserved=7.400GiB workspace_io=16GiB host_reserve=8GiB available=182.815GiB required=183.403GiB
+[ds41-adaptive-admission] cpu_embedding=1.233GiB source_index_helpers=0.250GiB included in weights ledger
+[deepseek4] monolithic weights in locked host memory: 0.00 GiB
+[deepseek4] monolithic HIP load required for dense prefill
+[backend_factory] DeepSeek4Backend init failed
+[server] backend creation failed
+gguf_init_from_file: failed to open GGUF file '' (No such file or directory)
+[Inferior 1 (process 176119) exited with code 01]

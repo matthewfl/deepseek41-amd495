@@ -1,0 +1,39 @@
+{
+  "created_at": "2026-10-20T03:55:10.777393+00:00",
+  "source_revision": "a1fb578",
+  "build_evidence_revision": "c6c502e",
+  "profile": "bootstrap-adaptive",
+  "hot_cache_requested_mib": 256,
+  "prefill_q2k_mmb": true,
+  "context": 73728,
+  "chunk": 8192,
+  "planned_prompt_tokens": 65536,
+  "planned_output_tokens": 512,
+  "artifacts": {
+    "/home/llm-server/ds41-lucebox-decode/adaptive/build-async/luce_server": "af355820be6b8e4f2e3dcb7a3fd1adcb0acf4698edfa6b830e533de55b3a8dcc",
+    "/home/llm-server/ds41-lucebox-decode/adaptive/build-async/deps/llama.cpp/ggml/src/libggml-base.so.0": "da38a856245aac0a85e27979f2784a6cfc1de2114bc189e9238a92107c553809",
+    "/home/llm-server/ds41-lucebox-decode/adaptive/build-async/deps/llama.cpp/ggml/src/libggml-cpu.so.0": "82abdd8d769458005296bf9e07715a3d508c7c6dfcbe696570000eb473329fb1",
+    "/home/llm-server/ds41-lucebox-decode/adaptive/build-async/deps/llama.cpp/ggml/src/libggml.so.0": "9cd3390227615504e8bb5219ff80be780ea0c029efc7a139eb670becd5b68175",
+    "/home/llm-server/ds41-lucebox-decode/adaptive/build-async/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0": "71f4e85f0dadbe4c50944884855fbe8f38cee6a0500b5951e832c67cf7a30455"
+  },
+  "limits": [
+    "Cold baseline still monolithic",
+    "Hot q>1 and MTP verification not supported",
+    "Global model quality not approved",
+    "Engram decode retains synchronous reads"
+  ],
+  "build_manifest": {
+    "source_revision": "a1fb578",
+    "cmake_configured_revision": "88d65c0",
+    "target": "gfx1151",
+    "build_directory": "/home/llm-server/ds41-lucebox-decode/adaptive/build-async",
+    "gpu_benchmarks": false,
+    "sha256": {
+      "adaptive/build-async/luce_server": "af355820be6b8e4f2e3dcb7a3fd1adcb0acf4698edfa6b830e533de55b3a8dcc",
+      "adaptive/build-async/deps/llama.cpp/ggml/src/libggml.so": "9cd3390227615504e8bb5219ff80be780ea0c029efc7a139eb670becd5b68175",
+      "adaptive/build-async/deps/llama.cpp/ggml/src/libggml-base.so": "da38a856245aac0a85e27979f2784a6cfc1de2114bc189e9238a92107c553809",
+      "adaptive/build-async/deps/llama.cpp/ggml/src/libggml-cpu.so": "82abdd8d769458005296bf9e07715a3d508c7c6dfcbe696570000eb473329fb1",
+      "adaptive/build-async/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "71f4e85f0dadbe4c50944884855fbe8f38cee6a0500b5951e832c67cf7a30455"
+    }
+  }
+}
