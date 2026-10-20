@@ -16,7 +16,8 @@ proposal to make a separate Lucebox worktree the product.
   quantization library, bounded checkpoint core and registered CPU tests.
 - Removed the alternate Python inference/HTTP engine, one-off probe implementations,
   historical flag recipes, 108 MB of raw records and chronological status dumps
-  from the active source tree. Removed the inherited application test/build routes
+  from the active source tree. The owned adaptive/resource code now follows a
+  consistent formatter configuration. Removed the inherited application test/build routes
   for unrelated models; current fixtures live under the root tests directory.
 - Build outputs live below `build/`; local state/artifacts are ignored. No model,
   shared model environment, user checkpoint or baseline binary was deleted.
@@ -37,17 +38,20 @@ This archive is optional historical recovery material, not a build/runtime
 input. Git history also preserves the removed documents and source. The original
 native checkout and unfinished WIP worktrees remain untouched for comparison.
 
-## Remaining cleanup
+## Further internal cleanup
 
-The source migration is not the entire cleanup. Next, make the internal native
-build and factory DS4.1-only, remove irrelevant launch profiles and inherited
-public CLI switches, and replace internal experimental flags with explicit
+The source migration is not the entire cleanup. The native build now has one fixed AMD495 source list, the factory selects only
+DS4.1, and launch profiles, multi-model dispatch and the experimental CLI have
+been deleted. Unused Qwen3/Qwen4Exp/Gemma application implementations and the old
+reference CPU cache/codec/FFI were removed. Remaining work is to replace internal
+experimental flags with explicit
 per-runtime configuration/capability dispatch. Split the large mixed registry by
 storage/publication, policy and maintenance ownership without changing execution
 semantics. Keep one owner for each allocation, idempotent shutdown and bounded
 nonfatal worker error handling.
 
-Retained GPU fixtures need explicit CMake registration and labels; they must not
-run as CPU tests or benchmarks. Clean-build verification must ensure no removed
+Retained GPU fixtures now have explicit CMake registration and a separate GPU
+label. The one operator timing harness is a separate optional benchmark target,
+not a correctness test. Clean-build verification must ensure no removed
 path is required and no stale artifact is masking missing source. A source move
 or a passing codec fixture is not proof of model throughput or output quality.

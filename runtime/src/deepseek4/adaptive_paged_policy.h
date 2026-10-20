@@ -2,19 +2,29 @@
 #include "common/concurrency/seq_engine.h"
 #include <stdexcept>
 namespace luce::common {
-inline StepPlanLimits ds41_adaptive_paged_limits(int slots,int decode_rows) {
-    if(slots<1||slots>4||decode_rows<0||decode_rows>slots)
+inline StepPlanLimits ds41_adaptive_paged_limits(int slots, int decode_rows) {
+    if (slots < 1 || slots > 4 || decode_rows < 0 || decode_rows > slots)
         throw std::invalid_argument("invalid adaptive paged cohort");
-    const int rows=5-decode_rows;
-    return {std::min(rows,slots-decode_rows),1,rows,1};
+    const int rows = 5 - decode_rows;
+    return {std::min(rows, slots - decode_rows), 1, rows, 1};
 }
-inline uint64_t ds41_adaptive_request_hash(uint64_t request,uint64_t generation,
-                                         unsigned slot,const std::vector<int32_t>&prompt) {
-    if(!generation)throw std::invalid_argument("zero slot generation");
-    uint64_t hash=UINT64_C(1469598103934665603);
-    auto mix=[&](uint64_t value){for(int i=0;i<8;++i){hash^=value&255;hash*=UINT64_C(1099511628211);value>>=8;}};
-    mix(request);mix(generation);mix(slot);
-    for(int32_t token:prompt)mix(uint32_t(token));
-    return hash?hash:1;
+inline uint64_t ds41_adaptive_request_hash(uint64_t request, uint64_t generation, unsigned slot,
+                                           const std::vector<int32_t> &prompt) {
+    if (!generation)
+        throw std::invalid_argument("zero slot generation");
+    uint64_t hash = UINT64_C(1469598103934665603);
+    auto mix = [&](uint64_t value) {
+        for (int i = 0; i < 8; ++i) {
+            hash ^= value & 255;
+            hash *= UINT64_C(1099511628211);
+            value >>= 8;
+        }
+    };
+    mix(request);
+    mix(generation);
+    mix(slot);
+    for (int32_t token : prompt)
+        mix(uint32_t(token));
+    return hash ? hash : 1;
 }
-}
+} // namespace luce::common

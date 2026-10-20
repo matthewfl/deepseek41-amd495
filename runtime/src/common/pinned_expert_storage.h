@@ -19,11 +19,20 @@
 
 namespace luce::common {
 struct PinnedExpertTiming {
-    inline static std::atomic<uint64_t> allocation_ns{0},lock_ns{0},fill_ns{0},unlock_ns{0},free_ns{0},allocations{0},frees{0};
-    template<class F>static auto timed(std::atomic<uint64_t>&counter,F&&fn)->decltype(fn()){
-        const auto start=std::chrono::steady_clock::now();
-        struct Guard{std::atomic<uint64_t>&counter;std::chrono::steady_clock::time_point start;
-            ~Guard(){counter.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count()),std::memory_order_relaxed);}}guard{counter,start};
+    inline static std::atomic<uint64_t> allocation_ns{0}, lock_ns{0}, fill_ns{0}, unlock_ns{0},
+        free_ns{0}, allocations{0}, frees{0};
+    template <class F> static auto timed(std::atomic<uint64_t> &counter, F &&fn) -> decltype(fn()) {
+        const auto start = std::chrono::steady_clock::now();
+        struct Guard {
+            std::atomic<uint64_t> &counter;
+            std::chrono::steady_clock::time_point start;
+            ~Guard() {
+                counter.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                               std::chrono::steady_clock::now() - start)
+                                               .count()),
+                                  std::memory_order_relaxed);
+            }
+        } guard{counter, start};
         return fn();
     }
 };
@@ -36,8 +45,11 @@ class PinnedExpertBudget {
     std::shared_ptr<State> state_;
     friend class PinnedExpertStorage;
     friend class VmmExpertArena;
-public:
-    struct CapacityDeferred : std::runtime_error {using std::runtime_error::runtime_error;};
+
+  public:
+    struct CapacityDeferred : std::runtime_error {
+        using std::runtime_error::runtime_error;
+    };
     explicit PinnedExpertBudget(size_t bytes) : state_(std::make_shared<State>(bytes)) {}
     void set_limit(size_t bytes) {
         std::lock_guard<std::mutex> lock(state_->mutex);
@@ -61,8 +73,8 @@ struct PinnedExpertRange {
 // load() is synchronous and belongs ONLY on an asynchronous background worker.
 class PinnedExpertStorage {
     std::shared_ptr<PinnedExpertBudget::State> budget_;
-    void * host_ = nullptr;
-    void * device_ = nullptr;
+    void *host_ = nullptr;
+    void *device_ = nullptr;
     size_t bytes_ = 0;
     int device_id_ = 0;
     bool locked_ = false;
@@ -70,12 +82,14 @@ class PinnedExpertStorage {
     std::mutex event_mutex_;
     std::vector<hipEvent_t> uses_;
     static void check(hipError_t error) {
-        if (error != hipSuccess) throw std::runtime_error(hipGetErrorString(error));
+        if (error != hipSuccess)
+            throw std::runtime_error(hipGetErrorString(error));
     }
     PinnedExpertStorage() = default;
-public:
+
+  public:
     PinnedExpertStorage(const PinnedExpertStorage &) = delete;
-    PinnedExpertStorage & operator=(const PinnedExpertStorage &) = delete;
+    PinnedExpertStorage &operator=(const PinnedExpertStorage &) = delete;
     ~PinnedExpertStorage() {
         int old = 0;
         (void)hipGetDevice(&old);
@@ -84,28 +98,36 @@ public:
             (void)hipEventSynchronize(event);
             (void)hipEventDestroy(event);
         }
-        if (locked_) (void)PinnedExpertTiming::timed(PinnedExpertTiming::unlock_ns,[&]{return munlock(host_, bytes_);});
-        if (host_) { (void)PinnedExpertTiming::timed(PinnedExpertTiming::free_ns,[&]{return hipHostFree(host_);});++PinnedExpertTiming::frees;}
+        if (locked_)
+            (void)PinnedExpertTiming::timed(PinnedExpertTiming::unlock_ns,
+                                            [&] { return munlock(host_, bytes_); });
+        if (host_) {
+            (void)PinnedExpertTiming::timed(PinnedExpertTiming::free_ns,
+                                            [&] { return hipHostFree(host_); });
+            ++PinnedExpertTiming::frees;
+        }
         (void)hipSetDevice(old);
         if (budget_) {
             std::lock_guard<std::mutex> lock(budget_->mutex);
             budget_->used -= bytes_;
         }
     }
-    template<size_t N> static size_t charged_size(const std::array<size_t,N>&sizes) {
-        static_assert(N>=1&&N<=16,"bounded expert storage components");
-        size_t extent=0;constexpr size_t max_expert=256u<<20;
-        for(size_t bytes:sizes) {
-            extent=(extent+255)/256*256;
-            if(!bytes||extent>max_expert||bytes>max_expert-extent)
+    template <size_t N> static size_t charged_size(const std::array<size_t, N> &sizes) {
+        static_assert(N >= 1 && N <= 16, "bounded expert storage components");
+        size_t extent = 0;
+        constexpr size_t max_expert = 256u << 20;
+        for (size_t bytes : sizes) {
+            extent = (extent + 255) / 256 * 256;
+            if (!bytes || extent > max_expert || bytes > max_expert - extent)
                 throw std::invalid_argument("invalid per-expert payload size");
-            extent+=bytes;
+            extent += bytes;
         }
-        const size_t page=size_t(sysconf(_SC_PAGESIZE));
-        return (extent+page-1)/page*page;
+        const size_t page = size_t(sysconf(_SC_PAGESIZE));
+        return (extent + page - 1) / page * page;
     }
-    template<size_t N, class Fill> static std::shared_ptr<PinnedExpertStorage> allocate_and_fill(
-        PinnedExpertBudget & budget, const std::array<size_t, N> & sizes, Fill && fill) {
+    template <size_t N, class Fill>
+    static std::shared_ptr<PinnedExpertStorage>
+    allocate_and_fill(PinnedExpertBudget &budget, const std::array<size_t, N> &sizes, Fill &&fill) {
         static_assert(N >= 1 && N <= 16, "bounded expert storage components");
         auto result = std::shared_ptr<PinnedExpertStorage>(new PinnedExpertStorage);
         result->offsets_.resize(N);
@@ -114,8 +136,7 @@ public:
         constexpr size_t max_expert = 256u << 20;
         for (size_t i = 0; i < N; ++i) {
             extent = (extent + 255) / 256 * 256;
-            if (!sizes[i] || extent > max_expert ||
-                sizes[i] > max_expert - extent)
+            if (!sizes[i] || extent > max_expert || sizes[i] > max_expert - extent)
                 throw std::invalid_argument("invalid per-expert payload size");
             result->offsets_[i] = extent;
             result->sizes_[i] = sizes[i];
@@ -132,45 +153,59 @@ public:
             result->bytes_ = charged;
         }
         check(hipGetDevice(&result->device_id_));
-        check(PinnedExpertTiming::timed(PinnedExpertTiming::allocation_ns,[&]{return hipHostMalloc(&result->host_, charged, hipHostMallocNonCoherent);}));
+        check(PinnedExpertTiming::timed(PinnedExpertTiming::allocation_ns, [&] {
+            return hipHostMalloc(&result->host_, charged, hipHostMallocNonCoherent);
+        }));
         ++PinnedExpertTiming::allocations;
         check(hipHostGetDevicePointer(&result->device_, result->host_, 0));
         if (result->device_ != result->host_)
             throw std::runtime_error("per-expert host/device address mismatch");
-        if (PinnedExpertTiming::timed(PinnedExpertTiming::lock_ns,[&]{return mlock(result->host_, charged);}))
+        if (PinnedExpertTiming::timed(PinnedExpertTiming::lock_ns,
+                                      [&] { return mlock(result->host_, charged); }))
             throw std::runtime_error(std::string("per-expert mlock failed: ") + strerror(errno));
         result->locked_ = true;
         // Callback executes only after the complete bounded allocation is
         // locked. It must fill every byte or throw; no owner is published yet.
         // Validated source FDs remain caller-owned and are never reopened here.
-        PinnedExpertTiming::timed(PinnedExpertTiming::fill_ns,[&]{for (size_t i = 0; i < N; ++i)
-            fill(i, static_cast<char *>(result->host_) + result->offsets_[i], sizes[i]);});
+        PinnedExpertTiming::timed(PinnedExpertTiming::fill_ns, [&] {
+            for (size_t i = 0; i < N; ++i)
+                fill(i, static_cast<char *>(result->host_) + result->offsets_[i], sizes[i]);
+        });
         return result;
     }
-    template<size_t N> static std::shared_ptr<PinnedExpertStorage> load(
-        PinnedExpertBudget & budget, const std::array<PinnedExpertRange, N> & ranges) {
-        std::array<size_t,N> sizes{};
-        for (size_t i = 0; i < N; ++i) sizes[i] = ranges[i].bytes;
-        return allocate_and_fill(budget, sizes, [&](size_t i, void * destination, size_t bytes) {
+    template <size_t N>
+    static std::shared_ptr<PinnedExpertStorage>
+    load(PinnedExpertBudget &budget, const std::array<PinnedExpertRange, N> &ranges) {
+        std::array<size_t, N> sizes{};
+        for (size_t i = 0; i < N; ++i)
+            sizes[i] = ranges[i].bytes;
+        return allocate_and_fill(budget, sizes, [&](size_t i, void *destination, size_t bytes) {
             const int fd = open(ranges[i].path.c_str(), O_RDONLY | O_CLOEXEC);
-            if (fd < 0) throw std::runtime_error("per-expert source open failed");
+            if (fd < 0)
+                throw std::runtime_error("per-expert source open failed");
             size_t done = 0;
             try {
                 if (ranges[i].offset > uint64_t(INT64_MAX) - bytes)
                     throw std::invalid_argument("per-expert source offset overflow");
                 while (done < bytes) {
                     const ssize_t got = pread(fd, static_cast<char *>(destination) + done,
-                        bytes - done, off_t(ranges[i].offset + done));
-                    if (got < 0 && errno == EINTR) continue;
-                    if (got <= 0) throw std::runtime_error("per-expert source read failed");
+                                              bytes - done, off_t(ranges[i].offset + done));
+                    if (got < 0 && errno == EINTR)
+                        continue;
+                    if (got <= 0)
+                        throw std::runtime_error("per-expert source read failed");
                     done += size_t(got);
                 }
-            } catch (...) { close(fd); throw; }
+            } catch (...) {
+                close(fd);
+                throw;
+            }
             close(fd);
         });
     }
-    const void * projection(size_t i) const {
-        if (i >= offsets_.size()) throw std::out_of_range("expert projection index");
+    const void *projection(size_t i) const {
+        if (i >= offsets_.size())
+            throw std::out_of_range("expert projection index");
         return static_cast<char *>(device_) + offsets_[i];
     }
     size_t charged_bytes() const { return bytes_; }
@@ -178,20 +213,28 @@ public:
     // Record after submitting GPU operations. A graph/session lease must retain
     // this shared owner while future launches can still reference its pointer.
     void record_use(hipStream_t stream) {
-        if (!stream) throw std::invalid_argument("explicit expert use stream required");
+        if (!stream)
+            throw std::invalid_argument("explicit expert use stream required");
         hipEvent_t event = nullptr;
         const auto created = hipEventCreateWithFlags(&event, hipEventDisableTiming);
-        if (created != hipSuccess) { (void)hipStreamSynchronize(stream); check(created); }
+        if (created != hipSuccess) {
+            (void)hipStreamSynchronize(stream);
+            check(created);
+        }
         const auto status = hipEventRecord(event, stream);
         if (status != hipSuccess) {
             (void)hipStreamSynchronize(stream);
-            (void)hipEventDestroy(event); check(status);
+            (void)hipEventDestroy(event);
+            check(status);
         }
         std::lock_guard<std::mutex> lock(event_mutex_);
         for (auto it = uses_.begin(); it != uses_.end();) {
             if (hipEventQuery(*it) == hipSuccess) {
-                (void)hipEventDestroy(*it); it = uses_.erase(it);
-            } else { ++it; }
+                (void)hipEventDestroy(*it);
+                it = uses_.erase(it);
+            } else {
+                ++it;
+            }
         }
         uses_.push_back(event);
     }

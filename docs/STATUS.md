@@ -31,9 +31,9 @@ These are implementation statements, not claims of integrated acceptance.
 4. No real learned replacement has passed every gate in the latest live campaign.
    Restart/revalidation/rollback and broad output quality remain incomplete.
 5. MTP integration and its mixed-version/KV transaction qualification are unfinished.
-6. Inherited executor code still contains unrelated model/backend machinery and
-   internal environment switches. The public interface is consolidated; removing
-   unused internals and simplifying the registry remain cleanup work.
+6. Some inherited shared graph/drafter helpers and internal environment switches
+   remain. Public launch profiles, multi-model routing and unrelated factory
+   backends have been removed. Further registry/module separation remains cleanup work.
 
 The earlier preserved configuration measured 513.51–520.29 prefill TPS and
 11.77–11.93 strict decode TPS after 65,553 uncached input tokens. This source was
@@ -42,10 +42,12 @@ must not appear as current-build results.
 
 ## Cleanup verification
 
-- Root CPU build: 20/20 registered test targets passed (about 5 seconds).
+- Root CPU build: 18/18 current CPU test targets passed after removing two retired reference-cache/codec targets. Native CLI/config checks also pass without loading a model.
 - Root AMD495 configuration: succeeded with pinned, repo-local headers and source.
 - Native HTTP binary: built successfully from this repository, including linked repo-local GGML and quantization library. No sibling build artifacts were used.
-- No model, GPU fixture, benchmark, server or tuning campaign was run.
+- All 14 optional GPU fixtures and the retained operator benchmark built successfully. The server and GPU fixtures also rebuilt successfully after formatting. They were not executed.
+- Fresh-cache configuration reproduces the same native/GPU arithmetic flags and compiler definitions as the verified configuration; the fixed build refactor introduced no differences in those settings.
+- No model, GPU fixture, benchmark, HTTP service or tuning campaign was run.
 
 Only cleanup/build/test work is authorized in this phase. Restoring algorithms,
 initial quantization orchestration and new runtime features are separate work.

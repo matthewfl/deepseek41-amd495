@@ -15,13 +15,6 @@ endfunction()
 
 add_executable(ds41-store-concurrent-test tests/store_concurrent.cpp)
 target_link_libraries(ds41-store-concurrent-test PRIVATE ds41_checkpoint)
-foreach(test IN ITEMS expert_cache native_formats)
-    add_executable(ds41-${test}-test tests/${test}.cpp)
-    target_compile_options(ds41-${test}-test PRIVATE -UNDEBUG)
-    target_link_libraries(ds41-${test}-test PRIVATE ds41_checkpoint)
-    add_test(NAME ${test} COMMAND ds41-${test}-test)
-    set_tests_properties(${test} PROPERTIES LABELS cpu TIMEOUT 30)
-endforeach()
 foreach(test IN ITEMS catalog reader)
     add_test(NAME checkpoint-${test} COMMAND ${Python3_EXECUTABLE}
         -m unittest discover -s tests -p test_${test}.py -v)
@@ -59,3 +52,11 @@ find_library(DS41_URING_LIBRARY uring REQUIRED)
 target_include_directories(ds41_engram_test_support PRIVATE ${DS41_URING_INCLUDE_DIR})
 target_compile_definitions(ds41_engram_test_support PRIVATE LUCE_HAVE_LIBURING=1)
 target_link_libraries(ds41_engram_test_support PRIVATE ${DS41_URING_LIBRARY})
+
+if(DS41_BUILD_SERVER)
+    add_test(NAME native-cli COMMAND ${Python3_EXECUTABLE} -m unittest discover
+        -s tests -p test_native_cli.py -v)
+    set_tests_properties(native-cli PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30
+        ENVIRONMENT "DS41_SERVER=$<TARGET_FILE:ds41-server>")
+endif()

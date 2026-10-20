@@ -1,6 +1,6 @@
-# Bounded official-checkpoint reader and immutable expert-cache primitives.
+# Bounded official-checkpoint reader used by catalog/initialization tooling.
 add_library(ds41_checkpoint STATIC
-    src/expert_store.cpp src/expert_cache.cpp src/native_formats.cpp)
+    src/expert_store.cpp)
 target_include_directories(ds41_checkpoint PUBLIC include)
 target_link_libraries(ds41_checkpoint PRIVATE SQLite3::SQLite3 OpenSSL::Crypto PUBLIC Threads::Threads)
 target_compile_options(ds41_checkpoint PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
@@ -8,10 +8,7 @@ if(DS41_SANITIZE)
     target_compile_options(ds41_checkpoint PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
     target_link_options(ds41_checkpoint PUBLIC -fsanitize=address,undefined)
 endif()
-foreach(probe IN ITEMS expert cache tensor)
+foreach(probe IN ITEMS expert tensor)
     add_executable(ds41-${probe}-probe src/${probe}_probe.cpp)
     target_link_libraries(ds41-${probe}-probe PRIVATE ds41_checkpoint)
 endforeach()
-add_library(ds41_store_ffi SHARED src/store_ffi.cpp)
-set_target_properties(ds41_checkpoint PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_link_libraries(ds41_store_ffi PRIVATE ds41_checkpoint)

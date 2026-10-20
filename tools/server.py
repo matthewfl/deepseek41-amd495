@@ -10,6 +10,7 @@ from pathlib import Path
 import tomllib
 
 from amd495_defaults import EXECUTOR_DEFAULTS
+from gpu_lock import exclusive_gpu
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,6 +26,7 @@ class ServerConfig:
     context: int = 73728
     chunk: int = 8192
     threads: int = 32
+    concurrency: int = 1
     hot_mib: int = 256
 
     @classmethod
@@ -34,7 +36,7 @@ class ServerConfig:
             data = tomllib.load(stream)
         allowed = {
             "model": {"checkpoint", "prepared_model", "hot_index"},
-            "server": {"host", "port", "context", "chunk", "threads"},
+            "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state", "hot_mib"},
         }
         if data.keys() - allowed.keys():
@@ -73,6 +75,7 @@ class ServerConfig:
             context=integer(server, "context", 73728, 128, 1048576),
             chunk=integer(server, "chunk", 8192, 6, 8192),
             threads=integer(server, "threads", 32, 1, 32),
+            concurrency=integer(server, "concurrency", 1, 1, 4),
             hot_mib=integer(adaptive, "hot_mib", 256, 64, 163840),
         )
         if config.chunk > config.context:
@@ -90,6 +93,7 @@ class ServerConfig:
             "--host", self.host, "--port", str(self.port),
             "--target-device", "hip:0", "--max-ctx", str(self.context),
             "--ds4-prefill", "dense", "--chunk", str(self.chunk),
+            "--max-concurrency", str(self.concurrency),
             "--prefix-cache-slots", "0", "--disk-prefix-cache", "off",
         ]
 
@@ -134,7 +138,8 @@ def main() -> None:
         binary = ROOT / "build/server/ds41-server"
         config.check_inputs(binary)
         (config.state / "experts").mkdir(parents=True, exist_ok=True)
-        os.execve(binary, config.command(binary), config.environment(dict(os.environ)))
+        with exclusive_gpu(inherit=True):
+            os.execve(binary, config.command(binary), config.environment(dict(os.environ)))
     except (ValueError, OSError, tomllib.TOMLDecodeError) as exc:
         parser.exit(2, f"ds41: {exc}\n")
 

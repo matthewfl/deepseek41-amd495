@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -6,6 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import server
+from gpu_lock import exclusive_gpu
 
 
 class ServerConfigTests(unittest.TestCase):
@@ -32,7 +34,7 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_limits_reject_boolean_negative_and_invalid_values(self):
         for key, value in (("port", "true"), ("port", "0"), ("threads", "33"),
-                           ("context", "-1"), ("chunk", "5")):
+                           ("context", "-1"), ("chunk", "5"), ("concurrency", "5")):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 self.load(f'[model]\ncheckpoint="weights"\n[server]\n{key}={value}\n')
 
@@ -64,6 +66,17 @@ class ServerConfigTests(unittest.TestCase):
         command = config.command(binary)
         self.assertEqual(command[:2], [str(binary), str(config.prepared_model)])
         self.assertNotIn("--profile", command)
+
+    def test_gpu_lock_excludes_other_launches_and_releases_on_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "gpu.lock"
+            with exclusive_gpu(path=path, inherit=True) as lock:
+                self.assertTrue(os.get_inheritable(lock.fileno()))
+                with self.assertRaises(BlockingIOError):
+                    with exclusive_gpu(path=path):
+                        self.fail("second GPU owner was admitted")
+            with exclusive_gpu(path=path) as lock:
+                self.assertFalse(os.get_inheritable(lock.fileno()))
 
 
 if __name__ == "__main__":

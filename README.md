@@ -24,7 +24,9 @@ scripts/build.sh       # native AMD495 HTTP binary: build/server/ds41-server
 ```
 
 The supported CMake switches are `DS41_BUILD_SERVER`, `DS41_BUILD_TESTS` and
-`DS41_SANITIZE`. Backend implementation settings live in `cmake/AMD495.cmake`.
+`DS41_SANITIZE`, plus optional `DS41_BUILD_GPU_TESTS` and
+`DS41_BUILD_BENCHMARKS`. Backend implementation settings live in
+`cmake/AMD495.cmake`. GPU fixtures and benchmarks are never run by the build.
 
 ## Manual HTTP serving
 
@@ -53,7 +55,7 @@ still needs end-to-end qualification. MTP is not enabled by this configuration.
   registry, sample collection and worker-owned candidate evaluation/quantization.
 - `runtime/src/common/`: memory owners, pressure/workspace accounting and I/O.
 - `runtime/deps/llama.cpp/ggml/`: integrated graph operations, codecs and GPU kernels.
-- `src/` and `include/ds41/`: bounded official-checkpoint reader and cache primitives.
+- `src/` and `include/ds41/`: bounded official-checkpoint reader.
 - `tools/`: official checkpoint cataloguer and the single configuration/launch boundary.
 - `tests/`: checkpoint, codec, policy, ownership and executor fixtures.
 
@@ -65,3 +67,13 @@ The earlier Python serving engine, experiment scripts, chronological notebooks
 and raw records have been removed from the active tree. They remain recoverable
 from Git history and the local external archive; they are not runtime dependencies.
 Historical throughput measurements do not qualify the newly consolidated build.
+
+## Optional native checks
+
+GPU fixtures are separate from CPU tests and default off. To compile them without
+running them, configure `DS41_BUILD_GPU_TESTS=ON` and build `ds41-gpu-tests`.
+They are registered with the `gpu` CTest label. When explicitly run, the runner
+shares an exclusive `build/gpu-tests.lock` with the manual server launcher; set `DS41_GPU_LOCK` to a common lock
+file when sharing the GPU with other jobs. Busy-lock skips are reported as skips.
+The optional `ds41-bench-mixed-ffn` target is an operator benchmark, not a model
+quality or end-to-end throughput test.
