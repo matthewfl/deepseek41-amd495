@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "TERMINAL",
   "build_manifest": {
     "source": "8fd65e119bb9ec09b2d254cb68f79621ab1a051d",
     "build": "/home/llm-server/ds41-lucebox-serving/adaptive/build-adaptive-qualification",
@@ -75,5 +75,37 @@
     "seconds": 180,
     "idle_seconds": 45,
     "reason": "Only3heldoutrequesttransitions across32; needfreshindependentvalidationafterfrozenolderpair"
-  }
+  },
+  "campaign_summary": {
+    "terminal_status": "COMPLETED",
+    "requests": 32,
+    "strict_decode_tps_median": 12.851645566647646,
+    "strict_decode_tps_min": 9.792602976951304,
+    "strict_decode_tps_max": 12.91339867059959
+  },
+  "followup_summary": {
+    "terminal_status": "COMPLETED",
+    "requests": 8,
+    "strict_decode_tps_median": 12.90732662149503,
+    "strict_decode_tps_min": 12.757943338531012,
+    "strict_decode_tps_max": 12.93793896578634
+  },
+  "final_metrics_path": "records/native-stratified-8fd65e1-final-metrics.json",
+  "stop": {
+    "method": "verified_pidfd_SIGTERM",
+    "pid": 649302,
+    "start_ticks": "9077390",
+    "executable": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/luce_server",
+    "pidfd_terminal": true,
+    "time": 1792527413.8834736,
+    "server_session_exit_code": 0,
+    "process_absent": true,
+    "suite_lock_released": true
+  },
+  "qualification_limits": [
+    "512tokenshortcontext only; not64Kspeedqualification",
+    "CPUintegrationbuildsoverlappedcalibration; ratesdiagnosticonly",
+    "Firstcampaignminimum9.7926TPS; noallrequests>=10claim",
+    "Only3heldoutidentities; noacceptedlearnedupdate"
+  ]
 }
