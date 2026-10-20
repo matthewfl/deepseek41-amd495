@@ -23,3 +23,28 @@ The [serving recipe](https://github.com/vcruz305/DSV4.1-Flash-1017-EXL3-Spark-re
 5. Preserve the current asynchronous versioned expert design. Mixed precision should share a bounded dispatch where feasible, rather than partition every token into numerous precision-specific launches. Continue the existing batched-MTP work; distinguish accepted tokens per step from step latency.
 
 This is evidence that very low average expert precision can preserve much more behavior than a naive uniform scheme. It is not proof that these quality numbers or NVIDIA performance transfer to our AMD runtime. No production precision, quality threshold, or memory policy was changed by this review.
+
+## Follow-up: current open upstream already includes ROCm (source audit)
+
+The pinned Spark recipe and current upstream must be distinguished. The recipe's ExLlamaV3 commit909ad856 and CUDA12.1a launch are not an AMD drop-in. However [current open upstream](https://github.com/turboderp-org/exllamav3) reviewed at **a3bfbfd0d3c0cea67815146a19fcd2bb3f84709a** already includes ROCm build selection, hipBLAS linkage, RDNA WMMA/EXL3 GEMV and a ROCm-aware trellis quantizer. MIT license. Local source `/home/llm-server/llm-lab/src/exllamav3-quantizer-review`; no import/build/GPU run was performed. SAGE allocation/calibration remains unpublished; having the open EXL3 encoder does not reproduce SAGE.
+
+`exllamav3/util/cuda_flags.py:HIP_EXCLUDED_SOURCES` excludes the old PTX GEMV/f16-accumulator kernel and selected M-tiled MoE units, replacing/retaining other HIP implementations. `ext.py` detects `torch.version.hip`, adds hipBLAS and requires/derives`PYTORCH_ROCM_ARCH`. `quant/quantize.cu` has an explicit ROCm optimized selection (including K2), computes dynamic LDS and rejects unsupported shared-memory capacity. Existence is source feasibility, not gfx1151 performance qualification. Do not claim that every CUDA MoE tiling feature is available on ROCm.
+
+### Exact minimal quantizer API and storage gate
+
+[Open quantizer](https://github.com/turboderp-org/exllamav3/blob/a3bfbfd0d3c0cea67815146a19fcd2bb3f84709a/exllamav3/modules/quant/exl3_lib/quantize.py):
+
+- `quantize_exl3(weight,H_data,quant_args,return_weight_q,...)` takes **F32 `[in_features,out_features]`**, unlike checkpoint row-major `[out,in]`; returns reconstructed weight, Hessian proxy error, and packed tensors.
+- `quant_args` includes`K`(bitrate),`devices`,seed and regularization; optional MCG/mul1 codebooks are mutually exclusive. Half-integer bitrate requires corresponding codebook/encoder support. Use pinned source defaults and record the complete mutated args, including global scale/fallback state.
+- Calibrated `H_data` contains summed input outer products`H`,sample count,device,`finalized=False` and LDL-related state. `finalize_capture_H` applies mean/damping, random signs/Hadamard and LDLQ. Gate/up may share real input statistics; down must use **its own post-SwiGLU/routing activation distribution**. Zero/no samples explicitly falls back to uncalibrated encoding; that is not acceptable evidence of adaptive calibration.
+- Packed result is `trellis`,F16`suh`,F16`svh`,optional codebook markers plus required quant args. Count all stored tensors/padding/scales/metadata; do not compare nominal K alone. `trellis_words(K)=16*K` uint16 words per256weights.
+
+One DS4 expert has3×11,796,480weights. Existing gate/up IQ2_XXS are3,041,280bytes each and down Q2_K3,870,720bytes: **9,953,280bytes total,2.25bits/weight**. EXL3 K2 raw trellises total8,847,360bytes, leaving1,105,920bytes for scales/metadata at equal storage. F16 input/output scale vectors alone total44,544bytes. That makes K2 a concrete first equal-storage candidate. A mixed2/2/2.5 allocation may also fit, but require actual packed-size accounting and held-out full-FFN error before choosing it. SAGE1.62average is not this equal-storage gate.
+
+### Actual CPU-only preparation and feasibility limits
+
+`adaptive/quality/exl3/prepare_expert.py` in the isolated Lucebox precision worktree exports **one official FP4 expert projection**, exactly decoding original nibbles/E8M0 scales and transposing to EXL3 `[K,N]`. It does not import EXL3, initialize CUDA, invent calibration or quantize. Actual layer0/expert29/w1 prepared successfully: `[5120,2304]`,47,185,920F32bytes, SHA256`a00c717dcf28275fc8af5a5fd00ef4d5dadeb5b66041cc09fcd6f1b54164e9b4`; source identity0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6. Samples/held-out inputs are still required before a quality run.
+
+Current64MiB idle quantization quota cannot simply host this encoder: one5120²F32 Hessian is104,857,600bytes before weight copies and trellis scratch. `get_temp_buffers` queries architecture-specific wave scratch; fallback K2 scratch alone can exceed2GiB, optimized ROCm history still depends on resident wave count. First gate should therefore be a separately admitted offline component, querying exact scratch before allocation, not silently inserted into the live worker.
+
+Build follow-up: use an isolated existing ROCm-PyTorch environment, pinned upstream revision,`PYTORCH_ROCM_ARCH=gfx1151`,`MAX_JOBS=32`, and record compiler/source/extension hashes. Importing EXL3 can JIT a broad extension; do not do that during model timing or pretend it is a small CPU-only import. First verify minimal trellis/decoder parity, then one real projection and full weighted FFN on request-disjoint actual calibration/current/older held-out cohorts. Measure reconstructed quality before proposing a full runtime format/engine port. Persistent restart reuse and native latency are separate gates.
