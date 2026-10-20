@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "TERMINAL",
   "source": "01db201",
   "pid": 365281,
   "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-01db201/luce_server",
@@ -16,5 +16,6 @@
     "owner baseline completion",
     "candidate full-sequence confirmation/rollback",
     "integrated64K throughput"
-  ]
+  ],
+  "results": "records/native-quality-01db201-results.json"
 }
