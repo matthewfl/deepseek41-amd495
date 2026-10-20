@@ -46,6 +46,23 @@ Full baseline expert allocations are still monolithic and cannot yet be
 individually physically reclaimed. MTP remains reserved but unexecuted; inherited
 dense prefill is approximate, and broad checkpoint quality is unqualified.
 
+### Prefill investigation after the live decode pass
+
+The full64K profile shows 97.75% kernel-busy time. See
+[PREFILL_POLICY_64K_PROFILE.md](PREFILL_POLICY_64K_PROFILE.md) for correlated
+layer/band attribution and raw evidence. Current bounded decisions:
+
+| Path | Decision / next gate |
+| --- | --- |
+| Dense Q8 to existing vendor F16/BF16 GEMM | Rejected: complete output-A path is much slower; earlier output-B/qB negatives preserved. See DENSE_Q8_VENDOR_GATE.md. |
+| AITER sparse Triton fallback | Compiles and passes a small oracle, but representative default is ~6x slower. One alternate configuration also loses, with substantial register spilling. See AITER_SPARSE_ATTENTION_FEASIBILITY.md. |
+| Direct KV loads / shared head-group barriers | Exact-output component tests pass, but gains are absent or small. Isolated source `7a361c7` stays outside the measured engine. |
+| Existing MMB codec slice decoding | Source review found repeated decoding of values discarded by the slice adapter. FFN owner is testing an exact slice selection using the same decoder and GEMM. No performance claim yet. |
+| Attention with waves owning complete score tiles | Bounded structural prototype under development. Reuses WMMA but changes reduction/softmax staging, requiring numerical qualification. No performance claim yet. |
+
+GPU fixtures remain serialized by the shared flock; source reviews run in
+parallel. No full-model run is justified by a tiny component improvement.
+
 ## Required runtime invariants
 
 - Normal operation admits inference only after every main routed expert has an executable resident representation. Missing preferred FP4 must select the resident lower tier without waiting for NVMe. Loading a better representation is background work; publish only after its transfer completes.
