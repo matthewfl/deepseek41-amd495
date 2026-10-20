@@ -1,0 +1,18 @@
+{
+  "status": "RUNNING",
+  "purpose": "Official released-encoding answers for exact12practicalchatprompts; noaddedexpertquantization",
+  "supervisor_pid": 433178,
+  "supervisor_exe": "/home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12",
+  "start_ticks": "8234697",
+  "session": 38676,
+  "per_case_seconds": 600,
+  "maximum_cases": 12,
+  "expert_cache_gib": 96,
+  "prepared": "quality/practical/records/official-prompt-audit.json",
+  "results": "records/official-practical-answers-1017",
+  "first_completed_case": "integer_arithmetic",
+  "first_evaluation": "passed",
+  "gpu_lock": "/home/llm-server/llm-lab/run/suite.lock",
+  "observed_at": 1792518275.9677713,
+  "scope": "Referencequality only; generation timings notoptimizedthroughputbenchmarks"
+}
