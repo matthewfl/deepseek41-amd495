@@ -1,0 +1,72 @@
+{
+  "revision": "6e2563e80e72d11c255b193a212a2feda335a105",
+  "purpose": "Current complete-target diagnostic after project review; not quality or performance acceptance",
+  "jobs": [
+    {
+      "pid": 110900,
+      "argv": [
+        "/home/llm-server/llm-lab/envs/vllm-qwen27/bin/python",
+        "experiments/benchmark_bulk_initial_prefill.py",
+        "--tokens",
+        "65536",
+        "--decode",
+        "16",
+        "--expert-gib",
+        "96",
+        "--engram-prefetch-mib",
+        "512",
+        "--expert-io-workers",
+        "32",
+        "--expert-prefetch",
+        "32",
+        "--indexer-workspace-mib",
+        "256",
+        "--stable-index-ties",
+        "--fused-index-scores",
+        "--dense-chunk-rows",
+        "2048",
+        "--attention-prefill-chunk-rows",
+        "2048",
+        "--fused-hc",
+        "--native-hc-split",
+        "--routed-wmma",
+        "--routed-fp4-decode",
+        "pair",
+        "--prefill-op-timing",
+        "--attention-score-reuse",
+        "--compressor-projection",
+        "bf16_triton",
+        "--compiled-fp4-indexer",
+        "--routed-chunk-rows",
+        "32768",
+        "--routed-stream-groups",
+        "8",
+        "--inference-seconds",
+        "600",
+        "--report",
+        "records/checkpoint-native-64k.json"
+      ]
+    }
+  ],
+  "weight_policy": "Native checkpoint formats; no external compact expert base",
+  "mtp": false,
+  "request": "Frozen source prompt token prefix, 65536 tokens, no prefix reuse; direct model API, not HTTP",
+  "inference_limit_seconds": 600,
+  "decode_steps_requested": 15,
+  "compilation_policy": "Existing preparatory compilation plus first-use compilation included in inference; not a warmed serving throughput claim",
+  "source_sha256": {
+    "python/ds41_compressor.py": "11b56b88fc272f002a088febcb550f3dea66aec777f9cb8ea6287cfda1ec3093",
+    "python/ds41_attention_full_output.py": "6e9526b89d2ee5b497400055df4c9b20ba1335045c648dcd44e6c17570d3a510",
+    "experiments/benchmark_bulk_initial_prefill.py": "3e01cabc7776c7778fcd533e60b8b5923edee316e46db6d0b33ec76430ad4fd9"
+  },
+  "report": "records/checkpoint-native-64k.json",
+  "result": {
+    "status": "complete",
+    "prefill_seconds": 374.4822201479983,
+    "prefill_tps": 175.00430320590297,
+    "decode_steps": 15,
+    "decode_seconds": 29.562335837003047,
+    "decode_tps": 0.5074023948143017
+  },
+  "instrumentation": "Module GPU event spans enabled; no torch.profiler capture; 7 first-use Dynamo graphs occurred during prefill"
+}

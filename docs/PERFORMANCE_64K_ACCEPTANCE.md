@@ -1,5 +1,10 @@
 # 64K performance acceptance and architectural work
 
+> Current checkpoint: completed native64K benchmark **175.00 prefill /0.5074 strict decode TPS**.
+> Actual prefill-layer and post64Kdecode profiles are now available. See
+> [benchmark/profile report and target budgets](CHECKPOINT_BENCHMARK_PROFILE.md).
+> Historical results below are retained as evidence, not the latest rates.
+
 The adaptive runtime must measure **at least 500 tokens/s full uncached prefill and 10 tokens/s decode after at least 65,536 input tokens**. Short warm component tests do not satisfy either requirement. Use the frozen source-review prompt, zero reused prefix, at least 128 generated tokens, actual decode-forward count excluding the first prefill-supplied token, and a fresh-server confirmation. Each benchmark request is limited to 600 seconds. Manual launch only.
 
 A later native-FP4 pilot using packed decoding and32768-row expert chunks was

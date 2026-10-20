@@ -1,0 +1,3896 @@
+{
+  "stop_after_layers": 0,
+  "status": "complete",
+  "debugger_gdb": true,
+  "torch_version": "2.13.0+git733fca1",
+  "hip_version": "7.2.53211",
+  "requested_tokens": 65536,
+  "decode_tokens": 16,
+  "expert_gib": 96,
+  "engram_prefetch_mib": 512,
+  "expert_io_workers": 32,
+  "expert_prefetch": 32,
+  "router_projection": null,
+  "indexer_workspace_mib": 256,
+  "stable_index_ties": true,
+  "fused_index_scores": true,
+  "dense_chunk_rows": 2048,
+  "attention_prefill_chunk_rows": 2048,
+  "fused_hc": true,
+  "native_hc_split": true,
+  "routed_wmma": true,
+  "routed_fp4_decode": "pair",
+  "prefill_op_timing": true,
+  "attention_projection_timing": false,
+  "attention_score_reuse": true,
+  "compressor_projection": "bf16_triton",
+  "attention_replay_probe_requested": false,
+  "compiled_fp4_indexer": true,
+  "routed_small_batches": false,
+  "profile_decode_requested": false,
+  "decode_lru": false,
+  "release_prefill_workspace": false,
+  "routed_chunk_rows": 32768,
+  "routed_stream_groups": 8,
+  "suffix_prefill": false,
+  "scope": "direct initial-prefill pilot; original native weight storage, experimental full-GEMM/fused-attention accumulation; no global quality claim",
+  "layers": [
+    {
+      "layer": 0,
+      "entered_seconds": 0.4878436259969021,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 56067977216,
+          "MemAvailable_bytes": 177455550464,
+          "Cached_bytes": 122467106816,
+          "Unevictable_bytes": 150507520,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2183798784,
+          "RssAnon_bytes": 1475555328,
+          "RssFile_bytes": 708239360,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 15377485824,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 155373568,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 13129861120,
+        "torch_reserved_bytes": 15135145984,
+        "torch_peak_allocated_bytes": 13799901184,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 8.38402660599968
+    },
+    {
+      "layer": 1,
+      "entered_seconds": 10.38887691799755,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 16693161984,
+          "MemAvailable_bytes": 137608044544,
+          "Cached_bytes": 122061471744,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3606908928,
+          "RssAnon_bytes": 2860453888,
+          "RssFile_bytes": 746450944,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 53564358656,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 156561408,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 20931909632,
+        "torch_reserved_bytes": 53192163328,
+        "torch_peak_allocated_bytes": 45765416960,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 16.335663255998952
+    },
+    {
+      "layer": 2,
+      "entered_seconds": 16.336403146997327,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 16345968640,
+          "MemAvailable_bytes": 137260998656,
+          "Cached_bytes": 122061623296,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3546275840,
+          "RssAnon_bytes": 2799820800,
+          "RssFile_bytes": 746450944,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 54040412160,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 156577792,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 28383328256,
+        "torch_reserved_bytes": 53668216832,
+        "torch_peak_allocated_bytes": 45765416960,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 24.739056906997575
+    },
+    {
+      "layer": 3,
+      "entered_seconds": 24.739795396999398,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 15775703040,
+          "MemAvailable_bytes": 136690774016,
+          "Cached_bytes": 122061627392,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3708153856,
+          "RssAnon_bytes": 2939678720,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 54568751104,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 156680192,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 35744626688,
+        "torch_reserved_bytes": 54146367488,
+        "torch_peak_allocated_bytes": 45765416960,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 32.1395127959986
+    },
+    {
+      "layer": 4,
+      "entered_seconds": 32.14041614699818,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 5791850496,
+          "MemAvailable_bytes": 131200204800,
+          "Cached_bytes": 126555480064,
+          "Unevictable_bytes": 217501696,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3713200128,
+          "RssAnon_bytes": 2944724992,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 60413513728,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 156708864,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 42792286208,
+        "torch_reserved_bytes": 59991130112,
+        "torch_peak_allocated_bytes": 51495474176,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 40.06682580899724
+    },
+    {
+      "layer": 5,
+      "entered_seconds": 40.067719688999205,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 2882695168,
+          "MemAvailable_bytes": 125321687040,
+          "Cached_bytes": 123591131136,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3717570560,
+          "RssAnon_bytes": 2949095424,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 66262470656,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 166158336,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 50066069504,
+        "torch_reserved_bytes": 65840087040,
+        "torch_peak_allocated_bytes": 58768995328,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 47.91926044799766
+    },
+    {
+      "layer": 6,
+      "entered_seconds": 47.92011778899905,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1845272576,
+          "MemAvailable_bytes": 119430107136,
+          "Cached_bytes": 118739447808,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3723976704,
+          "RssAnon_bytes": 2955501568,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 72113524736,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 174481408,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 57258063872,
+        "torch_reserved_bytes": 71691141120,
+        "torch_peak_allocated_bytes": 65960989696,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 55.624378893997346
+    },
+    {
+      "layer": 7,
+      "entered_seconds": 55.625305593999656,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1355636736,
+          "MemAvailable_bytes": 113544716288,
+          "Cached_bytes": 113357586432,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3747962880,
+          "RssAnon_bytes": 2979487744,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 77960384512,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 181493760,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 64386521088,
+        "torch_reserved_bytes": 77538000896,
+        "torch_peak_allocated_bytes": 73089315840,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 63.72277445799773
+    },
+    {
+      "layer": 8,
+      "entered_seconds": 63.723593298000196,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1338679296,
+          "MemAvailable_bytes": 102278422528,
+          "Cached_bytes": 102223024128,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3791769600,
+          "RssAnon_bytes": 3023294464,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 89161273344,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 198934528,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 71325530112,
+        "torch_reserved_bytes": 88738889728,
+        "torch_peak_allocated_bytes": 80028324864,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 73.4541488399991
+    },
+    {
+      "layer": 9,
+      "entered_seconds": 73.45487486099955,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1260150784,
+          "MemAvailable_bytes": 96591273984,
+          "Cached_bytes": 96616189952,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3796815872,
+          "RssAnon_bytes": 3028340736,
+          "RssFile_bytes": 768471040,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 95001841664,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 208437248,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 78388615168,
+        "torch_reserved_bytes": 94579458048,
+        "torch_peak_allocated_bytes": 87091409920,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 81.53748188399913
+    },
+    {
+      "layer": 10,
+      "entered_seconds": 81.53832295399843,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 5634052096,
+          "MemAvailable_bytes": 90725408768,
+          "Cached_bytes": 86383751168,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 51437350912
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 3801268224,
+          "RssAnon_bytes": 3033382912,
+          "RssFile_bytes": 767881216,
+          "VmSwap_bytes": 0
+        },
+        "drm": {
+          "gtt_used_bytes": 100840312832,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 218820608,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 85421758464,
+        "torch_reserved_bytes": 100417929216,
+        "torch_peak_allocated_bytes": 94124553216,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 106.33039961899703
+    },
+    {
+      "layer": 11,
+      "entered_seconds": 106.34114397699886,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 16606982144,
+          "MemAvailable_bytes": 83094601728,
+          "Cached_bytes": 67764224000,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44479905792
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1751343104,
+          "RssAnon_bytes": 1699278848,
+          "RssFile_bytes": 52060160,
+          "VmSwap_bytes": 1357459456
+        },
+        "drm": {
+          "gtt_used_bytes": 112055881728,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 239185920,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 92547987456,
+        "torch_reserved_bytes": 111633498112,
+        "torch_peak_allocated_bytes": 101250782208,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 114.65275650199692
+    },
+    {
+      "layer": 12,
+      "entered_seconds": 114.65363802299908,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 5716246528,
+          "MemAvailable_bytes": 77185441792,
+          "Cached_bytes": 72732917760,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44479905792
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1757822976,
+          "RssAnon_bytes": 1705758720,
+          "RssFile_bytes": 52060160,
+          "VmSwap_bytes": 1355911168
+        },
+        "drm": {
+          "gtt_used_bytes": 117896450048,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 244183040,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 99589707776,
+        "torch_reserved_bytes": 117474066432,
+        "torch_peak_allocated_bytes": 108292502528,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 122.82990144199721
+    },
+    {
+      "layer": 13,
+      "entered_seconds": 122.83088388299802,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 7948619776,
+          "MemAvailable_bytes": 71175098368,
+          "Cached_bytes": 64498077696,
+          "Unevictable_bytes": 217477120,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44479901696
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1782767616,
+          "RssAnon_bytes": 1730703360,
+          "RssFile_bytes": 52060160,
+          "VmSwap_bytes": 1354682368
+        },
+        "drm": {
+          "gtt_used_bytes": 123739115520,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 254582784,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 106679252992,
+        "torch_reserved_bytes": 123316731904,
+        "torch_peak_allocated_bytes": 115382047744,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 130.8649834809985
+    },
+    {
+      "layer": 14,
+      "entered_seconds": 134.048781649999,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 2054844416,
+          "MemAvailable_bytes": 42785394688,
+          "Cached_bytes": 42828746752,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44500529152
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2021068800,
+          "RssAnon_bytes": 1972457472,
+          "RssFile_bytes": 48607232,
+          "VmSwap_bytes": 1180942336
+        },
+        "drm": {
+          "gtt_used_bytes": 151062908928,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302714880,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 113815107584,
+        "torch_reserved_bytes": 150640525312,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 143.98167259499678
+    },
+    {
+      "layer": 15,
+      "entered_seconds": 143.98261711599844,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1520803840,
+          "MemAvailable_bytes": 43325820928,
+          "Cached_bytes": 43163422720,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519198720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1944772608,
+          "RssAnon_bytes": 1895399424,
+          "RssFile_bytes": 49369088,
+          "VmSwap_bytes": 1178578944
+        },
+        "drm": {
+          "gtt_used_bytes": 151304081408,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302751744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 117473572864,
+        "torch_reserved_bytes": 150881697792,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 152.10466448700026
+    },
+    {
+      "layer": 16,
+      "entered_seconds": 152.10579437699926,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1552347136,
+          "MemAvailable_bytes": 43314606080,
+          "Cached_bytes": 43149914112,
+          "Unevictable_bytes": 217550848,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519198720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1947000832,
+          "RssAnon_bytes": 1897758720,
+          "RssFile_bytes": 49238016,
+          "VmSwap_bytes": 1177894912
+        },
+        "drm": {
+          "gtt_used_bytes": 151306178560,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302751744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 117475801088,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 160.0833014359996
+    },
+    {
+      "layer": 17,
+      "entered_seconds": 160.08448288699947,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1366695936,
+          "MemAvailable_bytes": 43312361472,
+          "Cached_bytes": 43321647104,
+          "Unevictable_bytes": 217546752,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519198720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1948409856,
+          "RssAnon_bytes": 1899167744,
+          "RssFile_bytes": 49238016,
+          "VmSwap_bytes": 1177223168
+        },
+        "drm": {
+          "gtt_used_bytes": 151306178560,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302751744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 117414852608,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 168.03278027399938
+    },
+    {
+      "layer": 18,
+      "entered_seconds": 168.03405843499786,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1302466560,
+          "MemAvailable_bytes": 43253899264,
+          "Cached_bytes": 43362742272,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519198720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1949147136,
+          "RssAnon_bytes": 1899905024,
+          "RssFile_bytes": 49238016,
+          "VmSwap_bytes": 1176641536
+        },
+        "drm": {
+          "gtt_used_bytes": 151306178560,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302751744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 117475670016,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 176.19582301399714
+    },
+    {
+      "layer": 19,
+      "entered_seconds": 176.19705680499828,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1615749120,
+          "MemAvailable_bytes": 43325624320,
+          "Cached_bytes": 43089948672,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519198720
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1949741056,
+          "RssAnon_bytes": 1900498944,
+          "RssFile_bytes": 49238016,
+          "VmSwap_bytes": 1176076288
+        },
+        "drm": {
+          "gtt_used_bytes": 151306178560,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302751744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 117475932160,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 184.79124808099732
+    },
+    {
+      "layer": 20,
+      "entered_seconds": 184.79255873199872,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1489567744,
+          "MemAvailable_bytes": 43229552640,
+          "Cached_bytes": 43156135936,
+          "Unevictable_bytes": 217505792,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519223296
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 1949990912,
+          "RssAnon_bytes": 1900748800,
+          "RssFile_bytes": 49238016,
+          "VmSwap_bytes": 1175494656
+        },
+        "drm": {
+          "gtt_used_bytes": 151306178560,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302751744,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 117475014656,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 197.28726550399733
+    },
+    {
+      "layer": 21,
+      "entered_seconds": 197.28863870499845,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1662799872,
+          "MemAvailable_bytes": 43137380352,
+          "Cached_bytes": 42897567744,
+          "Unevictable_bytes": 217567232,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2000994304,
+          "RssAnon_bytes": 1925689344,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1151926272
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302788608,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121780336640,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 205.5806997969994
+    },
+    {
+      "layer": 22,
+      "entered_seconds": 205.5821699679982,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1510739968,
+          "MemAvailable_bytes": 43133259776,
+          "Cached_bytes": 43020709888,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2020401152,
+          "RssAnon_bytes": 1945096192,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1151356928
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302825472,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121780467712,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 214.10739757499687
+    },
+    {
+      "layer": 23,
+      "entered_seconds": 214.1088636759996,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1520508928,
+          "MemAvailable_bytes": 43059007488,
+          "Cached_bytes": 42967859200,
+          "Unevictable_bytes": 217604096,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2021625856,
+          "RssAnon_bytes": 1946320896,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1150824448
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302825472,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121780336640,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 223.41340330599996
+    },
+    {
+      "layer": 24,
+      "entered_seconds": 223.41484899699935,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1538392064,
+          "MemAvailable_bytes": 43086118912,
+          "Cached_bytes": 42949001216,
+          "Unevictable_bytes": 217591808,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2022215680,
+          "RssAnon_bytes": 1946910720,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1150275584
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302825472,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121768933376,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 235.26178594999874
+    },
+    {
+      "layer": 25,
+      "entered_seconds": 235.2632461409994,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1742925824,
+          "MemAvailable_bytes": 43084201984,
+          "Cached_bytes": 42730876928,
+          "Unevictable_bytes": 217550848,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2022113280,
+          "RssAnon_bytes": 1946816512,
+          "RssFile_bytes": 75292672,
+          "VmSwap_bytes": 1149628416
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302825472,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781385216,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 243.51685729499877
+    },
+    {
+      "layer": 26,
+      "entered_seconds": 243.51840423599788,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1309683712,
+          "MemAvailable_bytes": 43028189184,
+          "Cached_bytes": 43126816768,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2045112320,
+          "RssAnon_bytes": 1969807360,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1145417728
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302870528,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781909504,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 251.89584338799978
+    },
+    {
+      "layer": 27,
+      "entered_seconds": 251.89742925899918,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1686786048,
+          "MemAvailable_bytes": 43018219520,
+          "Cached_bytes": 42724421632,
+          "Unevictable_bytes": 217583616,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519358464
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2046402560,
+          "RssAnon_bytes": 1971097600,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1144860672
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302870528,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121782171648,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 260.30305342099746
+    },
+    {
+      "layer": 28,
+      "entered_seconds": 260.30463573199813,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1532944384,
+          "MemAvailable_bytes": 43014676480,
+          "Cached_bytes": 42874974208,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519366656
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2047795200,
+          "RssAnon_bytes": 1972490240,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1144320000
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302870528,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121771161600,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 272.7233162909979
+    },
+    {
+      "layer": 29,
+      "entered_seconds": 272.72501413200007,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1438728192,
+          "MemAvailable_bytes": 43030962176,
+          "Cached_bytes": 42999599104,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519366656
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2048401408,
+          "RssAnon_bytes": 1973096448,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1143742464
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302870528,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781909504,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 281.17998914899727
+    },
+    {
+      "layer": 30,
+      "entered_seconds": 281.18181299999924,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1366302720,
+          "MemAvailable_bytes": 43069394944,
+          "Cached_bytes": 43097784320,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2048962560,
+          "RssAnon_bytes": 1973657600,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1143193600
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781123072,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 289.74057821099996
+    },
+    {
+      "layer": 31,
+      "entered_seconds": 289.742419381997,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1280364544,
+          "MemAvailable_bytes": 43067756544,
+          "Cached_bytes": 43181985792,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2049503232,
+          "RssAnon_bytes": 1974198272,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1142657024
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121780598784,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 298.181634397999
+    },
+    {
+      "layer": 32,
+      "entered_seconds": 298.18351746999906,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1370513408,
+          "MemAvailable_bytes": 43013500928,
+          "Cached_bytes": 43055415296,
+          "Unevictable_bytes": 217497600,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2050072576,
+          "RssAnon_bytes": 1974767616,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1142112256
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121770899456,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 310.2005774229983
+    },
+    {
+      "layer": 33,
+      "entered_seconds": 310.2021694340001,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1321021440,
+          "MemAvailable_bytes": 43009544192,
+          "Cached_bytes": 43084214272,
+          "Unevictable_bytes": 217608192,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2050654208,
+          "RssAnon_bytes": 1975349248,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1141538816
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781516288,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 318.66509784699883
+    },
+    {
+      "layer": 34,
+      "entered_seconds": 318.6669621479996,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1278042112,
+          "MemAvailable_bytes": 42993840128,
+          "Cached_bytes": 43111399424,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2051235840,
+          "RssAnon_bytes": 1975930880,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1140985856
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781516288,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 327.25162537699725
+    },
+    {
+      "layer": 35,
+      "entered_seconds": 327.253472589,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1551192064,
+          "MemAvailable_bytes": 42883231744,
+          "Cached_bytes": 42782527488,
+          "Unevictable_bytes": 217616384,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2051813376,
+          "RssAnon_bytes": 1976508416,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1140449280
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121781385216,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 335.9730270330001
+    },
+    {
+      "layer": 36,
+      "entered_seconds": 335.97495812499983,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1410842624,
+          "MemAvailable_bytes": 42834731008,
+          "Cached_bytes": 42845499392,
+          "Unevictable_bytes": 217473024,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2051563520,
+          "RssAnon_bytes": 1976258560,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1140232192
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121771030528,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 347.8472169359993
+    },
+    {
+      "layer": 37,
+      "entered_seconds": 347.8493191969974,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1482543104,
+          "MemAvailable_bytes": 42806423552,
+          "Cached_bytes": 42711928832,
+          "Unevictable_bytes": 217427968,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2052407296,
+          "RssAnon_bytes": 1977102336,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1139986432
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121782958080,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 356.3888016539968
+    },
+    {
+      "layer": 38,
+      "entered_seconds": 356.390755466,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1544740864,
+          "MemAvailable_bytes": 42738737152,
+          "Cached_bytes": 42632310784,
+          "Unevictable_bytes": 217378816,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2052657152,
+          "RssAnon_bytes": 1977352192,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1139769344
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121782040576,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 365.6302661089976
+    },
+    {
+      "layer": 39,
+      "entered_seconds": 365.64050519599914,
+      "memory": {
+        "system": {
+          "MemTotal_bytes": 201730539520,
+          "MemFree_bytes": 1750753280,
+          "MemAvailable_bytes": 42803900416,
+          "Cached_bytes": 42441449472,
+          "Unevictable_bytes": 217591808,
+          "Mlocked_bytes": 0,
+          "SwapTotal_bytes": 51682209792,
+          "SwapFree_bytes": 44519505920
+        },
+        "process": {
+          "VmLck_bytes": 0,
+          "VmPin_bytes": 0,
+          "VmRSS_bytes": 2052870144,
+          "RssAnon_bytes": 1977565184,
+          "RssFile_bytes": 75300864,
+          "VmSwap_bytes": 1139564544
+        },
+        "drm": {
+          "gtt_used_bytes": 151306215424,
+          "gtt_total_bytes": 171798691840,
+          "vram_used_bytes": 302874624,
+          "vram_total_bytes": 536870912
+        },
+        "torch_allocated_bytes": 121782433792,
+        "torch_reserved_bytes": 150883794944,
+        "torch_peak_allocated_bytes": 138648614912,
+        "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+      },
+      "submitted_seconds": 374.3285031289997
+    }
+  ],
+  "execution_source_sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/experiments/benchmark_bulk_initial_prefill.py": "3e01cabc7776c7778fcd533e60b8b5923edee316e46db6d0b33ec76430ad4fd9",
+    "python/ds41_model.py": "f0f7100cd59f68099510d3eafb5a45ccfca23b3378f62bd14dd87ac9ec5fc2cc",
+    "python/ds41_indexer.py": "0861f1fad09c9ea09cb778830af005e5634d85620619cf1c79b8bc895bb5bff8",
+    "python/ds41_index_topk.py": "6b8dd69bdffc32633817b694973ac8623afa8b2acedc0dda44877ed602ffbee0",
+    "python/ds41_indexer_score.py": "dcb55b165c095889e898f79d5da920fa7a2d8819e975561e2b34df0263765049",
+    "build/libds41_indexer_score_probe.so": "0be47e9409ca2278ad6cffe31460afe4ce511470814dc133b028ee96b5da08c1",
+    "python/ds41_hc_fused.py": "0f8d1b547404ab2d2a9cc5b3e399735d69faeadbaf1a090b71722565c12c9bb4",
+    "python/ds41_hc_split.py": "6d48d06f67884d86033e6990adeb86d77523f3208e7aa1589f100b4c71066f49",
+    "build/libds41_hc_split.so": "f7154f167dc3966309c884884f1eaff61f955a0422857e6846d3ce345c9a732a",
+    "python/ds41_compiled.py": "78bc17387321cc47338daccce21ce54160426344327ea33aab1065c40a72ca2f",
+    "python/ds41_gpu_experts.py": "749bfa5923e82c450a555a4a008c32ecaa05920bd268ff7d3e124f644dbcde7b",
+    "python/ds41_external_base.py": "d4414a527f4f540e2770a71e6239b4700ca16900edbe8618886e4f33b2c65436",
+    "python/ds41_source_proof.py": "09d9cd8218b3aab6f1baf9f59afc28ec115cdafdca51056308710ced0e1d4fc5",
+    "python/ds41_routed_wmma.py": "1d4063998cb9b980823e1e35007c3a109933ddf1fe47ea961a2f0be1391be7a7",
+    "python/ds41_routed_gemv.py": "1b5b1b01f6721c922427d3a21a25ce346303faa91ff4f5997a402fdf10c679b6",
+    "python/ds41_attention_kernel.py": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+    "python/ds41_suffix_prefill.py": "757e1d3682215b4e777fab918016f59ccd28a2f898bf2b73615e60dbd2e67ee1",
+    "build/libds41_routed_wmma_probe.so": "71550c836c5aea77369f62f0c2f7359b695a4f863fb1881a8b326ed9858e4e7a",
+    "build/libds41_routed_gemv_probe.so": "c40ee89d3764cc5a2fbccc31385a410d509b6b07a481ff678e41d5aff6f9861e",
+    "build/libds41_mapped_weights.so": "b6ee87b448eb3f4d8847c68dec5a32a1b45db6cea690f0bb832933f12f772f09"
+  },
+  "hard_inference_timeout_seconds": 600,
+  "compiled_fp4_indexer_preparation": {
+    "seconds": 0.47794085900022765,
+    "shapes": [
+      [
+        1,
+        65536,
+        32,
+        128
+      ],
+      [
+        1,
+        32768,
+        128
+      ],
+      [
+        1,
+        65536,
+        128
+      ]
+    ],
+    "scope": "static-shape compilation/preparation outside inference; new shapes compile on first use"
+  },
+  "memory_before_inference": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 59113938944,
+      "MemAvailable_bytes": 180501504000,
+      "Cached_bytes": 122467106816,
+      "Unevictable_bytes": 150507520,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 51437350912
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 1877180416,
+      "RssAnon_bytes": 1186521088,
+      "RssFile_bytes": 690655232,
+      "VmSwap_bytes": 0
+    },
+    "drm": {
+      "gtt_used_bytes": 12656128000,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 155271168,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 10418767872,
+    "torch_reserved_bytes": 12446597120,
+    "torch_peak_allocated_bytes": 10418767872,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "loaded_seconds": 11.861273842998344,
+  "actual_tokens": 65536,
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "prompt_sha256": "b56aa758044f42e552de3d55d13ab66374a4e4eca7f1339990a84dcfa3ff4520",
+  "input_ids_sha256": "6d9694d0d0ab9ab3ed3e3a4add387c0ce84213ab4009df7e77e65f0b590e00f8",
+  "prefill_operator_timing_scope": "module callbacks; GPU stream spans include host/IO idle, not kernel busy time; suffix attention is called directly and is not covered; HC/norm are outside these regions",
+  "compiler_stats_before_prefill": {
+    "calls_captured": 155,
+    "unique_graphs": 4
+  },
+  "prefill_operator_timings": [
+    {
+      "layer": 0,
+      "operator": "attention",
+      "cpu_submission_seconds": 2.055254158000025,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 1.9988114013671876
+    },
+    {
+      "layer": 0,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.237198845999956,
+      "expert_loads": 377,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.1833251953125
+    },
+    {
+      "layer": 1,
+      "operator": "engram",
+      "cpu_submission_seconds": 2.0023652099989704,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          4,
+          5120
+        ],
+        [
+          1,
+          65536,
+          24
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 2.150328857421875
+    },
+    {
+      "layer": 1,
+      "operator": "attention",
+      "cpu_submission_seconds": 2.426793230999465,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 1.9239788818359376
+    },
+    {
+      "layer": 1,
+      "operator": "ffn",
+      "cpu_submission_seconds": 3.5115628499988816,
+      "expert_loads": 379,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 3.16342724609375
+    },
+    {
+      "layer": 2,
+      "operator": "indexer",
+      "cpu_submission_seconds": 0.9034018409984128,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ],
+        [
+          1,
+          32768,
+          512
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 1.60962744140625
+    },
+    {
+      "layer": 2,
+      "operator": "attention",
+      "cpu_submission_seconds": 4.900400025999261,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 4.54936572265625
+    },
+    {
+      "layer": 2,
+      "operator": "ffn",
+      "cpu_submission_seconds": 3.4848112010004115,
+      "expert_loads": 380,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 3.143963623046875
+    },
+    {
+      "layer": 3,
+      "operator": "attention",
+      "cpu_submission_seconds": 2.9790638430022227,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.76241552734375
+    },
+    {
+      "layer": 3,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.259066981001524,
+      "expert_loads": 378,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 3.90871875
+    },
+    {
+      "layer": 4,
+      "operator": "attention",
+      "cpu_submission_seconds": 2.920110162001947,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.70624560546875
+    },
+    {
+      "layer": 4,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.821096669002145,
+      "expert_loads": 383,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.48402880859375
+    },
+    {
+      "layer": 5,
+      "operator": "attention",
+      "cpu_submission_seconds": 2.9873499189998256,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.686459228515625
+    },
+    {
+      "layer": 5,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.665510728998925,
+      "expert_loads": 383,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.2778798828125
+    },
+    {
+      "layer": 6,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.0386260060004133,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.73717626953125
+    },
+    {
+      "layer": 6,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.398084770000423,
+      "expert_loads": 379,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 3.99594384765625
+    },
+    {
+      "layer": 7,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.017016900001181,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.708776611328125
+    },
+    {
+      "layer": 7,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.387220210999658,
+      "expert_loads": 369,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 3.9708369140625
+    },
+    {
+      "layer": 8,
+      "operator": "indexer",
+      "cpu_submission_seconds": 0.7919860020010674,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ],
+        [
+          1,
+          32768,
+          512
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 1.5093299560546876
+    },
+    {
+      "layer": 8,
+      "operator": "attention",
+      "cpu_submission_seconds": 4.711399372001324,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 4.41392041015625
+    },
+    {
+      "layer": 8,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.713804154001991,
+      "expert_loads": 375,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.29235205078125
+    },
+    {
+      "layer": 9,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.1221372350009915,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.825013427734375
+    },
+    {
+      "layer": 9,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.620119037001132,
+      "expert_loads": 374,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.22969384765625
+    },
+    {
+      "layer": 10,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.118848832000367,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.79222021484375
+    },
+    {
+      "layer": 10,
+      "operator": "ffn",
+      "cpu_submission_seconds": 6.607516347001365,
+      "expert_loads": 379,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 6.20895751953125
+    },
+    {
+      "layer": 11,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.4276132010018046,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 3.113712158203125
+    },
+    {
+      "layer": 11,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.698002372999326,
+      "expert_loads": 375,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.28659912109375
+    },
+    {
+      "layer": 12,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.0529151760019886,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.78301904296875
+    },
+    {
+      "layer": 12,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.898822085000575,
+      "expert_loads": 377,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.5107578125
+    },
+    {
+      "layer": 13,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.3018896320027125,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.864616455078125
+    },
+    {
+      "layer": 13,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.532745025000622,
+      "expert_loads": 380,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.12704296875
+    },
+    {
+      "layer": 14,
+      "operator": "engram",
+      "cpu_submission_seconds": 3.153314186998614,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          4,
+          5120
+        ],
+        [
+          1,
+          65536,
+          24
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 3.387447021484375
+    },
+    {
+      "layer": 14,
+      "operator": "indexer",
+      "cpu_submission_seconds": 0.8490370020008413,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ],
+        [
+          1,
+          32768,
+          512
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 1.574646728515625
+    },
+    {
+      "layer": 14,
+      "operator": "attention",
+      "cpu_submission_seconds": 5.259564300002239,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 4.63750830078125
+    },
+    {
+      "layer": 14,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.632719545999862,
+      "expert_loads": 372,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.2193212890625
+    },
+    {
+      "layer": 15,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.2404244680001284,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.820681396484375
+    },
+    {
+      "layer": 15,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.844146845000068,
+      "expert_loads": 380,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.42896826171875
+    },
+    {
+      "layer": 16,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.1967606879989034,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.778492431640625
+    },
+    {
+      "layer": 16,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.742861234000884,
+      "expert_loads": 367,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.3349111328125
+    },
+    {
+      "layer": 17,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.177705033998791,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.763859619140625
+    },
+    {
+      "layer": 17,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.731695305999892,
+      "expert_loads": 378,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.31634375
+    },
+    {
+      "layer": 18,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.2077563349994307,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.783861083984375
+    },
+    {
+      "layer": 18,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.909630112000741,
+      "expert_loads": 380,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.499216796875
+    },
+    {
+      "layer": 19,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.6340114180020464,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 3.214213623046875
+    },
+    {
+      "layer": 19,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.916307716997835,
+      "expert_loads": 383,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.5192880859375
+    },
+    {
+      "layer": 20,
+      "operator": "indexer",
+      "cpu_submission_seconds": 2.9365959229980945,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ],
+        [
+          1,
+          65536,
+          512
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 3.940399658203125
+    },
+    {
+      "layer": 20,
+      "operator": "attention",
+      "cpu_submission_seconds": 7.650017005998961,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 7.2303642578125
+    },
+    {
+      "layer": 20,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.798167213000852,
+      "expert_loads": 379,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.40506005859375
+    },
+    {
+      "layer": 21,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.2920947749989864,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.89823779296875
+    },
+    {
+      "layer": 21,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.9544838149995485,
+      "expert_loads": 376,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.55547705078125
+    },
+    {
+      "layer": 22,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.28044493699781,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.877941650390625
+    },
+    {
+      "layer": 22,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.201584328999161,
+      "expert_loads": 375,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.8100341796875
+    },
+    {
+      "layer": 23,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.2883770419975917,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.87196337890625
+    },
+    {
+      "layer": 23,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.971839136000199,
+      "expert_loads": 379,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 5.55969580078125
+    },
+    {
+      "layer": 24,
+      "operator": "indexer",
+      "cpu_submission_seconds": 1.4838283930002945,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 3.445709716796875
+    },
+    {
+      "layer": 24,
+      "operator": "attention",
+      "cpu_submission_seconds": 6.760943416000373,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 6.35669482421875
+    },
+    {
+      "layer": 24,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.040539065001212,
+      "expert_loads": 378,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.639611328125
+    },
+    {
+      "layer": 25,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.329104330998234,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.90713037109375
+    },
+    {
+      "layer": 25,
+      "operator": "ffn",
+      "cpu_submission_seconds": 4.87842819999787,
+      "expert_loads": 373,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.5061865234375
+    },
+    {
+      "layer": 26,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.332902023998031,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.922765869140625
+    },
+    {
+      "layer": 26,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.002662447997864,
+      "expert_loads": 374,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.63195166015625
+    },
+    {
+      "layer": 27,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.3455816929999855,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.95117138671875
+    },
+    {
+      "layer": 27,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.013507465999282,
+      "expert_loads": 380,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.6273564453125
+    },
+    {
+      "layer": 28,
+      "operator": "indexer",
+      "cpu_submission_seconds": 1.488200315998256,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 3.455945068359375
+    },
+    {
+      "layer": 28,
+      "operator": "attention",
+      "cpu_submission_seconds": 7.348577983000723,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 6.926765625
+    },
+    {
+      "layer": 28,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.024474583999108,
+      "expert_loads": 378,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.63033447265625
+    },
+    {
+      "layer": 29,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.331369003000873,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.930134033203125
+    },
+    {
+      "layer": 29,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.08049197299988,
+      "expert_loads": 377,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.661416015625
+    },
+    {
+      "layer": 30,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.31404308099809,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.92048828125
+    },
+    {
+      "layer": 30,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.1999549889987975,
+      "expert_loads": 376,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.82150537109375
+    },
+    {
+      "layer": 31,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.313919760999852,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.896360595703125
+    },
+    {
+      "layer": 31,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.08142489400052,
+      "expert_loads": 369,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.68796630859375
+    },
+    {
+      "layer": 32,
+      "operator": "indexer",
+      "cpu_submission_seconds": 1.474532836000435,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 3.43132177734375
+    },
+    {
+      "layer": 32,
+      "operator": "attention",
+      "cpu_submission_seconds": 6.787100613997609,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 6.386044921875
+    },
+    {
+      "layer": 32,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.185020766999514,
+      "expert_loads": 375,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.78598046875
+    },
+    {
+      "layer": 33,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.3740149830009614,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.947426025390625
+    },
+    {
+      "layer": 33,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.041561946000002,
+      "expert_loads": 377,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.62793896484375
+    },
+    {
+      "layer": 34,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.389342554000905,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.987717529296875
+    },
+    {
+      "layer": 34,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.1476833509987046,
+      "expert_loads": 378,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.74248828125
+    },
+    {
+      "layer": 35,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.3817776779978885,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.965518310546875
+    },
+    {
+      "layer": 35,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.289875573002064,
+      "expert_loads": 373,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.88748974609375
+    },
+    {
+      "layer": 36,
+      "operator": "indexer",
+      "cpu_submission_seconds": 1.4713336640015768,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ],
+        [
+          1,
+          65536,
+          1280
+        ]
+      ],
+      "dense_weight_builds": 1,
+      "gpu_stream_span_seconds": 3.46266748046875
+    },
+    {
+      "layer": 36,
+      "operator": "attention",
+      "cpu_submission_seconds": 6.813315923001937,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 6,
+      "gpu_stream_span_seconds": 6.418705078125
+    },
+    {
+      "layer": 36,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.0097297729989805,
+      "expert_loads": 370,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.6111806640625
+    },
+    {
+      "layer": 37,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.2743545530029223,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.8692294921875
+    },
+    {
+      "layer": 37,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.21971976200075,
+      "expert_loads": 373,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.82867236328125
+    },
+    {
+      "layer": 38,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.942532557000959,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 3.5152177734375
+    },
+    {
+      "layer": 38,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.250798884000687,
+      "expert_loads": 370,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.839001953125
+    },
+    {
+      "layer": 39,
+      "operator": "attention",
+      "cpu_submission_seconds": 3.3309350429990445,
+      "expert_loads": 0,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 5,
+      "gpu_stream_span_seconds": 2.92165087890625
+    },
+    {
+      "layer": 39,
+      "operator": "ffn",
+      "cpu_submission_seconds": 5.316373599998769,
+      "expert_loads": 379,
+      "input_shapes": [
+        [
+          1,
+          65536,
+          5120
+        ]
+      ],
+      "dense_weight_builds": 3,
+      "gpu_stream_span_seconds": 4.90728173828125
+    }
+  ],
+  "compiler_stats_after_prefill": {
+    "calls_captured": 283,
+    "unique_graphs": 11
+  },
+  "prefill_seconds": 374.4822201479983,
+  "prefill_tps": 175.00430320590297,
+  "memory_after_prefill": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1664233472,
+      "MemAvailable_bytes": 42750472192,
+      "Cached_bytes": 42499616768,
+      "Unevictable_bytes": 217518080,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 44519505920
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 2056622080,
+      "RssAnon_bytes": 1979248640,
+      "RssFile_bytes": 77369344,
+      "VmSwap_bytes": 1138860032
+    },
+    "drm": {
+      "gtt_used_bytes": 151307165696,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 302882816,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 119057440256,
+    "torch_reserved_bytes": 150883794944,
+    "torch_peak_allocated_bytes": 138648614912,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "prefill_expert_loads": 15057,
+  "prefill_io_delta": {
+    "rchar": 289551736301,
+    "wchar": 296081790,
+    "syscr": 1436356,
+    "syscw": 337,
+    "read_bytes": 251277557760,
+    "write_bytes": 3584000,
+    "cancelled_write_bytes": 4096
+  },
+  "decode_transition": {
+    "seconds": 1.5000005078036338e-06,
+    "preferred_versions": 0,
+    "memory": {
+      "system": {
+        "MemTotal_bytes": 201730539520,
+        "MemFree_bytes": 1664233472,
+        "MemAvailable_bytes": 42750472192,
+        "Cached_bytes": 42499616768,
+        "Unevictable_bytes": 217518080,
+        "Mlocked_bytes": 0,
+        "SwapTotal_bytes": 51682209792,
+        "SwapFree_bytes": 44519505920
+      },
+      "process": {
+        "VmLck_bytes": 0,
+        "VmPin_bytes": 0,
+        "VmRSS_bytes": 2056630272,
+        "RssAnon_bytes": 1979256832,
+        "RssFile_bytes": 77369344,
+        "VmSwap_bytes": 1138851840
+      },
+      "drm": {
+        "gtt_used_bytes": 151307165696,
+        "gtt_total_bytes": 171798691840,
+        "vram_used_bytes": 302882816,
+        "vram_total_bytes": 536870912
+      },
+      "torch_allocated_bytes": 119057440256,
+      "torch_reserved_bytes": 150883794944,
+      "torch_peak_allocated_bytes": 138648614912,
+      "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+    },
+    "scope": "explicit prefill/decode transition; outside per-token TPS, inside inference deadline"
+  },
+  "decode_steps": 15,
+  "decode_seconds": 29.562335837003047,
+  "decode_tps": 0.5074023948143017,
+  "decode_step_expert_loads": [
+    155,
+    103,
+    67,
+    73,
+    80,
+    85,
+    68,
+    61,
+    65,
+    42,
+    58,
+    37,
+    35,
+    30,
+    25
+  ],
+  "decode_step_io_delta": [
+    {
+      "rchar": 2941183172,
+      "wchar": 42141424,
+      "syscr": 3739,
+      "syscw": 83,
+      "read_bytes": 2889949184,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1938970985,
+      "wchar": 0,
+      "syscr": 1442,
+      "syscw": 0,
+      "read_bytes": 1851363328,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1261262921,
+      "wchar": 0,
+      "syscr": 992,
+      "syscw": 0,
+      "read_bytes": 1234644992,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1374038217,
+      "wchar": 0,
+      "syscr": 1029,
+      "syscw": 0,
+      "read_bytes": 1335148544,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1505912793,
+      "wchar": 0,
+      "syscr": 1122,
+      "syscw": 0,
+      "read_bytes": 1462013952,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1600215257,
+      "wchar": 0,
+      "syscr": 1241,
+      "syscw": 0,
+      "read_bytes": 1549410304,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1279981625,
+      "wchar": 0,
+      "syscr": 977,
+      "syscw": 0,
+      "read_bytes": 1196011520,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1148180361,
+      "wchar": 0,
+      "syscr": 876,
+      "syscw": 0,
+      "read_bytes": 1116471296,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1223387129,
+      "wchar": 0,
+      "syscr": 908,
+      "syscw": 0,
+      "read_bytes": 1197408256,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 790607497,
+      "wchar": 0,
+      "syscr": 658,
+      "syscw": 0,
+      "read_bytes": 755191808,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 1091762089,
+      "wchar": 0,
+      "syscr": 856,
+      "syscw": 0,
+      "read_bytes": 1052508160,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 696493657,
+      "wchar": 0,
+      "syscr": 598,
+      "syscw": 0,
+      "read_bytes": 683450368,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 658839017,
+      "wchar": 0,
+      "syscr": 566,
+      "syscw": 0,
+      "read_bytes": 643244032,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 564679993,
+      "wchar": 0,
+      "syscr": 487,
+      "syscw": 0,
+      "read_bytes": 543637504,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    },
+    {
+      "rchar": 470545625,
+      "wchar": 0,
+      "syscr": 419,
+      "syscw": 0,
+      "read_bytes": 456749056,
+      "write_bytes": 0,
+      "cancelled_write_bytes": 0
+    }
+  ],
+  "memory_after_decode": {
+    "system": {
+      "MemTotal_bytes": 201730539520,
+      "MemFree_bytes": 1639088128,
+      "MemAvailable_bytes": 42038423552,
+      "Cached_bytes": 41799880704,
+      "Unevictable_bytes": 217616384,
+      "Mlocked_bytes": 0,
+      "SwapTotal_bytes": 51682209792,
+      "SwapFree_bytes": 44526731264
+    },
+    "process": {
+      "VmLck_bytes": 0,
+      "VmPin_bytes": 0,
+      "VmRSS_bytes": 2139770880,
+      "RssAnon_bytes": 2044256256,
+      "RssFile_bytes": 95510528,
+      "VmSwap_bytes": 1102028800
+    },
+    "drm": {
+      "gtt_used_bytes": 151323082752,
+      "gtt_total_bytes": 171798691840,
+      "vram_used_bytes": 302952448,
+      "vram_total_bytes": 536870912
+    },
+    "torch_allocated_bytes": 114592150528,
+    "torch_reserved_bytes": 150883794944,
+    "torch_peak_allocated_bytes": 138648614912,
+    "scope": "Torch counters exclude external mapped weights; process/kernel counters may account shared pages differently"
+  },
+  "output_ids": [
+    528,
+    1554,
+    528,
+    855,
+    343,
+    71,
+    376,
+    11,
+    4189,
+    510,
+    361,
+    1554,
+    361,
+    855,
+    343,
+    43658
+  ],
+  "output_text": "        }\n        if (eos) break;\n    }\n    if (tim",
+  "decode_step_seconds": [
+    7.076393759001803,
+    2.1237309070020274,
+    1.8219925420016807,
+    1.8281949470001564,
+    1.9526398249981867,
+    1.9067353719983657,
+    1.5990917039998749,
+    1.5923738689998572,
+    1.6739960869999777,
+    1.3630378369998652,
+    1.6862296459985373,
+    1.3119894900009967,
+    1.3074297769999248,
+    1.066686166999716,
+    1.2518139080020774
+  ],
+  "native_operators": {
+    "compressor_projection": {
+      "mode": "fixed_triton_bf16_f32",
+      "input_dtype": "torch.bfloat16",
+      "output_dtype": "torch.float32",
+      "rows": 128,
+      "workspace_bytes": 67108864,
+      "preferred_blas": "_BlasBackend.Cublas",
+      "torch_version": "2.13.0+git733fca1",
+      "hip_version": "7.2.53211",
+      "implementation_sha256": "ebed3dc05ea227ca228ec9c2aa92b025606de67d5943bfe88e1f5490d3dd788c",
+      "prepared_weights": [
+        [
+          [
+            512,
+            5120
+          ],
+          "torch.bfloat16",
+          "Tensor",
+          false,
+          false
+        ]
+      ],
+      "compiled_geometries": [
+        {
+          "sha256": "9d0743cfce415845151cdb53577e2e848fe843ddbff4a1318ad90c1f775b8689",
+          "shape": [
+            128,
+            512,
+            5120
+          ],
+          "kernels": [
+            {
+              "name": "triton_tem_fused_bmm_permute_unsqueeze_0",
+              "sha256": "a4bb45c02bcd36b750b4d1e60f1d245295688485459cb62ee143f48f7a2fb3b7"
+            }
+          ],
+          "launches": [
+            "triton_tem_fused_bmm_permute_unsqueeze_0.run(arg0_1, arg1_1, buf0, 256, 1, 1, stream=raw_stream0)"
+          ]
+        }
+      ],
+      "calls": 113,
+      "chunks": 3690,
+      "peak_workspace_bytes": 5767168,
+      "peak_output_bytes": 134217728,
+      "derived_weight_cache_bytes": 0,
+      "memory_scope": "warmed scratch includes any transient F32 weight, fixed input pad, GEMM output and4MiB allocator allowance; returned output separate; compiler/autotune and vendor/driver workspace excluded; unusual allocator policies need separate qualification"
+    },
+    "chunk_control": {
+      "mode": "row_hc_engram_and_rms",
+      "version": 3,
+      "implementation_sha256": "f2acd4f38a06ab76decd0fe399f704bfa8ccd09fd362b0362401f383205cb56f"
+    },
+    "routed_execution": {
+      "mode": "packed_routed",
+      "small_batches": false,
+      "small_gemv": false,
+      "fp4_decode": "pair",
+      "decode": "gemv",
+      "chunk_rows": 32768,
+      "wmma_library_sha256": "71550c836c5aea77369f62f0c2f7359b695a4f863fb1881a8b326ed9858e4e7a",
+      "gemv_library_sha256": "c40ee89d3764cc5a2fbccc31385a410d509b6b07a481ff678e41d5aff6f9861e",
+      "stream_groups": 8
+    },
+    "router_projection": null,
+    "grouped_decode": null,
+    "hc_split": {
+      "enabled": true,
+      "operator": {
+        "mode": "gufo_hc4_split",
+        "library_sha256": "f7154f167dc3966309c884884f1eaff61f955a0422857e6846d3ce345c9a732a",
+        "decode_only": false,
+        "calls": 1280,
+        "fallbacks": 0,
+        "arithmetic": "Torch reduction order"
+      }
+    },
+    "index_scores": {
+      "enabled": true,
+      "operator": {
+        "library_sha256": "0be47e9409ca2278ad6cffe31460afe4ce511470814dc133b028ee96b5da08c1",
+        "mode": "fused_bf16_wmma_head_scores",
+        "calls": 4301,
+        "max_output_bytes": 536870912,
+        "peak_output_bytes": 16252928,
+        "scope": "score output only; input/candidate/topk memory remains caller-owned"
+      }
+    },
+    "index_selector": {
+      "enabled": true,
+      "operator": {
+        "mode": "bf16_unique_score_index_keys",
+        "compiled_priority": true,
+        "calls": 4845,
+        "peak_priority_bytes": 65011712,
+        "tie_order": "lower_index",
+        "output_order": "ascending_index",
+        "source_score_dtype": "BF16"
+      }
+    },
+    "fused_hc": {
+      "enabled": true,
+      "operator": {
+        "backend": "inductor",
+        "eager_precision_casts": true,
+        "reduction_order": "ascending_hc_left_fold",
+        "fullgraph": true,
+        "dynamic": true,
+        "cudagraphs": false,
+        "pre_calls": 1296,
+        "post_calls": 1280,
+        "scope": "HC pre/post only; original projection/normalization/Sinkhorn"
+      }
+    },
+    "engram_prefetch": {
+      "budget_bytes": 536870912,
+      "min_tokens": 1024,
+      "peak_reserved_bytes": 500737176,
+      "calls": 1,
+      "denied": 0,
+      "active": false,
+      "allow_admission": true,
+      "active_charge_bytes": 0,
+      "last": [
+        {
+          "layer": 1,
+          "charge_bytes": 250368432,
+          "unique_rows": 651226,
+          "consumed": 1,
+          "closed": true,
+          "cancelled": false,
+          "ready_at_consume": true,
+          "wait_seconds": 5.819998477818444e-06,
+          "read_seconds": 0.648227109999425,
+          "error": null
+        },
+        {
+          "layer": 14,
+          "charge_bytes": 250368744,
+          "unique_rows": 651227,
+          "consumed": 1,
+          "closed": true,
+          "cancelled": false,
+          "ready_at_consume": true,
+          "wait_seconds": 5.040001269662753e-06,
+          "read_seconds": 0.49619122199874255,
+          "error": null
+        }
+      ]
+    },
+    "external_base": null,
+    "attention_query_chunks": [
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      },
+      {
+        "rows": 2048,
+        "calls": 1,
+        "tiles": 32,
+        "chunk_index": null
+      }
+    ],
+    "dense": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 3150,
+      "fp8_vector_fallbacks": 6000,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "experts": {
+      "profile": "fp4_integer_fp8_vector",
+      "fp8_vector_selected": true,
+      "fp8_vector_calls": 0,
+      "fp8_vector_fallbacks": 0,
+      "fp8_vector_library_sha256": "783b7e457f4d410b6d3aa5dbf3678965aa10dd0dd9c0cff807da9924bc1c218f"
+    },
+    "routed_wmma": {
+      "enabled": true,
+      "batches": 40,
+      "small_batches": false,
+      "small_gemv": false,
+      "fp4_decode": "pair",
+      "small_gemv_batches": 0,
+      "small_batch_calls": 0,
+      "decode_enabled": true,
+      "decode_batches": 600,
+      "gemv_calls": 1200,
+      "projections": 5826
+    },
+    "indexers": [
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 527,
+        "peak_score_workspace_charge": 141565952
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 527,
+        "peak_score_workspace_charge": 141565952
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 527,
+        "peak_score_workspace_charge": 141565952
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 544,
+        "peak_score_workspace_charge": 267296512
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 544,
+        "peak_score_workspace_charge": 267296512
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 544,
+        "peak_score_workspace_charge": 267296512
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 544,
+        "peak_score_workspace_charge": 267296512
+      },
+      {
+        "mode": "query_tiled_initial_prefill",
+        "workspace_bytes": 268435456,
+        "max_query_rows": 128,
+        "calls": 16,
+        "suffix_calls": 0,
+        "continued_calls": 0,
+        "fallbacks": 0,
+        "stable_selection": true,
+        "custom_activation_quantizer": true,
+        "fused_scores": true,
+        "workspace_model": "fused_score_selection_v2",
+        "workspace_scope": "tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
+        "tiles": 544,
+        "peak_score_workspace_charge": 267296512
+      }
+    ],
+    "suffix_prefill": null,
+    "attention": {
+      "mode": "tilelang_bf16_online64_head32_dim256_wave32",
+      "kernel_sha256": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48",
+      "reduction_sha256": "fcff17c059083a9e0121482b7930db7a5e630ea52cf0f0a5b17a0ab4f7d87fc3",
+      "score_reuse": {
+        "mode": "prefill_shared_scores_online64_serial_parts",
+        "source_sha256": "6e9526b89d2ee5b497400055df4c9b20ba1335045c648dcd44e6c17570d3a510",
+        "generated_source_sha256": "fdffb51ec78edd2f31ac0242dd1027b39fcc3bee644994b460e45be7137acc77",
+        "scale": 0.04419417382415922,
+        "geometry": "batch1,heads64,rows128..8192,KV<=98304,topk128/640; other cases use original kernel"
+      },
+      "calls": 1880,
+      "fallbacks": 0,
+      "score_reuse_calls": 640
+    },
+    "selected_kv": null
+  },
+  "dense_vendor": {
+    "budget_bytes": 1073741824,
+    "resident_payload_bytes": 1042808832,
+    "entries": 27,
+    "hits": 12800,
+    "builds": 330,
+    "evictions": 303,
+    "fallbacks": 9150,
+    "rejected_weights": 0,
+    "allow_admission": true,
+    "active": false,
+    "calls": 13130,
+    "chunks": 19520,
+    "grouped": false,
+    "workspace_budget_bytes": 536870912,
+    "peak_workspace_bytes": 373293056,
+    "conversion": "native_fp8_bf16",
+    "conversion_workspace_bytes": 4,
+    "activation_chunk_rows": 2048
+  },
+  "expert_vendor": {
+    "budget_bytes": 536870912,
+    "active": false,
+    "min_rows": 5,
+    "grouped": false,
+    "chunk_rows": null,
+    "chunks": 0,
+    "calls": 0,
+    "fallbacks": 0,
+    "peak_workspace_bytes": 0,
+    "resident_weight_bytes": 0,
+    "peak_returned_output_bytes": 0,
+    "workspace_includes_full_output": false,
+    "allow_admission": true
+  },
+  "expert_cache": {
+    "budget_bytes": 103079215104,
+    "host_mapped_payload_bytes": 0,
+    "routed_batches": 40,
+    "routed_stream_groups": 8,
+    "routed_streamed_batches": 40,
+    "routed_chunks": 80,
+    "routed_decode_batches": 600,
+    "routed_chunk_rows": 32768,
+    "routed_small_batches": false,
+    "routed_small_gemv": false,
+    "routed_fp4_decode": "pair",
+    "routed_small_gemv_batches": 0,
+    "routed_small_batch_calls": 0,
+    "routed_host_wall_seconds": {
+      "acquire": 111.99846764391623,
+      "descriptors": 10.08783747517009,
+      "dispatch": 70.52257202205874
+    },
+    "routed_timing_scope": "host wall including blocking validation/IO; dispatch can overlap GPU work; not kernel duration",
+    "preferred_versions": 0,
+    "resident_payload_bytes": 103065108480,
+    "reserved_payload_bytes": 0,
+    "over_budget_bytes": 0,
+    "versions": 5482,
+    "compact_versions": 0,
+    "pinned_versions": 0,
+    "inflight_events": 0,
+    "prefetch_slots": 0,
+    "io_workers": 32,
+    "prefetch_enabled": true,
+    "prefetch_window": 32,
+    "hits": 2616,
+    "loads": 16041,
+    "evictions": 10559
+  },
+  "checkpoint": {
+    "payload_bytes": 10190724840,
+    "read_calls": 1356
+  }
+}

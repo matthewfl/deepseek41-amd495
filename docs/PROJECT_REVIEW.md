@@ -1,5 +1,10 @@
 # Adaptive DeepSeek runtime: project checkpoint
 
+> Current checkpoint: completed native64K benchmark **175.00 prefill /0.5074 strict decode TPS**.
+> Actual prefill-layer and post64Kdecode profiles are now available. See
+> [benchmark/profile report and target budgets](CHECKPOINT_BENCHMARK_PROFILE.md).
+> Historical results below are retained as evidence, not the latest rates.
+
 This review supersedes optimistic interpretations of individual component results. The requested runtime and performance goal are **not complete**. There is no current full-model result demonstrating that the accumulated changes meet the target. No further optimization or benchmark was started for this review.
 
 ## Measured position

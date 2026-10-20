@@ -1,5 +1,10 @@
 # Implementation status
 
+> Current checkpoint: completed native64K benchmark **175.00 prefill /0.5074 strict decode TPS**.
+> Actual prefill-layer and post64Kdecode profiles are now available. See
+> [benchmark/profile report and target budgets](CHECKPOINT_BENCHMARK_PROFILE.md).
+> Historical results below are retained as evidence, not the latest rates.
+
 The complete accepted design is [ADAPTIVE_RUNTIME_PLAN.md](ADAPTIVE_RUNTIME_PLAN.md). Completion requires the integrated runtime and real model validation, not just component tests or a fake HTTP backend.
 
 Engram prefetch is now an explicit request-scoped option. Actual64Klookup

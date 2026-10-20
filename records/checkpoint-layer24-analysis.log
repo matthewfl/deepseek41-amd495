@@ -1,0 +1,264 @@
+{
+  "kernel_count": 36472,
+  "unmatched_launches": 0,
+  "summed_kernel_ms": 9699.424128,
+  "kernel_union_ms": 9699.41682055664,
+  "first_to_last_kernel_span_ms": 14903.940239990234,
+  "uncovered_between_first_last_ms": 5204.5234194335935,
+  "categories": {
+    "other/unlabeled": {
+      "count": 54,
+      "gpu_ms": 892.0808920000002
+    },
+    "attention excluding indexer": {
+      "count": 5546,
+      "gpu_ms": 2853.077330999995
+    },
+    "indexer (inside attention)": {
+      "count": 20500,
+      "gpu_ms": 3379.4374559999837
+    },
+    "FFN": {
+      "count": 10372,
+      "gpu_ms": 2574.828449000017
+    }
+  },
+  "modules": {
+    "unlabeled": {
+      "count": 38,
+      "gpu_ms": 776.3597470000002,
+      "example_shapes": []
+    },
+    "attn_norm": {
+      "count": 8,
+      "gpu_ms": 57.902632999999994,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "attn.base.wq_a": {
+      "count": 418,
+      "gpu_ms": 103.03097399999992,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "attn.base.q_norm": {
+      "count": 8,
+      "gpu_ms": 14.153801000000001,
+      "example_shapes": [
+        "[[1, 65536, 1280]]"
+      ]
+    },
+    "attn.base.wkv": {
+      "count": 418,
+      "gpu_ms": 79.73015600000001,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "attn.base.kv_norm": {
+      "count": 8,
+      "gpu_ms": 6.001837,
+      "example_shapes": [
+        "[[1, 65536, 512]]"
+      ]
+    },
+    "attn": {
+      "count": 272,
+      "gpu_ms": 1316.0171399999997,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "attn.base.indexer.wq_b": {
+      "count": 386,
+      "gpu_ms": 40.18492300000002,
+      "example_shapes": [
+        "[[1, 65536, 1280]]"
+      ]
+    },
+    "attn.base.indexer": {
+      "count": 20110,
+      "gpu_ms": 3273.21109099998,
+      "example_shapes": [
+        "[[1, 65536, 5120], [1, 65536, 1280]]"
+      ]
+    },
+    "attn.base.indexer.weights_proj": {
+      "count": 4,
+      "gpu_ms": 66.04144200000002,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "attn.base.wq_b": {
+      "count": 386,
+      "gpu_ms": 269.11944499999976,
+      "example_shapes": [
+        "[[1, 2048, 1280]]"
+      ]
+    },
+    "attn.base.wo_a": {
+      "count": 3618,
+      "gpu_ms": 698.3747289999988,
+      "example_shapes": [
+        "[[1, 2048, 8, 4096]]"
+      ]
+    },
+    "attn.base.wo_b": {
+      "count": 418,
+      "gpu_ms": 366.64924899999954,
+      "example_shapes": [
+        "[[1, 2048, 8192]]"
+      ]
+    },
+    "ffn_norm": {
+      "count": 8,
+      "gpu_ms": 57.818512,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "ffn.gate": {
+      "count": 17,
+      "gpu_ms": 175.54414799999998,
+      "example_shapes": [
+        "[[65536, 5120]]"
+      ]
+    },
+    "ffn": {
+      "count": 9087,
+      "gpu_ms": 2000.445689999998,
+      "example_shapes": [
+        "[[1, 65536, 5120]]"
+      ]
+    },
+    "ffn.shared_experts.w1": {
+      "count": 418,
+      "gpu_ms": 137.8834349999999,
+      "example_shapes": [
+        "[[32768, 5120]]"
+      ]
+    },
+    "ffn.shared_experts": {
+      "count": 14,
+      "gpu_ms": 35.409051,
+      "example_shapes": [
+        "[[32768, 5120]]"
+      ]
+    },
+    "ffn.shared_experts.w3": {
+      "count": 418,
+      "gpu_ms": 135.200396,
+      "example_shapes": [
+        "[[32768, 5120]]"
+      ]
+    },
+    "ffn.shared_experts.w2": {
+      "count": 418,
+      "gpu_ms": 90.34572900000012,
+      "example_shapes": [
+        "[[32768, 2304]]"
+      ]
+    }
+  },
+  "runtime_api": {
+    "hipLaunchKernel": {
+      "count": 28486,
+      "summed_cpu_ms": 1120.1325649999999,
+      "median_cpu_us": 54.19
+    },
+    "hipExtModuleLaunchKernel": {
+      "count": 515,
+      "summed_cpu_ms": 2.035351,
+      "median_cpu_us": 3.15
+    },
+    "hipCtxGetCurrent": {
+      "count": 539,
+      "summed_cpu_ms": 0.47637,
+      "median_cpu_us": 0.71
+    },
+    "hipPointerGetAttribute": {
+      "count": 1098,
+      "summed_cpu_ms": 0.602811,
+      "median_cpu_us": 0.57
+    },
+    "hipModuleLaunchKernel": {
+      "count": 572,
+      "summed_cpu_ms": 30.79843,
+      "median_cpu_us": 57.08
+    },
+    "hipEventCreateWithFlags": {
+      "count": 7,
+      "summed_cpu_ms": 0.039509999999999997,
+      "median_cpu_us": 3.78
+    },
+    "hipStreamIsCapturing": {
+      "count": 4842,
+      "summed_cpu_ms": 1.051431,
+      "median_cpu_us": 0.11
+    },
+    "hipEventRecordWithFlags": {
+      "count": 7,
+      "summed_cpu_ms": 0.05604,
+      "median_cpu_us": 6.49
+    },
+    "hipEventQuery": {
+      "count": 33270,
+      "summed_cpu_ms": 5.279312,
+      "median_cpu_us": 0.12
+    },
+    "hipMemGetInfo": {
+      "count": 338,
+      "summed_cpu_ms": 0.40618,
+      "median_cpu_us": 1.06
+    },
+    "hipStreamGetCaptureInfo": {
+      "count": 6601,
+      "summed_cpu_ms": 1.131841,
+      "median_cpu_us": 0.1
+    },
+    "hipStreamSynchronize": {
+      "count": 1718,
+      "summed_cpu_ms": 6783.015582999999,
+      "median_cpu_us": 37.150499999999994
+    },
+    "hipMemsetAsync": {
+      "count": 2174,
+      "summed_cpu_ms": 37.194568,
+      "median_cpu_us": 3.88
+    },
+    "hipMemcpyAsync": {
+      "count": 2111,
+      "summed_cpu_ms": 98.300788,
+      "median_cpu_us": 54.82
+    },
+    "hipDevicePrimaryCtxGetState": {
+      "count": 4835,
+      "summed_cpu_ms": 1.133833,
+      "median_cpu_us": 0.12
+    },
+    "hipMemcpyWithStream": {
+      "count": 4883,
+      "summed_cpu_ms": 1460.8663840000002,
+      "median_cpu_us": 43.72
+    },
+    "hipOccupancyMaxPotentialBlockSize": {
+      "count": 2,
+      "summed_cpu_ms": 0.00733,
+      "median_cpu_us": 3.665
+    },
+    "hipEventDestroy": {
+      "count": 1,
+      "summed_cpu_ms": 0.00697,
+      "median_cpu_us": 6.97
+    },
+    "hipDeviceSynchronize": {
+      "count": 2,
+      "summed_cpu_ms": 75.095754,
+      "median_cpu_us": 37547.877
+    }
+  },
+  "method": "HIP correlation maps kernel to CPU launch; deepest labeled module containing launch determines phase. CPU-op external IDs supply shapes when available; otherwise module label supplies input geometry. Uncovered time is not attributed to a specific cause."
+}
