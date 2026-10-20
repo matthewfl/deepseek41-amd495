@@ -12,28 +12,40 @@ that scope. A component pass never substitutes for a serving integration pass.
 | Requirement | Current evidence / work | Completion evidence still needed |
 | --- | --- | --- |
 | All experts runnable without demand IO in ordinary serving | Compact baseline + async official FP4 upgrades qualified in native engine | Retain invariant with generated/requantized sidecars and concurrent streams |
-| Actual-activation samples, bounded/pinned, no foreground stalls | Live44-request local campaign plus42-request gated campaign; actual bounded inputs, cohort dedup,2,629records/731drops in latest run | Broader expert coverage, reduced capture drops, committed-token MTP sampling and integrated physical admission |
+| Actual-activation samples, bounded/pinned, no foreground stalls | Earlier live campaigns exercised evaluation; latest7f803fe campaign offered2,473records/727drops but evaluated0 | Fix idle-worker starvation, broader expert coverage, reduced capture drops, committed-token MTP sampling and integrated physical admission |
 | Idle evaluation against canonical official experts | First campaign36–44% local error reductions; latest seven experts46–73%, one live paired sequence rollback | Retain quality under workload shifts and full-sequence publication gates |
 | Server-owned requantization | Native IQ2/Q2 quantizers generated source-bound sidecars in both campaigns; true idle owner pump passes smallGPUfixture | Live autonomous idle publication/confirmation after new pump, broader expert coverage and restart reuse |
 | Versioned persistence and rollback | Atomic source-bound sidecars and corruption fixtures pass; native restart discovery pending | Source/calibration/codec hashes, atomic crash-safe sidecars, restart reuse, invalidation and rollback exercised |
 | Dynamic expert memory and severe pressure | VMM group-backed baseline integrated; small real physical refund/reload fixtures pass | Demonstrated physical baseline reclamation, frequency/recency policy, explicit degraded recovery; no ordinary disk-only misses |
-| Fixed KV storage and continued requests | Opt-in resident-session alias, pinned quota wiring and both session-switch preservation hooks integrated; CPU tests pass; live HTTP check running | Bounded non-swappable cache, actual HTTP continuation hit and suffix-only work despite expert upgrades |
+| Fixed KV storage and continued requests | Actual7f803fe HTTP test:7semantic checks and4generated-turn cache hits, including A/B session switches and a native expert publication | Retain bounded non-swappable cache/reuse under concurrent streams, pressure and64K context |
 | Native MTP speculation | Native-value7.913GiB artifact executed realHTTPrequests; sequential verifier functional, short strictdecode10.43/7.21TPS; committedsamplingGPUcomponent passes | Integrated committedsampling,64Krollback admission/performance and speed-worthy batching; actualone-layer32-head64Koracles pass but fullmodel batch unqualified |
 | Standard HTTP serving and cancellation | Lucebox HTTP exists; fast path single-owner | Required endpoints/options, readiness/metrics, bounded queues/output, 1/2/4-stream fairness and resource tests |
 | Full-sequence fidelity | Live16-position baseline and paired candidate assessment/rollback complete; originalpostEOSrowexplicit, derived15-positionteacher productionCPUload passes; practicalnative10/12 and official10/12,11/12 JSONanswersagree | Cold15-position baseline failed observed GPU growth despite tracked quota; trace identifies ticketable cached pool. Positive confirmation, workload-shift evaluation, independent postrollback numericalcheck |
 | Precision fidelity | Native reference preserves official encodings; fast engine changes several paths | Inventory complete; isolated rawFP8/compressedFP4 CPUoracles and boundarysourcefixtures pass; GPU/emittedrow/livequality stillrequired beforeenablement |
 | Performance | Two fresh65553-token runs:513.51–520.29prefill /11.77–11.93decode | Requalify integrated design with sampling enabled, maintenance interrupted by foreground and bounded cache/memory |
 
+## Current integration work
+
+No root full-model server remains running. The7f803fe campaign is terminal.
+The merged mandatory bank and two-layer resumable-prefill proofs are described
+in `WORKSPACE_STAGER_INTEGRATION_STATUS.md`. Serving582d4f0 additionally closes
+stager/prepaid allocation when previously declared coverage is withdrawn; root
+reran its CPU accounting tests successfully. Physical production hooks and the
+idle-worker regression repair are in progress, not yet qualified. Default-off
+concurrent serving still needs complete bulk-prefill integration and actual
+HTTP qualification. Previous64K performance must not be attributed to this
+integration state.
+
 ## Parallel ownership
 
-- Native activation capture and idle worker contract: `~/ds41-lucebox-maintenance`.
-- Canonical-source quantization/evaluation/sidecar publication: `~/ds41-lucebox-quantization`.
-- Physical baseline reclamation and pressure: `~/ds41-lucebox-reclaim`.
+- Idle worker and existing EXL3 quantizer evaluation: `~/ds41-lucebox-exl3-calibration`.
+- Shared physical workspace accounting: `~/ds41-lucebox-workspace-wiring`.
+- Resumable bulk prefill and concurrent decode: `~/ds41-lucebox-adaptive-prefill`.
 - Root integration, request lifecycle, cache and sequence quality: `~/ds41-lucebox-serving`
   plus this control/evidence repository.
 
-All branch from preserved combined build provenance `bef607b`; the compiled fast
-baseline remains immutable. GPU work shares `/home/llm-server/llm-lab/run/suite.lock`.
+Worktrees have distinct source manifests; the compiled fast baseline remains
+immutable. GPU work shares `/home/llm-server/llm-lab/run/suite.lock`.
 CPU/source work proceeds in parallel. Test relevant small operators first; full
 requests remain bounded at600seconds. No automatic service startup.
 
@@ -53,7 +65,12 @@ local errors, full-network distributions and practical answers. Expert-version
 changes do not invalidate session KV by themselves. Exact kernel comparisons are
 address/lifetime/arithmetic debugging tools, not a requirement to freeze precision.
 
-## Draft preparation checkpoint
+## Historical checkpoints
+
+The sections below retain the sequence of earlier findings. Later evidence and
+the current integration table above supersede their pending/running statements.
+
+### Draft preparation checkpoint
 
 The released `mtp.*` namespace is the official DSpark draft architecture, already
 supported structurally by the native loader; DSpark is not a different speculative
