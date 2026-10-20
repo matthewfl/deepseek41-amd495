@@ -71,7 +71,7 @@ unset GGML_CUDA_ENABLE_UNIFIED_MEMORY
 export DS41_CHUNK="${DS41_CHUNK:-8192}"
 export DS41_CONTEXT="${DS41_CONTEXT:-73728}"
 session_slots="${DS41_PREFIX_CACHE_SLOTS:-0}"
-[[ "$session_slots" =~ ^[0-4]$ ]] || { echo 'DS41_PREFIX_CACHE_SLOTS must be 0..4' >&2; exit 2; }
+[[ "$session_slots" =~ ^[0-8]$ ]] || { echo 'DS41_PREFIX_CACHE_SLOTS must be 0..8' >&2; exit 2; }
 session_args=(--prefix-cache-slots "$session_slots" --disk-prefix-cache off)
 if (( session_slots > 0 )); then
   [[ -n "${DS41_ENGINE_BINARY:-}" && -n "${DS41_ENGINE_LIBRARY_DIR:-}" ]] || {
