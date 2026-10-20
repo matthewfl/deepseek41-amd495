@@ -1,6 +1,12 @@
 # 64K performance acceptance and architectural work
 
-> Current checkpoint: completed native64K benchmark **175.00 prefill /0.5074 strict decode TPS**.
+> Latest live Lucebox-derived path: **445.82 prefill / 11.668 strict decode TPS**
+> after 65,553 uncached input tokens, with resident compact experts and background
+> native FP4 upgrades. Decode passes; prefill remains below 500. These are different
+> arithmetic/checkpoint paths from the older native reference results below.
+> See [current measurements, invariants and limitations](DECODE_FIRST_EXECUTION.md).
+
+> Historical native-reference checkpoint: completed native64K benchmark **175.00 prefill /0.5074 strict decode TPS**.
 > Actual prefill-layer and post64Kdecode profiles are now available. See
 > [benchmark/profile report and target budgets](CHECKPOINT_BENCHMARK_PROFILE.md).
 > Historical results below are retained as evidence, not the latest rates.
