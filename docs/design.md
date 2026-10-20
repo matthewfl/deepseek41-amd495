@@ -26,6 +26,12 @@ second with 64K tokens already in context**, then at least **500 prefill tokens 
 second for a 64K input**. Decode comes first. Results must identify the checkpoint,
 precision policy, actual context length, speculative acceptance, and concurrency.
 A fast isolated kernel is useful evidence, but does not establish server throughput.
+For review, the proposed acceptance workload is one active sequence first, with
+concurrency reported separately. Decode counts committed output tokens, never
+rejected speculative proposals. Report end-to-end prefill including Engram I/O
+and scheduling, alongside executor-only timing and client-observed latency.
+Whether 500 TPS must hold across the whole 64K prompt, the final chunk at 64K,
+or both should be confirmed; publish both measurements to avoid ambiguity.
 
 Good output quality matters more than reproducing exactly the same sampled text.
 The system must nevertheless measure the loss caused by its representations and
