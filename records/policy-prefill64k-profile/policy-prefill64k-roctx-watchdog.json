@@ -1,0 +1,10 @@
+{
+  "pid": 201365,
+  "exe": "/home/llm-server/ds41-lucebox-decode/adaptive/build-policy-a82a6164f9/luce_server",
+  "start_ticks": "3461524",
+  "guard_available_gib": 15.4,
+  "minimum_observed_available_gib": 16.02709197998047,
+  "reason": "benchmark_terminal",
+  "signals_sent": [],
+  "finished_at": 1792470606.2717016
+}
