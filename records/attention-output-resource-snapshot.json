@@ -1,0 +1,166 @@
+{
+  "scope": "Compiler metadata only; dynamic LDS/actual occupancy not represented. Cache keys/source digests retained for attribution.",
+  "kernels": [
+    {
+      "cache_key": "6af023cf3415f8030d8e1f06bff9f6bf86cf0c62d8ccbb04e97fa10541a97a3a",
+      "kernel_source_sha256": "fdffb51ec78edd2f31ac0242dd1027b39fcc3bee644994b460e45be7137acc77",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "5",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "348",
+            "TotalSGPRs": "37",
+            "VGPRs": "256",
+            "VGPRs Spill": "94"
+          },
+          "n_max_threads": null,
+          "n_regs": 256,
+          "n_spills": 181,
+          "scratch_bytes": 348
+        }
+      },
+      "role": "full32_serial"
+    },
+    {
+      "cache_key": "304f6a0bddbaf585e537f0b8e0c60c537df9bb0d66c4712692e1eabdee7d338a",
+      "kernel_source_sha256": "ed6d61fb3f4e4242b6953cd8e865eaa125f93b48bd613cb7e22db1c5cbdfafc0",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "12",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "0",
+            "TotalSGPRs": "31",
+            "VGPRs": "117",
+            "VGPRs Spill": "0"
+          },
+          "n_max_threads": null,
+          "n_regs": 117,
+          "n_spills": 0,
+          "scratch_bytes": 0
+        }
+      },
+      "role": "quad_serial"
+    },
+    {
+      "cache_key": "5b49f40483b29aecba68ab299fa6bae3c2f95be71c59fa73071ca5622ef930fa",
+      "kernel_source_sha256": "f179e35b80b1d2cc6fe5c722d12ff0ec4efaa646151150362d40b3b4b1ddc8d9",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "5",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "984",
+            "TotalSGPRs": "31",
+            "VGPRs": "256",
+            "VGPRs Spill": "253"
+          },
+          "n_max_threads": null,
+          "n_regs": 256,
+          "n_spills": 499,
+          "scratch_bytes": 984
+        }
+      },
+      "role": "other_recent_attention_candidate"
+    },
+    {
+      "cache_key": "310a52c263d2f20fc685248f16cd700290761fe9474f4aa004903eb2ea1fa46a",
+      "kernel_source_sha256": "fb411f5c97c9149312ba51e88b2de64ba48c3838f5390ee8d766755caf1c5ea3",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "5",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "1224",
+            "TotalSGPRs": "31",
+            "VGPRs": "256",
+            "VGPRs Spill": "313"
+          },
+          "n_max_threads": null,
+          "n_regs": 256,
+          "n_spills": 619,
+          "scratch_bytes": 1224
+        }
+      },
+      "role": "other_recent_attention_candidate"
+    },
+    {
+      "cache_key": "555447b9892814c6b1ad39e01191afba2e21c9529a9a664ebbb2dee1fe3d2790",
+      "kernel_source_sha256": "d5cc24d3f11822adc916d95e268e0b847d648d6dd034ccfa0a919d054458de74",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "5",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "336",
+            "TotalSGPRs": "37",
+            "VGPRs": "256",
+            "VGPRs Spill": "91"
+          },
+          "n_max_threads": null,
+          "n_regs": 256,
+          "n_spills": 175,
+          "scratch_bytes": 336
+        }
+      },
+      "role": "other_recent_attention_candidate"
+    },
+    {
+      "cache_key": "9b02ec8e0ee5975676c732e3a0ce10e46d54357e3488bcce7bcb19958a70bb1c",
+      "kernel_source_sha256": "048584bd01e88d8135feae85ebbcde9d5a4e2004d66211a7c2902b05a733ded0",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "9",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "0",
+            "TotalSGPRs": "36",
+            "VGPRs": "150",
+            "VGPRs Spill": "0"
+          },
+          "n_max_threads": null,
+          "n_regs": 150,
+          "n_spills": 0,
+          "scratch_bytes": 0
+        }
+      },
+      "role": "other_recent_attention_candidate"
+    },
+    {
+      "cache_key": "9b02ec8e0ee5975676c732e3a0ce10e46d54357e3488bcce7bcb19958a70bb1c",
+      "kernel_source_sha256": "048584bd01e88d8135feae85ebbcde9d5a4e2004d66211a7c2902b05a733ded0",
+      "resources": {
+        "run_kernel": {
+          "extra": {
+            "Dynamic Stack": "False",
+            "LDS Size [bytes/block]": "0",
+            "Occupancy [waves/SIMD]": "9",
+            "SGPRs Spill": "0",
+            "ScratchSize [bytes/lane]": "0",
+            "TotalSGPRs": "36",
+            "VGPRs": "150",
+            "VGPRs Spill": "0"
+          },
+          "n_max_threads": null,
+          "n_regs": 150,
+          "n_spills": 0,
+          "scratch_bytes": 0
+        }
+      },
+      "role": "existing_split_output_cached_source"
+    }
+  ]
+}

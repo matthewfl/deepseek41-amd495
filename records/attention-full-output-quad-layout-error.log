@@ -1,0 +1,55 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+2026-10-19 21:23:03  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_attention_full_output.py", line 31, in <module>
+    start=time.monotonic();expected=reference(q,kv,sink,ids,512**-.5);actual=candidate(q,kv,sink,ids,512**-.5);torch.cuda.synchronize();prepare=time.monotonic()-start
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_attention_full_output.py", line 17, in candidate
+    def candidate(*args):return full_output(*args,head_tile=a.head_tile)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/attention_full_output_quad.py", line 64, in sparse_attn
+    build_quad(q.shape[2],q.shape[3],scale)(q,kv,out,sink,ids)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 461, in __call__
+    kernel = self.compile(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 391, in compile
+    kernel_result = compile(
+                    ^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 111, in compile
+    return cached(
+           ^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/cache/__init__.py", line 74, in cached
+    return _dispatch_map[execution_backend].cached(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/cache/kernel_cache.py", line 365, in cached
+    kernel = JITKernel(
+             ^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 132, in __init__
+    adapter = self._compile_and_create_adapter(func, out_idx)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 247, in _compile_and_create_adapter
+    artifact = tilelang.lower(
+               ^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 330, in lower
+    host_mod, device_mod, params, target, target_host = lower_to_host_device_ir(
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 304, in lower_to_host_device_ir
+    mod = LowerAndLegalize(mod, target)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/phase.py", line 205, in LowerAndLegalize
+    mod = tilelang.transform.LayoutInference()(mod)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/tvm/python/tvm/ir/transform.py", line 171, in __call__
+    return _ffi_transform_api.RunPass(self, mod)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/tvm_ffi/cython/function.pxi", line 929, in tvm_ffi.core.Function.__call__
+tvm.error.InternalError: Layout infer conflict between rescale and a0 in T.Parallel loop:
+    loop Fragment((16, 128) -> (8,), replicate: 1, thread: 256, forward_thread: _j // 16 * 32 + _i % 2 * 16 + _j % 16, forward_index: (_i // 2,), thread_range: I.Range(0, 256))
+    fragment Fragment((16,) -> (8,), replicate: 64, thread: half * 128 + 96 + 16 + 15 + 1, forward_thread: half * 128 + _rep % 4 * 32 + _i % 2 * 16 + _rep // 4, forward_index: (_i // 2,), thread_range: I.Range(0, 256))
+
+[Inferior 1 (process 98174) exited with code 01]

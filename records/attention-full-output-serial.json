@@ -1,0 +1,131 @@
+{
+  "status": "PASS",
+  "scope": "Resident random attention: score reuse versus the unchanged split-output kernel.",
+  "head_tile": 32,
+  "variant": "halves",
+  "sources": {
+    "experiments/attention_full_output.py": "aa379b15f32e7d2beb6bfb43598e71195188bdb001ba4daacf3299d922b5dc61",
+    "experiments/attention_full_output_quad.py": "58cc0e2d444335747dcae92dec1c86eb5503610eee5a467f0d54610e5d6b1a80",
+    "python/ds41_attention_kernel.py": "d7e242df4b75ed6484c9e6dadc924139e9c434d3019d66359e4e15ca0000ca48"
+  },
+  "cases": [
+    {
+      "rows": 1,
+      "topk": 640,
+      "compile_and_first_seconds": 4.010550085000432,
+      "bit_exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "modes": {
+        "split": {
+          "seconds": [
+            0.0004465909987629857,
+            0.00013589999798568897,
+            0.0001228399996762164
+          ],
+          "median_seconds": 0.00013589999798568897
+        },
+        "full": {
+          "seconds": [
+            0.0002552900004957337,
+            0.0001687299991317559,
+            0.00017841999942902476
+          ],
+          "median_seconds": 0.00017841999942902476
+        }
+      }
+    },
+    {
+      "rows": 17,
+      "topk": 129,
+      "compile_and_first_seconds": 0.00023906999922473915,
+      "bit_exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "modes": {
+        "split": {
+          "seconds": [
+            0.0001155499994638376,
+            0.00010841100083780475,
+            0.00011000000085914508
+          ],
+          "median_seconds": 0.00011000000085914508
+        },
+        "full": {
+          "seconds": [
+            0.00010199000098509714,
+            0.0001029799968819134,
+            8.772000001044944e-05
+          ],
+          "median_seconds": 0.00010199000098509714
+        }
+      },
+      "row_replay_exact": [
+        0,
+        16
+      ]
+    },
+    {
+      "rows": 8192,
+      "topk": 128,
+      "compile_and_first_seconds": 0.0936842160008382,
+      "bit_exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "modes": {
+        "split": {
+          "seconds": [
+            0.046496563001710456,
+            0.04677419299696339,
+            0.04648844300027122
+          ],
+          "median_seconds": 0.046496563001710456
+        },
+        "full": {
+          "seconds": [
+            0.04050008800186333,
+            0.04020856900024228,
+            0.040084937998472014
+          ],
+          "median_seconds": 0.04020856900024228
+        }
+      },
+      "row_replay_exact": [
+        0,
+        16,
+        8191
+      ]
+    },
+    {
+      "rows": 8192,
+      "topk": 640,
+      "compile_and_first_seconds": 0.39480828999876394,
+      "bit_exact": true,
+      "nmse": 0.0,
+      "max_abs": 0.0,
+      "modes": {
+        "split": {
+          "seconds": [
+            0.20482362500115414,
+            0.20414271499976167,
+            0.20307622399923275
+          ],
+          "median_seconds": 0.20414271499976167
+        },
+        "full": {
+          "seconds": [
+            0.18166278900025645,
+            0.1799689079998643,
+            0.17682543499904568
+          ],
+          "median_seconds": 0.1799689079998643
+        }
+      },
+      "row_replay_exact": [
+        0,
+        16,
+        8191
+      ]
+    }
+  ]
+}

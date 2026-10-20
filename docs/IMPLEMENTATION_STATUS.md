@@ -4030,3 +4030,13 @@ Combined query replay is~0.26s with exact indices. Actual three-layer64K probing
 reduces index batches1821 ->512 but does not demonstrate an attention speedup
 (7.84s vs7.60s). No model TPS gain or quality acceptance is claimed. See
 `FAST_ITERATION.md` for memory scopes, preserved failures and next diagnostics.
+
+### Attention score reuse has a component candidate
+
+A native64K partial probe separates1.60s nested indexer span from7.13s layer2
+attention and records six new Dynamo graphs, so it is not a steady-state result.
+An isolated serial-loop kernel reuses QK/softmax across both output halves and
+matches tested BF16 outputs/row replay exactly:8192/top640 improves204.1ms to180.0ms.
+Unrolled versions spill registers and lose; a quarter-output variant is slightly
+faster but numerically different. Keep both experimental; real-model replay,
+KV/MTP qualification and actual64K performance acceptance are still required.

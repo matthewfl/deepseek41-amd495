@@ -1,0 +1,17 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 98743]
+[Detaching after vfork from child process 98766]
+[Detaching after vfork from child process 98767]
+[Detaching after vfork from child process 98774]
+[Detaching after vfork from child process 98775]
+2026-10-19 21:25:36  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
+2026-10-19 21:25:42  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:137): TileLang completes to compile kernel `run`
+{"rows": 1, "topk": 640, "compile_and_first_seconds": 6.660260583998024, "bit_exact": true, "nmse": 0.0, "max_abs": 0.0, "modes": {"split": {"seconds": [0.0006594799997401424, 0.00013619999663205817, 0.00012317000073380768], "median_seconds": 0.00013619999663205817}, "full": {"seconds": [0.00021096999989822507, 0.00012331100151641294, 0.00012357000014162622], "median_seconds": 0.00012357000014162622}}}
+{"rows": 17, "topk": 129, "compile_and_first_seconds": 0.0003781100022024475, "bit_exact": true, "nmse": 0.0, "max_abs": 0.0, "modes": {"split": {"seconds": [0.000139899999339832, 9.418999979970977e-05, 0.00010578999717836268], "median_seconds": 0.00010578999717836268}, "full": {"seconds": [0.0001847099993028678, 0.00016040999980759807, 0.00017378000120515935], "median_seconds": 0.00017378000120515935}}}
+{"rows": 8192, "topk": 128, "compile_and_first_seconds": 0.11583986199912033, "bit_exact": false, "nmse": 9.977154519225095e-11, "max_abs": 0.0001220703125, "modes": {"split": {"seconds": [0.04619934299989836, 0.0465285030004452, 0.04651999300040188], "median_seconds": 0.04651999300040188}, "full": {"seconds": [0.06364404499981902, 0.06352589499874739, 0.0633886950017768], "median_seconds": 0.06352589499874739}}}
+{"rows": 8192, "topk": 640, "compile_and_first_seconds": 0.5062144289986463, "bit_exact": false, "nmse": 9.219999763665498e-11, "max_abs": 6.103515625e-05, "modes": {"split": {"seconds": [0.2007259919992066, 0.20100808299685013, 0.19989969200105406], "median_seconds": 0.2007259919992066}, "full": {"seconds": [0.2919162170001073, 0.2915669260000868, 0.29219161800210713], "median_seconds": 0.2919162170001073}}}
+[Inferior 1 (process 98671) exited normally]

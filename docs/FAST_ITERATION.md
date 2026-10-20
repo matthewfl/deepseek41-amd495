@@ -1548,3 +1548,72 @@ Evidence: `fused-indexer-workspace*`, `compiled-fp4-activation*`,
 exited0; inference tests stayed under600s and suite locking. Next priority is
 separating indexed attention from sparse attention/dense projections, not assuming
 that a17x isolated QAT improvement translates to17x model throughput.
+
+### Indexed-attention attribution and score reuse candidates
+
+The next actual64K three-layer probe completes in27.997s. Layer2 attention's GPU
+stream span is7.128s, with a nested indexer span1.599s (CPU submission3.458s).
+Dynamo stats grow from3 to9unique graphs during inference. This proves the probe
+contains first-use graph capture/compilation activity, not that all six graphs
+belong to the indexer. Nested spans include stream idle/host effects and must not
+be summed with their parent. Evidence: `native-64k-indexer-attribution.{json,log}`.
+
+The existing TileLang attention computes the full QK/softmax twice, once for each
+256-dimensional output half. `attention_full_output.py` reuses these scores for
+two independent F32 output accumulators, preserving64-key online softmax order,
+BF16 probabilities and sink normalization. Initial unrolled code is exact but
+slower:8192queries/top640 takes252.62ms versus202.25ms. Compiler metadata reports
+256VGPRs and336scratch bytes/lane versus the cached split kernel's150VGPRs/no
+scratch. This is compiler resource data, not measured runtime occupancy; dynamic
+LDS is not included in its reported LDS field.
+
+Serializing the QK part loop makes this two-half candidate faster despite some
+remaining spills. It matches every BF16 output bit in1/top640,17/top129,
+8192/top128 and8192/top640 random-data cases. Sample rows0/16/8191 (where present)
+also match separate single-row replay exactly. Timings:
+
+| Resident query case | Existing split output | Serial two-half output |
+| --- | ---: | ---: |
+| 8192 queries,128keys | 46.50ms | 40.21ms |
+| 8192 queries,640keys | 204.14ms | 179.97ms |
+
+Single-row timings are launch sensitive and the two-half candidate is slower in
+that case; no decode replacement is proposed from this screen.
+
+A second `attention_full_output_quad.py` variant uses16heads/128keys/four128-wide
+outputs but still updates online softmax in64-key steps. A16head/64key tile first
+failed warp-layout inference. The larger-key variant needed explicit shared score
+exchange and shared online state: direct fragment slicing first conflicted in
+layout inference, then failed numerically. Those failures remain preserved. A
+loop variable named `half` also conflicted with the HIP type name and was renamed.
+With correct exchange/state, unrolling is slower; serial part loops reduce the
+compiler result to117VGPRs/no spills and improve8192/top640 from201.35 to175.87ms
+(and8192/top128 from46.30 to39.31ms). Its output differs slightly from the old
+kernel (NMSE~9.2e-11..1.0e-10), unlike the two-half candidate, and its cross-row
+replay has not been checked. Prefer the exact two-half candidate for the next
+released-model replay before considering that small additional timing difference.
+
+These are isolated random resident-kernel screens with65536KV positions, not
+model TPS, target quality, full KV lifecycle or MTP acceptance. Only experiment
+files were added; the serving attention source/binary/default remains unchanged.
+The next integration must compare real prefix states/logits and speculative
+replay, then check warmed attention spans rather than extrapolating12% kernel
+speedup to12% model speedup. The actual64K500/10TPS target remains open.
+
+New TileLang compilation initially could not find rocWMMA headers even though
+cached kernels ran. Existing headers are available in the user's source tree;
+no root install was needed. Reproduce under the suite lock with the native Python
+wrapper and600s cap, setting:
+
+```
+CPLUS_INCLUDE_PATH=/home/llm-server/llm-lab/src/ds41-review/rocWMMA/library/include
+```
+
+`check_attention_full_output.py --report NEW.json` tests the current serial
+two-half candidate; `--variant quad --head-tile 16` tests the serial quarter
+candidate. Replace its `T.serial` part loops with `T.unroll` only to reproduce the
+earlier unrolled screens. Evidence: `attention-full-output*.{json,log}` and
+`attention-output-resource-snapshot.json`. Resource records retain generated
+source digests/cache keys; the test records also fingerprint experiment sources.
+All successful tests exited0 in seconds; no full model was loaded for kernel
+iteration. Failed candidates were neither published nor substituted silently.

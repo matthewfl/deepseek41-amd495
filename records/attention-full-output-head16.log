@@ -1,0 +1,84 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+2026-10-19 21:21:08  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_attention_full_output.py", line 28, in <module>
+    start=time.monotonic();expected=reference(q,kv,sink,ids,512**-.5);actual=candidate(q,kv,sink,ids,512**-.5);torch.cuda.synchronize();prepare=time.monotonic()-start
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_attention_full_output.py", line 14, in candidate
+    def candidate(*args):return full_output(*args,head_tile=a.head_tile)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/attention_full_output.py", line 97, in sparse_attn
+    build_full_output(q.shape[2],q.shape[3],scale,head_tile=head_tile)(q,kv,out,sink,ids)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 461, in __call__
+    kernel = self.compile(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 391, in compile
+    kernel_result = compile(
+                    ^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/__init__.py", line 111, in compile
+    return cached(
+           ^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/cache/__init__.py", line 74, in cached
+    return _dispatch_map[execution_backend].cached(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/cache/kernel_cache.py", line 365, in cached
+    kernel = JITKernel(
+             ^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 132, in __init__
+    adapter = self._compile_and_create_adapter(func, out_idx)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/jit/kernel.py", line 247, in _compile_and_create_adapter
+    artifact = tilelang.lower(
+               ^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 330, in lower
+    host_mod, device_mod, params, target, target_host = lower_to_host_device_ir(
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/lower.py", line 304, in lower_to_host_device_ir
+    mod = LowerAndLegalize(mod, target)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/engine/phase.py", line 205, in LowerAndLegalize
+    mod = tilelang.transform.LayoutInference()(mod)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/tvm/python/tvm/ir/transform.py", line 171, in __call__
+    return _ffi_transform_api.RunPass(self, mod)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python/tvm_ffi/cython/function.pxi", line 929, in tvm_ffi.core.Function.__call__
+  File "<unknown>", line 0, in tvm::transform::Pass::operator()(tvm::IRModule) const
+  File "<unknown>", line 0, in tvm::transform::Pass::operator()(tvm::IRModule, tvm::transform::PassContext const&) const
+  File "<unknown>", line 0, in tvm::tirx::transform::PrimFuncPassNode::operator()(tvm::IRModule, tvm::transform::PassContext const&) const
+  File "<unknown>", line 0, in tvm::tl::LayoutInferencer::Substitute(tvm::tirx::PrimFunc, bool)
+  File "<unknown>", line 0, in tvm::tl::BufferUseDefCollector::Run()
+  File "<unknown>", line 0, in tvm::tl::BufferUseDefCollector::RunInferStep(int, tvm::tl::InferLevel, bool, tvm::ffi::Map<tvm::tirx::Buffer, tvm::tl::Layout, void>&, tvm::ffi::Map<tvm::tirx::Buffer, tvm::tl::Layout, void> const&, std::deque<int, std::allocator<int> >&, std::vector<bool, std::allocator<bool> >&)
+  File "<unknown>", line 0, in tvm::tl::GemmNode::InferLayout(tvm::tl::LayoutInferArgs const&, tvm::tl::InferLevel) const
+  File "python/tvm_ffi/cython/function.pxi", line 1083, in tvm_ffi.core.tvm_ffi_callback
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/tileop/gemm/__init__.py", line 15, in gemm_infer_layout
+    return gemm.infer_layout(target, thread_nums)
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/tileop/gemm/__init__.py", line 129, in infer_layout
+    return impl_class(self).infer_layout(target, thread_nums)
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/rocm/op/gemm/gemm_wmma.py", line 50, in infer_layout
+    self.C: wmma_emitter.make_wmma_store_layout(self.C),
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/rocm/intrinsics/wmma_macro_generator.py", line 464, in make_wmma_store_layout
+    return T.Fragment(shape, forward_thread_fn=forward_thread, forward_index_fn=forward_index)
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/layout/fragment.py", line 77, in __init__
+    forward_index = forward_index_fn(*vars) if forward_index_fn else None
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/rocm/intrinsics/wmma_macro_generator.py", line 459, in forward_index
+    warp_j = (j // micro_size_y) % warp_cols
+
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/tilelang/3rdparty/tvm/python/tvm/tirx/expr.py", line 118, in __mod__
+    return _ffi_api._OpFloorMod(self, other, None)  # type: ignore
+
+  File "python/tvm_ffi/cython/function.pxi", line 929, in tvm_ffi.core.Function.__call__
+  File "<unknown>", line 0, in tvm::floormod(tvm::PrimExpr, tvm::PrimExpr, tvm::Span)
+  File "/project/3rdparty/tvm/src/arith/const_fold.h", line 322, in tvm::ffi::Optional<tvm::PrimExpr> tvm::arith::TryConstFold(tvm::PrimExpr, tvm::PrimExpr) [with Op = tvm::tirx::FloorMod]
+tvm.error.InternalError: Check failed: pb->value != 0 (0 vs. 0) : Divide by zero
+[Inferior 1 (process 97977) exited with code 01]

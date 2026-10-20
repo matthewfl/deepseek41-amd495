@@ -1,0 +1,11 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[Detaching after vfork from child process 96002]
+[Detaching after vfork from child process 96004]
+[Detaching after vfork from child process 96007]
+{"status": "layer_probe_complete", "seconds": 27.99723523799912, "layers": 3}
+[Inferior 1 (process 95870) exited normally]
