@@ -79,6 +79,12 @@ class VersionTransitions:
                 return None
             if len(self.pending) >= self.max_pending:
                 raise RuntimeError("transition queue full")
+            # Covered inference never demand-loads an old tier on the owner.
+            # New target IO remains confined to _prepare background worker.
+            coverage = getattr(self.pool, "coverage", None)
+            require_resident = require_resident or bool(
+                coverage is not None and coverage.baselines
+            )
             old = (
                 self.pool.acquire_resident_version(previous)
                 if require_resident

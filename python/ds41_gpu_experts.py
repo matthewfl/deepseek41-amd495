@@ -18,6 +18,7 @@ from ds41_checkpoint import NativeLinear
 from ds41_native import NativeOps
 from ds41_expert_versions import ExpertVersion
 from ds41_vendor import TransientFp4Projection
+from ds41_resident_coverage import ResidentCoverage
 
 
 class NativeExpertModule(torch.nn.Module):
@@ -203,6 +204,7 @@ class GpuExpertPool:
         self._resident = self._reserved = 0
         self._closed = False
         self.hits = self.loads = self.evictions = 0
+        self.coverage = ResidentCoverage(self)
 
     def enable_routed_wmma(
         self,
@@ -635,6 +637,8 @@ class GpuExpertPool:
             if self._resident + self._reserved + needed <= self.budget:
                 break
             version = self._versions[key]
+            if self.coverage.protected(key):
+                continue
             if version.pins or version.failed:
                 continue
             version.events = [event for event in version.events if not event.query()]
@@ -896,6 +900,12 @@ class GpuExpertPool:
                 if isinstance(version.module, NativeExpertModule):
                     version.module.compiled_executor = executor
 
+    def handle_memory_pressure(self, *, severe=False, target_bytes=None):
+        """Only verified severe host pressure can remove baseline coverage."""
+        return self.coverage.handle_memory_pressure(
+            severe=severe, target_bytes=target_bytes
+        )
+
     def set_budget(self, bytes, *, reclaim=True):
         bytes = operator.index(bytes)
         if bytes < 0:
@@ -917,6 +927,7 @@ class GpuExpertPool:
     def stats(self):
         with self._lock:
             return {
+                "resident_coverage": self.coverage.stats(),
                 "budget_bytes": self.budget,
                 "host_mapped_payload_bytes": sum(
                     v.bytes
@@ -964,7 +975,10 @@ class GpuExpertPool:
 
     def close(self):
         with self._lock:
+            if self.coverage.active_snapshots:
+                raise RuntimeError("cannot close pool with active precision snapshots")
             self._closed = True
+            self.coverage.clear()
             self._preferred_versions.clear()
             pending = list(self._pending.values())
             self._pending.clear()
