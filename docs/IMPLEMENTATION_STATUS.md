@@ -3971,3 +3971,15 @@ failure, reclaim and initial budget rejection checks pass. The first integrated
 report's phase fields include warm replay (documented in its artifact note);
 its cold elapsed/IO measurements remain separate. Full64K, HTTP/adaptive,
 pressure/concurrency and quality acceptance remain open. See `FAST_ITERATION.md`.
+
+### Fixed router integration: correctness passed, decode gain negligible
+
+Opt-in fixed router preparation now seals actual parameter geometries and records
+compiled kernel identities in calibration provenance. Atomic binding and CPU
+regressions pass. Released-weight synthetic512/64K KV sequential/chunk and draft
+replay pass exactly; the matched64K warm five-position-plus-seeding median is
+0.764742s versus0.768286s before. This is no material decode gain and is not
+accepted-token TPS. The earlier14x router microbenchmark used a different native
+reduction baseline; actual integration already used vendor/source F32 GEMMs.
+No new default, quality approval or actual64K performance acceptance is claimed.
+See `FAST_ITERATION.md` and `records/released-router-fixed-64k.json`.

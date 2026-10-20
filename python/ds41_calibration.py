@@ -278,6 +278,9 @@ class ExpertCalibration:
                 routed_execution=getattr(
                     self.pool.ops, "routed_execution_identity", None
                 ),
+                router_projection=getattr(
+                    self.pool.ops, "router_projection_identity", None
+                ),
                 batched_chunk_index=getattr(
                     self.pool.ops, "batched_chunk_index_identity", None
                 ),

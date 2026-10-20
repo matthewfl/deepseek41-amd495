@@ -36,9 +36,12 @@ p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scala
 p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
 p.add_argument("--profile", action="store_true")
 p.add_argument("--fixed-dense", action="store_true")
+p.add_argument("--router-projection", choices=("f32", "bf16_triton"))
 p.add_argument("--prefix", type=int, choices=(512, 65536), default=512)
 p.add_argument("--input-report", type=Path)
 a = p.parse_args()
+if a.report.exists():
+    p.error("report exists; choose a new --report")
 input_case = None if a.input_report is None else json.loads(a.input_report.read_text())
 if input_case is not None and input_case.get("prefix") != a.prefix:
     p.error("input report must have the same synthetic prefix")
@@ -72,6 +75,7 @@ report = dict(
     routed_fp4_decode=a.routed_fp4_decode,
     routed_decode=a.routed_decode,
     fixed_dense=a.fixed_dense,
+    router_projection=a.router_projection,
     synthetic_seed=4951017,
     input_report=None if a.input_report is None else str(a.input_report),
 )
@@ -131,6 +135,23 @@ try:
             small_gemv=a.routed_small_gemv,
             fp4_decode=a.routed_fp4_decode,
         )
+    if a.router_projection:
+        phase("router_projection_prepare")
+        router_started = time.monotonic()
+        r.set_router_projection(a.router_projection)
+        report["router_prepare_seconds"] = time.monotonic() - router_started
+        report["router_projection_identity"] = r.pool.ops.router_projection_identity
+        report["router_observed_dtypes"] = {}
+        from ds41_dense import NativeGate
+
+        def observe_router(module, args):
+            dtype = str(args[0].dtype)
+            counts = report["router_observed_dtypes"]
+            counts[dtype] = counts.get(dtype, 0) + 1
+
+        for gate in r.model.modules():
+            if isinstance(gate, NativeGate):
+                handles.append(gate.register_forward_pre_hook(observe_router))
     if a.fixed_dense:
         # Probe-only cold binding, before contexts/transactions or execution.
         # Production serving exposure requires this integrated numerical gate.

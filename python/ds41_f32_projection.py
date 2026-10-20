@@ -7,6 +7,9 @@ The explicit bf16_triton mode accepts only already-BF16 operands and returns F32
 """
 
 import hashlib
+import ast
+import json
+from collections import Counter
 import math
 import operator
 from pathlib import Path
@@ -54,6 +57,7 @@ class FixedF32Projection:
             )
         )
         self.calls = self.chunks = self.peak_workspace = self.peak_output = 0
+        self._prepared = None
         self.identity = dict(
             mode="fixed_vendor_f32" if mode == "f32" else "fixed_triton_bf16_f32",
             input_dtype=str(self.input_dtype),
@@ -67,6 +71,108 @@ class FixedF32Projection:
                 Path(__file__).read_bytes()
             ).hexdigest(),
         )
+
+    @staticmethod
+    def _geometry(weight):
+        return (
+            tuple(weight.shape),
+            str(weight.dtype),
+            type(weight).__qualname__,
+            bool(weight.requires_grad),
+            bool(weight.is_inference()),
+        )
+
+    def _compiled_manifest(self, n, k):
+        """Identify the selected static wrapper, excluding autotune candidates.
+
+        Kernel source/launch hashes exclude cache paths and AOT ordinal comments.
+        Ambiguous or absent provenance fails before runtime adapters are bound.
+        """
+        from torch._inductor.codecache import PyCodeCache
+
+        choices = {}
+        for module in PyCodeCache.modules:
+            source = Path(module.__file__).read_text()
+            if "aten.bmm.dtype" not in source or "*bf16" not in source:
+                continue
+            tree = ast.parse(source)
+            shapes = Counter()
+            kernels = {}
+            launches = []
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                if (
+                    isinstance(node.func, ast.Name)
+                    and node.func.id == "assert_size_stride"
+                ):
+                    try:
+                        shapes[tuple(ast.literal_eval(node.args[1]))] += 1
+                    except (ValueError, TypeError):
+                        pass
+                if isinstance(node.func, ast.Attribute) and node.func.attr == "triton":
+                    if (
+                        len(node.args) >= 2
+                        and isinstance(node.args[0], ast.Constant)
+                        and isinstance(node.args[1], ast.Constant)
+                    ):
+                        name, code = node.args[0].value, node.args[1].value
+                        if isinstance(code, str) and "*fp32" in code:
+                            kernels[name] = hashlib.sha256(code.encode()).hexdigest()
+                if (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "run"
+                    and isinstance(node.func.value, ast.Name)
+                ):
+                    launches.append((node.func.value.id, ast.unparse(node)))
+            required = Counter([(self.rows, k), (n, k)])
+            if any(shapes[shape] < count for shape, count in required.items()):
+                continue
+            selected = [(name, call) for name, call in launches if name in kernels]
+            if not selected:
+                continue
+            manifest = dict(
+                shape=[self.rows, n, k],
+                kernels=[dict(name=name, sha256=kernels[name]) for name, _ in selected],
+                launches=[call for _, call in selected],
+            )
+            digest = hashlib.sha256(
+                json.dumps(manifest, sort_keys=True).encode()
+            ).hexdigest()
+            choices[digest] = manifest
+        if len(choices) != 1:
+            raise RuntimeError(
+                f"expected one compiled projection choice for{n}x{k}; found{len(choices)}"
+            )
+        digest, manifest = next(iter(choices.items()))
+        return dict(sha256=digest, **manifest)
+
+    @torch.inference_mode()
+    def prepare(self, weights):
+        """Warm actual parameter geometries once, then prohibit new variants."""
+        if self._prepared is not None:
+            raise RuntimeError("fixed projection is already prepared")
+        prepared = set()
+        manifests = {}
+        for weight in weights:
+            key = self._geometry(weight)
+            if key in prepared:
+                continue
+            n, k = weight.shape
+            sample = torch.zeros(1, k, device=weight.device, dtype=self.input_dtype)
+            result = self.linear(sample, weight)
+            torch.cuda.synchronize(self.device)
+            del result, sample
+            if self.mode == "bf16_triton":
+                manifests[(n, k)] = self._compiled_manifest(n, k)
+            prepared.add(key)
+        if not prepared:
+            raise ValueError("no router weights to prepare")
+        self.identity["prepared_weights"] = sorted(prepared)
+        self.identity["compiled_geometries"] = [
+            manifests[key] for key in sorted(manifests)
+        ]
+        self._prepared = frozenset(prepared)
 
     @torch.inference_mode()
     def linear(self, x, weight):
@@ -100,6 +206,8 @@ class FixedF32Projection:
             raise ValueError(
                 "contiguous operands matching the selected projection precision required"
             )
+        if self._prepared is not None and self._geometry(weight) not in self._prepared:
+            raise RuntimeError("unprepared fixed projection parameter geometry")
         count = math.prod(x.shape[:-1])
         n, k = weight.shape
         if not 1 <= count <= 1 << 20 or not n or not k:
@@ -148,5 +256,5 @@ class FixedF32Projection:
             peak_workspace_bytes=self.peak_workspace,
             peak_output_bytes=self.peak_output,
             derived_weight_cache_bytes=0,
-            memory_scope="warmed scratch includes any transient F32 weight, fixed input pad, GEMM output and4MiB allocator allowance; returned output separate; compiler/autotune and vendor/driver workspace excluded; unusual allocator policies need separate qualification"
+            memory_scope="warmed scratch includes any transient F32 weight, fixed input pad, GEMM output and4MiB allocator allowance; returned output separate; compiler/autotune and vendor/driver workspace excluded; unusual allocator policies need separate qualification",
         )

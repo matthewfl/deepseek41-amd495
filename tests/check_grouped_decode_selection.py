@@ -5,12 +5,65 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 import torch
-from ds41_dense import GroupedOutputProjection
+from ds41_dense import GroupedOutputProjection, NativeGate
 from ds41_model import TargetRuntime
 from ds41_checkpoint import NativeLinear
 
 
 class GroupedDecodeSelectionTests(unittest.TestCase):
+    def router_runtime(self):
+        r, _ = self.runtime()
+        r.model = torch.nn.Module()
+        gates = []
+        for _ in range(2):
+            gate = NativeGate.__new__(NativeGate)
+            torch.nn.Module.__init__(gate)
+            gate.base = SimpleNamespace(weight=torch.ones(4, 8, dtype=torch.bfloat16))
+            gate.fixed_projection = None
+            gate.pairwise_normalization = True
+            gates.append(gate)
+        r.model.gates = torch.nn.ModuleList(gates)
+        return r, gates
+
+    def test_router_prepare_publishes_atomically_and_can_disable(self):
+        r, gates = self.router_runtime()
+        op = SimpleNamespace(
+            prepare=Mock(),
+            identity=dict(mode="fixed_triton_bf16_f32", compiled_geometries=[]),
+        )
+        with patch("ds41_f32_projection.FixedF32Projection", return_value=op):
+            r.set_router_projection("bf16_triton")
+        self.assertTrue(all(g.fixed_projection is op for g in gates))
+        self.assertEqual(len(op.prepare.call_args.args[0]), 2)
+        self.assertEqual(
+            r.pool.ops.router_projection_identity["mode"], "fixed_triton_bf16_f32"
+        )
+        failed = SimpleNamespace(
+            prepare=Mock(side_effect=RuntimeError("compile failed"))
+        )
+        with patch("ds41_f32_projection.FixedF32Projection", return_value=failed):
+            with self.assertRaisesRegex(RuntimeError, "compile failed"):
+                r.set_router_projection("bf16_triton")
+        self.assertTrue(all(g.fixed_projection is op for g in gates))
+        self.assertIs(r.router_projection, op)
+        r.set_router_projection()
+        self.assertTrue(all(g.fixed_projection is None for g in gates))
+        self.assertIsNone(r.pool.ops.router_projection_identity)
+
+    def test_router_configuration_requires_clean_context_and_bounded_geometry(self):
+        r, gates = self.router_runtime()
+        with patch("ds41_f32_projection.FixedF32Projection") as factory:
+            r.position = 1
+            with self.assertRaises(RuntimeError):
+                r.set_router_projection("bf16_triton")
+            r.position = 0
+            with self.assertRaises(ValueError):
+                r.set_router_projection("bf16_triton", rows=0)
+            factory.assert_not_called()
+        r.router_projection = object()
+        with self.assertRaisesRegex(RuntimeError, "disable fixed router"):
+            r.set_compiled_math(True)
+
     def test_routed_decode_selection_forwards_at_clean_boundary(self):
         r, _ = self.runtime()
         r.pool.enable_routed_wmma = Mock()

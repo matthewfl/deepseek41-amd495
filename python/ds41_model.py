@@ -1156,6 +1156,67 @@ class TargetRuntime:
             if previous is not None:
                 previous.close()
 
+    def set_router_projection(self, mode=None, *, rows=128, workspace=64 << 20):
+        """Prepare/bind a fixed router only when all request contexts are clean."""
+        rows, workspace = operator.index(rows), operator.index(workspace)
+        if (
+            mode not in (None, "f32", "bf16_triton")
+            or rows not in (32, 64, 128, 256)
+            or not 0 <= workspace <= 512 << 20
+        ):
+            raise ValueError("invalid fixed router projection configuration")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(c.position or c.failed for c in self._contexts.contexts.values())
+            ):
+                raise RuntimeError(
+                    "reset all contexts and finish checkpoints before changing router projection"
+                )
+            if self.compiled_math_enabled:
+                raise RuntimeError(
+                    "fixed router projection requires separate host control"
+                )
+            gates = [
+                child for child in self.model.modules() if isinstance(child, NativeGate)
+            ]
+            previous = getattr(self, "router_projection", None)
+            if any(
+                getattr(gate, "fixed_projection", None) is not None
+                and getattr(gate, "fixed_projection", None) is not previous
+                for gate in gates
+            ):
+                raise RuntimeError("router projection is not owned by this runtime")
+            replacement = None
+            identity = None
+            if mode is not None:
+                if not gates:
+                    raise RuntimeError(
+                        "fixed router projection requires NativeGate adapters"
+                    )
+                from ds41_f32_projection import FixedF32Projection
+
+                replacement = FixedF32Projection(
+                    mode=mode, rows=rows, workspace=workspace
+                )
+                replacement.prepare([gate.base.weight for gate in gates])
+                identity = json.loads(json.dumps(replacement.identity))
+                identity["gate_adapter_sha256"] = hashlib.sha256(
+                    inspect.getsource(NativeGate.forward).encode()
+                ).hexdigest()
+                identity["pairwise_normalization"] = sorted(
+                    {gate.pairwise_normalization for gate in gates}
+                )
+            # Warm/compile/provenance errors above cannot partially publish.
+            for gate in gates:
+                gate.fixed_projection = replacement
+            self.router_projection = replacement
+            self.pool.ops.router_projection_identity = identity
+
     def enable_routed_wmma(
         self,
         *,
@@ -1221,6 +1282,11 @@ class TargetRuntime:
         return dict(
             chunk_control=getattr(self.pool.ops, "chunk_control_identity", None),
             routed_execution=getattr(self.pool.ops, "routed_execution_identity", None),
+            router_projection=(
+                None
+                if getattr(self, "router_projection", None) is None
+                else self.router_projection.stats()
+            ),
             grouped_decode=(
                 None if self.grouped_decode is None else self.grouped_decode.stats()
             ),
@@ -1684,6 +1750,10 @@ class TargetRuntime:
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
+            if getattr(self, "router_projection", None) is not None:
+                raise RuntimeError(
+                    "disable fixed router projection before changing compiled regions"
+                )
             if getattr(self, "grouped_decode", None) is not None:
                 raise RuntimeError(
                     "disable grouped decode before changing compiled regions"

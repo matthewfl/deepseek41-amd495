@@ -27,6 +27,11 @@ def main():
     p.add_argument("--engram-prefetch-mib", type=int, default=0)
     p.add_argument("--expert-io-workers", type=int, default=4)
     p.add_argument("--expert-prefetch", type=int, default=8)
+    p.add_argument(
+        "--router-projection",
+        choices=("f32", "bf16_triton"),
+        help="experimental fixed128row router projection; requires stable routing",
+    )
     p.add_argument("--context-mib", type=int, default=256)
     p.add_argument("--max-active", type=int, default=4)
     p.add_argument("--queue-capacity", type=int, default=16)
@@ -227,6 +232,12 @@ def main():
         p.error("grouped decode needs0..16384MiB and separate host control")
     if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
         p.error("packed FP4 decoder requires routed WMMA")
+    if a.router_projection and (
+        a.compiled_math or not a.stable_routing
+    ):
+        p.error(
+            "fixed router projection requires stable routing and separate host control"
+        )
     if not 0 <= a.routed_stream_groups <= 32 or (
         a.routed_stream_groups and not a.routed_wmma
     ):
@@ -251,10 +262,10 @@ def main():
     if a.routed_wmma and (a.compiled_math or not 32 <= a.routed_chunk_rows <= 32768):
         p.error("routed WMMA requires separate control and32..32768chunk rows")
     if a.native_hc_split and (
-        a.compiled_math or not (a.ordered_hc or a.deterministic_math)
+        a.compiled_math or not a.ordered_hc
     ):
         p.error(
-            "native HC split requires ordered/deterministic HC and separate host control"
+            "native HC split requires ordered HC and separate host control"
         )
     if a.fused_hc and a.compiled_math:
         p.error("select fused HC separately from the compiled-math control profile")
@@ -401,6 +412,8 @@ def main():
                 ),
             )
             try:
+                if a.router_projection:
+                    backend.runtime.set_router_projection(a.router_projection)
                 if a.engram_prefetch_mib:
                     backend.runtime.set_engram_prefetch(a.engram_prefetch_mib << 20)
                 if a.routed_wmma:

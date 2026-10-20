@@ -22,6 +22,7 @@ p.add_argument("--expert-gib", type=int, default=96)
 p.add_argument("--engram-prefetch-mib", type=int, default=0)
 p.add_argument("--expert-io-workers", type=int, default=4)
 p.add_argument("--expert-prefetch", type=int, default=8)
+p.add_argument("--router-projection", choices=("f32", "bf16_triton"))
 p.add_argument("--indexer-workspace-mib", type=int, default=0)
 p.add_argument("--stable-index-ties", action="store_true")
 p.add_argument("--fused-index-scores", action="store_true")
@@ -109,6 +110,7 @@ report = dict(
     engram_prefetch_mib=a.engram_prefetch_mib,
     expert_io_workers=a.expert_io_workers,
     expert_prefetch=a.expert_prefetch,
+    router_projection=a.router_projection,
     indexer_workspace_mib=a.indexer_workspace_mib,
     stable_index_ties=a.stable_index_ties,
     fused_index_scores=a.fused_index_scores,
@@ -261,6 +263,10 @@ watchdog = InferenceDeadline(
 )
 report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
+    if a.router_projection:
+        router_started = time.monotonic()
+        runtime.set_router_projection(a.router_projection)
+        report["router_prepare_seconds"] = time.monotonic() - router_started
     if a.engram_prefetch_mib:
         runtime.set_engram_prefetch(a.engram_prefetch_mib << 20)
     if a.routed_wmma:

@@ -1262,3 +1262,44 @@ Evidence: `records/fixed-bf16-{real-router,captured-router,router-edge-replay}.j
 and logs, `fixed-f32-router-mode-regression.{json,log}` and
 `fixed-router-default-regression.log`. No full-model load/benchmark was needed
 for these operator tests. Actual64K500/10TPS and the full adaptive goal remain open.
+
+### Fixed router runtime binding and short synthetic-KV integration
+
+The fixed router is now an opt-in runtime setting and manual server/prefill flag,
+`--router-projection {f32,bf16_triton}`. Prepare the actual model parameter
+geometries before binding; seal subsequent geometry admission and include the
+selected generated Triton kernel/launch hashes, source gate identity and math
+mode in calibration provenance. Binding is atomic, requires clean contexts and
+separate host control, and leaves existing bindings intact on preparation failure.
+No default changes. Compiler preparation is outside inference timing.
+
+A first integration attempt failed closed because shape matching used a set:
+128-row tiles and 128 MTP experts require two identical operand shapes, not one.
+Matching now preserves multiplicity; CPU fixtures cover this ambiguity, identical
+wrapper deduplication and missing/distinct choices. The failure artifact remains
+in `released-router-manifest-geometry-error`. CLI checking also caught an invalid
+reference to a nonexistent deterministic-math option; the router and existing HC
+split guards now use the actual stable-routing/ordered-HC options.
+
+Released-weight checks with synthetic KV at512 and65,536 positions pass exact
+sequential/chunk logits, token IDs, features and cache replay, including draft
+replay. All566 observed router calls in each run receive BF16 inputs. The64K
+check reuses the prior frozen KV state (same SHA), rather than spending time
+prefilling it. Its warm five-position evaluation plus draft seeding median is
+0.764742s versus0.768286s previously: essentially unchanged. These are evaluated
+positions, not accepted output tokens or actual text prefill TPS. The fixed-dense
+probe configuration retains its earlier derived-weight/pressure limitations.
+
+The important baseline lesson is that these actual runtime checks already used
+source/vendor F32 router GEMMs. The earlier roughly14x operator gain compared
+against the slower native deterministic reduction, not this runtime's existing
+projection. Against vendor F32, the large-row projection gain is roughly2x, and
+no material whole-model decode gain is established. Do not extrapolate operator
+speedups across different baseline math paths. Full-model quality and actual
+uncached64K500/10TPS acceptance remain open.
+
+Evidence: `released-router-fixed-{512,64k}.{json,log}`, router runtime selection
+(8 tests), manifest (3), calibration (4) and serving (16) regression logs. CLI
+help succeeds; invalid combinations must fail before loading weights. Continue
+with random-data/operator screens and short bounded integration checks; prioritize
+large measured bottlenecks over further small router improvements.

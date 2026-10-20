@@ -134,6 +134,9 @@ class TargetBackend:
             projection="native_bf16_f32" if native_control else "source_f32",
             normalization="pairwise" if native_control else "source_sum",
         )
+        router = getattr(self.runtime, "router_projection", None)
+        if router is not None:
+            result["routing"]["projection"] = router.identity["mode"]
         journal = getattr(self.runtime, "route_journal", None)
         if journal is not None:
             result["routes"] = journal.stats()
