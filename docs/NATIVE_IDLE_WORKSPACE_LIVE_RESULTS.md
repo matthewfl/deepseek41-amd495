@@ -66,3 +66,33 @@ Required next evidence is independently populated actual cohorts, a local
 candidate decision, and durable whole-network confirmation or rollback.
 An independent full-model restart and the complete integrated64K500/10 check
 remain pending, as do fair concurrent streams and native MTP qualification.
+
+## Follow-up source diagnosis and repair
+
+The producer hypothesis was not supported by the direct test: the real registry,
+cached HIP graph, D2H journal and sample worker preserved all6request identities
+and exact input/position metadata. It retained7rows per bank; an initial10-row
+test expectation was too strict because a pending request-end snapshot can be
+dropped on the next header change. That boundary loss remains documented.
+
+A separate real-worker reproduction establishes a focus-policy defect: its
+first8rare one-row banks exclude later frequent experts indefinitely. Serving
+bc1e8d7 adds bounded, pinned frequency/recency history and replacement of stale
+underfilled banks, with longer protection for ready cohorts. The same122-record
+test then produces6frequent24-row banks. Frozen older sample owners retain
+unchanged values after eviction. Root independently reran the replacement test.
+Serving9d734fd adds bounded idle cohort-diversity summaries.
+
+Serving37353de adds optional `auto` for BOTH export selectors. It selects one
+expert only after at least2content-distinct training requests and2held-out
+requests exist, keeping that target for the configuration. Four export slots
+now rotate by successful export ordinal, because request-generation strides
+can alias generation modulo4. Actual file CPU checks pass, including rejection
+of duplicate content under different request IDs. Strict calibration loading
+and quality approval rules are unchanged.
+
+Control0ea6210 adds explicit quiet intervals between request phases under the
+same total deadline. A planned next campaign uses32requests,20seconds quiet
+after each8requests, and60seconds final quiet within480seconds. These are
+source/component improvements awaiting a fresh preserved build and live run;
+they do not retroactively make this campaign's one-row export sufficient.
