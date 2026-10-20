@@ -21,3 +21,11 @@ The retry configured the teacher and started HTTP successfully. A request was qu
 The new failure reports host151,582,184B/device120,223,872B, peak322,137,704B and rejected50,331,648B against512MiB. This is not evidence that512MiB was exhausted: source review and a small actual-StepGraph CPU reproduction identify a missed destruction/refund path. step_graph_destroy freed actual context/allocator storage while stale ledger keys remained. The next48MiB context reused an address and triggered duplicate-key rejection. The fix needs exact destruction-lifecycle tests and precise rejection-reason logging, not a blindly larger quota.
 
 Retry evidence: records/native-quality-5c6a428-server-retry.log, observer.json/log, final-metrics.json, guard.json and launch.json. No durable sequence result was written.
+
+## Destruction fix and further cleanup audit
+
+Native da4dd1c fixes the actual GGML-context/graph-allocator destruction gap and adds precise rejection diagnostics. Its640-cycle actual-StepGraph CPU fixture passes without raising512MiB or the512-entry tracker. The next live attempt again served the queued Paris request and remained ready/unpoisoned, but did not complete a sentinel. It reported a byte-limit rejection (not duplicate/table exhaustion): host322,673,976B/device170,905,344B, peak525,259,576B, rejected48MiB against512MiB,48entries.
+
+Independent source review found another unrefunded allocation kind: StepGraph's external meta_arena vector, grown by the quality budget and physically cleared/shrunk on destruction. The follow-up tests must use that actual vector/external-context path, as well as internally allocated contexts. Both memory workers are auditing all remaining grow-owner lifetimes before another full-model run. Until that audit is complete, this report does not infer that the real private workspace needs more than512MiB merely from stale-charge failures.
+
+The server was intentionally stopped and exited0; its guard sent no signals. All owned server/watchdog/observer handles were reaped. Exact evidence is records/native-quality-da4dd1c-{server.log,observer.json,observer.log,final-metrics.json,guard.json,launch.json,manifest.json,results.json}. The true integrated idle-check peak and durable quality gate remain unqualified.
