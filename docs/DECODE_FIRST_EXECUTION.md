@@ -160,3 +160,23 @@ payloads into ignored `cache/official-fp4-hot-index.json`. Provenance and bounde
 reads are integrated in `6b44eaf`. Five source-index, nine pressure-policy and
 four resident-coverage CPU tests pass on the integration branch. These validate
 controls, rather than whole-model quality.
+
+### Small-test decisions after the first pass
+
+The scoped Q2_K down-projection MMB candidate reduces the representative 8K
+projection from 175.79 to 131.43 ms (25.2%). It changes activation arithmetic
+from Q8_1 to BF16, with lower error against the component reference; full-model
+quality and throughput still require validation. IQ2 gate/up remains on MMQ.
+An exact IQ2 sign-unpacking change gave no speedup and stays disabled. Larger
+batches and tile changes were also rejected as insufficient. Details and raw
+results are in `docs/PREFILL_EXISTING_KERNEL_REVIEW.md`.
+
+The proposed Engram IO pipeline already exists. Its blocked-wait counter is
+connected and reports 0.0 ms for this prefill: the approximately 26 seconds of
+worker reads are already hidden. No duplicate worker or window-tuning campaign
+will be added. See `docs/ENGRAM_READ_AHEAD_AUDIT.md`, preserved from engine audit
+commit `c8e7efb`.
+
+The independent baseline pointer hook passed ordinary and persistent MMQ
+fixtures at engine commit `91bebaa`. This qualifies address selection and graph
+replay; it does not yet change the loader's monolithic allocation ownership.
