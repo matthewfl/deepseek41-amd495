@@ -3992,3 +3992,13 @@ Random resident native-FP4 complete-FFN testing at64K positions passes exact
 4.495/3.313/3.408/4.001s for acquire-all/streamed/streamed/acquire-all. Hot replay
 and lease retirement pass. This supports overlap but does not prove a large
 additional geometry win or model TPS. Serving remains capped at32K chunks.
+
+### Cache policy attribution without inference
+
+A CPU replay through the actual eviction routine shows no evictions at96GiB
+for each captured short-context topic: the observed expert union fits entirely.
+Remaining modeled native decode requests average198MB/position (code) and257MB
+(story), all first uses absent from prefill. More LRU tuning cannot remove these
+cold misses in these traces. Prioritize quality-qualified fallback/preload and
+MTP alongside resident compute. This is logical accepted-route replay, not real
+NVMe traffic,64K locality or TPS; see `FAST_ITERATION.md` for limitations.

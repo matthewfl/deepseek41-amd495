@@ -1334,3 +1334,38 @@ serving chunks until workspace/pressure admission and matched whole-layer
 comparisons justify the extra memory. The remaining target requires more than
 this small geometry gain; attention/dense work and actual model cache residency
 still need their own attribution. Full64K performance/quality acceptance is open.
+
+### CPU physical-residency model of accepted routes
+
+`tools/replay_native_cache.py` reuses the actual pool `_trim` routine with fake
+payload owners and no GPU, disk or model startup. It processes a bulk prefill's
+unique references per layer, then each decode position's40layer/top6 groups,
+holding each group's leases until all members are acquired. Retention updates
+use only accepted rows at forward boundaries. It validates the complete native
+capture before replay; the preserved artifact's capture was also independently
+validated (18,240 rows). Uniform native expert bytes are18,800,640.
+
+At96GiB, LRU and request-balanced preferences produce identical results: the
+entire observed per-request expert union fits (math66.68GiB, code89.77GiB,
+story88.77GiB). Total modeled misses times payload size equal final residency,
+so there were no evictions. Decode misses are first uses absent from the short
+prefill:276 across10math positions,1340 across127code positions,1739 across127
+story positions. Mean requested payload per decode position is518.9MB,198.4MB
+and257.4MB respectively. Last32code/story positions request91.1/194.5MB per
+position. Increasing this model's budget to120/140GiB does not reduce those
+cold misses. These larger budgets are scenarios, not admitted serving budgets.
+
+This invalidates another eviction-only optimization as the next priority for
+these traces. Future work should target preloading across requests/anticipating
+first uses, quality-qualified compact fallbacks while native versions load,
+transaction-safe MTP and the remaining resident compute costs. Do not convert
+these bytes into reported TPS or infer64K locality. The capture uses old reference
+kernels and64token prompts, contains only accepted target routes and excludes
+provisional MTP, CPU/OS caches, real asynchronous prefetch/events, other models
+and all actual IO timing. It models cold per-request pools, not persistent warm
+serving across requests. A resident synthetic-KV decode measurement intentionally
+excludes this miss cost, so cannot establish cold real-serving throughput.
+
+Evidence: `records/native-cache-logical-replay.{json,log}` and
+`records/native-cache-capture-validation.log`. Existing real8GiB retention
+benchmarks already show modest load reduction; they are not repeated here.
