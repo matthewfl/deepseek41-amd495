@@ -1,0 +1,7 @@
+test_crash_loads_symbols_and_records_native_stack (test_lucebox_lazy_debugger.LazyDebuggerTests.test_crash_loads_symbols_and_records_native_stack) ... ok
+test_normal_exit_preserves_child_status_without_loading_symbols (test_lucebox_lazy_debugger.LazyDebuggerTests.test_normal_exit_preserves_child_status_without_loading_symbols) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.238s
+
+OK

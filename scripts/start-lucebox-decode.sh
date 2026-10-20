@@ -135,9 +135,11 @@ args=("$ENGINE" "$DS41_MODEL" --host 127.0.0.1 --port "${DS41_PORT:-8142}"
       --chunk "$DS41_CHUNK" --prefix-cache-slots 0 --disk-prefix-cache off "$@")
 case "${DS41_DEBUGGER:-gdb}" in
   gdb) exec gdb --batch --return-child-result -iex 'set debuginfod enabled off' \
+      -iex 'set auto-solib-add off' \
       -ex 'set pagination off' -ex 'set print thread-events off' \
       -ex 'set disable-randomization off' -ex 'handle SIGPIPE nostop noprint pass' \
-      -ex 'handle SIGTERM nostop noprint pass' -ex run -ex 'thread apply all bt 32' \
+      -ex 'handle SIGTERM nostop noprint pass' -ex run \
+      -ex 'python if gdb.selected_inferior().pid: print("[ds41-gdb] loading shared-library symbols after abnormal stop"); gdb.execute("sharedlibrary"); gdb.execute("thread apply all bt 32")' \
       --args "${args[@]}" ;;
   none) exec "${args[@]}" ;;
   *) echo 'DS41_DEBUGGER must be gdb or none' >&2; exit 2 ;;

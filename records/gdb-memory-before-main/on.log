@@ -1,0 +1,7 @@
+Breakpoint 1 at 0x20324b
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+
+Breakpoint 1, 0x000055612ce3a24b in main ()
+GDB_MEMORY_JSON={"VmRSS": 1389356, "RssAnon": 763088, "RssFile": 626268, "VmSwap": 0}
+[Inferior 1 (process 355068) killed]
