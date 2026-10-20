@@ -85,6 +85,10 @@ def export_teacher(args):
                     write_json(root / 'manifest.json', record)
                     print(json.dumps(record['positions'][-1]), flush=True)
                     prefix.append(winner)
+                    # Retain the EOS decision, but never evaluate a synthetic
+                    # continuation after the reference has ended the sequence.
+                    if winner == runtime.tokenizer.eos_token_id:
+                        break
             finally:
                 signal.alarm(0)
         record['status'] = 'COMPLETE'

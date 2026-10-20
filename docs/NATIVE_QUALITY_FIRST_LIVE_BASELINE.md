@@ -25,3 +25,5 @@ Before/after metrics show no pending, confirmed or rolled-back learned updates d
 The queued Paris request used17prompt/8outputtokens, prefill1099.8ms and decode548.9ms: strict7-forward decode12.75TPS at short context, not a64K result. Integrated64K500/10 remains unqualified.
 
 The running40-request adaptation campaign must still demonstrate a real persisted learned update, whole-sequence paired assessment, and exact-ID confirmation or rollback. This completed baseline does not establish those steps or full-goal completion.
+
+Subsequent token-rank analysis found one original fixed-length position occurs after reference EOS. The historical16-position numbers above are retained; the serving-like subset has15positions and11matches. See NATIVE_REFERENCE_TOKEN_RANKS.md for ranks, probabilities and the explicit post-EOS caveat.

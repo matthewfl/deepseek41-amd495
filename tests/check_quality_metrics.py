@@ -34,6 +34,18 @@ class QualityTests(unittest.TestCase):
         )
         self.assertEqual(result["mean_kl_reference_to_candidate"], 0)
 
+    def test_reference_rank_and_ties(self):
+        ref = torch.zeros((3, 501))
+        ref[:, 0] = 1
+        got = torch.zeros_like(ref)
+        got[0, 1] = 2
+        got[1, 1:500] = 2
+        got[2, 0:2] = 3
+        result = distribution_metrics(ref, got)
+        self.assertEqual(result['reference_winner_candidate_ranks'], [2, 500, 1])
+        self.assertEqual(result['reference_winner_candidate_ties'], [500, 2, 2])
+        self.assertEqual(result['reference_winner_candidate_logit_gaps'], [2, 2, 0])
+
 
 if __name__ == "__main__":
     unittest.main()

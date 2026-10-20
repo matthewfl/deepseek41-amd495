@@ -43,6 +43,9 @@ def distribution_metrics(reference, candidate, *, top_k=20):
     logp, logq = ref.log_softmax(-1), got.log_softmax(-1)
     p, q = logp.exp(), logq.exp()
     winner = ref.argmax(-1)
+    gold_logits = got.gather(-1, winner[:, None])
+    gold_ranks = (got > gold_logits).sum(-1) + 1
+    gold_ties = (got == gold_logits).sum(-1)
     k = min(top_k, ref.shape[-1])
     top_ref, top_got = ref.topk(k, -1).indices, got.topk(k, -1).indices
     overlap = (top_ref[:, :, None] == top_got[:, None, :]).any(-1).float().mean(-1)
@@ -62,5 +65,10 @@ def distribution_metrics(reference, candidate, *, top_k=20):
         .tolist(),
         reference_top1=winner.tolist(),
         candidate_top1=got.argmax(-1).tolist(),
+        reference_winner_candidate_ranks=gold_ranks.tolist(),
+        reference_winner_candidate_ties=gold_ties.tolist(),
+        reference_winner_candidate_logit_gaps=(got.max(-1).values - gold_logits.flatten()).tolist(),
+        mean_reference_winner_reciprocal_rank=float((1.0 / gold_ranks.double()).mean()),
+        rank_definition='1 + number of candidate logits strictly greater than the reference winner; ties reported separately',
     )
     return result

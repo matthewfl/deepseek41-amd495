@@ -21,3 +21,5 @@ The first launch failed before execution because a colon-separated library path 
 Evidence: records/native-incremental-diagnostic-52f0d2a-quality.json, complete retry.log, guard.json and compare.log. Binary logits remain under cache/quality/native-incremental-diagnostic-52f0d2a. The comparison tests now check separate path aggregates and reject missing or mismatched incremental evidence (five tests passed).
 
 Next: run the owner-idle monitor with explicitly admitted measured workspace, validate before/after expert updates and rollback on real logits, then requalify the complete runtime at64K. The new owner adapter is integrated but not yet GPU-qualified. Its previous64MiB allowance cannot cover the legacy160MiB seed graph metadata arena; allocation-site bounds and a larger explicitly admitted test quota are in progress.
+
+Subsequent token-rank analysis found one original fixed-length position occurs after reference EOS. The historical16-position numbers above are retained; the serving-like subset has15positions and11matches. See NATIVE_REFERENCE_TOKEN_RANKS.md for ranks, probabilities and the explicit post-EOS caveat.
