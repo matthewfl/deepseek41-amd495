@@ -26,8 +26,20 @@ def main():
     if a.output.exists():
         p.error('output must be new')
     source = a.source.read_bytes()
-    prompts = [r['prompt'] for r in map(json.loads, source.decode().splitlines())
-               if r.get('kind') == 'request'][:a.limit]
+    prompts = []
+    for row in map(json.loads, source.decode().splitlines()):
+        if row.get('kind') != 'request':
+            continue
+        if 'prompt' in row:
+            prompt = row['prompt']
+        else:
+            messages = row.get('request', {}).get('messages', [])
+            if len(messages) != 1 or messages[0].get('role') != 'user':
+                p.error('replay requires exactly one recorded user message')
+            prompt = messages[0].get('content')
+        prompts.append(prompt)
+        if len(prompts) == a.limit:
+            break
     if not prompts or any(not isinstance(x, str) or not 1 <= len(x) <= 4096 for x in prompts):
         p.error('bounded recorded prompts required')
     identity = json.loads(a.identity.read_text())
