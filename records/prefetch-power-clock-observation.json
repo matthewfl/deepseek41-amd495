@@ -1,0 +1,57 @@
+{
+  "scope": "Approximate steady prefill interval (outer request start+5s through start+prefill_ms-5s). Read-only telemetry; no throttle/cap proof and no power/clock/governor changes.",
+  "runs": {
+    "policy": {
+      "samples": 136,
+      "gpu_sclk_mhz": {
+        "median": 1945.0,
+        "min": 1375,
+        "max": 2001
+      },
+      "gpu_ppt_microwatts": {
+        "median": 53964000.0,
+        "min": 37474000,
+        "max": 54075000
+      },
+      "gpu_temperature_millicelsius": {
+        "median": 39000.0,
+        "min": 31000,
+        "max": 43000
+      },
+      "gpu_busy_percent": {
+        "median": 100.0,
+        "min": 54,
+        "max": 100
+      }
+    },
+    "prefetch": {
+      "samples": 125,
+      "gpu_sclk_mhz": {
+        "median": 1819,
+        "min": 1576,
+        "max": 1901
+      },
+      "gpu_ppt_microwatts": {
+        "median": 53960000,
+        "min": 47046000,
+        "max": 54061000
+      },
+      "gpu_temperature_millicelsius": {
+        "median": 40000,
+        "min": 34000,
+        "max": 42000
+      },
+      "gpu_busy_percent": {
+        "median": 100,
+        "min": 73,
+        "max": 100
+      }
+    }
+  },
+  "current_read_only_configuration": {
+    "gpu_performance_level": "auto",
+    "cpu0_scaling_governor": "powersave",
+    "amd_smi_power_clock_metrics": "N/A on this APU interface",
+    "exposed_power1_cap_paths": []
+  }
+}
