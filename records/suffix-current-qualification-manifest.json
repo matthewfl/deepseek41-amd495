@@ -1,0 +1,25 @@
+{
+  "base_revision": "db0ec25e4ca2850a33ea44ba2136747dd841c671",
+  "experiment_sha256": {
+    "experiments/check_suffix_prefill_target.py": "f3421370e34f61b7b21e929bfba1eb1cdaaaa83f733becbdc3e917dc3af3412e",
+    "experiments/check_suffix_mtp_transformer.py": "16dbebdaff4a2c8a227fe7b8ec04224b7543b4904a8737b7a04f559005f045e7"
+  },
+  "small": {
+    "report": "records/suffix-current-stable-small.json",
+    "args": [
+      "--stable-index-ties",
+      "--fused-index-scores",
+      "--selector-implementation",
+      "priority"
+    ]
+  },
+  "released": {
+    "report": "records/suffix-current-source-1024.json",
+    "args": [
+      "--tokens",
+      "1024",
+      "--current-profile"
+    ]
+  },
+  "scope": "Numerical schedule admission only; no global quality, 64K TPS or released-model MTP qualification; compiled indexer QAT excluded from released screen"
+}

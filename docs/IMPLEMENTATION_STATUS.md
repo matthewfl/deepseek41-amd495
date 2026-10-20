@@ -4096,3 +4096,26 @@ global quality approval follows.
 compilation remains in these measurements; no full-model TPS or peak-memory
 improvement is claimed. See `PROJECT_REVIEW.md` for the decision checkpoint:
 freeze further narrow optimization and establish one current end-to-end baseline.
+
+
+### Current suffix admission clears the old repeat limitation
+
+After the complete benchmark/profile checkpoint, existing suffix execution was
+retested before further kernel work. `records/suffix-current-stable-small.json`
+passes exact full/suffix/full-repeat features, logits, buffers, MTP seed/draft and
+three continuation positions using random native-format weights, stable priority
+selection and fused index scores. This is a small component test, not released
+model quality or throughput.
+
+The current released native1024-token full/suffix/full-confirm comparison also
+passes its provisional numerical screen: suffix TV0.00001618/0.00010701/0.00031468
+at prefill plus two teacher-forced decode positions; full confirmation is exactly
+TV0 at all three. Non-window request buffers remain exact. This clears the old
+repeat failure for this tested configuration; it does not isolate one causal fix
+or prove long-context/task quality. Current HC, packed routed execution, score
+reuse and compressor modes are enabled; compiled indexer QAT is deliberately
+excluded to isolate scheduling. Per-mode timings have unequal cache loads and
+are not controlled speedups. The former failed evidence remains intact.
+
+A matched current64K suffix diagnostic is now justified, bounded to600s and
+explicitly distinct from full quality/MTP/multi-stream acceptance.
