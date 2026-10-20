@@ -11,3 +11,13 @@ The server exited255 under GDB's child-result handling; its owned guard and obse
 The fix in progress keeps the SAME16MiB promise: a bounded contiguous monotonic teacher subarena within the actual pinned pool, plus the existing journal allocation. The new CPU fixture must use this exact production resource, all16 actual teacher vectors and the full journal, with lifetime and real mlock/capacity checks. Configuration exceptions must be caught rather than terminate. No repeated full-model load is warranted until that representative fixture passes.
 
 Evidence: records/native-quality-f5d6f83-server.log contains the native stack; guard.json, observer.json/log and interrupt.json/log record the stopped checks. These failures supersede any inference from CPU-only teacher tests that production startup had already been verified.
+
+## Production teacher fix and first live retry
+
+Native5c6a428 fixes the teacher resource using the exact production helper. Its representative CPU fixture reproduces the old bad_alloc at14,675,976 upstream bytes and verifies the replacement: all16 actual vectors plus1,893,760-byte journal use11,331,744 bytes of the same16MiB mapping, with physical lock/refund and resource-lifetime checks.
+
+The retry configured the teacher and started HTTP successfully. A request was queued while metrics showed one idle-monitor activity and no foreground requests. It returned “The capital of France is Paris.” (8tokens; prefill1126.4ms, decode574.1ms, strict7-forward rate12.19TPS). However the monitor failed closed during its first seed, so this is NOT a completed cancellation/recovery or sequence-baseline pass. The publication gate remained closed, pending/confirmed/rollback counts stayed0, readiness remainedtrue and poisoned=false. Final sampled VmSwap was0. The16GiB guard observed minimum29.050GiB, sent no signals, and the owner stopped the server with normal exit0.
+
+The new failure reports host151,582,184B/device120,223,872B, peak322,137,704B and rejected50,331,648B against512MiB. This is not evidence that512MiB was exhausted: source review and a small actual-StepGraph CPU reproduction identify a missed destruction/refund path. step_graph_destroy freed actual context/allocator storage while stale ledger keys remained. The next48MiB context reused an address and triggered duplicate-key rejection. The fix needs exact destruction-lifecycle tests and precise rejection-reason logging, not a blindly larger quota.
+
+Retry evidence: records/native-quality-5c6a428-server-retry.log, observer.json/log, final-metrics.json, guard.json and launch.json. No durable sequence result was written.

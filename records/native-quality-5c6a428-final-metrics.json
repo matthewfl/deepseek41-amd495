@@ -1,0 +1,112 @@
+{
+  "/metrics": {
+    "backend": {
+      "baseline": {
+        "missing_groups": 0,
+        "ready": true,
+        "reason_code": 0,
+        "reclaimed_bytes": 0,
+        "reloaded_bytes": 0,
+        "total_groups": 7680
+      },
+      "expert_quality": {
+        "current_candidate_nmse": 0.0,
+        "current_incumbent_nmse": 0.0,
+        "expert": -1,
+        "layer": -1,
+        "older_candidate_nmse": 0.0,
+        "older_incumbent_nmse": 0.0,
+        "outcome": "sequence_monitor_disabled",
+        "scope": "local_weighted_ffn_only",
+        "sequence": 1
+      },
+      "maintenance": {
+        "foreground": 0,
+        "idle_evaluated": 0,
+        "poisoned": false,
+        "sampler_failed": false,
+        "sampler_present": true,
+        "samples_dropped": 0,
+        "samples_offered": 0,
+        "severe_cancel": false,
+        "stopping": false
+      },
+      "owner": {
+        "capacity_deferrals": 0,
+        "compact_published": 0,
+        "hot_bytes": 0,
+        "hot_versions": 0,
+        "load_failures": 0,
+        "published": 0,
+        "steps": 0
+      },
+      "owner_snapshot_valid": true,
+      "sequence_quality": {
+        "confirmed_updates": 0,
+        "enabled": true,
+        "pending_update_id": 0,
+        "reference_baseline_ready": false,
+        "retained_previous_bytes": 0,
+        "rolled_back_updates": 0,
+        "scope": "recorded_short_sequence_sentinel"
+      }
+    },
+    "memory": {
+      "cache": {
+        "capacity_tokens": 512,
+        "draft_feature_bytes": 0,
+        "host_state_bytes": 517120,
+        "kv_bytes": 6963200,
+        "live_tokens": 24,
+        "location": "device",
+        "other_bytes": 0,
+        "recurrent_bytes": 106496
+      },
+      "process": {
+        "peak_rss_bytes": 2586066944,
+        "rss_bytes": 2586066944
+      },
+      "reports_published": 2,
+      "snapshots": {
+        "count": 0,
+        "device_bytes": 0,
+        "host_bytes": 0,
+        "slots": []
+      }
+    },
+    "pending_jobs": false,
+    "readiness": {
+      "ready": true,
+      "state": "ready"
+    },
+    "server": {
+      "active_requests": 0,
+      "current": null,
+      "offloaded_kv_bytes": 0,
+      "parked_requests": 0,
+      "perf_history": [
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 8,
+          "decode_tok_s": 13.933697895417867,
+          "pflash": false,
+          "prefill_tok_s": 15.091812921507067,
+          "prompt_tokens": 17,
+          "spec_decode": false
+        }
+      ],
+      "phase": "idle",
+      "total_requests": 1
+    }
+  },
+  "/ready": {
+    "ready": true,
+    "state": "ready"
+  },
+  "vm_status": {
+    "VmLck": "1438364 kB",
+    "VmRSS": "2525456 kB",
+    "VmSwap": "0 kB"
+  }
+}
