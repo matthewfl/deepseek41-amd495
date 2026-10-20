@@ -1,0 +1,71 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{
+  "status": "component_pass",
+  "codec": "ggml_iq1_s",
+  "quality_approved": false,
+  "binary_sha256": "32a21972a67c4b1b3886cea674a27a6a3b36ce151850ce0c256e2100b78538da",
+  "codec_library_sha256": "658c150f7ce444dad6017f2825d1ca4ca11b80bc666ff5c03004315c584b2044",
+  "scope": "Synthetic codec projection only; no model quality, latency, or full checkpoint claim",
+  "cases": [
+    {
+      "input_rows": 1,
+      "max_abs": 0.00011444091796875,
+      "skipped_format_preserved": true,
+      "padded_output_preserved": true
+    },
+    {
+      "input_rows": 6,
+      "max_abs": 0.00017547607421875,
+      "skipped_format_preserved": true,
+      "padded_output_preserved": true
+    }
+  ],
+  "timings": {
+    "rows": 5120,
+    "columns": 2304,
+    "routes": 6,
+    "input_rows": 6,
+    "payload_bytes": 13824000,
+    "median_gpu_ms": 0.09496000036597252,
+    "min_gpu_ms": 0.07887999713420868,
+    "max_gpu_ms": 0.15095999836921692,
+    "samples": [
+      0.1504800021648407,
+      0.15095999836921692,
+      0.14375999569892883,
+      0.12892000377178192,
+      0.1345600038766861,
+      0.13064099848270416,
+      0.12807999551296234,
+      0.13291999697685242,
+      0.12668000161647797,
+      0.12771999835968018,
+      0.11292000114917755,
+      0.10038000345230103,
+      0.09392099827528,
+      0.09487999975681305,
+      0.09504000097513199,
+      0.10140000283718109,
+      0.09408000111579895,
+      0.09511999785900116,
+      0.09291999787092209,
+      0.08104000240564346,
+      0.08179999887943268,
+      0.0838410034775734,
+      0.08027999848127365,
+      0.08523999899625778,
+      0.07983999699354172,
+      0.07887999713420868,
+      0.0803999975323677,
+      0.08203999698162079,
+      0.08320000022649765,
+      0.08092000335454941
+    ],
+    "scope": "resident synthetic row-pattern allocations; quantization+GEMV; no model/TPS claim"
+  }
+}
+[Inferior 1 (process 127175) exited normally]

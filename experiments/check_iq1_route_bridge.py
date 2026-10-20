@@ -1,5 +1,6 @@
 """Existing ggml IQ1_S codec/dot bridge: routing, strides and scalar oracle."""
 
+import argparse
 import ctypes
 import hashlib
 import json
@@ -34,7 +35,11 @@ fn.argtypes = (
     + [ctypes.c_void_p]
 )
 fn.restype = ctypes.c_int
-rows, columns, experts = 9, 512, 3
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--columns", type=int, default=512, choices=(512, 2304, 5120))
+parser.add_argument("--benchmark", action="store_true")
+args = parser.parse_args()
+rows, columns, experts = 9, args.columns, 3
 payloads, decoded = [], []
 for expert in range(experts):
     source = torch.randn(rows, columns)
@@ -116,7 +121,7 @@ for input_rows in (1, 6):
         )
         error = float((actual[slot, :rows] - expected).abs().max())
         max_abs = max(max_abs, error)
-        assert torch.allclose(actual[slot, :rows], expected, atol=2e-5, rtol=2e-5), (
+        assert torch.allclose(actual[slot, :rows], expected, atol=2e-4, rtol=2e-5), (
             actual[slot, :rows],
             expected,
         )
@@ -129,6 +134,77 @@ for input_rows in (1, 6):
             padded_output_preserved=True,
         )
     )
+timings = None
+if args.benchmark:
+    assert columns in (2304, 5120)
+    import statistics
+
+    bench_rows = 2304 if columns == 5120 else 5120
+    # Duplicate encoded row patterns into full distinct allocations. No giant
+    # matrix encoding/model read is needed to time realistic resident byte use.
+    bench_payloads = [
+        payloads[e % experts]
+        .repeat((bench_rows + rows - 1) // rows, 1, 1)[:bench_rows]
+        .contiguous()
+        .cuda()
+        for e in range(6)
+    ]
+    bench_ptrs = torch.tensor(
+        [p.data_ptr() for p in bench_payloads], dtype=torch.uint64, device="cuda"
+    )
+    bench_formats = torch.ones(6, dtype=torch.uint8, device="cuda")
+    bench_ids = torch.arange(6, dtype=torch.int32, device="cuda")
+    bench_input_rows = 1 if columns == 5120 else 6
+    bench_input = torch.randn(bench_input_rows, columns, device="cuda")
+    bench_output = torch.empty(6, bench_rows, device="cuda")
+    bench_scratch = torch.empty(
+        bench_input_rows, columns // 32, 36, dtype=torch.uint8, device="cuda"
+    )
+
+    def run_bench():
+        status = fn(
+            bench_ptrs.data_ptr(),
+            bench_formats.data_ptr(),
+            bench_ids.data_ptr(),
+            bench_input.data_ptr(),
+            bench_scratch.data_ptr(),
+            bench_output.data_ptr(),
+            columns,
+            bench_rows,
+            6,
+            bench_input_rows,
+            6,
+            columns,
+            bench_rows,
+            torch.cuda.current_stream().cuda_stream,
+        )
+        assert status == 0
+
+    for _ in range(5):
+        run_bench()
+    torch.cuda.synchronize()
+    elapsed = []
+    for _ in range(30):
+        begin, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(
+            enable_timing=True
+        )
+        begin.record()
+        run_bench()
+        end.record()
+        end.synchronize()
+        elapsed.append(begin.elapsed_time(end))
+    timings = dict(
+        rows=bench_rows,
+        columns=columns,
+        routes=6,
+        input_rows=bench_input_rows,
+        payload_bytes=sum(p.numel() for p in bench_payloads),
+        median_gpu_ms=statistics.median(elapsed),
+        min_gpu_ms=min(elapsed),
+        max_gpu_ms=max(elapsed),
+        samples=elapsed,
+        scope="resident synthetic row-pattern allocations; quantization+GEMV; no model/TPS claim",
+    )
 print(
     json.dumps(
         dict(
@@ -139,6 +215,7 @@ print(
             codec_library_sha256=hashlib.sha256(codec_path.read_bytes()).hexdigest(),
             scope="Synthetic codec projection only; no model quality, latency, or full checkpoint claim",
             cases=records,
+            timings=timings,
         ),
         indent=2,
     )

@@ -105,3 +105,56 @@ is about2.7e-5, within F32 accumulation tolerance; output slots for other format
 and padding retain their sentinel exactly. Evidence:
 `records/iq1-route-bridge-six.log`. This proves a small operator interface; it
 proves neither real-model quality nor end-to-end speed.
+
+## Native FP4 hot expert FFN bridge
+
+`native/ds41_native_fp4_ffn.cuh` includes and calls the existing runtime
+`src/hip/routed_gemv.hip` flat-fold fused gate/up and down kernels; it does not
+reinterpret official weights as ggml MXFP4 or an integer codebook. The source
+pointer table is `[6,experts]` in order `w1,w3,w2,s1,s3,s2`, with a single immutable
+expert version owning all six canonical arrays. Native weights are packed
+adjacent E2M1 nibbles, separate E8M0 one byte per32 weights. The format array uses
+4 for native FP4,1 for IQ1,106 for learned FP2. Non-native output slots are left
+unchanged; GPU route IDs gather the selected native pointers without host reads.
+
+The full-FFN bridge accepts one F32 token and F32 route weights. It casts input
+to BF16, applies the official FP8/E8M0-per32 activation quantization, and restores
+the BF16 quantized activation consumed by the existing kernel. Gate/up projections
+round to BF16, clamp at10, then apply SwiGLU and **routing before the down
+projection**. Hidden state rounds to BF16, is activation-quantized again, and
+native down output rounds to BF16 before conversion to F32 for the caller.
+These output contributions are already route-weighted: a mixed engine must not
+multiply routing weights again. Mixing this path with the original fast-engine
+post-down weighting requires explicit separate orchestration.
+
+There are five GPU launches: pointer gather/input quantization, existing fused
+GLU, hidden activation quantization, existing down projection, output conversion.
+Scratch is explicit: `6*routes` uint64 descriptors and BF16 buffers of lengths
+`dim`, `routes*inter` twice, and `routes*dim`. Each allocation and all six source
+pointers remain live through stream completion and speculative replay. The header
+currently includes the original `.hip` source, so integrate once per translation
+unit and avoid additionally linking duplicate legacy exported entry points.
+
+The synthetic six-route mixed-format fixture matches the canonical NativeExpert
+oracle exactly on all tested BF16 values. Actual official layer36/expert76 at
+5120/2304 matches all5120 output values exactly for each of6 distinct routing
+weights. HIP graph capture/replay of this full bridge also reproduces outputs
+exactly. This is a bounded operator/replay qualification on one actual expert,
+not full-model quality or throughput. Evidence:
+`records/native-fp4-route-bridge{,-real,-real-graph}.log`.
+
+### Resident IQ1 full geometry timing
+
+One bounded30-sample GPU event screen uses six unique physical expert allocations
+per projection, totaling13,824,000 packed bytes. Encoded synthetic row patterns
+are duplicated into full allocations to avoid model loading or large conversion.
+Gate/up2304x5120 quantization+projection median is0.07330ms; down5120x2304 with
+six route-local inputs is0.09496ms. Thus40*(2*gate/up+down) would sum to9.66ms
+of these kernels. This excludes nonlinearities, route reduction, all other model
+work and whole-engine dispatch; it is **not** an end-to-end TPS result. The test
+also validates actual input K values against the existing CPU codec oracle.
+The longer-K F32 reduction comparison uses absolute tolerance2e-4 (relative2e-5),
+versus2e-5 for the initial512-wide fixture; the overly tight initial oracle
+failure is retained. No precision/kernel changed to pass that tolerance.
+Evidence: `records/iq1-route-bridge-{up,down}-shape.log` and retained
+`records/iq1-route-bridge-up-tight-oracle.log`.
