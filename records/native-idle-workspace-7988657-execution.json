@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "TERMINAL",
   "build_manifest": {
     "source": "79886577eff14e061aab2b206c120076b84be9d0",
     "build": "/home/llm-server/ds41-lucebox-serving/adaptive/build-adaptive-qualification",
@@ -46,5 +46,11 @@
     "campaign": 57423
   },
   "guard_note": "Initial existence-only guard exited on RUNNING progress file; replaced immediately with active guard watching an explicit stop marker. Guard terminal-state parsing fixed and CPU-tested for future launches.",
-  "baseline_status": "PASS_DURABLE_IDLE_BASELINE"
+  "baseline_status": "PASS_DURABLE_IDLE_BASELINE",
+  "campaign_status": "COMPLETED",
+  "result": "ColdbaselinePASS;8idleevaluations0errors;actualexportoneinsufficientrow; diagnosisrequired",
+  "server_exit_code": 0,
+  "campaign_exit_code": 0,
+  "campaign_guard_exit_code": 0,
+  "finished_utc": "2026-10-20T19:28:39.207152+00:00"
 }

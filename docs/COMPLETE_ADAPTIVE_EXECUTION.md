@@ -26,12 +26,13 @@ that scope. A component pass never substitutes for a serving integration pass.
 
 ## Current integration work
 
-The7f803fe campaign is terminal. A fresh preserved7988657 server is running
-under owned identity and memory/deadline guards, recorded in
-`records/native-idle-workspace-7988657-execution.json`. Its cold15-row baseline
-passed; the40-request activation campaign is in progress. See
-`NATIVE_IDLE_WORKSPACE_LIVE_RESULTS.md`. No idle evaluation/export result is
-claimed yet.
+Both7f803fe and7988657 campaigns are terminal. The latter's cold15-row baseline
+passed;40requests generated3,840tokens at12.8625median strict short-context
+decodeTPS. The fixed worker completed8idle evaluations/0errors, but all8banks
+retained only1sample, insufficient for calibration or candidate decisions.
+The server exited normally and GPU is released. Investigate capture/cohort
+provenance before another long run. See`NATIVE_IDLE_WORKSPACE_LIVE_RESULTS.md`
+and`records/native-idle-workspace-7988657-execution.json`.
 The merged mandatory bank and two-layer resumable-prefill proofs are described
 in `WORKSPACE_STAGER_INTEGRATION_STATUS.md`. Serving582d4f0 additionally closes
 stager/prepaid allocation when previously declared coverage is withdrawn; root

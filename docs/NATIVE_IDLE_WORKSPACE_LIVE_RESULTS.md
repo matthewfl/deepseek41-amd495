@@ -1,8 +1,10 @@
 # Cold quality and idle-worker qualification: native7988657
 
 The cold15-position reference baseline passed and produced a durable result.
-The actual activation campaign is still running; this document does not yet
-claim successful live idle evaluation, expert publication or64K performance.
+The40-request activation campaign is terminal. The worker completed8idle
+evaluations with0errors, proving the live dwell-starvation fix. Its retained
+banks each contained only1sample, so this does not establish useful calibration,
+requantization, learned expert publication or64K performance.
 
 The immutable executable and matching libraries are bound by
 `records/native-idle-workspace-7988657-execution.json`. It uses context512,
@@ -40,12 +42,27 @@ gate is not a numerical-quality improvement. The reference uses the official
 released checkpoint encodings, not an unavailable all-BF16 model. This small
 teacher-forced sentinel is distinct from generated-answer task evaluation.
 
-## Pending live evidence
+## Terminal campaign result
 
-Forty bounded requests and a final60-second quiet interval exercise real sampled
-inputs. Required evidence is successful worker evaluation/export, a local
-candidate decision, and a durable whole-network assessment with confirmation or
-rollback as appropriate. Request-time cancellation counts alone are not a worker
-failure: evaluation is correctly prohibited while foreground requests run.
+Forty requests generated3,840tokens, with median strict short-context decode
+12.862521TPS (minimum12.436834, maximum12.962382). This is not a64K benchmark.
+There were2,390sample offers/810drops,8idle evaluations,0worker errors, no
+poison, and no learned compact publication or sequence confirmation/rollback.
+Native official FP4 hot promotion continued normally (47publications).
+
+The target l0/e29 export is a single20,480-byte activation row, train split,
+position82, request30234862015957452, generation24. All8focus banks logged
+only1sample after the long campaign. Strict calibration loading correctly
+rejects this evidence. A capture/provenance/deduplication investigation is the
+next action; another long request campaign is not justified until its cause is
+understood. Request-time cancellation counts alone are not a worker failure:
+evaluation is correctly prohibited while foreground requests run.
+
+The server was deliberately stopped after the campaign, normal exit0. Both
+active memory guards exited without signals; campaign minimum available memory
+was27.2693GiB. All root process handles are terminal and the GPU is released.
+
+Required next evidence is independently populated actual cohorts, a local
+candidate decision, and durable whole-network confirmation or rollback.
 An independent full-model restart and the complete integrated64K500/10 check
 remain pending, as do fair concurrent streams and native MTP qualification.

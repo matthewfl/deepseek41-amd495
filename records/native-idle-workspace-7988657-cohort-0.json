@@ -1,0 +1,23 @@
+{
+  "bytes": 20480,
+  "dtype": "little-endian-f32",
+  "expert": 29,
+  "generation": 24,
+  "layer": 0,
+  "records": [
+    {
+      "activation_sha256": "afab2318521fbdb207680f0d523f78dda30c71e7732d3fcdbded9254abef57fe",
+      "bytes": 20480,
+      "offset": 0,
+      "phase": "decode",
+      "position": 82,
+      "precision_epoch": 0,
+      "request_hash": 30234862015957452,
+      "routing": 0.14618350565433502,
+      "split": "train"
+    }
+  ],
+  "schema": "ds41-actual-calibration-v1",
+  "synthetic": false,
+  "width": 5120
+}
