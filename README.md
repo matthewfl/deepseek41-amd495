@@ -14,7 +14,7 @@ See [latest measurements and execution contract](docs/DECODE_FIRST_EXECUTION.md)
 Manual launch of that experimental path (stop with Ctrl-C):
 
 ```sh
-DS41_PROFILE=bootstrap-adaptive DS41_PREFILL_Q2_MMB=1 DS41_DEBUGGER=none \
+DS41_PROFILE=bootstrap-prefetch DS41_DEBUGGER=none \
   scripts/start-lucebox-decode.sh
 ```
 
