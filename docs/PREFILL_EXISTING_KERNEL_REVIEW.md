@@ -126,8 +126,12 @@ transpose-A/nontranspose-B. Both16-expert shapes were checked: M2304/K5120/N128
 and M5120/K2304/N128. Thus no algorithm could initialize GPU DeviceUserArguments,
 and no numeric kernel or timing test was run. This does not establish that BF16
 output, other types/layouts, newer library versions, or ordinary GEMMs are
-unsupported. A BF16-output enumeration has been added to the probe but remains
-pending the next authorized GPU window.
+unsupported. The subsequently authorized BF16-output enumeration also returned success
+but zero algorithms for both shapes, with F32 accumulation unchanged. Its normal
+GDB exit is recorded in `records/hipblaslt-grouped-bf16-output-capability.log`.
+Neither tested output type provides a grouped candidate in this installed
+library/interface; stop this adapter branch rather than build an unqualified
+fallback or report a GEMM-only speed.
 
 The capability pass allocated only16-byte dummy projection buffers plus64MiB
 workspace; it did not materialize full matrices, read model weights, or execute
