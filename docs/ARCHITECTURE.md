@@ -45,7 +45,7 @@ does not require recoding KV or multiplying the number of FFN rows.
 
 ## Checkpoint initialization gap
 
-`tools/build_catalog.py`, `src/expert_store.cpp` and the included native converter
+`tools/build_catalog.py`, `runtime/src/checkpoint/expert_store.cpp` and the included native converter
 provide source reading/conversion components. Initial quantization is not yet a
 single server startup transaction. The converter's current representation and
 the adaptive executor's expected compact representation differ. Consolidation

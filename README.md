@@ -55,7 +55,7 @@ still needs end-to-end qualification. MTP is not enabled by this configuration.
   registry, sample collection and worker-owned candidate evaluation/quantization.
 - `runtime/src/common/`: memory owners, pressure/workspace accounting and I/O.
 - `runtime/deps/llama.cpp/ggml/`: integrated graph operations, codecs and GPU kernels.
-- `src/` and `include/ds41/`: bounded official-checkpoint reader.
+- `runtime/src/checkpoint/` and `runtime/include/ds41/`: bounded official-checkpoint reader.
 - `tools/`: official checkpoint cataloguer and the single configuration/launch boundary.
 - `tests/`: checkpoint, codec, policy, ownership and executor fixtures.
 
