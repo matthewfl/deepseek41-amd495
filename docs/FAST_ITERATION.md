@@ -1214,3 +1214,51 @@ Evidence: `records/router-f32-{projection,fixed-projection}.{json,log}`,
 `fixed-f32-real-router{,-bounded}.{json,log}`,
 `router-bf16-f32-output{,-compiled,-triton}.{json,log}` and the two compressed
 kernel traces. These tests load only selected small router tensors, not the model.
+
+### BF16-only compiled router projection qualification
+
+`FixedF32Projection(mode="bf16_triton")` adds an explicit already-BF16 operand
+path with fixed geometry and F32 output/accumulation. It uses existing Inductor
+Triton BMM templates with ATEN fallback disabled. It does not widen/store F32
+weights or round F32 operands to BF16. `NativeGate(..., fixed_projection=op)`
+passes original BF16 activations directly; genuine F32 operands are rejected by
+this mode. The default gate has no fixed projection and keeps its old behavior.
+This is an operator/adapter API, not an enabled serving configuration.
+
+The dtype claim has concrete but limited runtime evidence: the existing
+`cache/gate36-replay-case.pt` contains three released-runtime captures,18rows
+each, with BF16 router inputs and matching official source identity. Its SHA256
+is recorded in the new artifacts. Native RMS preserves input dtype, but neither
+that source inspection nor one captured layer proves all runtime configurations
+produce BF16 inputs. The operator's strict dtype guard remains necessary.
+
+Real target router matrices0/20/39 and all three128-expert MTP routers are checked
+at1/5/129/2048positions, with their actual top6/top3 settings and available text/
+image biases. Candidate selected IDs and normalized weights replay exactly at
+sampled physical-row/tile boundaries (including15/16,31/32,63/64,127/128 and the
+last row) when evaluated one row at a time. All54 captured input rows also replay
+exactly and keep the current router's selected experts. The random fixtures keep
+the same selected IDs on13,095/13,098rows; three rows change relative to the old
+FMA reduction. Worst score NMSE is~6.53e-11. Weight errors on matching routes are
+recorded separately from comparisons where the selected expert IDs differ.
+These local tests do not approve whole-model quality or MTP cache replay.
+
+The warmed bounded operator takes **9.47ms for8192rows** with real layer39 weights.
+Extra Torch allocation is14,090,240bytes versus18,284,544bytes admitted scratch
+plus output. Scratch charge is5,701,632bytes, including the existing4MiB allocator
+allowance; no derived-weight cache is retained. Compilation/autotune and vendor/
+driver allocations remain outside that warmed scratch accounting. BF16/F32
+mode, owner-stream, precision and workspace guards remain explicit.
+
+The existing F32 mode passes its updated real-weight/captured-input regression,
+and the original native router test passes after the optional adapter hook was
+added. No server flag/default or runtime binding is changed. Before exposing a
+runtime option, warm the actual model parameter geometries, include the selected
+compiled-kernel identities in runtime/calibration provenance, and run actual
+whole-target sequential/speculative replay and quality screens. A constructor
+mode name alone is insufficient provenance for an autotuned kernel choice.
+
+Evidence: `records/fixed-bf16-{real-router,captured-router,router-edge-replay}.json`
+and logs, `fixed-f32-router-mode-regression.{json,log}` and
+`fixed-router-default-regression.log`. No full-model load/benchmark was needed
+for these operator tests. Actual64K500/10TPS and the full adaptive goal remain open.

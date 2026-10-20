@@ -1,0 +1,35 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{
+  "status": "PASS",
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "rows": [
+    {
+      "batch": 1,
+      "router_weight_dtype": "torch.bfloat16",
+      "score_dtype": "torch.float32",
+      "indices_exact": true,
+      "weight_nmse": 1.1350002968729678e-13,
+      "native_replay_exact": true,
+      "reference_ms": 0.24764026006062825,
+      "native_ms": 0.09116546312967937,
+      "speedup": 2.716382405784189
+    },
+    {
+      "batch": 24,
+      "router_weight_dtype": "torch.bfloat16",
+      "score_dtype": "torch.float32",
+      "indices_exact": true,
+      "weight_nmse": 9.318724448776489e-14,
+      "native_replay_exact": true,
+      "reference_ms": 0.25736026763916015,
+      "native_ms": 0.317341677347819,
+      "speedup": 0.8109879225131944
+    }
+  ],
+  "scope": "Single released router, random BF16 inputs; no full-model accuracy claim"
+}
+[Inferior 1 (process 81971) exited normally]

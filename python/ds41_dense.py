@@ -75,7 +75,13 @@ class NativeGate(torch.nn.Module):
     """
 
     def __init__(
-        self, base, *, ops=None, source_projection=False, pairwise_normalization=True
+        self,
+        base,
+        *,
+        ops=None,
+        source_projection=False,
+        pairwise_normalization=True,
+        fixed_projection=None
     ):
         super().__init__()
         if (
@@ -84,16 +90,21 @@ class NativeGate(torch.nn.Module):
         ):
             raise ValueError("router math options must be boolean")
         self.base = base
+        self.fixed_projection = fixed_projection
         self.pairwise_normalization = pairwise_normalization
         self.projection = None if source_projection else Bf16Dense(base.weight, ops=ops)
 
     def forward(self, x, image_mask=None):
         base = self.base
-        scores = (
-            torch.nn.functional.linear(x.float(), base.weight.float())
-            if self.projection is None
-            else self.projection(x.float())
-        ) / base.gate_temp
+        fixed = getattr(self, "fixed_projection", None)
+        if fixed is not None:
+            value = x if fixed.input_dtype == torch.bfloat16 else x.float()
+            scores = fixed.linear(value.contiguous(), base.weight)
+        elif self.projection is None:
+            scores = torch.nn.functional.linear(x.float(), base.weight.float())
+        else:
+            scores = self.projection(x.float())
+        scores = scores / base.gate_temp
         if base.score_func == "softmax":
             scores = scores.softmax(dim=-1)
         elif base.score_func == "sigmoid":

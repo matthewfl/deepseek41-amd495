@@ -3,6 +3,7 @@
 Source weights remain BF16/F32. BF16-to-F32 expansion is lossless and transient.
 There is no permanent derived-weight cache and no arithmetic-changing fallback.
 Callers admit returned output storage separately from this operator's scratch.
+The explicit bf16_triton mode accepts only already-BF16 operands and returns F32.
 """
 
 import hashlib
@@ -15,8 +16,12 @@ import torch.nn.functional as F
 from ds41_vendor import vendor_math
 
 
+def bf16_f32_bmm(x, weight):
+    return torch.bmm(x[None], weight.T[None], out_dtype=torch.float32)[0]
+
+
 class FixedF32Projection:
-    def __init__(self, *, rows=128, workspace=64 << 20, reserve=256 << 20):
+    def __init__(self, *, rows=128, workspace=64 << 20, reserve=256 << 20, mode="f32"):
         self.rows = operator.index(rows)
         self.workspace = operator.index(workspace)
         self.reserve = operator.index(reserve)
@@ -24,15 +29,35 @@ class FixedF32Projection:
             self.rows not in (32, 64, 128, 256)
             or not 0 <= self.workspace <= 512 << 20
             or self.reserve < 0
+            or mode not in ("f32", "bf16_triton")
         ):
             raise ValueError("invalid fixed F32 projection limits")
         self.owner = threading.get_ident()
         self.device = torch.cuda.current_device()
         self.stream = torch.cuda.current_stream().cuda_stream
         self.blas = str(torch.backends.cuda.preferred_blas_library())
+        self.mode = mode
+        self.input_dtype = torch.float32 if mode == "f32" else torch.bfloat16
+        self.project = (
+            F.linear
+            if mode == "f32"
+            else torch.compile(
+                bf16_f32_bmm,
+                fullgraph=True,
+                dynamic=False,
+                options={
+                    "max_autotune": True,
+                    "max_autotune_gemm_backends": "TRITON",
+                    "autotune_fallback_to_aten": False,
+                    "triton.cudagraphs": False,
+                },
+            )
+        )
         self.calls = self.chunks = self.peak_workspace = self.peak_output = 0
         self.identity = dict(
-            mode="fixed_vendor_f32",
+            mode="fixed_vendor_f32" if mode == "f32" else "fixed_triton_bf16_f32",
+            input_dtype=str(self.input_dtype),
+            output_dtype=str(torch.float32),
             rows=self.rows,
             workspace_bytes=self.workspace,
             preferred_blas=self.blas,
@@ -60,8 +85,9 @@ class FixedF32Projection:
         ):
             raise RuntimeError("fixed F32 projection precision/backend changed")
         if (
-            x.dtype != torch.float32
+            x.dtype != self.input_dtype
             or weight.dtype not in (torch.bfloat16, torch.float32)
+            or (self.mode == "bf16_triton" and weight.dtype != torch.bfloat16)
             or x.ndim < 2
             or weight.ndim != 2
             or x.shape[-1] != weight.shape[1]
@@ -72,16 +98,19 @@ class FixedF32Projection:
             or not weight.is_contiguous()
         ):
             raise ValueError(
-                "contiguous F32 inputs and native BF16/F32 weights required"
+                "contiguous operands matching the selected projection precision required"
             )
         count = math.prod(x.shape[:-1])
         n, k = weight.shape
         if not 1 <= count <= 1 << 20 or not n or not k:
             raise ValueError("invalid fixed F32 projection geometry")
-        conversion = n * k * 4 if weight.dtype == torch.bfloat16 else 0
+        conversion = (
+            n * k * 4 if self.mode == "f32" and weight.dtype == torch.bfloat16 else 0
+        )
         # Allocator blocks can exceed requested tensor sizes. Include an
         # explicit allowance instead of treating payload bytes as peak memory.
-        charge = conversion + self.rows * (k + n) * 4 + (4 << 20)
+        input_bytes = 4 if self.mode == "f32" else 2
+        charge = conversion + self.rows * (k * input_bytes + n * 4) + (4 << 20)
         if charge > self.workspace:
             raise MemoryError("fixed F32 projection exceeds admitted scratch")
         output_bytes = count * n * 4
@@ -92,15 +121,17 @@ class FixedF32Projection:
         stream = torch.cuda.current_stream()
         x.record_stream(stream)
         weight.record_stream(stream)
-        derived = weight.float()
+        derived = weight.float() if self.mode == "f32" else weight
         flat = x.reshape(count, k)
         output = torch.empty(count, n, device=x.device, dtype=torch.float32)
         with vendor_math():
             for first in range(0, count, self.rows):
                 live = min(self.rows, count - first)
-                padded = torch.zeros(self.rows, k, device=x.device, dtype=torch.float32)
+                padded = torch.zeros(
+                    self.rows, k, device=x.device, dtype=self.input_dtype
+                )
                 padded[:live].copy_(flat[first : first + live])
-                projected = F.linear(padded, derived)
+                projected = self.project(padded, derived)
                 output[first : first + live].copy_(projected[:live])
                 del projected, padded
                 self.chunks += 1
@@ -117,5 +148,5 @@ class FixedF32Projection:
             peak_workspace_bytes=self.peak_workspace,
             peak_output_bytes=self.peak_output,
             derived_weight_cache_bytes=0,
-            memory_scope="scratch includes transient F32 weight, fixed input pad, GEMM output and4MiB allocator allowance; returned output separate; excludes vendor/driver workspace; unusual allocator policies need separate qualification"
+            memory_scope="warmed scratch includes any transient F32 weight, fixed input pad, GEMM output and4MiB allocator allowance; returned output separate; compiler/autotune and vendor/driver workspace excluded; unusual allocator policies need separate qualification"
         )
