@@ -40,7 +40,10 @@ CPU validation (`c++ -std=c++17 -O2 -pthread adaptive/check_pinned_owner_pool.cp
 
 * Actual `/proc/self/status` VmLck increases by exactly16,777,216 bytes, and returns
   to its original value after all containers/pool are destroyed.
-* Forty layers of384 baseline/active/usage records are verified inside the mapping.
+* A CPU fixture with forty layers of384 records mirrors the registry version/usage
+  layout and verifies those containers inside the mapping. It does not instantiate
+  the HIP-backed production registry; the production header received a syntax
+  check, and actual factory/pool integration still needs the next GPU/model run.
 * All15,360 experts populate wanted and retry containers for256 complete churn
   cycles, with stable upstream consumption after warmup;64-candidate ranking and
   hot-victim ranking use the same resource. Total upstream high-water is10,547,416
