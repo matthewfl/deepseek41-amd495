@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Manual foreground launch of the qualified KV-prefix 64K configuration.
+# Historical source flags: preserved fast64k launcher. This new build is NOT throughput-qualified yet.
+# No service/autostart. Ctrl-C stops the foreground server.
+set -euo pipefail
+# Exclude superseded experiment overrides from the qualified configuration.
+unset LUCE_DS41_ENGRAM_READ_AHEAD_BANDS LUCE_DS41_WEIGHT_HEADROOM_MB
+unset LUCE_DS4_DISABLE_GROUPED_OUTPUT_PROJECTION LUCE_MIX_WMMA_LDS_SWIZZLE
+unset LUCE_DS41_MERGE_SMALL_TAIL
+LAB="${DS41_LAB_ROOT:-/home/llm-server/llm-lab}"
+case "${DS41_PROFILE:-bootstrap-mixed}" in
+  bootstrap-mixed)
+    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/luce_server
+    default_model="$LAB/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf"
+    export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
+    unset LUCE_DS41_ADAPTIVE_DECODE ;;
+  reference107)
+    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build/luce_server
+    default_model="$LAB/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf"
+    export LUCE_DS41_ADAPTIVE_DECODE=1
+    unset LUCE_DS41_ADAPTIVE_MIXED_FFN ;;
+  *) echo 'DS41_PROFILE must be bootstrap-mixed or reference107' >&2; exit 2 ;;
+esac
+ENGINE="${DS41_ENGINE_BINARY:-$default_engine}"
+[[ -x "$ENGINE" ]] || { echo "Missing adaptive engine: $ENGINE" >&2; exit 1; }
+export DS41_MODEL="${DS41_MODEL:-$default_model}"
+export DS41_ALLOCATION=direct
+unset GGML_CUDA_ENABLE_UNIFIED_MEMORY
+export DS41_CHUNK="${DS41_CHUNK:-8192}"
+export DS41_CONTEXT="${DS41_CONTEXT:-73728}"
+export GGML_CUDA_DS4_HC_POST_VEC4=1
+export GGML_CUDA_F16_LT=1
+export GGML_CUDA_F16_LT_ALGO_INDEX=4
+export GGML_CUDA_MLA_DENSE_HIGH_RATIO=1
+export GGML_CUDA_MLA_DENSE_WMMA=1
+export GGML_CUDA_MLA_STREAM_WMMA=1
+export GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS=2
+export GGML_CUDA_MLA_STREAM_WMMA_WAVES=16
+export GGML_CUDA_MMB_DENSE_Q8=1
+export GGML_CUDA_MMB_F32_SPLIT=1
+export GGML_CUDA_MMQ_MOE_X=64
+export GGML_CUDA_SPILL_BUFFER_MB=4096
+export LUCE_DS41_CAUSAL_DECODER_TAIL=1
+export LUCE_DS41_DECODE_CACHE_STATS=1
+export LUCE_DS41_DECODE_REUSE_ARENA=1
+export LUCE_DS41_DECODE_STABLE_F16=1
+export LUCE_DS41_DEVICE_ONLY_BOUNDARY=1
+export LUCE_DS41_DEVICE_ONLY_PREFILL=1
+export LUCE_DS41_ENGRAM_CHUNK=2048
+export LUCE_DS41_ENGRAM_DECODE_READERS=8
+export LUCE_DS41_ENGRAM_F16_LT=1
+export LUCE_DS41_ENGRAM_NO_PREFETCH=1
+export LUCE_DS41_ENGRAM_PREFILL_READERS=16
+export LUCE_DS41_ENGRAM_SPLIT_BF16=1
+export LUCE_DS41_ENGRAM_TRACE_IO=1
+export LUCE_DS41_ENGRAM_URING=1
+export LUCE_DS41_HC_POST_INPLACE=1
+export LUCE_DS41_INDEXER_F32_PREC=1
+export LUCE_DS41_KV_ONLY_SOURCE_PREFIX=1
+export LUCE_DS41_MMAP_CPU_EMBEDDINGS=1
+export LUCE_DS41_MONOLITHIC_HOST_SPILL=1
+export LUCE_DS41_MONOLITHIC_LAYER_MAJOR=1
+export LUCE_DS41_MONOLITHIC_MULTI_BAND=1
+export LUCE_DS41_MONOLITHIC_PREFILL_FLASH=1
+export LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC=1
+export LUCE_DS41_PREFILL_ARENA_HANDOFF=1
+export LUCE_DS41_PREFILL_SHARED_ARENA=1
+export LUCE_DS41_RELEASE_ENGRAM_KEYS=1
+export LUCE_DS41_RELEASE_PROMPT_EMBEDDINGS=1
+export LUCE_DS41_VERIFY_GRAPH_DECODE=1
+export LUCE_DS4_DECODE_ATTN_CACHE_MB=10240
+export LUCE_DS4_DIRECT_CONTIGUOUS_CAUSAL=1
+export LUCE_DS4_ENGRAM_DEVICE=1
+export LUCE_DS4_FUSED_VERIFY=1
+export LUCE_DS4_FUSE_COLLAPSE=1
+export LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL=1
+export LUCE_DS4_PREFILL_ARENA_CHUNK_MB=0
+export LUCE_DS4_PREFILL_F16_KV_ALL=1
+export LUCE_DS4_RECLAIM_PREFILL_FFN=1
+export LUCE_DS4_TIMING=1
+export LUCE_HIP_NO_AUTO_UMA=1
+export LUCE_MIX_WMMA_BN=128
+export LUCE_ROCMFP2_WMMA_PREFILL=1
+export OMP_NUM_THREADS=32
+export LUCE_CPU_EMBED_THREADS=8
+export LUCE_DS41_LAYER_SCOPED_ENGRAM_KEYS=1
+export LUCE_DS41_ENGRAM_RELEASE_ARENA=0
+# Whole-server shared lock; inference and other GPU fixtures cannot overlap.
+exec 9>"$LAB/run/suite.lock"
+flock -n 9 || { echo 'Another GPU test holds suite.lock' >&2; exit 1; }
+[[ -f "$DS41_MODEL" ]] || { echo "Missing model: $DS41_MODEL" >&2; exit 1; }
+# Both profiles are experimental compact checkpoints; neither is quality-approved.
+# This does not enable mixed-format promotion or claim native-checkpoint quality.
+args=("$ENGINE" "$DS41_MODEL" --host 127.0.0.1 --port "${DS41_PORT:-8142}"
+      --target-device hip:0 --max-ctx "$DS41_CONTEXT" --ds4-prefill dense
+      --chunk "$DS41_CHUNK" --prefix-cache-slots 0 "$@")
+case "${DS41_DEBUGGER:-gdb}" in
+  gdb) exec gdb --batch --return-child-result -iex 'set debuginfod enabled off' \
+      -ex 'set pagination off' -ex 'set print thread-events off' \
+      -ex 'set disable-randomization off' -ex 'handle SIGPIPE nostop noprint pass' \
+      -ex 'handle SIGTERM nostop noprint pass' -ex run -ex 'thread apply all bt 32' \
+      --args "${args[@]}" ;;
+  none) exec "${args[@]}" ;;
+  *) echo 'DS41_DEBUGGER must be gdb or none' >&2; exit 2 ;;
+esac

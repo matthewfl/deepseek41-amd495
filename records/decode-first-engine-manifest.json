@@ -1,0 +1,19 @@
+{
+  "engine_revision": "4bf9632434b4805446aa26fabc78771081e25560",
+  "engine_dirty": false,
+  "binary": "/home/llm-server/ds41-lucebox-decode/adaptive/build/luce_server",
+  "binary_sha256": "1930a0c994857fca1cc34cee574a8511174f13b65ea2ca1c40cfc12abe8a48f6",
+  "libraries": {
+    "deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11": "31c38333ce6226b0a70ad1512b755e1a6a4ab73f6bdebc8930159a6735227f9a",
+    "deps/llama.cpp/ggml/src/libggml-base.so.0.9.11": "ddb731f069ed9fbdddb5d89b71b8ac04fde2a76a8d888287999a5b1fdd438789",
+    "deps/llama.cpp/ggml/src/libggml-cpu.so.0.9.11": "de3287870b5265a38dc6b32eede2acef38d927d11c9390dc6cf6b51264df9bc0",
+    "deps/llama.cpp/ggml/src/libggml.so.0.9.11": "79e7ec45939f676378f42993427ef9b7a6c26caa01b5d3594b71f3e49d123424"
+  },
+  "launcher": "scripts/start-lucebox-decode.sh",
+  "launcher_sha256": "12efc818512f5fbf0b630eb5d94e37628fb02975c2a5d4d582e4cbf48d995444",
+  "purpose": "Real64Kstrictdecode qualification of typed107residentbaseline; no mixed/adaptivecompletion claim",
+  "model": "/home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf",
+  "url": "http://127.0.0.1:8142",
+  "mtp": false,
+  "start_unix_time": 1792465939.2532947
+}

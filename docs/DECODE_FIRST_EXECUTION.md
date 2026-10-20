@@ -75,3 +75,31 @@ operator, including routing before down-projection quantization; actual HIP
 graph replay is exact. Output is already route-weighted and must not be
 weighted a second time by the engine. It remains an operator bridge until
 connected to the typed fast executor.
+
+## Actual107 cold-context run stopped for insufficient headroom
+
+A unique full engine4bf9632built successfully and its loader registered all120
+actualtype107expert projection tables. The manual server received the frozen
+65,553-token HTTP prompt with cachedprefix0. During context construction the
+inherited158.2GiBprofile dropped hostMemAvailable below2GiB; the request was
+interrupted and no modelTPSis claimed. ExplicitSIGTERM did not terminate its
+activecompute within20seconds, so only the ownedserverPID was killed; server,
+HTTPrequest andmemorysampler then all exited.
+
+Evidence: `records/decode-first-engine-{manifest,cutoff}.json`, server/request
+logs and per-second memory/faultsamples. Linux-visible locked memory was about
+23GiB for hostspill, while device allocations are accounted separately. Small
+VmSwapvalues do not identify expert payload pages; the rejection is inadequate
+headroom, not an assertion that pinned weights swapped.
+
+The mixedbootstrapbuild now requires preallocation physical admission from
+actualweights +7.4GiBMTPreservation +16GiBworkspace/IO +8GiBhost headroom, limited
+by both MemAvailable and cgroup headroom. It must fail closed if that cannot fit.
+Manual launcher `scripts/start-lucebox-decode.sh` defaults to the smaller
+bootstrap-mixed profile and separatebuild; it never starts automatically. The
+reference107profile is diagnostic and does not override admission rules.
+
+The functional mixedFFN operator7dba34b combines coldIQ2_XXS/Q2_K with nativeFP4
+onGPU and returns already-weighted route outputs. Zero/one/sixhot and duplicate
+route fixtures pass, including graphreplay; measured fullgeometry layerFFN
+medians0.463/0.609/0.907ms. These exclude router/shared/attention and are not TPS.

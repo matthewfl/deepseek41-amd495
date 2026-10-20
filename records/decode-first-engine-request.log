@@ -1,0 +1,1 @@
+{"label": "decode-first-107-64k", "requested_prompt_tokens": 65536, "raw_user_tokens": 65536, "requested_output_tokens": 128, "url": "http://127.0.0.1:8142", "timeout_s": 600, "status": "failed", "error": "RuntimeError: stream ended without completion marker", "wall_s": 93.72123378600008, "ttft_s": null, "stream_content_events": 0, "usage": null}

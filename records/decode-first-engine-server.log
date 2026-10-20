@@ -1,0 +1,135 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[server] load balancing disabled; primary=luce target=hip:0
+[server] loading tokenizer from /home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf
+[tokenizer] 48 DeepSeek control tokens were typed normal in the GGUF; matching them as whole tokens
+[tokenizer] added_tokens: 1277 special tokens
+[tokenizer] loaded vocab=129280 merges=127741 bos=0 eos=1 eot=-1 pre=qwen2 sp=no
+[server] creating backend...
+[backend_factory] detected arch=deepseek41
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] monolithic execution requested (forced=no, paged=off, fused_decode=off, fused_verify_f16_kv=off, prefill=dense)
+[deepseek4] monolithic weight placement: 16384.0 MiB native scratch headroom
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[deepseek4] weight allocation: 54 whole-tensor buffers, max 4096.0 MiB
+[ds41-cpu-embed] read-only mapped 1262.5 MiB; no owned copy
+[ds41-adaptive] registered 120 type107 projection pointer tables; q1 K5120/2304 only
+[deepseek4] loaded 1004 tensors, 170332.3 MB GPU buffer, 0.0 MB dense TP split
+[deepseek4] monolithic weights in locked host memory: 23.28 GiB
+[deepseek4] model-local mixed ROCmFP MMQ: enabled
+[deepseek4] warning: dense prefill is approximate and may change generated tokens; use --ds4-prefill exact for reference output
+[deepseek4] KV cache: 950.2 MB for ctx=73728
+[deepseek4] initialized: 40 layers, ctx=73728, 384 experts (6/6 routed), fused_decode=off, prefill=dense
+[deepseek4] device 0 memory: 144.17 of 160.00 GiB used, 15.83 GiB free (headroom 4.00 GiB)
+[server] gguf meta: general.name='DeepSeek V4.1 Flash' general.architecture='deepseek41'
+[model_card] using cards dir: /home/llm-server/ds41-lucebox-decode/adaptive/build/../../share/model_cards
+[model_card] probing sidecar: /home/llm-server/ds41-lucebox-decode/adaptive/build/../../share/model_cards/deepseek-v4.1-flash.json (from general.name='DeepSeek V4.1 Flash')
+[model_card] sidecar not found at /home/llm-server/ds41-lucebox-decode/adaptive/build/../../share/model_cards/deepseek-v4.1-flash.json
+[model_card] using family fallback for arch='deepseek41'
+[server] effort-tier ceiling = max_ctx(73728) - hard_limit_reply_budget(4096) = 69632
+
+[server] ╭─── Configuration ───────────────────────────────────╮
+[server] │  host            = 127.0.0.1
+[server] │  port            = 8142
+[server] │  model           = /home/llm-server/llm-lab/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf
+[server] │  draft           = (none)
+[server] │  model_name      = luce
+[server] │  max_ctx         = 73728
+[server] │  model_card      = family:deepseek4
+[server] │  max_tokens      = 32768 (family:deepseek4)
+[server] │  think_max_tokens= 28672 (family:deepseek4)
+[server] │  hard_limit_reply= 4096 (family:deepseek4)
+[server] │  effort tiers    = low=3584 (family:deepseek4)
+[server] │                    medium=14336 (family:deepseek4)
+[server] │                    high=28672 (family:deepseek4)
+[server] │                    x-high=28672 (family:deepseek4)
+[server] │                    max=28672 (family:deepseek4)
+[server] │  target_device   = hip:0
+[server] │  target_split    = layer
+[server] │  draft_device    = auto:0
+[server] │  draft_exec      = local
+[server] │  peer_access     = off
+[server] │  chunk           = 8192
+[server] │  admission_wait  = 20 ms
+[server] │  ds4_fused      = off
+[server] │  ds4_verify_f16kv= off
+[server] │  ds4_expert_topk= model default
+[server] │  ds4_prefill     = dense
+[server] │  fa_window       = 0
+[server] │  ddtree          = off
+[server] │  specla          = off
+[server] │  fast_rollback   = ON
+[server] │  ddtree_budget   = 22
+[server] │  prefix_cache    = 0 slots
+[server] │  prefix_cache_ram= n/a (prefix cache off)
+[server] │  agent_turn_cache= off
+[server] │  prefill_cache   = 0 slots
+[server] │  cors            = ON
+[server] │  cache_type_k    = fixed (deepseek4)
+[server] │  cache_type_v    = fixed (deepseek4)
+[server] │  pflash          = off
+[server] │  draft_residency = auto
+[server] ╰─────────────────────────────────────────────────────╯
+
+[server] level-2 force-close (marker-only, 8 chars → 1 tokens, hard_limit_reply_budget = 4096)
+[server] level-2 force-close token ids: 128822
+[disk-cache] scanned 7 files, 1443.6 MB (0 removed)
+[disk-cache] budget 128.0 GB (configured 128.0 GB, free space 751.5 GB)
+[disk-cache] initialized dir=/home/llm-server/.cache/lucebox/kv-cache budget=128.0 GB (configured 128.0 GB) ttl=259200s files=7 used=1443.6 MB layout=6af80bb4c7c4299bed8f1e4b2ac19542
+[ppp] enabled=1 rearrange=0 lcp_window=8 min_pin=512 max_ephemeral=256
+[server] model luce automatic decode KV offload budget: 0 bytes
+[server] listening on http://127.0.0.1:8142
+[server] request path=/v1/chat/completions body_bytes=252390
+[server] chat chatcmpl_0000000000000000 format=chat stream=true msgs=1 tools=0 prompt_tokens=65553 max_tokens=128 max_ctx=73728 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000000 format=chat stream=true prompt_tokens=65553 max_tokens=128 tools=0
+[server] chat CACHE chatcmpl_0000000000000000 restore=false slot=-1 prefix_len=0 effective_prompt=65553 pflash=false disk_policy=full disk_hit=false snap_slot=-1 snap_pos=0 full_snap_slot=-1 full_snap_pos=0
+[deepseek4] layer-major residual on device (5121.3 MiB, free 16197.1 MiB)
+[ds41-causal-tail] layer=0 first=0 rows=65553 warmup=0
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->2280.0 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=196608 table_ms=2650.940 validation_ms=16.619
+[ds41-engram-read] layer=1 rows=196608 table_ms=1717.471 validation_ms=27.126
+[ds41-engram-read] layer=1 rows=196608 table_ms=1629.983 validation_ms=11.057
+[ds41-boundary] released 640.0 MiB host boundary after layer0
+[ds41-prompt-embed] released 1280.3 MiB after layer0
+[ds41-causal-tail] layer=1 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=1 rows=196608 table_ms=1922.788 validation_ms=15.297
+[f16-lt] M=25600 N=2048 K=6144 selected=4/7 warm_ms=0.000 workspace=0 pinned=1
+[ds41-engram-read] layer=1 rows=196608 table_ms=2240.580 validation_ms=15.685
+[ds41-engram-read] layer=1 rows=196608 table_ms=2096.731 validation_ms=11.106
+[ds41-engram-read] layer=1 rows=196608 table_ms=1357.726 validation_ms=11.288
+[ds41-engram-read] layer=1 rows=196608 table_ms=1999.149 validation_ms=15.422
+[ds41-engram-read] layer=1 rows=408 table_ms=10.359 validation_ms=0.036
+[ds41-engram-keys] layer=1 released 1536.4 MiB after use
+[ds41-causal-tail] layer=2 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=14 rows=196608 table_ms=4393.905 validation_ms=16.680
+[deepseek4] shared prefill scratch grew 2440.2->2536.2 MiB across 1 chunk(s)
+[ds41-engram-read] layer=14 rows=196608 table_ms=1929.505 validation_ms=17.219
+[ds41-causal-tail] layer=3 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=14 rows=196608 table_ms=2134.973 validation_ms=18.736
+[ds41-engram-read] layer=14 rows=196608 table_ms=1555.880 validation_ms=18.389
+[ds41-engram-read] layer=14 rows=196608 table_ms=1216.678 validation_ms=15.634
+[ds41-causal-tail] layer=4 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=14 rows=196608 table_ms=1761.496 validation_ms=20.110
+[ds41-engram-read] layer=14 rows=196608 table_ms=1673.370 validation_ms=18.347
+[ds41-engram-read] layer=14 rows=196608 table_ms=1627.991 validation_ms=19.591
+[ds41-engram-read] layer=14 rows=408 table_ms=13.036 validation_ms=0.035
+[ds41-causal-tail] layer=5 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=6 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=7 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=8 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=9 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=10 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=11 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=12 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=13 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=14 first=0 rows=65553 warmup=0
+
+Program terminated with signal SIGKILL, Killed.
+The program no longer exists.
