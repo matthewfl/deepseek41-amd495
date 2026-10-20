@@ -42,7 +42,17 @@
   "sessions": {
     "server": 70606,
     "baseline_observer": 77372,
-    "initial_guard": 21102
+    "initial_guard": 21102,
+    "campaign": 39459,
+    "campaign_guard": 73687
   },
-  "initial_launch_retry": "External flock duplicated launcher-owned lock; initial attempt exited before model startup. Retried direct launcher using its existing suite lock."
+  "initial_launch_retry": "External flock duplicated launcher-owned lock; initial attempt exited before model startup. Retried direct launcher using its existing suite lock.",
+  "baseline_status": "PASS_DURABLE_IDLE_BASELINE",
+  "planned_campaign": {
+    "requests": 32,
+    "seconds": 480,
+    "idle_every": 8,
+    "phase_idle_seconds": 20,
+    "final_idle_seconds": 60
+  }
 }
