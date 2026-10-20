@@ -58,3 +58,46 @@ a half-wave, with the partner half-wave duplicating it. Cache transactions can
 serve those repeated reads, but16KiB per CTA competes for cache when occupancy
 increases. The bounded measurement must check actual resources and timing; source
 inspection does not establish that this will outperform staging.
+
+## Follow-on: share barriers across independent head groups
+
+With separate `partial_scores[HEAD_GROUPS][NWAVES][16][16]` and
+`softmax_weights[HEAD_GROUPS][16][16]`, the stage can compute QK for every head
+group before one barrier, reduce all groups before a second, evaluate all head
+softmax states before a third, and compute all PV products before a fourth.
+Keep one local score_acc inside the QK head-group loop rather than retaining
+an array of group accumulators. Existing query/output fragment arrays already
+retain independent group state. This is source-only feasibility, not a timing
+result or instruction-count guarantee.
+
+For group g, the partial offset is
+`g*NWAVES*256 + (wave*16 + key)*16 + head`; the reduced result overwrites
+`g*NWAVES*256 + key*16 + head`. In-place reduction is race-free because each
+job owns a distinct(group,key,head) and reads only that job's source-wave slots.
+The source-wave reduction remains ascending, and each head's online softmax
+keeps the original ascending key order and rounding. QK slice order and PV
+accumulation order must also remain unchanged. Reordering independent groups
+across phases does not change those per-head operations.
+
+There are `HEAD_GROUPS*256` reduction jobs. HG2/NWAVES16 has exactly512threads,
+but the existing NWAVES8 specialization has256threads, and HG4 needs1024jobs.
+Use `for(job=tid;job<HEAD_GROUPS*256;job+=N_THREADS)` or explicitly restrict the
+specialization; a single `if(tid<HEAD_GROUPS*256)` would silently omit work.
+Softmax jobs are `HEAD_GROUPS*16`, using group=state/16 and head=state%16.
+
+The final stage barrier is required: a faster group/thread must not overwrite
+next-stage partial scores, selected masks or old_scale while another wave is
+still using previous-stage softmax/output rescaling. The first post-QK barrier
+publishes selected masks before reductions use them. Shared selected row IDs
+would still need a preceding barrier; locally deriving IDs permits the four
+barriers above, otherwise there are five. Preserve the existing final sink
+update barrier after the last stage.
+
+Resource accounting differs from the first direct-KV proposal. At HG2/NWAVES16,
+removing16,384B row stage but adding16,384B partial scratch and512B softmax yields
+**34,304B LDS**, versus33,792B originally. This still exceeds32KiB; it targets
+fewer barriers rather than two resident CTAs. HG4/NWAVES16 would need68,480B,
+above64KiB, requiring a fallback or a different scratch design. HG2/NWAVES8
+would use17,920B, but its larger per-thread query/output fragments may constrain
+register occupancy. Validate actual compiled resources rather than assuming a
+new occupancy level from source arrays alone.
