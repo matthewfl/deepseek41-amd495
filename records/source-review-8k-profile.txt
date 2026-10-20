@@ -1,0 +1,637 @@
+Review this inference engine and benchmark harness. Explain its runtime bottlenecks and recommend concrete improvements, using evidence from the supplied source.
+
+
+FILE experiments/ds41-1017/run_config.py
+"""Own a manual server, collect bounded measurements, stop only that server."""
+from pathlib import Path
+import argparse,concurrent.futures,hashlib,json,os,signal,socket,subprocess,sys,time,urllib.request
+lab=Path(__file__).resolve().parents[2];rec=lab/'records/ds41-1017'
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('--model',help='Explicit GGUF path; default is the existing IQ2/Q2 bootstrap')
+p.add_argument('--profile-kernels',action='store_true',help='Diagnostic rocprofv3 kernel trace; not headline timing')
+p.add_argument('--concurrent',action='store_true',help='After serial requests, test two simultaneous short-prompt clients')
+p.add_argument('--reclaim-prefill-ffn',action='store_true',help='Reclaim serial prefill FFN graph arenas after each layer')
+p.add_argument('--timing',action='store_true',help='Enable phase telemetry; keep separate from headline timing runs')
+p.add_argument('--prompt-file',help='Use identical fixed text for each request instead of the repetitive inventory prompt')
+p.add_argument('--label',required=True);p.add_argument('--allocation',choices=['managed','direct'],default='direct')
+p.add_argument('--chunk',type=int,default=512);p.add_argument('--context',type=int,default=8192);p.add_argument('--prompts',default='128,1024');p.add_argument('--repeat',type=int,default=1);p.add_argument('--output-tokens',type=int,default=128);p.add_argument('--draft',action='store_true');p.add_argument('--screen',action='store_true')
+a=p.parse_args()
+if not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_' for c in a.label):p.error('Use an alphanumeric label with dashes/underscores')
+sizes=[int(x) for x in a.prompts.split(',')]
+if not 1<=a.repeat<=5 or not 1<=a.chunk<=10240 or not 128<=a.context<=1048576 or any(x<1 or x>=a.context for x in sizes):p.error('Invalid workload bounds')
+model=Path(a.model).expanduser().resolve() if a.model else lab/'models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf'
+if not model.is_file():p.error(f'Model does not exist: {model}')
+out=rec/('config-'+a.label);out.mkdir(exist_ok=False)
+status=subprocess.run([str(lab/'bin/llm-status.sh')],capture_output=True,text=True,check=True)
+assert not json.loads(status.stdout),'Another managed server is active'
+with socket.socket() as check:
+ check.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+ check.bind(('127.0.0.1',8141))
+env=os.environ.copy();env.update(DS41_MODEL=str(model),DS41_ALLOCATION=a.allocation,DS41_PORT='8141',DS41_CONTEXT=str(a.context),DS41_CHUNK=str(a.chunk))
+env.pop('GGML_CUDA_ENABLE_UNIFIED_MEMORY',None)
+if a.timing:env['LUCE_DS4_TIMING']='1'
+if a.reclaim_prefill_ffn:env['LUCE_DS4_RECLAIM_PREFILL_FFN']='1'
+if a.allocation=='direct':env['LUCE_HIP_NO_AUTO_UMA']='1'
+else:env.pop('LUCE_HIP_NO_AUTO_UMA',None)
+cmd=[str(lab/'bin/ds41-1017-start.sh')]
+if a.draft:cmd+=['--draft',str(lab/'models/DeepSeek-V4.1-Flash-1017-DSpark-Q2_K-Q4_K.gguf')]
+if a.profile_kernels:
+ profiler_root=lab/'builds/rocprofiler-local/opt/rocm'
+ env['LD_LIBRARY_PATH']=str(profiler_root/'lib')+':/opt/rocm/lib:'+env.get('LD_LIBRARY_PATH','')
+ cmd=[str(profiler_root/'bin/rocprofv3'),'--kernel-trace','--output-format','csv','--output-directory',str(out/'kernel-trace'),'--']+cmd
+
+summary={'configuration':vars(a),'command':cmd,'engine_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=lab/'src/ds41-review/lucebox',text=True).strip(),'requests':[],'status':'starting','started_at':time.time()}
+summary['model']={'path':str(model),'bytes':model.stat().st_size,'mtime_ns':model.stat().st_mtime_ns}
+verification=lab/'records/ds41-prefill350/calibrated-download.json'
+if verification.is_file():
+ verified=json.loads(verification.read_text())
+ if verified.get('status')=='verified' and Path(verified.get('path','')).resolve()==model.resolve() and verified.get('expected_bytes')==model.stat().st_size:
+  summary['model']['prior_download_verification']=verified
+  summary['model']['sha256_recomputed_for_this_run']=False
+engine_diff=subprocess.check_output(['git','diff','HEAD','--'],cwd=lab/'src/ds41-review/lucebox')
+summary['engine_dirty']=bool(engine_diff)
+# Record only explicit performance controls, never the complete environment.
+summary['performance_environment']={k:v for k,v in sorted(env.items()) if k.startswith(('LUCE_', 'GGML_CUDA_', 'GGML_HIP_')) or k in ('OMP_NUM_THREADS','DS41_ALLOCATION','DS41_CHUNK','DS41_CONTEXT')}
+summary['engine_binary_sha256']=hashlib.file_digest((lab/'builds/ds41-review-lucebox/luce_server').open('rb'),'sha256').hexdigest()
+# Most GPU code lives in shared libraries; the server hash alone is insufficient.
+artifact_root=lab/'builds/ds41-review-lucebox'
+summary['ggml_library_sha256']={str(path.relative_to(artifact_root)):hashlib.file_digest(path.open('rb'),'sha256').hexdigest() for path in sorted({p.resolve() for p in artifact_root.rglob('libggml*.so*') if p.is_file()})}
+summary['source_patch_is_build_proof']=False
+if engine_diff:(out/'engine.patch').write_bytes(engine_diff)
+(out/'configuration.json').write_text(json.dumps(summary,indent=2)+'\n')
+server=None
+try:
+ with (out/'server.log').open('w') as stream:
+  server=subprocess.Popen(cmd,env=env,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
+  summary['server_pid']=server.pid;print(f'Started owned server pid={server.pid}',flush=True)
+  deadline=time.monotonic()+600
+  while True:
+   if server.poll() is not None:raise RuntimeError(f'server exited {server.returncode} during load')
+   try:
+    with urllib.request.urlopen('http://127.0.0.1:8141/health',timeout=2) as response:
+     if response.status==200:break
+   except OSError:pass
+   if time.monotonic()>deadline:raise TimeoutError('server load exceeded 600 seconds')
+   time.sleep(2)
+  summary['ready_at']=time.time();print('Server ready',flush=True)
+  for repeat in range(a.repeat):
+   for size in sizes:
+    label=f'{a.label}-p{size}-r{repeat+1}'
+    request=[sys.executable,str(lab/'experiments/ds41-1017/bench_http.py'),'--label',label,'--prompt-tokens',str(size),'--output-tokens',str(a.output_tokens),'--timeout','600']
+    if a.prompt_file:request+=['--prompt-file',str(Path(a.prompt_file).resolve())]
+    result=subprocess.run(request,capture_output=True,text=True,timeout=610)
+    (out/f'{label}-driver.log').write_text(result.stdout+result.stderr)
+    row=json.loads((rec/label/'result.json').read_text());summary['requests'].append(row);print(json.dumps(row),flush=True)
+    if result.returncode:raise RuntimeError(f'{label} failed')
+  if a.concurrent:
+   def one_client(i):
+    label=f'{a.label}-concurrent-{i}'
+    result=subprocess.run([sys.executable,str(lab/'experiments/ds41-1017/bench_http.py'),'--label',label,'--prompt-tokens','128','--output-tokens',str(a.output_tokens),'--timeout','600'],capture_output=True,text=True,timeout=610)
+    (out/f'{label}-driver.log').write_text(result.stdout+result.stderr)
+    return result.returncode,json.loads((rec/label/'result.json').read_text())
+   began=time.monotonic()
+   with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    futures=[pool.submit(one_client,i) for i in (1,2)]
+    concurrent_rows=[future.result() for future in futures]
+   wall=time.monotonic()-began
+   summary['concurrent']={'clients':2,'wall_s':wall,'requests':[row for code,row in concurrent_rows],'scope':'Two simultaneous HTTP streams; does not imply continuously batched GPU execution.'}
+   print(json.dumps(summary['concurrent']),flush=True)
+   if any(code for code,row in concurrent_rows):raise RuntimeError('Concurrent client request failed')
+  if a.screen:
+   result=subprocess.run([sys.executable,str(lab/'experiments/ds41-1017/functionality_screen.py'),'--label',a.label],capture_output=True,text=True,timeout=610)
+   (out/'screen-driver.log').write_text(result.stdout+result.stderr)
+   summary['functionality']=json.loads((rec/('functionality-'+a.label)/'summary.json').read_text());print(json.dumps(summary['functionality']),flush=True)
+   if result.returncode:raise RuntimeError('functionality screen incomplete')
+  summary['status']='measurements-complete'
+except Exception as exc:
+ summary.update(status='needs-diagnosis',error=f'{type(exc).__name__}: {exc}');print(summary['error'],flush=True)
+finally:
+ if server is not None and server.poll() is None:
+  os.killpg(server.pid,signal.SIGTERM)
+  try:server.wait(timeout=30)
+  except subprocess.TimeoutExpired:os.killpg(server.pid,signal.SIGKILL);server.wait()
+ summary['finished_at']=time.time();(out/'result.json').write_text(json.dumps(summary,indent=2)+'\n')
+print(json.dumps(summary),flush=True)
+raise SystemExit(0 if summary['status']=='measurements-complete' else 1)
+
+FILE src/ds41-review/lucebox/server/src/deepseek4/deepseek4_backend.cpp
+// DeepSeek4Backend implementation — AR-only decode, chunked prefill.
+#include "deepseek4_roctx.h"
+
+#include "deepseek4_backend.h"
+#include "deepseek4_cluster.h"
+#include "cluster/cluster_decision_hooks.h"
+#include "thinking_budget.h"
+#include "deepseek4_internal.h"
+#include "deepseek4_image_spans.h"
+#include "deepseek4_image_budget.h"
+#include "deepseek4_image_assembly.h"
+#include "deepseek4_image_admission.h"
+#include "../common/vision/image_decode.h"
+#include "luce.h"
+#include "deepseek4_snapshot.h"
+#include "deepseek4_page_layout.h"
+#include "common/dynamic_backend.h"
+#include "common/io_utils.h"
+#include "common/peer_access.h"
+#include "common/platform_env.h"
+#include "common/sampler.h"
+#include "common/dspark_head.h"
+#include "pflash/pflash_compress.h"
+#include "common/moe_hybrid_expert_cache.h"
+#include "common/moe_hybrid_routing_stats.h"
+
+#include <optional>
+#include <nlohmann/json.hpp>
+
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+#include "common/gpu_runtime_compat.h"
+#endif
+
+#include "ggml.h"
+#include "ggml-alloc.h"
+#include "ggml-backend.h"
+#include "ggml-cuda.h"
+
+#include <algorithm>
+#include <charconv>
+#include <system_error>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <cinttypes>
+#include <fstream>
+#include <atomic>
+#include <condition_variable>
+#include <exception>
+#include <functional>
+#include <mutex>
+#include <limits>
+#include <new>
+#include <sstream>
+#include <utility>
+
+namespace luce::common {
+
+class DeepSeek4ImagePrompt final : public ImagePromptPayload {
+public:
+    bool matches(const std::vector<int32_t> & tokens) const override {
+        return tokens == prepared_.tokens;
+    }
+    vision::ImageSpanView spans() const { return {spans_.data(), spans_.size()}; }
+
+private:
+    friend class DeepSeek4Backend;
+    DeepSeek4ImagePrompt(const DeepSeek4Backend * owner,
+                        vision::PreparedImagePrompt prepared,
+                        std::vector<EncodedImage> encoded)
+        : owner_(owner), prepared_(std::move(prepared)), encoded_(std::move(encoded)) {
+        for (const auto & image : prepared_.images) spans_.push_back(image.layout.span);
+    }
+
+    bool embed_chunk(const CpuEmbedder & embedder, size_t position, int count, float * output,
+                     const std::function<bool()> & cancelled = {}) const {
+        if (!output || count <= 0 || embedder.n_embd <= 0) return false;
+        if (!wait_for_images(position, size_t(count), cancelled)) return false;
+        std::vector<float> result;
+        std::string error;
+        const bool ok = vision::embed_image_prompt_chunk(
+            prepared_, materialized_, embedder.n_vocab, size_t(embedder.n_embd),
+            position, size_t(count),
+            [&](const int32_t * ids, size_t n, float * rows) {
+                return n <= size_t(std::numeric_limits<int>::max()) &&
+                    embedder.embed(ids, int(n), rows);
+            }, result, error);
+        if (ok) std::copy(result.begin(), result.end(), output);
+        return ok;
+    }
+
+    // Streaming encode: images arrive in prompt order. A chunk waits only for
+    // the images it contains; failure or cancellation releases every waiter.
+    size_t images_needed(size_t position, size_t count) const {
+        size_t needed = 0;
+        for (size_t i = 0; i < spans_.size(); ++i) {
+            if (spans_[i].block_begin < position + count && spans_[i].block_end > position) needed = i + 1;
+        }
+        return needed;
+    }
+    // `cancelled` (polled while waiting) lets a request that ends early stop
+    // waiting for images it no longer needs.
+    bool wait_for_images(size_t position, size_t count,
+                         const std::function<bool()> & cancelled = {}) const {
+        const size_t needed = images_needed(position, count);
+        std::unique_lock<std::mutex> lock(stream_mutex_);
+        while (!stream_failed_ && ready_ < needed) {
+            if (cancelled && cancelled()) return false;
+            stream_ready_.wait_for(lock, std::chrono::milliseconds(50));
+        }
+        return ready_ >= needed;
+    }
+    // Non-blocking: every image overlapping [position, position + count) is in.
+    bool images_ready(size_t position, size_t count) const {
+        const size_t needed = images_needed(position, count);
+        std::lock_guard<std::mutex> lock(stream_mutex_);
+        return ready_ >= needed;
+    }
+    void wait_images_for(size_t position, size_t count, int timeout_ms) const {
+        const size_t needed = images_needed(position, count);
+        std::unique_lock<std::mutex> lock(stream_mutex_);
+        stream_ready_.wait_for(lock, std::chrono::milliseconds(timeout_ms),
+                               [&] { return stream_failed_ || ready_ >= needed; });
+    }
+    bool stream_failed() const {
+        std::lock_guard<std::mutex> lock(stream_mutex_);
+        return stream_failed_;
+    }
+    // A new encode of every image; the stream settles when it ends.
+    void begin_stream() const {
+        std::lock_guard<std::mutex> lock(stream_mutex_);
+        materialized_.assign(prepared_.images.size(), {});
+        ready_ = 0;
+        stream_failed_ = false;
+        cancelled_.store(false);
+    }
+    void publish_image(size_t index, std::vector<float> rows) const {
+        std::lock_guard<std::mutex> lock(stream_mutex_);
+        materialized_[index] = std::move(rows);
+        ready_ = index + 1;
+        stream_ready_.notify_all();
+    }
+    void settle_stream(bool ok) const {
+        std::lock_guard<std::mutex> lock(stream_mutex_);
+        stream_failed_ = stream_failed_ || !ok;
+        stream_ready_.notify_all();
+    }
+    // Stops a queued or running encode at its next image. The worker owns a
+    // reference to the payload, so nothing needs to wait for it.
+    void cancel_stream() const { cancelled_.store(true); }
+    bool stream_cancelled() const { return cancelled_.load(); }
+    bool complete() const {
+        std::lock_guard<std::mutex> lock(stream_mutex_);
+        return !materialized_.empty() && ready_ == materialized_.size();
+    }
+
+    const DeepSeek4Backend * const owner_;
+    const vision::PreparedImagePrompt prepared_;
+    const std::vector<EncodedImage> encoded_;
+    std::vector<vision::TokenSpan> spans_;
+    mutable std::vector<std::vector<float>> materialized_;
+    mutable std::mutex stream_mutex_;
+    mutable std::condition_variable stream_ready_;
+    mutable size_t ready_ = 0;
+    mutable bool stream_failed_ = false;
+    mutable std::atomic<bool> cancelled_{false};
+};
+
+static size_t ds4_device_headroom_bytes(int device);
+
+namespace {
+using Clock = std::chrono::steady_clock;
+
+static double elapsed_s(Clock::time_point start) {
+    return std::chrono::duration<double>(Clock::now() - start).count();
+}
+
+static uint64_t elapsed_us(Clock::time_point start, Clock::time_point end) {
+    return (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+}
+
+// True only when the variable is set to "0" (a default-on switch turned off).
+static bool env_flag_disabled(const char * name) {
+    const char * value = std::getenv(name);
+    return value && std::strcmp(value, "0") == 0;
+}
+
+static bool env_flag_enabled(const char * name) {
+    const char * value = std::getenv(name);
+    return value && value[0] && std::strcmp(value, "0") != 0;
+}
+
+// The expert usage profile that ranks placement: LUCE_DS4_HOTNESS_CSV, or
+// else the route counts earlier runs learned into LUCE_DS4_ROUTING_STATS_OUT.
+static const char * ds4_usage_profile_path() {
+    const char * given = std::getenv("LUCE_DS4_HOTNESS_CSV");
+    if (given && *given) return given;
+    const char * learned = std::getenv("LUCE_DS4_ROUTING_STATS_OUT");
+    if (learned && *learned && std::ifstream(learned).good()) return learned;
+    return nullptr;
+}
+
+struct AffineMmqPrefillScope {
+    bool active = false;
+
+    explicit AffineMmqPrefillScope(bool speculative_decode) {
+        // A dedicated phase-only switch matters here: setting the ordinary
+        // MMQ opt-in in the server environment exposes it while DSpark's
+        // persistent graphs are initialized, before this scope exists. Keep
+        // the master switch absent at startup and raise it only around the
+        // target prefill call.
+        static const bool configured =
+            env_flag_enabled("LUCE_CUDA_MMQ_FP2_AFFINE_PREFILL_ONLY");
+        active = speculative_decode && configured;
+        set_enabled(true);
+    }
+
+    void set_enabled(bool enabled) {
+        if (!active) return;
+        if (enabled) {
+            set_environment_variable(
+                "LUCE_CUDA_MMQ_FP2_AFFINE", "1", true);
+            unset_environment_variable(
+                "LUCE_CUDA_MMQ_FP2_AFFINE_RUNTIME_DISABLE");
+        } else {
+            unset_environment_variable("LUCE_CUDA_MMQ_FP2_AFFINE");
+            set_environment_variable(
+                "LUCE_CUDA_MMQ_FP2_AFFINE_RUNTIME_DISABLE", "1", true);
+        }
+    }
+
+    ~AffineMmqPrefillScope() {
+        if (active) {
+            set_enabled(false);
+        }
+    }
+};
+
+struct PackedFp3DecodeScope {
+    bool active = false;
+
+    explicit PackedFp3DecodeScope(bool speculative_decode) {
+        // The packed FP3 MMVQ specialization is faster for q4 verification
+        // on gfx1151, but slower for the heterogeneous expert sub-batches
+        // used by bulk prefill. Keep the configured kernel available to the
+        // decoder while selecting the reference FP3 kernel during prefill.
+        active = speculative_decode &&
+            env_flag_enabled(
+                "LUCE_CUDA_MMVQ_MOE_FP3_PACKED24_DECODE_ONLY") &&
+            env_flag_enabled("LUCE_CUDA_MMVQ_MOE_FP3_PACKED24");
+        if (active) {
+            set_environment_variable(
+                "LUCE_CUDA_MMVQ_MOE_FP3_PACKED24_RUNTIME_DISABLE",
+                "1", true);
+        }
+    }
+
+    ~PackedFp3DecodeScope() {
+        if (active) {
+            unset_environment_variable(
+                "LUCE_CUDA_MMVQ_MOE_FP3_PACKED24_RUNTIME_DISABLE");
+        }
+    }
+};
+static bool positive_env_double(const char * name, double fallback,
+                                double & out, std::string * err) {
+    out = fallback;
+    const char * raw = std::getenv(name);
+    if (!raw || !*raw) return true;
+    char * end = nullptr;
+    const double parsed = std::strtod(raw, &end);
+    if (end == raw || *end != '\0' || !std::isfinite(parsed) ||
+        parsed <= 0.0) {
+        if (err) {
+            *err = std::string(name) + " must be a finite value greater than zero";
+        }
+        return false;
+    }
+    out = parsed;
+    return true;
+}
+
+static bool env_int_in_range(const char * name, int fallback,
+                             int minimum, int maximum,
+                             int & out, std::string * err) {
+    out = fallback;
+    const char * raw = std::getenv(name);
+    if (!raw || !*raw) return true;
+
+    int parsed = 0;
+    const char * end = raw + std::strlen(raw);
+    const auto result = std::from_chars(raw, end, parsed);
+    if (result.ec != std::errc{} || result.ptr != end ||
+        parsed < minimum || parsed > maximum) {
+        if (err) {
+            *err = std::string(name) + " must be an integer from " +
+                   std::to_string(minimum) + " through " +
+                   std::to_string(maximum);
+        }
+        return false;
+    }
+    out = parsed;
+    return true;
+}
+
+static bool is_gfx_device(int gpu, const char * arch) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    cudaDeviceProp prop{};
+    return cudaGetDeviceProperties(&prop, gpu) == cudaSuccess &&
+           std::strncmp(prop.gcnArchName, arch, std::strlen(arch)) == 0;
+#else
+    (void) gpu;
+    (void) arch;
+    return false;
+#endif
+}
+
+static bool configure_dspark_mmvq_defaults(int gpu, bool spec) {
+    if (env_flag_enabled("LUCE_DS4_Q6_VERIFY")) {
+        std::fprintf(stderr,
+                     "[deepseek4] q=6 verification is unsupported; use q=5\n");
+        return false;
+    }
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (!spec) {
+        return true;
+    }
+
+    cudaDeviceProp prop{};
+    const bool have_prop = cudaGetDeviceProperties(&prop, gpu) == cudaSuccess;
+    const bool qualified_wave32 = have_prop &&
+        (std::strncmp(prop.gcnArchName, "gfx1151", 7) == 0 ||
+         std::strncmp(prop.gcnArchName, "gfx1201", 7) == 0);
+    // DSpark verifies five nearby proposals whose routed-expert sets overlap.
+    // The grouped ROCmFP4 kernel preserves every dot/reduction order while
+    // reusing those expert rows. Scope the default type mask to ROCmFP4-fast;
+    // explicit process settings always win.
+    if (qualified_wave32) {
+        if (std::getenv("LUCE_MMID_GROUPED") == nullptr &&
+            set_environment_variable("LUCE_MMID_GROUPED", "1", false) != 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] failed to enable grouped ROCmFP4 MMID\n");
+            return false;
+        }
+        if (std::getenv("LUCE_MMID_GROUPED_TYPES") == nullptr &&
+            set_environment_variable("LUCE_MMID_GROUPED_TYPES", "16", false) != 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] failed to select grouped ROCmFP4 MMID\n");
+            return false;
+        }
+    }
+
+    // q=5 verification is an explicit AMD-only path and needs the plain quantized
+    // verifier matmuls to stay on MMVQ. The process-wide crossover applies to
+    // both owners in the heterogeneous graph, so set it before inspecting the
+    // target device (which is gfx1201 in the R9700 + gfx1151 launch).
+    if (env_flag_enabled("LUCE_DS4_Q5_VERIFY")) {
+        if (std::getenv("LUCE_MMVQ_MAX_NCOLS") == nullptr &&
+            set_environment_variable("LUCE_MMVQ_MAX_NCOLS", "5", false) != 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] failed to set LUCE_MMVQ_MAX_NCOLS=5\n");
+            return false;
+        }
+        if (std::strcmp(std::getenv("LUCE_MMVQ_MAX_NCOLS"), "5") == 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] AMD DSpark q=5: defaulting "
+                         "LUCE_MMVQ_MAX_NCOLS=5\n");
+        }
+
+        const char * fp4_x4 = std::getenv("LUCE_CUDA_MMVQ_FP4_X4");
+        if (!fp4_x4 && set_environment_variable("LUCE_CUDA_MMVQ_FP4_X4", "1", false) != 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] failed to enable ROCmFP4 x4 MMVQ\n");
+            return false;
+        }
+        fp4_x4 = std::getenv("LUCE_CUDA_MMVQ_FP4_X4");
+        // Zero deliberately selects the generic five-column MMVQ fallback.
+        if (!fp4_x4 ||
+            (std::strcmp(fp4_x4, "0") != 0 &&
+             std::strcmp(fp4_x4, "1") != 0)) {
+            std::fprintf(stderr,
+                         "[deepseek4] LUCE_CUDA_MMVQ_FP4_X4 must be 0 or 1\n");
+            return false;
+        }
+
+        if (std::strcmp(fp4_x4, "1") == 0 &&
+            std::getenv("LUCE_CUDA_MMVQ_FP4_Q5_X4_PLUS1") == nullptr &&
+            qualified_wave32 &&
+            set_environment_variable("LUCE_CUDA_MMVQ_FP4_Q5_X4_PLUS1", "1", false) == 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] %s DSpark q5: defaulting "
+                         "ROCmFP4 x4+1 MMVQ\n",
+                         prop.gcnArchName);
+        }
+        return true;
+    }
+
+    if (std::getenv("LUCE_MMVQ_MAX_NCOLS") != nullptr) {
+        return true;
+    }
+
+    if (!have_prop ||
+        std::strncmp(prop.gcnArchName, "gfx1151", 7) != 0) {
+        return true;
+    }
+
+    if (set_environment_variable("LUCE_MMVQ_MAX_NCOLS", "4", false) == 0) {
+        std::fprintf(stderr,
+                     "[deepseek4] gfx1151 DSpark: defaulting "
+                     "LUCE_MMVQ_MAX_NCOLS=4\n");
+    }
+#else
+    (void) gpu;
+#endif
+    return true;
+}
+
+// Monolithic paged serving packs up to sixteen chronological prompt rows.
+// The gfx1151 dense ROCmFP4 weight-reuse kernel preserves single-column
+// arithmetic through that width. Keep those projections on MMVQ while
+// honoring an explicit LUCE_MMVQ_MAX_NCOLS setting.
+static void configure_gfx1151_paged_mmvq_default(int gpu, bool paged_attention,
+                                                bool spec) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (!paged_attention || spec ||
+        !is_gfx_device(gpu, "gfx1151")) {
+        return;
+    }
+    if (std::getenv("LUCE_MMVQ_MAX_NCOLS") == nullptr &&
+        set_environment_variable("LUCE_MMVQ_MAX_NCOLS", "16", false) == 0) {
+        std::fprintf(stderr,
+                     "[deepseek4] gfx1151 paged serving: defaulting "
+                     "LUCE_MMVQ_MAX_NCOLS=16 (ROCmFP4 weight-reuse MMVQ)\n");
+    }
+    for (const char * name : {"LUCE_CUDA_MMVQ_FP4_X4",
+                              "LUCE_CUDA_MMVQ_FP4_Q5_X4_PLUS1",
+                              "LUCE_CUDA_MMVQ_MOE_FP3_PACKED24"}) {
+        if (set_environment_variable(name, "1", false) != 0) {
+            std::fprintf(stderr, "[deepseek4] failed to default %s=1\n", name);
+        }
+    }
+#else
+    (void) gpu;
+    (void) paged_attention;
+#endif
+}
+
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+// One gfx1151 device-profile entry: a process default installed only when
+// the variable is unset. An explicit value, including 0, is an operator
+// override and the per-path kill switch, so it is never overwritten.
+struct Gfx1151ProfileDefault {
+    const char * name;
+    const char * value;
+};
+
+// Returns false only when the environment could not be updated. `changed`
+// reports whether at least one default was installed, so the caller prints
+// its banner once and only when the profile actually acted.
+static bool apply_gfx1151_profile_defaults(
+        const Gfx1151ProfileDefault * defaults, size_t count, bool & changed) {
+    for (size_t i = 0; i < count; ++i) {
+        const Gfx1151ProfileDefault & setting = defaults[i];
+        if (std::getenv(setting.name) != nullptr) {
+            continue;
+        }
+        if (set_environment_variable(setting.name, setting.value, false) != 0) {
+            std::fprintf(stderr,
+                         "[deepseek4] failed to set %s=%s\n",
+                         setting.name, setting.value);
+            return false;
+        }
+        changed = true;
+    }
+    return true;
+}
+#endif
+
+// gfx1151 DSpark device profile. The qualified Strix Halo configuration is
+// the fused whole-model verifier driven by the acceptance-and-cost adaptive
+// width controller over q2..q5 (q5 is the cap, not a fixed width), plus the
+// exact-path buffer and padding defaults it was measured with (8K 317/42,
+// 123K 281/36 tok/s, identical output). It runs before the MMVQ crossover
+// defaults, which read LUCE_DS4_Q5_VERIFY.
+//
+// LUCE_DS4_SPARSE_DECODE_FLASH is deliberately not part of the profile:
+// it can change generated tokens and stays an explicit opt-in (64ed6f97a;
+// test_failed_init_preserves_sparse_opt_in asserts init() leaves it alone).
+// Returns false when a default could not be installed, so init() never
+// continues with a partially applied verifier profile.
+static bool configure_gfx1151_dspark_verifier_defaults(int gpu, bool spec) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (!spec ||
+        !is_gfx_device(gpu, "gfx1151")) {
+        return true;
+    }
+
+    constexpr Gfx1151ProfileDefault defaults[] = {
+        // Fused verify is part of the qualified configuration: without it
+        // the dense full-expert verify path makes q5 cost more than q4 and
+        // the controller never promotes.
+        {"LUCE_DS4_Q5_VERIFY", "1"},
+        {"LUCE_DS4_ADAPTIVE_WIDTH", "1"},
+        {"LUCE_DS4_FUSED_VERIFY", "1"},
+        // A q5 verifier advances through four ratio-4 phases. Narrow
+        // compressed-history buckets create short-lived graph shapes and
+        // repeatedly recapture the native HIP graph. A 128-row bucket
+        // reduced a 256-token 123K run from ten verifier shapes to six, while
+        // the extra masked work stayed below the saved build/recapture cost
+        // at both 32K and 123K.
+        {"LUCE_DS4_COMP_PAD_STRIDE", "128"},
+        // Compact pinned host buffers remove repeated pageable copies from
+        // rollback and from the three-layer drafter context without changing
+        // the target graph or accepted tokens.
+        {"LUCE_DS4_PINNED_ROLLBACK", "1"},
+        {"LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1"},
+        // Greedy speculative verification consumes only the winning
