@@ -84,3 +84,36 @@ translates into faster MoE execution, or create another handwritten GEMM.
 
 No further full-model result is claimed by this review. Root owns the actual
 same-prompt, prefix-cache-zero, memory-admitted server comparisons.
+
+### Additional vendor-path constraints from installed/source code
+
+The installed `hipblasLt::UserArguments` structure includes GPU m/n/k/batch,
+A/B/C/D pointers and leading/batch strides; `GroupedGemm::run(deviceUserArgs,
+stream)` requires16-byte alignment and an algorithm that loads arguments from
+global memory. The installed gfx1151 library has BF16/F16 `_UA_`-named code
+objects, but names alone do not establish grouped-solution support. Qualify
+`getAllAlgos`/algorithm support for16experts at actual128-route-average geometry;
+do not infer support merely because a dense hipBLASLt shape runs.
+
+The ordinary sorted fallback's16-bit branch defaults to **FP16 accumulation and
+FP16 output** on gfx1151 unless explicitly requesting32-bit compute. Its existing
+`GGML_CUDA_FORCE_CUBLAS_COMPUTE_32F` switch selects F32 accumulation/output; the
+BF16 branch uses32-bit compute. A future vendor candidate must preserve declared
+accumulation/output boundaries rather than silently inheriting FP16 accumulation.
+Official hot experts require BF16/FP8 activation QAT and route-before-down; compact
+legacy experts use their declared Q8_1 activation and route-after-down contract.
+
+Existing weight converters cover IQ2_XXS/Q2_K to16-bit storage. No generic CUDA
+Q8_1-to-BF16 converter was found in `convert.cu`; preserving the MMQ activation
+path in a vendor test needs an explicit small quantized-activation adapter or a
+clearly labeled precision variant. MMQ's tiled Q8_1 layout also differs from
+plain per-row Q8_1, so reinterpretation as a dense BF16 matrix is invalid.
+The existing GPU MMID route sort/gather can be reused, but the grouped GEMM
+arguments and zero-row experts still need correct device metadata and bounds.
+
+Dequantizing16experts at a time bounds scratch; it does not automatically reduce
+total dequantization bandwidth. A projection over384experts writes~8.44GiB of
+16-bit weights and GEMM reads those expanded bytes again, before activation and
+output traffic. Include those costs and any amortization over multiple chunks.
+If the end-to-end bounded decode+GEMM+gather/scatter operator does not beat the
+current packed kernel materially, reject it instead of reporting GEMM-only speed.
