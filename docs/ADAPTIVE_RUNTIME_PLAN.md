@@ -1,5 +1,12 @@
 # DeepSeek V4.1 adaptive expert runtime plan
 
+> Current execution requirements are in [DECODE_FIRST_EXECUTION.md](DECODE_FIRST_EXECUTION.md):
+> first achieve10decodeTPS, then500prefillTPS. Normal inference requires a pinned,
+> runnable resident tier for every expert; preferred tiers load asynchronously.
+> Disk-only experts are permitted only as an explicit severe-host-pressure mode.
+> The earlier exact-FP4 demand-streaming experiments are diagnostic, not the
+> intended common serving path.
+
 Build a runtime for the AMD 495 with 192 GB RAM that preserves the official DeepSeek V4.1 Flash 1017 encodings, keeps Engram tables on NVMe, uses the native MTP draft, and assigns the remaining memory to a reclaimable expert cache. The eventual serving mode is live mixed precision: keep executing a resident lower-precision expert while a higher-precision version loads asynchronously, then switch safely within the same running sequence. The server also owns sampling, expert quality monitoring, quantization and idle-time refinement, and exposes a standard OpenAI-compatible HTTP token-serving API. Establish exact FP4 streaming as the correctness baseline, then implement this adaptive behavior. Optimize quality relative to the released checkpoint subject to memory and latency constraints.
 
 The first decision is whether measured expert locality makes this practical. A small number of streams does not guarantee a small expert working set. Collect routing traces and replay candidate cache policies before implementing a complete serving engine or committing to another quantization.
@@ -10,7 +17,7 @@ The reference is the official released 1017 model, already mixed precision, incl
 
 | Component | Default storage and execution policy |
 | --- | --- |
-| Routed experts | Preserve official packed FP4 codes and scale bytes on disk; serve resident FP4 or fetch missing FP4 experts in exact mode |
+| Routed experts | Preserve official packed FP4 bytes on disk; normal serving always uses a resident executable tier while better tiers load asynchronously. Exact demand-streaming is a separate diagnostic mode |
 | Attention and shared experts | Preserve official FP8 plus scales; decode tiles into BF16 for matrix instructions where needed |
 | Embeddings, output head, BF16 projections | Preserve BF16 |
 | Routers, normalization, HC parameters | Preserve the official per-tensor BF16 or F32 representation; distinguish parameter storage from reduction accumulation |
@@ -64,7 +71,7 @@ An illustrative starting envelope, to be replaced by measured peaks:
 
 The 20 GiB runtime reservation is an assumption for initial planning, not a measured multi-stream maximum. Reserve workspace before admitting a prefill or stream; reduce expert capacity as context/concurrency grows. The cache is the remainder after these requirements, not the whole machine after subtracting only MTP.
 
-At this envelope approximately 7,840 of the 15,360 experts fit in official FP4, about half by count. All current FP2 experts already need 158.20 GiB, so keeping every cold expert in FP2 and adding FP4 upgrades cannot fit this envelope. Some experts must be disk-only, compressed further, or the runtime budget must be smaller. “FP1” would need a defined quantizer/codebook, scales, kernels and quality evidence; it is not an existing one-bit version of the official format.
+At this envelope approximately 7,840 of the 15,360 experts fit in official FP4, about half by count. All current FP2 experts already need 158.20 GiB, so keeping every cold expert in FP2 and adding FP4 upgrades cannot fit this envelope. Normal serving therefore needs a smaller resident base or mixed per-expert codecs and explicit runtime reservations. Disk-only experts are not an ordinary capacity policy; fully unloading an expert requires severe host pressure and frequency/recency selection. “FP1” would need a defined quantizer/codebook, scales, kernels and quality evidence; it is not an existing one-bit version of the official format.
 
 ## Runtime foundation
 

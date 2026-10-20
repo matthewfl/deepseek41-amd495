@@ -52,3 +52,26 @@ No new whole-model decode measurement or target pass is claimed at this checkpoi
 - Integration review separates actual host pressure from GPU placement shortage and prospective workspace reservations. GPU exhaustion or an oversized proposed request must deny admission/promotion, not authorize fully unloading baseline experts. Nine CPU policy tests pass, including these distinctions (`records/decode-first-pressure-admission.log`).
 
 Current next gate is one same-process background loader/registry joined to the fast executor: stage privately, publish all projection descriptors atomically at an owner boundary, keep old versions through GPU completion, and resolve every ordinary expert from resident bytes. No current full-model10TPS pass is claimed.
+
+## Checkpoint type audit controls executor selection
+
+`records/decode-first-base-type-audit.json` was read directly from local GGUF
+headers, without loading weight payloads. All120main expert tensors in the
+winning checkpoint are type107 (158.203125GiBmainpayload). The first type106
+pointer fixture is not the winning model path; integration has moved to actual
+type107decode. It remains isolated scheduling evidence only.
+
+The already-downloaded bootstrap model contains80type16IQ2_XXSgate/up tensors
+and40type10Q2_Kdown tensors, totaling142.3828125GiBmainpayload. This is a real
+alternative to investigate without full conversion/download, not quality or
+capacity approval. Dense, MTP, KV, graph/IOworkspaces, pinned overhead and host
+reserve still have to fit. Root confirmed these types/sizes before more engine
+work proceeded; arbitrary payload pointers must never be interpreted under the
+wrong codec or old side-codebooks.
+
+The native FP4 hot-tier bridge is integrated in266a44a: six mixed-route synthetic
+FFNs and an actual official layer36/expert76 match the existing native BF16
+operator, including routing before down-projection quantization; actual HIP
+graph replay is exact. Output is already route-weighted and must not be
+weighted a second time by the engine. It remains an operator bridge until
+connected to the typed fast executor.
