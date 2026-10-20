@@ -16,7 +16,7 @@ case "${DS41_PROFILE:-bootstrap-mixed}" in
     unset LUCE_DS41_ADAPTIVE_DECODE LUCE_DS41_NATIVE_HOT_INDEX
     unset GGML_CUDA_MMB_DS41_Q2K_DOWN ;;
   bootstrap-adaptive)
-    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-async/luce_server
+    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-policy-a82a6164f9/luce_server
     default_model="$LAB/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf"
     export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
     unset LUCE_DS41_ADAPTIVE_DECODE
@@ -103,8 +103,9 @@ export LUCE_DS41_ENGRAM_RELEASE_ARENA=0
 exec 9>"$LAB/run/suite.lock"
 flock -n 9 || { echo 'Another GPU test holds suite.lock' >&2; exit 1; }
 [[ -f "$DS41_MODEL" ]] || { echo "Missing model: $DS41_MODEL" >&2; exit 1; }
-# Both profiles are experimental compact checkpoints; neither is quality-approved.
-# Only bootstrap-adaptive enables native hot promotion; it is not throughput-qualified yet.
+# All profiles are experimental compact checkpoints; none is quality-approved.
+# bootstrap-adaptive enables native hot promotion; decode qualified at64K with
+# DS41_PREFILL_Q2_MMB=1 DS41_DEBUGGER=none (11.668TPS; prefill445.82TPS).
 # No profile claims native-checkpoint quality equivalence.
 args=("$ENGINE" "$DS41_MODEL" --host 127.0.0.1 --port "${DS41_PORT:-8142}"
       --target-device hip:0 --max-ctx "$DS41_CONTEXT" --ds4-prefill dense
