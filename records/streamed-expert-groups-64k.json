@@ -1,0 +1,117 @@
+{
+  "status": "pass",
+  "scope": "One real expert layer: acquire-all versus lazy gate/up submission.\n\nRandom inputs, identical chunk geometry, native FP4, fresh bounded pools and\nfile-specific cold hints. No router/shared-expert GEMM/attention/Engram/model TPS.\nThe experiment drains GPU work before releasing leases, including exceptions.\n",
+  "tokens": 65536,
+  "experts": 384,
+  "group_size": 8,
+  "integrated": true,
+  "cases": [
+    {
+      "mode": "acquire_all",
+      "seconds": 4.494729197998822,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7232102469,
+        "wchar": 130188655,
+        "syscr": 3749,
+        "syscw": 114,
+        "read_bytes": 7061073920,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.1312215520010795,
+        "descriptors": 0.14004494899927522,
+        "dispatch": 1.665545291001763
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    },
+    {
+      "mode": "streamed",
+      "seconds": 3.3131193199988047,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7219639589,
+        "wchar": 40136837,
+        "syscr": 3106,
+        "syscw": 18,
+        "read_bytes": 7060774912,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.1648452560039004,
+        "descriptors": 0.16543773400553619,
+        "dispatch": 0.4104552239878103
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    },
+    {
+      "mode": "streamed",
+      "seconds": 3.4083388879989798,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7219457843,
+        "wchar": 0,
+        "syscr": 3053,
+        "syscw": 0,
+        "read_bytes": 7060578304,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.380848518001585,
+        "descriptors": 0.1685943399752432,
+        "dispatch": 0.2871309740221477
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    },
+    {
+      "mode": "acquire_all",
+      "seconds": 4.000850797998282,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7219457811,
+        "wchar": 0,
+        "syscr": 3051,
+        "syscw": 0,
+        "read_bytes": 7059660800,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.0360804839983757,
+        "descriptors": 0.11105638899971382,
+        "dispatch": 1.3050298060006753
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    }
+  ],
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "experimental_chunk_override": 65536,
+  "current": "acquire_all"
+}

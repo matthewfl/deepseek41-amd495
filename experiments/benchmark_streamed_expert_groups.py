@@ -38,7 +38,7 @@ a = p.parse_args()
 if (
     a.report.exists()
     or not 6 <= a.experts <= 384
-    or not 32 <= a.tokens <= 32768
+    or not 32 <= a.tokens <= 65536
     or not 1 <= a.group_size <= 32
 ):
     p.error("new report and bounded geometry required")
@@ -115,7 +115,14 @@ try:
                 if a.integrated and mode == "streamed"
                 else {}
             )
-            pool.enable_routed_wmma(chunk_rows=a.tokens, fp4_decode="pair", **options)
+            pool.enable_routed_wmma(
+                chunk_rows=min(a.tokens, 32768), fp4_decode="pair", **options
+            )
+            # Research-only larger workspace screen; serving admission stays capped.
+            # Resident random-geometry test must pass before trying this branch.
+            if a.tokens > 32768:
+                pool.routed_chunk_rows = a.tokens
+                report["experimental_chunk_override"] = a.tokens
             backend = pool.routed_wmma
             # Warm dynamic pointwise compilation outside each timed IO case.
             z = torch.zeros(32 * 6, 2304, device="cuda", dtype=torch.bfloat16)

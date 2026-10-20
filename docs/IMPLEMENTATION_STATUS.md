@@ -3983,3 +3983,12 @@ accepted-token TPS. The earlier14x router microbenchmark used a different native
 reduction baseline; actual integration already used vendor/source F32 GEMMs.
 No new default, quality approval or actual64K performance acceptance is claimed.
 See `FAST_ITERATION.md` and `records/released-router-fixed-64k.json`.
+
+### Larger routed chunks screened, serving limit unchanged
+
+Random resident native-FP4 complete-FFN testing at64K positions passes exact
+32K/64K chunk equivalence:1.830s versus1.722s, with peak extra Torch allocation
+3.39GB versus6.11GB. A research-only real-source64K layer ABBA test takes
+4.495/3.313/3.408/4.001s for acquire-all/streamed/streamed/acquire-all. Hot replay
+and lease retirement pass. This supports overlap but does not prove a large
+additional geometry win or model TPS. Serving remains capped at32K chunks.

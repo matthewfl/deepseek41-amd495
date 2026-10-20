@@ -1303,3 +1303,34 @@ Evidence: `released-router-fixed-{512,64k}.{json,log}`, router runtime selection
 help succeeds; invalid combinations must fail before loading weights. Continue
 with random-data/operator screens and short bounded integration checks; prioritize
 large measured bottlenecks over further small router improvements.
+
+### 64K chunk screen without full-model startup
+
+`benchmark_routed_chunk_geometry.py` builds random resident native-FP4 weights
+for384 experts, dimension5120/intermediate2304/top6 and65,536 input positions.
+It compares two32K chunks with one64K chunk, including all routed gate/up,
+activation, input quantization, down and reduction work. Warmed three-sample
+medians are1.82984s and1.72243s respectively; results match bit-for-bit. Additional
+Torch peaks (including output concatenation) are3,392,162,816 and6,113,491,968
+bytes. These measurements exclude disk, attention, shared expert and router work;
+they establish only a modest resident compute gain, not model TPS. The ordered
+comparison is a screen rather than a frequency-controlled final benchmark.
+
+The existing streamed-layer experiment now allows a research-only64K chunk
+attribute override after constructing the unchanged bounded pool. The serving
+API still caps chunks at32K. Real native source layer0,384 experts, group8,
+fresh8GiB payload pools and file-specific cold hints give ABBA acquire-all /
+streamed / streamed / acquire-all times **4.49473 /3.31312 /3.40834 /4.00085s**.
+Each case reads about7.06GB, matches exact outputs, retires all pins/reservations,
+and passes warm replay with no expert loads or accidental hot-path streaming.
+Use the terminal4.00s control for a conservative comparison; setup/compilation
+and storage variability can inflate the first control. Streaming helps but these
+figures do not establish a large additional gain from64K versus32K geometry.
+
+Evidence: `records/routed-chunk-64k-screen.{json,log}` and
+`records/streamed-expert-groups-64k.{json,log}`. Both jobs exited normally, under
+the suite lock and600s cap, without a full model load. Do not expose larger
+serving chunks until workspace/pressure admission and matched whole-layer
+comparisons justify the extra memory. The remaining target requires more than
+this small geometry gain; attention/dense work and actual model cache residency
+still need their own attribution. Full64K performance/quality acceptance is open.
