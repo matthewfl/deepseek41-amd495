@@ -33,7 +33,8 @@ These are implementation statements, not claims of integrated acceptance.
 5. MTP integration and its mixed-version/KV transaction qualification are unfinished.
 6. Some inherited shared graph/drafter helpers and internal environment switches
    remain. Public launch profiles, multi-model routing and unrelated factory
-   backends have been removed. Further registry/module separation remains cleanup work.
+   backends have been removed. The registry implementation is separated into worker, policy, publication,
+   memory, quality, maintenance and lifecycle files.
 
 The earlier preserved configuration measured 513.51–520.29 prefill TPS and
 11.77–11.93 strict decode TPS after 65,553 uncached input tokens. This source was
@@ -42,7 +43,8 @@ must not appear as current-build results.
 
 ## Cleanup verification
 
-- Root CPU build: 18/18 current CPU test targets passed after removing two retired reference-cache/codec targets. Native CLI/config checks also pass without loading a model.
+- Root CPU build: 18/18 current CPU test targets passed after removing two retired reference-cache/codec targets. Native CLI/config checks also pass without loading a model, including the
+  native hot-tier admission limit and rejection of obsolete options.
 - Root AMD495 configuration: succeeded with pinned, repo-local headers and source.
 - Native HTTP binary: built successfully from this repository, including linked repo-local GGML and quantization library. No sibling build artifacts were used.
 - All 14 optional GPU fixtures and the retained operator benchmark built successfully. The server and GPU fixtures also rebuilt successfully after formatting. They were not executed.

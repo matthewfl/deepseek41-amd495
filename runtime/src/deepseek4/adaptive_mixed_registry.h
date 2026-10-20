@@ -1,7 +1,8 @@
 #pragma once
-// Same-process typed mixed-version scheduler. Inference only observes ready
-// versions; all source IO, integrity checks and pinned-storage destruction run
-// on the background worker. This stage retains every canonical cold baseline.
+// Interface and owned state for the mixed-precision expert registry.
+// The inference owner selects ready versions; source I/O and preparation run on
+// workers. The expert_registry_*.cpp files separate policy, publication, memory,
+// quality, maintenance and shutdown without introducing a second execution path.
 #include "../common/linux_memory_pressure.h"
 #include "../common/mandatory_workspace_bank.h"
 #include "../common/pinned_expert_storage.h"
@@ -134,15 +135,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     Version global_quality_previous_;
     std::shared_ptr<const void> global_quality_canonical_lease_;
     size_t global_quality_retained_bytes_ = 0;
-    void publish_global_quality_metrics(bool confirmed = false, bool rolled_back = false) {
-        std::lock_guard<std::mutex> lock(metrics_mutex_);
-        metrics_.sequence_quality_enabled = global_quality_enabled_;
-        metrics_.sequence_baseline_ready = global_quality_baseline_ready_;
-        metrics_.sequence_pending_id = global_quality_pending_.id;
-        metrics_.sequence_retained_bytes = global_quality_retained_bytes_;
-        metrics_.sequence_confirmed += confirmed;
-        metrics_.sequence_rolled_back += rolled_back;
-    }
+    void publish_global_quality_metrics(bool confirmed = false, bool rolled_back = false);
     struct Layer {
         void *pointers = nullptr, *formats = nullptr;
         std::pmr::vector<Version> baseline, preferred, active;
@@ -399,60 +392,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             throw;
         }
     }
-    void shutdown_maintenance() noexcept {
-        std::lock_guard<std::mutex> shutdown_lock(shutdown_mutex_);
-        if (shutdown_complete_)
-            return;
-        maintenance_state_->stopping.store(true, std::memory_order_release);
-        maintenance_state_->generation.fetch_add(1, std::memory_order_acq_rel);
-        if (monitor_)
-            monitor_->stop();
-        auto sampler =
-            std::atomic_exchange(&sample_worker_, std::shared_ptr<maintenance::SampleWorker>{});
-        if (sampler)
-            sampler->shutdown();
-        sampler.reset();
-        if (coverage_worker_.joinable())
-            coverage_worker_.join();
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            stopping_ = true;
-        }
-        wake_.notify_all();
-        if (worker_.joinable())
-            worker_.join();
-        (void)hipEventSynchronize(last_use_);
-        (void)hipEventSynchronize(sampled_);
-        for (auto &retired : retired_)
-            (void)hipEventSynchronize(retired.event);
-        // This also covers prefill/snapshot streams absent from q1's last_use_.
-        int previous = device_;
-        (void)hipGetDevice(&previous);
-        (void)hipSetDevice(device_);
-        (void)hipDeviceSynchronize();
-        (void)hipSetDevice(previous);
-        if (owner_freeze_)
-            release_owner_freeze(owner_freeze_);
-        global_quality_previous_ = {};
-        global_quality_canonical_lease_.reset();
-        global_quality_retained_bytes_ = 0;
-        global_quality_pending_ = {};
-        if (auto catalog = std::atomic_load(&baseline_catalog_))
-            catalog->shutdown();
-        shutdown_complete_ = true;
-    }
-    ~AdaptiveMixedRegistry() {
-        shutdown_maintenance();
-        for (auto &retired : retired_) {
-            (void)hipEventSynchronize(retired.event);
-            (void)hipEventDestroy(retired.event);
-        }
-        (void)hipEventDestroy(last_use_);
-        (void)hipEventDestroy(sampled_);
-        if (snapshot_)
-            (void)hipHostFree(snapshot_);
-        // Shutdown may synchronously destroy active storage; inference has retired.
-    }
+    void shutdown_maintenance() noexcept;
+    ~AdaptiveMixedRegistry();
     void bind_layer(int id, void *pointers, void *formats, const std::vector<uintptr_t> &baseline) {
         if (owner_ != std::thread::id{} || id < 0 || layers_.count(id) || !pointers || !formats ||
             baseline.size() != size_t(6) * experts_ ||
@@ -497,56 +438,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         selected.prefill_publish = std::move(publish);
     }
     // HTTP/control readers see an immutable copy; no owner-only container walk.
-    MaintenanceSnapshot maintenance_snapshot() const {
-        MaintenanceSnapshot result;
-        {
-            std::lock_guard<std::mutex> lock(metrics_mutex_);
-            result = metrics_;
-        }
-        result.stopping = maintenance_state_->stopping.load();
-        result.poisoned = failed_.load();
-        result.severe_cancel = severe_cancel_.load();
-        if (auto sampler = std::atomic_load(&sample_worker_)) {
-            result.sampler_present = true;
-            result.samples_offered = sampler->offered();
-            result.samples_dropped = sampler->dropped();
-            result.idle_evaluated = sampler->evaluated();
-            result.sampler_failed = sampler->failed();
-            result.idle_cancelled = sampler->cancelled_evaluations();
-            result.idle_errors = sampler->evaluation_errors();
-            result.idle_dwell_resets = sampler->dwell_resets();
-            result.sample_train_request_transitions = sampler->train_request_transitions();
-            result.sample_validation_request_transitions =
-                sampler->validation_request_transitions();
-            result.sample_records_processed = sampler->records_processed();
-            result.sample_request_transitions = sampler->request_transitions();
-            result.sample_focus_dropped = sampler->focus_dropped();
-            result.sample_focus_replaced = sampler->focus_replaced();
-            result.sample_duplicate_dropped = sampler->duplicate_dropped();
-            result.sample_request_cap_dropped = sampler->request_cap_dropped();
-        }
-        if (auto catalog = std::atomic_load(&baseline_catalog_))
-            result.baseline = catalog->poll_status();
-        else {
-            result.baseline.ready = true;
-            result.baseline.reason = common::VmmBaselineCatalog::Reason::ready;
-        }
-        return result;
-    }
+    MaintenanceSnapshot maintenance_snapshot() const;
     void record_maintenance_verdict(int layer, int expert, const char *outcome,
                                     double current_incumbent = 0, double current_candidate = 0,
-                                    double older_incumbent = 0, double older_candidate = 0) {
-        std::lock_guard<std::mutex> lock(metrics_mutex_);
-        auto &value = metrics_.quality;
-        ++value.sequence;
-        value.layer = layer;
-        value.expert = expert;
-        std::snprintf(value.outcome, sizeof(value.outcome), "%s", outcome ? outcome : "unknown");
-        value.current_incumbent = current_incumbent;
-        value.current_candidate = current_candidate;
-        value.older_incumbent = older_incumbent;
-        value.older_candidate = older_candidate;
-    }
+                                    double older_incumbent = 0, double older_candidate = 0);
     void poison_inference() noexcept {
         failed_.store(true, std::memory_order_release);
         severe_cancel_.store(true, std::memory_order_release);
@@ -621,212 +516,30 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         return {std::static_pointer_cast<const void>(state), layer.prefill_epoch};
     }
     void bind_baseline_catalog(std::shared_ptr<common::VmmBaselineCatalog> catalog,
-                               size_t group_experts = 2) {
-        if (!catalog || !group_experts || coverage_worker_.joinable() ||
-            owner_ != std::thread::id{})
-            throw std::invalid_argument("invalid baseline coverage binding");
-        baseline_group_experts_ = group_experts;
-        std::atomic_store(&baseline_catalog_, std::move(catalog));
-        coverage_worker_ = std::thread([this, group_experts] {
-            try {
-                if (hipSetDevice(device_) != hipSuccess) {
-                    failed_ = true;
-                    severe_cancel_ = true;
-                    return;
-                }
-                while (!maintenance_state_->stopping.load(std::memory_order_acquire)) {
-                    auto baseline = std::atomic_load(&baseline_catalog_);
-                    const auto status = baseline->poll_status();
-                    if (status.reason == common::VmmBaselineCatalog::Reason::pressure_drain &&
-                        maintenance_state_->foreground.load(std::memory_order_acquire) == 0) {
-                        // Admission is already closed. All model operations hold a foreground
-                        // guard, including prefill and snapshot work, so synchronize every
-                        // device stream here on the background thread before physical unmap.
-                        if (hipDeviceSynchronize() == hipSuccess &&
-                            maintenance_state_->foreground.load(std::memory_order_acquire) == 0) {
-                            bool priorities_ready = true;
-                            for (const auto &entry : layers_)
-                                for (size_t first = 0; first < size_t(experts_);
-                                     first += group_experts) {
-                                    if (!priorities_ready)
-                                        break;
-                                    double frequency = 0;
-                                    uint64_t last = 0;
-                                    for (size_t expert = first;
-                                         expert < std::min(size_t(experts_), first + group_experts);
-                                         ++expert) {
-                                        frequency += entry.second->usage[expert].frequency;
-                                        last =
-                                            std::max(last, entry.second->usage[expert].last_window);
-                                    }
-                                    priorities_ready = baseline->try_set_group_priority(
-                                        entry.first, first / group_experts, frequency, last);
-                                }
-                            if (priorities_ready)
-                                baseline->grant_reclaim_after_drain();
-                        }
-                    }
-                    if (baseline && baseline->ready() && !maintenance_state_->pressure.load())
-                        severe_cancel_ = false;
-                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-                }
-            } catch (const std::exception &error) {
-                failed_ = true;
-                severe_cancel_ = true;
-                std::fprintf(stderr, "[ds41-coverage] worker failed closed: %s\n", error.what());
-            }
-        });
-    }
-    void set_optional_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans) {
-        std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
-        auto previous = std::atomic_load(&optional_workspace_);
-        if (previous && previous != loans && previous->outstanding_bytes())
-            throw std::logic_error("cannot replace a booked workspace ledger");
-        if (loans) {
-            if (!shared_workspace_physical_)
-                shared_workspace_physical_ = loans->shared_physical_ledger();
-            else if (loans->shared_physical_ledger() != shared_workspace_physical_)
-                loans->set_shared_physical_ledger(shared_workspace_physical_);
-        }
-        if (loans) {
-            loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
-            loans->set_reserve_transition(mtp_transition_.load());
-        }
-        std::atomic_store(&optional_workspace_, std::move(loans));
-    }
-    void set_quality_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans) {
-        std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
-        auto previous = std::atomic_load(&quality_workspace_);
-        if (previous && previous != loans && previous->outstanding_bytes())
-            throw std::logic_error("cannot replace a booked workspace ledger");
-        if (loans) {
-            if (!shared_workspace_physical_)
-                shared_workspace_physical_ = loans->shared_physical_ledger();
-            else if (loans->shared_physical_ledger() != shared_workspace_physical_)
-                loans->set_shared_physical_ledger(shared_workspace_physical_);
-        }
-        if (loans) {
-            loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
-            loans->set_reserve_transition(mtp_transition_.load());
-        }
-        std::atomic_store(&quality_workspace_, std::move(loans));
-    }
+                               size_t group_experts = 2);
+    void set_optional_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
+    void set_quality_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
     std::shared_ptr<common::OptionalWorkspaceLoans> quality_workspace_loans() const noexcept {
         return std::atomic_load(&quality_workspace_);
     }
-    void set_mtp_decode_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans) {
-        std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
-        auto previous = std::atomic_load(&mtp_decode_workspace_);
-        if (previous && previous != loans && previous->outstanding_bytes())
-            throw std::logic_error("cannot replace a booked workspace ledger");
-        if (loans) {
-            if (!shared_workspace_physical_)
-                shared_workspace_physical_ = loans->shared_physical_ledger();
-            else if (loans->shared_physical_ledger() != shared_workspace_physical_)
-                loans->set_shared_physical_ledger(shared_workspace_physical_);
-        }
-        if (loans) {
-            loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
-            loans->set_reserve_transition(mtp_transition_.load());
-        }
-        std::atomic_store(&mtp_decode_workspace_, std::move(loans));
-    }
+    void set_mtp_decode_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
     std::shared_ptr<common::OptionalWorkspaceLoans> mtp_decode_workspace_loans() const noexcept {
         return std::atomic_load(&mtp_decode_workspace_);
     }
     // Control-thread transaction. Close admission BEFORE polling quiescence;
     // never allocate/free MTP until all maintenance/foreground leases drain.
-    void begin_mtp_reserve_transition() {
-        std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
-        if (mtp_transition_.exchange(true))
-            throw std::logic_error("MTP transition already active");
-        mtp_owner_control_tid_ = 0;
-        ++mtp_epoch_;
-        maintenance_state_->pressure.store(true);
-        ++maintenance_state_->generation;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            paused_ = true;
-        }
-        if (auto loans = std::atomic_load(&optional_workspace_))
-            loans->set_reserve_transition(true);
-        if (auto loans = std::atomic_load(&quality_workspace_))
-            loans->set_reserve_transition(true);
-        if (auto loans = std::atomic_load(&mtp_decode_workspace_))
-            loans->set_reserve_transition(true);
-        wake_maintenance();
-    }
+    void begin_mtp_reserve_transition();
     // Only the serialized backend/daemon execution owner may use this mode.
     // Caller synchronizes ALL backend streams first. HTTP/daemon queue guards
     // remain counted but cannot execute GPU work until this owner returns.
     // Do not establish the decode owner at startup or from an HTTP observer.
-    void begin_mtp_owner_control_transition() {
-        if (owner_ != std::thread::id{} && owner_ != std::this_thread::get_id() &&
-            !maintenance_state_->stopping.load(std::memory_order_acquire))
-            throw std::logic_error("MTP control transition requires the execution owner");
-        begin_mtp_reserve_transition();
-        mtp_owner_control_tid_.store(long(syscall(SYS_gettid)), std::memory_order_release);
-    }
-    bool mtp_transition_quiescent() const noexcept {
-        if (!mtp_transition_.load() || promotion_loading_.load() ||
-            maintenance_state_->evaluators.load() != 0)
-            return false;
-        const bool owner_control =
-            mtp_owner_control_tid_.load(std::memory_order_acquire) == long(syscall(SYS_gettid));
-        if (!owner_control && maintenance_state_->foreground.load() != 0)
-            return false;
-        auto loans = std::atomic_load(&optional_workspace_);
-        if (loans && loans->requires_workspace_drain() && loans->outstanding_bytes() != 0)
-            return false;
-        auto quality = std::atomic_load(&quality_workspace_);
-        // A quality job must retire its GPU/private buffers on the same owner
-        // before MTP control may repurpose memory, independent of quota category.
-        if (quality && quality->outstanding_bytes() != 0)
-            return false;
-        auto mtp = std::atomic_load(&mtp_decode_workspace_);
-        return !mtp || mtp->outstanding_bytes() == 0;
-    }
+    void begin_mtp_owner_control_transition();
+    bool mtp_transition_quiescent() const noexcept;
     // For unload call with 0 BEFORE freeing; for load call AFTER successful
     // allocation with its actual pinned bytes. Abort passes previous actual.
     // Keep the transition closed until free/load is complete, then finish.
-    void set_mtp_materialized_bytes(uint64_t actual) {
-        std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
-        if (!mtp_transition_quiescent() || actual > mtp_reserve)
-            throw std::logic_error("invalid MTP materialization boundary");
-        const uint64_t future = actual ? 0 : mtp_reserve;
-        resident_mtp_bytes_.store(actual);
-        future_mtp_bytes_.store(future);
-        ++mtp_epoch_;
-        if (monitor_)
-            monitor_->set_future_reserve(future);
-        if (auto loans = std::atomic_load(&optional_workspace_))
-            loans->set_fixed_unallocated_reserve(host_reserve + future);
-        if (auto loans = std::atomic_load(&quality_workspace_))
-            loans->set_fixed_unallocated_reserve(host_reserve + future);
-        if (auto loans = std::atomic_load(&mtp_decode_workspace_))
-            loans->set_fixed_unallocated_reserve(host_reserve + future);
-    }
-    void finish_mtp_reserve_transition() {
-        std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
-        if (!mtp_transition_quiescent())
-            throw std::logic_error("MTP transition not drained");
-        ++mtp_epoch_; // Discard physical samples taken before complete allocation/free.
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            pressure_pending_ = false; // A queued pre-finish quiet decision is stale too.
-            paused_ = true;
-            maintenance_state_->pressure.store(true);
-        }
-        if (auto loans = std::atomic_load(&optional_workspace_))
-            loans->set_reserve_transition(false);
-        if (auto loans = std::atomic_load(&quality_workspace_))
-            loans->set_reserve_transition(false);
-        if (auto loans = std::atomic_load(&mtp_decode_workspace_))
-            loans->set_reserve_transition(false);
-        mtp_owner_control_tid_ = 0;
-        mtp_transition_.store(false);
-        // Retain pressure/pause until a fresh monitor sample authorizes recovery.
-    }
+    void set_mtp_materialized_bytes(uint64_t actual);
+    void finish_mtp_reserve_transition();
     uint64_t future_mtp_reserve_bytes() const noexcept { return future_mtp_bytes_.load(); }
     uint64_t resident_mtp_bytes() const noexcept { return resident_mtp_bytes_.load(); }
 
@@ -839,165 +552,25 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::shared_ptr<maintenance::IdleState> maintenance_state() const noexcept {
         return maintenance_state_;
     }
-    void wake_maintenance() noexcept {
-        wake_.notify_all();
-        if (auto sampler = std::atomic_load(&sample_worker_))
-            sampler->wake();
-    }
+    void wake_maintenance() noexcept;
     // Worker-only admission. Payload has already passed independent numerical
     // and source/sidecar gates; publication remains an owner-stream operation.
     common::PinnedExpertBudget &candidate_budget() noexcept { return budget_; }
-    bool request_compact_capacity(int layer, int expert, uint64_t expected, size_t bytes) {
-        if (!bytes || bytes > hot_cap_)
-            throw CapacityDeferred("compact candidate exceeds optional payload capacity");
-        std::lock_guard<std::mutex> lock(mutex_);
-        auto &target = *layers_.at(layer);
-        if (expert < 0 || expert >= experts_ || target.versions.at(size_t(expert)) != expected)
-            throw CapacityDeferred("stale compact incumbent version");
-        if (stopping_ || paused_)
-            return false;
-        if (!compact_capacity_.request({layer, expert}, expected, bytes,
-                                       std::chrono::steady_clock::now()))
-            return false;
-        const auto stats = budget_.stats();
-        return stats[0] <= stats[1] && bytes <= stats[1] - stats[0] &&
-               pending_reserved_ <= stats[1] - stats[0] - bytes;
-    }
-    void complete_compact_capacity(int layer, int expert, uint64_t expected) noexcept {
-        std::lock_guard<std::mutex> lock(mutex_);
-        compact_capacity_.complete({layer, expert}, expected);
-    }
+    bool request_compact_capacity(int layer, int expert, uint64_t expected, size_t bytes);
+    void complete_compact_capacity(int layer, int expert, uint64_t expected) noexcept;
 
-    IncumbentSnapshot incumbent_snapshot(int layer, int expert) {
-        if (maintenance_state_->stopping.load())
-            throw CapacityDeferred("maintenance has stopped");
-        std::lock_guard<std::mutex> lock(mutex_);
-        const auto &selected = layers_.at(layer)->preferred.at(size_t(expert));
-        if (selected.format != 16)
-            throw CapacityDeferred("native hot version selected; compact evaluation deferred");
-        IncumbentSnapshot result;
-        for (int j = 0; j < 3; ++j) {
-            result.pointers[j] = selected.pointers[j];
-            result.bytes[j] = size_t(dim_) * inter_ * (j < 2 ? 66 : 84) / 256;
-        }
-        result.owner = selected.storage;
-        result.cpu_readable = bool(selected.storage);
-        if (!result.owner)
-            if (auto catalog = std::atomic_load(&baseline_catalog_)) {
-                result.owner =
-                    catalog->group_lease(layer, size_t(expert) / baseline_group_experts_);
-                if (!result.owner)
-                    throw CapacityDeferred("baseline group absent during maintenance admission");
-            }
-        result.version = layers_.at(layer)->versions.at(size_t(expert));
-        return result;
-    }
+    IncumbentSnapshot incumbent_snapshot(int layer, int expert);
     bool submit_compact_candidate(int layer, int expert, std::shared_ptr<Storage> storage,
                                   uint64_t expected_version = UINT64_MAX,
-                                  std::string_view evidence_id = {}) {
-        if (!storage)
-            throw std::invalid_argument("null compact candidate storage");
-        Version version;
-        version.format = 16;
-        version.storage = std::move(storage);
-        if (!evidence_id.empty()) {
-            auto evidence = sequence_quality::bind_evidence_payload(
-                owner_pool_, version.storage, sequence_quality::content_id(evidence_id));
-            version.evidence_id = evidence.identity;
-            version.storage = std::move(evidence.payload);
-        }
-        for (int j = 0; j < 3; ++j)
-            version.pointers[j] = reinterpret_cast<uintptr_t>(version.storage->projection(j));
-        validate(version);
-        if (layers_.find(layer) == layers_.end() || expert < 0 || expert >= experts_)
-            throw std::invalid_argument("candidate expert out of range");
-        std::lock_guard<std::mutex> lock(mutex_);
-        Key key{layer, expert};
-        if (stopping_ || paused_ || ready_.size() >= 8 || outstanding_.count(key))
-            return false;
-        outstanding_.insert(key);
-        try {
-            ready_.emplace_back();
-            ready_.back().key = key;
-            ready_.back().version = std::move(version);
-            ready_.back().expected_version = expected_version;
-        } catch (...) {
-            outstanding_.erase(key);
-            throw;
-        }
-        return true;
-    }
-    void set_maintenance_evaluator(maintenance::SampleWorker::Evaluator evaluator) {
-        auto sampler = std::atomic_load(&sample_worker_);
-        if (!sampler)
-            throw std::logic_error("activation sampling was not admitted");
-        sampler->set_evaluator(std::move(evaluator));
-    }
-    void begin_sample_request(uint64_t request_hash, uint64_t start_position) {
-        maintenance_request_hash_ = request_hash;
-        maintenance_start_position_ = start_position;
-    }
-    void bind_journal(void *device_counts, int layer_count, bool activation_samples = false) {
-        if (owner_ != std::thread::id{} || !device_counts || layer_count < 1 || layer_count > 128 ||
-            journal_)
-            throw std::invalid_argument("invalid usage journal");
-        for (const auto &entry : layers_)
-            if (entry.first >= layer_count)
-                throw std::invalid_argument("usage journal misses a layer");
-        if (activation_samples)
-            std::atomic_store(&sample_worker_,
-                              common::pinned_shared_owner<maintenance::SampleWorker>(
-                                  owner_pool_, maintenance_state_));
-        journal_ = device_counts;
-        journal_stride_ =
-            size_t(experts_) * 2 + (activation_samples ? sizeof(ds41_sample_tail) / 8 : 0);
-        journal_count_ = size_t(layer_count) * journal_stride_;
-        check(hipHostMalloc((void **)&snapshot_, journal_count_ * sizeof(uint64_t),
-                            hipHostMallocDefault));
-    }
+                                  std::string_view evidence_id = {});
+    void set_maintenance_evaluator(maintenance::SampleWorker::Evaluator evaluator);
+    void begin_sample_request(uint64_t request_hash, uint64_t start_position);
+    void bind_journal(void *device_counts, int layer_count, bool activation_samples = false);
     // Configure on serialized backend startup before exposing new graph work.
     // Pressure callback and attachment share registry->bank lock order; the bank
     // never calls back into this registry and this path performs no IO/GPU wait.
-    void bind_mandatory_workspace(std::shared_ptr<common::MandatoryWorkspaceBank> bank) {
-        if (!bank)
-            throw std::invalid_argument("null mandatory workspace bank");
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (mandatory_workspace_bank_ && mandatory_workspace_bank_ != bank)
-            throw std::logic_error("replace mandatory workspace only after model teardown");
-        mandatory_workspace_bank_ = std::move(bank);
-        mandatory_workspace_bank_->pause(pressure_.pause_promotions || pressure_.severe ||
-                                         stopping_ || failed_.load() || metadata_failed_.load());
-    }
-    void notify_pressure(const common::LinuxPressureDecision &decision) {
-        auto catalog = std::atomic_load(&baseline_catalog_);
-        if (decision.severe) {
-            severe_cancel_.store(true, std::memory_order_release);
-            if (catalog)
-                catalog->request_severe_reclaim(
-                    std::max<uint64_t>(decision.reclaim_bytes, 64ull << 20));
-        }
-        if (catalog)
-            catalog->set_recovery_allowed(!decision.pause_promotions && !decision.severe);
-        else if (!decision.pause_promotions && !decision.severe)
-            severe_cancel_ = false;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            pressure_ = decision;
-            pressure_pending_ = true;
-            maintenance_state_->pressure.store(decision.pause_promotions || decision.severe ||
-                                                   mtp_transition_.load(),
-                                               std::memory_order_seq_cst);
-            if (decision.pause_promotions || decision.severe)
-                maintenance_state_->generation.fetch_add(1, std::memory_order_acq_rel);
-            paused_ = mtp_transition_.load() || decision.pause_promotions || decision.severe ||
-                      metadata_failed_.load(std::memory_order_relaxed);
-            if (mandatory_workspace_bank_)
-                mandatory_workspace_bank_->pause(decision.pause_promotions || decision.severe ||
-                                                 stopping_ || failed_.load() ||
-                                                 metadata_failed_.load());
-        }
-        wake_.notify_one();
-    }
+    void bind_mandatory_workspace(std::shared_ptr<common::MandatoryWorkspaceBank> bank);
+    void notify_pressure(const common::LinuxPressureDecision &decision);
     void request_demotion(int layer, int expert) {
         if (owner_ != std::this_thread::get_id())
             throw std::logic_error("demotion requires owner boundary");
@@ -1011,87 +584,17 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         const auto &usage = layers_.at(layer)->usage.at(size_t(expert));
         wanted_[{layer, expert}] = usage.frequency;
     }
-    void mark_global_quality_baseline_ready(bool ready = true) {
-        if (owner_ != std::this_thread::get_id())
-            throw std::logic_error("quality baseline completion is owner-only");
-        global_quality_baseline_ready_ = ready;
-        publish_global_quality_metrics();
-    }
-    PendingGlobalQuality pending_global_quality() const {
-        if (owner_ != std::this_thread::get_id())
-            throw std::logic_error("pending quality is owner-only");
-        return global_quality_pending_;
-    }
+    void mark_global_quality_baseline_ready(bool ready = true);
+    PendingGlobalQuality pending_global_quality() const;
     // A pending preferred fallback can be hidden beneath its native overlay.
     // Expose it before freezing a quality case so q1 checks exercise the actual
     // learned representation too. Ordinary promotion resumes after the case.
-    bool expose_global_quality_candidate(hipStream_t stream, uint64_t id) {
-        owner(stream);
-        require_baseline_ready();
-        if (owner_freeze_)
-            throw std::logic_error("expose candidate before owner freeze");
-        if (!id || global_quality_pending_.id != id)
-            throw std::logic_error("stale quality candidate exposure");
-        const auto &pending = global_quality_pending_;
-        auto &layer = *layers_.at(pending.layer);
-        if (layer.versions[pending.expert] != pending.published_version)
-            throw std::logic_error("quality candidate changed before exposure");
-        if (layer.active[pending.expert].format == 4)
-            return install({pending.layer, pending.expert}, layer.preferred[pending.expert], true);
-        if (layer.active[pending.expert].storage != layer.preferred[pending.expert].storage)
-            throw std::logic_error("quality candidate not active after exposure");
-        return true;
-    }
+    bool expose_global_quality_candidate(hipStream_t stream, uint64_t id);
     // Call only while the owner freeze holds all payload/group leases. Fixed
     // size fields are already in admitted pinned Layer vectors. Map order is stable.
-    std::string frozen_roster_fingerprint() const {
-        if (owner_ != std::this_thread::get_id() || !owner_freeze_)
-            throw std::logic_error("roster evidence requires frozen owner");
-        sequence_quality::RosterFingerprint fingerprint;
-        for (const auto &item : layers_)
-            for (int e = 0; e < experts_; ++e) {
-                const auto &layer = *item.second;
-                const Version *versions[] = {&layer.preferred[e], &layer.active[e]};
-                for (const auto *v : versions)
-                    fingerprint.entry(item.first, e, v->format, bool(v->storage),
-                                      v->evidence_id ? *v->evidence_id
-                                                     : sequence_quality::ContentId{},
-                                      layer.versions[e]);
-            }
-        return fingerprint.finish();
-    }
-    void confirm_global_quality(uint64_t id) {
-        if (owner_ != std::this_thread::get_id() || !id || global_quality_pending_.id != id)
-            throw std::logic_error("stale/non-owner global quality confirmation");
-        // Queue release before clearing state: metadata exhaustion leaves the
-        // previous version retained and the publication gate safely closed.
-        if (global_quality_previous_.storage)
-            release_on_worker(global_quality_previous_.storage);
-        global_quality_previous_ = {};
-        global_quality_canonical_lease_.reset();
-        global_quality_retained_bytes_ = 0;
-        global_quality_pending_ = {};
-        publish_global_quality_metrics(true, false);
-    }
-    bool rollback_global_quality(hipStream_t stream, uint64_t id) {
-        owner(stream);
-        if (!id || global_quality_pending_.id != id)
-            throw std::logic_error("stale global quality rollback");
-        if (owner_freeze_)
-            return false; // Drop diagnostic token before table mutation.
-        const auto pending = global_quality_pending_;
-        auto &layer = *layers_.at(pending.layer);
-        if (layer.versions[pending.expert] != pending.published_version)
-            throw std::logic_error("quality pending preferred version changed unexpectedly");
-        if (!install({pending.layer, pending.expert}, global_quality_previous_, false, true))
-            return false;
-        global_quality_previous_ = {};
-        global_quality_canonical_lease_.reset();
-        global_quality_retained_bytes_ = 0;
-        global_quality_pending_ = {};
-        publish_global_quality_metrics(false, true);
-        return true;
-    }
+    std::string frozen_roster_fingerprint() const;
+    void confirm_global_quality(uint64_t id);
+    bool rollback_global_quality(hipStream_t stream, uint64_t id);
     // Caller supplies a pinned, admitted journal backup; no uncharged payload
     // allocation occurs here. Foreground lease must cover the whole frozen job.
     size_t owner_freeze_journal_bytes() const noexcept { return journal_count_ * sizeof(uint64_t); }
@@ -1476,48 +979,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                                          std::chrono::steady_clock::now() - after_begin)
                                          .count());
     }
-    PhaseTimings phase_timings() {
-        if (owner_ != std::this_thread::get_id())
-            throw std::logic_error("owner-only phase timings");
-        return phases_;
-    }
-    Stats stats() {
-        if (owner_ != std::thread::id{} && owner_ != std::this_thread::get_id())
-            throw std::logic_error("owner-only adaptive stats");
-        std::lock_guard<std::mutex> lock(mutex_);
-        auto sampler = std::atomic_load(&sample_worker_);
-        Stats result{sequence_,
-                     published_,
-                     demoted_,
-                     failures_,
-                     loaded_bytes_,
-                     published_bytes_,
-                     reclaimed_bytes_,
-                     worker_tid_.load(std::memory_order_relaxed),
-                     owner_tid_,
-                     requests_.size(),
-                     ready_.size(),
-                     retired_.size(),
-                     budget_.stats()[0],
-                     active_hot_,
-                     routed_total_,
-                     hot_total_,
-                     window_routes_,
-                     window_hot_,
-                     capacity_deferrals_,
-                     compact_published_,
-                     sampler ? sampler->offered() : 0,
-                     sampler ? sampler->dropped() : 0,
-                     sampler ? sampler->evaluated() : 0,
-                     sampler ? sampler->failed() : false};
-        if (sequence_ % 16 == 0) {
-            std::unique_lock<std::mutex> publish(metrics_mutex_, std::try_to_lock);
-            if (publish) {
-                metrics_.owner = result;
-                metrics_.owner_valid = true;
-            }
-        }
-        return result;
-    }
+    PhaseTimings phase_timings();
+    Stats stats();
 };
 } // namespace luce::deepseek4

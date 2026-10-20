@@ -78,6 +78,12 @@ class ServerConfigTests(unittest.TestCase):
             with exclusive_gpu(path=path) as lock:
                 self.assertFalse(os.get_inheritable(lock.fileno()))
 
+    def test_hot_tier_limit_matches_native_registry_admission(self):
+        with self.assertRaisesRegex(ValueError, "hot_mib"):
+            self.load('[model]\ncheckpoint="weights"\n[adaptive]\nhot_mib=2049\n')
+        config = self.load('[model]\ncheckpoint="weights"\n[adaptive]\nhot_mib=2048\n')
+        self.assertEqual(config.hot_mib, 2048)
+
 
 if __name__ == "__main__":
     unittest.main()

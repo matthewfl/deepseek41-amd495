@@ -16,9 +16,6 @@
 #include "chat_template.h"
 #include "model_card.h"
 #include "common/backend_factory.h"
-#include "cluster/cluster_config.h"
-#include "cluster/cluster_head_backend.h"
-#include "cluster/cluster_worker_main.h"
 #include "common/chain_rollback_policy.h"
 #include "common/gguf_inspect.h"
 #include "common/layer_split_utils.h"
@@ -111,43 +108,6 @@ struct LoadedModel {
 struct ModelOptions {
     BackendArgs bargs;
     ServerConfig sconfig;
-    std::string cache_type_k; // explicit --cache-type-k override
-    std::string cache_type_v; // explicit --cache-type-v override
-    bool fast_rollback_forced_off = false;
-    bool target_split_fast_rollback_cli = false;
-    bool target_device_auto = false;     // --target-device auto
-    bool target_device_from_env = false; // the device came from LUCE_TARGET_DEVICE
-    bool draft_device_set = false;       // --draft-device given explicitly
-    bool pflash_threshold_set = false;   // --prefill-threshold given explicitly
-    bool pflash_ratio_set = false;       // --prefill-keep-ratio or --prefill-curve given explicitly
-    std::optional<DevicePlacement> expert_device; // --expert-device
-
-    // Track which thinking-budget tunables the operator set via CLI.
-    // Those values win over the model card (spec §3.1: "Explicit CLI
-    // flag" is the first source in the resolution order). Anything not
-    // overridden is taken from the resolved ModelCard after backend load.
-    struct CliOverrides {
-        bool think_max_tokens = false;
-        bool default_max_tokens = false;
-        bool hard_limit_reply_budget = false;
-        bool effort_low = false;
-        bool effort_medium = false;
-        bool effort_high = false;
-        bool effort_x_high = false;
-        bool effort_max = false;
-    } cli_set;
-
-    // Keep process-wide options inert until the selected model is loaded.
-    std::string adaptive_experts_tau;
-    std::string kvflash_pool, kvflash_policy, kvflash_tau;
-
-    // Track whether the operator passed the legacy --max-tokens alias.
-    // When set and --default-max-tokens is NOT also passed, --max-tokens
-    // wins over the model card for default_max_tokens (it was a documented
-    // CLI flag before the thinking-budget v2 work, and shipped deployments
-    // rely on it actually capping output).
-    bool legacy_max_tokens_set = false;
-    int legacy_max_tokens_val = 0;
 };
 
 // Native arguments are the narrow transport for the validated project config.
@@ -218,260 +178,15 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
     return 0;
 }
 
-static double bytes_to_gib(uint64_t bytes) { return (double)bytes / (1024.0 * 1024.0 * 1024.0); }
-
-// The KV cache a model block's context needs on its GPU, with its cache-type
-// flags (already validated) as overrides; 0 when the family is not estimated.
-static uint64_t model_kv_cache_bytes(const ModelOptions &model) {
-    auto override_type = [](const std::string &name) {
-        return name.empty() ? GGML_TYPE_COUNT : luce::parse_kv_type(name.c_str());
-    };
-    return gguf_kv_cache_bytes(model.bargs.model_path, model.bargs.device.max_ctx,
-                               override_type(model.cache_type_k),
-                               override_type(model.cache_type_v));
-}
-
-// The placement `--target-device auto` picks for a model: availability over
-// live device state, and the architecture's multi-GPU technique. A launch
-// profile is a recipe qualified for one topology, so with one auto only picks
-// the device.
-static AutoPlacement plan_auto_placement(const std::vector<GpuDeviceInfo> &devices,
-                                         const BackendArgs &args, uint64_t model_bytes,
-                                         uint64_t kv_bytes, bool allow_multi_gpu) {
-    const std::string arch = inspect_gguf_model_info(args.model_path.c_str()).arch;
-    AutoPlacementRequest request;
-    request.model_bytes = model_bytes;
-    request.kv_bytes = kv_bytes;
-    request.technique =
-        allow_multi_gpu ? auto_multi_gpu_technique(arch, args) : MultiGpuTechnique::None;
-    request.can_offload = arch_has_expert_offload(arch);
-    request.paged_expert_parallel = args.paged_attention;
-    return choose_auto_placement(devices, request);
-}
-
-static std::string auto_placement_devices(const AutoPlacement &placement) {
-    const char *backend = placement_backend_name(compiled_placement_backend());
-    std::string out;
-    for (int gpu : placement.gpus) {
-        out += std::string(out.empty() ? "" : ",") + backend + ":" + std::to_string(gpu);
-    }
-    return out;
-}
-
-// --target-device auto: bind the model block to the placement the policy picks.
-static bool resolve_auto_target_device(ModelOptions &model) {
-    const std::vector<GpuDeviceInfo> devices = enumerate_gpu_devices(/*query_free=*/true);
-    const uint64_t model_bytes = gguf_model_bytes(model.bargs.model_path);
-    if (model_bytes == 0) {
-        std::fprintf(stderr, "[server] --target-device auto: cannot read model %s\n",
-                     model.bargs.model_path.c_str());
-        return false;
-    }
-    // One sequence at --max-ctx must fit; paged serving sizes its pool from
-    // whatever memory is left.
-    const uint64_t kv_bytes = model_kv_cache_bytes(model);
-    for (const GpuDeviceInfo &device : devices) {
-        std::fprintf(stderr, "[server] --target-device auto: %s:%d (%s, %s) %.1f GiB free%s%s\n",
-                     placement_backend_name(compiled_placement_backend()), device.index,
-                     device.name.c_str(), device.arch.c_str(),
-                     bytes_to_gib(auto_device_capacity(device)), device.busy ? ", busy: " : "",
-                     device.busy_by.c_str());
-    }
-    const AutoPlacement placement = plan_auto_placement(devices, model.bargs, model_bytes, kv_bytes,
-                                                        /*allow_multi_gpu=*/false);
-    if (placement.gpus.empty()) {
-        std::fprintf(stderr, "[server] --target-device auto: %s (%.1f GiB model + %.1f GiB KV)\n",
-                     placement.reason.c_str(), bytes_to_gib(model_bytes), bytes_to_gib(kv_bytes));
-        return false;
-    }
-    DevicePlacement &target = model.bargs.device;
-    const PlacementBackend backend = compiled_placement_backend();
-    target.backend = backend;
-    target.gpu = placement.gpus[0];
-    if (placement.technique == MultiGpuTechnique::LayerSplit) {
-        target.split_mode = TargetSplitMode::Layer;
-        target.layer_split_gpus = placement.gpus;
-        target.layer_split_backends.assign(placement.gpus.size(), backend);
-        target.layer_split_weights = placement.layer_weights;
-    } else if (placement.technique == MultiGpuTechnique::ExpertParallel) {
-        DevicePlacement expert;
-        expert.backend = backend;
-        expert.gpu = placement.gpus[1];
-        model.expert_device = expert;
-        // The routed-expert join copies between the two GPUs every layer.
-        target.peer_access = true;
-    }
-    std::fprintf(stderr,
-                 "[server] --target-device auto: %s on %s for a %.1f GiB model + %.1f GiB KV at %d "
-                 "tokens: %s\n",
-                 multi_gpu_technique_name(placement.technique),
-                 auto_placement_devices(placement).c_str(), bytes_to_gib(model_bytes),
-                 bytes_to_gib(kv_bytes), target.max_ctx, placement.reason.c_str());
-    return true;
-}
-
-// After a failed load on a fixed device, name the device auto would pick when
-// the fixed one is too small for the model and a different one is available.
-static void print_target_device_hint(const std::string &model_path, const DevicePlacement &target,
-                                     uint64_t kv_bytes) {
-    if (target.is_multi_device())
-        return;
-    const std::vector<GpuDeviceInfo> devices = enumerate_gpu_devices();
-    const uint64_t model_bytes = gguf_model_bytes(model_path);
-    if (devices.size() < 2 || model_bytes == 0)
-        return;
-    if (target.gpu < 0 || (size_t)target.gpu >= devices.size())
-        return;
-    const GpuDeviceInfo &current = devices[(size_t)target.gpu];
-    if (current.total_bytes >= auto_device_required_bytes(model_bytes, kv_bytes))
-        return;
-    const AutoDeviceChoice choice = choose_auto_target_device(devices, model_bytes, kv_bytes);
-    if (choice.index < 0 || choice.index == target.gpu)
-        return;
-    const GpuDeviceInfo &better = devices[(size_t)choice.index];
-    const char *backend = placement_backend_name(compiled_placement_backend());
-    std::fprintf(stderr,
-                 "[server] hint: the %.1f GiB model is too large for %s:%d (%s, %.1f GiB). "
-                 "%s:%d (%s, %s, %.1f GiB) is the better fit: pass --target-device %s:%d "
-                 "or --target-device auto (see --list-devices).\n",
-                 bytes_to_gib(model_bytes), backend, target.gpu, current.name.c_str(),
-                 bytes_to_gib(current.total_bytes), backend, choice.index, better.name.c_str(),
-                 better.arch.c_str(), bytes_to_gib(better.total_bytes), backend, choice.index);
-}
-
-// --expert-device: in-process expert parallelism. For DeepSeek4 the flag is the
-// command-line spelling of LUCE_DS4_MOE_TP=1 LUCE_DS4_MOE_TP_INPROC=1
-// LUCE_DS4_MOE_TP_GPU=<n> LUCE_DS4_MOE_TP_BACKEND=<backend>; Qwen3.8-Flash-Next
-// (qwen4exp) reads it from the backend plan.
-static bool apply_expert_device(const DevicePlacement &expert, const BackendPlan &plan) {
-    const DevicePlacement &target = plan.placement().target;
-    const bool qwen4exp = plan.arch() == "qwen4exp";
-    if (!luce::common::arch_is_deepseek4_family(plan.arch()) && !qwen4exp) {
-        std::fprintf(stderr,
-                     "[server] --expert-device is only valid for DeepSeek V4 / V4.1 and "
-                     "Qwen3.8-Flash-Next models "
-                     "(detected '%s')\n",
-                     plan.arch().c_str());
-        return false;
-    }
-    if (target.is_multi_device() || plan.placement().remote_target_shard.enabled()) {
-        std::fprintf(stderr, "[server] --expert-device requires one local --target-device\n");
-        return false;
-    }
-    const PlacementBackend compiled = compiled_placement_backend();
-    const PlacementBackend target_backend =
-        target.backend == PlacementBackend::Auto ? compiled : target.backend;
-    const PlacementBackend expert_backend =
-        expert.backend == PlacementBackend::Auto ? compiled : expert.backend;
-    if (expert_backend == target_backend && expert.gpu == target.gpu) {
-        std::fprintf(stderr, "[server] --expert-device must differ from the target device\n");
-        return false;
-    }
-    if (qwen4exp)
-        return true;
-    const std::string gpu = std::to_string(expert.gpu);
-    set_environment_variable("LUCE_DS4_MOE_TP", "1", true);
-    set_environment_variable("LUCE_DS4_MOE_TP_INPROC", "1", true);
-    set_environment_variable("LUCE_DS4_MOE_TP_GPU", gpu.c_str(), true);
-    set_environment_variable("LUCE_DS4_MOE_TP_BACKEND", placement_backend_name(expert_backend),
-                             true);
-    return true;
-}
-
-static int load_model(ModelOptions &model, LoadedModel &loaded, bool multi_model) {
+static int load_model(ModelOptions &model, LoadedModel &loaded) {
     auto &bargs = model.bargs;
     auto &sconfig = model.sconfig;
-    auto &cache_type_k = model.cache_type_k;
-    auto &cache_type_v = model.cache_type_v;
-    auto &fast_rollback_forced_off = model.fast_rollback_forced_off;
-    auto &target_split_fast_rollback_cli = model.target_split_fast_rollback_cli;
-    auto &cli_set = model.cli_set;
-    auto &legacy_max_tokens_set = model.legacy_max_tokens_set;
-    auto &legacy_max_tokens_val = model.legacy_max_tokens_val;
-    if (fast_rollback_forced_off) {
-        bargs.fast_rollback = false;
-        target_split_fast_rollback_cli = false;
-        // This is the global rollback kill switch, including an externally
-        // supplied layer-split opt-in.
-        unset_environment_variable("LUCE_SPLIT_FAST_ROLLBACK");
-    } else if (target_split_fast_rollback_cli) {
-        if (!bargs.device.is_layer_split()) {
-            std::fprintf(stderr, "[server] --target-split-fast-rollback requires "
-                                 "--target-devices with at least two local devices\n");
-            return 2;
-        }
-        if (bargs.device.is_mixed_layer_split() || bargs.remote_target_shard.enabled()) {
-            std::fprintf(stderr, "[server] --target-split-fast-rollback supports only local "
-                                 "same-backend target splits\n");
-            return 2;
-        }
-        set_environment_variable("LUCE_SPLIT_FAST_ROLLBACK", "1", true);
-    }
-
-    // Resolve documented environment defaults before factory preparation so
-    // compatibility warnings describe the effective backend configuration.
-    // An explicit --draft-swa value continues to take precedence.
-    if (bargs.draft_swa_window == 0) {
-        if (const char *e = std::getenv("LUCE_DRAFT_SWA")) {
-            bargs.draft_swa_window = std::atoi(e);
-        }
-    }
-
-    if (model.target_device_auto && !resolve_auto_target_device(model)) {
-        return 1;
-    }
-    bargs.draft_device = resolve_draft_placement(bargs.draft_device, model.draft_device_set,
-                                                 bargs.device, model.target_device_auto);
-
-    // Explicit --cache-type-* overrides enter the request here; the qwen35
-    // env/default resolution runs inside prepare_backend() once the model
-    // architecture is known. Other families still consume their env vars.
-    if (!cache_type_k.empty())
-        bargs.cache_type_k = luce::parse_kv_type(cache_type_k.c_str());
-    if (!cache_type_v.empty())
-        bargs.cache_type_v = luce::parse_kv_type(cache_type_v.c_str());
+    bargs.draft_device = resolve_draft_placement(bargs.draft_device, false, bargs.device, false);
 
     // Ask the factory to resolve model/placement facts and apply its feature
     // admission policy before any setup work. server_main only maps the
     // categorized result to the existing process exit convention.
     bargs.routing_stats_requested = sconfig.freq_tracking || !sconfig.collect_routing_path.empty();
-
-    // ── Expert-parallel cluster: structural validation, RCCL environment.
-    // The request descriptor the head broadcasts carries no prefix-cache
-    // restore points and snapshots are not shipped between ranks, so every
-    // snapshot cache stays off on a cluster rank.
-    const luce::cluster::ClusterConfig cluster_cfg = bargs.cluster;
-    if (cluster_cfg.enabled() || cluster_cfg.rank >= 0) {
-        if (!cluster_cfg.enabled()) {
-            std::fprintf(stderr, "[server] --cluster-rank requires --cluster-size\n");
-            return 2;
-        }
-        const std::string cluster_error = cluster_cfg.validate();
-        if (!cluster_error.empty()) {
-            std::fprintf(stderr, "[server] %s\n", cluster_error.c_str());
-            return 2;
-        }
-        sconfig.prefix_cache_cap = 0;
-        sconfig.prefill_cache_cap = 0;
-        sconfig.disk_cache_dir.clear();
-        sconfig.disk_cache_policy.mode = DiskPrefixCacheMode::Off;
-        const int n_env = luce::cluster::export_rccl_environment(cluster_cfg);
-        std::fprintf(
-            stderr,
-            "cluster: rank %d/%d head=%s:%d iface=%s hca=%s placement=%s "
-            "(gid=%d shared_expert=%s allreduce=%s timeout=%u ms; %d NCCL vars exported)\n",
-            cluster_cfg.rank, cluster_cfg.size, cluster_cfg.head_host.c_str(),
-            cluster_cfg.head_port,
-            cluster_cfg.ifname.empty() ? "(env)" : cluster_cfg.ifname.c_str(),
-            cluster_cfg.ib_hca.empty() ? "(env)" : cluster_cfg.ib_hca.c_str(),
-            cluster_cfg.placement_source == luce::cluster::PlacementSource::File
-                ? cluster_cfg.placement_file.c_str()
-                : luce::cluster::placement_source_name(cluster_cfg.placement_source),
-            cluster_cfg.gid_index,
-            luce::cluster::shared_expert_mode_name(cluster_cfg.shared_expert),
-            luce::cluster::allreduce_dtype_name(cluster_cfg.allreduce_dtype),
-            cluster_cfg.timeout_ms, n_env);
-    }
 
     BackendAdmissionContext backend_admission;
     backend_admission.pflash_enabled = sconfig.pflash_mode != ServerConfig::PflashMode::OFF;
@@ -506,22 +221,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded, bool multi_model
     const BackendPlan::Speculation &backend_speculation = backend_plan.speculation();
     const BackendPlan::Execution &backend_execution = backend_plan.execution();
     const std::string &arch = backend_plan.arch();
-    if (multi_model && !backend_cache.paged_attention && !arch_is_deepseek4_family(arch) &&
-        arch != "qwen35") {
-        std::fprintf(
-            stderr,
-            "[server] model '%s': single-request routing currently supports Qwen and DeepSeek4; "
-            "use --max-concurrency for a supported batched model\n",
-            sconfig.model_name.c_str());
-        return 2;
-    }
-    if (target_split_fast_rollback_cli && arch != "qwen35") {
-        std::fprintf(stderr,
-                     "[server] --target-split-fast-rollback is only supported for "
-                     "qwen35 targets (detected '%s')\n",
-                     arch.c_str());
-        return 2;
-    }
 
     // Continuous Qwen serving supports copied in-memory prefix checkpoints:
     // restore allocates fresh pages and scatters logical K/V through the new
@@ -608,32 +307,9 @@ static int load_model(ModelOptions &model, LoadedModel &loaded, bool multi_model
         ensure_stats_env("LUCE_LAGUNA_NEXT_PLACEMENT_OUT", "/dev/null");
     }
 
-    // Monolithic Qwen owns its KV overrides, including allocation/budgeting.
-    // DS4 has a family-specific cache layout and never consumed these flags.
-    if (arch == "qwen35" && !backend_placement.target.is_multi_device()) {
-        cache_type_k = luce::kv_type_name(backend_cache.cache_type_k);
-        cache_type_v = luce::kv_type_name(backend_cache.cache_type_v);
-    } else if (arch_is_deepseek4_family(arch)) {
-        if (!cache_type_k.empty() || !cache_type_v.empty()) {
-            std::fprintf(stderr,
-                         "[server] model '%s': --cache-type-k/v are ignored by DeepSeek4's fixed "
-                         "cache layout\n",
-                         sconfig.model_name.c_str());
-        }
-        cache_type_k = cache_type_v = "fixed (deepseek4)";
-    } else {
-        // Preserve existing single-model architectures and remote-shard launches.
-        // These paths cannot participate in multi-model paged serving.
-        if (!cache_type_k.empty())
-            set_environment_variable("LUCE_KV_K", cache_type_k.c_str(), true);
-        if (!cache_type_v.empty())
-            set_environment_variable("LUCE_KV_V", cache_type_v.c_str(), true);
-    }
-
-    // TQ3_0 KV auto-selection was removed (2026-07): tq3_0 saved ~40% VRAM on
-    // large qwen contexts but is quality-risky and garbles laguna outright.
-    // KV types now come from each family's default (q8_0 for laguna, q4_0
-    // base) unless the user passes --cache-type-k/v explicitly.
+    // DS4.1 owns a fixed, family-specific KV representation.
+    const std::string cache_type_k = "fixed (deepseek4)";
+    const std::string cache_type_v = "fixed (deepseek4)";
 
     // PFlash performance defaults: BSA kernel + sparse alpha + full attention window.
     bool pflash_enabled = (sconfig.pflash_mode != ServerConfig::PflashMode::OFF);
@@ -698,33 +374,13 @@ static int load_model(ModelOptions &model, LoadedModel &loaded, bool multi_model
     g_peer_access_opt_in = backend_placement.target.peer_access;
     std::fprintf(stderr, "[server] creating backend...\n");
 
-    if (model.expert_device && !apply_expert_device(*model.expert_device, backend_plan)) {
-        return 2;
-    }
     auto backend_owner = create_backend(backend_plan);
     if (!backend_owner) {
         std::fprintf(stderr, "[server] backend creation failed\n");
-        if (!model.expert_device) {
-            print_target_device_hint(backend_model.path, backend_placement.target,
-                                     model_kv_cache_bytes(model));
-        }
+
         return 1;
     }
-    if (cluster_cfg.is_worker()) {
-        // Ranks >= 1 serve no HTTP: they replay what rank 0 broadcasts.
-        return luce::cluster::run_cluster_worker(cluster_cfg, std::move(backend_owner),
-                                                 backend_model.path, backend_placement.target.gpu);
-    }
-    if (cluster_cfg.is_head()) {
-        auto head = std::make_unique<luce::cluster::ClusterHeadBackend>(
-            std::move(backend_owner), cluster_cfg, backend_model.path,
-            backend_placement.target.gpu);
-        if (!head->init()) {
-            std::fprintf(stderr, "[server] cluster head init failed\n");
-            return 1;
-        }
-        backend_owner = std::move(head);
-    }
+
     ModelBackend *backend = backend_owner.get();
     // --max-ctx auto: serve the context the backend fitted to its devices.
     if (backend_placement.target.fit_ctx && backend->context_limit() > 0) {
@@ -764,51 +420,30 @@ static int load_model(ModelOptions &model, LoadedModel &loaded, bool multi_model
                      sconfig.chat_template_src.size());
     }
 
-    // Apply each tunable to sconfig only if the operator did NOT set it
-    // via CLI. CLI always wins (spec §3.1 source #1).
-    //
-    // --max-tokens is a documented legacy alias for --default-max-tokens
-    // and beats the card; --default-max-tokens still wins over it when
-    // both are passed (the more specific flag).
-    if (!cli_set.default_max_tokens) {
-        if (legacy_max_tokens_set) {
-            sconfig.default_max_tokens = legacy_max_tokens_val;
-            cli_set.default_max_tokens = true;
-        } else {
-            sconfig.default_max_tokens = card.max_tokens;
-        }
+    // Request-level limits are handled by HTTP. Process defaults come from
+    // the resolved model card, without a competing legacy CLI override system.
+    sconfig.default_max_tokens = card.max_tokens;
+    sconfig.hard_limit_reply_budget = card.hard_limit_reply_budget;
+
+    // Recompute from possibly-updated combined cap + reply budget so
+    // the invariant (think_max = default_max - hard_limit) holds when
+    // the operator overrode one but not the other.
+    sconfig.think_max_tokens =
+        std::max(0, sconfig.default_max_tokens - sconfig.hard_limit_reply_budget);
+    // But if the card itself specified a smaller think_max_tokens
+    // (because complex tiers ride above default_max_tokens — see
+    // spec §3.3), respect that as a floor on the ceiling.
+    // Practically: card.think_max_tokens is just (max_tokens - reply),
+    // so this collapses to the same value when neither was overridden.
+    if (card.think_max_tokens > 0 && card.think_max_tokens < sconfig.think_max_tokens) {
+        sconfig.think_max_tokens = card.think_max_tokens;
     }
-    if (!cli_set.hard_limit_reply_budget) {
-        sconfig.hard_limit_reply_budget = card.hard_limit_reply_budget;
-    }
-    if (!cli_set.think_max_tokens) {
-        // Recompute from possibly-updated combined cap + reply budget so
-        // the invariant (think_max = default_max - hard_limit) holds when
-        // the operator overrode one but not the other.
-        sconfig.think_max_tokens =
-            std::max(0, sconfig.default_max_tokens - sconfig.hard_limit_reply_budget);
-        // But if the card itself specified a smaller think_max_tokens
-        // (because complex tiers ride above default_max_tokens — see
-        // spec §3.3), respect that as a floor on the ceiling.
-        // Practically: card.think_max_tokens is just (max_tokens - reply),
-        // so this collapses to the same value when neither was overridden.
-        if (card.think_max_tokens > 0 && card.think_max_tokens < sconfig.think_max_tokens) {
-            sconfig.think_max_tokens = card.think_max_tokens;
-        }
-    }
-    // Effort tiers: per-tier CLI override. We pre-stored the CLI value
-    // into sconfig.effort_tiers above; for any tier the operator didn't
-    // set, take the card's value.
-    if (!cli_set.effort_low)
-        sconfig.effort_tiers.low = card.effort_tiers.low;
-    if (!cli_set.effort_medium)
-        sconfig.effort_tiers.medium = card.effort_tiers.medium;
-    if (!cli_set.effort_high)
-        sconfig.effort_tiers.high = card.effort_tiers.high;
-    if (!cli_set.effort_x_high)
-        sconfig.effort_tiers.x_high = card.effort_tiers.x_high;
-    if (!cli_set.effort_max)
-        sconfig.effort_tiers.max = card.effort_tiers.max;
+
+    sconfig.effort_tiers.low = card.effort_tiers.low;
+    sconfig.effort_tiers.medium = card.effort_tiers.medium;
+    sconfig.effort_tiers.high = card.effort_tiers.high;
+    sconfig.effort_tiers.x_high = card.effort_tiers.x_high;
+    sconfig.effort_tiers.max = card.effort_tiers.max;
 
     // Sampler defaults — currently no CLI surface; always take from card.
     sconfig.sampler_defaults = card.sampling;
@@ -873,25 +508,23 @@ static int load_model(ModelOptions &model, LoadedModel &loaded, bool multi_model
     std::fprintf(stderr, "[server] │  model_card      = %s\n",
                  sconfig.model_card_source_label.empty() ? "(unresolved)"
                                                          : sconfig.model_card_source_label.c_str());
-    auto src_of = [&](bool cli_overridden) {
-        return cli_overridden ? "from CLI" : sconfig.model_card_source_label.c_str();
-    };
+    const auto src_of = [&] { return sconfig.model_card_source_label.c_str(); };
     std::fprintf(stderr, "[server] │  max_tokens      = %d (%s)\n", sconfig.default_max_tokens,
-                 src_of(cli_set.default_max_tokens));
+                 src_of());
     std::fprintf(stderr, "[server] │  think_max_tokens= %d (%s)\n", sconfig.think_max_tokens,
-                 src_of(cli_set.think_max_tokens));
+                 src_of());
     std::fprintf(stderr, "[server] │  hard_limit_reply= %d (%s)\n", sconfig.hard_limit_reply_budget,
-                 src_of(cli_set.hard_limit_reply_budget));
+                 src_of());
     std::fprintf(stderr, "[server] │  effort tiers    = low=%d (%s)\n", sconfig.effort_tiers.low,
-                 src_of(cli_set.effort_low));
+                 src_of());
     std::fprintf(stderr, "[server] │                    medium=%d (%s)\n",
-                 sconfig.effort_tiers.medium, src_of(cli_set.effort_medium));
+                 sconfig.effort_tiers.medium, src_of());
     std::fprintf(stderr, "[server] │                    high=%d (%s)\n", sconfig.effort_tiers.high,
-                 src_of(cli_set.effort_high));
+                 src_of());
     std::fprintf(stderr, "[server] │                    x-high=%d (%s)\n",
-                 sconfig.effort_tiers.x_high, src_of(cli_set.effort_x_high));
+                 sconfig.effort_tiers.x_high, src_of());
     std::fprintf(stderr, "[server] │                    max=%d (%s)\n", sconfig.effort_tiers.max,
-                 src_of(cli_set.effort_max));
+                 src_of());
     std::fprintf(stderr, "[server] │  target_device   = %s\n",
                  placement_device_name(backend_placement.target).c_str());
     std::fprintf(stderr, "[server] │  target_split    = %s\n",
@@ -1157,7 +790,7 @@ int main(int argc, char **argv) {
     if (const int status = parse_model_options(argc, argv, options))
         return status;
     LoadedModel model;
-    if (const int status = load_model(options, model, false))
+    if (const int status = load_model(options, model))
         return status;
     if (!model.server)
         return 1;

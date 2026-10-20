@@ -176,4 +176,8 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/expert_registry_worker.cpp
     src/deepseek4/expert_registry_policy.cpp
     src/deepseek4/expert_registry_publication.cpp
+    src/deepseek4/expert_registry_memory.cpp
+    src/deepseek4/expert_registry_maintenance.cpp
+    src/deepseek4/expert_registry_quality.cpp
+    src/deepseek4/expert_registry_lifecycle.cpp
 )

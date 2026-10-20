@@ -76,7 +76,7 @@ class ServerConfig:
             chunk=integer(server, "chunk", 8192, 6, 8192),
             threads=integer(server, "threads", 32, 1, 32),
             concurrency=integer(server, "concurrency", 1, 1, 4),
-            hot_mib=integer(adaptive, "hot_mib", 256, 64, 163840),
+            hot_mib=integer(adaptive, "hot_mib", 256, 64, 2048),
         )
         if config.chunk > config.context:
             raise ValueError("chunk must not exceed context")

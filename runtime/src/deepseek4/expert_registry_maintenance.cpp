@@ -1,0 +1,228 @@
+// Expert registry implementation: maintenance.
+#include "adaptive_mixed_registry.h"
+
+namespace luce::deepseek4 {
+
+AdaptiveMixedRegistry::MaintenanceSnapshot AdaptiveMixedRegistry::maintenance_snapshot() const {
+    MaintenanceSnapshot result;
+    {
+        std::lock_guard<std::mutex> lock(metrics_mutex_);
+        result = metrics_;
+    }
+    result.stopping = maintenance_state_->stopping.load();
+    result.poisoned = failed_.load();
+    result.severe_cancel = severe_cancel_.load();
+    if (auto sampler = std::atomic_load(&sample_worker_)) {
+        result.sampler_present = true;
+        result.samples_offered = sampler->offered();
+        result.samples_dropped = sampler->dropped();
+        result.idle_evaluated = sampler->evaluated();
+        result.sampler_failed = sampler->failed();
+        result.idle_cancelled = sampler->cancelled_evaluations();
+        result.idle_errors = sampler->evaluation_errors();
+        result.idle_dwell_resets = sampler->dwell_resets();
+        result.sample_train_request_transitions = sampler->train_request_transitions();
+        result.sample_validation_request_transitions = sampler->validation_request_transitions();
+        result.sample_records_processed = sampler->records_processed();
+        result.sample_request_transitions = sampler->request_transitions();
+        result.sample_focus_dropped = sampler->focus_dropped();
+        result.sample_focus_replaced = sampler->focus_replaced();
+        result.sample_duplicate_dropped = sampler->duplicate_dropped();
+        result.sample_request_cap_dropped = sampler->request_cap_dropped();
+    }
+    if (auto catalog = std::atomic_load(&baseline_catalog_))
+        result.baseline = catalog->poll_status();
+    else {
+        result.baseline.ready = true;
+        result.baseline.reason = common::VmmBaselineCatalog::Reason::ready;
+    }
+    return result;
+}
+
+void AdaptiveMixedRegistry::record_maintenance_verdict(int layer, int expert, const char *outcome,
+                                                       double current_incumbent,
+                                                       double current_candidate,
+                                                       double older_incumbent,
+                                                       double older_candidate) {
+    std::lock_guard<std::mutex> lock(metrics_mutex_);
+    auto &value = metrics_.quality;
+    ++value.sequence;
+    value.layer = layer;
+    value.expert = expert;
+    std::snprintf(value.outcome, sizeof(value.outcome), "%s", outcome ? outcome : "unknown");
+    value.current_incumbent = current_incumbent;
+    value.current_candidate = current_candidate;
+    value.older_incumbent = older_incumbent;
+    value.older_candidate = older_candidate;
+}
+
+void AdaptiveMixedRegistry::wake_maintenance() noexcept {
+    wake_.notify_all();
+    if (auto sampler = std::atomic_load(&sample_worker_))
+        sampler->wake();
+}
+
+bool AdaptiveMixedRegistry::request_compact_capacity(int layer, int expert, uint64_t expected,
+                                                     size_t bytes) {
+    if (!bytes || bytes > hot_cap_)
+        throw CapacityDeferred("compact candidate exceeds optional payload capacity");
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto &target = *layers_.at(layer);
+    if (expert < 0 || expert >= experts_ || target.versions.at(size_t(expert)) != expected)
+        throw CapacityDeferred("stale compact incumbent version");
+    if (stopping_ || paused_)
+        return false;
+    if (!compact_capacity_.request({layer, expert}, expected, bytes,
+                                   std::chrono::steady_clock::now()))
+        return false;
+    const auto stats = budget_.stats();
+    return stats[0] <= stats[1] && bytes <= stats[1] - stats[0] &&
+           pending_reserved_ <= stats[1] - stats[0] - bytes;
+}
+
+void AdaptiveMixedRegistry::complete_compact_capacity(int layer, int expert,
+                                                      uint64_t expected) noexcept {
+    std::lock_guard<std::mutex> lock(mutex_);
+    compact_capacity_.complete({layer, expert}, expected);
+}
+
+AdaptiveMixedRegistry::IncumbentSnapshot AdaptiveMixedRegistry::incumbent_snapshot(int layer,
+                                                                                   int expert) {
+    if (maintenance_state_->stopping.load())
+        throw CapacityDeferred("maintenance has stopped");
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto &selected = layers_.at(layer)->preferred.at(size_t(expert));
+    if (selected.format != 16)
+        throw CapacityDeferred("native hot version selected; compact evaluation deferred");
+    IncumbentSnapshot result;
+    for (int j = 0; j < 3; ++j) {
+        result.pointers[j] = selected.pointers[j];
+        result.bytes[j] = size_t(dim_) * inter_ * (j < 2 ? 66 : 84) / 256;
+    }
+    result.owner = selected.storage;
+    result.cpu_readable = bool(selected.storage);
+    if (!result.owner)
+        if (auto catalog = std::atomic_load(&baseline_catalog_)) {
+            result.owner = catalog->group_lease(layer, size_t(expert) / baseline_group_experts_);
+            if (!result.owner)
+                throw CapacityDeferred("baseline group absent during maintenance admission");
+        }
+    result.version = layers_.at(layer)->versions.at(size_t(expert));
+    return result;
+}
+
+bool AdaptiveMixedRegistry::submit_compact_candidate(int layer, int expert,
+                                                     std::shared_ptr<Storage> storage,
+                                                     uint64_t expected_version,
+                                                     std::string_view evidence_id) {
+    if (!storage)
+        throw std::invalid_argument("null compact candidate storage");
+    Version version;
+    version.format = 16;
+    version.storage = std::move(storage);
+    if (!evidence_id.empty()) {
+        auto evidence = sequence_quality::bind_evidence_payload(
+            owner_pool_, version.storage, sequence_quality::content_id(evidence_id));
+        version.evidence_id = evidence.identity;
+        version.storage = std::move(evidence.payload);
+    }
+    for (int j = 0; j < 3; ++j)
+        version.pointers[j] = reinterpret_cast<uintptr_t>(version.storage->projection(j));
+    validate(version);
+    if (layers_.find(layer) == layers_.end() || expert < 0 || expert >= experts_)
+        throw std::invalid_argument("candidate expert out of range");
+    std::lock_guard<std::mutex> lock(mutex_);
+    Key key{layer, expert};
+    if (stopping_ || paused_ || ready_.size() >= 8 || outstanding_.count(key))
+        return false;
+    outstanding_.insert(key);
+    try {
+        ready_.emplace_back();
+        ready_.back().key = key;
+        ready_.back().version = std::move(version);
+        ready_.back().expected_version = expected_version;
+    } catch (...) {
+        outstanding_.erase(key);
+        throw;
+    }
+    return true;
+}
+
+void AdaptiveMixedRegistry::set_maintenance_evaluator(
+    maintenance::SampleWorker::Evaluator evaluator) {
+    auto sampler = std::atomic_load(&sample_worker_);
+    if (!sampler)
+        throw std::logic_error("activation sampling was not admitted");
+    sampler->set_evaluator(std::move(evaluator));
+}
+
+void AdaptiveMixedRegistry::begin_sample_request(uint64_t request_hash, uint64_t start_position) {
+    maintenance_request_hash_ = request_hash;
+    maintenance_start_position_ = start_position;
+}
+
+void AdaptiveMixedRegistry::bind_journal(void *device_counts, int layer_count,
+                                         bool activation_samples) {
+    if (owner_ != std::thread::id{} || !device_counts || layer_count < 1 || layer_count > 128 ||
+        journal_)
+        throw std::invalid_argument("invalid usage journal");
+    for (const auto &entry : layers_)
+        if (entry.first >= layer_count)
+            throw std::invalid_argument("usage journal misses a layer");
+    if (activation_samples)
+        std::atomic_store(&sample_worker_, common::pinned_shared_owner<maintenance::SampleWorker>(
+                                               owner_pool_, maintenance_state_));
+    journal_ = device_counts;
+    journal_stride_ =
+        size_t(experts_) * 2 + (activation_samples ? sizeof(ds41_sample_tail) / 8 : 0);
+    journal_count_ = size_t(layer_count) * journal_stride_;
+    check(hipHostMalloc((void **)&snapshot_, journal_count_ * sizeof(uint64_t),
+                        hipHostMallocDefault));
+}
+
+AdaptiveMixedRegistry::PhaseTimings AdaptiveMixedRegistry::phase_timings() {
+    if (owner_ != std::this_thread::get_id())
+        throw std::logic_error("owner-only phase timings");
+    return phases_;
+}
+
+AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::stats() {
+    if (owner_ != std::thread::id{} && owner_ != std::this_thread::get_id())
+        throw std::logic_error("owner-only adaptive stats");
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto sampler = std::atomic_load(&sample_worker_);
+    Stats result{sequence_,
+                 published_,
+                 demoted_,
+                 failures_,
+                 loaded_bytes_,
+                 published_bytes_,
+                 reclaimed_bytes_,
+                 worker_tid_.load(std::memory_order_relaxed),
+                 owner_tid_,
+                 requests_.size(),
+                 ready_.size(),
+                 retired_.size(),
+                 budget_.stats()[0],
+                 active_hot_,
+                 routed_total_,
+                 hot_total_,
+                 window_routes_,
+                 window_hot_,
+                 capacity_deferrals_,
+                 compact_published_,
+                 sampler ? sampler->offered() : 0,
+                 sampler ? sampler->dropped() : 0,
+                 sampler ? sampler->evaluated() : 0,
+                 sampler ? sampler->failed() : false};
+    if (sequence_ % 16 == 0) {
+        std::unique_lock<std::mutex> publish(metrics_mutex_, std::try_to_lock);
+        if (publish) {
+            metrics_.owner = result;
+            metrics_.owner_valid = true;
+        }
+    }
+    return result;
+}
+
+} // namespace luce::deepseek4

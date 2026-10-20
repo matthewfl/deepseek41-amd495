@@ -1,0 +1,251 @@
+// Expert registry implementation: memory.
+#include "adaptive_mixed_registry.h"
+
+namespace luce::deepseek4 {
+
+void AdaptiveMixedRegistry::bind_baseline_catalog(
+    std::shared_ptr<common::VmmBaselineCatalog> catalog, size_t group_experts) {
+    if (!catalog || !group_experts || coverage_worker_.joinable() || owner_ != std::thread::id{})
+        throw std::invalid_argument("invalid baseline coverage binding");
+    baseline_group_experts_ = group_experts;
+    std::atomic_store(&baseline_catalog_, std::move(catalog));
+    coverage_worker_ = std::thread([this, group_experts] {
+        try {
+            if (hipSetDevice(device_) != hipSuccess) {
+                failed_ = true;
+                severe_cancel_ = true;
+                return;
+            }
+            while (!maintenance_state_->stopping.load(std::memory_order_acquire)) {
+                auto baseline = std::atomic_load(&baseline_catalog_);
+                const auto status = baseline->poll_status();
+                if (status.reason == common::VmmBaselineCatalog::Reason::pressure_drain &&
+                    maintenance_state_->foreground.load(std::memory_order_acquire) == 0) {
+                    // Admission is already closed. All model operations hold a foreground
+                    // guard, including prefill and snapshot work, so synchronize every
+                    // device stream here on the background thread before physical unmap.
+                    if (hipDeviceSynchronize() == hipSuccess &&
+                        maintenance_state_->foreground.load(std::memory_order_acquire) == 0) {
+                        bool priorities_ready = true;
+                        for (const auto &entry : layers_)
+                            for (size_t first = 0; first < size_t(experts_);
+                                 first += group_experts) {
+                                if (!priorities_ready)
+                                    break;
+                                double frequency = 0;
+                                uint64_t last = 0;
+                                for (size_t expert = first;
+                                     expert < std::min(size_t(experts_), first + group_experts);
+                                     ++expert) {
+                                    frequency += entry.second->usage[expert].frequency;
+                                    last = std::max(last, entry.second->usage[expert].last_window);
+                                }
+                                priorities_ready = baseline->try_set_group_priority(
+                                    entry.first, first / group_experts, frequency, last);
+                            }
+                        if (priorities_ready)
+                            baseline->grant_reclaim_after_drain();
+                    }
+                }
+                if (baseline && baseline->ready() && !maintenance_state_->pressure.load())
+                    severe_cancel_ = false;
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        } catch (const std::exception &error) {
+            failed_ = true;
+            severe_cancel_ = true;
+            std::fprintf(stderr, "[ds41-coverage] worker failed closed: %s\n", error.what());
+        }
+    });
+}
+
+void AdaptiveMixedRegistry::set_optional_workspace_loans(
+    std::shared_ptr<common::OptionalWorkspaceLoans> loans) {
+    std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
+    auto previous = std::atomic_load(&optional_workspace_);
+    if (previous && previous != loans && previous->outstanding_bytes())
+        throw std::logic_error("cannot replace a booked workspace ledger");
+    if (loans) {
+        if (!shared_workspace_physical_)
+            shared_workspace_physical_ = loans->shared_physical_ledger();
+        else if (loans->shared_physical_ledger() != shared_workspace_physical_)
+            loans->set_shared_physical_ledger(shared_workspace_physical_);
+    }
+    if (loans) {
+        loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
+        loans->set_reserve_transition(mtp_transition_.load());
+    }
+    std::atomic_store(&optional_workspace_, std::move(loans));
+}
+
+void AdaptiveMixedRegistry::set_quality_workspace_loans(
+    std::shared_ptr<common::OptionalWorkspaceLoans> loans) {
+    std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
+    auto previous = std::atomic_load(&quality_workspace_);
+    if (previous && previous != loans && previous->outstanding_bytes())
+        throw std::logic_error("cannot replace a booked workspace ledger");
+    if (loans) {
+        if (!shared_workspace_physical_)
+            shared_workspace_physical_ = loans->shared_physical_ledger();
+        else if (loans->shared_physical_ledger() != shared_workspace_physical_)
+            loans->set_shared_physical_ledger(shared_workspace_physical_);
+    }
+    if (loans) {
+        loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
+        loans->set_reserve_transition(mtp_transition_.load());
+    }
+    std::atomic_store(&quality_workspace_, std::move(loans));
+}
+
+void AdaptiveMixedRegistry::set_mtp_decode_workspace_loans(
+    std::shared_ptr<common::OptionalWorkspaceLoans> loans) {
+    std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
+    auto previous = std::atomic_load(&mtp_decode_workspace_);
+    if (previous && previous != loans && previous->outstanding_bytes())
+        throw std::logic_error("cannot replace a booked workspace ledger");
+    if (loans) {
+        if (!shared_workspace_physical_)
+            shared_workspace_physical_ = loans->shared_physical_ledger();
+        else if (loans->shared_physical_ledger() != shared_workspace_physical_)
+            loans->set_shared_physical_ledger(shared_workspace_physical_);
+    }
+    if (loans) {
+        loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
+        loans->set_reserve_transition(mtp_transition_.load());
+    }
+    std::atomic_store(&mtp_decode_workspace_, std::move(loans));
+}
+
+void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
+    std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
+    if (mtp_transition_.exchange(true))
+        throw std::logic_error("MTP transition already active");
+    mtp_owner_control_tid_ = 0;
+    ++mtp_epoch_;
+    maintenance_state_->pressure.store(true);
+    ++maintenance_state_->generation;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        paused_ = true;
+    }
+    if (auto loans = std::atomic_load(&optional_workspace_))
+        loans->set_reserve_transition(true);
+    if (auto loans = std::atomic_load(&quality_workspace_))
+        loans->set_reserve_transition(true);
+    if (auto loans = std::atomic_load(&mtp_decode_workspace_))
+        loans->set_reserve_transition(true);
+    wake_maintenance();
+}
+
+void AdaptiveMixedRegistry::begin_mtp_owner_control_transition() {
+    if (owner_ != std::thread::id{} && owner_ != std::this_thread::get_id() &&
+        !maintenance_state_->stopping.load(std::memory_order_acquire))
+        throw std::logic_error("MTP control transition requires the execution owner");
+    begin_mtp_reserve_transition();
+    mtp_owner_control_tid_.store(long(syscall(SYS_gettid)), std::memory_order_release);
+}
+
+bool AdaptiveMixedRegistry::mtp_transition_quiescent() const noexcept {
+    if (!mtp_transition_.load() || promotion_loading_.load() ||
+        maintenance_state_->evaluators.load() != 0)
+        return false;
+    const bool owner_control =
+        mtp_owner_control_tid_.load(std::memory_order_acquire) == long(syscall(SYS_gettid));
+    if (!owner_control && maintenance_state_->foreground.load() != 0)
+        return false;
+    auto loans = std::atomic_load(&optional_workspace_);
+    if (loans && loans->requires_workspace_drain() && loans->outstanding_bytes() != 0)
+        return false;
+    auto quality = std::atomic_load(&quality_workspace_);
+    // A quality job must retire its GPU/private buffers on the same owner
+    // before MTP control may repurpose memory, independent of quota category.
+    if (quality && quality->outstanding_bytes() != 0)
+        return false;
+    auto mtp = std::atomic_load(&mtp_decode_workspace_);
+    return !mtp || mtp->outstanding_bytes() == 0;
+}
+
+void AdaptiveMixedRegistry::set_mtp_materialized_bytes(uint64_t actual) {
+    std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
+    if (!mtp_transition_quiescent() || actual > mtp_reserve)
+        throw std::logic_error("invalid MTP materialization boundary");
+    const uint64_t future = actual ? 0 : mtp_reserve;
+    resident_mtp_bytes_.store(actual);
+    future_mtp_bytes_.store(future);
+    ++mtp_epoch_;
+    if (monitor_)
+        monitor_->set_future_reserve(future);
+    if (auto loans = std::atomic_load(&optional_workspace_))
+        loans->set_fixed_unallocated_reserve(host_reserve + future);
+    if (auto loans = std::atomic_load(&quality_workspace_))
+        loans->set_fixed_unallocated_reserve(host_reserve + future);
+    if (auto loans = std::atomic_load(&mtp_decode_workspace_))
+        loans->set_fixed_unallocated_reserve(host_reserve + future);
+}
+
+void AdaptiveMixedRegistry::finish_mtp_reserve_transition() {
+    std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
+    if (!mtp_transition_quiescent())
+        throw std::logic_error("MTP transition not drained");
+    ++mtp_epoch_; // Discard physical samples taken before complete allocation/free.
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        pressure_pending_ = false; // A queued pre-finish quiet decision is stale too.
+        paused_ = true;
+        maintenance_state_->pressure.store(true);
+    }
+    if (auto loans = std::atomic_load(&optional_workspace_))
+        loans->set_reserve_transition(false);
+    if (auto loans = std::atomic_load(&quality_workspace_))
+        loans->set_reserve_transition(false);
+    if (auto loans = std::atomic_load(&mtp_decode_workspace_))
+        loans->set_reserve_transition(false);
+    mtp_owner_control_tid_ = 0;
+    mtp_transition_.store(false);
+    // Retain pressure/pause until a fresh monitor sample authorizes recovery.
+}
+
+void AdaptiveMixedRegistry::bind_mandatory_workspace(
+    std::shared_ptr<common::MandatoryWorkspaceBank> bank) {
+    if (!bank)
+        throw std::invalid_argument("null mandatory workspace bank");
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (mandatory_workspace_bank_ && mandatory_workspace_bank_ != bank)
+        throw std::logic_error("replace mandatory workspace only after model teardown");
+    mandatory_workspace_bank_ = std::move(bank);
+    mandatory_workspace_bank_->pause(pressure_.pause_promotions || pressure_.severe || stopping_ ||
+                                     failed_.load() || metadata_failed_.load());
+}
+
+void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision &decision) {
+    auto catalog = std::atomic_load(&baseline_catalog_);
+    if (decision.severe) {
+        severe_cancel_.store(true, std::memory_order_release);
+        if (catalog)
+            catalog->request_severe_reclaim(
+                std::max<uint64_t>(decision.reclaim_bytes, 64ull << 20));
+    }
+    if (catalog)
+        catalog->set_recovery_allowed(!decision.pause_promotions && !decision.severe);
+    else if (!decision.pause_promotions && !decision.severe)
+        severe_cancel_ = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        pressure_ = decision;
+        pressure_pending_ = true;
+        maintenance_state_->pressure.store(decision.pause_promotions || decision.severe ||
+                                               mtp_transition_.load(),
+                                           std::memory_order_seq_cst);
+        if (decision.pause_promotions || decision.severe)
+            maintenance_state_->generation.fetch_add(1, std::memory_order_acq_rel);
+        paused_ = mtp_transition_.load() || decision.pause_promotions || decision.severe ||
+                  metadata_failed_.load(std::memory_order_relaxed);
+        if (mandatory_workspace_bank_)
+            mandatory_workspace_bank_->pause(decision.pause_promotions || decision.severe ||
+                                             stopping_ || failed_.load() ||
+                                             metadata_failed_.load());
+    }
+    wake_.notify_one();
+}
+
+} // namespace luce::deepseek4

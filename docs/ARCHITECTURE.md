@@ -23,6 +23,10 @@ The upstream internal `luce::` namespaces remain to avoid an unrelated ABI rewri
 `expert_registry_worker.cpp` handles background loading/retirement;
 `expert_registry_policy.cpp` handles journals, ranking and pressure decisions;
 `expert_registry_publication.cpp` handles ready publication and completion leases.
+`expert_registry_memory.cpp` owns admission and pressure/reserve transitions;
+`expert_registry_quality.cpp` owns candidate verification/rollback;
+`expert_registry_maintenance.cpp` owns sampler/worker coordination and metrics;
+`expert_registry_lifecycle.cpp` owns orderly worker shutdown and teardown.
 The moved method bodies retain their original execution order. `adaptive_hot_policy.h` ranks active upgrades.
 `expert_sample_worker.h` and `expert_maintenance_bridge.cpp` connect observed
 activations to the CPU worker. `expert_quantizer.cpp`, `expert_candidate_eval.cpp`,
