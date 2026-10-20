@@ -85,7 +85,8 @@ def main():
                 ms = usage.get('timings', {}).get('decode_ms', 0)
                 record({'kind': 'request', 'index': index, 'request': body, 'response': response,
                         'elapsed': time.monotonic() - started,
-                        'strict_decode_tps': (count - 1) * 1000 / ms if count > 1 and ms > 0 else None,
+                        'strict_decode_tps': (count - 1) * 1000 / ms
+                            if count > 1 and ms > 0 and usage.get('spec_decode_ran') is False else None,
                         'metrics': request('/metrics')})
                 completed += 1
             quiet_end = min(deadline - .1, time.monotonic() + a.idle_seconds)
