@@ -20,7 +20,7 @@ The12-task practical screen completed with10passed,2failed,0unscored. Checks par
 - truth_table: native answered satisfiable=true; exhaustive three-color evaluation requiresfalse.
 - The other arithmetic/extraction/transformation/reasoning/fact cases passed.
 
-Before/after metrics show no pending, confirmed or rolled-back learned updates during this screen. Official FP4 hot overlays may still adapt; this is not a static hot-roster comparison. Exact requests, raw answers, usage and timing are retained in records/practical-quality-32b188f.json and its partial journal, with declared runtime identity and initial/final metrics. The official reference has NOT yet answered these12tasks; no native-versus-official task accuracy difference is claimed.
+Before/after metrics show no pending, confirmed or rolled-back learned updates during this screen. Official FP4 hot overlays may still adapt; this is not a static hot-roster comparison. Exact requests, raw answers, usage and timing are retained in records/practical-quality-32b188f.json and its partial journal, with declared runtime identity and initial/final metrics. The official reference subsequently completed these12tasks: both passed10/12 and agreed on11/12 structured answers. See OFFICIAL_NATIVE_PRACTICAL_COMPARISON.md for the paired evidence and limitations.
 
 The queued Paris request used17prompt/8outputtokens, prefill1099.8ms and decode548.9ms: strict7-forward decode12.75TPS at short context, not a64K result. Integrated64K500/10 remains unqualified.
 
