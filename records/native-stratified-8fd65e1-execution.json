@@ -54,5 +54,15 @@
     "idle_every": 8,
     "phase_idle_seconds": 20,
     "final_idle_seconds": 60
+  },
+  "progress": {
+    "completed_requests_at_observation": 17,
+    "qualifying_export": "cache/quality/exl3-auto-stratified-8fd65e1/cohort-0.json",
+    "export_layer": 3,
+    "export_expert": 13,
+    "export_rows": 20,
+    "export_generation": 233,
+    "runtime_outcome": "older_cohort_frozen",
+    "publication_confirmed": false
   }
 }
