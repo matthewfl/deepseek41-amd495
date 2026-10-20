@@ -59,6 +59,7 @@ still needs end-to-end qualification. MTP is not enabled by this configuration.
 - `tools/`: official checkpoint cataloguer and the single configuration/launch boundary.
 - `tests/`: checkpoint, codec, policy, ownership and executor fixtures.
 
+[System design](docs/design.md) ·
 [Architecture and boundaries](docs/ARCHITECTURE.md) ·
 [Cleanup scope and remaining consolidation](docs/CLEANUP.md) ·
 [Third-party provenance](third_party/lucebox-origin.json)
