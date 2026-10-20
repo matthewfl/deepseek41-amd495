@@ -1,0 +1,121 @@
+{
+  "status": "pass",
+  "scope": "One real expert layer: acquire-all versus lazy gate/up submission.\n\nRandom inputs, identical chunk geometry, native FP4, fresh bounded pools and\nfile-specific cold hints. No router/shared-expert GEMM/attention/Engram/model TPS.\nThe experiment drains GPU work before releasing leases, including exceptions.\n",
+  "tokens": 32768,
+  "experts": 384,
+  "group_size": 8,
+  "integrated": true,
+  "cases": [
+    {
+      "mode": "acquire_all",
+      "seconds": 3.6287935330001346,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7232036786,
+        "wchar": 127683667,
+        "syscr": 3726,
+        "syscw": 108,
+        "read_bytes": 7066722304,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.1664251559996046,
+        "descriptors": 0.14809431500179926,
+        "dispatch": 1.6670802329972503
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    },
+    {
+      "mode": "streamed",
+      "seconds": 2.786498216999462,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7219639637,
+        "wchar": 40136837,
+        "syscr": 3110,
+        "syscw": 18,
+        "read_bytes": 7064494080,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.0307143009849824,
+        "descriptors": 0.1746883490086475,
+        "dispatch": 0.9195570670090092
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    },
+    {
+      "mode": "streamed",
+      "seconds": 2.789379269001074,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7219457940,
+        "wchar": 0,
+        "syscr": 3059,
+        "syscw": 0,
+        "read_bytes": 7062478848,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.161188627986121,
+        "descriptors": 0.17591722701399704,
+        "dispatch": 0.7913384340026823
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    },
+    {
+      "mode": "acquire_all",
+      "seconds": 3.4550336210013484,
+      "expert_loads": 384,
+      "output_exact": true,
+      "process_io_delta": {
+        "rchar": 7219457908,
+        "wchar": 0,
+        "syscr": 3057,
+        "syscw": 0,
+        "read_bytes": 7061430272,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "group_ready_seconds": [],
+      "host_phases": {
+        "acquire": 2.375105674000224,
+        "descriptors": 0.11935954399814364,
+        "dispatch": 1.2980865919962525
+      },
+      "warm_check": {
+        "exact": true,
+        "no_loads": true,
+        "hot_path_not_streamed": true
+      }
+    }
+  ],
+  "baseline_source": {
+    "path": "cache/ds41_gpu_experts_before_streaming.py",
+    "sha256": "5da22bcf14bb798db00bf64892ee8cf06d1944c6698f54d4dc0563d9af49b0a7"
+  },
+  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "current": "acquire_all",
+  "artifact_note": "Cold seconds and process_io_delta exclude warm replay. In this first integrated harness run, host_phases was copied after the separate untimed warm replay and includes it; do not use those fields as a cold-phase breakdown. The harness now snapshots cold phases before warm replay."
+}

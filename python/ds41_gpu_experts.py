@@ -192,6 +192,8 @@ class GpuExpertPool:
         self.routed_chunk_rows = 8192
         self.routed_small_batches = False
         self.routed_small_batch_calls = 0
+        self.routed_stream_groups = 0
+        self.routed_streamed_batches = 0
         self.routed_wall = dict(acquire=0.0, descriptors=0.0, dispatch=0.0)
         self._lock = threading.RLock()
         self._load_lock = threading.Lock()
@@ -210,11 +212,15 @@ class GpuExpertPool:
         small_batches=False,
         small_gemv=False,
         fp4_decode="scalar",
+        stream_groups=0,
     ):
         """Opt-in packed grouped FFN; bound route workspace by token chunks."""
         from ds41_routed_wmma import RoutedWmma
 
         chunk_rows = operator.index(chunk_rows)
+        stream_groups = operator.index(stream_groups)
+        if not 0 <= stream_groups <= 32:
+            raise ValueError("streamed expert group size must be0..32")
         if not 32 <= chunk_rows <= 32768:
             raise ValueError("routed chunk rows must be32..32768")
         if type(decode) is not bool or type(small_batches) is not bool:
@@ -233,6 +239,143 @@ class GpuExpertPool:
         self.routed_chunk_rows = chunk_rows
         self.routed_small_batches = small_batches
         self.routed_wmma, self.routed_gemv = backend, gemv
+        self.routed_stream_groups = stream_groups
+
+    def _execute_routed_streamed(
+        self, references, x, indices, weights, shared_fn, leases
+    ):
+        """First chunk overlaps native loading with gate/up; caller retires leases.
+
+        Admission is unchanged. Errors after partial submission propagate through
+        the outer event/lease cleanup; they never request a sequential retry.
+        """
+        started = time.monotonic()
+        before = self.routed_wall.copy()
+        count = indices.max().item() + 1
+        limit = None
+
+        def load_groups():
+            nonlocal limit
+            for first in range(0, len(references), self.routed_stream_groups):
+                last = min(len(references), first + self.routed_stream_groups)
+                batch = []
+                phase = time.monotonic()
+                for offset in range(first, last):
+                    self.prefetch(
+                        [
+                            ref.key
+                            for ref in references[offset : offset + self.prefetch_limit]
+                        ]
+                    )
+                    lease = self.acquire_version(
+                        references[offset], wait_for_inflight=True
+                    )
+                    leases.append(lease)
+                    batch.append(lease)
+                self.routed_wall["acquire"] += time.monotonic() - phase
+                phase = time.monotonic()
+                groups, batch_limit = self._routed_groups(
+                    references[first:last], batch, count
+                )
+                if limit is not None and batch_limit != limit:
+                    raise ValueError("grouped experts require one SwiGLU clamp")
+                limit = batch_limit
+                self.routed_wall["descriptors"] += time.monotonic() - phase
+                yield from groups
+
+        from itertools import chain
+
+        pending = iter(load_groups())
+        first_group = next(pending)
+        chunk = min(x.shape[0], self.routed_chunk_rows)
+        part = x[:chunk].contiguous()
+        outputs = [
+            self.routed_wmma.ffn_stream(
+                chain((first_group,), pending),
+                part,
+                indices[:chunk].contiguous(),
+                weights[:chunk].contiguous(),
+                experts=count,
+                limit=limit,
+                shared_fn=lambda: shared_fn(part),
+            )
+        ]
+        self.routed_chunks += 1
+        if chunk < x.shape[0]:
+            phase = time.monotonic()
+            groups, limit = self._routed_groups(references, leases, count)
+            self.routed_wall["descriptors"] += time.monotonic() - phase
+            for first in range(chunk, x.shape[0], self.routed_chunk_rows):
+                part = x[first : first + self.routed_chunk_rows].contiguous()
+                outputs.append(
+                    self.routed_wmma.ffn_groups(
+                        groups,
+                        part,
+                        indices[first : first + self.routed_chunk_rows].contiguous(),
+                        weights[first : first + self.routed_chunk_rows].contiguous(),
+                        limit=limit,
+                        shared_fn=lambda part=part: shared_fn(part),
+                    )
+                )
+                self.routed_chunks += 1
+        result = outputs[0] if len(outputs) == 1 else torch.cat(outputs, dim=0)
+        nested = sum(
+            self.routed_wall[k] - before[k] for k in ("acquire", "descriptors")
+        )
+        self.routed_wall["dispatch"] += max(0.0, time.monotonic() - started - nested)
+        self.routed_batches += 1
+        self.routed_streamed_batches += 1
+        return result
+
+    def _routed_groups(
+        self, references, leases, count, *, decode=False, route_ids=None
+    ):
+        groups = []
+        small_gemv = route_ids is not None
+        route_positions = {}
+        if small_gemv:
+            for slot, expert in enumerate(route_ids):
+                route_positions.setdefault(expert, []).append(slot)
+        for bits in (2, 4):
+            entries = [
+                (offset if decode else ref.key[2], lease._version.module)
+                for offset, (ref, lease) in enumerate(zip(references, leases))
+                if (2 if ref.artifact is not None else 4) == bits
+            ]
+            if small_gemv:
+                entries = [
+                    (slot, module)
+                    for expert, module in entries
+                    for slot in route_positions[expert]
+                ]
+            if not entries:
+                continue
+            projections = []
+            for name in ("w1", "w3", "w2"):
+                admitted = [None] * count
+                for expert, module in entries:
+                    if (
+                        getattr(module, "_routed_admission_owner", None)
+                        is not self.routed_wmma._admission_identity
+                    ):
+                        module._routed_admission_owner = (
+                            self.routed_wmma._admission_identity
+                        )
+                        module._routed_admissions = {}
+                    if name not in module._routed_admissions:
+                        linear = getattr(module, name)
+                        module._routed_admissions[name] = self.routed_wmma.admit(
+                            linear.weight if bits == 4 else linear.packed,
+                            linear.scale if bits == 4 else None,
+                            bits=bits,
+                        )
+                    admitted[expert] = module._routed_admissions[name]
+                projections.append(self.routed_wmma.register_admitted(admitted))
+            groups.append(tuple(projections))
+        limits = {lease._version.module.limit for lease in leases}
+        if len(limits) != 1:
+            raise ValueError("grouped experts require one SwiGLU clamp")
+        return groups, limits.pop()
 
     @torch.inference_mode()
     def execute_routed_versions(self, references, x, indices, weights, shared_fn):
@@ -277,9 +420,24 @@ class GpuExpertPool:
         with self._lock:
             if required > self.budget:
                 return None
+            stream = (
+                self.routed_stream_groups > 0
+                and x.shape[0] >= 32
+                and len(references) > self.routed_stream_groups
+                and all(ref.artifact is None for ref in references)
+                and len({ref.key for ref in references}) == len(references)
+                and any(
+                    ref.key not in self._versions or self._versions[ref.key].failed
+                    for ref in references
+                )
+            )
         leases = []
         phase_started = time.monotonic()
         try:
+            if stream:
+                return self._execute_routed_streamed(
+                    references, x, indices, weights, shared_fn, leases
+                )
             try:
                 for offset, ref in enumerate(references):
                     self.prefetch(
@@ -297,59 +455,17 @@ class GpuExpertPool:
                 return None
             self.routed_wall["acquire"] += time.monotonic() - phase_started
             phase_started = time.monotonic()
-            groups = []
             count = (
                 len(route_ids)
                 if small_gemv
                 else len(references) if decode else indices.max().item() + 1
             )
-            route_positions = {}
-            if small_gemv:
-                for slot, expert in enumerate(route_ids):
-                    route_positions.setdefault(expert, []).append(slot)
-            for bits in (2, 4):
-                entries = [
-                    (offset if decode else ref.key[2], lease._version.module)
-                    for offset, (ref, lease) in enumerate(zip(references, leases))
-                    if (2 if ref.artifact is not None else 4) == bits
-                ]
-                if small_gemv:
-                    entries = [
-                        (slot, module)
-                        for expert, module in entries
-                        for slot in route_positions[expert]
-                    ]
-                if not entries:
-                    continue
-                projections = []
-                for name in ("w1", "w3", "w2"):
-                    admitted = [None] * count
-                    for expert, module in entries:
-                        if (
-                            getattr(module, "_routed_admission_owner", None)
-                            is not self.routed_wmma._admission_identity
-                        ):
-                            module._routed_admission_owner = (
-                                self.routed_wmma._admission_identity
-                            )
-                            module._routed_admissions = {}
-                        if name not in module._routed_admissions:
-                            linear = getattr(module, name)
-                            module._routed_admissions[name] = self.routed_wmma.admit(
-                                linear.weight if bits == 4 else linear.packed,
-                                linear.scale if bits == 4 else None,
-                                bits=bits,
-                            )
-                        admitted[expert] = module._routed_admissions[name]
-                    projections.append(self.routed_wmma.register_admitted(admitted))
-                groups.append(tuple(projections))
-            limits = {lease._version.module.limit for lease in leases}
-            if len(limits) != 1:
-                raise ValueError("grouped experts require one SwiGLU clamp")
+            groups, limit = self._routed_groups(
+                references, leases, count, decode=decode, route_ids=route_ids
+            )
             self.routed_wall["descriptors"] += time.monotonic() - phase_started
             phase_started = time.monotonic()
             outputs = []
-            limit = limits.pop()
             if decode or small_gemv:
                 execute = (
                     self.routed_gemv.ffn_rows if small_gemv else self.routed_gemv.ffn
@@ -808,6 +924,8 @@ class GpuExpertPool:
                     if getattr(v.module, "storage_placement", None) == "host_mapped"
                 ),
                 "routed_batches": self.routed_batches,
+                "routed_stream_groups": self.routed_stream_groups,
+                "routed_streamed_batches": self.routed_streamed_batches,
                 "routed_chunks": self.routed_chunks,
                 "routed_decode_batches": self.routed_decode_batches,
                 "routed_chunk_rows": self.routed_chunk_rows,

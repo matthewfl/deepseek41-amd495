@@ -1100,3 +1100,55 @@ actual disk counts. Pool integration must retain every submitted lease to a
 completion event on both success and failure, keep existing budget admission,
 and avoid silently restarting a partly submitted path as an ordinary fallback.
 This is scheduling groundwork, not a measured overlap benefit or new model TPS.
+
+### Opt-in native pool loading/compute overlap
+
+`GpuExpertPool.enable_routed_wmma(stream_groups=8)` now overlaps loading later
+native expert groups with the first chunk's gate/up projections. The normal
+required-payload budget check is preserved, and all expert weights remain pinned
+through queued work. Later chunks rebuild complete descriptors and use the
+existing path. Cached calls, decode/small verification, mixed compact/native
+references and duplicate-reference inputs retain existing dispatch. Default0
+disables streaming. This is not a reduced-residency expert paging policy: the
+selected payload must still fit the existing GPU expert budget.
+
+A real native layer experiment uses384 experts,32,768random input positions,
+top6, identical chunk geometry, eight-expert loading groups,32IO workers and the
+existing256MiB CPU cache/8GiB GPU pool. Every fresh case receives file-specific
+cold hints; physical reads are~7.06GB. Against the preserved pre-change pool
+source (commit9c6b5d2), integrated ABBA times are **3.629/2.786/2.789/3.455s**.
+All FFN outputs match exactly. The final control versus streamed repeats shows
+about19% lower component wall time (~1.24× rate), not a model TPS result.
+Untimed warm replays load no experts, remain exact and bypass streaming.
+
+The earlier prototype ABBA is4.361/2.754/2.673/3.273s. Its first control includes
+extra compilation and must not be used to claim the largest ratio. In the first
+integrated artifact, `host_phases` was captured after the separate warm replay;
+its artifact note explicitly forbids interpreting those values as the cold-phase
+breakdown. Cold `seconds`/IO deltas exclude warm replay. The harness now captures
+the cold phases before replay. No result is claimed from that metadata mistake.
+
+Lifecycle qualification compares against the pre-change pool on129positions
+split64/64/1, including cached replay, and separately checks one/five-position
+GEMV after descriptor-helper extraction. All outputs match exactly. An injected
+MemoryError after the first group has submitted gate/up propagates without
+sequential fallback or shared callback; completion events are attached, pins and
+reservations are released, and completed weights can be reclaimed. An undersized
+GPU budget declines before loading/submission. These are eight-expert component
+checks, not full-model pressure/concurrency/MTP acceptance.
+
+The runtime API forwards `stream_groups` only at existing clean context
+boundaries and includes nonzero selection in execution identity. Six CPU control
+tests pass. Manual serving and the initial-prefill pilot accept
+`--routed-wmma --routed-stream-groups 8`; zero remains the default. CLI help and
+invalid-range checks pass without launching a server or loading the model.
+No automatic launch is enabled. Whole-model64K fidelity, cold Engram contention,
+full HTTP/adaptive acceptance and500/10TPS remain open.
+
+Evidence: `records/streamed-expert-groups-{cold,pool}.{json,log}`,
+`streamed-pool-lifecycle{,-decode}.{json,log}`, `streamed-runtime-selection.log`,
+and `streamed-{cli-help,cli-invalid,prefill-help}.log`. Rebuild the independent
+control with `git show 9c6b5d2:python/ds41_gpu_experts.py` saved to a cache file;
+the benchmark accepts `--baseline-source` and records its SHA256. The source
+reader/checkpoint encodings and all kernels are unchanged by this scheduling
+feature. These short one-layer tests do not substitute for actual64K acceptance.

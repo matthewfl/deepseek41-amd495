@@ -1164,6 +1164,7 @@ class TargetRuntime:
         decode=True,
         small_gemv=False,
         fp4_decode="scalar",
+        stream_groups=0,
     ):
         with self._call_lock:
             self._check_context()
@@ -1181,12 +1182,16 @@ class TargetRuntime:
                 raise RuntimeError(
                     "grouped routed execution requires separate host control"
                 )
+            stream_groups = operator.index(stream_groups)
+            if not 0 <= stream_groups <= 32:
+                raise ValueError("streamed expert group size must be0..32")
             self.pool.enable_routed_wmma(
                 chunk_rows=chunk_rows,
                 small_batches=small_batches,
                 decode=decode,
                 small_gemv=small_gemv,
                 fp4_decode=fp4_decode,
+                stream_groups=stream_groups,
             )
             wmma = getattr(self.pool, "routed_wmma", None)
             gemv = getattr(self.pool, "routed_gemv", None)
@@ -1208,6 +1213,9 @@ class TargetRuntime:
                     else None
                 ),
             )
+
+            if stream_groups:
+                self.pool.ops.routed_execution_identity["stream_groups"] = stream_groups
 
     def native_kernel_stats(self):
         return dict(

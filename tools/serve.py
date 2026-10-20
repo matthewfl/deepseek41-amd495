@@ -75,6 +75,12 @@ def main():
         help="packed FP4 decoder for routed WMMA prefill",
     )
     p.add_argument("--routed-chunk-rows", type=int, default=8192)
+    p.add_argument(
+        "--routed-stream-groups",
+        type=int,
+        default=0,
+        help="opt-in cold native expert prefill overlap;0disables,1..32experts/group",
+    )
     p.add_argument("--routed-decode", choices=("gemv", "wmma"), default="gemv")
     p.add_argument(
         "--fused-index-scores",
@@ -221,6 +227,10 @@ def main():
         p.error("grouped decode needs0..16384MiB and separate host control")
     if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
         p.error("packed FP4 decoder requires routed WMMA")
+    if not 0 <= a.routed_stream_groups <= 32 or (
+        a.routed_stream_groups and not a.routed_wmma
+    ):
+        p.error("streamed expert groups require routed WMMA and0..32experts/group")
     if a.routed_small_gemv and not (
         a.routed_wmma and a.routed_small_batches and a.routed_decode == "gemv"
     ):
@@ -400,6 +410,7 @@ def main():
                         decode=a.routed_decode == "gemv",
                         small_gemv=a.routed_small_gemv,
                         fp4_decode=a.routed_fp4_decode,
+                        stream_groups=a.routed_stream_groups,
                     )
                 if a.idle_quantization_dir is not None:
                     backend.enable_idle_calibration(

@@ -21,10 +21,24 @@ class GroupedDecodeSelectionTests(unittest.TestCase):
             decode=False,
             small_gemv=False,
             fp4_decode="scalar",
+            stream_groups=0,
         )
         r.position = 1
         with self.assertRaises(RuntimeError):
             r.enable_routed_wmma(decode=True)
+        self.assertEqual(r.pool.enable_routed_wmma.call_count, 1)
+
+    def test_streamed_selection_is_bounded_and_part_of_execution_identity(self):
+        r, _ = self.runtime()
+        r.pool.enable_routed_wmma = Mock()
+        with self.assertRaises(ValueError):
+            r.enable_routed_wmma(stream_groups=33)
+        r.pool.enable_routed_wmma.assert_not_called()
+        r.enable_routed_wmma(stream_groups=8)
+        self.assertEqual(r.pool.ops.routed_execution_identity["stream_groups"], 8)
+        r.position = 1
+        with self.assertRaises(RuntimeError):
+            r.enable_routed_wmma(stream_groups=0)
         self.assertEqual(r.pool.enable_routed_wmma.call_count, 1)
 
     def test_dense_binding_shares_cache_and_detaches_selectively(self):

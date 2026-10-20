@@ -44,6 +44,7 @@ p.add_argument(
     help="capture one extra decode after timed samples; profiler time is not TPS",
 )
 p.add_argument("--routed-chunk-rows", type=int, default=8192)
+p.add_argument("--routed-stream-groups", type=int, default=0)
 p.add_argument("--suffix-prefill", action="store_true")
 p.add_argument("--smoke-tokens", type=int, default=0)
 p.add_argument("--report", type=Path)
@@ -70,6 +71,10 @@ if not 1 <= a.inference_seconds <= 600:
     p.error("inference seconds must be1..600")
 if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
     p.error("FP4 decoder requires routed WMMA")
+if not 0 <= a.routed_stream_groups <= 32 or (
+    a.routed_stream_groups and not a.routed_wmma
+):
+    p.error("streamed expert groups require routed WMMA and0..32experts/group")
 if a.routed_small_batches and not a.routed_wmma:
     p.error("small routed batches require routed WMMA")
 if a.decode_lru and not a.warm_fixed_base:
@@ -119,6 +124,7 @@ report = dict(
     decode_lru=a.decode_lru,
     release_prefill_workspace=a.release_prefill_workspace,
     routed_chunk_rows=a.routed_chunk_rows,
+    routed_stream_groups=a.routed_stream_groups,
     suffix_prefill=a.suffix_prefill,
     scope=(
         "direct initial-prefill pilot; experimental unqualified external FP2S expert storage with canonical dense/attention/Engram storage; experimental full-GEMM/fused-attention accumulation; no global quality claim"
@@ -262,6 +268,7 @@ try:
             chunk_rows=a.routed_chunk_rows,
             small_batches=a.routed_small_batches,
             fp4_decode=a.routed_fp4_decode,
+            stream_groups=a.routed_stream_groups,
         )
     if store is not None:
 

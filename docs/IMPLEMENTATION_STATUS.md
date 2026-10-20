@@ -3957,3 +3957,17 @@ batch-tail lookup checks pass. The8K sparse prompt declines this plan as intende
 This qualifies an IO component improvement, not new model TPS. Full adaptive,
 quality and500/10TPS acceptance remain open; see `FAST_ITERATION.md` and the
 `engram-scale-reader-full64k` / `prepared-engram-gpu-coalesced` records.
+
+### Opt-in expert loading/compute overlap
+
+Native routed prefill can now submit first-chunk gate/up work while later expert
+groups load, retaining existing budget admission and completion-event retirement.
+Default0 keeps acquire-all behavior; manual `--routed-stream-groups 8` opts in
+with routed WMMA. A384-expert/32768-position real-source layer ABBA against the
+pre-change pool takes3.629/2.786/2.789/3.455s, with exact FFN outputs and~7.06GB
+physical reads per case. This is about19% lower component latency, not model TPS.
+Chunk-tail, hot replay, one/five-position GEMV, injected post-submission load
+failure, reclaim and initial budget rejection checks pass. The first integrated
+report's phase fields include warm replay (documented in its artifact note);
+its cold elapsed/IO measurements remain separate. Full64K, HTTP/adaptive,
+pressure/concurrency and quality acceptance remain open. See `FAST_ITERATION.md`.
