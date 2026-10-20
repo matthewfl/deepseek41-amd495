@@ -11,6 +11,7 @@ p.add_argument('--base', default='http://127.0.0.1:8143')
 p.add_argument('--output', type=Path, required=True)
 p.add_argument('--requests', type=int, default=24)
 p.add_argument('--tokens', type=int, default=128)
+p.add_argument('--start-index', type=int, default=0)
 p.add_argument('--idle-every', type=int, default=8)
 p.add_argument('--idle-seconds', type=float, default=3)
 a = p.parse_args()
@@ -29,9 +30,10 @@ with a.output.open('x') as f:
         f.flush()
     record(dict(kind='initial', ready=get('/ready'), metrics=get('/metrics'), time=time.time()))
     for i in range(a.requests):
+        case_index = a.start_index + i
         task = (
-            f'Write a Python function that returns the first {17+i} prime numbers. '
-            f'Explain how trial division works using {101+2*i} as an example. '
+            f'Write a Python function that returns the first {17+case_index} prime numbers. '
+            f'Explain how trial division works using {101+2*case_index} as an example. '
             'Include the implementation, several tests, and a discussion of runtime. '
             'Use separate paragraphs and explain each step carefully.'
         )
