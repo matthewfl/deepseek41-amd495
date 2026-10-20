@@ -106,42 +106,57 @@ medians0.463/0.609/0.907ms. These exclude router/shared/attention and are not TP
 
 ## First real mixed-cold 64K decode pass
 
-Engine63e1511, the manual bootstrap-mixed profile and a fresh65,553-token prompt
-(no prefix/cache hit) completed128output tokens. Strict decode is127actual
-forward steps /10.8312s = **11.7254TPS**. Context construction was161.2611s,
-**406.50prefillTPS**. The earlier999-token sanity gave11.956strictTPS but is
-not the64Kgate. Whole64Krequest elapsed172.18s, below the600s cap.
+Engine `63e1511`, the manual bootstrap-mixed profile and a fresh 65,553-token
+prompt (zero cached tokens) completed 128 output tokens. Strict decode counts
+127 actual forward steps over 10.8312 seconds: **11.7254 TPS**. Prefill took
+161.2611 seconds: **406.50 TPS**. The complete request took 172.18 seconds,
+below the ten-minute cap. The earlier 999-token sanity check gave 11.956 strict
+TPS; it does not establish performance at 64K context.
 
-Sampled hostMemAvailable stayed above16.052GiB and processVmSwap stayed0.
-Explicit Linux locked hostspill was7.46GiB; device allocations are separately
-accounted. The server stopped cleanly after the request and the sharedGPUlock
-was released. See `records/decode-first-mixed-64k-result.json`, the manifest,
-server/request logs and memory samples/summary.
+Sampled available host memory stayed above 16.052 GiB and process swap stayed
+at zero. Explicitly locked host-spill memory was 7.46 GiB; HIP device allocations
+are accounted separately. The server stopped cleanly and released the shared
+GPU lock. Evidence is in `records/decode-first-mixed-64k-result.json`, its
+manifest, server/request logs and memory samples/summary.
 
-This is a first speed-gate pass, not complete adaptive-runtime qualification.
-The run uses a runnable residentIQ2_XXSgate/up +Q2_Kdown baseline for all experts,
-not globally quality-approved. NativeFP4hot promotion is not yet enabled; MTPis
-reserved but not executed; independent severe-pressure baseline reclaim remains
-unfinished. A fresh confirmation is required after live registry integration.
-Prefill optimization is now eligible because the first decode gate has passed;
-the current406.5TPS remains below500TPS.
+This is a first speed pass, with important remaining limitations:
+
+- Every expert has a resident IQ2_XXS gate/up and Q2_K down baseline. This
+  checkpoint has not passed a broad quality evaluation.
+- Native FP4 upgrades were not active in this run.
+- Admission reserves memory for MTP, but MTP was not executed.
+- Individual baseline experts still cannot be physically reclaimed from the
+  current whole-model allocation.
+- The inherited `--ds4-prefill dense` mode warns that it is approximate. This
+  speed result does not establish equivalence to exact attention.
+
+A fresh confirmation is required after live upgrade integration. Prefill work
+can now proceed because the first decode target passed.
 
 ### Remaining prefill budget and IO distinction
 
-At65,553tokens the500TPSbudget is131.106s, requiring30.155s off the current
-161.261s. Instrumented scopes include86.063sFFNcompute and55.237sattentioncompute,
-then7.000sHCpre,2.217sHCpost and4.162sEngramapply. Scope nesting/overlap means
-Engramreadlogdurations must not be added as a separate cost. The priority is
-large expert-MMQ/attention scheduling or IO-overlap improvements, not2%decode
-kernel tuning. The inherited `--ds4-prefill dense` mode warns that it is
-approximate; speed qualification does not establish exact-attention equivalence.
+At 65,553 tokens, the 500 TPS budget is 131.106 seconds. We need to remove
+30.155 seconds from the current 161.261 seconds. Instrumented scopes include:
 
-Expert weights were resident during this run, but the existing Engram path still
-reports519.9ms of synchronous reads across127decode steps. Thus this is not a
-claim that all hostIOhas left inference. Native hot loads must remain on the
-worker; broader Engram async/pipeline work remains separately visible.
+| Scope | Seconds |
+| --- | ---: |
+| FFN compute | 86.063 |
+| Attention compute | 55.237 |
+| HC pre | 7.000 |
+| HC post | 2.217 |
+| Engram apply | 4.162 |
 
-The complete15,360-expert officialFP4source-range index was exported metadata-only
-into ignored `cache/official-fp4-hot-index.json`. Provenance and bounded reads are
-integrated in6b44eaf;5source-index,9pressure-policy and4resident-coverageCPUtests
-pass on the integration branch. This verifies controls, not whole-model quality.
+Some scopes contain or overlap IO. Engram read log durations must not be added
+as a separate cost. Prioritize substantial matrix, attention scheduling or IO
+coverage improvements rather than small decode kernel gains.
+
+Expert weights were resident, but the existing Engram path still reports
+519.9 ms of synchronous reads across 127 decode steps. This is not a claim that
+all host IO has left inference. Native expert loads must stay on the background
+worker; broader Engram pipeline work remains separately visible.
+
+The complete 15,360-expert official FP4 source index was exported without reading
+payloads into ignored `cache/official-fp4-hot-index.json`. Provenance and bounded
+reads are integrated in `6b44eaf`. Five source-index, nine pressure-policy and
+four resident-coverage CPU tests pass on the integration branch. These validate
+controls, rather than whole-model quality.
