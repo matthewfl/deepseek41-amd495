@@ -1,0 +1,48 @@
+{
+  "status": "RUNNING",
+  "build_manifest": {
+    "source": "8fd65e119bb9ec09b2d254cb68f79621ab1a051d",
+    "build": "/home/llm-server/ds41-lucebox-serving/adaptive/build-adaptive-qualification",
+    "preserved": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1",
+    "sha256": {
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/luce_server": "2859dba2708739c791710acbbfcbf02d71360c8d867f869f4c3ac42e6879b825",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/lib/libggml-base.so.0.9.11": "8c6c3819849771d9c382a55f0764fee16c77e354db6b69375de631b010672e0e",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/lib/libggml-cpu.so.0.9.11": "6faa36fb3d827fc79f83527b31f6e182591b9be83b4c157e1b8c381ceeec6f9f",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/lib/libggml-hip.so.0.9.11": "ab58342db55e260b98da5f3aed43c8d64c19745e107aa25ee9395d3a1defb04b",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/lib/libggml.so.0.9.11": "6dd9732b5ce076172788d24b1e9b9bbe1cf5ba91bd60e0685c69458cc2c7b538"
+    }
+  },
+  "declared_options": {
+    "DS41_PROFILE": "bootstrap-combined",
+    "DS41_ENGINE_BINARY": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/luce_server",
+    "DS41_ENGINE_LIBRARY_DIR": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/lib",
+    "DS41_CONTEXT": "512",
+    "DS41_PORT": "8144",
+    "DS41_PREFIX_CACHE_SLOTS": "16",
+    "LUCE_DS41_SESSION_SNAPSHOT_MIB": "128",
+    "LUCE_DS41_SHORT_CONTEXT_DIAGNOSTIC": "1",
+    "LUCE_DS41_BASELINE_VMM": "1",
+    "LUCE_DS41_CAPTURE_SAMPLES": "1",
+    "LUCE_DS41_SEQUENCE_QUALITY_WORKSPACE_MIB": "512",
+    "LUCE_DS41_SEQUENCE_QUALITY_TEACHER_DIR": "/home/llm-server/ds41-adaptive-runtime/cache/quality/native-sequences-through-eos-20261020",
+    "LUCE_DS41_SEQUENCE_QUALITY_SOURCE_ID": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "LUCE_DS41_SEQUENCE_QUALITY_TEACHER_SHA256": "9c03bd6e1fd0c243eec4b00012b95b11dca5aacc46f43a94fd5a5a6af7a28d67",
+    "LUCE_DS41_SEQUENCE_QUALITY_RUNTIME_ID": "2859dba2708739c791710acbbfcbf02d71360c8d867f869f4c3ac42e6879b825-short512-stratified",
+    "LUCE_DS41_SEQUENCE_QUALITY_RESULT_DIR": "/home/llm-server/ds41-adaptive-runtime/records/owner-quality-stratified-8fd65e1",
+    "LUCE_DS41_CALIBRATION_EXPORT_DIR": "/home/llm-server/ds41-adaptive-runtime/cache/quality/exl3-auto-stratified-8fd65e1",
+    "LUCE_DS41_CALIBRATION_EXPORT_LAYER": "auto",
+    "LUCE_DS41_CALIBRATION_EXPORT_EXPERT": "auto",
+    "LUCE_DS41_EXPERT_SIDECARS": "/home/llm-server/ds41-adaptive-runtime/cache/native-expert-sidecars-stratified-8fd65e1"
+  },
+  "scope": "Strict cold15 baseline and real stratified calibration; no64K/MTP/concurrency qualification",
+  "pid": 649302,
+  "start_ticks": "9077390",
+  "executable": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-stratified-8fd65e1/luce_server",
+  "server_session": 70606,
+  "sessions": {
+    "server": 70606,
+    "baseline_observer": 77372,
+    "initial_guard": 21102
+  },
+  "initial_launch_retry": "External flock duplicated launcher-owned lock; initial attempt exited before model startup. Retried direct launcher using its existing suite lock."
+}
