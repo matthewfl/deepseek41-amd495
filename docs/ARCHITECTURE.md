@@ -19,8 +19,11 @@ The upstream internal `luce::` namespaces remain to avoid an unrelated ABI rewri
 
 ## Experts and idle refinement
 
-`adaptive_mixed_registry.h` currently owns expert versions, ready publication,
-leases and maintenance wiring. `adaptive_hot_policy.h` ranks active upgrades.
+`adaptive_mixed_registry.h` declares the registry interface and owned state.
+`expert_registry_worker.cpp` handles background loading/retirement;
+`expert_registry_policy.cpp` handles journals, ranking and pressure decisions;
+`expert_registry_publication.cpp` handles ready publication and completion leases.
+The moved method bodies retain their original execution order. `adaptive_hot_policy.h` ranks active upgrades.
 `expert_sample_worker.h` and `expert_maintenance_bridge.cpp` connect observed
 activations to the CPU worker. `expert_quantizer.cpp`, `expert_candidate_eval.cpp`,
 `expert_sample_candidate.cpp` and `expert_candidate_store.cpp` implement codecs,

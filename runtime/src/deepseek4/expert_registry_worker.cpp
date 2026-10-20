@@ -1,0 +1,141 @@
+// Expert registry implementation: worker.
+// Behavior moved from adaptive_mixed_registry.h without changing execution order.
+#include "adaptive_mixed_registry.h"
+
+namespace luce::deepseek4 {
+
+void AdaptiveMixedRegistry::release_on_worker(std::shared_ptr<Storage> value) {
+    if (!value)
+        return;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        releases_.push_back(std::move(value));
+    }
+    wake_.notify_one();
+}
+
+void AdaptiveMixedRegistry::work() {
+    worker_tid_.store(uint64_t(::syscall(SYS_gettid)), std::memory_order_relaxed);
+    if (hipSetDevice(device_) != hipSuccess) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        ++failures_;
+        paused_ = true;
+        return;
+    }
+    for (;;) {
+        Key key{};
+        std::shared_ptr<Storage> release;
+        bool do_load = false;
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            wake_.wait(lock, [&] {
+                return stopping_ || !releases_.empty() || (!paused_ && !requests_.empty());
+            });
+            if (!releases_.empty()) {
+                release = std::move(releases_.front());
+                releases_.pop_front();
+            } else if (stopping_)
+                return;
+            else {
+                key = requests_.front();
+                requests_.pop_front();
+                do_load = true;
+                promotion_loading_.store(true);
+            }
+        }
+        if (release) {
+            const auto before = budget_.stats()[0];
+            release.reset();
+            const auto after = budget_.stats()[0];
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (before > after)
+                reclaimed_bytes_ += before - after;
+            continue;
+        } // Pinned unregistration never on inference owner.
+        if (!do_load)
+            continue;
+        struct LoadingGuard {
+            std::atomic<bool> &active;
+            ~LoadingGuard() { active.store(false); }
+        } loading_guard{promotion_loading_};
+        bool reservation_held = true;
+        try {
+            const auto sample = common::LinuxPressureProbe{}.sample();
+            const uint64_t available = std::min(sample.available, sample.cgroup_headroom);
+            const uint64_t reserve = host_reserve + future_mtp_bytes_.load();
+            const auto used = budget_.stats()[0];
+            const uint64_t room = available > reserve ? available - reserve : 0;
+            budget_.set_limit(std::min<uint64_t>(hot_cap_, used + room));
+            // Native file validation and six bounded reads are exclusively here.
+            const auto admitted = budget_.stats();
+            if (admitted[0] > admitted[1] || version_bytes_ > admitted[1] - admitted[0])
+                throw CapacityDeferred("native capacity deferred before opening source");
+            Version version;
+            version.storage = load_(key.layer, key.expert, budget_);
+            version.format = 4;
+            for (int j = 0; j < 6; ++j)
+                version.pointers[j] = reinterpret_cast<uintptr_t>(version.storage->projection(j));
+            validate(version);
+            std::lock_guard<std::mutex> lock(mutex_);
+            pending_reserved_ -= version_bytes_;
+            reservation_held = false;
+            loaded_bytes_ += version.storage->charged_bytes();
+            retry_attempts_.erase(key);
+            retry_until_.erase(key);
+            if (!stopping_ && !paused_ && ready_.size() < 8) {
+                // Allocate before moving ownership: exhaustion must not destroy a
+                // pinned storage temporary while the registry mutex is held.
+                ready_.emplace_back();
+                ready_.back().key = key;
+                ready_.back().version = std::move(version);
+            } else {
+                outstanding_.erase(key);
+                releases_.push_back(std::move(version.storage));
+            }
+        } catch (const std::bad_alloc &) {
+            // Never retry through more metadata allocations after pool exhaustion.
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (reservation_held)
+                pending_reserved_ -= version_bytes_;
+            outstanding_.erase(key);
+            ++failures_;
+            paused_ = true;
+            metadata_failed_.store(true, std::memory_order_relaxed);
+            std::fprintf(stderr, "[ds41-adaptive-worker] pinned owner metadata "
+                                 "exhausted; baseline retained; restart runtime\n");
+        } catch (const std::exception &error) {
+            const bool capacity =
+                dynamic_cast<const CapacityDeferred *>(&error) != nullptr ||
+                dynamic_cast<const common::PinnedExpertBudget::CapacityDeferred *>(&error) !=
+                    nullptr;
+            if (!capacity)
+                std::fprintf(stderr,
+                             "[ds41-adaptive-worker] layer=%d expert=%d retained "
+                             "baseline: %s\n",
+                             key.layer, key.expert, error.what());
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (reservation_held)
+                pending_reserved_ -= version_bytes_;
+            if (capacity)
+                ++capacity_deferrals_;
+            else
+                ++failures_;
+            outstanding_.erase(key);
+            try {
+                const unsigned attempt = ++retry_attempts_[key];
+                const unsigned delay = std::min(60u, 2u << std::min(attempt - 1, 5u));
+                retry_until_[key] = std::chrono::steady_clock::now() +
+                                    (capacity ? std::chrono::milliseconds(10)
+                                              : std::chrono::milliseconds(1000 * delay));
+                retry_pending_.insert(key);
+            } catch (const std::bad_alloc &) {
+                paused_ = true;
+                metadata_failed_.store(true, std::memory_order_relaxed);
+                std::fprintf(stderr, "[ds41-adaptive-worker] pinned retry metadata "
+                                     "exhausted; baseline retained; restart runtime\n");
+            }
+        }
+    }
+}
+
+} // namespace luce::deepseek4

@@ -45,9 +45,10 @@ DS4.1, and launch profiles, multi-model dispatch and the experimental CLI have
 been deleted. Unused Qwen3/Qwen4Exp/Gemma application implementations and the old
 reference CPU cache/codec/FFI were removed. Remaining work is to replace internal
 experimental flags with explicit
-per-runtime configuration/capability dispatch. Split the large mixed registry by
-storage/publication, policy and maintenance ownership without changing execution
-semantics. Keep one owner for each allocation, idempotent shutdown and bounded
+per-runtime configuration/capability dispatch. The large registry now has separate worker, policy and publication implementation
+files; all 14 moved method bodies have matching lexical tokens, and the native
+server plus all GPU fixtures link successfully. Public lifecycle/maintenance
+methods and state can be separated further without changing execution semantics. Keep one owner for each allocation, idempotent shutdown and bounded
 nonfatal worker error handling.
 
 Retained GPU fixtures now have explicit CMake registration and a separate GPU
