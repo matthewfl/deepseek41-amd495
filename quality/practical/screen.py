@@ -87,9 +87,12 @@ def compare_reference(path, dataset_hash, cases):
         raise ValueError('unknown reference cases: ' + ','.join(sorted(unknown)))
     rows = []
     for case in cases:
-        answer = by_id.get(case['id'], {}).get('answer')
-        rows.append({'id': case['id'], 'answer': answer,
-                     'evaluation': score(answer, case['expected'])})
+        saved = by_id.get(case['id'], {})
+        answer = saved.get('answer')
+        evaluation = ({'status': 'unscored', 'reason': 'incomplete_reference_answer'}
+                      if saved.get('finish_reason') in ('length', 'deadline', 'runtime_error', 'in_progress')
+                      else score(answer, case['expected']))
+        rows.append({'id': case['id'], 'answer': answer, 'evaluation': evaluation})
     return {'artifact_sha256': digest(raw), 'identity': ref.get('identity', {}),
             'scope': 'Saved reference answers are independently checked against task constraints; not ground truth or token agreement.',
             'cases': rows, 'totals': totals(rows)}
