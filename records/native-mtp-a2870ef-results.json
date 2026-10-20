@@ -1,0 +1,32 @@
+{
+  "status": "PASS_SHORT_MTP_FUNCTIONALITY",
+  "source": "a2870ef",
+  "draft": "DeepSeek-V4.1-Flash-1017-DSpark-native-values.gguf",
+  "actual_draft_bytes": 8566194176,
+  "future_mtp_bytes_after_load": 0,
+  "requests": [
+    {
+      "output_tokens": 9,
+      "accept_rate": 1.0,
+      "spec_decode_ran": true,
+      "decode_ms": 767.0,
+      "strict_decode_tps": 10.430247718383312,
+      "prefill_ms": 1130.3
+    },
+    {
+      "output_tokens": 32,
+      "accept_rate": 0.6451612710952759,
+      "spec_decode_ran": true,
+      "decode_ms": 4301.3,
+      "strict_decode_tps": 7.207123427800897,
+      "prefill_ms": 919.4
+    }
+  ],
+  "limitations": [
+    "short-context only",
+    "reference-exact sequential verification",
+    "MTP committed activation sampling not enabled",
+    "no autoregressive paired comparison",
+    "no sequence-quality or64K performance approval"
+  ]
+}

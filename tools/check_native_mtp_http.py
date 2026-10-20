@@ -11,6 +11,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--base', default='http://127.0.0.1:8143')
 p.add_argument('--output', type=Path, required=True)
 p.add_argument('--ready-seconds', type=int, default=420)
+p.add_argument('--model', help='Defaults to the sole advertised model ID')
 a = p.parse_args()
 if a.output.exists() or not 1 <= a.ready_seconds <= 600:
     p.error('new output path and readiness timeout 1..600 required')
@@ -47,12 +48,17 @@ try:
                 raise TimeoutError('native MTP server readiness deadline')
             time.sleep(1)
     record['metrics_before'] = request('/metrics')
+    models = request('/v1/models')
+    record['models'] = models
+    if not a.model and len(models['data']) != 1:
+        raise ValueError('specify --model when several models are advertised')
+    model = a.model or models['data'][0]['id']
     for prompt, count in [('The capital of France is', 16),
                           ('Write a Python function that adds two integers.', 32)]:
-        body = dict(model='ds41-adaptive', prompt=prompt, max_tokens=count,
+        body = dict(model=model, messages=[dict(role='user', content=prompt)], max_tokens=count,
                     temperature=0, stream=False)
         start = time.monotonic()
-        response = request('/v1/completions', body, timeout=120)
+        response = request('/v1/chat/completions', body, timeout=120)
         row = dict(request=body, response=response,
                    wall_seconds=time.monotonic() - start)
         record['requests'].append(row)
