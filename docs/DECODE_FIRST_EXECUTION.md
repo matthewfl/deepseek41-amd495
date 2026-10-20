@@ -32,3 +32,14 @@ The preserved fast engine is `~/llm-lab/src/ds41-review/lucebox`, revision5da14b
 4. Only after decode passes, resume prefill optimization and its500TPSgate. HTTP concurrency, cancellation, adaptive quality/idle refinement and pressure acceptance remain required for the overall runtime.
 
 Existing unfinished suffix/shape-compiler experiments were preserved in4197235before creating the worktrees. They are not the current performance priority and do not supply new completed decode rates.
+
+## First integration checkpoint
+
+- Main2298dab integrates explicit mapped-page locks and PSI/cgroup/process telemetry. The real small lock test shows VmLck0→69,632→0bytes, DLPack lifetime retention, and fail-closed memlock failure. No claim that all previous swap belonged to expert weights.
+- Main8f90118 integrates optional complete resident baseline coverage, ready-only precision snapshots with upgrade leases, frequency/recency tracking and severe-only baseline eviction. Four CPU coverage tests and eight policy tests pass.
+- `records/decode-first-memory-controller.log` passes an existing real-allocation pressure-controller integration test after merging both components. It is a small allocation/control test, not full-model pressure/TPS proof.
+- Fast-executor work is in a separate Lucebox worktree `~/ds41-lucebox-decode`, branch`ds41-adaptive-decode`, starting from preserved5da14bb. Static per-expert pointer indirection is under HIP-graph fixture qualification before mixed-format dispatch.
+- Storage work is in `~/ds41-lucebox-storage`, branch`ds41-pinned-storage`. Independently owned per-expert pinned allocations are needed: the old whole-tensor expert buffer cannot physically release individual cold experts.
+- Existing IQ1_S support gives an approximately98.88GiB main-expert candidate (unapproved quality), compared with158.2GiB currentFP2S. Codec bridges and actual reservations remain necessary; do not treat projected fit or pointer-only indirection as a complete mixed-format server.
+
+No new whole-model decode measurement or target pass is claimed at this checkpoint. Prefill work remains deferred.
