@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import signal
 import time
+from owned_benchmark_status import benchmark_record_terminal
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--pid", type=int, required=True)
@@ -45,7 +46,7 @@ while time.monotonic() < deadline:
     if identity() != original:
         reason = "server_terminal"
         break
-    if args.request_record.exists():
+    if benchmark_record_terminal(args.request_record):
         reason = "benchmark_terminal"
         break
     values = Path("/proc/meminfo").read_text().splitlines()
