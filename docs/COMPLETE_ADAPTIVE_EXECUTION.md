@@ -12,15 +12,15 @@ that scope. A component pass never substitutes for a serving integration pass.
 | Requirement | Current evidence / work | Completion evidence still needed |
 | --- | --- | --- |
 | All experts runnable without demand IO in ordinary serving | Compact baseline + async official FP4 upgrades qualified in native engine | Retain invariant with generated/requantized sidecars and concurrent streams |
-| Actual-activation samples, bounded/pinned, no foreground stalls | Native journal/worker component fixtures pass; activation-content cohort dedup integrated | Real native-server samples with expert IDs, routing weights, request cohorts, epochs, drops and physical admission |
-| Idle evaluation against canonical official experts | Canonical FP4 weighted-FFN evaluator and held-out gates integrated; CPU fixtures pass | Held-out full weighted-FFN errors for incumbent/candidate/reference, including retained older cohort |
-| Server-owned requantization | Existing Python codec is not the fast native codec; reuse GGML IQ2/Q2 quantizers | Candidate generated from official source during actual idle server, validated and published while old version remains usable |
+| Actual-activation samples, bounded/pinned, no foreground stalls | First live44-request campaign captured actual inputs and published two experts; cohort dedup and bounded capture active | Broader expert coverage, reduced capture drops, committed-token MTP sampling and integrated physical admission |
+| Idle evaluation against canonical official experts | Actual idle candidates improved current/older held-out FFN errors by36–44% in first live campaign | Retain quality under workload shifts and full-sequence publication gates |
+| Server-owned requantization | Native GGML IQ2/Q2 quantizers generated two candidates from official source during real idle serving | Repeat with the integrated full-sequence gate and broader expert coverage |
 | Versioned persistence and rollback | Atomic source-bound sidecars and corruption fixtures pass; native restart discovery pending | Source/calibration/codec hashes, atomic crash-safe sidecars, restart reuse, invalidation and rollback exercised |
 | Dynamic expert memory and severe pressure | VMM group-backed baseline integrated; small real physical refund/reload fixtures pass | Demonstrated physical baseline reclamation, frequency/recency policy, explicit degraded recovery; no ordinary disk-only misses |
 | Fixed KV storage and continued requests | Opt-in resident-session alias and budgeted pinned snapshot allocator integrated; production loan wiring pending | Bounded non-swappable cache, actual HTTP continuation hit and suffix-only work despite expert upgrades |
 | Native MTP speculation | Value-preserving native draft artifact generated (7.913GiB); mapped-placement component probes pass, native execution pending | Official draft execution, verification/rollback, accepted-output accounting and mixed-version leases; no substitute additionally quantized checkpoint |
 | Standard HTTP serving and cancellation | Lucebox HTTP exists; fast path single-owner | Required endpoints/options, readiness/metrics, bounded queues/output, 1/2/4-stream fairness and resource tests |
-| Full-sequence fidelity | Fresh official-encoding full-logit reference vs initial native engine measured; see ADAPTIVE_INITIAL_SEQUENCE_QUALITY.md | Identical token prefixes, full KL/NLL/top1 and practical generated-answer checks, before/after adaptation and workload shifts |
+| Full-sequence fidelity | Actual incremental four-seed/twelve-q1 baseline measured; see NATIVE_INCREMENTAL_SEQUENCE_BASELINE.md; owner-idle monitor integrated but not GPU-qualified | Before/after update and workload-shift distributions, practical generated-answer checks, live cancellation and confirmation/rollback |
 | Precision fidelity | Native reference preserves official encodings; fast engine changes several paths | Inventory and justify every changed dtype/arithmetic/cache path, measure quality impact rather than assuming casting restores fidelity |
 | Performance | Two fresh65553-token runs:513.51–520.29prefill /11.77–11.93decode | Requalify integrated design with sampling enabled, maintenance interrupted by foreground and bounded cache/memory |
 
@@ -93,3 +93,11 @@ two locally improved sampled experts persisted and published, bounded pinned
 capacity respected, same-process artifact reuse and clean server shutdown.
 This supersedes the earlier statement that no live cycle has run. Full-sequence
 quality, process-restart reuse and integrated64K performance remain unqualified.
+
+## Incremental quality and MTP integration (2026-10-20)
+
+The actual incremental baseline is recorded in NATIVE_INCREMENTAL_SEQUENCE_BASELINE.md: four seed prefills and twelve q1 continuations, normal exit and minimum28.685GiB available. The full-sequence owner monitor is now linked into the server, and thread-safe HTTP metrics expose reference-baseline readiness, pending update ID, confirmations and rollbacks. The small registry gate/rollback GPU fixture and real shared-HC CPU/GPU mirror lifetime fixture passed. Those component tests do not establish a live sequence-quality verdict.
+
+The worker memory review found legacy160MiB seed graph metadata and retained thread-local graph arenas outside its original64MiB allowance. Explicit allocation-site accounting and private arena ownership are in progress; upcoming integration uses an independently admitted larger quota rather than silently exceeding64MiB. Kernel/internal pool peaks remain a separate accounting requirement.
+
+Native MTP now owns pinned journal and short rollback storage within its8GiB promise. Larger rollback requires an actual GPU-pool-free receipt against a256MiB subset of the already admitted inference workspace. Strong owner freezing and exact sequential verification are integrated; temporary whole-decode sample suppression still needs commit-aware sampling. The first full native-value draft loading/request campaign is running; no success or speed gain is claimed before results.
