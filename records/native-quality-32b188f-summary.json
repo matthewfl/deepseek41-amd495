@@ -1,0 +1,34 @@
+[
+  {
+    "result": "records/owner-quality-32b188f/sequence-epoch-0-81534340087122.json",
+    "precision_epoch": 0,
+    "runtime_configuration": "88c4a9748bcf8beb3b218740d8903dd2a21d745fb975d8c30e762e2b2f1429a0-combined-short512-quality512-sampling-vmm",
+    "precision_manifest": "roster-sha256=0db5e17348d427a3d9e7d5dba39e17a5a09f89c023237c08eead79d722c1290b;canonical-scope=descriptor-only;native=verified-official-source;learned=sidecar-content-id",
+    "groups": {
+      "all": {
+        "positions": 16,
+        "top1_agree": 11,
+        "mean_kl": 0.9952979926096333,
+        "mean_tv": 0.27053504541543255,
+        "mean_nll": 2.3366386915611224
+      },
+      "prefill_seed": {
+        "positions": 4,
+        "top1_agree": 3,
+        "mean_kl": 0.7708086883116516,
+        "mean_tv": 0.27053984449647783,
+        "mean_nll": 2.085118939209776
+      },
+      "true_q1_continuation": {
+        "positions": 12,
+        "top1_agree": 8,
+        "mean_kl": 1.0701277607089605,
+        "mean_tv": 0.27053344572175075,
+        "mean_nll": 2.420478609011571
+      }
+    },
+    "rollback_requested": null,
+    "scope": "fixed saved sentinel; not sampled live-workload quality or broad approval",
+    "quality_approved": false
+  }
+]

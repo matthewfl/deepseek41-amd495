@@ -1,0 +1,13 @@
+integer_arithmetic passed task_constraints_satisfied
+decimal_invoice failed task_constraints_not_satisfied
+fraction_units passed task_constraints_satisfied
+extract_contacts passed task_constraints_satisfied
+missing_value passed task_constraints_satisfied
+filter_sort passed task_constraints_satisfied
+chain_constraints passed task_constraints_satisfied
+truth_table failed task_constraints_not_satisfied
+set_logic passed task_constraints_satisfied
+fact_elements passed task_constraints_satisfied
+fact_geography passed task_constraints_satisfied
+quoted_instruction passed task_constraints_satisfied
+{"passed": 10, "failed": 2, "unscored": 0}
