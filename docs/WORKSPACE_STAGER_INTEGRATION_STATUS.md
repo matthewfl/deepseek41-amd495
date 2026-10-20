@@ -61,3 +61,11 @@ first completes. CPU checks reject a serially queued trace, excessive gaps and
 missing DONE, and exercise parsing against a real local concurrent SSE fixture.
 This is a future serving qualification tool; no actual model concurrency result
 is claimed. SSE event count is deliberately not reported as token throughput.
+# Integration update — 2026-10-20
+
+Native source `111bb86` builds successfully, including the admission-gated bulk stager, pinned opaque GGML controls, qualified per-layer metadata ownership and same-device paged-cache import. The latter replaces pageable whole-plane readback on the strict adaptive path; unsupported placement fails explicitly. Actual executor/import/cancellation GPU qualification remains pending, and production full-coverage admission remains closed. These changes do not yet prove integrated 64K throughput.
+
+The complete 303-step integration build passed; a subsequent incremental build caught a missing standalone backend declaration include, fixed in `111bb86`, and then passed. Frozen executable, libraries and static archive for the executor test are in `/home/llm-server/ds41-lucebox-serving/adaptive/build-pinned-import-111bb86`, with a source/hash manifest. The decode agent is preparing the real random-weight executor/cache/logit oracle against that archive.
+
+Separate calibration qualification is running the preserved `8fd65e1` executable (before the later per-layer metadata/import patches), with stratified sample retention and an unchanged 512MiB quality budget. Its owned process, observer and memory-guard handles are recorded in `records/native-stratified-8fd65e1-execution.json`. No result is inferred from successful launch. The preceding 06dcb59 campaign completed 32 requests at median strict short-context decode 12.8767TPS, but produced zero qualifying exports; raw evidence and verified shutdown are recorded separately. The worker's heldout-eviction fix passed independent CPU execution, retaining 16 training and four heldout rows from both heldout request identities.
+
