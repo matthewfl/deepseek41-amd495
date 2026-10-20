@@ -37,6 +37,12 @@ p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
 p.add_argument("--prefill-op-timing", action="store_true")
+p.add_argument(
+    "--stop-after-layers",
+    type=int,
+    default=0,
+    help="diagnostic only: stop after 1..40 layers, no model TPS or decode",
+)
 p.add_argument("--inference-seconds", type=int, default=600)
 p.add_argument("--routed-small-batches", action="store_true")
 p.add_argument(
@@ -64,6 +70,8 @@ p.add_argument(
 )
 p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
+if not 0 <= a.stop_after_layers <= 40 or (a.stop_after_layers and a.suffix_prefill):
+    p.error("layer stop requires 1..40 ordinary layers, without suffix prefill")
 if not 0 <= a.engram_prefetch_mib <= 1024:
     p.error("Engram prefetch must be0..1024MiB")
 if not (1 <= a.expert_io_workers <= 32 and 1 <= a.expert_prefetch <= 32):
@@ -99,7 +107,16 @@ if not 0 <= a.smoke_tokens <= 1024 or a.smoke_tokens >= a.tokens:
 if not 1 <= a.tokens <= 65553 or not 2 <= a.decode <= 128:
     p.error("bounded token/decode counts required")
 path = a.report or Path(f"records/bulk-initial-{a.tokens}.json")
+if path.exists():
+    p.error("report must be new")
+
+
+class LayerProbeComplete(Exception):
+    pass
+
+
 report = dict(
+    stop_after_layers=a.stop_after_layers,
     status="loading",
     debugger_gdb=os.environ.get("DS41_GDB_ATTACHED") == "1",
     torch_version=torch.__version__,
@@ -466,7 +483,7 @@ try:
             prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
             input_ids_sha256=hashlib.sha256(ids.cpu().numpy().tobytes()).hexdigest(),
         )
-        before = runtime.pool.stats()["loads"]
+        prefill_loads_before = runtime.pool.stats()["loads"]
         prefill_io = process_io()
         prefill_started = time.monotonic()
 
@@ -485,6 +502,8 @@ try:
                 time.monotonic() - prefill_started
             )
             save()
+            if a.stop_after_layers and layer.layer_id + 1 == a.stop_after_layers:
+                raise LayerProbeComplete()
 
         if runtime.suffix_prefill is not None:
 
@@ -571,7 +590,7 @@ try:
             prefill_seconds=seconds,
             prefill_tps=ids.numel() / seconds,
             memory_after_prefill=memory_sample(),
-            prefill_expert_loads=runtime.pool.stats()["loads"] - before,
+            prefill_expert_loads=runtime.pool.stats()["loads"] - prefill_loads_before,
             prefill_io_delta={
                 key: value - prefill_io[key] for key, value in process_io().items()
             },
@@ -707,6 +726,38 @@ try:
             ),
             flush=True,
         )
+except LayerProbeComplete:
+    torch.cuda.synchronize()
+    report.update(
+        status="layer_probe_complete",
+        diagnostic_only=True,
+        completed_layers=a.stop_after_layers,
+        partial_prefill_seconds=time.monotonic() - prefill_started,
+        partial_prefill_expert_loads=runtime.pool.stats()["loads"]
+        - prefill_loads_before,
+        partial_prefill_io_delta={
+            key: value - prefill_io[key] for key, value in process_io().items()
+        },
+        expert_cache=runtime.pool.stats(),
+        native_operators=runtime.native_kernel_stats(),
+        memory_after_probe=memory_sample(),
+    )
+    if a.prefill_op_timing:
+        report["prefill_operator_timings"] = [
+            dict(values, gpu_stream_span_seconds=start.elapsed_time(end) / 1000)
+            for values, start, end in op_events
+        ]
+    save()
+    print(
+        json.dumps(
+            dict(
+                status=report["status"],
+                seconds=report["partial_prefill_seconds"],
+                layers=a.stop_after_layers,
+            )
+        ),
+        flush=True,
+    )
 except BaseException as error:
     report.update(status="failed", error=repr(error))
     report["failure_memory"] = memory_sample()

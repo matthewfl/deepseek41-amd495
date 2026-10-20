@@ -1449,3 +1449,47 @@ and `routed-small-tile-events.{json,log}`. Both GPU jobs completed normally unde
 the suite lock/600s cap. No model load, actual context or disk IO was necessary.
 FP2/other tilings in the copied library are not newly qualified by this screen.
 Keep this candidate isolated; no full-model run is warranted for this loss.
+
+### Actual64K first-three-layer attribution
+
+The initial-prefill harness now supports `--stop-after-layers 1..40` without
+suffix mode. It exits through explicit diagnostic cleanup, persists completed
+module event spans, partial IO/load statistics and memory, and never emits model
+prefill/decode TPS for an incomplete model. Existing report paths are rejected.
+A timing-hook local previously shadowed the expert-load baseline; this bookkeeping
+bug is fixed for both full and partial reports. The first failed reporting attempt
+is preserved as `native-64k-first-three-layers-reporting-error` with explicit status.
+
+The verified repeat uses the frozen65,536-token prompt, native source weights,
+32expert IO workers/prefetch32,512MiB Engram lookahead,32K routed chunks/group8,
+FP4 pair decoding,256MiB index workspace, stable ties/fused scores,2048-row
+dense/attention chunks and fused/native-split HC. It stops after layer2 and
+completes in29.542s (partial forward only, not load/cleanup/model TPS).
+
+| Layer/operator | CPU submission s | GPU stream span s |
+| --- | ---: | ---: |
+| 0 attention | 2.917 | 2.859 |
+| 0 FFN | 4.278 | 4.224 |
+| 1 Engram | 2.038 | 2.167 |
+| 1 attention | 2.366 | 1.905 |
+| 1 FFN | 3.461 | 3.128 |
+| 2 attention | 7.930 | 7.597 |
+| 2 FFN | 3.497 | 3.138 |
+
+Spans include host/IO idle and overlap; they are not summed kernel busy times.
+Engram executes in a pre-hook before the layer-entry callback, so some gaps
+between layer callbacks are real Engram work rather than uninstrumented overhead.
+Compilation/OS page cache are uncontrolled. The first attempt's Engram took7.35s
+versus2.04s on repeat; do not call the repeat a cold-NVMe measurement.
+
+The indexed attention at layer2 is a clear priority. Its fused scorer and stable
+selector each run1821times. The query tiler still charges a three-head-tensor
+workspace despite the fused scorer eliminating those head intermediates; at32K
+keys this limits queries to36rows, with only2,359,296bytes of actual score output
+and9,437,184bytes of priority output per tile. Investigate a separately verified
+fused-path workspace charge before further expert tile tuning. Engram lookahead
+was ready at consume (~7us wait); its two reads took0.786/0.517s, so the repeated
+layer1 Engram span also includes substantial post-read processing.
+
+Evidence: `records/native-64k-first-three-layers.{json,log}`. The process exited0,
+with diagnostic status `layer_probe_complete`; actual64K500/10TPS remains open.
