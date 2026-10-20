@@ -1,0 +1,21 @@
+{
+  "started_at": 1792469998.6132925,
+  "finished_at": 1792470189.8317184,
+  "exit_code": 0,
+  "command": [
+    "/home/llm-server/llm-lab/envs/vllm-qwen27/bin/python",
+    "/home/llm-server/llm-lab/experiments/ds41-1017/bench_http.py",
+    "--url",
+    "http://127.0.0.1:8142",
+    "--label",
+    "decode-first-policy-64k",
+    "--prompt-tokens",
+    "65536",
+    "--output-tokens",
+    "512",
+    "--timeout",
+    "600",
+    "--prompt-file",
+    "/home/llm-server/llm-lab/benchmarks/prompts/ds41/source-review-64k.txt"
+  ]
+}

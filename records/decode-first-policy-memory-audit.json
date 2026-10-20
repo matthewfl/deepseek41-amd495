@@ -1,0 +1,7 @@
+{
+  "samples": 426,
+  "minimum_available_gib": 16.17047882080078,
+  "maximum_process_swap_kib": 0,
+  "maximum_host_locked_gib": 8.936210632324219,
+  "scope": "Partial sampled process interval; GPU allocations accounted separately from VmLck."
+}
