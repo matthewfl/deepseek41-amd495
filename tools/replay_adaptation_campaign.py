@@ -19,10 +19,15 @@ def main():
     p.add_argument('--limit', type=int, default=40)
     p.add_argument('--seconds', type=int, default=480)
     p.add_argument('--idle-seconds', type=int, default=45)
+    p.add_argument('--idle-every', type=int, default=0,
+                   help='Optional quiet phase after this many requests')
+    p.add_argument('--phase-idle-seconds', type=int, default=0)
     p.add_argument('--run-http', action='store_true')
     a = p.parse_args()
     if not 1 <= a.limit <= 40 or not 1 <= a.seconds <= 600 or not 0 <= a.idle_seconds <= 120:
         p.error('limit1..40, deadline1..600, idle0..120 required')
+    if not 0 <= a.idle_every <= 40 or not 0 <= a.phase_idle_seconds <= 30 or bool(a.idle_every) != bool(a.phase_idle_seconds):
+        p.error('idle-every1..40 and phase-idle-seconds1..30 must be supplied together')
     if a.output.exists():
         p.error('output must be new')
     source = a.source.read_bytes()
@@ -45,7 +50,8 @@ def main():
     identity = json.loads(a.identity.read_text())
     if not a.run_http:
         print(json.dumps({'scope': 'PLAN ONLY; no network/model/GPU', 'requests': len(prompts),
-                          'max_tokens': 96, 'seconds': a.seconds, 'idle_seconds': a.idle_seconds}))
+                          'max_tokens': 96, 'seconds': a.seconds, 'idle_seconds': a.idle_seconds,
+                          'idle_every': a.idle_every, 'phase_idle_seconds': a.phase_idle_seconds}))
         return
     if a.base != 'http://127.0.0.1:8144':
         p.error('owned local qualification endpoint required')
@@ -79,9 +85,22 @@ def main():
 
         record({'kind': 'initial', 'identity': identity, 'source_sha256': hashlib.sha256(source).hexdigest(),
                 'checker_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                'workload': {'limit': a.limit, 'seconds': a.seconds, 'max_tokens': 96,
+                             'final_idle_seconds': a.idle_seconds, 'idle_every': a.idle_every,
+                             'phase_idle_seconds': a.phase_idle_seconds},
                 'scope': 'Actual activation workload and idle observation; no practical quality score or64K claim',
                 'metrics': request('/metrics')})
         completed = 0
+        def observe_idle(seconds, phase, reserve=0):
+            quiet_end = min(deadline - max(.1, reserve), time.monotonic() + seconds)
+            last = None
+            while time.monotonic() < quiet_end:
+                metrics = request('/metrics')
+                key = metrics.get('backend', {})
+                if key != last:
+                    record({'kind': 'idle', 'phase': phase, 'after_requests': completed, 'metrics': metrics})
+                    last = key
+                time.sleep(min(1, max(0, quiet_end - time.monotonic())))
         try:
             for index, prompt in enumerate(prompts):
                 # Leave a measured idle interval inside the same overall cap.
@@ -101,15 +120,9 @@ def main():
                             if count > 1 and ms > 0 and usage.get('spec_decode_ran') is False else None,
                         'metrics': request('/metrics')})
                 completed += 1
-            quiet_end = min(deadline - .1, time.monotonic() + a.idle_seconds)
-            last = None
-            while time.monotonic() < quiet_end:
-                metrics = request('/metrics')
-                key = metrics.get('backend', {})
-                if key != last:
-                    record({'kind': 'idle', 'metrics': metrics})
-                    last = key
-                time.sleep(min(1, max(0, quiet_end - time.monotonic())))
+                if a.idle_every and completed % a.idle_every == 0 and completed < len(prompts):
+                    observe_idle(a.phase_idle_seconds, 'between_requests', a.idle_seconds + 2)
+            observe_idle(a.idle_seconds, 'final')
             record({'kind': 'terminal', 'status': 'COMPLETED' if completed == len(prompts) else 'DEADLINE_LIMITED',
                     'completed_requests': completed, 'requested_requests': len(prompts),
                     'metrics': request('/metrics')})
