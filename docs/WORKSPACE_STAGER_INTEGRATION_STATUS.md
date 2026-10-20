@@ -37,3 +37,27 @@ evaluations occurred. Periodic owner maintenance currently acquires ordinary
 foreground activity and changes the generation used by the worker's idle
 dwell timer. A real-worker CPU reproduction and cancellation-safe repair are
 in progress; simply extending the quiet wait is not sufficient evidence.
+
+## Follow-up integration
+
+Serving582d4f0 closes stager/prepaid allocation after coverage withdrawal;
+root reran the bank fixture successfully. Serving0ea0077 validates complete
+prefill journal provenance against retained per-layer epochs and common request,
+position and cadence. Different layer epochs remain allowed, supporting actual
+publication between yielded slices rather than forcing a global frozen epoch.
+
+Servingefed844 installs the physical pool/native graph allocation provider and
+strong private-quality quota ownership. Root independently ran its CPU fixture
+successfully, including actual mmap/mlock/free lifetime and refusal to detach
+while tickets remain. Agent production syntax and isolated HIP allocator builds
+pass. A full dependent build is still required because the backend layout changed.
+Coverage remains partial: foreground host/direct allocations, generic opaque
+enforcement and pinned wrapper bookkeeping still need work. Staging stays closed.
+
+Controlf0c442f adds `tools/check_concurrent_streams.py`: explicit local HTTP
+opt-in, 1/2/4 requests, at most600seconds, retained SSE content-event timestamps,
+and a gate requiring every stream to emit multiple content events before the
+first completes. CPU checks reject a serially queued trace, excessive gaps and
+missing DONE, and exercise parsing against a real local concurrent SSE fixture.
+This is a future serving qualification tool; no actual model concurrency result
+is claimed. SSE event count is deliberately not reported as token throughput.
