@@ -20,18 +20,26 @@ that scope. A component pass never substitutes for a serving integration pass.
 | Fixed KV storage and continued requests | Actual7f803fe HTTP test:7semantic checks and4generated-turn cache hits, including A/B session switches and a native expert publication | Retain bounded non-swappable cache/reuse under concurrent streams, pressure and64K context |
 | Native MTP speculation | Native-value7.913GiB artifact executed realHTTPrequests; sequential verifier functional, short strictdecode10.43/7.21TPS; committedsamplingGPUcomponent passes | Integrated committedsampling,64Krollback admission/performance and speed-worthy batching; actualone-layer32-head64Koracles pass but fullmodel batch unqualified |
 | Standard HTTP serving and cancellation | Lucebox HTTP exists; fast path single-owner | Required endpoints/options, readiness/metrics, bounded queues/output, 1/2/4-stream fairness and resource tests |
-| Full-sequence fidelity | Live16-position baseline and paired candidate assessment/rollback complete; originalpostEOSrowexplicit, derived15-positionteacher productionCPUload passes; practicalnative10/12 and official10/12,11/12 JSONanswersagree | Cold15-position baseline failed observed GPU growth despite tracked quota; trace identifies ticketable cached pool. Positive confirmation, workload-shift evaluation, independent postrollback numericalcheck |
+| Full-sequence fidelity | Fresh7988657 cold15-position baseline passed with ticketed pool/private attribution,11/15top1; earlier paired assessment/rollback complete; practicalnative10/12 and official10/12,11/12 JSONanswersagree | Current-run candidate assessment, positive confirmation, workload-shift evaluation, independent postrollback numericalcheck |
 | Precision fidelity | Native reference preserves official encodings; fast engine changes several paths | Inventory complete; isolated rawFP8/compressedFP4 CPUoracles and boundarysourcefixtures pass; GPU/emittedrow/livequality stillrequired beforeenablement |
 | Performance | Two fresh65553-token runs:513.51–520.29prefill /11.77–11.93decode | Requalify integrated design with sampling enabled, maintenance interrupted by foreground and bounded cache/memory |
 
 ## Current integration work
 
-No root full-model server remains running. The7f803fe campaign is terminal.
+The7f803fe campaign is terminal. A fresh preserved7988657 server is running
+under owned identity and memory/deadline guards, recorded in
+`records/native-idle-workspace-7988657-execution.json`. Its cold15-row baseline
+passed; the40-request activation campaign is in progress. See
+`NATIVE_IDLE_WORKSPACE_LIVE_RESULTS.md`. No idle evaluation/export result is
+claimed yet.
 The merged mandatory bank and two-layer resumable-prefill proofs are described
 in `WORKSPACE_STAGER_INTEGRATION_STATUS.md`. Serving582d4f0 additionally closes
 stager/prepaid allocation when previously declared coverage is withdrawn; root
-reran its CPU accounting tests successfully. Physical production hooks and the
-idle-worker regression repair are in progress, not yet qualified. Default-off
+reran its CPU accounting tests successfully. Native pool/graph/host callbacks
+and the idle-worker regression repair passed component tests and are integrated
+in this live build; full allocation coverage and live worker progress remain
+unqualified. Newer pinned-bookkeeping/capture hooks are source-only additions
+after the preserved build. Default-off
 concurrent serving still needs complete bulk-prefill integration and actual
 HTTP qualification. Previous64K performance must not be attributed to this
 integration state.
