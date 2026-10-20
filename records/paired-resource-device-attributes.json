@@ -1,0 +1,32 @@
+{
+  "hipDeviceAttributeMaxRegistersPerBlock": {
+    "enum": 71,
+    "status": 0,
+    "value": 196608
+  },
+  "hipDeviceAttributeMaxRegistersPerMultiprocessor": {
+    "enum": 72,
+    "status": 0,
+    "value": 196608
+  },
+  "hipDeviceAttributeMaxSharedMemoryPerBlock": {
+    "enum": 74,
+    "status": 0,
+    "value": 65536
+  },
+  "hipDeviceAttributeSharedMemPerMultiprocessor": {
+    "enum": 76,
+    "status": 0,
+    "value": 65536
+  },
+  "hipDeviceAttributeMaxSharedMemoryPerMultiprocessor": {
+    "enum": 10002,
+    "status": 0,
+    "value": 65536
+  },
+  "hipDeviceAttributeMaxBlocksPerMultiProcessor": {
+    "enum": 25,
+    "status": 0,
+    "value": 64
+  }
+}
