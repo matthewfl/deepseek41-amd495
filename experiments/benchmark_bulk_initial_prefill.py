@@ -335,16 +335,11 @@ try:
             publish=publish_attention_probe,
         )
     if a.compiled_fp4_indexer:
-        from ds41_official_kernels import fp4_act_quant
+        from ds41_indexer_quantizer import CompiledIndexerQuantizer
 
         if not runtime.query_indexers or runtime.helpers.fp4_block_size != 32:
             raise ValueError("compiled indexer QAT requires query indexers and block32")
-        quantizer = torch.compile(
-            fp4_act_quant,
-            fullgraph=True,
-            dynamic=False,
-            options={"triton.cudagraphs": False},
-        )
+        quantizer = CompiledIndexerQuantizer()
         prepared = []
         prepare_started = time.monotonic()
         with torch.inference_mode(), torch.cuda.device(runtime.device), torch.device(
@@ -352,6 +347,8 @@ try:
         ):
             heads = runtime.query_indexers[0].base().n_local_heads
             for shape in (
+                (1, 1, 128),
+                (1, 1, heads, 128),
                 (1, a.tokens, heads, 128),
                 (1, max(1, a.tokens // 2), 128),
                 (1, a.tokens, 128),
@@ -366,7 +363,7 @@ try:
         report["compiled_fp4_indexer_preparation"] = dict(
             seconds=time.monotonic() - prepare_started,
             shapes=prepared,
-            scope="static-shape compilation/preparation outside inference; new shapes compile on first use",
+            scope="dynamic flat128 source QAT; single-row and multirow preparation outside inference",
         )
     if a.router_projection:
         router_started = time.monotonic()
@@ -808,6 +805,9 @@ try:
             output_text=runtime.tokenizer.decode(output),
             decode_step_seconds=times,
             native_operators=runtime.native_kernel_stats(),
+            compiled_indexer_quantizer=(
+                quantizer.stats() if a.compiled_fp4_indexer else None
+            ),
             dense_vendor=runtime.dense_vendor.stats(),
             expert_vendor=runtime.pool.transient_fp4.stats(),
             expert_cache=runtime.pool.stats(),
