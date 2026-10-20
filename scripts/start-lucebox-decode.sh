@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Manual foreground launch of the qualified KV-prefix 64K configuration.
-# Historical source flags: preserved fast64k launcher. This new build is NOT throughput-qualified yet.
+# Historical source flags: preserved fast64k launcher; first bootstrap 64K decode pass recorded.
 # No service/autostart. Ctrl-C stops the foreground server.
 set -euo pipefail
 # Exclude superseded experiment overrides from the qualified configuration.
@@ -93,7 +93,7 @@ flock -n 9 || { echo 'Another GPU test holds suite.lock' >&2; exit 1; }
 # This does not enable mixed-format promotion or claim native-checkpoint quality.
 args=("$ENGINE" "$DS41_MODEL" --host 127.0.0.1 --port "${DS41_PORT:-8142}"
       --target-device hip:0 --max-ctx "$DS41_CONTEXT" --ds4-prefill dense
-      --chunk "$DS41_CHUNK" --prefix-cache-slots 0 "$@")
+      --chunk "$DS41_CHUNK" --prefix-cache-slots 0 --disk-prefix-cache off "$@")
 case "${DS41_DEBUGGER:-gdb}" in
   gdb) exec gdb --batch --return-child-result -iex 'set debuginfod enabled off' \
       -ex 'set pagination off' -ex 'set print thread-events off' \
