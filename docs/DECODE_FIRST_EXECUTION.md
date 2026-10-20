@@ -43,3 +43,12 @@ Existing unfinished suffix/shape-compiler experiments were preserved in4197235be
 - Existing IQ1_S support gives an approximately98.88GiB main-expert candidate (unapproved quality), compared with158.2GiB currentFP2S. Codec bridges and actual reservations remain necessary; do not treat projected fit or pointer-only indirection as a complete mixed-format server.
 
 No new whole-model decode measurement or target pass is claimed at this checkpoint. Prefill work remains deferred.
+
+## Native executor component gates
+
+- Lucebox decode branch commit35db97f qualifies stable per-expert payload-pointer indirection under actual HIP graph replay: six random q=1/3/5 up/down cases are bit-exact, including separate allocations and shuffled ready payloads. Four existing fused-gate/up cases pass; a second-GPU case is skipped. This is same-codec scheduling qualification, not mixed-tier serving.
+- Lucebox storage branch commit462a605 supplies independently releasable pinned expert/tier owners with aligned component reservations, shared leases and per-stream completion events. GPU fixtures cover exact bytes, retained leases, admission rejection and failure refunds. Whole-tensor loader migration is still required; retaining both old and new storage would double-count real memory.
+- Mainc526b37 adds a bridge using original GGML IQ1_S GPU dot products. Six small routed projection cases pass against CPU decoded/Q8-correction oracles, with maximum absolute error about2.7e-5. The actual payload calculation is6,912,000bytes/expert,98.87695GiB for15,360main experts. This proves a codec execution/size option, not its global quality or model TPS.
+- Integration review separates actual host pressure from GPU placement shortage and prospective workspace reservations. GPU exhaustion or an oversized proposed request must deny admission/promotion, not authorize fully unloading baseline experts. Nine CPU policy tests pass, including these distinctions (`records/decode-first-pressure-admission.log`).
+
+Current next gate is one same-process background loader/registry joined to the fast executor: stage privately, publish all projection descriptors atomically at an owner boundary, keep old versions through GPU completion, and resolve every ordinary expert from resident bytes. No current full-model10TPS pass is claimed.

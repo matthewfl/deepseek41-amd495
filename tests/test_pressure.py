@@ -185,6 +185,23 @@ class PressureTests(unittest.TestCase):
         )
         self.assertFalse(unchanged.severe)
 
+    def test_placement_and_prospective_request_do_not_unload_baselines(self):
+        for sample, upcoming in (
+            (MemorySample(100 * G, gpu_free=0), 0),
+            (MemorySample(100 * G), 200 * G),
+        ):
+            result = self.policy().decide(
+                sample,
+                resident=40 * G,
+                current_budget=80 * G,
+                upcoming=upcoming,
+                now=0,
+            )
+            self.assertTrue(result.pressured)
+            self.assertFalse(result.allow_admission)
+            self.assertFalse(result.allow_background)
+            self.assertFalse(result.severe)
+
     def test_missing_available_fails_and_psi_parser(self):
         self.assertEqual(psi("some avg10=1.2 total=7\n"), {"some": 1.2})
         with tempfile.TemporaryDirectory() as directory:

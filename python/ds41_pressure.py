@@ -162,8 +162,10 @@ class BudgetPolicy:
             raise ValueError("clock moved backwards")
         elapsed = 0 if self.last_time is None else now - self.last_time
         self.last_time = now
-        spare = sample.available - self.system_reserve - upcoming
+        host_spare = sample.available - self.system_reserve
+        spare = host_spare - upcoming
         if sample.cgroup_headroom is not None:
+            host_spare = min(host_spare, sample.cgroup_headroom - self.gpu_reserve)
             spare = min(spare, sample.cgroup_headroom - self.gpu_reserve - upcoming)
         if sample.gpu_free is not None:
             spare = min(
@@ -178,8 +180,10 @@ class BudgetPolicy:
         self.last_cgroup_events = events
         new_high = previous_events is not None and events[0] > previous_events[0]
         new_oom = previous_events is not None and events[1] > previous_events[1]
-        severe = spare < 0 or sample.memory_full_avg10 >= 1 or new_oom
-        pressure = severe or sample.memory_some_avg10 >= 5 or new_high
+        # GPU placement exhaustion or an oversized prospective request must
+        # stop admission, not grant permission to discard baseline coverage.
+        severe = host_spare < 0 or sample.memory_full_avg10 >= 1 or new_oom
+        pressure = severe or spare < 0 or sample.memory_some_avg10 >= 5 or new_high
         io_pressure = sample.io_some_avg10 >= 10
         desired = min(self.ceiling, max(self.floor, resident + spare))
         if pressure:
