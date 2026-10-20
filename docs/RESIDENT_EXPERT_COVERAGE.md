@@ -158,3 +158,49 @@ versus2e-5 for the initial512-wide fixture; the overly tight initial oracle
 failure is retained. No precision/kernel changed to pass that tolerance.
 Evidence: `records/iq1-route-bridge-{up,down}-shape.log` and retained
 `records/iq1-route-bridge-up-tight-oracle.log`.
+
+## Existing bootstrap base: IQ2_XXS gate/up and Q2_K down
+
+The locally available `DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf` already
+contains main gate/up type16 (IQ2_XXS) and down type10 (Q2_K). No giant conversion
+is needed to exercise that baseline. The same explicit projection bridge now
+provides `launch_iq2` and `launch_q2_k`, reusing original ggml
+`vec_dot_iq2_xxs_q8_1` and `vec_dot_q2_K_q8_1`. IQ1, IQ2 and Q2_K formats remain
+explicit1/16/10; the per-expert format must be stored per projection, because
+bootstrap gate/up and down have different encodings.
+
+| Projection storage | Actual bytes/expert/projection | Complete main MoE GiB |
+| --- | ---: | ---: |
+| IQ2_XXS all three | 3,041,280 | 130.517578 |
+| Q2_K all three | 3,870,720 | 166.113281 |
+| Existing IQ2_XXS gate/up + Q2_K down | 9,953,280 total | 142.382812 |
+
+The IQ2 block contains66bytes/256weights; Q2_K contains84bytes/256weights. No
+checkpoint bytes are interpreted through a different codebook. Q8_1 conversion
+is the same explicit caller-owned workspace as the IQ1 bridge. The scalar IQ2
+oracle includes the existing ggml integer division/truncation before scale;
+Q2_K compares to CPU dequantized weight products using reconstructed Q8 inputs.
+Both pass synthetic actual input geometry and actual GGUF layer36/expert76–78
+nine-row slices, with6GPUroutes, shared or route-local input, repeated/permuted
+IDs, padded strides and preservation of other-format output slots. Payload slice
+SHA256 hashes are included; whole giant checkpoint hashing is unnecessary.
+These are format/operator compatibility checks, not quality approval.
+
+A single bounded30-sample synthetic resident physical-shape screen measures
+IQ2 gate/up0.09468ms and Q2_K down0.12554ms with6unique full-sized expert
+allocations. Forty times two gate/up plus down sums to12.60ms, excluding
+nonlinearities, reduction and the rest of the engine. This is not model TPS.
+The existing bootstrap's model quality and full engine performance still require
+qualification. No automatic policy is allowed to label this baseline approved.
+
+Hot native FP4 cache admission must add the full18,800,640bytes/expert while the
+compact fallback remains resident. Counting only the difference between native
+and compact payload would undercharge memory. With142.38GiB base,7.39GiB MTP,
+9.17GiB dense,10GiB work/KV and12GiB OS reserve, only~6.9GiB remains of187.9GiB
+physical RAM, before allocator extra charges; roughly390 fully additional native
+experts is an upper bound. All-IQ2 reduces the baseline by11.87GiB but requires
+conversion of the down matrices and fresh quality/provenance checks.
+
+Evidence: `records/{iq2,q2k}-route-bridge-{up,down}-shape.log` (respective valid
+geometry); `records/{iq2,q2k}-route-bridge-bootstrap.log`;
+`records/iq-bridge-v3-iq1-regression.log`.
