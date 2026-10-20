@@ -4,6 +4,7 @@ from dataclasses import asdict
 import time
 import torch
 from ds41_pressure import BudgetPolicy, Decision, LinuxMemory
+from ds41_mapped_weights import locked_payload_stats
 
 
 class MemoryPressureError(RuntimeError):
@@ -110,6 +111,7 @@ class MemoryController:
                         )
                     ),
                     error=str(exc),
+                    pinned_host=locked_payload_stats(),
                     pool=pool.stats(),
                     cpu_cache=pool.cpu.stats(),
                     samples=None if samples is None else samples.stats(),
@@ -173,6 +175,9 @@ class MemoryController:
                 pool.set_prefetch_enabled(True, limit=min(2, pool.prefetch_limit))
             else:
                 pool.set_prefetch_enabled(decision.allow_background)
+            pressure_handler = getattr(pool, "handle_memory_pressure", None)
+            if pressure_handler is not None:
+                pressure_handler(severe=decision.severe, target_bytes=decision.budget)
             changed = decision.budget != stats["budget_bytes"]
             if changed:
                 pool.set_budget(
@@ -191,6 +196,7 @@ class MemoryController:
             self.last = dict(
                 sample=asdict(sample),
                 decision=asdict(decision),
+                pinned_host=locked_payload_stats(),
                 pool=pool.stats(),
                 torch_allocated_bytes=torch.cuda.memory_allocated(),
                 torch_reserved_bytes=torch.cuda.memory_reserved(),

@@ -16,10 +16,12 @@
 #include <vector>
 #include <cerrno>
 #include <cstring>
+#include <atomic>
 
 #define API extern "C" __attribute__((visibility("default")))
 namespace {
 thread_local std::string error;
+std::atomic<std::size_t> locked_bytes{0};
 void check(hipError_t status) {
   if (status != hipSuccess) throw std::runtime_error(hipGetErrorString(status));
 }
@@ -27,7 +29,7 @@ struct Mapping {
   int fd=-1, device=0;
   void *host=MAP_FAILED, *gpu=nullptr;
   std::size_t mapped=0, bytes=0, delta=0;
-  bool registered=false;
+  bool registered=false, locked=false;
   ~Mapping() {
     if (registered) {
       int old=0;
@@ -36,6 +38,10 @@ struct Mapping {
       (void)hipDeviceSynchronize();
       (void)hipHostUnregister(host);
       (void)hipSetDevice(old);
+    }
+    if (locked) {
+      (void)munlock(host,mapped);
+      locked_bytes.fetch_sub(mapped);
     }
     if (host!=MAP_FAILED) munmap(host,mapped);
     if (fd>=0) close(fd);
@@ -58,6 +64,7 @@ template<class F> auto guard(F fn) noexcept -> decltype(fn()) {
   return {};
 }
 }
+API std::size_t ds41_mapped_locked_bytes() noexcept {return locked_bytes.load();}
 API const char *ds41_mapped_error() noexcept {return error.c_str();}
 API void *ds41_mapped_open(const char *path,uint64_t offset,std::size_t bytes) noexcept {
   return guard([&]() -> void* {
@@ -87,6 +94,15 @@ API void *ds41_mapped_open(const char *path,uint64_t offset,std::size_t bytes) n
     const int mapped_fd=state->fd;
     state->fd=-1;
     (void)::close(mapped_fd);
+    // Host registration on HMM platforms is not a substitute for a Linux
+    // non-swappable residency guarantee. Lock only this admitted payload; never
+    // mlockall the interpreter or silently continue with pageable weights.
+    if(mlock(state->host,state->mapped)!=0) {
+      const int code=errno;
+      throw std::runtime_error(std::string("mlock mapped expert failed (check memlock and host headroom): ")+std::strerror(code));
+    }
+    state->locked=true;
+    locked_bytes.fetch_add(state->mapped);
     check(hipGetDevice(&state->device));
     check(hipHostRegister(state->host,state->mapped,hipHostRegisterPortable|hipHostRegisterMapped));
     state->registered=true;

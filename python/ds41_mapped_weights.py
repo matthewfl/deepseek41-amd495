@@ -19,6 +19,7 @@ class _Library:
         self.api = C.CDLL(str(path))
         signatures = {
             "error": ([], C.c_char_p),
+            "locked_bytes": ([], C.c_size_t),
             "open": ([C.c_char_p, C.c_uint64, C.c_size_t], C.c_void_p),
             "close": ([C.c_void_p], None),
             "dlpack": ([C.c_void_p, C.POINTER(C.c_int64), C.c_size_t], C.c_void_p),
@@ -88,3 +89,17 @@ class MappedFileBytes(_Owned):
         finally:
             if raw and (capsule is None or _capsule_valid(capsule, b"dltensor")):
                 lib.dlpack_drop(raw)
+
+
+def locked_payload_stats():
+    """Subset of host RAM, never an additional copy of pool resident bytes.
+
+    Page alignment can charge overlapping file ranges twice: each mapping is
+    independently locked. Includes DLPack owners surviving handle.close().
+    """
+    return {
+        "mapped_locked_bytes": sum(
+            lib.locked_bytes() for lib in _libraries.values() if lib is not None
+        ),
+        "accounting": "subset_of_resident_host_mapped_payload_not_additive",
+    }

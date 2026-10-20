@@ -19,6 +19,10 @@ class MemorySample:
     cgroup_headroom: int | None = None
     gpu_free: int | None = None
     gpu_allocator_unused: int = 0
+    process_locked: int = 0
+    process_swap: int = 0
+    cgroup_high_events: int = 0
+    cgroup_oom_events: int = 0
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,7 @@ class Decision:
     allow_background: bool
     pressured: bool
     reason: str
+    severe: bool = False
 
 
 def psi(text):
@@ -62,6 +67,7 @@ class LinuxMemory:
 
         memory, io = pressure("memory"), pressure("io")
         headrooms = []
+        high_events = oom_events = 0
         try:
             membership = (self.proc / "self/cgroup").read_text().splitlines()
             relative = next(line[3:] for line in membership if line.startswith("0::"))
@@ -71,6 +77,25 @@ class LinuxMemory:
                 raise RuntimeError("invalid cgroup path")
             # Parent limits apply too; leaf memory.max=max does not prove no limit.
             while True:
+                try:
+                    cg_pressure = psi((candidate / "memory.pressure").read_text())
+                    for key, value in cg_pressure.items():
+                        memory[key] = max(memory.get(key, 0), value)
+                except FileNotFoundError:
+                    pass
+                try:
+                    events = dict(
+                        line.split()
+                        for line in (candidate / "memory.events")
+                        .read_text()
+                        .splitlines()
+                    )
+                    high_events += int(events.get("high", 0))
+                    oom_events += int(events.get("oom", 0)) + int(
+                        events.get("oom_kill", 0)
+                    )
+                except FileNotFoundError:
+                    pass
                 try:
                     current = int((candidate / "memory.current").read_text())
                     for name in ("memory.max", "memory.high"):
@@ -84,12 +109,24 @@ class LinuxMemory:
                 candidate = candidate.parent
         except (FileNotFoundError, StopIteration):
             pass
+        process = {}
+        try:
+            for line in (self.proc / "self/status").read_text().splitlines():
+                key, value = line.split(":", 1)
+                if key in ("VmLck", "VmSwap"):
+                    process[key] = int(value.split()[0]) * 1024
+        except FileNotFoundError:
+            pass
         return MemorySample(
             fields["MemAvailable"],
             memory.get("some", 0),
             memory.get("full", 0),
             io.get("some", 0),
             min(headrooms) if headrooms else None,
+            process_locked=process.get("VmLck", 0),
+            process_swap=process.get("VmSwap", 0),
+            cgroup_high_events=high_events,
+            cgroup_oom_events=oom_events,
             **gpu
         )
 
@@ -115,6 +152,7 @@ class BudgetPolicy:
         self.quiet_seconds, self.growth = quiet_seconds, growth_per_second
         self.last_pressure = None
         self.last_time = None
+        self.last_cgroup_events = None
 
     def decide(self, sample, *, resident, current_budget, upcoming=0, now=None):
         now = time.monotonic() if now is None else now
@@ -135,9 +173,13 @@ class BudgetPolicy:
                 - self.gpu_reserve
                 - upcoming,
             )
-        pressure = (
-            spare < 0 or sample.memory_some_avg10 >= 5 or sample.memory_full_avg10 >= 1
-        )
+        events = (sample.cgroup_high_events, sample.cgroup_oom_events)
+        previous_events = self.last_cgroup_events
+        self.last_cgroup_events = events
+        new_high = previous_events is not None and events[0] > previous_events[0]
+        new_oom = previous_events is not None and events[1] > previous_events[1]
+        severe = spare < 0 or sample.memory_full_avg10 >= 1 or new_oom
+        pressure = severe or sample.memory_some_avg10 >= 5 or new_high
         io_pressure = sample.io_some_avg10 >= 10
         desired = min(self.ceiling, max(self.floor, resident + spare))
         if pressure:
@@ -153,7 +195,7 @@ class BudgetPolicy:
                 cap = current_budget * 3 // 4 if new_episode else current_budget
                 desired = min(desired, max(self.floor, cap))
             budget = min(current_budget, desired)
-            return Decision(budget, False, False, True, "memory_pressure")
+            return Decision(budget, False, False, True, "memory_pressure", severe)
         quiet = (
             self.last_pressure is None or now - self.last_pressure >= self.quiet_seconds
         )

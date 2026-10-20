@@ -134,12 +134,56 @@ class PressureTests(unittest.TestCase):
                     ("memory.high", high),
                 ]:
                     (folder / name).write_text(str(value))
+            (cg / "parent/child/memory.pressure").write_text(
+                "some avg10=7.5 total=8\nfull avg10=0.2 total=1\n"
+            )
+            (cg / "parent/memory.events").write_text("high 3\noom 2\noom_kill 1\n")
+            (proc / "self/status").write_text("VmLck: 64 kB\nVmSwap: 8 kB\n")
             sample = LinuxMemory(proc=proc, cgroup=cg).sample()
             self.assertEqual(sample.available, 1234 * 1024)
             self.assertEqual(sample.cgroup_headroom, 20)
-            self.assertEqual(sample.memory_some_avg10, 2.5)
-            self.assertEqual(sample.memory_full_avg10, 0.1)
+            self.assertEqual(sample.memory_some_avg10, 7.5)
+            self.assertEqual(sample.memory_full_avg10, 0.2)
+            self.assertEqual(sample.cgroup_high_events, 3)
+            self.assertEqual(sample.cgroup_oom_events, 3)
+            self.assertEqual(sample.process_locked, 65536)
+            self.assertEqual(sample.process_swap, 8192)
             self.assertEqual(sample.io_some_avg10, 0)
+
+    def test_moderate_pressure_preserves_baselines_severe_is_explicit(self):
+        moderate = self.policy().decide(
+            MemorySample(100 * G, memory_some_avg10=6),
+            resident=40 * G,
+            current_budget=80 * G,
+            now=0,
+        )
+        self.assertTrue(moderate.pressured)
+        self.assertFalse(moderate.severe)
+        severe = self.policy().decide(
+            MemorySample(3 * G), resident=40 * G, current_budget=80 * G, now=0
+        )
+        self.assertTrue(severe.severe)
+        policy = self.policy()
+        policy.decide(
+            MemorySample(100 * G, cgroup_oom_events=8),
+            resident=40 * G,
+            current_budget=80 * G,
+            now=0,
+        )
+        oom = policy.decide(
+            MemorySample(100 * G, cgroup_oom_events=9),
+            resident=40 * G,
+            current_budget=80 * G,
+            now=1,
+        )
+        self.assertTrue(oom.severe)
+        unchanged = policy.decide(
+            MemorySample(100 * G, cgroup_oom_events=9),
+            resident=40 * G,
+            current_budget=oom.budget,
+            now=2,
+        )
+        self.assertFalse(unchanged.severe)
 
     def test_missing_available_fails_and_psi_parser(self):
         self.assertEqual(psi("some avg10=1.2 total=7\n"), {"some": 1.2})
