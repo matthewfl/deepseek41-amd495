@@ -207,6 +207,17 @@ if(DS41_GPU_PROBES)
     DEPENDS experiments/routed_gate_up.hip src/hip/native_kernels.cuh VERBATIM)
   add_custom_target(routed-gate-up-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gate_up_probe.so)
 
+  # Small-route-tile research library; does not replace the serving WMMA build.
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_small_tile_probe.so
+    COMMAND ${DS41_HIPCC} -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC
+      -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee
+      -I${CMAKE_CURRENT_SOURCE_DIR}/src/hip
+      ${CMAKE_CURRENT_SOURCE_DIR}/experiments/routed_small_tile.hip
+      -o ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_small_tile_probe.so
+    DEPENDS experiments/routed_small_tile.hip src/hip/native_kernels.cuh VERBATIM)
+  add_custom_target(routed-small-tile-probe DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_small_tile_probe.so)
+
+
   add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libds41_routed_gemv_probe.so
     COMMAND ${DS41_HIPCC} -std=c++17 -O3 --offload-arch=gfx1151 -shared -fPIC -fvisibility=hidden
       -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee

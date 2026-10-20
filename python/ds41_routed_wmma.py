@@ -89,8 +89,10 @@ class RoutedWmma:
             raise ValueError("invalid FP4 decoder")
         self.fp4_decode = fp4_decode
         self.route_tile = operator.index(route_tile)
-        if self.route_tile not in (64, 128, 256):
-            raise ValueError("route tile must be64,128or256")
+        if self.route_tile not in (16, 64, 128, 256):
+            raise ValueError("route tile must be16,64,128or256")
+        if self.route_tile == 16 and library is None:
+            raise ValueError("16-row tile requires an explicit experimental library")
         self.ops = ops or NativeOps()
         self._admission_identity = object()
         self.device = torch.cuda.current_device()
@@ -257,7 +259,7 @@ class RoutedWmma:
             indices.ndim != 2
             or indices.dtype not in (torch.int32, torch.int64)
             or not 1 <= experts <= 1024
-            or bn not in (64, 128, 256)
+            or bn not in (16, 64, 128, 256)
         ):
             raise ValueError("invalid route geometry")
         tokens, topk = indices.shape

@@ -4010,3 +4010,11 @@ Two actual experts tested with runtime QAT/router-weighted importance and disjoi
 a sufficient fix; no fallback is enabled or quality gate relaxed. An initial
 cross-capture split was invalidated because a saved replay duplicated training
 inputs; its artifact is explicitly marked invalid. See `FAST_ITERATION.md`.
+
+### Small-route WMMA experiment rejected by component evidence
+
+An isolated16-route tile preserves random native-FP4 FFN outputs at1/5/16positions
+but loses to64-route WMMA. At5positions, gate projection event-window time rises
+2.139ms ->2.578ms and full FFN5.22ms ->5.73ms. Two short resident tests suffice;
+no model run or serving binary replacement is made. Candidate source and build
+recipe remain isolated for review. See `FAST_ITERATION.md`.

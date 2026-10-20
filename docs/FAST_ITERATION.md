@@ -1403,3 +1403,49 @@ separately; the final `real-expert-importance-screen` uses the actual runtime
 importance method. This supplements the earlier decoded-projection codec screen
 with real native/compact execution, without a full-model load. All jobs exited
 normally and no precision manifest or serving defaults were changed.
+
+### Small route tile: exact, but slower (not selected)
+
+The isolated `experiments/routed_small_tile.hip` extends the existing WMMA
+projection to a16-route tile. Eight waves each produce16 output channels with
+one accumulator fragment rather than pairing waves across a minimum64-route
+tile. Native packed decoding, K=64 staging, BF16 matrix operations, F32
+accumulation and BF16 output are reused. Only128threads stage the smaller input
+tile; all256 still cooperatively stage the128weight rows. The baseline source
+and attribution remain recorded. This is a new geometry experiment, not a port
+of a different mathematical operator.
+
+`check_routed_small_tile.py` uses random native-FP4 weights at real5120/2304
+shapes,24experts/top6 and1/5/16positions. Complete FFN outputs match the old WMMA
+bit-for-bit in both runs. Five-position medians are5.22ms old versus5.73–5.82ms
+candidate. The follow-up CUDA/HIP-event window around20 preallocated gate
+projection calls confirms a GPU loss:2.139ms versus2.578ms at5positions;
+0.859/1.053ms at1 and2.336/3.049ms at16. These windows include launch gaps,
+not exclusive kernel duration, but each uses the identical adapter loop.
+The candidate is not a beneficial small-batch replacement. The initial16-row
+full-FFN timing was noisy; its apparent win disappears in the follow-up.
+
+For context, the existing selected GEMV takes~1.35ms for1position and6.43ms for
+5 on these random routes. Its16-position FFN differs slightly from WMMA
+(NMSE2.31e-9), reaffirming that switching arithmetic by batch size needs replay
+qualification even when local error is tiny. Random-weight equality in other
+cases does not qualify mixed arithmetic on the released model.
+
+No default/serving WMMA binary was overwritten. Production native source remains
+unchanged; optional Python16-row geometry requires an explicit experimental
+library. The CMake target `routed-small-tile-probe` builds a separate library;
+pass its path through `--library`. Original tested build command:
+
+```
+mkdir -p build-small-tile
+/opt/rocm/bin/hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC \
+  -fno-fast-math -ffp-contract=off -fdenormal-fp-math=ieee \
+  -Isrc/hip experiments/routed_small_tile.hip \
+  -o build-small-tile/libds41_routed_wmma_probe.so
+```
+
+Evidence: `routed-small-tile-build.log`, `routed-small-tile-screen.{json,log}`,
+and `routed-small-tile-events.{json,log}`. Both GPU jobs completed normally under
+the suite lock/600s cap. No model load, actual context or disk IO was necessary.
+FP2/other tilings in the copied library are not newly qualified by this screen.
+Keep this candidate isolated; no full-model run is warranted for this loss.
