@@ -74,3 +74,34 @@ CPU state tests: `PYTHONPATH=python .venv-reference/bin/python
 ordinary trim protection, upgrade snapshot ownership, fallback selection,
 severe-only cold eviction, and GPU-event safety using synthetic pool state.
 No GPU performance claim follows from those tests.
+
+## First native IQ1 bridge
+
+`native/ds41_iq1_projection.cuh` reuses the original ggml
+`vec_dot_iq1_s_q8_1` and its grid tables. Its Q8_1 input conversion adapts the
+existing ggml quantization arithmetic with source attribution. The header offers
+a one-token GPU-ID projection accepting per-expert payload pointers and format
+bytes; format1 selects IQ1_S, all other formats leave their output slots alone.
+This allows a mixed dispatcher to submit each implementation without CPU route
+readback. This initial bridge does not yet implement FP4 dispatch or install an
+engine registry; the native decode agent owns that integration.
+
+Input/output are F32, strides are element counts; input_rows1 shares gate/up
+activation across6 routes, input_rows6 gives route-local down inputs. Scratch is
+`input_rows*(columns/32)*36` bytes. The packed IQ1_S projection uses50bytes per256
+weights (half block scale +32 index bytes +16 high/scale bytes), rows contiguous.
+Actual gate/up2304x5120 payloads are2,304,000bytes each; down5120x2304 is also
+2,304,000bytes, totaling6,912,000bytes per expert. An expert's three projections
+require separate pointer descriptors and declared geometry. The caller must keep
+payloads/descriptors/scratch alive through stream completion and freeze the
+selected descriptors through graph launches and any speculative replay.
+
+`experiments/check_iq1_route_bridge.py` encodes synthetic matrices using the
+existing ggml IQ1 encoder, dequantizes with the existing decoder, and compares
+GPU projection to a CPU oracle including the original Q8_1 sum correction.
+The six-route fixture tests shared/route-local input, padded input/output strides,
+repeated/permuted GPU IDs and mixed-format slot preservation. Max absolute error
+is about2.7e-5, within F32 accumulation tolerance; output slots for other formats
+and padding retain their sentinel exactly. Evidence:
+`records/iq1-route-bridge-six.log`. This proves a small operator interface; it
+proves neither real-model quality nor end-to-end speed.
