@@ -2475,7 +2475,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
     const auto adaptive_enabled = [](const char * key) {
         const char * value=std::getenv(key);return value && std::strcmp(value,"1")==0;
     };
-    if (adaptive_enabled("LUCE_DS41_ADAPTIVE_DECODE") || adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
+    if (adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
         const uint64_t mtp_reserve = 8ull << 30; // native-value MTP artifact is 7.913GiB; reserve full 8GiB before materialization
         const uint64_t workspace_and_io = luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context); // default64K plan16GiB; explicit <=512 diagnostic8GiB
         const uint64_t host_reserve = 8ull<<30;
@@ -2804,7 +2804,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
 #if defined(__linux__)
         // Adaptive residency always uses a locked tensor-span mapping; never
         // silently fall back to an unpinned owned vector.
-        keep_embedding_mapping=keep_embedding_mapping || adaptive_enabled("LUCE_DS41_ADAPTIVE_DECODE") || adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN");
+        keep_embedding_mapping=keep_embedding_mapping || adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN");
 #endif
         if(keep_embedding_mapping) {
             out.embedder.mmap_addr=emb_mmap.addr;out.embedder.mmap_len=emb_mmap.len;
@@ -2817,7 +2817,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             emb_mmap.addr=nullptr;emb_mmap.len=0;
             out.embedder.tok_embd_bytes=(const uint8_t*)out.embedder.mmap_addr+a.file_offset;
 #if defined(__linux__)
-            if (adaptive_enabled("LUCE_DS41_ADAPTIVE_DECODE") || adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
+            if (adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
                 const size_t page=size_t(::sysconf(_SC_PAGESIZE));
                 const uintptr_t begin=uintptr_t(out.embedder.tok_embd_bytes)&~uintptr_t(page-1);
                 const uintptr_t end=(uintptr_t(out.embedder.tok_embd_bytes)+a.file_size+page-1)&~uintptr_t(page-1);
@@ -2986,28 +2986,8 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         return false;
     }
 
-    // Decode-only physical payload indirection for the proven type107 engine.
-    // Startup coverage is complete before accepting a request. This stage uses
-    // canonical already-resident buffers; it does not claim independent freeing.
-    const char * adaptive_pointers = std::getenv("LUCE_DS41_ADAPTIVE_DECODE");
-    if (adaptive_pointers && std::strcmp(adaptive_pointers, "1") == 0) {
-        size_t bound = 0;
-        for (auto & layer : out.layers) {
-            for (auto tensor : {layer.ffn_gate_exps,layer.ffn_up_exps,layer.ffn_down_exps}) {
-                if (!tensor || tensor->type != GGML_TYPE_Q2_0_ROCMFP2 || !tensor->data ||
-                    !ggml_cuda_ds41_register_expert_pointers(tensor->data,tensor->nb[2],int(tensor->ne[2]))) {
-                    set_last_error("adaptive decode requires complete resident type107 expert coverage");
-                    free_deepseek4_weights(out); return false;
-                }
-                ++bound;
-            }
-        }
-        std::fprintf(stderr,"[ds41-adaptive] registered %zu type107 projection pointer tables; q1 K5120/2304 only\n",bound);
-    }
-
-    // Complete baseline descriptors for the separate typed whole-FFN path.
-    // Keep canonical GGUF ownership until independently owned baseline loading
-    // replaces it; this initial bridge does not claim per-expert reclamation.
+    // The adaptive server has one expert path: complete compact baseline
+    // descriptors plus ready-only mixed-precision versions in its registry.
     const char * adaptive_mixed = std::getenv("LUCE_DS41_ADAPTIVE_MIXED_FFN");
     if (adaptive_mixed && std::strcmp(adaptive_mixed,"1") == 0) {
         for (const auto & layer : out.layers) {

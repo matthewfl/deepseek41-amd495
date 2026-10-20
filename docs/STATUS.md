@@ -31,8 +31,9 @@ These are implementation statements, not claims of integrated acceptance.
 4. No real learned replacement has passed every gate in the latest live campaign.
    Restart/revalidation/rollback and broad output quality remain incomplete.
 5. MTP integration and its mixed-version/KV transaction qualification are unfinished.
-6. Some inherited shared graph/drafter helpers and internal environment switches
-   remain. Public launch profiles, multi-model routing and unrelated factory
+6. Shared graph/scoring helpers and internal environment switches remain where
+   the current native implementation still references them; alternate serving
+   backend and launch implementations were removed. Public launch profiles, multi-model routing and unrelated factory
    backends have been removed. The registry implementation is separated into worker, policy, publication,
    memory, quality, maintenance and lifecycle files.
 

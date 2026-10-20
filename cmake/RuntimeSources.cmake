@@ -3,14 +3,7 @@ set(DS41_RUNTIME_SOURCES
     src/errors.cpp
     src/qwen35/gguf_target_loader.cpp
     src/qwen35/qwen35_target_graph.cpp
-    src/qwen35/qwen35_roctx.cpp
-    src/bailingmoe3/bailingmoe3_loader.cpp
     src/bailingmoe3/bailingmoe3_graph.cpp
-    src/bailingmoe3/bailingmoe3_backend.cpp
-    src/draft/draft_gguf_loader.cpp
-    src/draft/draft_safetensors_loader.cpp
-    src/draft/draft_graph.cpp
-    src/pflash/anchor_scan.cpp
     src/pflash/pflash_selection.cpp
     src/pflash/pflash_fold.cpp
     src/pflash/pflash_request_probe.cpp
@@ -23,7 +16,6 @@ set(DS41_RUNTIME_SOURCES
     src/pflash/pflash_compress.cpp
     src/pflash/qwen35_drafter.cpp
     src/pflash/qwen35_loader.cpp
-    src/pflash/kvflash_drafter_scorer.cpp
     src/deepseek4/deepseek4_loader.cpp
     src/deepseek4/deepseek4_graph.cpp
     src/deepseek4/deepseek4_candidates.cpp
@@ -36,9 +28,6 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_seq_engine.cpp
     src/deepseek4/deepseek4_backend.cpp
     src/deepseek4/sequence_quality_owner.cpp
-    src/deepseek4/deepseek4_daemon.cpp
-    src/deepseek4/deepseek4_layer_split_adapter.cpp
-    src/deepseek4/deepseek4_target_shard_ipc_daemon.cpp
     src/deepseek4/deepseek4_dspark.cpp
     src/deepseek4/deepseek4_dspark_spec.cpp
     src/deepseek4/deepseek4_cluster.cpp
@@ -47,55 +36,27 @@ set(DS41_RUNTIME_SOURCES
     src/common/host_stream_flag.cpp
     src/common/vision/image_decode.cpp
     src/common/vision/image_resize.cpp
-    src/common/vision/mmproj_file.cpp
     src/deepseek4/deepseek4_vision_preprocess.cpp
     src/deepseek4/deepseek4_image_prompt.cpp
     src/deepseek4/deepseek4_image_assembly.cpp
     src/deepseek4/deepseek4_image_admission.cpp
     src/deepseek4/deepseek4_image_policy.cpp
     src/server/image_input.cpp
-    src/flashprefill_q8.cpp
-    src/kv_cache.cpp
     src/kv_quant.cpp
     src/delta_net_chunked.cpp
     src/delta_net_specla.cpp
     src/laguna/laguna_target_loader.cpp
-    src/laguna/laguna_target_graph.cpp
-    src/laguna/laguna_daemon.cpp
-    src/laguna/laguna_backend.cpp
-    src/laguna/laguna_layer_split_adapter.cpp
-    src/laguna/laguna_dflash_target.cpp
     src/common/backend_ipc.cpp
     src/common/dynamic_backend.cpp
-    src/common/domino_head.cpp
     src/common/dspark_head.cpp
-    src/common/dflash2_head.cpp
-    src/common/dflash2_batch.cpp
-    src/common/target_shard_ipc.cpp
-    src/common/target_shard_ipc_daemon.cpp
-    src/common/dflash_feature_ring.cpp
-    src/common/dflash_capture.cpp
-    src/common/dflash_draft_ipc.cpp
-    src/common/dflash_draft_ipc_daemon.cpp
     src/common/pflash_drafter_ipc.cpp
-    src/common/dflash_draft_graph.cpp
-    src/common/dflash_draft_kv.cpp
-    src/common/draft_swa.cpp
-    src/common/dflash_spec_decode.cpp
     src/common/concurrency/paged_kv_pool.cpp
     src/common/concurrency/seq_slot_manager.cpp
     src/common/concurrency/paged_kv_offload.cpp
-    src/common/layer_split_backend.cpp
-    src/common/layer_split_runtime.cpp
-    src/qwen35/graph_builders.cpp
     src/qwen35moe/qwen35moe_ffn.cpp
-    src/qwen35moe/qwen35moe_backend.cpp
-    src/qwen35moe/qwen35moe_daemon.cpp
-    src/qwen35moe/qwen35moe_pipelined_decode.cpp
     src/common/moe_hybrid_placement.cpp
     src/common/moe_hybrid_routing_stats.cpp
     src/common/moe_hybrid_storage.cpp
-    src/common/spark_corpus.cpp
     src/common/moe_hybrid_ffn_eval.cpp
     src/common/moe_hybrid_expert_cache.cpp
     src/common/platform_io.cpp
@@ -104,44 +65,20 @@ set(DS41_RUNTIME_SOURCES
     src/common/moe_expert_compute.cpp
     src/common/moe_expert_compute_cpu.cpp
     src/common/moe_expert_compute_ipc.cpp
-    src/common/moe_hybrid_swap_manager.cpp
     src/common/moe_routing_collector.cpp
-    src/qwen35/layer_split_forward.cpp
-    src/qwen35/qwen35_target_shard_ipc.cpp
-    src/qwen35/qwen35_target_shard_ipc_daemon.cpp
-    src/qwen35/layer_split_daemon.cpp
-    src/qwen35/qwen35_backend.cpp
-    src/qwen35/qwen35_backend_images.cpp
-    src/qwen35/qwen35_image_prompt.cpp
-    src/qwen35/qwen35_vision.cpp
-    src/qwen35/qwen35_tensor_parallel.cpp
-    src/qwen35/concurrency/qwen35_seq_engine.cpp
-    src/qwen35/qwen35_layer_split_adapter.cpp
-    src/qwen35/qwen35_dflash_target.cpp
-    src/qwen35/qwen35_layer_split_dflash_target.cpp
-    src/qwen35/layer_split_daemon_loop.cpp
-    src/qwen35/qwen35_daemon.cpp
     src/common/sampler.cpp
     src/common/gbnf.cpp
     src/common/output_constraint.cpp
-    src/common/backend_precision.cpp
     src/common/daemon_loop.cpp
     src/common/gguf_inspect.cpp
     src/common/backend_plan.cpp
     src/common/backend_factory.cpp
     src/common/feature_gate.cpp
     src/placement/placement_config.cpp
-    src/placement/device_select.cpp
     src/cluster/cluster_config.cpp
     src/cluster/cluster_protocol.cpp
-    src/cluster/cluster_control.cpp
-    src/cluster/cluster_comm.cpp
     src/cluster/fast_reduce.cpp
     src/cluster/cluster_expert_placement.cpp
-    src/cluster/cluster_decision_hooks.cpp
-    src/cluster/cluster_head_backend.cpp
-    src/cluster/cluster_worker_main.cpp
-    src/common/layer_split_utils.cpp
     src/common/ddtree.cpp
     src/common/peer_access.cpp
     src/engine/luce_engine.cpp
@@ -164,12 +101,9 @@ set(DS41_RUNTIME_SOURCES
     deps/llama.cpp/common/jinja/runtime.cpp
     deps/llama.cpp/common/jinja/value.cpp
     deps/llama.cpp/common/jinja/string.cpp
-    deps/llama.cpp/common/jinja/caps.cpp
     deps/llama.cpp/common/unicode.cpp
     src/common/platform_io_uring.cpp
     src/deepseek4/deepseek4_hc_cuda.cu
-    src/rms_norm_hip.cu
-    src/common/geometric_draft_topk_cuda.cu
     src/common/specla_commit_cuda.cu
     src/deepseek4/expert_maintenance_bridge.cpp
     src/deepseek4/expert_sample_export.cpp

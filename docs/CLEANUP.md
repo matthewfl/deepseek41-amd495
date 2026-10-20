@@ -38,7 +38,7 @@ This archive is optional historical recovery material, not a build/runtime
 input. Git history also preserves the removed documents and source. The original
 native checkout and unfinished WIP worktrees remain untouched for comparison.
 
-## Further internal cleanup
+## Source selection and remaining boundaries
 
 The source migration is not the entire cleanup. The native build now has one fixed AMD495 source list, the factory selects only
 DS4.1, and launch profiles, multi-model dispatch and the experimental CLI have
@@ -59,3 +59,19 @@ label. The one operator timing harness is a separate optional benchmark target,
 not a correctness test. Clean-build verification must ensure no removed
 path is required and no stale artifact is masking missing source. A source move
 or a passing codec fixture is not proof of model throughput or output quality.
+
+
+## Unused implementation removal
+
+The current HTTP link map used 114 of the 180 native translation units. The 66
+unused units were removed from the target, then the server, all 14 GPU fixtures
+and the operator harness linked successfully. Compiler dependency records and
+textual include reachability were used to retain required shared headers.
+159 unused native source/header files were then deleted, including alternate
+backend/daemon, cluster-launch, unrelated draft and old radix-cache code. The
+legacy type107-only adaptive loader entry was also removed: the current server
+has one mixed-precision expert registry path. The converter is built only through
+the root project, not a second standalone CMake entrypoint.
+
+No execution algorithm, quantization arithmetic or active inference kernel was
+changed by this removal. Deleted tracked code remains recoverable from Git.
