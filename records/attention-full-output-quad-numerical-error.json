@@ -1,8 +1,0 @@
-{
-  "status": "failed",
-  "scope": "Resident random attention: score reuse versus the unchanged split-output kernel.",
-  "head_tile": 16,
-  "variant": "quad",
-  "cases": [],
-  "error": "AssertionError({'rows': 1, 'topk': 640, 'compile_and_first_seconds': 6.860816585998691, 'bit_exact': False, 'nmse': 2.083012580871582, 'max_abs': 0.06494140625, 'modes': {}})"
-}

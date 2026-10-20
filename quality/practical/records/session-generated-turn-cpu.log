@@ -1,2 +1,0 @@
-PASS mock1/2/4 scenario generation, semantic nonce isolation (no token agreement), cached-prefix/new-suffix counters, capacity-inconclusive handling, observed-publication counters, cancellation-after-retention and fresh recovery; no network/model/GPU
-PASS generated-answer reuse gate rejects ancestor-only prefix hits and requires agent-turn evidence beyond previous prompt

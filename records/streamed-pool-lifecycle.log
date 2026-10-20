@@ -1,9 +1,0 @@
-
-warning: Loadable section ".dynstr" outside of ELF segments
-  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
-[Thread debugging using libthread_db enabled]
-Using host libthread_db library "/usr/lib/libthread_db.so.1".
-[Detaching after vfork from child process 78371]
-[Detaching after vfork from child process 78374]
-{"status": "pass", "scope": "Actual native expert pool: streamed chunk replay and partial-load retirement.\n\nEight resident-format experts only, no model/KV load or throughput claim.\n", "chunk_replay": {"exact": true, "chunk_rows": 64, "rows": 129, "tail_rows": 1, "hot_path_exact": true, "hot_path_not_streamed": true, "leases_retired": true}, "partial_failure": {"propagated": true, "no_shared_callback": true, "completion_events_recorded": true, "pins_released": true, "drained_reclaim": true}, "admission": {"undersized_budget_declined_before_load": true}, "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6"}
-[Inferior 1 (process 78293) exited normally]

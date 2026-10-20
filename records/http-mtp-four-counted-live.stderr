@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/home/llm-server/ds41-adaptive-runtime/tests/check_http_live.py", line 88, in <module>
-    assert peak_contexts >= args.streams + 1, (
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: ('did not observe simultaneous runtime contexts', 4)

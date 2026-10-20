@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cmake -S "$root" -B "$root/build/server" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDS41_BUILD_SERVER=ON
+cmake --build "$root/build/server" --target ds41-server -j32

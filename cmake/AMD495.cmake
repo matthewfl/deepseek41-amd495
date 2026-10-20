@@ -1,0 +1,14 @@
+# One supported backend. These are implementation settings, not launch profiles.
+set(LUCE_GPU_BACKEND hip CACHE STRING "" FORCE)
+set(LUCE_HIP_ARCHITECTURES gfx1151 CACHE STRING "" FORCE)
+set(CMAKE_HIP_ARCHITECTURES gfx1151 CACHE STRING "" FORCE)
+set(LUCE_ENABLE_MIXED_CUDA_HIP OFF CACHE BOOL "" FORCE)
+set(LUCE_CLUSTER OFF CACHE BOOL "" FORCE)
+set(LUCE_TESTS OFF CACHE BOOL "" FORCE)
+set(LUCE_SERVER ON CACHE BOOL "" FORCE)
+set(LUCE_IMAGE_CODECS OFF CACHE BOOL "" FORCE)
+set(LUCE_DS4_MIX_CONVERTER ON CACHE BOOL "" FORCE)
+set(LUCE_DS4_ROCWMMA_INCLUDE_DIR "${PROJECT_SOURCE_DIR}/third_party/rocwmma/include" CACHE PATH "" FORCE)
+set(GGML_HIP_ROCWMMA_INCLUDE_DIR "${PROJECT_SOURCE_DIR}/third_party/rocwmma/include" CACHE PATH "" FORCE)
+# Preserve the compiled packed-prefetch/paired pipeline used by the source base.
+set(GGML_HIP_DS41_PROFILE ON CACHE BOOL "" FORCE)

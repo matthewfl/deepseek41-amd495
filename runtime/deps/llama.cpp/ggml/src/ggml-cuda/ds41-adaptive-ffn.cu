@@ -1,0 +1,148 @@
+#include "ds41-adaptive-ffn.cuh"
+#include "ds41-sample-layout.h"
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#if defined(GGML_USE_HIP)
+#include "ds41-mixed-kernels/native/ds41_batched_mixed_ffn.cuh"
+#include "ds41-sample-capture.cuh"
+
+static __global__ void ds41_sum_weighted_routes(const float * routes,const float * shared,const float * weights,
+        float * output,int dim,int used,const int32_t * ids,unsigned long long * counts,int experts,const uint8_t * formats, const float * input, ds41_sample_tail * samples) {
+    int index=blockIdx.x*blockDim.x+threadIdx.x;
+    if(counts && blockIdx.x==0 && threadIdx.x<used && weights[threadIdx.x]!=0.f){
+        const int expert=ids[threadIdx.x];
+        if(expert>=0&&expert<experts){atomicAdd(counts+expert,1ull);if(formats[expert]==4)atomicAdd(counts+experts+expert,1ull);}
+    }
+    ds41_capture_sample(samples,input,ids,weights,formats,dim,used,experts);
+    if(index>=dim)return;
+    // Inputs have already been route weighted according to their codec's
+    // established activation/rounding boundary. Never multiply routing again.
+    float sum=0.f;
+    for(int slot=0;slot<used;++slot)if(weights[slot]!=0.f)sum=__fadd_rn(sum,routes[slot*dim+index]);
+    output[index]=__fadd_rn(sum,shared[index]);
+}
+
+bool ggml_cuda_ds41_adaptive_ffn_supported(const ggml_tensor * dst) {
+    if(!dst || dst->type!=GGML_TYPE_F32)return false;
+    if(dst->ne[1]>1 && dst->src[7] && !dst->src[8])return false;
+    if(dst->src[8] && (!dst->src[7] || dst->src[8]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[8]) || dst->src[8]->ne[0]!=4 || ggml_nelements(dst->src[8])!=4*dst->ne[1]))return false;
+    for(int j=0;j<7;++j)if(!dst->src[j] || !ggml_is_contiguous(dst->src[j]))return false;
+    if(dst->src[7] && (dst->src[7]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[7]) || (ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0] && ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0]+sizeof(ds41_sample_tail)/8)))return false;
+    int32_t inter=0;float limit=0;memcpy(&inter,dst->op_params,4);memcpy(&limit,(const char*)dst->op_params+4,4);
+    const int64_t dim=dst->ne[0],routes=dst->src[1]->ne[0],experts=dst->src[3]->ne[0];
+    return dim>=256&&dim<=8192&&dim%256==0&&dst->ne[1]>=1&&dst->ne[1]<=5&&dst->ne[2]==1&&dst->ne[3]==1&&
+        inter>=256&&inter<=8192&&inter%256==0&&std::isfinite(limit)&&limit>0&&
+        routes>=1&&routes*dst->ne[1]<=32&&experts>=1&&experts<=4096&&
+        dst->src[0]->type==GGML_TYPE_F32&&ggml_nelements(dst->src[0])==dim*dst->ne[1]&&
+        dst->src[1]->type==GGML_TYPE_I32&&ggml_nelements(dst->src[1])==routes*dst->ne[1]&&dst->src[1]->ne[1]==dst->ne[1]&&
+        dst->src[2]->type==GGML_TYPE_F32&&ggml_nelements(dst->src[2])==routes*dst->ne[1]&&
+        dst->src[3]->type==GGML_TYPE_I64&&dst->src[3]->ne[1]==6&&ggml_nelements(dst->src[3])==6*experts&&
+        dst->src[4]->type==GGML_TYPE_I8&&ggml_nelements(dst->src[4])==experts&&
+        dst->src[5]->type==GGML_TYPE_F32&&
+        dst->src[6]->type==GGML_TYPE_F32&&ggml_nelements(dst->src[6])==dim*dst->ne[1];
+}
+
+static __global__ void ds41_expand_token_routes(const float*x,float*expanded,int dim,int used,int tokens){int i=blockIdx.x*blockDim.x+threadIdx.x;if(i<dim*used*tokens)expanded[i]=x[(i/(dim*used))*dim+i%dim];}
+static __global__ void ds41_sum_batched_routes(const float*routes,const float*shared,const float*weights,float*out,int dim,int used,int tokens){int i=blockIdx.x*blockDim.x+threadIdx.x;if(i>=dim*tokens)return;int t=i/dim,d=i%dim;float sum=0;for(int r=0;r<used;r++)if(weights[t*used+r]!=0)sum=__fadd_rn(sum,routes[(t*used+r)*dim+d]);out[i]=__fadd_rn(sum,shared[i]);}
+
+void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor * dst) {
+    GGML_ASSERT(ggml_cuda_ds41_adaptive_ffn_supported(dst));
+    static std::atomic<bool> announced{false};
+    if (!announced.exchange(true,std::memory_order_relaxed))
+        std::fprintf(stderr,"[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here\n");
+    int32_t inter=0;float limit=0;memcpy(&inter,dst->op_params,4);memcpy(&limit,(const char*)dst->op_params+4,4);
+    const int dim=int(dst->ne[0]),routes=int(dst->src[1]->ne[0]),experts=int(dst->src[3]->ne[0]);
+    if(dst->ne[1]>1){
+        const int tokens=int(dst->ne[1]),total=routes*tokens;
+        auto*base=static_cast<uint8_t*>(dst->src[5]->data);
+        size_t offset=ds41_mixed::workspace_bytes(dim,inter,total);
+        auto workspace=ds41_mixed::workspace_from_buffer(base,dim,inter,total);
+        offset=(offset+255)/256*256;
+        workspace.q8_input=base+offset;offset+=size_t(total)*dim/32*36;
+        offset=(offset+255)/256*256;
+        workspace.native_activation=reinterpret_cast<unsigned short*>(base+offset);offset+=size_t(total)*dim*2;
+        offset=(offset+255)/256*256;
+        auto*expanded=reinterpret_cast<float*>(base+offset);offset+=size_t(total)*dim*4;
+        auto*contrib=reinterpret_cast<float*>(base+offset);offset+=size_t(total)*dim*4;
+        GGML_ASSERT(offset<=ggml_nbytes(dst->src[5]));
+        auto stream=ctx.stream();
+        ds41_expand_token_routes<<<(total*dim+255)/256,256,0,stream>>>(static_cast<const float*>(dst->src[0]->data),expanded,dim,routes,tokens);
+        CUDA_CHECK(cudaGetLastError());
+        CUDA_CHECK(ds41_mixed::launch_batched(static_cast<const uint64_t*>(dst->src[3]->data),static_cast<const uint8_t*>(dst->src[4]->data),static_cast<const int32_t*>(dst->src[1]->data),expanded,static_cast<const float*>(dst->src[2]->data),contrib,workspace,dim,inter,total,experts,dim,limit,stream));
+        ds41_sum_batched_routes<<<(dim*tokens+255)/256,256,0,stream>>>(contrib,static_cast<const float*>(dst->src[6]->data),static_cast<const float*>(dst->src[2]->data),static_cast<float*>(dst->data),dim,routes,tokens);
+        CUDA_CHECK(cudaGetLastError());
+        if(dst->src[8]) {
+            auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
+            auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
+            ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens);
+            CUDA_CHECK(cudaGetLastError());
+        }
+        return;
+    }
+    const size_t workspace_bytes=ds41_mixed::workspace_bytes(dim,inter,routes);
+    const size_t route_offset=(workspace_bytes+255)/256*256;
+    GGML_ASSERT(route_offset+size_t(routes)*dim*sizeof(float)<=ggml_nbytes(dst->src[5]));
+    auto * allocation=static_cast<uint8_t *>(dst->src[5]->data);
+    auto workspace=ds41_mixed::workspace_from_buffer(allocation,dim,inter,routes);
+    auto * route_output=reinterpret_cast<float *>(allocation+route_offset);
+    auto stream=ctx.stream();
+    CUDA_CHECK(ds41_mixed::launch(static_cast<const uint64_t *>(dst->src[3]->data),
+        static_cast<const uint8_t *>(dst->src[4]->data),static_cast<const int32_t *>(dst->src[1]->data),
+        static_cast<const float *>(dst->src[0]->data),static_cast<const float *>(dst->src[2]->data),
+        route_output,workspace,dim,inter,routes,experts,dim,limit,stream));
+    ds41_sum_weighted_routes<<<(dim+255)/256,256,0,stream>>>(route_output,
+        static_cast<const float *>(dst->src[6]->data),static_cast<const float *>(dst->src[2]->data),static_cast<float *>(dst->data),dim,routes,
+        static_cast<const int32_t *>(dst->src[1]->data),
+        dst->src[7]&&!dst->src[8]?static_cast<unsigned long long *>(dst->src[7]->data):nullptr,experts,static_cast<const uint8_t *>(dst->src[4]->data),static_cast<const float *>(dst->src[0]->data),
+        dst->src[7] && !dst->src[8] && ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail *>(static_cast<uint64_t *>(dst->src[7]->data)+2*experts):nullptr);
+    CUDA_CHECK(cudaGetLastError());
+    if(dst->src[8]) {
+        auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
+        auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
+        ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,1);
+        CUDA_CHECK(cudaGetLastError());
+    }
+}
+
+#include "ds41-prefill-journal.cuh"
+bool ggml_cuda_ds41_prefill_capture_supported(const ggml_tensor *dst) {
+    if(!dst||dst->type!=GGML_TYPE_I32||ggml_nelements(dst)!=1)return false;
+    for(int i=0;i<5;++i)if(!dst->src[i])return false;
+    const auto*x=dst->src[1];const auto*ids=dst->src[2];const auto*w=dst->src[3];const auto*j=dst->src[4];
+    int experts=0;memcpy(&experts,dst->op_params,sizeof(experts));
+    return dst->src[0]->type==GGML_TYPE_F32&&ggml_are_same_shape(dst->src[0],x)&&experts>=6&&experts<=4096&&x->type==GGML_TYPE_F32&&ggml_is_contiguous(x)&&
+        x->ne[0]==DS41_SAMPLE_WIDTH&&x->ne[1]>=1&&x->ne[1]<=16384&&x->ne[2]==1&&x->ne[3]==1&&
+        ids->type==GGML_TYPE_I32&&ggml_is_contiguous(ids)&&ids->ne[0]==DS41_SAMPLE_ROUTES&&ids->ne[1]==x->ne[1]&&ggml_nelements(ids)==DS41_SAMPLE_ROUTES*x->ne[1]&&
+        w->type==GGML_TYPE_F32&&ggml_is_contiguous(w)&&ggml_nelements(w)==ggml_nelements(ids)&&
+        j->type==GGML_TYPE_I64&&ggml_is_contiguous(j)&&ggml_nelements(j)==2*experts+sizeof(ds41_sample_tail)/8;
+}
+void ggml_cuda_op_ds41_prefill_capture(ggml_backend_cuda_context&ctx,ggml_tensor*dst) {
+    GGML_ASSERT(ggml_cuda_ds41_prefill_capture_supported(dst));
+    int experts=0;memcpy(&experts,dst->op_params,sizeof(experts));
+    auto*counts=static_cast<uint64_t*>(dst->src[4]->data);
+    ds41_capture_prefill_slice<<<1,256,0,ctx.stream()>>>(counts,
+        reinterpret_cast<ds41_sample_tail*>(counts+2*experts),
+        static_cast<const float*>(dst->src[1]->data),static_cast<const int32_t*>(dst->src[2]->data),
+        static_cast<const float*>(dst->src[3]->data),experts,int(dst->src[1]->ne[1]),static_cast<int*>(dst->data));
+    CUDA_CHECK(cudaGetLastError());
+}
+
+bool ggml_cuda_ds41_commit_prefill(ggml_backend_cuda_context&ctx,void*committed,
+    const void*tentative,size_t stride,int experts,int layers,uint64_t rows,
+    const void*epochs,void*device_status,int*host_status){
+    if(!committed||!tentative||committed==tentative||!epochs||!device_status||!host_status||
+       experts<6||experts>4096||layers<1||layers>128||rows<6||rows>16384||
+       stride!=size_t(2*experts)+sizeof(ds41_sample_tail)/8)return false;
+    auto stream=ctx.stream();auto*invalid=static_cast<int*>(device_status);
+    CUDA_CHECK(cudaMemsetAsync(invalid,0,sizeof(int),stream));
+    ds41_validate_prefill_journal<<<1,256,0,stream>>>(static_cast<const uint64_t*>(tentative),stride,experts,layers,rows,static_cast<const uint64_t*>(epochs),invalid);
+    CUDA_CHECK(cudaGetLastError());
+    ds41_merge_prefill_journal<<<layers,256,0,stream>>>(static_cast<uint64_t*>(committed),static_cast<const uint64_t*>(tentative),stride,experts,invalid);
+    CUDA_CHECK(cudaGetLastError());
+    CUDA_CHECK(cudaMemcpyAsync(host_status,invalid,sizeof(int),cudaMemcpyDeviceToHost,stream));
+    CUDA_CHECK(cudaStreamSynchronize(stream));
+    return *host_status==0;
+}
+#endif

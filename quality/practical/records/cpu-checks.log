@@ -1,1 +1,0 @@
-PASS 12 semantic task checkers, independent truth-table validation, numeric/type/JSON ambiguity rejects, mocked HTTP raw/provenance capture, official-answer independent scoring, missing/mismatched reference failclosed; CPU only

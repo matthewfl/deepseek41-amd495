@@ -1,2 +1,0 @@
-capacity=16777216 upstream_used=8876296 VmLck_delta=16777216 full_roster_churn=2000 PASS
-unmap/refund and RLIMIT_MEMLOCK=0 fail-closed PASS

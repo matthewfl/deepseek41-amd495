@@ -1,7 +1,0 @@
-
-warning: Loadable section ".dynstr" outside of ELF segments
-  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
-[Thread debugging using libthread_db enabled]
-Using host libthread_db library "/usr/lib/libthread_db.so.1".
-{"status": "pass", "scope": "Prepared real NVMe Engram rows match direct BF16 lookups, including batch tails.", "cases": [{"name": "duplicates_masked", "exact": true, "no_foreground_reread": true, "prepared": {"charge_bytes": 1049560, "unique_rows": 3, "consumed": 1, "closed": true, "cancelled": false, "ready_at_consume": true, "wait_seconds": 2.119999408023432e-06, "read_seconds": 0.0020095820000278763, "error": null}}, {"name": "batch_tail", "exact": true, "no_foreground_reread": true, "prepared": {"charge_bytes": 55575808, "unique_rows": 65540, "consumed": 1, "closed": true, "cancelled": false, "ready_at_consume": true, "wait_seconds": 1.9800027075689286e-06, "read_seconds": 0.032534554000449134, "error": null}}], "zero_budget_denied": true, "closed_lookup_rejected": true}
-[Inferior 1 (process 70432) exited normally]

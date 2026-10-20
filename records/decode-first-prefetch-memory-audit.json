@@ -1,7 +1,0 @@
-{
-  "samples": 292,
-  "minimum_available_gib": 15.780593872070312,
-  "maximum_process_swap_kib": 23848,
-  "maximum_host_locked_gib": 8.936210632324219,
-  "scope": "Partial process interval. Swap attributed to C++ heap, object ownership unresolved; pinned weights not identified as swapped. Critical CPU control containers remain pageable in this revision."
-}

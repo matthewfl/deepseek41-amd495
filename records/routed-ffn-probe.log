@@ -1,7 +1,0 @@
-{"bits": 4, "inter": 256, "dim": 128, "tokens": 33, "experts": 4, "topk": 2, "nmse": 0.0, "finite": true, "cold_compile_and_execution_seconds": 1.4342874509748071}
-{"bits": 2, "inter": 256, "dim": 128, "tokens": 33, "experts": 4, "topk": 2, "nmse": 3.114626565547951e-07, "finite": true, "cold_compile_and_execution_seconds": 0.0014033400220796466}
-{"bits": 4, "inter": 2304, "dim": 5120, "tokens": 1024, "experts": 8, "topk": 2, "nmse": 1.280112194024241e-08, "finite": true, "cold_compile_and_execution_seconds": 0.01429502700921148}
-{"bits": 2, "inter": 2304, "dim": 5120, "tokens": 1024, "experts": 8, "topk": 2, "nmse": 1.6682437653514626e-09, "finite": true, "cold_compile_and_execution_seconds": 0.1766425420064479}
-{"bits": 4, "inter": 2304, "dim": 5120, "tokens": 1, "experts": 8, "topk": 6, "nmse": 0.0, "finite": true, "cold_compile_and_execution_seconds": 0.10006891307421029}
-{"bits": 0, "inter": 256, "dim": 128, "tokens": 65, "experts": 8, "topk": 3, "nmse": 3.5939370945925475e-07, "finite": true, "cold_compile_and_execution_seconds": 0.13643531501293182}
-{"bits": 0, "inter": 2304, "dim": 5120, "tokens": 1024, "experts": 8, "topk": 2, "nmse": 4.452379354091818e-09, "finite": true, "cold_compile_and_execution_seconds": 0.011831491021439433}

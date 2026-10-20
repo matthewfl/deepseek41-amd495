@@ -1,9 +1,0 @@
-usage: serve.py [-h] [--catalog CATALOG] [--host HOST] [--port PORT]
-                [--max-context MAX_CONTEXT] [--expert-gib EXPERT_GIB]
-                [--context-mib CONTEXT_MIB] [--max-active MAX_ACTIVE]
-                [--queue-capacity QUEUE_CAPACITY] [--compiled-math] [--mtp]
-                [--native-linear-kernel {reference,fp8_tiled}]
-                [--expert-prefill-gemm]
-                [--expert-prefill-workspace-mib EXPERT_PREFILL_WORKSPACE_MIB]
-                [--sample-mib SAMPLE_MIB] [--sample-every SAMPLE_EVERY]
-serve.py: error: expert prefill GEMM currently requires uncompiled native execution

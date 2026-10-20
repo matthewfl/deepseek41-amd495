@@ -1,7 +1,0 @@
-{
-  "status": "interrupted",
-  "pid": 16681,
-  "signal": "SIGINT",
-  "time": 1792439624.6041017,
-  "reason": "User requested faster synthetic/kernel iteration; retain the passed1024-token execution gate and incomplete64K diagnostic; no completed TPS claim"
-}

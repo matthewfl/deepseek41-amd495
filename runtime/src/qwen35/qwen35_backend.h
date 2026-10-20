@@ -1,0 +1,465 @@
+// Qwen35Backend — ModelBackend implementation for the Qwen3.5 hybrid
+// (attention + DeltaNet/SSM) architecture with speculative decoding via a
+// DFlash draft model.
+//
+// Manages two models on potentially different GPUs:
+//   - Target: 27B parameter qwen35 hybrid model
+//   - Draft:  small DFlash speculative prefill model
+//
+// Generation strategy: DDTree/chain-mode speculative decoding with SSM state
+// rollback and replay.
+
+#pragma once
+
+#include "common/model_backend.h"
+#include "common/dflash_target.h"
+#include "common/dflash_draft_ipc.h"
+#include "common/specla_mode.h"
+#include "placement/placement_config.h"
+#include "placement/remote_draft_config.h"
+#include "step_graph.h"
+#include "ddtree.h"
+
+#include <limits>
+#include "dflash_feature_ring.h"
+#include "common/dflash_draft_kv.h"
+#include "common/concurrency/paged_kv_pool.h"
+#include "concurrency/qwen35_seq_engine.h"
+#include "internal.h"         // TargetWeights, TargetCache, DraftWeights, PrefixSnapshot
+#include "qwen35_vision.h"
+#include "pflash/pflash_drafter.h"  // DrafterContext, load_drafter, free_drafter, drafter_score_and_compress
+#include "kvflash_pager.h"         // bounded KV residency pool
+#include "kvflash_scorer.h"        // chunk-relevance policy interface
+#include "kvflash_qk.h"            // target-QK scorer (pooled keys + query)
+
+#include "ggml.h"
+#include "ggml-backend.h"
+
+#include <memory>
+#include <optional>
+#include <random>
+#include <string>
+#include <cstddef>
+
+namespace luce::common {
+
+class Qwen35TensorParallelContext;
+class Qwen35ImagePrompt;
+struct Qwen35ImageRows;
+
+// ── Configuration passed at construction ────────────────────────────────
+
+struct Qwen35Config {
+    std::string target_path;
+    std::optional<std::string> draft_path;
+    std::string  mmproj_path;              // vision projector; empty = text only
+    DevicePlacement device;                // target GPU placement
+    int          draft_gpu   = 0;
+    RemoteDraftConfig remote_draft;
+    int          stream_fd   = -1;
+
+    // FA/KV
+    // Explicit per-model overrides; COUNT preserves environment/family defaults.
+    ggml_type    cache_type_k = GGML_TYPE_COUNT;
+    ggml_type    cache_type_v = GGML_TYPE_COUNT;
+    int          fa_window       = 0;  // 0 = full attention. qwen3.6 full-attn layers must see the whole context; a finite window drops the system prompt/tools -> breaks tool calls.
+    bool         paged_attention = false;
+    int          kq_stride_pad   = 32;   // KQ_MASK_PAD or 256 for TBQ
+
+    // Concurrent slot serving (--max-concurrency). > 1 requires paged_attention:
+    // the backend allocates this many sequence slots (sequence-indexed
+    // recurrent state + one block-table column each) and serves them through
+    // a Qwen35SeqEngine instead of generate().
+    int          max_concurrency = 1;
+    // Total paged K/V pool size in tokens shared by all slots
+    // (--kv-pool-tokens; rounded up to whole 16-token blocks).
+    // 0 derives the shared physical capacity from available device memory.
+    int64_t      kv_pool_tokens  = 0;
+    // Device memory the automatically sized pool leaves free for the PFlash
+    // drafter, which scores beside concurrent decode (bytes).
+    int64_t      kv_pool_reserve_bytes = 0;
+
+    // Draft
+    int          draft_block_size = 0;  // 0 = use drafter metadata
+    int          draft_swa_window = 0;
+    int          draft_ctx_max    = 4096;
+
+    // Draft YaRN rope scaling (set by caller for models that need it).
+    float        draft_yarn_factor    = 0.0f;  // 0 = no YaRN; >1 = enable
+    float        draft_yarn_beta_fast = 32.0f;
+    float        draft_yarn_beta_slow = 1.0f;
+    int          draft_yarn_orig_ctx  = 4096;
+
+    // Speculative decode strategy
+    bool         fast_rollback   = true;
+    bool         seq_verify      = false;
+    // SpecLA state-resident verification (--specla). specla_top_k keeps the
+    // LUCE_SPECLA_TOPK env as its default for non-CLI harnesses
+    // (docs/SPECLA.md); the factory always overwrites both with the
+    // normalized BackendPlan values.
+    bool         specla_mode     = false;
+    int          specla_top_k    = specla_tree_topk();
+    bool         ddtree_mode     = false;
+    int          ddtree_budget   = 22;
+    float        ddtree_temp     = 1.0f;
+    bool         ddtree_chain_seed = true;
+    // SpecLA confidence margin on cumulative path log-prob (off when inf).
+    float        ddtree_tau      = std::numeric_limits<float>::infinity();
+    bool         use_feature_mirror = false;
+};
+
+// ── Backend class ───────────────────────────────────────────────────────
+
+class Qwen35Backend : public ModelBackend {
+public:
+    explicit Qwen35Backend(Qwen35Config cfg);
+    ~Qwen35Backend() override;
+
+    // Non-copyable, non-movable (owns GPU resources).
+    Qwen35Backend(const Qwen35Backend &) = delete;
+    Qwen35Backend & operator=(const Qwen35Backend &) = delete;
+
+    // ── Initialization ───────────────────────────────────────────────
+    // Load target + draft models, create KV caches.
+    // Returns false on failure (check luce_last_error()).
+    virtual bool init();
+
+    // ── ModelBackend interface ────────────────────────────────────────
+    void print_ready_banner() const override;
+
+    bool park(ParkTarget target) override;
+    bool unpark(ParkTarget target) override;
+    bool is_target_parked() const override { return target_parked_; }
+
+    GenerateResult generate_impl(const GenerateRequest & req,
+                                 const DaemonIO & io) override;
+
+    bool snapshot_save(int slot) override;
+    bool snapshot_save_deferred(int slot) override;
+    void snapshot_flush_deferred() override { materialize_live_snapshot(); }
+    void snapshot_free(int slot) override;
+    bool snapshot_used(int slot) const override;
+    int  snapshot_cur_pos(int slot) const override;
+    // The first prefill chunk after a restore runs up to 64 tokens
+    // (kQwen35OffGridLeadTokens), so a closer restore point starts no chunk.
+    int  snapshot_granularity() const override;
+    size_t snapshot_bytes_estimate(int tokens) const override;
+    MemoryReport memory_report() const override;
+    // memory_report() for an explicit cache and snapshot array.
+    static MemoryReport memory_report_for(const TargetCache & cache,
+                                          const PrefixSnapshot * snapshots,
+                                          int n_snapshots);
+
+    GenerateResult restore_and_generate_impl(int slot,
+                                             const GenerateRequest & req,
+                                             const DaemonIO & io) override;
+
+    SnapshotRef snapshot_ref(int slot) const override;
+    bool snapshot_adopt(int slot, ggml_context * ctx,
+                        ggml_backend_buffer_t buf, int cur_pos,
+                        int32_t last_tok = -1) override;
+    OwnedSnapshot snapshot_detach(int slot) override;
+    OwnedSnapshot snapshot_take_displaced(int slot) override;
+
+    CompressResult compress(const CompressRequest & req) override;
+    std::vector<CompressResult> compress_batch(
+        const std::vector<CompressRequest> & requests) override;
+    bool handle_compress(const std::string & line,
+                         const DaemonIO & io) override;
+    void free_drafter() override;
+
+    bool try_handle_command(const std::string & line,
+                            const DaemonIO & io) override;
+
+    bool supports_dflash_spec_decode() const override { return !cfg_.paged_attention; }
+    DFlashTarget * dflash_target() override;
+
+    // Image input (--mmproj). Requests with images prefill through the normal
+    // chunk loop with the image rows written over the pad embeddings, and
+    // decode one token at a time.
+    bool supports_images() const override { return image_input_; }
+    std::string image_placeholder() const override;
+    ImagePrepareStatus prepare_images(std::vector<int32_t> & tokens,
+                                      std::vector<EncodedImage> images,
+                                      uint64_t context_capacity,
+                                      uint64_t output_reserve,
+                                      ImagePromptHandle & payload,
+                                      std::string & error) const override;
+    bool supports_remote_draft() const override { return true; }
+
+    // ── Concurrent slot serving (paged AR decode over N sequences) ────
+    // Non-null once init() has built the engine (--max-concurrency N with paged
+    // attention); null otherwise, which is what tells the server to serve
+    // one request at a time through generate().
+    SeqEngine * seq_engine() override;
+
+    // EOS identity of the loaded weights. Model-level, so it stays on the
+    // backend and is shared by the AR decode path and the engine.
+    bool token_is_eos(int32_t token) const;
+
+    void shutdown() override;
+
+    // Release oversized scratch buffers (gallocr, BSA cache) between requests
+    // to prevent VRAM growth over time.
+    void release_scratch() override;
+
+protected:
+    virtual bool load_target_model(ggml_backend_t backend, TargetWeights & out);
+    virtual bool run_ar_decode_path(int committed, ThinkingBudget & budget,
+                                    std::vector<int32_t> & out_tokens,
+                                    const DaemonIO & io,
+                                    bool * forced_close_out,
+                                    bool * degenerate_close_out);
+    virtual bool should_capture_moe_router() const { return false; }
+    // Hook after kvflash pool sizing, before create_target_cache: a subclass
+    // may disable the pool (kvflash_tokens_=0) when it is redundant. Default no-op.
+    virtual bool post_kvflash_init_gate() { return true; }
+    virtual void after_target_compute(StepGraph &,
+                                      int /*kv_start*/,
+                                      int /*n_tokens*/) {}
+
+    TargetWeights & target_weights() { return w_; }
+    const TargetWeights & target_weights() const { return w_; }
+    TargetCache & target_cache() { return cache_; }
+    const TargetCache & target_cache() const { return cache_; }
+    ggml_backend_t target_backend() const { return target_backend_; }
+    StepGraph & target_step_graph() { return sg_; }
+    const StepGraph & target_step_graph() const { return sg_; }
+    SamplerCfg & sampler_config() { return sampler_; }
+    std::mt19937_64 & sampler_rng_engine() { return sampler_rng_; }
+    bool prefill_logits_valid() const { return prefill_last_logits_valid_; }
+    std::size_t prefill_logits_offset() const { return prefill_last_logits_offset_; }
+    bool restore_target_cache_from_snapshot(int slot);
+
+    // Accessors for draft/spec-decode state (needed by hybrid spec-decode in subclass)
+    DraftWeights & draft_weights() { return dw_; }
+    const DraftWeights & draft_weights() const { return dw_; }
+    ggml_backend_t draft_backend() const { return draft_backend_; }
+    DraftFeatureMirror & feature_mirror() { return feature_mirror_; }
+    const DraftFeatureMirror & feature_mirror() const { return feature_mirror_; }
+    bool is_draft_parked() const { return draft_parked_; }
+
+    // ── Configuration ────────────────────────────────────────────────
+    Qwen35Config cfg_;
+
+    // ── kvflash (bounded KV residency, FlashMemory-style) ────────────
+    // Active when kvflash_tokens_ > 0 (env LUCE_KVFLASH / --kvflash):
+    // attention KV tensors are allocated at pool capacity, logical
+    // positions map to pool slots via kvflash_pager_, cold chunks page to
+    // host. Policy-agnostic: with no scorer the pager is LRU; when the
+    // pflash drafter is loaded it becomes the reselect scorer (every
+    // kvflash_tau_ decoded tokens). Forces AR decode (no spec).
+    // Protected: the MoE subclass routes its pipelined decode loops and
+    // hybrid prefill through the same pager/history/reselect state.
+    KvFlashPager                   kvflash_pager_;
+    std::unique_ptr<KvFlashScorer> kvflash_scorer_;
+    std::vector<int32_t>           kvflash_history_;     // prompt + generated ids
+    std::vector<float>             kvflash_scores_;      // latest chunk scores
+    std::vector<uint16_t>          kvflash_mask_buf_;    // host mirror of slot mask
+    std::string                    kvflash_drafter_path_; // LUCE_KVFLASH_DRAFTER
+    uint64_t                       kvflash_mask_epoch_ = (uint64_t)-1;
+    int  kvflash_tokens_ = 0;                       // 0 = off
+    int  kvflash_tau_    = 64;
+    bool kvflash_drafter_failed_ = false;           // don't retry a failed load
+    bool kvflash_active() const { return kvflash_tokens_ > 0; }
+    // Pool sizing inputs — shared so MoE placement reserves exactly the pool
+    // runtime allocates (else placement over-reserves KV and starves experts).
+    bool kvflash_scorer_expected() const {
+        return !kvflash_drafter_path_.empty() || kvflash_qk_policy_;
+    }
+    KvFlashAutoBudget make_kvflash_budget(const TargetWeights & w, int64_t gpu_free) const;
+    // Target-QK policy (--kvflash-policy qk): residency scored with the
+    // target's own pooled post-RoPE keys vs the current decode query
+    // (kvflash_qk.h); no drafter. Keys pool at chunk-seal time; the query
+    // comes from cache_.q_cap (graph capture_qk).
+    bool                    kvflash_qk_policy_ = false;
+    KvFlashQkPool           kvflash_qk_pool_;
+    KvFlashTargetQkScorer * kvflash_qk_scorer_ = nullptr;  // owned by kvflash_scorer_
+    int                     kvflash_qk_pooled_upto_ = 0;   // chunks pooled so far
+    // Pool keys for every chunk sealed before `committed` not pooled yet.
+    void kvflash_qk_pool_to(int committed);
+    // Rebuild pager mapping after (re)prefill: positions [0, committed)
+    // occupy pool slots identity-mapped (prefill is contiguous).
+    void kvflash_sync_prefill(int committed, const std::vector<int32_t> & tokens,
+                              int kv_offset);
+    // Upload the slot-validity mask (host rebuild on epoch change, device
+    // upload every step — the input's buffer region is reused by compute).
+    void kvflash_upload_mask();
+    // Drafter rescore + reselect every kvflash_tau_ generated tokens.
+    void kvflash_maybe_reselect(int generated);
+    // Attach the drafter scorer if a drafter path is configured and the
+    // scorer is missing (lazy-loads the drafter on first need; also heals
+    // after a residency release frees it). No-op without a path.
+    void kvflash_ensure_scorer();
+
+private:
+    // ── GPU backends ─────────────────────────────────────────────────
+    ggml_backend_t target_backend_ = nullptr;
+    ggml_backend_t draft_backend_  = nullptr;
+    ggml_backend_t snap_backend_   = nullptr;  // snapshot storage (CPU or unified)
+    // Slot whose snapshot equals the live cache: saved outside a
+    // generation, with no generation since. Restoring it copies nothing.
+    // A deferred one was never copied out (snapshot_save_deferred()).
+    int  live_snapshot_slot_ = -1;
+    int  live_snapshot_pos_ = 0;
+    bool live_snapshot_deferred_ = false;
+    bool generating_ = false;
+    // Copies a deferred live snapshot into its slot before the live state
+    // changes; a no-op otherwise.
+    void materialize_live_snapshot();
+    std::unique_ptr<Qwen35TensorParallelContext> tensor_parallel_;
+    bool           split_gpus_     = false;
+
+    // ── Model weights + caches ───────────────────────────────────────
+    TargetWeights  w_;
+    DraftWeights   dw_;
+    TargetCache    cache_;
+
+    // ── Graph containers (persistent gallocr buffers) ────────────────
+    StepGraph      sg_;           // target forward (verify / prefill)
+    StepGraph      draft_sg_;    // draft forward
+    StepGraph      proj_sg_;     // lm-head projection (remote-lm-head mode)
+
+    // ── Draft feature mirror (cross-GPU feature transfer) ────────────
+    DraftFeatureMirror feature_mirror_;
+    // [TAG_DRAFT_KV] drafter context-KV ring cache (lazy-init; kill with
+    // LUCE_DRAFT_KV=0). Shared module: common/dflash_draft_kv.h.
+    DraftKvState draft_kv_;
+    DFlashDraftIpcClient remote_draft_;
+
+    // ── Prefix cache (snapshots) ─────────────────────────────────────
+    static constexpr int PREFIX_SLOTS = 64;
+    PrefixSnapshot prefix_snapshots_[PREFIX_SLOTS];
+    // Paged checkpoints a capture replaced (see snapshot_take_displaced()).
+    PrefixSnapshot displaced_snapshots_[PREFIX_SLOTS];
+    // snapshot_adopt() for a paged (continuous-batching) checkpoint read
+    // from disk; restore_paged_target_cache() validates it against the page
+    // table before any copy.
+    bool adopt_paged_snapshot(int slot, ggml_context * ctx,
+                              ggml_backend_buffer_t buf, int cur_pos);
+
+    // ── Park state ───────────────────────────────────────────────────
+    bool target_parked_ = false;
+    bool draft_parked_  = false;
+
+    // Vision projector, loaded next to the target weights when --mmproj is set.
+    bool load_vision();
+    bool encode_images(const Qwen35ImagePrompt & prompt, Qwen35ImageRows & rows,
+                       std::string & error);
+    std::unique_ptr<vision::Qwen35VisionTower> vision_;  // released while parked
+    // Fixed after init(); read by prepare_images() on request threads.
+    bool image_input_ = false;
+    vision::Qwen35VisionConfig vision_config_;
+    // Rotary position minus KV position for the sequence being decoded.
+    // Negative after an image prompt (an image spans fewer positions than
+    // tokens); zero for text.
+    int rope_delta_ = 0;
+
+    // ── Pflash drafter (lazy-loaded) ─────────────────────────────────
+    DrafterContext drafter_ctx_;
+    bool           drafter_loaded_ = false;
+
+    // ── Sampler state ────────────────────────────────────────────────
+    SamplerCfg      sampler_;
+    std::mt19937_64 sampler_rng_{std::random_device{}()};
+
+    // Last prefill chunk metadata, used to sample the first generated token
+    // without deriving a chunk-local offset from absolute KV position.
+    std::size_t     prefill_last_logits_offset_ = 0;
+    bool            prefill_last_logits_valid_  = false;
+
+    // The single-request path owns one live sequence. The allocator and
+    // attention op are sequence-aware; concurrent serving uses the engine
+    // below and adds the Qwen-specific sequence-indexed DeltaNet state.
+    // Page size comes from PAGED_BLOCK_SIZE (paged_attention_config.h),
+    // shared with the graph builder and the cache's block-aligned sizing.
+    std::unique_ptr<PagedKvPool> paged_kv_pool_;
+    std::optional<PagedKvSequenceHandle> paged_sequence_;
+    PagedKvRequestId paged_request_id_ = 0;
+
+    // ── Concurrent slot engine (--max-concurrency N; only when concurrent_slots()>1)
+    // Slot count from configuration alone: init() needs it to size the pool
+    // before the engine exists, and generate_impl() needs it to refuse the
+    // single-sequence path. Afterwards the engine is the authority
+    // (SeqEngine::slot_count()).
+    int concurrent_slots() const {
+        return cfg_.max_concurrency > 1 ? cfg_.max_concurrency : 1;
+    }
+
+    // Built by init() when the backend has more than one decode slot. It
+    // borrows this backend's weights, cache, step graph and paged pool —
+    // hence the friendship — and owns everything else concurrent serving
+    // needs (Qwen35SlotManager, slot prefill, the batched decode step).
+    std::unique_ptr<Qwen35SeqEngine> seq_engine_;
+    friend class Qwen35SeqEngine;
+
+    // LUCE_MIN_TOKENS floor for the slot paths (mirrors do_ar_decode's
+    // EOS suppression); fetches the slot's logits row on demand.
+    int32_t apply_min_tokens_floor(int32_t tok, int generated,
+                                   size_t logits_row_offset);
+
+    // ── DFlashTarget adapter (lazy-built) ────────────────────────────
+    std::unique_ptr<DFlashTarget> dflash_target_;
+
+    // ── Internal helpers ─────────────────────────────────────────────
+    // Prefill a prompt and return the number of tokens committed to KV.
+    // kv_offset > 0 resumes from a restored snapshot: tokens are placed at
+    // KV positions [kv_offset, kv_offset + tokens.size()) instead of [0, N).
+    // `images` carries the encoded rows of an image prompt (kv_offset 0 only).
+    // A chunk starts at every absolute `restore_points` position (see
+    // GenerateRequest::restore_points), so a snapshot at one is exact and a
+    // restore from it reproduces a cold prefill.
+    int do_prefill(const std::vector<int32_t> & tokens,
+                   const DaemonIO & io,
+                   int snap_pos = -1, int snap_slot = -1,
+                   int kv_offset = 0,
+                   const Qwen35ImageRows * images = nullptr,
+                   const std::vector<int> & restore_points = {});
+
+    // Speculative decode loop: draft → verify → accept until EOS/max.
+    // The generation's controller observes every emitted token, including the
+    // first seed. A forced close cuts the verified block, restores/replays the
+    // preceding prefix, and hands the pending close token plus the same
+    // controller to AR. Settled controllers allow the tree-verify fast path.
+    // out_accept_rate receives accepted/total draft token ratio (0.0 if AR fallback).
+    // out_spec_ran is true when spec decode actually ran (even with 0 accepts).
+    bool do_spec_decode(int committed, ThinkingBudget & budget,
+                        std::vector<int32_t> & out_tokens,
+                        const DaemonIO & io,
+                        float & out_accept_rate,
+                        bool & out_spec_ran,
+                        const std::vector<int32_t> * hint_tokens,
+                        const std::vector<int32_t> * stall_tool_prefix_tokens,
+                        const std::vector<int32_t> * stall_action_suffix_tokens,
+                        const std::vector<int32_t> * stall_skip_tokens,
+                        bool * forced_close_out,
+                        bool * degenerate_close_out);
+
+    // AR fallback/tail shares output accounting and marker observation with
+    // speculative decode. An existing out_tokens.back() is pending at
+    // `committed`: forward it without advancing the controller a second time.
+    // forced_close_out attributes injected closes independently of their bytes.
+    bool do_ar_decode(int committed, ThinkingBudget & budget,
+                      std::vector<int32_t> & out_tokens,
+                      const DaemonIO & io,
+                      bool * forced_close_out,
+                      bool * degenerate_close_out);
+
+    bool begin_paged_sequence(uint32_t prompt_tokens);
+    // Allocates the next paged K/V row and uploads this step's block-table /
+    // seq-len metadata; `out_kv_row` receives the physical row for set_rows.
+    bool prepare_paged_decode_step(uint32_t logical_position,
+                                   int64_t & out_kv_row);
+    void end_paged_sequence();
+
+    bool sync_remote_draft_features(int start_pos, int n_tokens);
+    bool sync_local_draft_features(int start_pos, int n_tokens);
+
+    // Chain-mode verify (single batch of q_len tokens).
+    int verify_chain(int committed, const int32_t * draft_tok, int q_len);
+
+    // DDTree tree-mode verify.
+    int verify_tree(int committed, const DDTree & tree);
+};
+
+}  // namespace luce::common

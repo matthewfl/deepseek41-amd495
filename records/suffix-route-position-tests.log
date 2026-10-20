@@ -1,7 +1,0 @@
-test_invalid (test_route_positions.RoutePositionTests.test_invalid) ... ok
-test_scopes_preserve_prefill_phase_and_restore_on_failure (test_route_positions.RoutePositionTests.test_scopes_preserve_prefill_phase_and_restore_on_failure) ... ok
-
-----------------------------------------------------------------------
-Ran 2 tests in 0.000s
-
-OK

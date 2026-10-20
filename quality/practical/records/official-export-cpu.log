@@ -1,4 +1,0 @@
-PASS CPU native/official text+token mismatch gates, mock-runtime continuation positions/EOS/96cap, cooperative+hard subprocess deadlines, atomic progress, truncated reference unscored; no GPU/model/server imports
-PASS production lazy-GDB command/inherited file lease/common timeout process-group; CPU child only
-x {'status': 'passed', 'reason': 'task_constraints_satisfied'}
-PASS actual export coordinator mocked-runtime resume/skips-complete/600s budget/inherited lease/identity mismatch; temporary mock lock only

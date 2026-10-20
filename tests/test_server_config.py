@@ -1,0 +1,70 @@
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import server
+
+
+class ServerConfigTests(unittest.TestCase):
+    def load(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text(text)
+            return server.ServerConfig.read(path)
+
+    def test_official_checkpoint_is_required(self):
+        with self.assertRaisesRegex(ValueError, "checkpoint"):
+            self.load("[server]\nport=8142\n")
+
+    def test_relative_paths_are_configuration_relative(self):
+        config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\nhot_index="official.json"\n')
+        self.assertEqual(config.checkpoint.name, "weights")
+        self.assertEqual(config.prepared_model.parent, config.checkpoint.parent)
+        self.assertEqual(config.hot_index.parent, config.checkpoint.parent)
+
+    def test_unknown_flags_and_sections_are_rejected(self):
+        for extra in ('[experiment]\nflag=true\n', '[server]\nforce_old_kernel=true\n'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.load('[model]\ncheckpoint="weights"\n' + extra)
+
+    def test_limits_reject_boolean_negative_and_invalid_values(self):
+        for key, value in (("port", "true"), ("port", "0"), ("threads", "33"),
+                           ("context", "-1"), ("chunk", "5")):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                self.load(f'[model]\ncheckpoint="weights"\n[server]\n{key}={value}\n')
+
+    def test_chunk_must_fit_context(self):
+        with self.assertRaisesRegex(ValueError, "chunk"):
+            self.load('[model]\ncheckpoint="weights"\n[server]\ncontext=128\nchunk=512\n')
+
+    def test_old_shell_recipe_cannot_override_native_configuration(self):
+        config = self.load('[model]\ncheckpoint="weights"\nhot_index="official.json"\n')
+        inherited = {"PATH": "/usr/bin", "LUCE_DS41_CAPTURE_SAMPLES": "0",
+                     "DS41_ENGINE_BINARY": "/tmp/old-server", "GGML_FAKE_FLAG": "1",
+                     "LD_LIBRARY_PATH": "/tmp/old-libraries"}
+        env = config.environment(inherited)
+        self.assertEqual(env["PATH"], "/usr/bin")
+        self.assertEqual(env["LUCE_DS41_CAPTURE_SAMPLES"], "1")
+        self.assertNotIn("DS41_ENGINE_BINARY", env)
+        self.assertNotIn("GGML_FAKE_FLAG", env)
+        self.assertNotIn("LD_LIBRARY_PATH", env)
+        self.assertEqual(inherited["LUCE_DS41_CAPTURE_SAMPLES"], "0")
+
+    def test_incomplete_bootstrap_does_not_silently_select_an_old_checkpoint(self):
+        config = self.load('[model]\ncheckpoint="weights"\n')
+        with self.assertRaisesRegex(ValueError, "not integrated"):
+            config.command(ROOT / "build/server/ds41-server")
+
+    def test_explicit_import_uses_only_given_repository_binary(self):
+        config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\n')
+        binary = ROOT / "build/server/ds41-server"
+        command = config.command(binary)
+        self.assertEqual(command[:2], [str(binary), str(config.prepared_model)])
+        self.assertNotIn("--profile", command)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,6 @@
+DS4.1 adaptive runtime includes modified Lucebox and GGML code.
+Lucebox source origin and local integration revision: third_party/lucebox-origin.json.
+Lucebox license: third_party/licenses/Lucebox-Apache-2.0.txt.
+GGML source provenance and license: runtime/deps/llama.cpp/VENDOR.md and LICENSE.
+Additional third-party notices remain with their respective vendored source.
+rocWMMA and nlohmann/json versions and licenses are under third_party/.

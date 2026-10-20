@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Preserve third-party formatting; these snapshots have their own conventions.
+runtime/deps/** -whitespace
+third_party/** -whitespace

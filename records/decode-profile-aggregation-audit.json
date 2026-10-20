@@ -1,8 +1,0 @@
-{
-  "scope": "offline correction of preserved older profile; no inference rerun",
-  "trace": "records/external-initial-65536-ordered-hc-decode-trace.json.gz",
-  "old_reported_count": 18658,
-  "actual_chrome_kernel_count": 18457,
-  "old_reported_gpu_ms": 268.46798900000005,
-  "actual_chrome_kernel_ms": 267.780867
-}

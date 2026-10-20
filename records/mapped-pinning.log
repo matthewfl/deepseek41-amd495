@@ -1,7 +1,0 @@
-
-warning: Loadable section ".dynstr" outside of ELF segments
-  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
-[Thread debugging using libthread_db enabled]
-Using host libthread_db library "/usr/lib/libthread_db.so.1".
-{"status": "pass", "payload_bytes": 65536, "locked_bytes": 69632, "vmlck_before": 0, "vmlck_live": 69632, "vmlck_after": 0, "process_swap_bytes": 0, "dlpack_retains_lock": true, "memlock_failure_closed": true, "scope": "single tiny mapped payload, not full-model residency or pressure eviction"}
-[Inferior 1 (process 124012) exited normally]

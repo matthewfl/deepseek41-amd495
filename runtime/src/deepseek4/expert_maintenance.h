@@ -1,0 +1,61 @@
+#pragma once
+// Immutable sample views retain their pinned backing allocation. No producer
+// callback or allocation is permitted on the inference sampling path.
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <stdexcept>
+#include <vector>
+
+namespace luce::deepseek4::maintenance {
+enum class SampleSplit : uint8_t { train, validation };
+enum class SamplePhase : uint8_t { decode, prefill };
+struct Sample {
+  int layer = -1, expert = -1;
+  uint64_t request_hash = 0, position = 0, precision_epoch = 0;
+  SampleSplit split = SampleSplit::train;
+  SamplePhase phase = SamplePhase::decode;
+  float routing = 0;
+  const float *values = nullptr;
+  size_t width = 0;
+  // Owns the entire immutable pinned record, not merely its float view.
+  std::shared_ptr<const void> backing;
+};
+struct SampleBatch {
+  int layer = -1, expert = -1;
+  uint64_t generation = 0;
+  std::vector<Sample> samples;
+};
+struct IdleState {
+  std::atomic<uint64_t> generation{0};
+  std::atomic<unsigned> foreground{0}, evaluators{0};
+  std::atomic<bool> pressure{false}, stopping{false};
+};
+class IdleCancelled : public std::runtime_error {
+public: IdleCancelled() : std::runtime_error("expert maintenance cancelled") {}
+};
+// Cancellation is cooperative at row/chunk boundaries. A lease alone does not
+// authorize GPU launches: the native owner must also grant an idle GPU epoch.
+class IdleLease {
+  std::shared_ptr<const IdleState> state_;
+  uint64_t generation_ = 0;
+public:
+  IdleLease() = default;
+  IdleLease(std::shared_ptr<const IdleState> state, uint64_t generation)
+      : state_(std::move(state)), generation_(generation) {}
+  bool cancelled() const noexcept {
+    return !state_ || state_->stopping.load(std::memory_order_acquire) ||
+      state_->pressure.load(std::memory_order_seq_cst) ||
+      state_->foreground.load(std::memory_order_seq_cst) != 0 ||
+      state_->generation.load(std::memory_order_acquire) != generation_;
+  }
+  void checkpoint() const { if (cancelled()) throw IdleCancelled(); }
+  uint64_t generation() const noexcept { return generation_; }
+};
+inline SampleSplit request_split(uint64_t request_hash) noexcept {
+  // All positions and experts from a request stay in one split.
+  return request_hash % 5 == 0 ? SampleSplit::validation : SampleSplit::train;
+}
+} // namespace luce::deepseek4::maintenance

@@ -1,8 +1,0 @@
-[ 16%] Building CXX object CMakeFiles/ds41_core.dir/src/expert_store.cpp.o
-[ 33%] Building CXX object CMakeFiles/ds41_core.dir/src/native_formats.cpp.o
-[ 50%] Building CXX object CMakeFiles/ds41_core.dir/src/expert_cache.cpp.o
-[ 66%] Linking CXX static library libds41_core.a
-[ 66%] Built target ds41_core
-[ 83%] Building CXX object CMakeFiles/ds41_store_ffi.dir/src/store_ffi.cpp.o
-[100%] Linking CXX shared library libds41_store_ffi.so
-[100%] Built target ds41_store_ffi

@@ -1,5 +1,0 @@
-{
-  "status": "NOT_RUN_SERVER_STARTUP_FAILED",
-  "scope": "Observe first idle monitor activity, queue real request, then await durable baseline gate; not full client-cache integrity proof",
-  "reason": "Owner interrupted this waiting observer after verified server SIGABRT before HTTP readiness"
-}

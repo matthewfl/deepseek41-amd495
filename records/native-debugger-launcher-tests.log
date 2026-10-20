@@ -1,8 +1,0 @@
-test_default_debugger_and_exit_code (test_native_launcher.NativeLauncherTests.test_default_debugger_and_exit_code) ... ok
-test_explicit_opt_out_and_invalid_selection (test_native_launcher.NativeLauncherTests.test_explicit_opt_out_and_invalid_selection) ... ok
-test_native_crash_records_stack (test_native_launcher.NativeLauncherTests.test_native_crash_records_stack) ... ok
-
-----------------------------------------------------------------------
-Ran 3 tests in 0.250s
-
-OK

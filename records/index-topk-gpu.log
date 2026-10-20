@@ -1,9 +1,0 @@
-
-warning: Loadable section ".dynstr" outside of ELF segments
-  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
-[Thread debugging using libthread_db enabled]
-Using host libthread_db library "/usr/lib/libthread_db.so.1".
-[Detaching after vfork from child process 9136]
-[Detaching after vfork from child process 9139]
-{"status": "pass", "scope": "GPU selection equality and warm timing, without loading model weights.", "cases": [{"rows": 1, "keys": 257, "k": 8, "exact": true, "warm_gpu_ms": 0.16335200071334838}, {"rows": 17, "keys": 8192, "k": 512, "exact": true, "warm_gpu_ms": 0.13761199712753297}, {"rows": 128, "keys": 65536, "k": 512, "exact": true, "warm_gpu_ms": 3.605840301513672}], "selector": {"mode": "bf16_unique_score_index_keys", "compiled_priority": true, "calls": 18, "peak_priority_bytes": 67108864, "tie_order": "lower_index", "output_order": "ascending_index", "source_score_dtype": "BF16"}}
-[Inferior 1 (process 9058) exited normally]

@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/Luce-Org/lucebox.git",
+  "integrated_source_revision": "4cacc9e87fef54ff3c1c96e9580b0e2ce7e715fc",
+  "upstream_base": "5da14bb",
+  "imported_files": 1934,
+  "license": "licenses/Lucebox-Apache-2.0.txt",
+  "note": "Owned adaptive changes are now maintained in this repository. No external checkout is used at build/runtime."
+}

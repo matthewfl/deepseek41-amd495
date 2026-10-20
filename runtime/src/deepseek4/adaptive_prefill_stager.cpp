@@ -1,0 +1,258 @@
+#include "adaptive_prefill_stager.h"
+#include "adaptive_prefill_handoff.h"
+#include "adaptive_prefill_policy.h"
+#include "common/pinned_ggml_context.h"
+#include "ggml-cuda.h"
+#include "ggml-cuda-ds41-prefill.h"
+#include "../../deps/llama.cpp/ggml/src/ggml-cuda/ds41-sample-layout.h"
+#include <algorithm>
+#include <atomic>
+#include <pthread.h>
+#include <limits>
+#include <cstring>
+#include <cstdlib>
+#include <stdexcept>
+#if defined(LUCE_BACKEND_HIP)
+#include "adaptive_mixed_registry.h"
+#endif
+namespace luce::common {
+struct AdaptivePrefillStager::EngramReadState {
+    std::shared_ptr<const DeepSeek4EngramRuntime> runtime;
+    std::shared_ptr<AdaptivePrefillPinnedStorage> tokens,keys;
+    std::shared_ptr<DeepSeek4EngramReadScratch> scratch;
+    DeepSeek4EngramTokens context;
+    int position=0,rows=0,index=0;
+    std::atomic<bool>complete{false},cancelled{false};bool success=false;
+    std::string error;
+    EngramReadState(std::shared_ptr<const DeepSeek4EngramRuntime>r,
+        std::shared_ptr<AdaptivePrefillPinnedStorage>t,std::shared_ptr<AdaptivePrefillPinnedStorage>k,
+        DeepSeek4EngramTokens c,int p,int n,int i,std::shared_ptr<DeepSeek4EngramReadScratch>s)
+      :runtime(std::move(r)),tokens(std::move(t)),keys(std::move(k)),scratch(std::move(s)),context(c),position(p),rows(n),index(i){}
+};
+std::shared_ptr<AdaptivePrefillStager>AdaptivePrefillStager::create(
+        const std::shared_ptr<PinnedOwnerPool>&metadata,std::shared_ptr<MandatoryWorkspaceBank>bank,
+        ggml_backend_t backend,int device,const DeepSeek4Weights&w,int max_context){
+    if(!metadata||!bank||!backend)throw std::invalid_argument("adaptive prefill needs admitted owner metadata and the existing physical bank");
+#if defined(LUCE_BACKEND_HIP)
+    if(!w.adaptive_runtime||!w.adaptive_runtime->prefill_capture_available())
+        throw std::invalid_argument("adaptive bulk prefill requires actual activation capture journal");
+#endif
+    return pinned_shared_owner<AdaptivePrefillStager>(metadata,metadata,std::move(bank),backend,device,w,max_context);
+}
+AdaptivePrefillStager::AdaptivePrefillStager(std::shared_ptr<PinnedOwnerPool>metadata,
+        std::shared_ptr<MandatoryWorkspaceBank>bank,ggml_backend_t backend,int device,
+        const DeepSeek4Weights&w,int max_context)
+    :metadata_(std::move(metadata)),bank_(std::move(bank)),backend_(backend),device_(device),w_(w),max_context_(max_context){}
+AdaptivePrefillStager::~AdaptivePrefillStager(){reset();}
+void AdaptivePrefillStager::release_chunk()noexcept{
+    ggml_backend_synchronize(backend_);
+    cache_.layer_major_band=nullptr;
+    // A cancelled NVMe read owns its immutable model/context/tokens/key pages
+    // until completion. Dropping this observer NEVER joins on the owner. Its
+    // outstanding stager child tickets prevent another stager from admission.
+    if(reader_)reader_->cancelled.store(true,std::memory_order_release);
+    reader_.reset();reader_layer_=-1;
+    // Retire captures which borrow journal headers BEFORE destroying them.
+    if(cache_live_)deepseek4_release_cache_graphs(cache_);
+    band_={};
+    if(buffer_)ggml_backend_buffer_free(buffer_);
+    buffer_=nullptr;
+    if(ctx_)ggml_free(ctx_);
+    ctx_=nullptr;
+    tensor_meta_.reset();cpu_.reset();engram_keys_.reset();engram_scratch_.reset();
+    residual_=journal_=epochs_=status_=nullptr;embedding_=nullptr;
+    cpu_journal_=cpu_epochs_=nullptr;cpu_status_=nullptr;
+}
+void AdaptivePrefillStager::reset()noexcept{
+    release_chunk();
+    if(cache_live_)free_deepseek4_cache(cache_);
+    cache_live_=false;
+    tokens_.reset();permit_.reset();
+    complete_=false;request_hash_=0;prefix_=position_=rows_=layer_=0;
+}
+bool AdaptivePrefillStager::begin(uint64_t hash,const int32_t*tokens,int prefix,bool decoders,std::string&error){
+    reset();
+    try{
+        const auto enabled=[](const char*key){const char*v=std::getenv(key);return v&&*v&&std::strcmp(v,"0")!=0;};
+        AdaptivePrefillProfile profile{w_.hc_staggered_pre,true,enabled("LUCE_DS41_MONOLITHIC_LAYER_MAJOR"),
+            enabled("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC"),enabled("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL"),w_.moe_hybrid,false,false};
+        if(const char*reason=ds41_stager_profile_error(profile))throw std::runtime_error(reason);
+        if(!enabled("LUCE_DS41_DEVICE_ONLY_PREFILL"))throw std::runtime_error("adaptive staging requires device-only prefill handoff");
+        const char*hc=std::getenv("LUCE_DS4_HYBRID_PREFILL_GPU_HC");
+        if(hc&&!enabled("LUCE_DS4_HYBRID_PREFILL_GPU_HC"))throw std::runtime_error("adaptive staging cannot use CPU HC fallback");
+        if(w_.engram_runtime&&!enabled("LUCE_DS4_ENGRAM_DEVICE"))throw std::runtime_error("adaptive staging requires device Engram apply");
+        int effective=w_.routed_expert_top_k;
+        if(const char*topk=std::getenv("LUCE_DS4_TOPK")){const int n=std::atoi(topk);if(n>0)effective=n;}
+        if(effective>0&&effective<6)throw std::invalid_argument("adaptive bulk prefill requires all six checkpoint routes");
+        if(!hash||!tokens||prefix<6||prefix>max_context_||w_.n_layer<1||w_.n_layer>128||
+           w_.n_embd!=5120||w_.n_hc!=4||w_.n_expert_used!=6)
+            throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
+        if(!bank_->ready_for_staging())throw std::runtime_error(bank_->staging_block_reason());
+        permit_=bank_->try_begin_stager();if(!permit_)throw std::runtime_error("another prefill stager owns physical payloads");
+        tokens_=AdaptivePrefillPinnedStorage::create(metadata_,bank_,permit_,size_t(prefix)*4);
+        std::memcpy(tokens_->data(),tokens,size_t(prefix)*4);
+        cache_live_=true;
+        if(!create_deepseek4_cache(backend_,w_,max_context_,cache_))throw std::runtime_error("adaptive staging cache allocation denied");
+        cache_.prefill_mode=PrefillAttentionMode::Dense;
+        request_hash_=hash;prefix_=prefix;
+        if(!start_chunk(decoders,error)){reset();return false;}
+        return true;
+    }catch(const std::exception&e){error=e.what();reset();return false;}
+}
+bool AdaptivePrefillStager::start_chunk(bool decoders,std::string&error){
+    try{
+        rows_=std::min(prefix_-position_,decoders?512:8192);
+        if(prefix_-position_-rows_>0&&prefix_-position_-rows_<6)rows_-=6-(prefix_-position_-rows_);
+        if(rows_<6)throw std::logic_error("adaptive staged tail must contain at least six rows");
+        stride_=size_t(2*w_.n_expert)+sizeof(ds41_sample_tail)/8;
+        const size_t embedding_bytes=size_t(rows_)*w_.n_embd*4;
+        const size_t hc_bytes=size_t(rows_)*28*4;
+        const size_t journal_bytes=size_t(w_.n_layer)*stride_*8;
+        const size_t epoch_bytes=size_t(w_.n_layer)*8;
+        cpu_=AdaptivePrefillPinnedStorage::create(metadata_,bank_,permit_,embedding_bytes+hc_bytes+journal_bytes+epoch_bytes+16);
+        auto*raw=static_cast<unsigned char*>(cpu_->data());embedding_=reinterpret_cast<float*>(raw);
+        auto*hc=reinterpret_cast<float*>(raw+embedding_bytes);
+        cpu_journal_=reinterpret_cast<uint64_t*>(raw+embedding_bytes+hc_bytes);
+        cpu_epochs_=reinterpret_cast<uint64_t*>(reinterpret_cast<unsigned char*>(cpu_journal_)+journal_bytes);
+        cpu_status_=reinterpret_cast<int*>(reinterpret_cast<unsigned char*>(cpu_epochs_)+epoch_bytes);
+        // Header memory is private pinned payload, not an untracked ggml arena.
+        tensor_meta_=AdaptivePrefillPinnedStorage::create(metadata_,bank_,permit_,size_t(w_.n_layer+12)*ggml_tensor_overhead()+4096);
+        ctx_=pinned_ggml_init({tensor_meta_->charged_bytes(),tensor_meta_->data(),true},metadata_,tensor_meta_);if(!ctx_)throw std::bad_alloc();
+        residual_=ggml_new_tensor_2d(ctx_,GGML_TYPE_F32,w_.n_embd*w_.n_hc,rows_);
+        journal_=ggml_new_tensor_1d(ctx_,GGML_TYPE_I64,int64_t(stride_)*w_.n_layer);
+        epochs_=ggml_new_tensor_1d(ctx_,GGML_TYPE_I64,w_.n_layer);status_=ggml_new_tensor_1d(ctx_,GGML_TYPE_I32,1);
+        for(int il=0;il<w_.n_layer;il++)layer_journals_[il]=ggml_view_1d(ctx_,journal_,stride_,size_t(il)*stride_*8);
+        auto*initial_input=ggml_new_tensor_3d(ctx_,GGML_TYPE_F32,w_.n_embd,1,rows_);
+        auto*initial_residual=ggml_reshape_3d(ctx_,residual_,w_.n_embd,w_.n_hc,rows_);
+        // All native physical allocations go through the SAME backend provider.
+        buffer_=ggml_backend_alloc_ctx_tensors(ctx_,backend_);if(!buffer_)throw std::bad_alloc();
+        if(!w_.embedder.embed(static_cast<const int32_t*>(tokens_->data())+position_,rows_,embedding_))
+            throw std::runtime_error("adaptive staged embedding failed");
+        ggml_backend_tensor_set(initial_input,embedding_,0,embedding_bytes);
+        if(!ggml_backend_cuda_ds41_init_prefill_hc(backend_,initial_input,initial_residual))
+            throw std::runtime_error("adaptive initial HC device repeat rejected");
+        ggml_backend_synchronize(backend_);
+        band_={};band_.device_initial_hc_valid=true;band_.selection_columns=rows_;band_.device_residual=residual_;band_.device_only_boundary=true;
+        band_.pinned_hc_owner=cpu_;band_.pinned_staggered_pre=hc;band_.pinned_staggered_pre_count=size_t(rows_)*4;
+        band_.pinned_hc_split=hc+size_t(rows_)*4;band_.pinned_hc_split_count=size_t(rows_)*24;
+        band_.mandatory_bank=bank_;
+        engram_before_=cache_.engram_tokens;
+        for(int row=0;row<rows_;row++)hc[size_t(row)*4]=1.f;
+        if(w_.engram_runtime){
+            const size_t key_floats=w_.engram_runtime->key_floats();
+            if(!key_floats||key_floats>std::numeric_limits<size_t>::max()/size_t(rows_)/4)throw std::bad_alloc();
+            engram_keys_=AdaptivePrefillPinnedStorage::create(metadata_,bank_,permit_,size_t(rows_)*key_floats*4);
+            const int layers=w_.engram_runtime->n_layers(),cols=w_.engram_runtime->hasher().cols();
+            const size_t bytes=DeepSeek4EngramReadScratch::required_bytes(64,layers,cols);
+            auto scratch_payload=AdaptivePrefillPinnedStorage::create(metadata_,bank_,permit_,bytes);
+            engram_scratch_=pinned_shared_owner<DeepSeek4EngramReadScratch>(metadata_,scratch_payload,
+                scratch_payload->data(),scratch_payload->charged_bytes(),64,layers,cols);
+            start_engram_read(0);
+        }
+        layer_=0;return true;
+    }catch(const std::exception&e){error=e.what();return false;}
+}
+void AdaptivePrefillStager::start_engram_read(int first_layer){
+    reader_.reset();reader_layer_=-1;
+    if(!w_.engram_runtime)return;
+    for(int il=first_layer;il<w_.n_layer;il++){
+        const int index=w_.engram_runtime->layer_index(il);if(index<0)continue;
+        auto state=pinned_shared_owner<EngramReadState>(metadata_,w_.engram_runtime,tokens_,engram_keys_,
+            engram_before_,position_,rows_,index,engram_scratch_);
+        // No raw stager/backend/weight pointers escape to the worker. In
+        // particular model teardown cannot invalidate a blocked table read.
+        struct Start {std::shared_ptr<EngramReadState>state;std::shared_ptr<PinnedOwnerPool>metadata;};
+        auto*resource=metadata_->resource();
+        auto*start=new(resource->allocate(sizeof(Start),alignof(Start)))Start{state,metadata_};
+        pthread_attr_t attributes;
+        if(pthread_attr_init(&attributes)!=0){start->~Start();resource->deallocate(start,sizeof(Start),alignof(Start));throw std::runtime_error("Engram thread attributes unavailable");}
+        const bool configured=pthread_attr_setdetachstate(&attributes,PTHREAD_CREATE_DETACHED)==0&&
+            pthread_attr_setstacksize(&attributes,1u<<20)==0;
+        pthread_t thread{};
+        const int rc=configured?pthread_create(&thread,&attributes,[](void*raw)->void*{
+            auto*start=static_cast<Start*>(raw);auto state=std::move(start->state);auto metadata=std::move(start->metadata);
+            start->~Start();metadata->resource()->deallocate(start,sizeof(Start),alignof(Start));
+            try{
+                // Independent positional reads/rings have no shared runtime lock.
+                // Bound background submissions and cancellation latency instead of
+                // queuing an entire 8192-token band ahead of foreground decode.
+                // This bounds application work; storage-device QoS is not implied.
+                constexpr int read_tokens=64;
+                auto context=state->context;
+                const auto*tokens=static_cast<const int32_t*>(state->tokens->data())+state->position;
+                auto*keys=static_cast<float*>(state->keys->data());
+                state->success=true;
+                for(int offset=0;offset<state->rows;offset+=read_tokens){
+                    if(state->cancelled.load(std::memory_order_acquire)){state->success=false;break;}
+                    const int count=std::min(read_tokens,state->rows-offset);
+                    if(!state->runtime->read_layer(context,tokens+offset,state->position+offset,
+                        size_t(count),state->index,keys+size_t(offset)*state->runtime->key_floats(),&state->error,state->scratch.get())){
+                        state->success=false;break;
+                    }
+                    // Preserve the exact n-gram history at each sub-batch boundary.
+                    for(int t=0;t<count;++t)context.put(state->position+offset+t,tokens[offset+t]);
+                }
+            }
+            catch(...){state->success=false;}
+            state->complete.store(true,std::memory_order_release);return nullptr;
+        },start):-1;
+        pthread_attr_destroy(&attributes);
+        if(rc!=0){start->~Start();resource->deallocate(start,sizeof(Start),alignof(Start));throw std::runtime_error("Engram background reader could not start");}
+        reader_=std::move(state);reader_layer_=il;return;
+    }
+}
+AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders,std::string&error){
+#if !defined(LUCE_BACKEND_HIP)
+    error="adaptive stager requires HIP";return Progress::Failed;
+#else
+    try{
+        if(!cache_live_||complete_||!cpu_)throw std::logic_error("adaptive stager has no active chunk");
+        auto runtime=w_.adaptive_runtime;if(!runtime)throw std::logic_error("adaptive registry missing");
+        if(w_.engram_runtime&&w_.engram_runtime->layer_index(layer_)>=0){
+            if(!reader_||reader_layer_!=layer_)throw std::logic_error("missing immutable Engram read state");
+            if(!reader_->complete.load(std::memory_order_acquire))return Progress::Yielded;
+            if(!reader_->success)throw std::runtime_error(reader_->error.empty()?"asynchronous Engram read failed":reader_->error);
+            band_.pinned_engram_keys={static_cast<const float*>(engram_keys_->data()),size_t(rows_)*w_.engram_runtime->key_floats(),reader_->index};
+            band_.pinned_engram_owner=engram_keys_;
+        }
+
+        auto stream=static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
+        runtime->prepare_model_admission(stream);
+        auto snapshot=runtime->prefill_layer_snapshot(layer_,stream);
+        auto*counts=cpu_journal_+size_t(layer_)*stride_;
+        auto*tail=reinterpret_cast<ds41_sample_tail*>(counts+2*w_.n_expert);
+        tail->magic=DS41_SAMPLE_MAGIC;tail->enabled=1;tail->request_hash=request_hash_;
+        tail->base_position=uint64_t(position_);tail->epoch=snapshot.epoch;tail->cadence=32;
+        ggml_backend_tensor_set(layer_journals_[layer_],counts,0,stride_*8);
+        cpu_epochs_[layer_]=snapshot.epoch;ggml_backend_tensor_set(epochs_,cpu_epochs_+layer_,size_t(layer_)*8,8);
+        band_.tentative_layer_journal=layer_journals_[layer_];band_.preferred_version_lease=snapshot.lease;
+        band_.tentative_epoch=snapshot.epoch;band_.tentative_epoch_valid=true;
+        cache_.engram_tokens=engram_before_;
+        bool written=false;band_.device_output_written=&written;cache_.layer_major_band=&band_;
+        std::vector<float>unused; // Device-only slices must never allocate this payload.
+        bool ok=deepseek4_step_layer_range(backend_,device_,w_,cache_,unused,layer_?nullptr:embedding_,
+            rows_,position_,layer_,layer_+1,nullptr,static_cast<const int32_t*>(tokens_->data())+position_);
+        ggml_backend_synchronize(backend_);cache_.layer_major_band=nullptr;
+        band_.device_output_written=nullptr;band_.preferred_version_lease.reset();
+        if(!ok||!written||!unused.empty())throw std::runtime_error("adaptive prefill layer did not preserve device-only canonical state");
+        if(reader_layer_==layer_){
+            // The previous apply's GPU fence completed; the one physical key
+            // buffer can now be reused by the next background layer reader.
+            band_.pinned_engram_keys={};band_.pinned_engram_owner.reset();
+            start_engram_read(layer_+1);
+        }
+        if(++layer_<w_.n_layer)return Progress::Yielded;
+        if(!runtime->commit_prefill_chunk(stream,rows_,[&](void*global,size_t stride,int experts,int layers){
+            return ggml_backend_cuda_ds41_commit_prefill(backend_,global,journal_->data,stride,experts,layers,rows_,epochs_->data,status_->data,cpu_status_);
+        }))throw std::runtime_error("adaptive prefill chunk provenance validation rejected");
+        cache_.engram_tokens=engram_before_;
+        for(int t=std::max(0,rows_-DeepSeek4EngramTokens::kSize);t<rows_;++t)
+            cache_.engram_tokens.put(position_+t,static_cast<const int32_t*>(tokens_->data())[position_+t]);
+        position_+=rows_;release_chunk();
+        if(position_==prefix_){complete_=true;return Progress::Complete;}
+        if(!start_chunk(decoders,error))return Progress::Failed;
+        return Progress::Yielded;
+    }catch(const std::exception&e){error=e.what();ggml_backend_synchronize(backend_);cache_.layer_major_band=nullptr;band_.device_output_written=nullptr;band_.preferred_version_lease.reset();return Progress::Failed;}
+#endif
+}
+}

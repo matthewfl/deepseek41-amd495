@@ -1,6 +1,0 @@
-{
-  "repository": "https://github.com/Luce-Org/lucebox.git",
-  "revision": "5da14bb",
-  "path": "server/deps/llama.cpp/ggml/src/ggml-cuda/rocmfp2_mix.cu",
-  "sha256": "38e5f818ed2bcfeb6c14196cb9c217597c3c1fa3cd1c1e740cb5ea47f35554f7"
-}

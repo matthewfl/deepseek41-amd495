@@ -1,7 +1,0 @@
-{
-  "status": "failed",
-  "scope": "Resident random attention: score reuse versus the unchanged split-output kernel.",
-  "head_tile": 16,
-  "cases": [],
-  "error": "InternalError('Check failed: pb->value != 0 (0 vs. 0) : Divide by zero')"
-}

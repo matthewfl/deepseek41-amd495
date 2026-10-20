@@ -1,7 +1,0 @@
-[Thread debugging using libthread_db enabled]
-Using host libthread_db library "/usr/lib/libthread_db.so.1".
-PASS periodic quiet owner ticks: calls=1 polls=30 stablegeneration=1
-PASS transient owner/start-race cancellation retries without another generation
-PASS evaluator-wins admission and true foreground checkpoint cancellation+dwell
-PASS pressure cancellation/recovery; evaluated=4 cancellations=2 dwellresets=47
-[Inferior 1 (process 533667) exited normally]

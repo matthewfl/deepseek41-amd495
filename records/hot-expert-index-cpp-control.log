@@ -1,1 +1,0 @@
-{"status": "component_pass", "known_payload_sha256_exact": 6, "wrong_identity_rejected": true, "wrong_offset_rejected": true, "wrong_header_hash_rejected": true, "payload_read_bytes": 3264}

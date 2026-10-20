@@ -1,9 +1,0 @@
-{
-  "raw_log_sha256": "8e3a26287ca50cf13ba082354de1f7c5b0ebab77e85862c2b2f579721cd45053",
-  "new_boot_id": "001a2e3a-d116-452e-80a7-0cfcf2759637",
-  "old_stuck_process_absent": true,
-  "observed_fault": "amdgpu_vm_pt_free during VM teardown after mapping/OOM failure",
-  "blocked_close": "amdxdna_drm_close -> iommu_sva_unbind_device -> mmu_notifier_unregister -> __synchronize_srcu",
-  "causality": "kernel oops is confirmed; precise initiating driver defect not established",
-  "recovery": "user rebooted; new GPU component exited normally"
-}

@@ -1,4 +1,0 @@
-PASS: mismatched executable rejected without signalling child
-PASS: completed request record leaves owned child alive
-PASS: one-second deadline terminates owned child via pidfd SIGTERM
-GPU not used; all test child processes reaped

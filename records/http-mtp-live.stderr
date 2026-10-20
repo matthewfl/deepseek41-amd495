@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/home/llm-server/ds41-adaptive-runtime/tests/check_http_live.py", line 44, in <module>
-    assert text == " Tokyo.", text
-           ^^^^^^^^^^^^^^^^^
-AssertionError:  The.

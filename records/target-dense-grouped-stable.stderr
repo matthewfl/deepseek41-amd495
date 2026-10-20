@@ -1,7 +1,0 @@
-[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
-[transformers] You are using a model of type `deepseek_v41` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
-Traceback (most recent call last):
-  File "/home/llm-server/ds41-adaptive-runtime/tests/check_target_vendor.py", line 186, in <module>
-    assert replay_exact, "within-mode replay drift; see emitted diagnosis"
-           ^^^^^^^^^^^^
-AssertionError: within-mode replay drift; see emitted diagnosis

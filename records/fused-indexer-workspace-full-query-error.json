@@ -1,6 +1,0 @@
-{
-  "status": "failed",
-  "scope": "Late64K synthetic index query A/B: exact selection and bounded tile allocation.\n\nNo model weights, attention output, IO or model TPS qualification.\n",
-  "cases": [],
-  "error": "AssertionError({'mode': 'before', 'seconds': 0.36403457800042816, 'tiles': 228, 'additional_torch_peak_bytes': 1234174464, 'exact': True, 'stats': {'mode': 'query_tiled_initial_prefill', 'workspace_bytes': 268435456, 'max_query_rows': 128, 'calls': 2, 'suffix_calls': 0, 'continued_calls': 0, 'fallbacks': 0, 'stable_selection': True, 'fused_scores': True, 'tiles': 456, 'peak_score_workspace_charge': 264241152}})"
-}

@@ -1,8 +1,0 @@
-{
-  "status": "failed",
-  "scope": "Resident random attention: score reuse versus the unchanged split-output kernel.",
-  "head_tile": 16,
-  "variant": "quad",
-  "cases": [],
-  "error": "InternalError('Layout infer conflict between rescale and a0 in T.Parallel loop:\\n    loop Fragment((16, 128) -> (8,), replicate: 1, thread: 256, forward_thread: _j // 16 * 32 + _i % 2 * 16 + _j % 16, forward_index: (_i // 2,), thread_range: I.Range(0, 256))\\n    fragment Fragment((16,) -> (8,), replicate: 64, thread: half * 128 + 96 + 16 + 15 + 1, forward_thread: half * 128 + _rep % 4 * 32 + _i % 2 * 16 + _rep // 4, forward_index: (_i // 2,), thread_range: I.Range(0, 256))\\n')"
-}

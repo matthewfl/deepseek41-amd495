@@ -1,0 +1,858 @@
+#include "deepseek4_seq_engine.h"
+
+#include "deepseek4_backend.h"
+#include "deepseek4_page_layout.h"
+#include "adaptive_paged_policy.h"
+#include "adaptive_prefill_stager.h"
+#include "common/sampler.h"
+#include "common/pinned_graph_metadata.h"
+#if defined(GGML_USE_HIP)
+#include "adaptive_mixed_registry.h"
+#endif
+
+#include <algorithm>
+#include <cstdio>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+
+namespace luce::common {
+
+namespace {
+std::vector<PagedKvTensor> ds4_paged_kv_planes(const DeepSeek4PagedCache & cache) {
+    std::vector<PagedKvTensor> planes;
+    for (const auto & layer : cache.layers) {
+        if (!layer.ratio) continue;
+        for (ggml_tensor * tensor : {layer.comp_kv, layer.index_comp_kv}) {
+            if (tensor) planes.push_back({tensor, 0,
+                (DS4_PAGE_TOKENS / layer.ratio) * tensor->nb[1]});
+        }
+    }
+    return planes;
+}
+} // namespace
+
+DeepSeek4SeqEngine::DeepSeek4SeqEngine(
+        DeepSeek4Backend & backend, PagedKvPool & pool, int max_ctx,
+        uint32_t table_stride)
+    : b_(backend), slots_(pool, max_ctx),
+      offload_(slots_, pool, backend.backend_, ds4_paged_kv_planes(backend.paged_cache_)),
+      stride_(table_stride),
+      host_tables_((size_t)pool.max_sequences() * table_stride, -1),
+      reserve_growth_((size_t)pool.max_sequences(), 0),
+      slot_has_images_((size_t)pool.max_sequences(), 0) {
+    adaptive_paged_=bool(b_.w_.adaptive_runtime);
+    const char*bulk_flag=std::getenv("LUCE_DS41_EXPERIMENTAL_ADAPTIVE_BULK_PREFILL");
+    const bool wants_bulk=bulk_flag&&*bulk_flag&&std::strcmp(bulk_flag,"0")!=0;
+    if(wants_bulk&&!adaptive_paged_)throw std::invalid_argument("adaptive bulk prefill requires the adaptive paged engine");
+    if(adaptive_paged_) {
+        if(pool.max_sequences()>4 || b_.moe_hybrid_)
+            throw std::invalid_argument("adaptive paged profile supports text-only 1..4 slots");
+#if defined(GGML_USE_HIP)
+        b_.w_.adaptive_runtime->initialize_paged_journal();
+        // One reusable numerical transport mapping for the entire admitted
+        // five-row gathered profile. Book actual physical pages before mmap.
+        if(b_.w_.n_vocab<=0||b_.w_.n_embd<=0||
+           size_t(b_.w_.n_vocab)>size_t(-1)/20||size_t(stride_)>size_t(-1)/20)
+            throw std::invalid_argument("adaptive gathered transport geometry");
+        const size_t embed_bytes=size_t(b_.w_.n_embd)*5*sizeof(float);
+        const size_t logit_bytes=size_t(b_.w_.n_vocab)*5*sizeof(float);
+        const size_t table_bytes=size_t(stride_)*5*sizeof(int32_t);
+        const long native_page=::sysconf(_SC_PAGESIZE);
+        if(native_page<=0)throw std::runtime_error("adaptive transport page geometry unavailable");
+        const size_t page=size_t(native_page);
+        if(table_bytes>size_t(-1)-(page-1)||embed_bytes>size_t(-1)-logit_bytes||
+           embed_bytes+logit_bytes>size_t(-1)-table_bytes-(page-1))throw std::bad_alloc();
+        const size_t bytes=(embed_bytes+logit_bytes+table_bytes+page-1)/page*page;
+        auto ticket=ggml_backend_cuda_reserve_workspace(b_.backend_,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
+        adaptive_transport_=PinnedGraphMetadata::create(b_.w_.adaptive_runtime->owner_metadata_pool(),bytes,std::move(ticket));
+        auto*data=static_cast<char*>(adaptive_transport_->data());
+        adaptive_embeddings_=reinterpret_cast<float*>(data);
+        adaptive_logits_=reinterpret_cast<float*>(data+embed_bytes);
+        adaptive_tables_=reinterpret_cast<int32_t*>(data+embed_bytes+logit_bytes);
+        adaptive_logits_capacity_=logit_bytes/sizeof(float);
+        adaptive_bulk_prefill_=wants_bulk;
+        if(adaptive_bulk_prefill_){
+            auto bank=b_.mandatory_workspace_bank();
+            // Only this explicit, bounded profile uses the audited pinned
+            // transport, device-only stager and fail-closed fallback guards.
+            // These bits attest allocation coverage, not measured throughput.
+            constexpr unsigned prerequisites=MandatoryWorkspaceBank::PoolPhysical|
+                MandatoryWorkspaceBank::GraphPhysical|MandatoryWorkspaceBank::ReceiptLoans|
+                MandatoryWorkspaceBank::OpaquePlatform;
+            if(!bank||!adaptive_transport_||!b_.cfg_.paged_attention||
+               max_ctx<=0||max_ctx>131072||
+               (bank->snapshot().coverage&prerequisites)!=prerequisites)
+                throw std::runtime_error("adaptive bulk prefill requires the qualified bounded native no-MTP workspace profile");
+            bank->set_coverage(bank->snapshot().coverage|
+                MandatoryWorkspaceBank::StagerPhysical|MandatoryWorkspaceBank::DecodePhysical);
+            if(!bank||!bank->ready_for_staging())
+                throw std::runtime_error(bank?bank->staging_block_reason():"adaptive bulk prefill has no mandatory physical bank");
+            adaptive_stager_=AdaptivePrefillStager::create(b_.w_.adaptive_runtime->owner_metadata_pool(),
+                std::move(bank),b_.backend_,b_.cfg_.device.gpu,b_.w_,max_ctx);
+        }
+
+#else
+        throw std::invalid_argument("adaptive paged profile requires HIP");
+#endif
+    }
+}
+DeepSeek4SeqEngine::~DeepSeek4SeqEngine() {
+    // The backend still owns streams/weights here. Destruction must fence
+    // even if a direct caller abandoned active slots without retiring them.
+    if(adaptive_paged_) {
+        for(int i=0;i<slots_.slot_count();++i)if(slots_.is_active(i))retire(i);
+        release_adaptive_activity_if_idle();
+        if(adaptive_transport_)ggml_backend_synchronize(b_.backend_);
+    }
+}
+void DeepSeek4SeqEngine::release_adaptive_activity_if_idle() {
+    if(!adaptive_paged_)return;
+    bool active=false;
+    for(int i=0;i<slots_.slot_count();++i)active|=slots_.is_active(i);
+    adaptive_activity_.release_if_idle(active,[this]{ggml_backend_synchronize(b_.backend_);});
+}
+size_t DeepSeek4SeqEngine::kv_offload_capacity() const {
+    // Pageable offload is not admitted in the adaptive profile. Pressure
+    // cancellation/reload retains its explicit failure semantics instead.
+    return adaptive_paged_?0:offload_.capacity();
+}
+
+bool DeepSeek4SeqEngine::token_is_eos(int32_t token) const {
+    return deepseek4_is_eos_tok(token, b_.w_);
+}
+
+StepPlanLimits DeepSeek4SeqEngine::step_plan_limits(
+        int decode_rows) const {
+    if(adaptive_paged_)return ds41_adaptive_paged_limits(slots_.slot_count(),decode_rows);
+    // The gathered graph accepts at most six independent sequences. A live
+    // decoder owns one row. Concurrent prompts advance four rows per turn;
+    // a lone prompt can use all sixteen rows without delaying another request.
+    // Each gathered lane reads earlier rows in graph order.
+    // Heterogeneous execution keeps one prompt token per lane.
+    const int available = std::max(
+        0, DEEPSEEK4_MAX_PAGED_SEQUENCES - decode_rows);
+    if (b_.moe_hybrid_) return {available, 1, available, 1};
+    const int rows = std::max(0, DEEPSEEK4_MAX_GATHERED_ROWS - decode_rows);
+    const int sequences = std::min(available, rows);
+    int prompt_rows = 4;
+    if (decode_rows == 0) {
+        int prompts = 0;
+        for (int slot = 0; slot < slots_.slot_count(); ++slot) {
+            prompts += slots_.is_prefilling(slot);
+        }
+        if (prompts == 1) prompt_rows = rows;
+    }
+    return {sequences, prompt_rows, rows, /*prefill_allocation_quantum=*/4};
+}
+
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit(
+        uint64_t request_id, const std::vector<int32_t> & prompt,
+        const SamplerCfg & sampler) {
+    AdmitResult result = admit_slot(request_id, prompt, sampler);
+    if (result.status == AdmitResult::Status::admitted &&
+        !stage_text_prompt(request_id, result.slot, prompt) &&
+        !slots_.is_active(result.slot)) {
+        result.status = AdmitResult::Status::failed;
+        result.slot = -1;
+        result.error = "text prompt could not be staged";
+    }
+    return result;
+}
+
+bool DeepSeek4SeqEngine::stage_text_prompt(
+        uint64_t request_id, int slot, const std::vector<int32_t> & prompt) {
+    if(adaptive_paged_){
+        if(!adaptive_bulk_prefill_||prompt.size()<64)return false;
+        const int prefix=int(prompt.size())-1;
+        if(prefix<6||prefix>max_context())return false;
+        PendingImage pending;pending.slot=slot;pending.adaptive_bulk=true;
+        pending.staged.request_id=request_id;pending.staged.prompt=prompt;pending.staged.prefix=prefix;
+        auto seeded=slots_.seed_restored_prefix(slot,prefix);
+        bool ok=seeded.ok&&seeded.rows.size()==size_t(prefix);
+        for(size_t i=0;ok&&i<seeded.new_blocks.size();++i)
+            ok=set_block(slot,seeded.first_new_block+int(i),seeded.new_blocks[i]);
+        if(!ok){retire(slot);return false;}
+        try{pending_images_.push_back(std::move(pending));}
+        catch(...){retire(slot);throw;}
+        return true;
+    }
+    // Short prompts prefill in the gathered batch; staging pays off once a
+    // prompt spans many sixteen-row (one-row on the hybrid path) steps.
+    constexpr int kMinStagedTextTokens = 64;
+    const int prefix = int(prompt.size()) - 1;
+    if (!b_.text_staging_available() || int(prompt.size()) < kMinStagedTextTokens ||
+        prompt.size() > size_t(b_.cache_.max_ctx) || staging_in_flight(slot)) {
+        return false;
+    }
+    PendingImage pending;
+    pending.slot = slot;
+    pending.staged.request_id = request_id;
+    pending.staged.prompt = prompt;
+    pending.staged.prefix = prefix;
+    pending.staged.staging = b_.image_staging_cache(slot);
+    if (!pending.staged.staging || !b_.begin_staged_prefill(pending.staged)) {
+        return false;  // nothing seeded yet: the gathered prefill still works
+    }
+    SeqSlotManager::PrefillChunk seeded = slots_.seed_restored_prefix(slot, prefix);
+    bool ok = seeded.ok && seeded.rows.size() == size_t(prefix);
+    for (size_t i = 0; ok && i < seeded.new_blocks.size(); ++i) {
+        ok = set_block(slot, seeded.first_new_block + int(i), seeded.new_blocks[i]);
+    }
+    if (!ok) {
+        retire(slot);  // partially seeded: the request cannot continue
+        return false;
+    }
+    pending_images_.push_back(std::move(pending));
+    return true;
+}
+
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
+        uint64_t request_id, const std::vector<int32_t> & prompt,
+        const SamplerCfg & sampler) {
+    using AdmitStatus = AdmitResult::Status;
+    // Initial admitted bulk profile proves GPU argmax only. Temperature alone
+    // is insufficient: penalties/constraints also allocate host sampler work.
+    if(adaptive_bulk_prefill_&&sampler.needs_logit_processing()) {
+        AdmitResult refused;refused.status=AdmitStatus::failed;
+        refused.error="experimental adaptive bulk profile requires GPU-argmax sampling without penalties or constraints";
+        return refused;
+    }
+    if(adaptive_paged_)adaptive_activity_.ensure([this]{return b_.acquire_foreground_activity();});
+    // Covers rejected/throwing first admissions too; a successful slot keeps
+    // the ONE cohort guard until the final retirement has completed on GPU.
+    struct AdmissionScope {
+        DeepSeek4SeqEngine&engine;
+        ~AdmissionScope(){engine.release_adaptive_activity_if_idle();}
+    } admission_scope{*this};
+#if defined(GGML_USE_HIP)
+    if(adaptive_paged_ && !b_.w_.adaptive_runtime->baseline_ready()) {
+        AdmitResult refused;refused.status=AdmitStatus::failed;
+        refused.error="adaptive baseline coverage unavailable under host memory pressure";
+        return refused;
+    }
+#endif
+    AdmitResult result = slots_.admit(
+        request_id, prompt, sampler);
+    if (result.status != AdmitStatus::admitted) return result;
+    if (result.slot < 0 || result.slot >= slots_.slot_count()) {
+        result.status = AdmitStatus::failed;
+        result.error = "invalid DeepSeek4 serving slot";
+        return result;
+    }
+    if(adaptive_paged_) {
+        auto &generation=adaptive_slot_generation_.at(size_t(result.slot));
+        if(++generation==0)throw std::overflow_error("adaptive slot generation exhausted");
+        adaptive_request_hash_[size_t(result.slot)]=ds41_adaptive_request_hash(
+            request_id,generation,unsigned(result.slot),prompt);
+    }
+    std::fill_n(host_tables_.data() + (size_t)result.slot * stride_,
+                stride_, -1);
+    reset_deepseek4_paged_slot(b_.paged_cache_, (uint32_t)result.slot);
+    return result;
+}
+
+bool DeepSeek4SeqEngine::supports_images() const {
+    return !adaptive_paged_ && b_.image_capable_ && b_.vision_ && b_.cache_.buf;
+}
+
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
+        uint64_t request_id, const std::vector<int32_t> & prompt,
+        const SamplerCfg & sampler, const ImagePromptHandle & images) {
+    AdmitResult refused;
+    refused.status = AdmitResult::Status::failed;
+    // DS4V image blocks need whole-block bidirectional prefill, which the
+    // 16-row gathered graph cannot run. Admission claims a slot, starts the
+    // image encode and seeds the slot with every prompt token but the last;
+    // later steps prefill that prefix into the slot's staging cache one shared
+    // layer-major pass at a time, copy it into the paged slot, and the last
+    // (text) token then prefills in the batch, yielding the first sampled
+    // token as usual.
+    const int prefix = int(prompt.size()) - 1;
+    if (!supports_images() || prefix < DS4_MIN_LAYER_MAJOR_PREFILL_TOKENS ||
+        prompt.size() > size_t(b_.cache_.max_ctx)) {
+        refused.error = "image support or prompt length is invalid";
+        return refused;
+    }
+    // Claim the slot before encoding: a busy pool defers the request and
+    // retries it, and encoding first would rerun the encoder on every retry.
+    AdmitResult result = admit_slot(request_id, prompt, sampler);
+    if (result.status != AdmitResult::Status::admitted) return result;
+    if (staging_in_flight(result.slot)) {
+        // The slot's staging cache still belongs to a pass in flight (its
+        // previous request retired mid-pass): retry after the pass.
+        retire(result.slot);
+        result.status = AdmitResult::Status::busy;
+        result.slot = -1;
+        result.error = "image staging cache is still in use";
+        return result;
+    }
+    PendingImage pending;
+    pending.slot = result.slot;
+    pending.staged.images = images;
+    pending.staged.request_id = request_id;
+    pending.staged.prompt = prompt;
+    pending.staged.prefix = prefix;
+    pending.staged.staging = b_.image_staging_cache(result.slot);
+    std::string error;
+    bool ok = pending.staged.staging && b_.encode_image_request(prompt, images, error) &&
+              b_.begin_staged_prefill(pending.staged);
+    SeqSlotManager::PrefillChunk seeded;
+    if (ok) {
+        seeded = slots_.seed_restored_prefix(result.slot, prefix);
+        ok = seeded.ok && seeded.rows.size() == size_t(prefix);
+    }
+    for (size_t i = 0; ok && i < seeded.new_blocks.size(); ++i) {
+        ok = set_block(result.slot, seeded.first_new_block + int(i), seeded.new_blocks[i]);
+    }
+    if (!ok) {
+        retire(result.slot);
+        refused.error = !error.empty() ? error : !pending.staged.error.empty() ? pending.staged.error
+            : "image request could not be staged";
+        return refused;
+    }
+    slot_has_images_[size_t(result.slot)] = 1;
+    pending_images_.push_back(std::move(pending));
+    return result;
+}
+
+DeepSeek4SeqEngine::PendingImage * DeepSeek4SeqEngine::pending_image(int slot) {
+    for (auto & pending : pending_images_) {
+        if (pending.slot == slot) return &pending;
+    }
+    return nullptr;
+}
+
+bool DeepSeek4SeqEngine::staging_in_flight(int slot) const {
+    if (!staged_pass_) return false;
+    for (const auto & member : staged_pass_->members) {
+        if (member.slot == slot) return true;
+    }
+    return false;
+}
+
+namespace {
+constexpr int kHybridStagedRowsWithDecode = 1024;
+constexpr int kHybridStagedRowsWithoutDecode = 2048;
+}  // namespace
+
+void DeepSeek4SeqEngine::advance_pending_images(bool decoding, bool idle) {
+    if(adaptive_bulk_prefill_){advance_adaptive_bulk(decoding);return;}
+    if (b_.staged_text_uses_chunks()) {
+        // Heterogeneous placement: stage one bounded chunk of the oldest
+        // pending text prompt per step, so live decoders wait for at most
+        // one chunk rather than the whole prompt.
+        for (auto & pending : pending_images_) {
+            DeepSeek4StagedPrefill & staged = pending.staged;
+            if (staged.images || staged.finished() || !staged.staging) continue;
+            std::string error;
+            const auto t0 = std::chrono::steady_clock::now();
+            const int before = staged.done;
+            // Each heterogeneous chunk pays a large fixed cost (every cold
+            // expert's weights are read once per call), so chunks stay wide:
+            // measured 306 rows in 3.2 s against 1842 rows in 7.7 s.
+            if (!b_.run_staged_text_chunk(
+                    staged, decoding ? kHybridStagedRowsWithDecode
+                                     : kHybridStagedRowsWithoutDecode, error)) {
+                // Intentionally terminal: the slot already holds the prompt
+                // as seeded rows, and a failure of this path (scratch or
+                // expert allocation) would most likely recur in the gathered
+                // prefill of the same rows. The request fails cleanly and its
+                // slot is released.
+                staged.error = error.empty() ? "staged text prefill failed" : error;
+            } else if (staged.done >= staged.prefix) {
+                std::fprintf(stderr, "[deepseek4] staged text prefill slot %d: %d rows, last chunk %d rows %.0f ms\n",
+                             pending.slot, staged.prefix, staged.done - before,
+                             std::chrono::duration<double, std::milli>(
+                                 std::chrono::steady_clock::now() - t0).count());
+            }
+            break;
+        }
+    }
+    if (!staged_pass_ && !pending_images_.empty()) {
+        std::vector<DeepSeek4StagedPrefill *> items;
+        std::vector<int> slots;
+        // Image blocks take the budget first: a long text prompt must not
+        // hold co-pending image staging back for its whole prefill.
+        for (int text = 0; text < 2; ++text) {
+            for (auto & pending : pending_images_) {
+                if (pending.staged.finished() || bool(pending.staged.images) == bool(text)) continue;
+                if (text && b_.staged_text_uses_chunks()) continue;
+                items.push_back(&pending.staged);
+                slots.push_back(pending.slot);
+            }
+        }
+        auto staged = std::make_unique<StagedPass>();
+        std::vector<int> rows;
+        if (items.empty()) {
+            // Nothing for the shared pass this step.
+        } else if (b_.begin_staged_pass(items, decoding ? DS4_STAGED_PREFILL_ROWS_PER_STEP
+                                                        : DS4_STAGED_PREFILL_ROWS_WITHOUT_DECODE,
+                                        staged->pass, rows)) {
+            for (size_t k = 0; k < items.size(); ++k) {
+                if (rows[k] > 0) staged->members.push_back(
+                    {slots[k], items[k]->images, items[k]->request_id, rows[k]});
+            }
+            staged->started = std::chrono::steady_clock::now();
+            staged_pass_ = std::move(staged);
+        } else if (idle) {
+            // Nothing ready and nothing else to run: wait briefly for the
+            // encoder instead of spinning the scheduler.
+            b_.wait_staged_ready(*items.front(), DS4_STAGED_PREFILL_ROWS_PER_STEP, 20);
+        }
+    }
+    if (staged_pass_) {
+        // With live decoders, only a slice of the pass's layers: they then
+        // decode after each slice instead of waiting for the whole pass.
+        StagedPass & staged = *staged_pass_;
+        std::string error;
+        const bool ok = staged.pass.run_layers(
+            decoding ? DS4_STAGED_PREFILL_LAYERS_PER_STEP : b_.w_.n_layer, error);
+        ++staged.slices;
+        if (!ok || staged.pass.done()) {
+            int rows = 0;
+            for (const auto & member : staged.members) {
+                rows += member.rows;
+                PendingImage * pending = pending_image(member.slot);
+                // A member that retired (or whose slot now holds another
+                // request) is skipped.
+                if (!pending || pending->staged.request_id != member.request_id) continue;
+                if (ok) pending->staged.done += member.rows;
+                else pending->staged.error = error.empty() ? "staged prefill failed" : error;
+            }
+            std::fprintf(stderr, "[deepseek4] staged prefill pass: %zu requests, %d rows, %d slices, %.0f ms\n",
+                         staged.members.size(), rows, staged.slices,
+                         std::chrono::duration<double, std::milli>(
+                             std::chrono::steady_clock::now() - staged.started).count());
+            staged_pass_.reset();
+        }
+    }
+    for (auto & pending : pending_images_) {
+        DeepSeek4StagedPrefill & staged = pending.staged;
+        if (!staged.error.empty() || staged.done < staged.prefix || !staged.staging) continue;
+        if (!import_deepseek4_paged_slot(
+                *staged.staging, staged.prefix, b_.paged_cache_, uint32_t(pending.slot),
+                host_tables_.data() + size_t(pending.slot) * stride_, stride_, staged.error) &&
+            staged.error.empty()) {
+            staged.error = "staged image prefill could not be copied into the paged slot";
+        }
+        // Copied (or failed): the staging cache is free for the next request.
+        staged.staging = nullptr;
+    }
+}
+
+void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
+    if(!adaptive_stager_)throw std::logic_error("adaptive bulk stager is not configured");
+    PendingImage*pending=nullptr;
+    if(adaptive_stager_slot_>=0)pending=pending_image(adaptive_stager_slot_);
+    if(!pending){
+        if(adaptive_stager_slot_>=0)adaptive_stager_->reset();
+        adaptive_stager_slot_=-1;
+        for(auto&candidate:pending_images_)if(candidate.adaptive_bulk&&candidate.staged.error.empty()&&
+            candidate.staged.done<candidate.staged.prefix){pending=&candidate;break;}
+        if(!pending)return;
+        if(adaptive_stager_->waiting_for_retired_payloads())return;
+        std::string error;
+        if(!adaptive_stager_->begin(adaptive_request_hash_.at(size_t(pending->slot)),
+                pending->staged.prompt.data(),pending->staged.prefix,decoding,error)){
+            pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
+        }
+        adaptive_stager_slot_=pending->slot;
+    }
+    std::string error;
+    const auto progress=adaptive_stager_->step(decoding,error);
+    if(progress==AdaptivePrefillStager::Progress::Yielded)return;
+    if(progress==AdaptivePrefillStager::Progress::Complete){
+        auto*source=adaptive_stager_->completed_cache();
+        if(!source||!import_deepseek4_paged_slot(*source,pending->staged.prefix,b_.paged_cache_,
+                uint32_t(pending->slot),host_tables_.data()+size_t(pending->slot)*stride_,stride_,error,true)){
+            pending->staged.error=error.empty()?"adaptive staged prefix import failed":error;
+        }else pending->staged.done=pending->staged.prefix;
+    }else pending->staged.error=error.empty()?"adaptive staged prefix failed":error;
+    // Fence/import/captured-graph retirement precede payload/ticket release.
+    adaptive_stager_->reset();adaptive_stager_slot_=-1;
+}
+
+bool DeepSeek4SeqEngine::set_block(int slot, int logical, int32_t physical) {
+    if (slot < 0 || slot >= slots_.slot_count() || logical < 0 ||
+        (uint32_t) logical >= stride_) return false;
+    host_tables_[(size_t)slot * stride_ + (size_t)logical] = physical;
+    return true;
+}
+
+void DeepSeek4SeqEngine::fail_prefill(
+        int slot, std::vector<PrefillOutput> & outputs,
+        const std::string & error) {
+    std::fprintf(stderr, "[deepseek4-parallel] prefill slot %d: %s\n",
+                 slot, error.c_str());
+    PrefillOutput out;
+    out.slot = slot;
+    out.status = PrefillOutput::Status::failed;
+    out.error = error;
+    outputs.push_back(std::move(out));
+}
+
+SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
+    using Clock = std::chrono::steady_clock;
+    const auto phase_t0 = Clock::now();
+    const char * timing_env = std::getenv("LUCE_DS4_TIMING");
+    const bool timing = timing_env && *timing_env && std::strcmp(timing_env, "0") != 0;
+    DeepSeek4StepTelemetry telemetry;
+    StepResult result;
+    const std::vector<StepInput> & inputs = plan.decode;
+    const int n_slots = slots_.slot_count();
+
+    auto fail_step = [&](const std::string & error) {
+        result.decode.clear();
+        result.prefills.clear();
+        result.error = error;
+        return std::move(result);
+    };
+
+    if ((int)inputs.size() != slots_.decoding_count()) {
+        return fail_step("decode plan does not cover every live DeepSeek4 slot");
+    }
+    std::vector<uint8_t> decode_seen((size_t)n_slots, 0);
+    for (const StepInput & input : inputs) {
+        if (input.slot < 0 || input.slot >= n_slots || input.token < 0 ||
+            decode_seen[(size_t)input.slot] ||
+            !slots_.slot(input.slot).decoding()) {
+            return fail_step("invalid or duplicate DeepSeek4 decode row");
+        }
+        decode_seen[(size_t)input.slot] = 1;
+    }
+
+    const StepPlanLimits limits = step_plan_limits((int)inputs.size());
+    if ((int)plan.prefills.size() > limits.max_prefill_sequences) {
+        return fail_step("DeepSeek4 step exceeds the six-lane graph");
+    }
+    std::vector<uint8_t> prefill_seen((size_t)n_slots, 0);
+    int prefill_rows = 0;
+    for (const PrefillSlice & slice : plan.prefills) {
+        prefill_rows += slice.max_tokens;
+        if (slice.slot < 0 || slice.slot >= n_slots ||
+            slice.max_tokens < 1 ||
+            slice.max_tokens > limits.max_prefill_tokens_per_sequence ||
+            prefill_rows > limits.max_prefill_tokens_total ||
+            prefill_seen[(size_t)slice.slot] ||
+            decode_seen[(size_t)slice.slot] ||
+            !slots_.is_prefilling(slice.slot)) {
+            return fail_step("invalid or duplicate DeepSeek4 prefill row");
+        }
+        prefill_seen[(size_t)slice.slot] = 1;
+    }
+    if (inputs.empty() && plan.prefills.empty()) return result;
+
+    if (!pending_images_.empty()) {
+        bool idle = inputs.empty();
+        for (const PrefillSlice & slice : plan.prefills) idle = idle && pending_image(slice.slot);
+        advance_pending_images(!inputs.empty(), idle);
+    }
+
+    std::vector<int32_t> lane_tokens;
+    std::vector<int64_t> lane_positions;
+    std::vector<int32_t> lane_slots;
+    std::vector<int> decode_lanes;
+    lane_tokens.reserve(inputs.size() + plan.prefills.size());
+    lane_positions.reserve(inputs.size() + plan.prefills.size());
+    lane_slots.reserve(inputs.size() + plan.prefills.size());
+    decode_lanes.reserve(inputs.size());
+    result.decode.reserve(inputs.size());
+    result.prefills.reserve(plan.prefills.size());
+
+    for (const StepInput & input : inputs) {
+        DecodeOutput out;
+        out.slot = input.slot;
+        const SeqSlotManager::StepAppend append =
+            slots_.append_token(input.slot, input.token);
+        if (!append.ok) {
+            out.failed = true;
+            out.error = append.busy
+                ? "paged KV pool exhausted during DeepSeek4 decode; raise "
+                  "--kv-pool-tokens or lower --max-ctx/--max-concurrency"
+                : "DeepSeek4 decode K/V append failed";
+            decode_lanes.push_back(-1);
+            result.decode.push_back(std::move(out));
+            continue;
+        }
+        if (append.new_block >= 0 &&
+            !set_block(input.slot, append.new_block_index,
+                       append.new_block)) {
+            out.failed = true;
+            out.error = "DeepSeek4 decode block-table update failed";
+            decode_lanes.push_back(-1);
+            result.decode.push_back(std::move(out));
+            continue;
+        }
+        decode_lanes.push_back((int)lane_tokens.size());
+        lane_tokens.push_back(input.token);
+        lane_positions.push_back(append.position);
+        lane_slots.push_back(input.slot);
+        result.decode.push_back(std::move(out));
+    }
+
+    struct PrefillLane {
+        int slot = -1;
+        int lane = -1;
+        bool commit = false;
+    };
+    std::vector<PrefillLane> prefill_lanes;
+    prefill_lanes.reserve(plan.prefills.size());
+    for (const PrefillSlice & slice : plan.prefills) {
+        if (PendingImage * pending = pending_image(slice.slot)) {
+            // A staged image request reports its failure here, where its
+            // slot is planned; until its prefix is copied in, it sits out.
+            const DeepSeek4StagedPrefill & staged = pending->staged;
+            const bool failed = !staged.error.empty();
+            const bool copied = !failed && staged.done >= staged.prefix && !staged.staging;
+            if (failed) {
+                fail_prefill(slice.slot, result.prefills, staged.error);
+                // Its queued encode must not keep the encoder from others.
+                if (staged.images) b_.cancel_image_encode(*staged.images);
+            }
+            if (failed || copied) {
+                pending_images_.erase(pending_images_.begin() + (pending - pending_images_.data()));
+            }
+            if (!copied) {
+                // Still staging: report the slot as advanced, with no row run.
+                if (!failed) {
+                    PrefillOutput waiting;
+                    waiting.slot = slice.slot;
+                    result.prefills.push_back(std::move(waiting));
+                }
+                continue;
+            }
+        }
+        const SeqSlot & before = slots_.slot(slice.slot);
+        const int remaining = before.prompt_len - before.cur_pos;
+        const int n_rows = std::min(slice.max_tokens, remaining);
+        SeqSlotManager::PrefillChunk chunk =
+            slots_.append_prefill(slice.slot, n_rows);
+        if (n_rows < 1 || !chunk.ok || chunk.rows.size() != (size_t) n_rows) {
+            fail_prefill(slice.slot, result.prefills,
+                         "DeepSeek4 prefill K/V append failed");
+            continue;
+        }
+        bool blocks_ok = true;
+        for (size_t i = 0; i < chunk.new_blocks.size(); ++i) {
+            blocks_ok = set_block(slice.slot, chunk.first_new_block + (int) i,
+                                  chunk.new_blocks[i]) && blocks_ok;
+        }
+        if (!blocks_ok) {
+            fail_prefill(slice.slot, result.prefills,
+                         "DeepSeek4 prefill block-table update failed");
+            continue;
+        }
+        const SeqSlot & slot = slots_.slot(slice.slot);
+        const bool commit = slot.cur_pos == slot.prompt_len;
+        // One gathered lane per prompt row, in chronological order. Only the
+        // chunk's last row can need logits.
+        const int first = slot.cur_pos - n_rows;
+        for (int pos = first; pos < slot.cur_pos; ++pos) {
+            lane_tokens.push_back(slot.sample_history[(size_t) pos]);
+            lane_positions.push_back(pos);
+            lane_slots.push_back(slice.slot);
+        }
+        prefill_lanes.push_back(
+            {slice.slot, (int) lane_tokens.size() - 1, commit});
+    }
+
+    if (lane_tokens.empty()) return result;
+    if (lane_tokens.size() > (size_t) DEEPSEEK4_MAX_GATHERED_ROWS) {
+        return fail_step("DeepSeek4 gathered step exceeds sixteen rows");
+    }
+
+    const auto embed_t0 = Clock::now();
+    if(adaptive_paged_&&lane_tokens.size()>5)return fail_step("adaptive gathered row limit exceeded");
+    std::vector<float> embeddings;
+    if(!adaptive_paged_)embeddings.resize(size_t(b_.w_.n_embd)*lane_tokens.size());
+    float*embedding_data=adaptive_paged_?adaptive_embeddings_:embeddings.data();
+    if (!b_.w_.embedder.embed(lane_tokens.data(), (int)lane_tokens.size(),
+                              embedding_data)) {
+        return fail_step("DeepSeek4 token embedding failed");
+    }
+
+    if (timing) telemetry.embed_us += std::chrono::duration_cast<
+        std::chrono::microseconds>(Clock::now() - embed_t0).count();
+    std::vector<int32_t> compact_tables;
+    if(!adaptive_paged_)compact_tables.resize(lane_tokens.size()*stride_);
+    int32_t*table_data=adaptive_paged_?adaptive_tables_:compact_tables.data();
+    std::fill_n(table_data,lane_tokens.size()*stride_,int32_t(-1));
+    for (size_t lane = 0; lane < lane_slots.size(); ++lane) {
+        std::copy_n(
+            host_tables_.data() + (size_t)lane_slots[lane] * stride_,
+            stride_, table_data + lane * stride_);
+    }
+
+    std::vector<uint8_t> logit_lanes(lane_tokens.size(), 0);
+    for (size_t i = 0; i < inputs.size(); ++i) {
+        const int lane = decode_lanes[i];
+        if (lane >= 0 &&
+            slots_.slot(inputs[i].slot).sampler.needs_logit_processing()) {
+            logit_lanes[(size_t) lane] = 1;
+        }
+    }
+    for (const PrefillLane & prefill : prefill_lanes) {
+        if (prefill.commit &&
+            slots_.slot(prefill.slot).sampler.needs_logit_processing()) {
+            logit_lanes[(size_t) prefill.lane] = 1;
+        }
+    }
+
+    std::vector<float> logits;
+    std::vector<int32_t> argmax;
+    // Bucketed histories pad each lane's rows to a stride (masked), which
+    // changes the attention reduction. V4.1 buckets every hybrid step, so a
+    // sequence's arithmetic never depends on whether another one is still
+    // prefilling in the same step.
+    const bool bucket_history = b_.moe_hybrid_ &&
+        (plan.prefills.empty() || b_.w_.hc_staggered_pre);
+    std::array<uint64_t,4*5> adaptive_rows{};
+    if(adaptive_paged_) {
+        if(lane_tokens.size()>5)return fail_step("adaptive gathered row limit exceeded");
+        for(size_t i=0;i<lane_tokens.size();++i) {
+            const int slot=lane_slots[i];
+            if(slot<0)continue;
+            adaptive_rows[4*i]=adaptive_request_hash_.at(size_t(slot));
+            adaptive_rows[4*i+1]=uint64_t(lane_positions[i]);
+            adaptive_rows[4*i+2]=adaptive_slot_generation_.at(size_t(slot));
+            adaptive_rows[4*i+3]=1;
+        }
+    }
+    if (!deepseek4_paged_gathered_step(
+            b_.backend_, b_.cfg_.device.gpu, b_.w_, b_.paged_cache_,
+            embedding_data, lane_tokens.data(), lane_positions.data(),
+            lane_slots.data(), (uint32_t)lane_tokens.size(),
+            table_data, stride_, bucket_history,
+            logit_lanes.data(), logits, argmax,
+            b_.moe_hybrid_.get(), b_.routing_stats_.get(),
+            timing ? &telemetry : nullptr, adaptive_paged_?adaptive_rows.data():nullptr,
+            adaptive_paged_?adaptive_logits_:nullptr,adaptive_paged_?adaptive_logits_capacity_:0)) {
+        return fail_step("DeepSeek4 gathered paged graph failed");
+    }
+
+    const auto sample_t0 = Clock::now();
+    auto sample_lane = [&](int slot_id, int lane) {
+        SeqSlot & slot = slots_.slot(slot_id);
+        if (!slot.sampler.needs_logit_processing()) {
+            return argmax[(size_t)lane];
+        }
+        return sample_logits(
+            (adaptive_paged_?adaptive_logits_:logits.data()) + (size_t)lane * b_.w_.n_vocab,
+            b_.w_.n_vocab, slot.sampler, slot.sample_history, slot.rng);
+    };
+
+    for (size_t i = 0; i < inputs.size(); ++i) {
+        const int lane = decode_lanes[i];
+        if (lane < 0) continue;
+        DecodeOutput & out = result.decode[i];
+        slots_.commit_step(out.slot);
+        out.token = sample_lane(out.slot, lane);
+    }
+    for (const PrefillLane & prefill : prefill_lanes) {
+        PrefillOutput out;
+        out.slot = prefill.slot;
+        if (prefill.commit) {
+            out.status = PrefillOutput::Status::completed;
+            out.token = sample_lane(prefill.slot, prefill.lane);
+            slots_.commit_prefill(prefill.slot);
+        }
+        result.prefills.push_back(std::move(out));
+    }
+    if (timing) {
+        telemetry.sample_us += std::chrono::duration_cast<std::chrono::microseconds>(
+            Clock::now() - sample_t0).count();
+        const char * phase = plan.prefills.empty() ? "paged-decode"
+            : inputs.empty() ? "paged-prefill" : "paged-mixed";
+        log_deepseek4_step_telemetry(phase, (int)lane_tokens.size(), 1,
+            std::chrono::duration<double>(Clock::now() - phase_t0).count(), telemetry);
+    }
+    return result;
+}
+
+bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
+    std::fill(reserve_growth_.begin(), reserve_growth_.end(), 0);
+    for (const auto & input : plan.decode) {
+        if (input.slot < 0 || input.slot >= slots_.slot_count() ||
+            reserve_growth_[(size_t)input.slot]) return false;
+        reserve_growth_[(size_t)input.slot] = 1;
+    }
+    return slots_.reserve_decode(reserve_growth_);
+}
+
+bool DeepSeek4SeqEngine::restore_kv(int slot, std::string & error) {
+    if (slots_.is_active(slot) && slots_.slot(slot).recomputing()) {
+        // Parked without a checkpoint: resume as an ordinary chunked prefill
+        // over the folded history, which rebuilds paged KV and slot-local
+        // state together — so it must be reset exactly as at admission.
+        if (!slots_.resume_recompute(slot)) return false;
+        reset_deepseek4_paged_slot(b_.paged_cache_, (uint32_t)slot);
+        std::fill_n(host_tables_.data() + (size_t)slot * stride_, stride_, -1);
+        return true;
+    }
+    std::vector<int32_t> blocks;
+    if (!offload_.restore(slot, blocks, error)) return false;
+    if (blocks.size() > stride_) {
+        error = "restored DeepSeek4 KV block table exceeds device capacity";
+        return false;
+    }
+    auto * table = host_tables_.data() + static_cast<size_t>(slot) * stride_;
+    std::fill_n(table, stride_, -1);
+    std::copy(blocks.begin(), blocks.end(), table);
+    return true;
+}
+
+bool DeepSeek4SeqEngine::kv_recomputable(int slot) const {
+    return slot >= 0 && size_t(slot) < slot_has_images_.size() && !slot_has_images_[size_t(slot)];
+}
+
+bool DeepSeek4SeqEngine::offload_kv(int slot, size_t bytes, std::string & error) {
+    if(adaptive_paged_){error="adaptive paged offload is not admitted";return false;}
+    // A slot still staging its image prefix has no paged KV to save yet.
+    for (const auto & pending : pending_images_) {
+        if (pending.slot == slot) {
+            error = "image request is still prefilling";
+            return false;
+        }
+    }
+    return offload_.suspend(slot, bytes, error);
+}
+
+bool DeepSeek4SeqEngine::evict_kv(int slot, int32_t pending_token,
+                                  std::string & error) {
+    if (!kv_recomputable(slot)) {
+        // Recompute replays token ids; image rows would come back as text.
+        error = "image request KV cannot be rebuilt from its tokens";
+        return false;
+    }
+    if (slot < 0 || slot >= slots_.slot_count() ||
+        !slots_.evict_for_recompute(slot, pending_token)) {
+        error = "slot history cannot be re-prefilled within the paged KV pool";
+        return false;
+    }
+    offload_.discard(slot);
+    return true;
+}
+
+void DeepSeek4SeqEngine::retire(int slot) {
+    if(slot==adaptive_stager_slot_){
+        adaptive_stager_->reset();adaptive_stager_slot_=-1;
+    }
+    for (auto & pending : pending_images_) {
+        if (pending.slot != slot) continue;
+        // Stop its encode before its payload may go away.
+        if (const auto * images = pending.staged.images.get()) b_.cancel_image_encode(*images);
+    }
+    pending_images_.erase(std::remove_if(pending_images_.begin(), pending_images_.end(),
+                                         [slot](const PendingImage & p) { return p.slot == slot; }),
+                          pending_images_.end());
+    if (slot >= 0 && size_t(slot) < slot_has_images_.size()) slot_has_images_[size_t(slot)] = 0;
+    offload_.discard(slot);
+    if (!slots_.is_active(slot)) {release_adaptive_activity_if_idle();return;}
+    slots_.retire(slot);
+    reset_deepseek4_paged_slot(b_.paged_cache_, (uint32_t)slot);
+    std::fill_n(host_tables_.data() + (size_t)slot * stride_, stride_, -1);
+    release_adaptive_activity_if_idle();
+}
+
+} // namespace luce::common

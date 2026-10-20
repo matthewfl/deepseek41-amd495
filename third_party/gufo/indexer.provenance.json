@@ -1,9 +1,0 @@
-{
-  "repository": "https://github.com/gufo-org/gufo",
-  "revision": "89d6185532ff6d5de0336000fc6ad62e869b82b6",
-  "path": "src/models/deepseek_v4_flash/kernels/rocm/detail/ds4_rocm_indexer_score.hip.hpp",
-  "sha256": "50c935ddb19a3c492e632c0dd6843632bd43895cec7696798e050ba10558fefc",
-  "worktree_clean": true,
-  "license": "MIT",
-  "adaptation": "Reuse key-fragment caching, 16-query/128-key tiling and in-register head accumulation; BF16 inputs/output, explicit BF16 per-head dot/product rounding, builtin gfx1151 WMMA, bounded standalone API."
-}

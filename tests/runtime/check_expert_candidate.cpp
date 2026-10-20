@@ -1,0 +1,181 @@
+#include "deepseek4/expert_candidate_eval.h"
+#include "deepseek4/expert_candidate_store.h"
+#include "deepseek4/expert_sample_candidate.h"
+#include "ggml.h"
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <random>
+#include <sys/wait.h>
+#include <unistd.h>
+using namespace luce::deepseek4::quantization;
+int main() {
+  constexpr size_t dim = 256;
+  std::array<std::vector<uint8_t>, 3> w, s;
+  NativeExpert native;
+  CompactExpert zero;
+  std::mt19937 rng(495);
+  for (int p = 0; p < 3; ++p) {
+    w[p].resize(dim * dim / 2);
+    s[p].resize(dim * dim / 32, 121);
+    for (size_t k = 0; k < w[p].size(); ++k)
+      w[p][k] = uint8_t(rng());
+    native[p] = {dim, dim, w[p], s[p]};
+    zero[p] = CompactProjection(p == 2 ? 10 : 16, dim, dim);
+    zero[p].payload.resize(dim * zero[p].row_bytes());
+  }
+  auto make = [](int seed) {
+    WeightedSample sample;
+    sample.request_hash = "independent-" + std::to_string(seed);
+    sample.routing = .2f;
+    sample.input.resize(dim);
+    for (size_t k = 0; k < dim; ++k)
+      sample.input[k] = std::sin(float(k * 13 + seed)) * .5f;
+    return sample;
+  };
+  std::array<WeightedSample, 2> train{make(1), make(2)},
+      current{make(3), make(4)}, older{make(5), make(6)};
+  auto result = build_candidate(native, zero, train, current, older, 10,
+                                [] { return true; });
+  std::printf("candidate=%g incumbent=%g older=%g\n",
+              result.current.candidate.nmse(), result.current.incumbent.nmse(),
+              result.older.candidate.nmse());
+  assert(result.accepted);
+  assert(result.current.requests.size() == 2 &&
+         result.current_prefill.requests.size() == 2);
+  assert(std::isfinite(result.current_prefill.candidate.nmse()));
+  assert(result.current.candidate.nmse() < result.current.incumbent.nmse());
+  auto regression = result.current;
+  regression.candidate.squared_error *= 100000;
+  assert(!improves(regression, result.older));
+  auto leaking = current;
+  leaking[0].request_hash = train[0].request_hash;
+  bool reject = false;
+  try {
+    build_candidate(native, zero, train, leaking, older, 10,
+                    [] { return true; });
+  } catch (...) {
+    reject = true;
+  }
+  assert(reject);
+  auto duplicate = current;
+  duplicate[0].input = train[0].input;
+  reject = false;
+  try {
+    build_candidate(native, zero, train, duplicate, older, 10,
+                    [] { return true; });
+  } catch (...) {
+    reject = true;
+  }
+  assert(reject);
+  const auto dir = std::filesystem::temp_directory_path() /
+                   ("ds41-candidate-test-" + std::to_string(getpid()));
+  std::filesystem::remove_all(dir);
+  Provenance provenance;
+  provenance.layer = 0;
+  provenance.expert = 76;
+  provenance.generation = 3;
+  provenance.source_identity = std::string(64, 'a');
+  provenance.calibration_hash = result.calibration_hash;
+  provenance.current_hash = result.current_hash;
+  provenance.older_hash = result.older_hash;
+  provenance.official_component_hashes.fill(std::string(64, 'e'));
+  provenance.incumbent_component_hashes.fill(std::string(64, 'f'));
+  const auto id = save_candidate(dir, result, provenance, [] { return true; });
+  const auto discovered =
+      discover_candidates(dir, provenance, [] { return true; });
+  assert(discovered.size() == 1 && discovered[0].id == id);
+  auto stale = provenance;
+  stale.incumbent_component_hashes[0] = std::string(64, 'b');
+  assert(discover_candidates(dir, stale, [] { return true; }).empty());
+  std::filesystem::create_directory(dir / ".pending-incomplete");
+  assert(discover_candidates(dir, provenance, [] { return true; }).size() == 1);
+  std::array<std::byte, 1 << 20> pinned_test_buffer{};
+  std::pmr::monotonic_buffer_resource bounded(pinned_test_buffer.data(),
+                                              pinned_test_buffer.size(),
+                                              std::pmr::null_memory_resource());
+  const auto loaded =
+      load_candidate(dir, id, provenance, [] { return true; }, &bounded);
+  assert(loaded.weights[0].payload.get_allocator().resource() == &bounded);
+  for (int p = 0; p < 3; ++p)
+    assert(loaded.weights[p].payload == result.weights[p].payload);
+  assert(id == save_candidate(dir, result, provenance, [] { return true; }));
+  // A fresh process owns no candidate payload: restart discovery and reload
+  // must reconstruct bytes from disk, then pass independent new cohorts.
+  const pid_t restarted = ::fork();
+  assert(restarted >= 0);
+  if (restarted == 0) {
+    try {
+      const auto options =
+          discover_candidates(dir, provenance, [] { return true; });
+      assert(options.size() == 1);
+      auto restored = load_candidate(dir, options[0].id, options[0].provenance,
+                                     [] { return true; });
+      std::array<WeightedSample, 2> fresh{make(17), make(18)},
+          frozen{make(19), make(20)};
+      restored.current = evaluate(native, zero, restored.weights, fresh, 10,
+                                  [] { return true; });
+      restored.older = evaluate(native, zero, restored.weights, frozen, 10,
+                                [] { return true; });
+      assert(improves(restored.current, restored.older));
+      assert(restored.calibration_hash == provenance.calibration_hash);
+      ::_exit(0);
+    } catch (...) {
+      ::_exit(1);
+    }
+  }
+  int restarted_status = 0;
+  assert(::waitpid(restarted, &restarted_status, 0) == restarted);
+  assert(WIFEXITED(restarted_status) && WEXITSTATUS(restarted_status) == 0);
+
+  provenance.generation++;
+  reject = false;
+  try {
+    load_candidate(dir, id, provenance, [] { return true; });
+  } catch (...) {
+    reject = true;
+  }
+  assert(reject);
+  provenance.generation--;
+  const auto cancel_dir = std::filesystem::path(dir.string() + "-cancel");
+  std::filesystem::remove_all(cancel_dir);
+  int checkpoints = 0;
+  reject = false;
+  try {
+    save_candidate(cancel_dir, result, provenance,
+                   [&] { return ++checkpoints < 4; });
+  } catch (const Cancelled &) {
+    reject = true;
+  }
+  assert(reject);
+  assert(std::filesystem::is_empty(cancel_dir));
+  reject = false;
+  try {
+    save_candidate(cancel_dir, result, provenance, [] { return true; }, 1);
+  } catch (...) {
+    reject = true;
+  }
+  assert(reject && std::filesystem::is_empty(cancel_dir));
+  std::filesystem::remove_all(cancel_dir);
+  {
+    std::fstream file(dir / id / "0.bin",
+                      std::ios::in | std::ios::out | std::ios::binary);
+    char c;
+    file.get(c);
+    file.seekp(0);
+    file.put(c ^ 1);
+  }
+  reject = false;
+  try {
+    load_candidate(dir, id, provenance, [] { return true; });
+  } catch (...) {
+    reject = true;
+  }
+  assert(reject);
+  std::filesystem::remove_all(dir);
+  std::printf("PASS synthetic fullweightedFFN officialreference; "
+              "currentNMSE=%g oldNMSE=%g; leakage/regression rejected; atomic "
+              "sidecar+provenance+corruption\n",
+              result.current.candidate.nmse(), result.older.candidate.nmse());
+}

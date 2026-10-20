@@ -1,0 +1,61 @@
+function(ds41_cpu_test name source)
+    add_executable(${name} ${source})
+    target_compile_features(${name} PRIVATE cxx_std_20)
+    # Assertions in existing numerical fixtures must remain enabled in Release.
+    target_compile_options(${name} PRIVATE -UNDEBUG)
+    target_include_directories(${name} PRIVATE
+        runtime/src runtime/src/common runtime/include runtime
+        runtime/deps/llama.cpp/ggml/include
+        runtime/deps/llama.cpp/ggml/src
+        runtime/deps/llama.cpp/ggml/src/ggml-cuda)
+    target_link_libraries(${name} PRIVATE ds41_quantization Threads::Threads)
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES LABELS cpu TIMEOUT 60)
+endfunction()
+
+add_executable(ds41-store-concurrent-test tests/store_concurrent.cpp)
+target_link_libraries(ds41-store-concurrent-test PRIVATE ds41_checkpoint)
+foreach(test IN ITEMS expert_cache native_formats)
+    add_executable(ds41-${test}-test tests/${test}.cpp)
+    target_compile_options(ds41-${test}-test PRIVATE -UNDEBUG)
+    target_link_libraries(ds41-${test}-test PRIVATE ds41_checkpoint)
+    add_test(NAME ${test} COMMAND ds41-${test}-test)
+    set_tests_properties(${test} PROPERTIES LABELS cpu TIMEOUT 30)
+endforeach()
+foreach(test IN ITEMS catalog reader)
+    add_test(NAME checkpoint-${test} COMMAND ${Python3_EXECUTABLE}
+        -m unittest discover -s tests -p test_${test}.py -v)
+    set_tests_properties(checkpoint-${test} PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 60
+        ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>;DS41_TENSOR_PROBE=$<TARGET_FILE:ds41-tensor-probe>")
+endforeach()
+
+foreach(test IN ITEMS hot_policy policy_decay focus_policy focus_replacement
+        expert_quantizer
+        expert_candidate quantizer_arena)
+    ds41_cpu_test(ds41-${test} tests/runtime/check_${test}.cpp)
+endforeach()
+foreach(test IN ITEMS profile workspace_profile workspace_bank workspace_immutable
+        pinned_storage engram_immutable engram_subbatch
+        engram_read_scratch)
+    ds41_cpu_test(ds41-${test} tests/runtime/prefill/check_${test}.cpp)
+endforeach()
+add_test(NAME server-config COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_server_config.py -v)
+set_tests_properties(server-config PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+
+add_library(ds41_engram_test_support STATIC
+    runtime/src/deepseek4/deepseek4_engram.cpp
+    runtime/src/common/platform_io.cpp
+    runtime/src/common/platform_io_uring.cpp)
+target_include_directories(ds41_engram_test_support PRIVATE runtime/src runtime/include)
+target_link_libraries(ds41_engram_test_support PRIVATE ggml-base Threads::Threads)
+foreach(test IN ITEMS engram_immutable engram_subbatch engram_read_scratch)
+    target_link_libraries(ds41-${test} PRIVATE ds41_engram_test_support)
+endforeach()
+
+find_path(DS41_URING_INCLUDE_DIR liburing.h REQUIRED)
+find_library(DS41_URING_LIBRARY uring REQUIRED)
+target_include_directories(ds41_engram_test_support PRIVATE ${DS41_URING_INCLUDE_DIR})
+target_compile_definitions(ds41_engram_test_support PRIVATE LUCE_HAVE_LIBURING=1)
+target_link_libraries(ds41_engram_test_support PRIVATE ${DS41_URING_LIBRARY})

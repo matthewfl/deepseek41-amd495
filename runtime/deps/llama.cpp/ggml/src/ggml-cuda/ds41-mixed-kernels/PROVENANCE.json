@@ -1,0 +1,20 @@
+{
+  "origin_repo": "/home/llm-server/ds41-resident-experts",
+  "origin_revision": "4feaa1b7729f1bf162c75c190a15e83cd9499e4d",
+  "license": "Existing runtime/ggml MIT-derived kernels; preserved source comments and Lucebox MIT/Apache licenses apply",
+  "files": {
+    "native/ds41_native_fp4_ffn.cuh": "d0acf076ede7b2912dfe1cf2a0db44d5978ee4d64639cea3a1bc6299772c0367",
+    "native/ds41_iq1_projection.cuh": "3d953cbd88fbbeb4b910815c776a528098e4837f3555d7833ea53dabc219d3ee",
+    "native/ds41_mixed_ffn.cuh": "ff1f50c8edc96d75c79020036eda422a78cceb89622faa0ee69b3b6a0a9451f7",
+    "src/hip/native_kernels.cuh": "eb3cfcd5fe0b183286e891c76be31cecd88d4554951f5792ed0fb28ce4fffcc8",
+    "src/hip/routed_gemv.hip": "dc7768e6f4d6d4296ee451e7d8ecfd9721c9a78f191167d490338cee2e2461e1"
+  },
+  "integration_transform": "Two native header includes adjusted to ../../vecdotq.cuh and ../../unary.cuh for vendored engine location; arithmetic unchanged",
+  "vendored_files_sha256": {
+    "native/ds41_native_fp4_ffn.cuh": "d0acf076ede7b2912dfe1cf2a0db44d5978ee4d64639cea3a1bc6299772c0367",
+    "native/ds41_iq1_projection.cuh": "727ed09d0cfb67da5f183e2fb9496e6a1d494b2a8f0c69c590612f0346a88a62",
+    "native/ds41_mixed_ffn.cuh": "7bb5f00d1481e81f06eef542da37fab5b501d692452d8302345647c16f8372f0",
+    "src/hip/native_kernels.cuh": "eb3cfcd5fe0b183286e891c76be31cecd88d4554951f5792ed0fb28ce4fffcc8",
+    "src/hip/routed_gemv.hip": "dc7768e6f4d6d4296ee451e7d8ecfd9721c9a78f191167d490338cee2e2461e1"
+  }
+}

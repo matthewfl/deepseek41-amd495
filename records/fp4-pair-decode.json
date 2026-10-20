@@ -1,9 +1,0 @@
-{
-  "status": "pass",
-  "scope": "Exhaustive byte/scale check of packed-pair FP4 decoding; no checkpoint.",
-  "byte_scale_cases": 65536,
-  "original_decoder_bit_exact": true,
-  "independent_expansion_cases": 61440,
-  "independent_expansion_bit_exact": true,
-  "seconds": 0.23360316599973885
-}

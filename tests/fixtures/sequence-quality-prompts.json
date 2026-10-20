@@ -1,6 +1,0 @@
-[
-  {"id": "arithmetic", "prompt": "Calculate 17 * 23. The answer is"},
-  {"id": "code", "prompt": "def factorial(n):\n    if n <= 1:\n        return 1\n    return"},
-  {"id": "factual", "prompt": "The chemical symbol for gold is"},
-  {"id": "instruction", "prompt": "Translate the English word 'cat' into French. Answer:"}
-]

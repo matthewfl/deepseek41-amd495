@@ -1,0 +1,60 @@
+#pragma once
+#include "ggml-backend.h"
+#ifdef __cplusplus
+#include <memory>
+#include <memory_resource>
+#include <cstddef>
+#include <new>
+// Additive C++ integration seam; deliberately not included by common.cuh.
+// Tickets represent preallocation admission, not a logical tensor arena lease.
+// The provider must retain its bank/root prepaid lease in every reservation.
+enum class ggml_cuda_workspace_kind { PoolPhysical, GraphBuffer, HostPhysical, HostGraphBuffer };
+class ggml_cuda_workspace_reservation {
+    struct alignas(std::max_align_t) Header {
+        std::shared_ptr<void> owner;
+        std::pmr::memory_resource* resource;
+        size_t bytes;
+    };
+public:
+    static void*operator new(size_t bytes,std::shared_ptr<void>owner,std::pmr::memory_resource*resource){
+        if(bytes>size_t(-1)-sizeof(Header))throw std::bad_alloc();
+        const size_t total=bytes+sizeof(Header);
+        void*raw=resource?resource->allocate(total,alignof(Header)) : ::operator new(total);
+        new(raw)Header{std::move(owner),resource,total};return static_cast<Header*>(raw)+1;
+    }
+    static void*operator new(size_t bytes){return operator new(bytes,{},nullptr);}
+    static void operator delete(void*p)noexcept {
+        if(!p)return;
+        auto*h=static_cast<Header*>(p)-1;
+        auto owner=std::move(h->owner);auto*r=h->resource;auto bytes=h->bytes;
+        h->~Header();if(r)r->deallocate(h,bytes,alignof(Header));else ::operator delete(h);
+    }
+    static void operator delete(void*p,std::shared_ptr<void>,std::pmr::memory_resource*)noexcept{operator delete(p);}
+    virtual ~ggml_cuda_workspace_reservation() = default;
+    virtual void mark_materialized() noexcept = 0;
+    // Attribution only: managed/hostmapped allocations must not be subtracted
+    // from device-free telemetry as if they were proven device-heap bytes.
+    virtual void mark_materialized_device(bool device_charged) noexcept { (void)device_charged;mark_materialized(); }
+    // Called only after the owning driver allocation has actually freed/unmapped.
+    virtual void retire_after_physical_free() noexcept = 0;
+};
+class ggml_cuda_workspace_provider {
+public:
+    virtual ~ggml_cuda_workspace_provider() = default;
+    virtual std::shared_ptr<void> metadata_owner()const{return {};}
+    virtual std::pmr::memory_resource*metadata_resource()const{return nullptr;}
+    // nullptr or bad_alloc means admission failure BEFORE driver allocation.
+    virtual std::unique_ptr<ggml_cuda_workspace_reservation> reserve(
+        size_t bytes, ggml_cuda_workspace_kind kind) = 0;
+};
+GGML_BACKEND_API std::unique_ptr<ggml_cuda_workspace_reservation> ggml_backend_cuda_reserve_workspace(
+    ggml_backend_t backend,size_t bytes,ggml_cuda_workspace_kind kind);
+// Device-wide binding, including every context's pool on that device. Install
+// after separately admitted model weights but BEFORE KV/workspace allocation.
+// Replacement/detach requires all scoped tickets and pooled capacities gone.
+// External-owner wrappers (baseline/hot/MTP) remain their original owner's charge.
+GGML_BACKEND_API bool ggml_backend_cuda_set_workspace_provider(
+    ggml_backend_t backend, std::shared_ptr<ggml_cuda_workspace_provider> provider);
+GGML_BACKEND_API bool ggml_backend_cuda_clear_workspace_provider(
+    int device, const std::shared_ptr<ggml_cuda_workspace_provider>& expected);
+#endif

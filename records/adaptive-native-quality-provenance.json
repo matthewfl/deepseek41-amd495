@@ -1,7 +1,0 @@
-{
-  "binary": "/home/llm-server/ds41-lucebox-serving/adaptive/quality/build/sequence_probe",
-  "sha256": "579687d2945e9dff368fae70cef56ab2ee7cdb4b52c3a44785d68635250ce8f0",
-  "basis": "Compiled quality harness linked against immutable693305c common archive and qualified copiedGGML libraries; no post-vtable-change objects linked",
-  "source": "/home/llm-server/ds41-lucebox-serving/adaptive/quality/sequence_probe.cpp",
-  "teacher_forcing": "Recompute each complete short prefix, not actual decode graph"
-}

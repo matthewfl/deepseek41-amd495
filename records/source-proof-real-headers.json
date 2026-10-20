@@ -1,8 +1,0 @@
-{
-  "status": "PASS",
-  "shards": 48,
-  "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
-  "state_sha256": "f5f5b0cf2629f4892b7cdabd47956456d655424e9b2e4e5412136c6c55224f79",
-  "capture_seconds": 0.02197146601974964,
-  "scope": "real catalog/header/file-identity validation only; does not certify expert payload hashes or exercise model cache restoration"
-}

@@ -1,6 +1,0 @@
-{"sequence_quality": {"confirmed_updates": 0, "enabled": true, "pending_update_id": 0, "reference_baseline_ready": false, "retained_previous_bytes": 0, "rolled_back_updates": 0, "scope": "recorded_short_sequence_sentinel"}, "outcome": ""}
-{"sequence_quality": {"confirmed_updates": 0, "enabled": true, "pending_update_id": 0, "reference_baseline_ready": false, "retained_previous_bytes": 0, "rolled_back_updates": 0, "scope": "recorded_short_sequence_sentinel"}, "outcome": "sequence_monitor_disabled"}
-Traceback (most recent call last):
-  File "/home/llm-server/ds41-adaptive-runtime/tools/check_native_quality_baseline.py", line 80, in <module>
-    raise RuntimeError('sequence monitor failed closed')
-RuntimeError: sequence monitor failed closed

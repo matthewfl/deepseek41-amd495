@@ -1,0 +1,5 @@
+{
+  "repository": "https://github.com/ROCm/rocWMMA",
+  "revision": "48b7db12a9ade97f0b7ab2ff9321ba0cbb4e5b77",
+  "scope": "library/include and LICENSE.md"
+}

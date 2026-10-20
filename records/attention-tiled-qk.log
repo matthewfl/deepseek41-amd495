@@ -1,9 +1,0 @@
-{"nmse": 4.63619248514905e-14, "max_abs": 0.0003662109375, "actual": [63.68626403808594, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "expected": [63.6862678527832, 63.6862678527832, 63.6862678527832, 63.6862678527832, 63.6862678527832, 63.6862678527832, 63.6862678527832, 63.6862678527832]}
-[09:43:21] : Warning: [ThreadSync] Hoisting sync from inside if to before if. Condition is not safe for in-if sync: thread_binding % 32 // 16 == 0
-[09:43:21] : Warning: [ThreadSync] Hoisting sync from inside if to before if. Condition is not safe for in-if sync: thread_binding % 32 // 16 == 0
-2026-10-19 09:43:18  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `run` with `out_idx=None`
-2026-10-19 09:43:22  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:137): TileLang completes to compile kernel `run`
-{"stage": "prob", "nmse": 0.1714964061975479, "max_abs": 1.0, "actual": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "expected": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-{"stage": "denom", "nmse": 0.15164798498153687, "max_abs": 9.296875, "actual": [2.0625, 2.109375, 2.125, 2.15625, 2.046875, 2.09375, 2.28125, 2.03125], "expected": [1.390625, 1.0703125, 1.1640625, 1.21875, 1.5, 1.40625, 1.0, 1.125]}
-{"stage": "maximum", "nmse": 0.10205483436584473, "max_abs": 17.796875, "actual": [2.8125, 2.203125, 2.125, 1.9609375, 2.546875, 2.3125, 1.3359375, 3.484375], "expected": [2.8125, 4.9375, 4.03125, 3.625, 2.546875, 2.3125, 10.75, 3.484375]}
-reference_captured_nmse 0.0

@@ -1,9 +1,0 @@
-[0/1] Re-running CMake...
--- Configuring done (0.1s)
--- Generating done (0.0s)
--- Build files have been written to: /home/llm-server/ds41-adaptive-runtime/build
-[1/6] Building CXX object CMakeFiles/ds41_core.dir/src/native_formats.cpp.o
-[2/6] Building CXX object CMakeFiles/ds41_core.dir/src/expert_store.cpp.o
-[3/6] Building CXX object CMakeFiles/ds41_core.dir/src/expert_cache.cpp.o
-[4/6] Linking CXX static library libds41_core.a
-[5/6] Generating ds41-native-fp8-probe

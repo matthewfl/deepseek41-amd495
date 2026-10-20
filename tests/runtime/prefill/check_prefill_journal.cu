@@ -1,0 +1,49 @@
+#include <hip/hip_runtime.h>
+#include "ds41-prefill-journal.cuh"
+#include "ds41-sample-capture.cuh"
+#include <cassert>
+#include <cstdio>
+#include <vector>
+#define OK(x) assert((x)==hipSuccess)
+int main(){
+ constexpr int E=6,L=2,N=64,D=5120;const size_t stride=2*E+sizeof(ds41_sample_tail)/8,bytes=L*stride*8;
+ hipStream_t stream;OK(hipStreamCreate(&stream));
+ uint64_t*local,*global,*epochs;float*input,*weight;int32_t*ids;int*invalid;
+ OK(hipMalloc(&epochs,L*8));uint64_t expected_epochs[L]={100,101};OK(hipMemcpy(epochs,expected_epochs,L*8,hipMemcpyHostToDevice));OK(hipMalloc(&local,bytes));OK(hipMalloc(&global,bytes));OK(hipMalloc(&input,N*D*4));OK(hipMalloc(&weight,N*E*4));OK(hipMalloc(&ids,N*E*4));OK(hipMalloc(&invalid,4));
+ std::vector<uint64_t>initial(L*stride),temporary(L*stride),read(L*stride);
+ std::vector<float>x(N*D),weights(N*E,1);std::vector<int32_t>selected(N*E);
+ for(int t=0;t<N;++t){for(int d=0;d<D;++d)x[t*D+d]=float(t)+float(d)/D;for(int r=0;r<E;++r)selected[t*E+r]=r;}
+ OK(hipMemcpy(input,x.data(),x.size()*4,hipMemcpyHostToDevice));OK(hipMemcpy(weight,weights.data(),weights.size()*4,hipMemcpyHostToDevice));OK(hipMemcpy(ids,selected.data(),selected.size()*4,hipMemcpyHostToDevice));
+ for(int layer=0;layer<L;++layer){auto*counts=initial.data()+layer*stride;for(int e=0;e<E;++e){counts[e]=17;counts[E+e]=(e%2?0:9);}auto*tail=reinterpret_cast<ds41_sample_tail*>(counts+2*E);tail->magic=DS41_SAMPLE_MAGIC;tail->enabled=1;tail->counter=17;tail->cadence=32;}
+ auto reset=[&]{std::fill(temporary.begin(),temporary.end(),0);for(int layer=0;layer<L;++layer){auto*tail=reinterpret_cast<ds41_sample_tail*>(temporary.data()+layer*stride+2*E);tail->magic=DS41_SAMPLE_MAGIC;tail->enabled=1;tail->request_hash=32;tail->base_position=64;tail->epoch=100+layer;tail->cadence=32;}OK(hipMemcpyAsync(local,temporary.data(),bytes,hipMemcpyHostToDevice,stream));};
+ auto capture=[&](int layer){auto*base=local+layer*stride;ds41_capture_prefill_slice<<<1,256,0,stream>>>(base,reinterpret_cast<ds41_sample_tail*>(base+2*E),input,ids,weight,E,N);OK(hipGetLastError());};
+ auto merge=[&]{OK(hipMemsetAsync(invalid,0,4,stream));ds41_validate_prefill_journal<<<1,256,0,stream>>>(local,stride,E,L,N,epochs,invalid);ds41_merge_prefill_journal<<<L,256,0,stream>>>(global,local,stride,E,invalid);OK(hipGetLastError());OK(hipStreamSynchronize(stream));};
+ OK(hipMemcpy(global,initial.data(),bytes,hipMemcpyHostToDevice));reset();capture(0);
+ // A yielded partial pass cannot publish ANY layer, including the finished one.
+ merge();int flag=0;OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==1);OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==initial);
+ // Ordinary committed decode occurs while this prefill journal is tentative.
+ // Simulate its retained evidence without touching the tentative storage.
+ for(int layer=0;layer<L;++layer){auto*base=initial.data()+layer*stride;for(int e=0;e<E;++e)base[e]+=3;reinterpret_cast<ds41_sample_tail*>(base+2*E)->counter+=3;}
+ OK(hipMemcpy(global,initial.data(),bytes,hipMemcpyHostToDevice));
+ // Cancellation discards local. Existing decoder evidence remains byteexact.
+ reset();OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==initial);
+ // Every layer can be internally valid yet belong to a different chunk.
+ // Reject request/base/publication-epoch/cadence mismatches before ANY merge.
+ for(int mismatch=0;mismatch<5;++mismatch){
+  reset();capture(0);capture(1);OK(hipStreamSynchronize(stream));
+  OK(hipMemcpy(temporary.data(),local,bytes,hipMemcpyDeviceToHost));
+  auto*tail=reinterpret_cast<ds41_sample_tail*>(temporary.data()+stride+2*E);
+  if(mismatch==0){++tail->request_hash;for(auto&r:tail->records)r.request_hash=tail->request_hash;}
+  if(mismatch==1){++tail->base_position;for(auto&r:tail->records)++r.position;}
+  if(mismatch==2){++tail->epoch;for(auto&r:tail->records)r.precision_epoch=tail->epoch;}
+  if(mismatch==3)++tail->cadence;
+  if(mismatch==4)tail->records[0].formats[0]=4;
+  OK(hipMemcpyAsync(local,temporary.data(),bytes,hipMemcpyHostToDevice,stream));merge();
+  OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==1);
+  OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==initial);
+ }
+ reset();capture(0);capture(1);merge();OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==0);OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));
+ for(int layer=0;layer<L;++layer){auto*base=read.data()+layer*stride;for(int e=0;e<E;++e){assert(base[e]==20+N);assert(base[E+e]==uint64_t(e%2?0:9));}auto*tail=reinterpret_cast<ds41_sample_tail*>(base+2*E);assert(tail->counter==20+N);for(auto&record:tail->records){assert(record.position>=64&&record.position<128&&record.position%32==0);assert(record.sequence==20+(record.position-64)+1);assert(record.precision_epoch==uint64_t(100+layer));assert(record.values[0]==float(record.position-64));for(auto format:record.formats)assert(format==16);}}
+ puts("PASS GPU tentativeprefill: partial/cancel nevererase interleaveddecode; wholechunk validation+merge exactusage/counters/sourceepoch/positions/activation/base16precision; no FFNreplay");
+ for(void*p:{static_cast<void*>(epochs),static_cast<void*>(local),static_cast<void*>(global),static_cast<void*>(input),static_cast<void*>(weight),static_cast<void*>(ids),static_cast<void*>(invalid)})OK(hipFree(p));OK(hipStreamDestroy(stream));
+}

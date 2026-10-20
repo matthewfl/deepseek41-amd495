@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""One manual entry point for the in-repository native HTTP server."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import tomllib
+
+from amd495_defaults import EXECUTOR_DEFAULTS
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class ServerConfig:
+    checkpoint: Path
+    prepared_model: Path | None
+    hot_index: Path | None
+    state: Path
+    host: str = "127.0.0.1"
+    port: int = 8142
+    context: int = 73728
+    chunk: int = 8192
+    threads: int = 32
+    hot_mib: int = 256
+
+    @classmethod
+    def read(cls, path: Path) -> ServerConfig:
+        path = path.resolve()
+        with path.open("rb") as stream:
+            data = tomllib.load(stream)
+        allowed = {
+            "model": {"checkpoint", "prepared_model", "hot_index"},
+            "server": {"host", "port", "context", "chunk", "threads"},
+            "adaptive": {"state", "hot_mib"},
+        }
+        if data.keys() - allowed.keys():
+            raise ValueError("unknown configuration section")
+        for name, values in data.items():
+            if not isinstance(values, dict) or values.keys() - allowed[name]:
+                raise ValueError(f"unknown or invalid {name} settings")
+        model = data.get("model", {})
+        server = data.get("server", {})
+        adaptive = data.get("adaptive", {})
+
+        def text(value, name):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a nonempty string")
+            return value
+
+        def location(value, name, optional=False):
+            if optional and value in (None, ""):
+                return None
+            target = Path(text(value, name)).expanduser()
+            return (path.parent / target).resolve()
+
+        def integer(values, key, default, minimum, maximum):
+            value = values.get(key, default)
+            if type(value) is not int or not minimum <= value <= maximum:
+                raise ValueError(f"{key} must be an integer in {minimum}..{maximum}")
+            return value
+
+        config = cls(
+            checkpoint=location(model.get("checkpoint"), "model.checkpoint"),
+            prepared_model=location(model.get("prepared_model"), "model.prepared_model", True),
+            hot_index=location(model.get("hot_index"), "model.hot_index", True),
+            state=location(adaptive.get("state", "../state"), "adaptive.state"),
+            host=text(server.get("host", "127.0.0.1"), "server.host"),
+            port=integer(server, "port", 8142, 1, 65535),
+            context=integer(server, "context", 73728, 128, 1048576),
+            chunk=integer(server, "chunk", 8192, 6, 8192),
+            threads=integer(server, "threads", 32, 1, 32),
+            hot_mib=integer(adaptive, "hot_mib", 256, 64, 163840),
+        )
+        if config.chunk > config.context:
+            raise ValueError("chunk must not exceed context")
+        return config
+
+    def command(self, binary: Path) -> list[str]:
+        if self.prepared_model is None:
+            raise ValueError(
+                "Official-checkpoint startup quantization is not integrated yet. "
+                "model.prepared_model is an explicit temporary import, not an automatic fallback."
+            )
+        return [
+            str(binary), str(self.prepared_model),
+            "--host", self.host, "--port", str(self.port),
+            "--target-device", "hip:0", "--max-ctx", str(self.context),
+            "--ds4-prefill", "dense", "--chunk", str(self.chunk),
+            "--prefix-cache-slots", "0", "--disk-prefix-cache", "off",
+        ]
+
+    def environment(self, inherited: dict[str, str]) -> dict[str, str]:
+        # Historical shell flags must not silently change the selected engine.
+        env = {key: value for key, value in inherited.items()
+               if not key.startswith(("LUCE_", "GGML_", "DS41_"))
+               and key != "LD_LIBRARY_PATH"}
+        env.update(EXECUTOR_DEFAULTS)
+        env["OMP_NUM_THREADS"] = str(self.threads)
+        env["LUCE_DS41_NATIVE_HOT_MIB"] = str(self.hot_mib)
+        env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
+        if self.hot_index is not None:
+            env["LUCE_DS41_NATIVE_HOT_INDEX"] = str(self.hot_index)
+        return env
+
+    def check_inputs(self, binary: Path) -> None:
+        if not self.checkpoint.is_dir():
+            raise ValueError(f"official checkpoint directory does not exist: {self.checkpoint}")
+        self.command(binary)
+        if not binary.is_file() or not os.access(binary, os.X_OK):
+            raise ValueError(f"build the in-repository server first: {binary}")
+        if not self.prepared_model.is_file():
+            raise ValueError(f"prepared model does not exist: {self.prepared_model}")
+        if self.hot_index is None or not self.hot_index.is_file():
+            raise ValueError("model.hot_index must name the official expert source index")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=ROOT / "config/local.toml")
+    parser.add_argument("--check", action="store_true", help="validate configuration without loading a model")
+    args = parser.parse_args()
+    try:
+        config = ServerConfig.read(args.config)
+        if args.check:
+            print(json.dumps({"configuration": "valid", "checkpoint": str(config.checkpoint),
+                              "startup_quantization": "not-integrated",
+                              "prepared_model_import": config.prepared_model is not None,
+                              "scope": "schema only; model files and inference not checked"}, indent=2))
+            return
+        binary = ROOT / "build/server/ds41-server"
+        config.check_inputs(binary)
+        (config.state / "experts").mkdir(parents=True, exist_ok=True)
+        os.execve(binary, config.command(binary), config.environment(dict(os.environ)))
+    except (ValueError, OSError, tomllib.TOMLDecodeError) as exc:
+        parser.exit(2, f"ds41: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()
