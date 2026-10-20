@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "TERMINAL",
   "build_manifest": {
     "source": "7f803fe2b79037edef29d63aec1b922523b64c50",
     "build": "/home/llm-server/ds41-lucebox-serving/adaptive/build-adaptive-qualification",
@@ -54,5 +54,10 @@
     "global_growth_bytes": 878071808,
     "pool_growth_bytes": 675440128,
     "tracked_device_bytes": 128054400
-  }
+  },
+  "server_exit_code": 0,
+  "campaign_exit_code": 0,
+  "campaign_guard_exit_code": 0,
+  "finished_utc": "2026-10-20T18:56:21.674188+00:00",
+  "result": "Generated-answer cache qualification passed; coldquality failedpoolattribution;40request campaigncapturedsamplesbut0idleevaluations/exports"
 }
