@@ -1,0 +1,42 @@
+{
+  "elapsed": 0.870928938005818,
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "length",
+        "index": 0,
+        "message": {
+          "content": "2 plus",
+          "role": "assistant"
+        }
+      }
+    ],
+    "created": 1792510053,
+    "id": "chatcmpl_000000000000002a",
+    "model": "luce",
+    "object": "chat.completion",
+    "usage": {
+      "accept_rate": 0.0,
+      "completion_tokens": 2,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens": 12,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "spec_decode_ran": false,
+      "timings": {
+        "agent_turn_cache_hit": false,
+        "cache_hit": false,
+        "cached_prefix_tokens": 0,
+        "decode_ms": 87.9,
+        "decode_tokens_per_sec": 22.8,
+        "effective_prompt_tokens": 12,
+        "prefill_ms": 772.8,
+        "prefilled_tokens": 12
+      },
+      "total_tokens": 14
+    }
+  }
+}

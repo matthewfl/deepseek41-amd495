@@ -85,3 +85,11 @@ The previously reported 513–520 prefill /11.8–11.9 decode results belong to 
 preserved baseline. Sampling, VMM baseline ownership, learned preferred weights,
 actual MTP execution and the integrated lifecycle still require a fresh full build
 and serving qualification. Do not transfer those measurements to the new source.
+
+## First live native adaptation evidence
+
+See `NATIVE_ADAPTATION_FIRST_LIVE_RESULTS.md`:44 successful HTTP requests,
+two locally improved sampled experts persisted and published, bounded pinned
+capacity respected, same-process artifact reuse and clean server shutdown.
+This supersedes the earlier statement that no live cycle has run. Full-sequence
+quality, process-restart reuse and integrated64K performance remain unqualified.
