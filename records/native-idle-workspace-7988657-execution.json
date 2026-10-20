@@ -41,7 +41,10 @@
   "sessions": {
     "server": 9126,
     "baseline_observer": 58972,
-    "active_guard": 6823
+    "active_guard": 6823,
+    "campaign_guard": 45919,
+    "campaign": 57423
   },
-  "guard_note": "Initial existence-only guard exited on RUNNING progress file; replaced immediately with active guard watching an explicit stop marker. Guard terminal-state parsing fixed and CPU-tested for future launches."
+  "guard_note": "Initial existence-only guard exited on RUNNING progress file; replaced immediately with active guard watching an explicit stop marker. Guard terminal-state parsing fixed and CPU-tested for future launches.",
+  "baseline_status": "PASS_DURABLE_IDLE_BASELINE"
 }

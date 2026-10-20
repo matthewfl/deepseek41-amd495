@@ -1,0 +1,318 @@
+{
+  "status": "PASS_DURABLE_IDLE_BASELINE",
+  "events": [
+    {
+      "sequence_quality": {
+        "confirmed_updates": 0,
+        "enabled": true,
+        "pending_update_id": 0,
+        "reference_baseline_ready": false,
+        "retained_previous_bytes": 0,
+        "rolled_back_updates": 0,
+        "scope": "recorded_short_sequence_sentinel"
+      },
+      "outcome": ""
+    },
+    {
+      "sequence_quality": {
+        "confirmed_updates": 0,
+        "enabled": true,
+        "pending_update_id": 0,
+        "reference_baseline_ready": false,
+        "retained_previous_bytes": 0,
+        "rolled_back_updates": 0,
+        "scope": "recorded_short_sequence_sentinel"
+      },
+      "outcome": "sequence_baseline"
+    },
+    {
+      "sequence_quality": {
+        "confirmed_updates": 0,
+        "enabled": true,
+        "pending_update_id": 0,
+        "reference_baseline_ready": true,
+        "retained_previous_bytes": 0,
+        "rolled_back_updates": 0,
+        "scope": "recorded_short_sequence_sentinel"
+      },
+      "outcome": "sequence_baseline"
+    }
+  ],
+  "scope": "Durable fixed-sentinel idle baseline; optional request during observed idle activity. Does not certify client KV integrity or candidate rollback.",
+  "pid": 534679,
+  "executable": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-idle-7988657/luce_server",
+  "start_ticks": "8792153",
+  "last_metrics": {
+    "backend": {
+      "baseline": {
+        "missing_groups": 0,
+        "ready": true,
+        "reason_code": 0,
+        "reclaimed_bytes": 0,
+        "reloaded_bytes": 0,
+        "total_groups": 7680
+      },
+      "expert_quality": {
+        "current_candidate_nmse": 0.0,
+        "current_incumbent_nmse": 0.0,
+        "expert": -1,
+        "layer": -1,
+        "older_candidate_nmse": 0.0,
+        "older_incumbent_nmse": 0.0,
+        "outcome": "sequence_baseline",
+        "scope": "local_weighted_ffn_only",
+        "sequence": 1
+      },
+      "maintenance": {
+        "foreground": 0,
+        "idle_cancelled": 0,
+        "idle_dwell_resets": 11,
+        "idle_errors": 0,
+        "idle_evaluated": 0,
+        "poisoned": false,
+        "sampler_failed": false,
+        "sampler_present": true,
+        "samples_dropped": 0,
+        "samples_offered": 0,
+        "severe_cancel": false,
+        "stopping": false
+      },
+      "owner": {
+        "capacity_deferrals": 0,
+        "compact_published": 0,
+        "hot_bytes": 0,
+        "hot_versions": 0,
+        "load_failures": 0,
+        "published": 0,
+        "steps": 0
+      },
+      "owner_snapshot_valid": true,
+      "sequence_quality": {
+        "confirmed_updates": 0,
+        "enabled": true,
+        "pending_update_id": 0,
+        "reference_baseline_ready": true,
+        "retained_previous_bytes": 0,
+        "rolled_back_updates": 0,
+        "scope": "recorded_short_sequence_sentinel"
+      }
+    },
+    "memory": {
+      "cache": {
+        "capacity_tokens": 512,
+        "draft_feature_bytes": 0,
+        "host_state_bytes": 0,
+        "kv_bytes": 6963200,
+        "live_tokens": 0,
+        "location": "device",
+        "other_bytes": 0,
+        "recurrent_bytes": 106496
+      },
+      "process": {
+        "peak_rss_bytes": 2588631040,
+        "rss_bytes": 2523086848
+      },
+      "reports_published": 16,
+      "snapshots": {
+        "count": 0,
+        "device_bytes": 0,
+        "host_bytes": 0,
+        "slots": []
+      }
+    },
+    "pending_jobs": false,
+    "readiness": {
+      "ready": true,
+      "state": "ready"
+    },
+    "server": {
+      "active_requests": 0,
+      "current": null,
+      "offloaded_kv_bytes": 0,
+      "parked_requests": 0,
+      "perf_history": [],
+      "phase": "idle",
+      "total_requests": 0
+    }
+  },
+  "result_file": "records/owner-quality-idle-7988657/sequence-epoch-0-88166366450534.json",
+  "result": {
+    "complete": true,
+    "immutable_reference_identity": "a4e16a1e343f5c00cd16809bfbb7123646c77394fc6fb621b911f08cbff793b2",
+    "official_source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "precision_epoch": 0,
+    "precision_manifest": "roster-sha256=0db5e17348d427a3d9e7d5dba39e17a5a09f89c023237c08eead79d722c1290b;canonical-scope=descriptor-only;native=verified-official-source;learned=sidecar-content-id",
+    "quality_approved": false,
+    "reference_kind": "recorded-source-bound-official-encoding-teacher",
+    "rows": [
+      {
+        "candidate_reference_winner_probability": 0.8914768747137543,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.10696854143142213,
+        "nll": 0.11487578176439683,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.9172412596139877,
+        "top1": true,
+        "tv": 0.0595584114669582
+      },
+      {
+        "candidate_reference_winner_probability": 0.880453562351798,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.05167720776161229,
+        "nll": 0.12731809252549908,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.9043966703273109,
+        "top1": true,
+        "tv": 0.05239633324094513
+      },
+      {
+        "candidate_reference_winner_probability": 0.8919312740464312,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.3758148552940029,
+        "nll": 0.11436619640355161,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.7366285850593896,
+        "top1": true,
+        "tv": 0.17901271172545524
+      },
+      {
+        "candidate_reference_winner_probability": 0.00014777573925418082,
+        "candidate_winner_logit_gap": 6.52973747253418,
+        "kl": 2.025980111398749,
+        "nll": 8.81981470870042,
+        "reference_winner_candidate_rank": 196,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.18001278606810028,
+        "top1": false,
+        "tv": 0.5052500444425747
+      },
+      {
+        "candidate_reference_winner_probability": 0.9799334177505368,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.03093519624672921,
+        "nll": 0.02027065069649936,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.974964269427851,
+        "top1": true,
+        "tv": 0.018759636638925763
+      },
+      {
+        "candidate_reference_winner_probability": 0.9913878494515425,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.0032528721388488595,
+        "nll": 0.008649449420392585,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.9966657874101728,
+        "top1": true,
+        "tv": 0.005444795616717598
+      },
+      {
+        "candidate_reference_winner_probability": 0.9894810732640051,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.006233155684634273,
+        "nll": 0.010574641697989051,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.998377571657426,
+        "top1": true,
+        "tv": 0.008900347348537051
+      },
+      {
+        "candidate_reference_winner_probability": 0.9980966894304383,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.0005081873225735149,
+        "nll": 0.0019051241667149554,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.9990239042849034,
+        "top1": true,
+        "tv": 0.0009748671908096736
+      },
+      {
+        "candidate_reference_winner_probability": 0.3731372072408094,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.5738837460577612,
+        "nll": 0.9858090791471597,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.5559196619904306,
+        "top1": true,
+        "tv": 0.34357941420429794
+      },
+      {
+        "candidate_reference_winner_probability": 0.6322015520689935,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.3568836729587961,
+        "nll": 0.45854702417517146,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.5735448906375307,
+        "top1": true,
+        "tv": 0.13669990480374059
+      },
+      {
+        "candidate_reference_winner_probability": 0.0043902447130043775,
+        "candidate_winner_logit_gap": 4.177927017211914,
+        "kl": 2.7667796422670703,
+        "nll": 5.428370310167477,
+        "reference_winner_candidate_rank": 19,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.3136536759656425,
+        "top1": false,
+        "tv": 0.6931493960690875
+      },
+      {
+        "candidate_reference_winner_probability": 0.0007321535888118495,
+        "candidate_winner_logit_gap": 5.779571533203125,
+        "kl": 2.371447269510694,
+        "nll": 7.219520245231049,
+        "reference_winner_candidate_rank": 58,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.24530774545130601,
+        "top1": false,
+        "tv": 0.6602619156757293
+      },
+      {
+        "candidate_reference_winner_probability": 0.7361514080431535,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.3106733340705333,
+        "nll": 0.3063194639602571,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.9010901604217213,
+        "top1": true,
+        "tv": 0.22825616543729926
+      },
+      {
+        "candidate_reference_winner_probability": 0.04839343414768236,
+        "candidate_winner_logit_gap": 0.9469165802001953,
+        "kl": 0.6907266372879369,
+        "nll": 3.0283911325676804,
+        "reference_winner_candidate_rank": 8,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.18102658289330123,
+        "top1": false,
+        "tv": 0.4447160905503276
+      },
+      {
+        "candidate_reference_winner_probability": 0.8373095127471363,
+        "candidate_winner_logit_gap": 0.0,
+        "kl": 0.07903770367105183,
+        "nll": 0.17756148861911925,
+        "reference_winner_candidate_rank": 1,
+        "reference_winner_candidate_ties": 1,
+        "reference_winner_probability": 0.9276084117257598,
+        "top1": true,
+        "tv": 0.10246976781800128
+      }
+    ],
+    "runtime_configuration": "23745afe95d05d6f25e4d94e5f64f3ff7ee29c99f728b2fe67bea5701c688c6a-short512-idle-workspace",
+    "schema": 1,
+    "teacher_manifest_sha256": "9c03bd6e1fd0c243eec4b00012b95b11dca5aacc46f43a94fd5a5a6af7a28d67"
+  }
+}
