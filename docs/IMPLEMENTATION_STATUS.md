@@ -4059,3 +4059,14 @@ Default stays disabled. Four CPU tests and a small3-layer/real-attention-geometr
 Transformer pass exact prefix, draft, cache, decode and MTP rejection/correction
 replay with expected0/3calls. This loads no released weights; real full-target
 quality/concurrency/64K500/10TPS acceptance remains open. See `FAST_ITERATION.md`.
+
+### Compressor projection is the next larger target
+
+Raw attention vendor GEMMs beat verified forced Triton by2–4x; keep them. Nested
+64K attribution shows~1.50s projection/norm time within6.98s indexed attention,
+with96score-reuse calls confirming the new runtime path. The BF16-stored compressor
+uses a different, independent-row F32-output path. On two actual matrices/8192
+BF16-origin rows, the existing tiled operator reduces168–173ms to10.5–10.9ms
+(~16x), retaining F32 output and candidate row replay; old/new NMSE~6e-11 remains
+unapproved. No compressor runtime change yet: preserve BF16 origin/F32 pooling,
+cache tails and uniform MTP math in the forthcoming adapter. Full goal remains open.

@@ -37,6 +37,7 @@ p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
 p.add_argument("--prefill-op-timing", action="store_true")
+p.add_argument("--attention-projection-timing", action="store_true")
 p.add_argument("--attention-score-reuse", action="store_true")
 p.add_argument(
     "--attention-replay-probe",
@@ -83,6 +84,8 @@ p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
 if not 0 <= a.stop_after_layers <= 40 or (a.stop_after_layers and a.suffix_prefill):
     p.error("layer stop requires 1..40 ordinary layers, without suffix prefill")
+if a.attention_projection_timing and not a.prefill_op_timing:
+    p.error("projection timing requires prefill operator timing")
 if a.attention_replay_probe and a.attention_score_reuse:
     p.error("choose score reuse or baseline replay probe")
 if a.attention_replay_probe and (
@@ -161,6 +164,7 @@ report = dict(
     routed_wmma=a.routed_wmma,
     routed_fp4_decode=a.routed_fp4_decode,
     prefill_op_timing=a.prefill_op_timing,
+    attention_projection_timing=a.attention_projection_timing,
     attention_score_reuse=a.attention_score_reuse,
     attention_replay_probe_requested=a.attention_replay_probe,
     compiled_fp4_indexer=a.compiled_fp4_indexer,
@@ -629,17 +633,31 @@ try:
                     )
                     start.record()
                     active.append(
-                        (time.monotonic(), start, end, runtime.pool.stats()["loads"])
+                        (
+                            time.monotonic(),
+                            start,
+                            end,
+                            runtime.pool.stats()["loads"],
+                            [
+                                list(x.shape)
+                                for x in inputs
+                                if isinstance(x, torch.Tensor)
+                            ],
+                            getattr(runtime.dense_vendor, "builds", 0),
+                        )
                     )
 
                 def after(module, inputs, output):
-                    began, start, end, loads = active.pop()
+                    began, start, end, loads, shapes, builds = active.pop()
                     end.record()
                     values = dict(
                         layer=layer_id,
                         operator=name,
                         cpu_submission_seconds=time.monotonic() - began,
                         expert_loads=runtime.pool.stats()["loads"] - loads,
+                        input_shapes=shapes,
+                        dense_weight_builds=getattr(runtime.dense_vendor, "builds", 0)
+                        - builds,
                     )
                     report.setdefault("prefill_operator_timings", []).append(values)
                     op_events.append((values, start, end))
@@ -666,6 +684,29 @@ try:
                                 child.register_forward_hook(after),
                             )
                         )
+            if a.attention_projection_timing:
+                for layer in runtime.model.layers:
+                    base = getattr(layer.attn, "base", layer.attn)
+                    for name in (
+                        "wq_a",
+                        "q_norm",
+                        "wq_b",
+                        "wkv",
+                        "kv_norm",
+                        "wo_a",
+                        "wo_b",
+                    ):
+                        child = getattr(base, name, None)
+                        if child is not None:
+                            before, after = timed_hooks(
+                                layer.layer_id, "attention." + name
+                            )
+                            handles.extend(
+                                (
+                                    child.register_forward_pre_hook(before),
+                                    child.register_forward_hook(after),
+                                )
+                            )
         torch.cuda.synchronize()
         from torch._dynamo.utils import counters as compiler_counters
 

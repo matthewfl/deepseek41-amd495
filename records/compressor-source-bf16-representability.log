@@ -1,0 +1,7 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"scope": "CPU representability only; no kernel performance or runtime precision change", "source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6", "weights": [{"name": "layers.2.attn.compressor.wkv.weight", "dtype": "torch.bfloat16", "shape": [512, 5120], "bf16_exact": true, "different_values": 0}, {"name": "layers.2.attn.compressor.wgate.weight", "dtype": "torch.bfloat16", "shape": [512, 5120], "bf16_exact": true, "different_values": 0}]}
+[Inferior 1 (process 106280) exited normally]

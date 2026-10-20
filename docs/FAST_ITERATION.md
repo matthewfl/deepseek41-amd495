@@ -1699,3 +1699,72 @@ Evidence: `attention-score-reuse-selection{,-final}.log`,
 `attention-score-reuse-transformer{,-mtp}.{json,log}`, plus calibration/serving
 regression logs. The small Transformer GPU jobs exited0 under suite locking/600s
 caps; no long prefix pass was needed for control/state qualification.
+
+### Dense projection attribution and a larger compressor opportunity
+
+`benchmark_dense_attention_gemm.py` screens resident BF16 BMM shapes matching
+2048-row attention projections: Q `[1,2048,1280] x [1,32768,1280]`, final output
+`[1,2048,8192] x [1,5120,8192]`, and8 grouped outputs with M2048/N1024/K4096.
+Vendor full-accumulation settings outperform forced Inductor/Triton by roughly
+2–4x. The verified repeat inspects selected wrapper launches/kernel source hashes
+and rejects external GEMMs; it is not an eager-versus-compiled labeling guess.
+Vendor effective rates are roughly15–19TFLOP/s (grouped timing varies13–16);
+these are2*B*M*N*K/time BF16 GEMM rates, not advertised INT8 TOPS or model speed.
+No vendor replacement is justified by this screen. Inputs/outputs are BF16;
+source FP8 expansion/QAT and layout preparation are outside this raw comparison.
+
+The prefill harness adds `--attention-projection-timing` under operator timing.
+Nested module records include input shapes, dense-cache builds and stream spans.
+An actual native64K first-three-layer probe with the new score-reuse option exits0
+in27.194s, with96/96 eligible calls selecting it. Layer2 spans:
+
+| Region | GPU stream span s |
+| --- | ---: |
+| Attention parent | 6.976 |
+| Indexer (nested) | 1.591 |
+| Q low-rank projection | 0.098 |
+| Q norm | 0.014 |
+| Window KV projection/norm | 0.077 |
+| Full Q projection,32calls | 0.263 |
+| Grouped output,32calls | 0.688 |
+| Final output,32calls | 0.362 |
+
+Projection/norm children total about1.50s; this does not account for the whole
+parent. Do not sum nested regions with their parent or treat stream spans as
+exclusive kernel time. First-use compiler graphs still appear; this is attribution,
+not a warmed model TPS result. No500/10 acceptance is claimed.
+
+Source inspection identifies another path: ratio>1 compressor projections use
+BF16-stored checkpoint weights but F32 inputs/outputs for pooling. Their current
+`Bf16Dense` adapter executes native independent-row dot kernels, not the large
+vendor GEMMs screened above. CPU reading confirms both actual layer2 wkv/wgate
+weights are BF16 `[512,5120]` (not genuine F32 weights that can be casually rounded).
+The official compressor first receives BF16 hidden values and widens them to
+F32; a structured adapter can preserve that BF16 origin without losing values,
+while retaining F32 projection outputs/pooling. Arbitrary F32 inputs must never
+be silently rounded to fit the optimized operator.
+
+`check_compressor_projection.py` uses those two real matrices and8192random
+BF16-origin rows. Native F32-input/F32-output projection versus existing fixed
+128-row Triton BF16-input/F32-output operator:
+
+| Projection | Native | Tiled candidate | Output NMSE |
+| --- | ---: | ---: | ---: |
+| wkv | 173.315ms | 10.878ms | 5.48e-11 |
+| wgate | 168.207ms | 10.547ms | 6.08e-11 |
+
+Candidate single-row replay at0/127/128/8191 is exact relative to its batched
+output. F32 outputs are preserved; different accumulation order means this is
+not bitwise old/new equality or a quality approval. This roughly16x operator
+opportunity is a better priority than further tiny raw GEMM tuning. Next build
+a compressor adapter preserving original BF16 input, F32 pooling and cache-tail
+semantics; use the same fixed projection arithmetic across prefill/decode to
+avoid MTP batch-dependent state. Qualify pooled/quantized KV, target and rollback
+replay before selecting a default. No compressor runtime change is made yet.
+
+Evidence: `dense-attention-gemm-{screen,verified}.{json,log}`,
+`native-64k-projection-attribution.{json,log}`,
+`compressor-source-bf16-representability.log`, and
+`compressor-projection-screen.{json,log}`. Raw GEMM/compiler and compressor tests
+use random inputs and no full-model load; only the single three-layer attribution
+probe loads the model. All completed successfully under the suite lock/600s cap.
