@@ -41,8 +41,12 @@ class QueryTiledIndexer:
         workspace_bytes=2 << 30,
         max_rows=128,
         selector=None,
-        score_backend=None
+        score_backend=None,
+        activation_quantizer=None
     ):
+        if activation_quantizer is not None and not callable(activation_quantizer):
+            raise TypeError("activation quantizer must be callable")
+        self.activation_quantizer = activation_quantizer
         self.base = weakref.ref(base)
         self.helpers = helpers
         self.original = base.forward.__func__
@@ -59,6 +63,9 @@ class QueryTiledIndexer:
         self.calls = self.fallbacks = self.tiles = self.peak_workspace = 0
         self.suffix_calls = 0
         self.continued_calls = 0
+
+    def _quantize_activation(self, *args, **kwargs):
+        return (self.activation_quantizer or fp4_act_quant)(*args, **kwargs)
 
     @torch.inference_mode()
     def continued(self, x, qr, latent, first, offset):
@@ -83,7 +90,7 @@ class QueryTiledIndexer:
             self.helpers.apply_rotary_emb(
                 k[..., -base.rope_head_dim :], base.freqs_cis[first : first + rows]
             )
-            fp4_act_quant(k, self.helpers.fp4_block_size, True)
+            self._quantize_activation(k, self.helpers.fp4_block_size, True)
             base.k_cache[:b, first : first + rows] = k
             self.helpers.shared_attn.index_k = base.k_cache
         result = self._queries(base, x, qr, first, offset, candidate_first=first)
@@ -117,7 +124,7 @@ class QueryTiledIndexer:
             )
             k = base.k_norm(base.wk(latent))
             self.helpers.apply_rotary_emb(k[..., -rd:], frequencies)
-            fp4_act_quant(k, self.helpers.fp4_block_size, True)
+            self._quantize_activation(k, self.helpers.fp4_block_size, True)
             begin = start_pos // ratio
             base.k_cache[:b, begin : begin + k.size(1)] = k
         if base.owns_k:
@@ -157,7 +164,7 @@ class QueryTiledIndexer:
         end_position = first + sequence
         q = base.wq_b(qr).unflatten(-1, (base.n_local_heads, base.index_head_dim))
         self.helpers.apply_rotary_emb(q[..., -rd:], base.freqs_cis[first:end_position])
-        fp4_act_quant(q, self.helpers.fp4_block_size, True)
+        self._quantize_activation(q, self.helpers.fp4_block_size, True)
         index_k = self.helpers.shared_attn.index_k[:b, : end_position // ratio]
         keys = index_k.shape[1]
         weights = base.weights_proj(x) * (base.softmax_scale * base.n_heads**-0.5)
@@ -167,9 +174,21 @@ class QueryTiledIndexer:
                     (b, sequence, 0), device=x.device, dtype=torch.bool
                 )
             return torch.empty((b, sequence, 0), device=x.device, dtype=torch.int32)
-        # Simultaneous QK and weighted QK plus reduction/selection temporaries.
-        per_row = b * keys * (3 * base.n_local_heads * q.element_size() + 32)
-        rows = min(self.max_rows, self.workspace // per_row)
+        # Fused scoring never materializes [query, head, key] tensors.
+        # Keep a conservative per-key allowance for scores, unique priorities,
+        # selection/masks plus per-query contiguous operands/top-k outputs.
+        # Full-sequence queries/result/candidates are caller-owned, not tile scratch.
+        slack = 4 << 20 if self.score_backend is not None else 0
+        if self.score_backend is None:
+            per_row = b * keys * (3 * base.n_local_heads * q.element_size() + 32)
+        else:
+            per_row = b * (
+                keys * 32
+                + base.n_local_heads
+                * (q.shape[-1] * q.element_size() + weights.element_size())
+                + min(base.index_topk, keys) * 32
+            )
+        rows = min(self.max_rows, (self.workspace - slack) // per_row)
         if rows < 1:
             raise MemoryError("index score workspace cannot admit one query")
         topk = min(base.index_topk, keys)
@@ -229,7 +248,9 @@ class QueryTiledIndexer:
             )
             result[:, begin:end] = torch.where(idx < lengths, idx + offset, -1).int()
             self.tiles += 1
-            self.peak_workspace = max(self.peak_workspace, (end - begin) * per_row)
+            self.peak_workspace = max(
+                self.peak_workspace, slack + (end - begin) * per_row
+            )
         if candidates is not None:
             self.helpers.shared_attn.candidates = candidates
         self.calls += 1
@@ -245,7 +266,14 @@ class QueryTiledIndexer:
             continued_calls=self.continued_calls,
             fallbacks=self.fallbacks,
             stable_selection=self.selector is not None,
+            custom_activation_quantizer=self.activation_quantizer is not None,
             fused_scores=self.score_backend is not None,
+            workspace_model=(
+                "fused_score_selection_v2"
+                if self.score_backend is not None
+                else "head_intermediates_v1"
+            ),
+            workspace_scope="tile scratch estimate; full queries/results/candidates and driver/compiler workspace excluded",
             tiles=self.tiles,
             peak_score_workspace_charge=self.peak_workspace,
         )

@@ -1,0 +1,14 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_fused_indexer_workspace.py", line 35, in <module>
+    for v in base.parameters(): v.normal_(0,.1)
+                                ^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/utils/_device.py", line 122, in __torch_function__
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+NotImplementedError: "normal_kernel_cuda" not implemented for 'Float8_e4m3fn'
+[Inferior 1 (process 92260) exited with code 01]

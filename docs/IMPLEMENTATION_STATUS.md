@@ -4018,3 +4018,15 @@ but loses to64-route WMMA. At5positions, gate projection event-window time rises
 2.139ms ->2.578ms and full FFN5.22ms ->5.73ms. Two short resident tests suffice;
 no model run or serving binary replacement is made. Candidate source and build
 recipe remain isolated for review. See `FAST_ITERATION.md`.
+
+### Fused indexer scratch corrected; QAT compilation remains experimental
+
+Fused score tiles no longer pay for eliminated head intermediates. Synthetic64K
+query replay preserves exact indices and reduces228 ->64batches,~0.35s ->0.28s;
+44MB measured tile allocation stays below142MB charged/256MiB allowed. Compiling
+the existing FP4-QAT function passes finite BF16 bit-pattern/random checks and
+reduces8K query QAT37.7ms ->2.2ms; opt-in benchmark injection is limited to indexers.
+Combined query replay is~0.26s with exact indices. Actual three-layer64K probing
+reduces index batches1821 ->512 but does not demonstrate an attention speedup
+(7.84s vs7.60s). No model TPS gain or quality acceptance is claimed. See
+`FAST_ITERATION.md` for memory scopes, preserved failures and next diagnostics.

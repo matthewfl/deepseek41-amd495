@@ -1493,3 +1493,58 @@ layer1 Engram span also includes substantial post-read processing.
 
 Evidence: `records/native-64k-first-three-layers.{json,log}`. The process exited0,
 with diagnostic status `layer_probe_complete`; actual64K500/10TPS remains open.
+
+### Fused indexer workspace and compiled QAT
+
+The query tiler now distinguishes unfused head intermediates from fused score
+output. Unfused accounting is unchanged. Fused accounting charges32bytes/key
+for score/priority/selection/masks, contiguous per-query inputs,32bytes/top-k
+output and4MiB allocator allowance. Full-sequence queries/results/candidates and
+compiler/driver allocations remain outside this tile budget. Runtime statistics
+name the workspace model and its scope. Default max query rows remains128.
+
+A pinned `cc97960` query-loop ABBA uses8192 late queries at64K,32heads/128head
+dim and32K FP4-QAT keys, without model weights or disk. Workspace correction
+reduces228tiles to64 and time0.372/0.288/0.284/0.354s; selected indices match
+exactly. Measured tile allocation rises12.41MB ->44.05MB, below the new141.57MB
+charge and256MiB budget. An initial assertion against whole-call memory exposed
+a separate full-query QAT peak (1.234GB), not a tile overflow; the corrected test
+measures both phases separately. Its invalid whole-call assertion and an initial
+fixture dtype setup failure remain preserved as failure artifacts.
+
+Compiling the existing `fp4_act_quant` equations with fullgraph/static shapes
+matches BF16 bits on all65,280 finite BF16 encodings in homogeneous32-value blocks,
+a permutation of those values, and random8192x32x128 queries. Signed zero is
+compared as integer bits. The8K query QAT median is37.72ms eager ->2.23ms compiled,
+with extra Torch allocation1,167,098,368 ->171,966,976bytes. This is compilation
+of existing equations, not a new codec or changed storage precision. Dynamic
+compilation initially failed with an Inductor symbolic split error; fixed shapes
+succeed, and failures propagate rather than silently falling back.
+
+`QueryTiledIndexer` accepts an optional activation-quantizer callable, leaving
+reference behavior unchanged by default. The prefill harness's experimental
+`--compiled-fp4-indexer` injects the compiled function only into indexers and
+prepares full query/key shapes outside inference timing. It is not a new server
+default or approval of all quantizer modes. Seven CPU control tests pass,
+including explicit quantizer delegation without a global monkeypatch. Combined
+workspace+compiled-QAT ABBA is0.366/0.261/0.258/0.342s with exact indices; its
+pre-tile allocation drops1.234GB ->239.08MB and tile allocation stays44.05MB.
+
+The actual native64K first-three-layer check completes in28.841s versus29.542s
+previously, but layer2 attention is7.836s versus7.597s: **no demonstrated attention
+or model speedup**. Indexer tiles drop1821 ->512 as intended. Compilation/OS
+cache/other phases are uncontrolled; this single partial comparison cannot
+attribute a global gain. The tested QAT preparation took10.73s outside inference;
+new shapes or changed execution context may still compile later. Future probes
+record Dynamo compiler counters before/after prefill and nested indexer spans
+inside attention; do not sum the nested spans. Preparation now uses the runtime's
+CUDA default-device context to reduce avoidable guard changes. Those diagnostics
+do not retrospectively explain the saved run. Whole-model quality, arithmetic
+replay and actual64K500/10TPS acceptance remain open.
+
+Evidence: `fused-indexer-workspace*`, `compiled-fp4-activation*`,
+`fused-workspace-{control,custom-quantizer}-regression.log`, and
+`native-64k-indexer-workspace-compiled.{json,log}`. All successful GPU/CPU jobs
+exited0; inference tests stayed under600s and suite locking. Next priority is
+separating indexed attention from sparse attention/dense projections, not assuming
+that a17x isolated QAT improvement translates to17x model throughput.

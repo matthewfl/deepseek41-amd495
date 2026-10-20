@@ -1,0 +1,71 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 93039]
+[Detaching after vfork from child process 93074]
+{"case": "finite_patterns", "values": 2088960, "bit_exact": true, "compile_and_first_seconds": 4.652362159999029, "modes": {"reference": {"seconds": [0.0017619709979044273, 0.0015544110028713476, 0.0016015619985410012], "median_seconds": 0.0016015619985410012, "additional_torch_peak_bytes": 72985088}, "compiled": {"seconds": [0.000486079999973299, 0.0003305409991298802, 0.00033185000211233273], "median_seconds": 0.00033185000211233273, "additional_torch_peak_bytes": 10706432}}}
+{"case": "mixed_patterns", "values": 2088960, "bit_exact": true, "compile_and_first_seconds": 0.0004700210010923911, "modes": {"reference": {"seconds": [0.0016584410004725214, 0.001629140999284573, 0.0016176120007003192], "median_seconds": 0.001629140999284573, "additional_torch_peak_bytes": 72985088}, "compiled": {"seconds": [0.00037882999822613783, 0.0003620810020947829, 0.0002696599985938519], "median_seconds": 0.0003620810020947829, "additional_torch_peak_bytes": 10706432}}}
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-adaptive-runtime/experiments/check_compiled_fp4_activation.py", line 28, in <module>
+    actual=data.clone();start=time.monotonic();compiled(actual,32,True);torch.cuda.synchronize();prepare=time.monotonic()-start
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py", line 1183, in compile_wrapper
+    raise e.remove_dynamo_frames() from None  # see TORCHDYNAMO_VERBOSE=1
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 1079, in _compile_fx_inner
+    raise InductorError(e, currentframe()).with_traceback(
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 1059, in _compile_fx_inner
+    mb_compiled_graph = fx_codegen_and_compile(
+                        ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 1847, in fx_codegen_and_compile
+    return scheme.codegen_and_compile(gm, example_inputs, inputs_to_check, graph_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 1608, in codegen_and_compile
+    compiled_module = graph.compile_to_module()
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/graph.py", line 2669, in compile_to_module
+    return self._compile_to_module()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/graph.py", line 2675, in _compile_to_module
+    self.codegen_with_cpp_wrapper() if self.cpp_wrapper else self.codegen()
+                                                             ^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/graph.py", line 2611, in codegen
+    self.scheduler.codegen()
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/scheduler.py", line 9208, in codegen
+    self._codegen_partitions()
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/scheduler.py", line 9356, in _codegen_partitions
+    self._codegen(partition)
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/scheduler.py", line 9510, in _codegen
+    self.get_backend(device).codegen_node(node)
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/cuda_combined_scheduling.py", line 155, in codegen_node
+    return self._triton_scheduling.codegen_node(node)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 2966, in codegen_node
+    return self._codegen_nodes(nodes, coalesce_analysis)  # type: ignore[arg-type]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 2939, in _codegen_nodes
+    return self.codegen_node_schedule(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 3054, in codegen_node_schedule
+    self.codegen_node_schedule_with_kernel(node_schedule, kernel)
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 3163, in codegen_node_schedule_with_kernel
+    index_vars = kernel.split_and_set_ranges(node.get_ranges())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 1024, in split_and_set_ranges
+    return self.map_kernel_groups_to_node_sizes(groups, lengths, self.set_ranges)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 1051, in map_kernel_groups_to_node_sizes
+    new_ranges, return_getters_groups = cls._split_iteration_ranges(groups, lengths)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 947, in _split_iteration_ranges
+    operator.itemgetter(add_range(current_group, size))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/torch/_inductor/codegen/simd.py", line 836, in add_range
+    raise CantSplit(remaining[i], expr)
+torch._inductor.exc.InductorError: CantSplit: s27*s53*((s0//s17)) not divisible by s17*s27*s53*((s0//s17))
+
+Set TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS="+dynamo"
+
+[Inferior 1 (process 92968) exited with code 01]

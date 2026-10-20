@@ -64,6 +64,30 @@ class IndexerFlowTests(unittest.TestCase):
         self.assertEqual(calls[0][3:], (7, 1))
         self.assertEqual(result.tolist(), [[[19, 20]]])
 
+    def test_custom_activation_quantizer_is_used_without_global_patch(self):
+        base, helpers, scorer = self.setup_case(owner=False, ratio=1)
+        helpers.shared_attn.index_k = torch.ones(1, 8, 32, dtype=torch.bfloat16)
+        seen = []
+
+        def quantizer(value, block, inplace):
+            seen.append((value.shape, block, inplace))
+            return value
+
+        scorer.activation_quantizer = quantizer
+        scorer.score_backend = lambda q, k, w, **kw: torch.arange(
+            k.shape[1], dtype=torch.bfloat16
+        ).reshape(1, 1, -1)
+        x = torch.ones(1, 1, 32, dtype=torch.bfloat16)
+        with patch(
+            "ds41_indexer.fp4_act_quant",
+            side_effect=AssertionError("reference unexpectedly called"),
+        ):
+            result = scorer(x, x, None, 7, 13)
+        self.assertEqual(result.tolist(), [[[19, 20]]])
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0][1:], (32, True))
+        self.assertTrue(scorer.stats()["custom_activation_quantizer"])
+
     def test_candidate_block_ties_pin_newest_and_drop_unreachable(self):
         selector = StableIndexTopK(compiled=False)
         score = torch.tensor(

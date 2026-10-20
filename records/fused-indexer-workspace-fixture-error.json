@@ -1,0 +1,6 @@
+{
+  "status": "failed",
+  "scope": "Late64K synthetic index query A/B: exact selection and bounded tile allocation.\n\nNo model weights, attention output, IO or model TPS qualification.\n",
+  "cases": [],
+  "error": "NotImplementedError('\"normal_kernel_cuda\" not implemented for \\'Float8_e4m3fn\\'')"
+}

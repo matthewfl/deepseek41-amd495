@@ -38,6 +38,11 @@ p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
 p.add_argument("--prefill-op-timing", action="store_true")
 p.add_argument(
+    "--compiled-fp4-indexer",
+    action="store_true",
+    help="experimental compiled existing indexer QAT equations; prepare outside timing",
+)
+p.add_argument(
     "--stop-after-layers",
     type=int,
     default=0,
@@ -88,6 +93,8 @@ if a.routed_small_batches and not a.routed_wmma:
     p.error("small routed batches require routed WMMA")
 if a.decode_lru and not a.warm_fixed_base:
     p.error("decode LRU transition requires fixed warm prefill")
+if a.compiled_fp4_indexer and not a.indexer_workspace_mib:
+    p.error("compiled indexer QAT requires bounded index scoring")
 if a.fused_index_scores and not a.indexer_workspace_mib:
     p.error("fused index scores require bounded index scoring")
 if a.smoke_index_score_compare and (a.smoke_tokens < 2 or not a.fused_index_scores):
@@ -138,6 +145,7 @@ report = dict(
     routed_wmma=a.routed_wmma,
     routed_fp4_decode=a.routed_fp4_decode,
     prefill_op_timing=a.prefill_op_timing,
+    compiled_fp4_indexer=a.compiled_fp4_indexer,
     routed_small_batches=a.routed_small_batches,
     profile_decode_requested=a.profile_decode,
     decode_lru=a.decode_lru,
@@ -280,6 +288,40 @@ watchdog = InferenceDeadline(
 )
 report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
+    if a.compiled_fp4_indexer:
+        from ds41_official_kernels import fp4_act_quant
+
+        if not runtime.query_indexers or runtime.helpers.fp4_block_size != 32:
+            raise ValueError("compiled indexer QAT requires query indexers and block32")
+        quantizer = torch.compile(
+            fp4_act_quant,
+            fullgraph=True,
+            dynamic=False,
+            options={"triton.cudagraphs": False},
+        )
+        prepared = []
+        prepare_started = time.monotonic()
+        with torch.inference_mode(), torch.cuda.device(runtime.device), torch.device(
+            f"cuda:{runtime.device}"
+        ):
+            heads = runtime.query_indexers[0].base().n_local_heads
+            for shape in (
+                (1, a.tokens, heads, 128),
+                (1, max(1, a.tokens // 2), 128),
+                (1, a.tokens, 128),
+            ):
+                value = torch.zeros(shape, device="cuda", dtype=torch.bfloat16)
+                quantizer(value, 32, True)
+                torch.cuda.synchronize()
+                prepared.append(shape)
+                del value
+        for indexer in runtime.query_indexers:
+            indexer.activation_quantizer = quantizer
+        report["compiled_fp4_indexer_preparation"] = dict(
+            seconds=time.monotonic() - prepare_started,
+            shapes=prepared,
+            scope="static-shape compilation/preparation outside inference; new shapes compile on first use",
+        )
     if a.router_projection:
         router_started = time.monotonic()
         runtime.set_router_projection(a.router_projection)
@@ -537,6 +579,7 @@ try:
             report["prefill_operator_timing_scope"] = (
                 "module callbacks; GPU stream spans include host/IO idle, not kernel busy time; "
                 "suffix attention is called directly and is not covered; HC/norm are outside these regions; "
+                "indexer is nested inside attention, so do not sum those spans; "
                 "CPU submissions are retained if inference is interrupted"
             )
 
@@ -571,6 +614,12 @@ try:
                     ("attention", layer.attn),
                     ("ffn", layer.ffn),
                     ("engram", layer.engram),
+                    (
+                        "indexer",
+                        getattr(
+                            getattr(layer.attn, "base", layer.attn), "indexer", None
+                        ),
+                    ),
                 ):
                     if child is not None:
                         before, after = timed_hooks(layer.layer_id, name)
@@ -581,12 +630,16 @@ try:
                             )
                         )
         torch.cuda.synchronize()
+        from torch._dynamo.utils import counters as compiler_counters
+
+        report["compiler_stats_before_prefill"] = dict(compiler_counters["stats"])
         prefill_started = time.monotonic()
         token, logits, _ = runtime.forward(ids, 0)
         torch.cuda.synchronize()
         seconds = time.monotonic() - prefill_started
         report.update(
             status="decode",
+            compiler_stats_after_prefill=dict(compiler_counters["stats"]),
             prefill_seconds=seconds,
             prefill_tps=ids.numel() / seconds,
             memory_after_prefill=memory_sample(),
@@ -730,6 +783,7 @@ except LayerProbeComplete:
     torch.cuda.synchronize()
     report.update(
         status="layer_probe_complete",
+        compiler_stats_after_prefill=dict(compiler_counters["stats"]),
         diagnostic_only=True,
         completed_layers=a.stop_after_layers,
         partial_prefill_seconds=time.monotonic() - prefill_started,

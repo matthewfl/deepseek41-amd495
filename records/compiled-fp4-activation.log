@@ -1,0 +1,11 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 93404]
+[Detaching after vfork from child process 93407]
+{"case": "finite_patterns", "values": 2088960, "bit_exact": true, "compile_and_first_seconds": 4.558858604003035, "modes": {"reference": {"seconds": [0.0017145409983641002, 0.0015504509974562097, 0.0015774219973536674], "median_seconds": 0.0015774219973536674, "additional_torch_peak_bytes": 72985088}, "compiled": {"seconds": [0.00038698999924235977, 0.0001673199985816609, 0.000162090000230819], "median_seconds": 0.0001673199985816609, "additional_torch_peak_bytes": 512}}}
+{"case": "mixed_patterns", "values": 2088960, "bit_exact": true, "compile_and_first_seconds": 0.00031164000029093586, "modes": {"reference": {"seconds": [0.0015941709971230011, 0.0016109210009744857, 0.001618341000721557], "median_seconds": 0.0016109210009744857, "additional_torch_peak_bytes": 72985088}, "compiled": {"seconds": [0.00013580000086221844, 0.00014842100063106045, 0.00015735000124550425], "median_seconds": 0.00014842100063106045, "additional_torch_peak_bytes": 512}}}
+{"case": "query_8192", "values": 33554432, "bit_exact": true, "compile_and_first_seconds": 2.7451030570009607, "modes": {"reference": {"seconds": [0.0389128470014839, 0.03772163599933265, 0.03766437599915662], "median_seconds": 0.03772163599933265, "additional_torch_peak_bytes": 1167098368}, "compiled": {"seconds": [0.0022834320006950293, 0.0021727310013375245, 0.002229101002740208], "median_seconds": 0.002229101002740208, "additional_torch_peak_bytes": 171966976}}}
+[Inferior 1 (process 93334) exited normally]
