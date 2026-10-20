@@ -11,23 +11,29 @@ actual forward steps, excluding the first token sampled from prefill logits.
 | --- | ---: | ---: | ---: |
 | Resident compact baseline, engine `63e1511` | 128 | 11.725 | 406.50 |
 | Live native FP4 upgrades + scoped down MMB, engine `a1fb578` | 512 | 9.356 | 431.51 |
-| Indexed live upgrade policy, engine `a82a616` | 512 | **11.668** | **445.82** |
+| Indexed live upgrade policy, engine `a82a616` | 512 | 11.668 | 445.82 |
+| Existing MMB with IQ2/Q2 packed prefetch, engine `64899d5` | 512 | **11.765** | **484.56** |
 
-The latest live run clears the decode speed gate: 511 forwards in 43.7964 s.
-Prefill takes 147.0378 s; the 500 TPS budget is 131.106 s, requiring another
-15.9318 s reduction. Work now focuses on prefill. Neither speed gate establishes
-broad model quality or completion of the adaptive runtime.
+The latest live run clears the decode speed gate: 511 forwards in 43.435 s.
+Prefill takes 135.2849 s, down 11.7529 s from the policy run. The 500 TPS budget
+is 131.106 s, requiring another **4.1789 s** reduction. Neither speed gate
+establishes broad model quality or completion of the adaptive runtime.
 
 The latest run locks the CPU embedding tensor, reserves helper memory and MTP,
 and bounds additive native FP4 storage to 256 MiB. Its independent memory guard
-observed at least 16.179 GiB available and sent no signals; process swap remained
-zero in the sampler. Direct launch (`DS41_DEBUGGER=none`) was explicit because
-GDB startup previously failed the same admission reservations. All owned
+observed at least 16.052 GiB available and sent no signals. The separate sampler
+caught a shorter 15.781 GiB minimum, still above the 15.4 GiB guard threshold.
+It also observed 23,848 KiB of process swap; a smaps snapshot confines swap to
+the C++ heap, without identifying its objects. No swapped pinned weight mapping
+was identified. Critical CPU registry/policy containers are still pageable and
+are being moved into separately admitted pinned storage. The previous policy
+run had zero sampled process swap; that claim must not be applied to this run.
+Direct launch (`DS41_DEBUGGER=none`) remains explicit. All owned
 server/request/sampler/guard processes terminated cleanly.
 
-At the last periodic snapshot (496 of 511 forwards), the latest run had 37
-publications, 23 demotions, zero load failures, 14 live native versions, and
-4,492 hot routes out of 115,200 observed routes. These lagged counters are not
+At the last periodic snapshot (496 of 511 forwards), the prefetch run had 38
+publications, 24 demotions, zero load failures, 14 live native versions, and
+4,328 hot routes out of 115,177 observed routes. These lagged counters are not
 final totals. All experts retain a runnable resident compact baseline; native
 loads run on the worker, and inference selects only ready versions.
 
@@ -39,7 +45,8 @@ fixture had shown only about 2% overhead, so allocation pooling was not pursued
 as the main solution. Source-only follow-up `d41a1a4` corrects pending frequency
 decay and will enter the next qualified immutable binary.
 
-Latest evidence: `records/decode-first-policy-*`. The earlier failed live run
+Latest evidence: `records/decode-first-prefetch-*`; prior policy evidence is
+`records/decode-first-policy-*`. The earlier failed live run
 remains under `records/decode-first-async-mmb-direct-*`. The static first row
 predates corrected embedding accounting and did not activate native upgrades.
 Full baseline expert allocations are still monolithic and cannot yet be
@@ -57,8 +64,8 @@ layer/band attribution and raw evidence. Current bounded decisions:
 | Dense Q8 to existing vendor F16/BF16 GEMM | Rejected: complete output-A path is much slower; earlier output-B/qB negatives preserved. See DENSE_Q8_VENDOR_GATE.md. |
 | AITER sparse Triton fallback | Compiles and passes a small oracle, but representative default is ~6x slower. One alternate configuration also loses, with substantial register spilling. See AITER_SPARSE_ATTENTION_FEASIBILITY.md. |
 | Direct KV loads / shared head-group barriers | Exact-output component tests pass, but gains are absent or small. Isolated source `7a361c7` stays outside the measured engine. |
-| Existing MMB codec slice decoding | Source review found repeated decoding of values discarded by the slice adapter. FFN owner is testing an exact slice selection using the same decoder and GEMM. No performance claim yet. |
-| Attention with waves owning complete score tiles | Bounded structural prototype under development. Reuses WMMA but changes reduction/softmax staging, requiring numerical qualification. No performance claim yet. |
+| Existing MMB codec slice / raw-weight prefetch | Qualified IQ2/Q2 prefetch reuses the existing WMMA kernel. Whole FFN improves16.4% uniform /28.0% seeded skew; actual64K prefill reaches484.56TPS. IQ2 switches activation arithmetic from Q8_1 MMQ to the existing BF16 MMB path; no broad quality approval. |
+| Attention with waves owning complete score tiles | Rejected: register spills and slower representative timings. Isolated source cf2e828 stays outside the measured engine. |
 
 GPU fixtures remain serialized by the shared flock; source reviews run in
 parallel. No full-model run is justified by a tiny component improvement.

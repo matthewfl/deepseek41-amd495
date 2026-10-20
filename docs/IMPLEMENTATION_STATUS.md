@@ -1,6 +1,6 @@
 # Implementation status
 
-> Latest live Lucebox-derived path: **445.82 prefill / 11.668 strict decode TPS**
+> Latest live Lucebox-derived path: **484.56 prefill / 11.765 strict decode TPS**
 > after 65,553 uncached input tokens, with resident compact experts and background
 > native FP4 upgrades. Decode passes; prefill remains below 500. These are different
 > arithmetic/checkpoint paths from the older native reference results below.

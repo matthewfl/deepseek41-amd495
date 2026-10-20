@@ -1,0 +1,15 @@
+{
+  "pid": 212299,
+  "captured_at": 1792472603.3133745,
+  "scope": "Read-only prefill snapshot: swap is confined to the C++ heap; heap object ownership is unresolved. Pinned weight mappings are separate and no swapped weight mapping is identified here.",
+  "swapped_mappings": [
+    {
+      "mapping": "55fffb309000-56000aece000 rw-p 00000000 00:00 0                          [heap]",
+      "Size": "257812 kB",
+      "Rss": "233736 kB",
+      "Swap": "23672 kB",
+      "Locked": "0 kB",
+      "VmFlags": "rd wr mr mw me ac sd"
+    }
+  ]
+}

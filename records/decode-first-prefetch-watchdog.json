@@ -1,0 +1,10 @@
+{
+  "pid": 212299,
+  "exe": "/home/llm-server/ds41-lucebox-ffn/adaptive/build-prefill-64899d5e70/luce_server",
+  "start_ticks": "3663253",
+  "guard_available_gib": 15.4,
+  "minimum_observed_available_gib": 16.052268981933594,
+  "reason": "benchmark_terminal",
+  "signals_sent": [],
+  "finished_at": 1792472688.8195648
+}
