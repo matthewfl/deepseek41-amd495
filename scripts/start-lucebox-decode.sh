@@ -15,7 +15,7 @@ case "${DS41_PROFILE:-bootstrap-mixed}" in
     export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
     unset LUCE_DS41_ADAPTIVE_DECODE ;;
   reference107)
-    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build/luce_server
+    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/luce_server
     default_model="$LAB/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf"
     export LUCE_DS41_ADAPTIVE_DECODE=1
     unset LUCE_DS41_ADAPTIVE_MIXED_FFN ;;
