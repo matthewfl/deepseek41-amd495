@@ -37,6 +37,17 @@
     "Cold IQ2_XXS gate/up and Q2_K down baseline; not quality-approved",
     "No live native FP4 promotion in this run",
     "Baseline still whole-model owned; severe individual baseline reclaim not integrated",
-    "MTP reserved in admission but not executed"
-  ]
+    "MTP reserved in admission but not executed",
+    "Inherited --ds4-prefill dense mode is approximate; target speed pass does not establish exact-attention quality equivalence"
+  ],
+  "prefill_timing_categories_ms": {
+    "ffn_compute": 86063.3,
+    "attention_compute": 55236.9,
+    "hc_pre": 7000.4,
+    "hc_post": 2217.4,
+    "engram_apply": 4161.9
+  },
+  "prefill_target_budget_ms": 131106.0,
+  "prefill_required_reduction_ms": 30155.100000000006,
+  "note": "Timing categories are instrumentation scopes; Engram read log times may be nested/overlapped, so do not sum them as an independent additional cost. Decode has ~520ms synchronous Engram read time across127steps; only expert weights were fully resident in this run."
 }

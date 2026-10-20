@@ -125,3 +125,23 @@ reserved but not executed; independent severe-pressure baseline reclaim remains
 unfinished. A fresh confirmation is required after live registry integration.
 Prefill optimization is now eligible because the first decode gate has passed;
 the current406.5TPS remains below500TPS.
+
+### Remaining prefill budget and IO distinction
+
+At65,553tokens the500TPSbudget is131.106s, requiring30.155s off the current
+161.261s. Instrumented scopes include86.063sFFNcompute and55.237sattentioncompute,
+then7.000sHCpre,2.217sHCpost and4.162sEngramapply. Scope nesting/overlap means
+Engramreadlogdurations must not be added as a separate cost. The priority is
+large expert-MMQ/attention scheduling or IO-overlap improvements, not2%decode
+kernel tuning. The inherited `--ds4-prefill dense` mode warns that it is
+approximate; speed qualification does not establish exact-attention equivalence.
+
+Expert weights were resident during this run, but the existing Engram path still
+reports519.9ms of synchronous reads across127decode steps. Thus this is not a
+claim that all hostIOhas left inference. Native hot loads must remain on the
+worker; broader Engram async/pipeline work remains separately visible.
+
+The complete15,360-expert officialFP4source-range index was exported metadata-only
+into ignored `cache/official-fp4-hot-index.json`. Provenance and bounded reads are
+integrated in6b44eaf;5source-index,9pressure-policy and4resident-coverageCPUtests
+pass on the integration branch. This verifies controls, not whole-model quality.
