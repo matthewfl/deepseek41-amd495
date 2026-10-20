@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Manual foreground launch of the qualified KV-prefix 64K configuration.
+# Manual foreground launch of experimental 64K configurations.
 # Historical source flags: preserved fast64k launcher; first bootstrap 64K decode pass recorded.
 # No service/autostart. Ctrl-C stops the foreground server.
 set -euo pipefail
@@ -13,13 +13,27 @@ case "${DS41_PROFILE:-bootstrap-mixed}" in
     default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/luce_server
     default_model="$LAB/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf"
     export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
-    unset LUCE_DS41_ADAPTIVE_DECODE ;;
+    unset LUCE_DS41_ADAPTIVE_DECODE LUCE_DS41_NATIVE_HOT_INDEX
+    unset GGML_CUDA_MMB_DS41_Q2K_DOWN ;;
+  bootstrap-adaptive)
+    default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-async/luce_server
+    default_model="$LAB/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf"
+    export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
+    unset LUCE_DS41_ADAPTIVE_DECODE
+    export LUCE_DS41_NATIVE_HOT_INDEX="${DS41_NATIVE_HOT_INDEX:-/home/llm-server/ds41-adaptive-runtime/cache/official-fp4-hot-index.json}"
+    export LUCE_DS41_NATIVE_HOT_MIB="${DS41_NATIVE_HOT_MIB:-256}"
+    export GGML_CUDA_MMB_DS41_Q2K_DOWN="${DS41_PREFILL_Q2_MMB:-0}"
+    [[ -f "$LUCE_DS41_NATIVE_HOT_INDEX" ]] || {
+      echo 'Missing native source index; see docs/OFFICIAL_FP4_HOT_INDEX.md' >&2
+      exit 1
+    } ;;
   reference107)
     default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/luce_server
     default_model="$LAB/models/Lucebox-DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF/DeepSeek-V4.1-Flash-1017-ROCMFP2S-IM1017.gguf"
     export LUCE_DS41_ADAPTIVE_DECODE=1
-    unset LUCE_DS41_ADAPTIVE_MIXED_FFN ;;
-  *) echo 'DS41_PROFILE must be bootstrap-mixed or reference107' >&2; exit 2 ;;
+    unset LUCE_DS41_ADAPTIVE_MIXED_FFN LUCE_DS41_NATIVE_HOT_INDEX
+    unset GGML_CUDA_MMB_DS41_Q2K_DOWN ;;
+  *) echo 'DS41_PROFILE must be bootstrap-mixed, bootstrap-adaptive or reference107' >&2; exit 2 ;;
 esac
 ENGINE="${DS41_ENGINE_BINARY:-$default_engine}"
 [[ -x "$ENGINE" ]] || { echo "Missing adaptive engine: $ENGINE" >&2; exit 1; }
@@ -90,7 +104,8 @@ exec 9>"$LAB/run/suite.lock"
 flock -n 9 || { echo 'Another GPU test holds suite.lock' >&2; exit 1; }
 [[ -f "$DS41_MODEL" ]] || { echo "Missing model: $DS41_MODEL" >&2; exit 1; }
 # Both profiles are experimental compact checkpoints; neither is quality-approved.
-# This does not enable mixed-format promotion or claim native-checkpoint quality.
+# Only bootstrap-adaptive enables native hot promotion; it is not throughput-qualified yet.
+# No profile claims native-checkpoint quality equivalence.
 args=("$ENGINE" "$DS41_MODEL" --host 127.0.0.1 --port "${DS41_PORT:-8142}"
       --target-device hip:0 --max-ctx "$DS41_CONTEXT" --ds4-prefill dense
       --chunk "$DS41_CHUNK" --prefix-cache-slots 0 --disk-prefix-cache off "$@")
