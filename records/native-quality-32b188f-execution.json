@@ -1,0 +1,20 @@
+{
+  "status": "RUNNING",
+  "source": "32b188f",
+  "pid": 368547,
+  "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-32b188f/luce_server",
+  "start_ticks": "8129177",
+  "server_session": 10958,
+  "guard_session": 67084,
+  "observer_session": 36599,
+  "purpose": "Actual owner quality baseline after smaller cached attention+FFN metadata, quality host-aware LRU, and private seed-boundary retirement",
+  "qualification_context": 512,
+  "workspace_mib": 512,
+  "guard_available_gib": 16,
+  "started_at": 1792517106.6204476,
+  "not_proven": [
+    "owner baseline completion",
+    "candidate full-sequence confirmation/rollback",
+    "integrated64K throughput"
+  ]
+}
