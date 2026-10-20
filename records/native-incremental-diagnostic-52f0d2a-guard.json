@@ -1,0 +1,10 @@
+{
+  "pid": 351755,
+  "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/quality/build-incremental-diagnostic-52f0d2a/sequence_probe",
+  "start_ticks": "7674160",
+  "guard_available_gib": 16.0,
+  "minimum_observed_available_gib": 28.685176849365234,
+  "reason": "server_terminal",
+  "signals_sent": [],
+  "finished_at": 1792512763.996713
+}
