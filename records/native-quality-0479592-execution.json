@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "TERMINAL",
   "source": "0479592",
   "pid": 363609,
   "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-0479592/luce_server",
@@ -16,5 +16,6 @@
     "owner baseline completion",
     "candidate full-sequence confirmation/rollback",
     "integrated 64K throughput"
-  ]
+  ],
+  "results": "records/native-quality-0479592-results.json"
 }
