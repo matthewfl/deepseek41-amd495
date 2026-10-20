@@ -1,0 +1,10 @@
+{
+  "pid": 595904,
+  "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/luce_server",
+  "start_ticks": "8967117",
+  "guard_available_gib": 16.0,
+  "minimum_observed_available_gib": 27.480510711669922,
+  "reason": "benchmark_terminal",
+  "signals_sent": [],
+  "finished_at": 1792526132.3319113
+}
