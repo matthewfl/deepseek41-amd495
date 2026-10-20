@@ -1,0 +1,499 @@
+{
+  "status": "ACTUAL_STRICT_COHORT_CPU_PREPARATION_PASS_GPU_QUANTIZATION_PENDING",
+  "frozen_identity": {
+    "source_directory": "/home/llm-server/ds41-adaptive-runtime/cache/quality/exl3-auto-stratified-8fd65e1",
+    "frozen_directory": "/home/llm-server/ds41-adaptive-runtime/cache/quality/exl3-frozen-stratified-first-qualified",
+    "expert": [
+      3,
+      13
+    ],
+    "actual": true,
+    "rows": 20,
+    "train_requests": [
+      7049724637296417042,
+      8292506912222890442,
+      9368141075052264652,
+      9823808760573773864,
+      9977820357997936706,
+      11838871735168762332,
+      13162103287979632817,
+      15271327294500213144,
+      17843694970998179462
+    ],
+    "validation_requests": [
+      6262952440189544165,
+      15626709696502477035
+    ],
+    "files": [
+      {
+        "name": "cohort-0.json",
+        "bytes": 6881,
+        "sha256": "b3180b5e2e4c814ab14779c41ca46ed3bae4321ce9aa62fdfd54a9089d61d74c"
+      },
+      {
+        "name": "cohort-0.f32",
+        "bytes": 409600,
+        "sha256": "b4b95e2e1ff452f940b02186347e82837309f688e4f669ea74855354e9722049"
+      }
+    ],
+    "copied_wall_time": 1792527068.0272818
+  },
+  "source_manifest": {
+    "layer": 3,
+    "expert": 13,
+    "source": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "compact_source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf",
+    "files": {
+      "w1.weight": {
+        "bytes": 5898240,
+        "sha256": "c8821ffcf9f28fe67b5fac924ceb66fcef7269758507ee856d156f9b840c1e26"
+      },
+      "w1.scale": {
+        "bytes": 368640,
+        "sha256": "abd922ad3fdb54cf97efb3f7f0116952affea88cc45bcc266632d8f5fafb0283"
+      },
+      "w1.compact": {
+        "bytes": 3041280,
+        "sha256": "a1952955bb9dbb11117cdea755037787408599d39aeae5adfb1df10352cf63dd"
+      },
+      "w3.weight": {
+        "bytes": 5898240,
+        "sha256": "f92983634eef9e38e5148f99497b8279c3cb2282a4aabb3675cd716f36ae1fe8"
+      },
+      "w3.scale": {
+        "bytes": 368640,
+        "sha256": "b0f5fdc9313eab585cb133b637fbf6d6d44e644480a0859ca6b57e9d21f63333"
+      },
+      "w3.compact": {
+        "bytes": 3041280,
+        "sha256": "033fb0025bf5558e809b42b8bfce53c6bde8eb89fef4e9fa5576408d3b94ab1a"
+      },
+      "w2.weight": {
+        "bytes": 5898240,
+        "sha256": "1abd8d12701b4df5c84d78dcc547173250ae35f9168890b12d98c8803f77d263"
+      },
+      "w2.scale": {
+        "bytes": 368640,
+        "sha256": "fe26c01c238fad3a634a10fb4a7aa103e4d772da46d038a7f282d128abbed687"
+      },
+      "w2.compact": {
+        "bytes": 3870720,
+        "sha256": "72d03521d76fd71e7c2e537cf74eadf5270a1d844f8d6aa3062a319d20efe9c2"
+      }
+    },
+    "GPU_initialized": false,
+    "compact_bytes": 9953280
+  },
+  "derived_manifest": {
+    "schema": "ds41-official-ffn-traces-v1",
+    "expert": [
+      3,
+      13
+    ],
+    "source": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "reference_library_sha256": "b0614e53f0e32dbab53dc3439f4b59f145b718caf925eae39c604194caea3ef2",
+    "scope": "CPU scalar official encoding oracle; not production DeepInfer reduction parity",
+    "routing": "existing reference_swiglu applies before BF16hidden/FP8 down activation quantization",
+    "rows": [
+      {
+        "activation_sha256": "bd4e894fef8740735933dbc90cff427286aaf1bb78bee5768c48b3aeb387d396",
+        "bytes": 20480,
+        "offset": 40960,
+        "phase": "decode",
+        "position": 113,
+        "precision_epoch": 3,
+        "request_hash": 8292506912222890442,
+        "routing": 0.4415026009082794,
+        "split": "train",
+        "generation": 233,
+        "index": 0
+      },
+      {
+        "activation_sha256": "80fdf6d38fc099ed6b6e901768153555c3a79f704a5cd07fbd57c88d11ae8d18",
+        "bytes": 20480,
+        "offset": 61440,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 9823808760573773864,
+        "routing": 0.24596057832241058,
+        "split": "train",
+        "generation": 233,
+        "index": 1
+      },
+      {
+        "activation_sha256": "1f520bc2f215fb145baf6db36bb332c8aeb089913f500bfec24177de5cd7774a",
+        "bytes": 20480,
+        "offset": 102400,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 17843694970998179462,
+        "routing": 0.44228219985961914,
+        "split": "train",
+        "generation": 233,
+        "index": 2
+      },
+      {
+        "activation_sha256": "7926b8dfc91171a25b679cebc5fe01b0d6bc5e7d8cabbca416e31986204953a8",
+        "bytes": 20480,
+        "offset": 122880,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 9977820357997936706,
+        "routing": 0.2425735741853714,
+        "split": "train",
+        "generation": 233,
+        "index": 3
+      },
+      {
+        "activation_sha256": "5c9967633b601d0d482bc7eaf50976a9ca46311c6ded01769dad72ed5032d7f7",
+        "bytes": 20480,
+        "offset": 204800,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 9368141075052264652,
+        "routing": 0.2414625585079193,
+        "split": "train",
+        "generation": 233,
+        "index": 4
+      },
+      {
+        "activation_sha256": "52a2d261f2b09ee13fb3fe62cc0dcdc118cefd06ed4b42b94d6e3f87f1fdef05",
+        "bytes": 20480,
+        "offset": 245760,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 15271327294500213144,
+        "routing": 0.2970142066478729,
+        "split": "train",
+        "generation": 233,
+        "index": 5
+      },
+      {
+        "activation_sha256": "253a90c9acba5255a48cd15533a51e44b8263824cce25ff802dffa63718b67e7",
+        "bytes": 20480,
+        "offset": 286720,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 7049724637296417042,
+        "routing": 0.245278000831604,
+        "split": "train",
+        "generation": 233,
+        "index": 6
+      },
+      {
+        "activation_sha256": "65792c6ee0d248aba3ee53fde4e440d9b832a03bb9e0d753e1c0de6d61f64766",
+        "bytes": 20480,
+        "offset": 327680,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 13162103287979632817,
+        "routing": 0.29026898741722107,
+        "split": "train",
+        "generation": 233,
+        "index": 7
+      },
+      {
+        "activation_sha256": "73112155ea294ec0e4e70427ba41cb62137a1773751c5c29cce105a7888e8d38",
+        "bytes": 20480,
+        "offset": 368640,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 11838871735168762332,
+        "routing": 0.2364601492881775,
+        "split": "train",
+        "generation": 233,
+        "index": 8
+      },
+      {
+        "activation_sha256": "a6aedf9aa381a437eedbeca7f004bbb8660739e5efe824b5cb3713413f5135a6",
+        "bytes": 20480,
+        "offset": 81920,
+        "phase": "decode",
+        "position": 113,
+        "precision_epoch": 3,
+        "request_hash": 9823808760573773864,
+        "routing": 0.44083672761917114,
+        "split": "train",
+        "generation": 233,
+        "index": 9
+      },
+      {
+        "activation_sha256": "6cb56bb844aa8e03943e7fa853ff9556c8b3bbfd6b14bfd7ea9f8e0f292dc7f4",
+        "bytes": 20480,
+        "offset": 143360,
+        "phase": "decode",
+        "position": 113,
+        "precision_epoch": 3,
+        "request_hash": 9977820357997936706,
+        "routing": 0.4409409165382385,
+        "split": "train",
+        "generation": 233,
+        "index": 10
+      },
+      {
+        "activation_sha256": "9b90481858fd0ce0c50c778d46bb6672c056b3d259f9c95a3fa4df652e543320",
+        "bytes": 20480,
+        "offset": 225280,
+        "phase": "decode",
+        "position": 113,
+        "precision_epoch": 3,
+        "request_hash": 9368141075052264652,
+        "routing": 0.49713045358657837,
+        "split": "train",
+        "generation": 233,
+        "index": 11
+      },
+      {
+        "activation_sha256": "c75c235d0d1ad9c6205567ab97ee4ad518ad2530692081031fffd2093b8a18ec",
+        "bytes": 20480,
+        "offset": 0,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 6262952440189544165,
+        "routing": 0.29191821813583374,
+        "split": "validation",
+        "generation": 233,
+        "index": 12
+      },
+      {
+        "activation_sha256": "a801bff8d37f85600574abe23e2868a48c5a7ad16a95a3aca2b65ad8e40b688d",
+        "bytes": 20480,
+        "offset": 163840,
+        "phase": "decode",
+        "position": 81,
+        "precision_epoch": 3,
+        "request_hash": 15626709696502477035,
+        "routing": 0.3600652515888214,
+        "split": "validation",
+        "generation": 233,
+        "index": 13
+      },
+      {
+        "activation_sha256": "078d886f3d089ba8b99e750a2ec0a20295de05958e8168bda9d4d346e043ae89",
+        "bytes": 20480,
+        "offset": 20480,
+        "phase": "decode",
+        "position": 113,
+        "precision_epoch": 3,
+        "request_hash": 6262952440189544165,
+        "routing": 0.23913967609405518,
+        "split": "validation",
+        "generation": 233,
+        "index": 14
+      },
+      {
+        "activation_sha256": "7c53639f99ce75059320378f8894d39a27e4cb091fe4b414fd6c1df716647b24",
+        "bytes": 20480,
+        "offset": 184320,
+        "phase": "decode",
+        "position": 113,
+        "precision_epoch": 3,
+        "request_hash": 15626709696502477035,
+        "routing": 0.3325486183166504,
+        "split": "validation",
+        "generation": 233,
+        "index": 15
+      }
+    ],
+    "files": {
+      "train-input_bf16": {
+        "bytes": 245760,
+        "sha256": "4d64cc6f2db3654af3a6fa6aec96f035e02ea766463c8eb9fb5db0e7b2f38c80"
+      },
+      "train-input_fp8": {
+        "bytes": 245760,
+        "sha256": "cb717449352e6e40ec3bbf2403c93ba5bbf3df91f991b7a11154710b376411ec"
+      },
+      "train-gate": {
+        "bytes": 110592,
+        "sha256": "8a52635d9283e62aba5f03928436a67d5e2cbacb100477bb6f8f6699435e32c5"
+      },
+      "train-up": {
+        "bytes": 110592,
+        "sha256": "8eddda649ca1a92e2229f7243b7c7ce32f6d5639efb051d655cdb3b72473ffc0"
+      },
+      "train-hidden_bf16": {
+        "bytes": 110592,
+        "sha256": "82321fd792f507a3883cd8e5674df40b4ab75288210b9d566d9dbf18c2b4f853"
+      },
+      "train-hidden_fp8": {
+        "bytes": 110592,
+        "sha256": "ec51ff1c8b290d1df1ab47218196f3ee790d5ea216063b98a2a6f41b1124e1b2"
+      },
+      "train-output": {
+        "bytes": 245760,
+        "sha256": "1b79b267ecb39ba6d7c159e57dfd0bdcaf48955eb5431fdad4541d1e7254bb5d"
+      },
+      "train-incumbent-decode": {
+        "bytes": 245760,
+        "sha256": "468bcaba16b9a8866bfa7ade4211a3a72afb39254a7b8c4b39637148b7d39a67"
+      },
+      "train-incumbent-prefill": {
+        "bytes": 245760,
+        "sha256": "7b651538bb87dc1063731b46893e57359b25b2ca24d5f99a2e946f56c2b0c59c"
+      },
+      "validation-input_bf16": {
+        "bytes": 81920,
+        "sha256": "0eac868bf115af00a61f585eb874f2f3c1c77f358f97ab92520da9a400a15f22"
+      },
+      "validation-input_fp8": {
+        "bytes": 81920,
+        "sha256": "397b7847671101451bb31d67316d160813670555e1120ed2d8c92038b2aac0de"
+      },
+      "validation-gate": {
+        "bytes": 36864,
+        "sha256": "3f7ddc0dabf786edd4c6529c02fd632c6aabf8758142f9298ea714cecf66ab46"
+      },
+      "validation-up": {
+        "bytes": 36864,
+        "sha256": "2a9c603c185713ccba923606ab4539dc03ff08154a525e53f08d1cecf8ca0230"
+      },
+      "validation-hidden_bf16": {
+        "bytes": 36864,
+        "sha256": "24e982e1d81310a0f243b5c8c57ba383593f33ff5335b4654fc98306af753947"
+      },
+      "validation-hidden_fp8": {
+        "bytes": 36864,
+        "sha256": "254aaaa9a2e2991533a0aab6352f29d2b56c5697c28c353e226e5ec5409eb9df"
+      },
+      "validation-output": {
+        "bytes": 81920,
+        "sha256": "4d481c25205568bf4b56b154caaef4b73de6d8dd66574e1bdd472a6ee13c6475"
+      },
+      "validation-incumbent-decode": {
+        "bytes": 81920,
+        "sha256": "6304a5978d9ac528bdaaa1827fa60cbad41a5e155fc35d7d0aae3472dfdf7861"
+      },
+      "validation-incumbent-prefill": {
+        "bytes": 81920,
+        "sha256": "139b532de7208c32212ccabd0c81857ba75a7ff3476d95e56b225c4e1570dce8"
+      }
+    }
+  },
+  "projection_manifests": {
+    "w1": {
+      "source": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+      "tensor": "layers.3.ffn.experts.13.w1",
+      "shape_original_MK": [
+        2304,
+        5120
+      ],
+      "shape_EXL3_KN": [
+        5120,
+        2304
+      ],
+      "dtype": "F32 exact decoded official FP4/E8M0; BF16 representability checked",
+      "weight_sha256": "78ec980cb46c81d2ee89ae37e1395de49b2b4e97c2a99c3de5d6939e67f41d87",
+      "source_files": {
+        "w1.weight": {
+          "bytes": 5898240,
+          "sha256": "c8821ffcf9f28fe67b5fac924ceb66fcef7269758507ee856d156f9b840c1e26"
+        },
+        "w1.scale": {
+          "bytes": 368640,
+          "sha256": "abd922ad3fdb54cf97efb3f7f0116952affea88cc45bcc266632d8f5fafb0283"
+        },
+        "w1.compact": {
+          "bytes": 3041280,
+          "sha256": "a1952955bb9dbb11117cdea755037787408599d39aeae5adfb1df10352cf63dd"
+        }
+      },
+      "reference_library_sha256": "b0614e53f0e32dbab53dc3439f4b59f145b718caf925eae39c604194caea3ef2",
+      "GPU_initialized": false
+    },
+    "w3": {
+      "source": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+      "tensor": "layers.3.ffn.experts.13.w3",
+      "shape_original_MK": [
+        2304,
+        5120
+      ],
+      "shape_EXL3_KN": [
+        5120,
+        2304
+      ],
+      "dtype": "F32 exact decoded official FP4/E8M0; BF16 representability checked",
+      "weight_sha256": "e51973ef250f718483091e35b7e773920ab2eceb5ef12b1d6b902e877b9569a4",
+      "source_files": {
+        "w3.weight": {
+          "bytes": 5898240,
+          "sha256": "f92983634eef9e38e5148f99497b8279c3cb2282a4aabb3675cd716f36ae1fe8"
+        },
+        "w3.scale": {
+          "bytes": 368640,
+          "sha256": "b0f5fdc9313eab585cb133b637fbf6d6d44e644480a0859ca6b57e9d21f63333"
+        },
+        "w3.compact": {
+          "bytes": 3041280,
+          "sha256": "033fb0025bf5558e809b42b8bfce53c6bde8eb89fef4e9fa5576408d3b94ab1a"
+        }
+      },
+      "reference_library_sha256": "b0614e53f0e32dbab53dc3439f4b59f145b718caf925eae39c604194caea3ef2",
+      "GPU_initialized": false
+    },
+    "w2": {
+      "source": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+      "tensor": "layers.3.ffn.experts.13.w2",
+      "shape_original_MK": [
+        5120,
+        2304
+      ],
+      "shape_EXL3_KN": [
+        2304,
+        5120
+      ],
+      "dtype": "F32 exact decoded official FP4/E8M0; BF16 representability checked",
+      "weight_sha256": "7a3badb85d661582bd37e50864384b251037601e01224635ec57550372a072a2",
+      "source_files": {
+        "w2.weight": {
+          "bytes": 5898240,
+          "sha256": "1abd8d12701b4df5c84d78dcc547173250ae35f9168890b12d98c8803f77d263"
+        },
+        "w2.scale": {
+          "bytes": 368640,
+          "sha256": "fe26c01c238fad3a634a10fb4a7aa103e4d772da46d038a7f282d128abbed687"
+        },
+        "w2.compact": {
+          "bytes": 3870720,
+          "sha256": "72d03521d76fd71e7c2e537cf74eadf5270a1d844f8d6aa3062a319d20efe9c2"
+        }
+      },
+      "reference_library_sha256": "b0614e53f0e32dbab53dc3439f4b59f145b718caf925eae39c604194caea3ef2",
+      "GPU_initialized": false
+    }
+  },
+  "assets": {
+    "w1": {
+      "path": "/tmp/ds41-exl3-l3e13-actual-first/w1/weight-KN.f32",
+      "bytes": 47185920,
+      "sha256": "78ec980cb46c81d2ee89ae37e1395de49b2b4e97c2a99c3de5d6939e67f41d87"
+    },
+    "w3": {
+      "path": "/tmp/ds41-exl3-l3e13-actual-first/w3/weight-KN.f32",
+      "bytes": 47185920,
+      "sha256": "e51973ef250f718483091e35b7e773920ab2eceb5ef12b1d6b902e877b9569a4"
+    },
+    "w2": {
+      "path": "/tmp/ds41-exl3-l3e13-actual-first/w2/weight-KN.f32",
+      "bytes": 47185920,
+      "sha256": "7a3badb85d661582bd37e50864384b251037601e01224635ec57550372a072a2"
+    },
+    "reference_library": {
+      "path": "/tmp/libds41_exl3_reference.so",
+      "bytes": 398704,
+      "sha256": "b0614e53f0e32dbab53dc3439f4b59f145b718caf925eae39c604194caea3ef2"
+    }
+  },
+  "synthetic": false,
+  "GPU_initialized": false,
+  "scope": "existing scalar official native encoding/reference semantics; no EXL3 quality or DeepInfer fused arithmetic equivalence claim"
+}
