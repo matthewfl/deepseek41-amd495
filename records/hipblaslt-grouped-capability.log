@@ -1,0 +1,16 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffe0fff6c0 (LWP 176069) (id 2)]
+[New Thread 0x7fffd85ff6c0 (LWP 176070) (id 3)]
+[New Thread 0x7fffdbfff6c0 (LWP 176071) (id 4)]
+[Thread 0x7fffdbfff6c0 (LWP 176071) (id 4) exited]
+{"device":"gfx1151","execute":false,"groups":16,"rows_per_expert":128,"shapes":[{"m":2304,"k":5120,"query_status":0,"enumerated_algorithms":0,"shape_supported":0,"device_userargs_initialized":0,"workspace_cap_bytes":67108864,"matrix_bytes":417333248},{"m":5120,"k":2304,"query_status":0,"enumerated_algorithms":0,"shape_supported":0,"device_userargs_initialized":0,"workspace_cap_bytes":67108864,"matrix_bytes":428867584}[Thread 0x7fffe0fff6c0 (LWP 176069) (id 2) exited]
+[Thread 0x7fffd85ff6c0 (LWP 176070) (id 3) exited]
+],"scope":"BF16 grouped GEMM only; no dequantization, route gather/scatter, model or TPS claim"}
+[Inferior 1 (process 176065) exited normally]

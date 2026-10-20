@@ -1,0 +1,37 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+/usr/lib64/gcc/x86_64-pc-linux-gnu/16.1.1/../../../../include/c++/16.1.1/bits/shared_ptr_base.h:1423: _Tp *std::__shared_ptr_deref(_Tp *) [_Tp = TensileLite::Hardware]: Assertion '__p != nullptr' failed.
+
+Thread 1 "check-hipblaslt" received signal SIGABRT, Aborted.
+0x00007f5ddae9a11c in ?? () from /usr/lib/libc.so.6
+
+Thread 3 (Thread 0x7f5dc5ffe6c0 (LWP 173291) "check-hipblaslt"):
+#0  0x00007f5ddaf1bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007f5dd8d57661 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#2  0x00007f5dd8d4ca87 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#3  0x00007f5dd8cbf304 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#4  0x00007f5dd8c9809a in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#5  0x00007f5dd8cfeec1 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#6  0x00007f5ddae98042 in ?? () from /usr/lib/libc.so.6
+#7  0x00007f5ddaf2072c in ?? () from /usr/lib/libc.so.6
+
+Thread 2 (Thread 0x7f5dc67ff6c0 (LWP 173290) "check-hipblaslt"):
+#0  0x00007f5ddaf1bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007f5dd8d57661 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#2  0x00007f5dd8d4ca87 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#3  0x00007f5dd8c98795 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#4  0x00007f5dd8cfeec1 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#5  0x00007f5ddae98042 in ?? () from /usr/lib/libc.so.6
+#6  0x00007f5ddaf2072c in ?? () from /usr/lib/libc.so.6
+
+Thread 1 (Thread 0x7f5ddb0e94c0 (LWP 173263) "check-hipblaslt"):
+#0  0x00007f5ddae9a11c in ?? () from /usr/lib/libc.so.6
+#1  0x00007f5ddae3e5d0 in raise () from /usr/lib/libc.so.6
+#2  0x00007f5ddae25685 in abort () from /usr/lib/libc.so.6
+#3  0x00007f5ddb29d5bd in std::__glibcxx_assert_fail(char const*, int, char const*, char const*) () from /usr/lib/libstdc++.so.6
+#4  0x00007f5ddd6cb37c in std::__shared_ptr_deref<TensileLite::Hardware> (__p=<optimized out>) at /usr/lib64/gcc/x86_64-pc-linux-gnu/16.1.1/../../../../include/c++/16.1.1/bits/shared_ptr_base.h:1423
+#5  std::__shared_ptr_access<TensileLite::Hardware, (__gnu_cxx::_Lock_policy)2, false, false>::operator* (this=<optimized out>) at /usr/lib64/gcc/x86_64-pc-linux-gnu/16.1.1/../../../../include/c++/16.1.1/bits/shared_ptr_base.h:1437
+#6  getDeviceUserArgumentsValuesFromContractionProblem (gemmType=rocblaslt::RocGemmType::ROCBLASLT_GROUPED_GEMM, handle=<optimized out>, gemmData=..., hostDeviceUserArgs=<optimized out>) at /usr/src/debug/hipblaslt/rocm-libraries/projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:3272
+#7  rocblaslt_get_default_user_args (handle=<optimized out>, gemmType=rocblaslt::RocGemmType::ROCBLASLT_GROUPED_GEMM, gemmData=..., hostDeviceUserArgs=<optimized out>) at /usr/src/debug/hipblaslt/rocm-libraries/projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_mat.cpp:1490
+#8  hipblaslt_ext::GroupedGemm::getDefaultValueForDeviceUserArguments (this=<optimized out>, hostDeviceUserArgs=<optimized out>) at /usr/src/debug/hipblaslt/rocm-libraries/projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:1314
+#9  0x0000558d6cd90c3d in main ()

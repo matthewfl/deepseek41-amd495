@@ -117,3 +117,29 @@ total dequantization bandwidth. A projection over384experts writes~8.44GiB of
 output traffic. Include those costs and any amortization over multiple chunks.
 If the end-to-end bounded decode+GEMM+gather/scatter operator does not beat the
 current packed kernel materially, reject it instead of reporting GEMM-only speed.
+
+### Bounded hipBLASLt GroupedGemm capability gate
+
+Installed ROCm7.2 on gfx1151 returned success but **zero algorithms** from
+`getAllAlgos(HIPBLASLT_GROUPED_GEMM)` for BF16 A/B, F32 accumulation **and F32 C/D**,
+transpose-A/nontranspose-B. Both16-expert shapes were checked: M2304/K5120/N128
+and M5120/K2304/N128. Thus no algorithm could initialize GPU DeviceUserArguments,
+and no numeric kernel or timing test was run. This does not establish that BF16
+output, other types/layouts, newer library versions, or ordinary GEMMs are
+unsupported. A BF16-output enumeration has been added to the probe but remains
+pending the next authorized GPU window.
+
+The capability pass allocated only16-byte dummy projection buffers plus64MiB
+workspace; it did not materialize full matrices, read model weights, or execute
+GEMM. `experiments/check_hipblaslt_grouped.cpp --run` contains a bounded follow-up
+for up to8 supported F32-output algorithms with deterministic BF16 inputs, sampled
+CPU F32-reference checks and3warmups/11event samples. That branch is **untested**
+because the capability gate found no candidates. Matrix-only compute would not
+include expert dequantization, route gather/scatter or prove model throughput.
+
+The first harness attempt called `getDefaultValueForDeviceUserArguments` before
+algorithm initialization; the vendor library asserted on missing hardware state.
+The preserved `records/hipblaslt-grouped-userargs-order-error.log` is a harness
+ordering error, not unsupported-hardware evidence. The corrected capability pass
+is `records/hipblaslt-grouped-capability.log`, exited normally under GDB/flock,
+and obtains device user arguments only after successful initialization.
