@@ -118,6 +118,11 @@ def main():
         help="bounded native Engram row batches for long prefills",
     )
     p.add_argument(
+        "--attention-score-reuse",
+        action="store_true",
+        help="experimental qualified prefill geometry; requires fused sparse attention",
+    )
+    p.add_argument(
         "--fused-sparse-attention",
         action="store_true",
         help="experimental compiled TileLang sparse attention for gfx1151; eager host control",
@@ -232,9 +237,7 @@ def main():
         p.error("grouped decode needs0..16384MiB and separate host control")
     if a.routed_fp4_decode != "scalar" and not a.routed_wmma:
         p.error("packed FP4 decoder requires routed WMMA")
-    if a.router_projection and (
-        a.compiled_math or not a.stable_routing
-    ):
+    if a.router_projection and (a.compiled_math or not a.stable_routing):
         p.error(
             "fixed router projection requires stable routing and separate host control"
         )
@@ -261,12 +264,8 @@ def main():
         )
     if a.routed_wmma and (a.compiled_math or not 32 <= a.routed_chunk_rows <= 32768):
         p.error("routed WMMA requires separate control and32..32768chunk rows")
-    if a.native_hc_split and (
-        a.compiled_math or not a.ordered_hc
-    ):
-        p.error(
-            "native HC split requires ordered HC and separate host control"
-        )
+    if a.native_hc_split and (a.compiled_math or not a.ordered_hc):
+        p.error("native HC split requires ordered HC and separate host control")
     if a.fused_hc and a.compiled_math:
         p.error("select fused HC separately from the compiled-math control profile")
     if a.fused_index_scores and (not a.indexer_workspace_mib or a.compiled_math):
@@ -294,6 +293,10 @@ def main():
         p.error("indexer workspace requires16..4096MiB and uncompiled control")
     if not 1 <= a.dense_prefill_chunk_rows <= (8192 if a.bulk_prefill_gemm else 128):
         p.error("dense chunks above128 require bulk prefill; maximum8192")
+    if a.attention_score_reuse and (not a.fused_sparse_attention or a.compiled_math):
+        p.error(
+            "attention score reuse requires fused sparse attention and separate control"
+        )
     if a.fused_sparse_attention and a.compiled_math:
         p.error("fused sparse attention currently requires uncompiled host control")
     if a.selected_kv and not a.fused_sparse_attention:
@@ -412,6 +415,8 @@ def main():
                 ),
             )
             try:
+                if a.attention_score_reuse:
+                    backend.runtime.set_attention_score_reuse(True)
                 if a.router_projection:
                     backend.runtime.set_router_projection(a.router_projection)
                 if a.engram_prefetch_mib:

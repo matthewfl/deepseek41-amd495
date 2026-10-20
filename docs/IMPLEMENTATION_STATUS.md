@@ -4049,3 +4049,13 @@ Last-tile ABBA is34.758/31.864/31.767/35.013ms (existing/candidate/candidate/exi
 an8–9% kernel gain. The probe returns baseline outputs and stops after layer2;
 its extra work is not model TPS. Opt-in serving integration, full-target quality/
 MTP and actual64K500/10TPS acceptance remain open. See `FAST_ITERATION.md`.
+
+### Score reuse is now an explicit runtime/foreground server option
+
+`set_attention_score_reuse(True)` / `--attention-score-reuse` binds the prepared
+kernel at clean context boundaries, records provenance and reports actual calls.
+Only qualified prefill geometry selects it; small decode keeps the existing path.
+Default stays disabled. Four CPU tests and a small3-layer/real-attention-geometry
+Transformer pass exact prefix, draft, cache, decode and MTP rejection/correction
+replay with expected0/3calls. This loads no released weights; real full-target
+quality/concurrency/64K500/10TPS acceptance remains open. See `FAST_ITERATION.md`.

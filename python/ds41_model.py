@@ -1611,6 +1611,37 @@ class TargetRuntime:
                 if isinstance(child, NativeLinear) and child.bits == 8:
                     child.vendor_cache = self.dense_vendor if budget else None
 
+    def set_attention_score_reuse(self, enabled):
+        """Opt-in prefill score reuse only at an empty owner context boundary."""
+        if type(enabled) is not bool:
+            raise ValueError("attention score reuse selection must be boolean")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(
+                    c.position or c.failed or getattr(c, "draft_position", 0)
+                    for c in self._contexts.contexts.values()
+                )
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing attention scores"
+                )
+            if self.compiled_math_enabled or self.fused_attention is None:
+                raise RuntimeError(
+                    "score reuse requires fused attention and separate host control"
+                )
+            torch.cuda.current_stream(self.device).synchronize()
+            self.fused_attention.set_score_reuse(
+                enabled, scale=self.model.layers[0].attn.base.softmax_scale
+            )
+            self.pool.ops.attention_score_reuse_identity = (
+                self.fused_attention.identity.get("score_reuse")
+            )
+
     def set_fused_index_scores(self, enabled):
         """Use the bounded fused score operator only at clean context boundaries."""
         if type(enabled) is not bool:
@@ -1750,6 +1781,17 @@ class TargetRuntime:
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
+            if (
+                getattr(
+                    getattr(getattr(self, "pool", None), "ops", None),
+                    "attention_score_reuse_identity",
+                    None,
+                )
+                is not None
+            ):
+                raise RuntimeError(
+                    "disable attention score reuse before changing compiled regions"
+                )
             if getattr(self, "router_projection", None) is not None:
                 raise RuntimeError(
                     "disable fixed router projection before changing compiled regions"

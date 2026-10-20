@@ -29,7 +29,7 @@ from ds41_model import NativeAttention, TargetRuntime, native_hc_mixes
 from ds41_native import NativeOps
 
 
-def make_runtime(checkpoint):
+def make_runtime(checkpoint, *, wide_attention=False):
     checkpoint = Path(checkpoint)
     sys.path.insert(0, str(checkpoint / "inference"))
     sys.modules["kernel"] = kernels
@@ -79,6 +79,14 @@ def make_runtime(checkpoint):
         dspark_n_routed_experts=4,
         dspark_n_activated_experts=2,
     )
+    if wide_attention:
+        args.max_seq_len = 768
+        args.n_heads = 64
+        args.head_dim = 512
+        args.rope_head_dim = 64
+        args.o_groups = 8
+        args.window_size = 128
+        args.index_topk = 512
     with m.set_dtype(torch.bfloat16):
         model = m.Transformer(args)
     ops = NativeOps(linear_kernel="fp4_integer_fp8_vector")
@@ -166,7 +174,7 @@ def make_runtime(checkpoint):
     r.precision_manifest = PrecisionManifest()
     r.precision_transitions = r.route_journal = r.sample_transactions = None
     r.retention_policy = r.native_promotions = r.local_initial_tiers = None
-    r.pool = SimpleNamespace(transient_fp4=None)
+    r.pool = SimpleNamespace(transient_fp4=None, ops=ops)
     r._expert_view = SimpleNamespace()
     r.dense_vendor, r.dense_vendor_prefill_only = None, True
     slots = []

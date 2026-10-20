@@ -1,17 +1,16 @@
-"""Isolated full-output experiment: reuse QK/softmax for both output halves.
+"""Opt-in prefill kernel: reuse QK/softmax for both output halves.
 
-Based on ds41_attention_kernel.py at1c649e4; not a serving default.
+Based on ds41_attention_kernel.py at1c649e4; explicit opt-in prefill only.
 AMD-sized experimental adaptation of DeepSeek's released TileLang attention.
 
 Adapted from official inference/kernel.py (DeepSeek MIT; see
 third_party/licenses/DeepSeek-MIT.txt). Preserves 64-key online softmax and
 unnormalized BF16 probabilities; changes head/dimension tiling and dot order.
-Not selected by the serving runtime until numerical/performance qualification.
+Selection is limited to validated geometry; full-model acceptance remains open.
 """
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 import tilelang
 import tilelang.language as T
 
@@ -33,7 +32,7 @@ def build_full_output(
     assert h % 32 == 0 and d == 512
     b, m, n, topk = (T.symbolic(x) for x in ("b", "m", "n", "topk"))
     bh, dk, block = head_tile, 256, 64
-    assert bh in (16, 32) and h % bh == 0
+    assert bh == 32 and h % bh == 0
     parts = d // dk
 
     @T.prim_func

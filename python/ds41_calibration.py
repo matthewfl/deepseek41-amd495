@@ -278,6 +278,9 @@ class ExpertCalibration:
                 routed_execution=getattr(
                     self.pool.ops, "routed_execution_identity", None
                 ),
+                attention_score_reuse=getattr(
+                    self.pool.ops, "attention_score_reuse_identity", None
+                ),
                 router_projection=getattr(
                     self.pool.ops, "router_projection_identity", None
                 ),

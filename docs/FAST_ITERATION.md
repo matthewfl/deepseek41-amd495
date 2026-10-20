@@ -1651,3 +1651,51 @@ bounded, opt-in prefill runtime selection and qualify whole-target replay before
 choosing a default. Small decode keeps its current kernel unless separately
 justified. This one-load layer probe avoids a full prefix pass and token decoding
 while testing all actual query tiles rather than extrapolating random-data tests.
+
+### Opt-in score-reuse runtime path and small-model state replay
+
+The exact two-half kernel now lives in `python/ds41_attention_full_output.py`.
+`TargetRuntime.set_attention_score_reuse(True)` prepares the64head/512dimension
+kernel and publishes source/generated-code identity only after successful
+preparation. Clean owner context, no live checkpoint/transaction, fused attention
+and separate host control are required. Changing compiled regions while enabled
+is rejected. Calibration fingerprints include this execution identity.
+
+`FusedSparseAttention` selects the candidate only for its qualified prefill
+geometry: batch1/64heads,128..8192query rows, at most98304combined KV rows,
+top128or640 and the prepared scale. Other valid cases—including small decode—
+continue through the original fused kernel. Existing reference validation remains
+in place. Statistics report actual score-reuse call count and selection identity.
+No exception/compilation failure silently selects different arithmetic. Default
+is still disabled; no server was started or auto-launch configured.
+
+Manual foreground serving can add `--fused-sparse-attention
+--attention-score-reuse` to the existing `scripts/serve.sh` invocation. Invalid
+combinations fail before model loading (verified exit2). The bounded prefill
+harness also accepts `--attention-score-reuse`, mutually exclusive with its
+baseline comparison probe. Uncached TileLang compilation still needs the existing
+user-tree rocWMMA include path recorded above; no root installation is needed.
+
+Four CPU selection/lifecycle tests cover default/eligible/other geometry and scale,
+disable, atomic preparation failure, dirty-context rejection, provenance and the
+compiled-region guard. A random resident3-layer Transformer fixture now has an
+optional wide-attention geometry (64heads/512wide, window128, index top512,
+512token prefix). Its baseline and enabled runs match prefix logits/features,
+draft outputs, prefix cache bytes and three strict decode steps exactly. The
+strengthened run also compares a batched MTP verification transaction and final
+cache bytes exactly; it exercises rejection/correction (zero accepted draft
+proposals), not an all-accept test. Score-reuse counters are0/3 as expected;
+small decode and MTP verification retain the old attention path.
+
+These fixture checks load no released model tensors and are not model quality,
+64K cache-pressure/concurrency or serving TPS acceptance. The earlier real64K
+all-tile comparison remains the source-input kernel evidence; released whole-target
+logits/quality/MTP and actual500/10TPS gates remain open. Next investigate the
+larger residual projection/attention costs rather than treating an8–9% kernel
+improvement as an8–9% model improvement.
+
+Evidence: `attention-score-reuse-selection{,-final}.log`,
+`attention-score-reuse-cli-invalid.log`,
+`attention-score-reuse-transformer{,-mtp}.{json,log}`, plus calibration/serving
+regression logs. The small Transformer GPU jobs exited0 under suite locking/600s
+caps; no long prefix pass was needed for control/state qualification.

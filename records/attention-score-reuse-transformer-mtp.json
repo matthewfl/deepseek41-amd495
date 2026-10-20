@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "scope": "Small random Transformer, real attention geometry; no source weights/quality/TPS.",
+  "cases": [
+    {
+      "enabled": false,
+      "score_reuse_calls": 0,
+      "prefix_draft_cache_decode_exact": true,
+      "mtp_transaction_and_final_cache_exact": true,
+      "accepted_draft": 0
+    },
+    {
+      "enabled": true,
+      "score_reuse_calls": 3,
+      "prefix_draft_cache_decode_exact": true,
+      "mtp_transaction_and_final_cache_exact": true,
+      "accepted_draft": 0
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 import time
 import torch
-from attention_full_output import build_full_output, sparse_attn
+from ds41_attention_full_output import build_full_output, sparse_attn
 
 
 class AttentionReplayProbe:
@@ -22,7 +22,10 @@ class AttentionReplayProbe:
         self.result.update(
             prepare_seconds=time.monotonic() - started,
             candidate_source_sha256=hashlib.sha256(
-                Path(__file__).with_name("attention_full_output.py").read_bytes()
+                (
+                    Path(__file__).resolve().parents[1]
+                    / "python/ds41_attention_full_output.py"
+                ).read_bytes()
             ).hexdigest(),
             generated_source_sha256=hashlib.sha256(
                 compiled.get_kernel_source().encode()

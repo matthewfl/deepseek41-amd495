@@ -37,6 +37,7 @@ p.add_argument("--smoke-hc-compare", action="store_true")
 p.add_argument("--routed-wmma", action="store_true")
 p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scalar")
 p.add_argument("--prefill-op-timing", action="store_true")
+p.add_argument("--attention-score-reuse", action="store_true")
 p.add_argument(
     "--attention-replay-probe",
     action="store_true",
@@ -82,6 +83,8 @@ p.add_argument("--reverify-source", action="store_true")
 a = p.parse_args()
 if not 0 <= a.stop_after_layers <= 40 or (a.stop_after_layers and a.suffix_prefill):
     p.error("layer stop requires 1..40 ordinary layers, without suffix prefill")
+if a.attention_replay_probe and a.attention_score_reuse:
+    p.error("choose score reuse or baseline replay probe")
 if a.attention_replay_probe and (
     a.tokens != 65536
     or a.stop_after_layers < 3
@@ -158,6 +161,7 @@ report = dict(
     routed_wmma=a.routed_wmma,
     routed_fp4_decode=a.routed_fp4_decode,
     prefill_op_timing=a.prefill_op_timing,
+    attention_score_reuse=a.attention_score_reuse,
     attention_replay_probe_requested=a.attention_replay_probe,
     compiled_fp4_indexer=a.compiled_fp4_indexer,
     routed_small_batches=a.routed_small_batches,
@@ -302,6 +306,8 @@ watchdog = InferenceDeadline(
 )
 report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
+    if a.attention_score_reuse:
+        runtime.set_attention_score_reuse(True)
     if a.attention_replay_probe:
         from attention_replay_probe import AttentionReplayProbe
 

@@ -1,0 +1,9 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 103331]
+[Detaching after vfork from child process 103333]
+2026-10-19 21:38:52  [TileLang:tilelang.cache.kernel_cache:WARNING] (kernel_cache.py:342): Found kernel 'run' in memory cache. For better performance, consider using `@tilelang.jit` instead of direct kernel caching.
+[Inferior 1 (process 103258) exited normally]

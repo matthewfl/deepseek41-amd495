@@ -8,7 +8,7 @@ import statistics
 import time
 import torch
 from ds41_attention_kernel import sparse_attn as reference
-from attention_full_output import sparse_attn as full_output
+from ds41_attention_full_output import sparse_attn as full_output
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--report", type=Path, required=True)
@@ -35,7 +35,7 @@ report = dict(
     sources={
         p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
         for p in (
-            "experiments/attention_full_output.py",
+            "python/ds41_attention_full_output.py",
             "experiments/attention_full_output_quad.py",
             "python/ds41_attention_kernel.py",
         )
