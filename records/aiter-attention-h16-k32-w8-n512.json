@@ -1,0 +1,93 @@
+{
+  "tokens": 512,
+  "heads": 64,
+  "dim": 512,
+  "selected_rows": 640,
+  "block_h": 16,
+  "block_k": 32,
+  "warps": 8,
+  "ms": 21.45733184814453,
+  "errors": [
+    {
+      "token": 0,
+      "max_abs": 1.6182914805814436e-05,
+      "nmse": 4.406039265306062e-08
+    },
+    {
+      "token": 256,
+      "max_abs": 2.077976645343746e-05,
+      "nmse": 3.951733249603865e-08
+    },
+    {
+      "token": 511,
+      "max_abs": 1.7345430619195024e-05,
+      "nmse": 4.0313212943467417e-08
+    }
+  ],
+  "out_dtype": "torch.float32",
+  "source_sha256": "7df942a9f87e5d7b686f0b10379c2f9e535ffd338d7372a3008af74c3b7b8bdc",
+  "torch": "2.13.0+git733fca1",
+  "triton": "3.8.0",
+  "q_scale": "upstream pre-scaled F16; NOT GGML parity",
+  "includes_rope": false,
+  "metadata": {
+    "allow_flush_denorm": false,
+    "allowed_dot_input_precisions": [
+      "ieee",
+      "bf16x3",
+      "bf16x6"
+    ],
+    "arch": "gfx1151",
+    "backend_name": "hip",
+    "debug": false,
+    "default_dot_input_precision": "ieee",
+    "deprecated_fp8_dot_operand_dtypes": [],
+    "enable_fp_fusion": true,
+    "extern_libs": [
+      [
+        "ocml",
+        "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/triton/backends/amd/lib/ocml.bc"
+      ],
+      [
+        "ockl",
+        "/home/llm-server/llm-lab/envs/vllm-qwen27/lib/python3.12/site-packages/triton/backends/amd/lib/ockl.bc"
+      ]
+    ],
+    "global_scratch_align": 1,
+    "global_scratch_size": 0,
+    "hash": "5cc7ead6e3a26c2bd106d4cd1a60c827e0d449f9984c1dbad43fb11ee9fabaa4",
+    "instrumentation_mode": "",
+    "kpack": 1,
+    "launch_cooperative_grid": false,
+    "llvm_fn_attrs": [],
+    "matrix_instr_nonkdim": 0,
+    "max_num_imprecise_acc_default": 0,
+    "name": "_pa_decode_sparse_BLOCK_H_16_BLOCK_D_512_BLOCK_K_32_H_64_D_512_KV_SPLITS_1",
+    "num_ctas": 1,
+    "num_stages": 1,
+    "num_warps": 8,
+    "profile_scratch_align": 1,
+    "profile_scratch_size": 0,
+    "sanitize_overflow": true,
+    "schedule_hint": "",
+    "shared": 32768,
+    "supported_fp8_dtypes": [
+      "fp8e4b8",
+      "fp8e4nv",
+      "fp8e5",
+      "fp8e5b16"
+    ],
+    "target": "GPUTarget(backend='hip', arch='gfx1151', warp_size=32)",
+    "tensordesc_meta": [],
+    "triton_version": "3.8.0",
+    "warp_size": 32,
+    "waves_per_eu": 1
+  },
+  "n_regs": 256,
+  "n_spills": 188,
+  "isa_static_instruction_counts": {
+    "v_wmma": 144,
+    "scratch_load": 119,
+    "scratch_store": 80
+  }
+}

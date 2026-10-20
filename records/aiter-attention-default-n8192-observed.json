@@ -1,0 +1,38 @@
+{
+  "provenance": "Observed GDB terminal run, session23035; no assembly metadata captured for this original default run.",
+  "revision": "9e2884545438cb1b5e6dbe86cad7264ca1a8bf09",
+  "tokens": 8192,
+  "heads": 64,
+  "dim": 512,
+  "selected_rows": 640,
+  "block_h": 16,
+  "block_k": 64,
+  "warps": 4,
+  "repetitions": 5,
+  "ms": 936.9208984375,
+  "errors": [
+    {
+      "token": 0,
+      "max_abs": 1.864979587990097e-05,
+      "nmse": 4.0299806649522176e-08
+    },
+    {
+      "token": 4096,
+      "max_abs": 1.6498879033642957e-05,
+      "nmse": 3.996868415230715e-08
+    },
+    {
+      "token": 8191,
+      "max_abs": 1.8837521394795675e-05,
+      "nmse": 4.072584665757087e-08
+    }
+  ],
+  "torch": "2.13.0+git733fca1",
+  "triton": "3.8.0",
+  "source_sha256": "7df942a9f87e5d7b686f0b10379c2f9e535ffd338d7372a3008af74c3b7b8bdc",
+  "notes": [
+    "Unmodified direct Triton kernel; F32 output pointer supported.",
+    "F16 Q scaling before rounding differs from current GGML scaling after dot.",
+    "Resident kernel only: no rotary/index preparation or layout/cast cost included."
+  ]
+}
