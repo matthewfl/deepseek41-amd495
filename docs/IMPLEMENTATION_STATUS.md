@@ -4002,3 +4002,11 @@ Remaining modeled native decode requests average198MB/position (code) and257MB
 cold misses in these traces. Prioritize quality-qualified fallback/preload and
 MTP alongside resident compute. This is logical accepted-route replay, not real
 NVMe traffic,64K locality or TPS; see `FAST_ITERATION.md` for limitations.
+
+### Real compact-expert quality remains unapproved
+
+Two actual experts tested with runtime QAT/router-weighted importance and disjoint
+4/5 training/validation rows retain~0.22–0.25 FFN NMSE. Importance fitting is not
+a sufficient fix; no fallback is enabled or quality gate relaxed. An initial
+cross-capture split was invalidated because a saved replay duplicated training
+inputs; its artifact is explicitly marked invalid. See `FAST_ITERATION.md`.

@@ -1,0 +1,8 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"layer": 36, "expert": 76, "training_rows": 4, "validation_rows": 5, "modes": {"uniform": {"validation_ffn_nmse": 0.22739161550998688, "prepare_seconds": 0.3383088800001133, "payload_bytes": 11059200}, "importance": {"validation_ffn_nmse": 0.22606031596660614, "prepare_seconds": 0.3442259639996337, "payload_bytes": 11059200}}}
+{"layer": 36, "expert": 181, "training_rows": 4, "validation_rows": 5, "modes": {"uniform": {"validation_ffn_nmse": 0.23732489347457886, "prepare_seconds": 0.327902922002977, "payload_bytes": 11059200}, "importance": {"validation_ffn_nmse": 0.24161742627620697, "prepare_seconds": 0.32112312800018117, "payload_bytes": 11059200}}}
+[Inferior 1 (process 86524) exited normally]

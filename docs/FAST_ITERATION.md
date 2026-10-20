@@ -1369,3 +1369,37 @@ excludes this miss cost, so cannot establish cold real-serving throughput.
 Evidence: `records/native-cache-logical-replay.{json,log}` and
 `records/native-cache-capture-validation.log`. Existing real8GiB retention
 benchmarks already show modest load reduction; they are not repeated here.
+
+### Actual-expert importance fitting: negative quality screen
+
+`check_real_expert_importance.py` runs two actual layer36 experts (76/181) with
+the real native/FP2 GPU modules and CPU codec. The runtime's calibration helper
+provides native-QAT activation values; gate/up importance includes squared
+routing weights and down importance uses the native routed hidden activation.
+Four training rows and five different validation rows come from capture0 of one
+saved request. The test explicitly rejects exact training/validation overlap.
+There are too few rows/requests for publication approval, even if error passed.
+
+Validation complete-FFN NMSE, uniform -> runtime importance:
+
+| Expert | Uniform | Importance |
+| --- | ---: | ---: |
+| 76 | 0.227392 | 0.224217 |
+| 181 | 0.237325 | 0.245984 |
+
+Each compact payload is11,059,200bytes; preparation is~0.32–0.36s per expert
+including transfers and CPU fitting. These are local preparation timings, not
+idle-server interference/latency guarantees or model TPS. Both candidates remain
+unapproved and far above the0.05 local FFN error gate. Importance weighting with
+this tiny sample does not rescue the current codec; do not enable the fallback
+or relax quality thresholds to manufacture a throughput gain. Larger independent
+request coverage and better quantization remain needed.
+
+The initial experiment split three saved captures into training and validation,
+but capture2 exactly repeats capture0. An explicit overlap audit caught this:
+`real-expert-importance-overlap-invalid` is marked invalid for held-out quality,
+not accepted evidence. A corrected raw-input importance screen is retained
+separately; the final `real-expert-importance-screen` uses the actual runtime
+importance method. This supplements the earlier decoded-projection codec screen
+with real native/compact execution, without a full-model load. All jobs exited
+normally and no precision manifest or serving defaults were changed.
