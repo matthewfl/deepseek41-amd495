@@ -1,0 +1,53 @@
+{
+  "status": "RUNNING",
+  "build_manifest": {
+    "source": "06dcb596e39088d92f953c14b703e52511b9b7f8",
+    "build": "/home/llm-server/ds41-lucebox-serving/adaptive/build-adaptive-qualification",
+    "sha256": {
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/luce_server": "d70dc99e3e6b769ab778355f77f9afcfae39983a053a45f3703ccd503758389c",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/lib/libggml.so.0.9.11": "6dd9732b5ce076172788d24b1e9b9bbe1cf5ba91bd60e0685c69458cc2c7b538",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/lib/libggml-base.so.0.9.11": "68603f52da4d339a41a025b0b204ea4a49dafe33ebc1000f2f9147bf23800334",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/lib/libggml-cpu.so.0.9.11": "6faa36fb3d827fc79f83527b31f6e182591b9be83b4c157e1b8c381ceeec6f9f",
+      "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/lib/libggml-hip.so.0.9.11": "08f8b47a028ab82e24b41074ac2fa0b9ca83bf0ef64b3ef77cc360863b7dc2e4"
+    }
+  },
+  "declared_options": {
+    "DS41_PROFILE": "bootstrap-combined",
+    "DS41_ENGINE_BINARY": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/luce_server",
+    "DS41_ENGINE_LIBRARY_DIR": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/lib",
+    "DS41_CONTEXT": "512",
+    "DS41_PORT": "8144",
+    "DS41_PREFIX_CACHE_SLOTS": "16",
+    "LUCE_DS41_SESSION_SNAPSHOT_MIB": "128",
+    "LUCE_DS41_SHORT_CONTEXT_DIAGNOSTIC": "1",
+    "LUCE_DS41_BASELINE_VMM": "1",
+    "LUCE_DS41_CAPTURE_SAMPLES": "1",
+    "LUCE_DS41_SEQUENCE_QUALITY_WORKSPACE_MIB": "512",
+    "LUCE_DS41_SEQUENCE_QUALITY_TEACHER_DIR": "/home/llm-server/ds41-adaptive-runtime/cache/quality/native-sequences-through-eos-20261020",
+    "LUCE_DS41_SEQUENCE_QUALITY_SOURCE_ID": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+    "LUCE_DS41_SEQUENCE_QUALITY_TEACHER_SHA256": "9c03bd6e1fd0c243eec4b00012b95b11dca5aacc46f43a94fd5a5a6af7a28d67",
+    "LUCE_DS41_SEQUENCE_QUALITY_RUNTIME_ID": "d70dc99e3e6b769ab778355f77f9afcfae39983a053a45f3703ccd503758389c-short512-focus-pinned",
+    "LUCE_DS41_SEQUENCE_QUALITY_RESULT_DIR": "/home/llm-server/ds41-adaptive-runtime/records/owner-quality-focus-06dcb59",
+    "LUCE_DS41_CALIBRATION_EXPORT_DIR": "/home/llm-server/ds41-adaptive-runtime/cache/quality/exl3-auto-06dcb59",
+    "LUCE_DS41_CALIBRATION_EXPORT_LAYER": "auto",
+    "LUCE_DS41_CALIBRATION_EXPORT_EXPERT": "auto",
+    "LUCE_DS41_EXPERT_SIDECARS": "/home/llm-server/ds41-adaptive-runtime/cache/native-expert-sidecars-focus-06dcb59"
+  },
+  "scope": "Cold15row512quality+frequencyfocus+autoexport+phasedactualrequests; noMTP/paged/64Kclaim",
+  "planned_campaign": {
+    "requests": 32,
+    "seconds": 480,
+    "idle_every": 8,
+    "phase_idle_seconds": 20,
+    "final_idle_seconds": 60
+  },
+  "pid": 595904,
+  "start_ticks": "8967117",
+  "executable": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-focus-06dcb59/luce_server",
+  "server_session": 47877,
+  "sessions": {
+    "server": 47877,
+    "baseline_observer": 41649,
+    "initial_guard": 7191
+  }
+}
