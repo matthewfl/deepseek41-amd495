@@ -1,77 +1,78 @@
-# Consolidation scope
+# Standalone project cleanup
 
-The product is `ds41-adaptive-runtime`. It owns HTTP serving, execution,
-quantization, expert loading and background refinement. This replaces the earlier
-proposal to make a separate Lucebox worktree the product.
+The active project is `~/ds41-adaptive-runtime`. This repository owns the native
+HTTP server, execution, expert storage/publication, quantization and idle worker.
+There is one root build, TOML configuration and manual launch path. No sibling
+checkout or historical executable is selected by the launcher.
 
-## Changes made
+## Delivered source changes
 
-- Imported current native source at `4cacc9e` into `runtime/`, including HTTP,
-  GPU operations and idle quantization. Third-party notices are preserved.
-- Included the exact rocWMMA headers and pinned JSON dependency used to build;
-  removed build-time downloads and dependencies on sibling source/build paths.
-- Replaced competing launch recipes with `scripts/serve.sh` and one strict TOML
-  schema. Historical shell feature overrides do not leak into that configuration.
-- Replaced the old root experiment build with a root server build, a shared
-  quantization library, bounded checkpoint core and registered CPU tests.
-- Removed the alternate Python inference/HTTP engine, one-off probe implementations,
-  historical flag recipes, 108 MB of raw records and chronological status dumps
-  from the active source tree. The owned adaptive/resource code now follows a
-  consistent formatter configuration. Removed the inherited application test/build routes
-  for unrelated models; current fixtures live under the root tests directory.
-- Build outputs live below `build/`; local state/artifacts are ignored. No model,
-  shared model environment, user checkpoint or baseline binary was deleted.
+- Integrated the current Lucebox-derived HTTP/execution code and modified GGML
+  source, preserving third-party provenance and licenses.
+- Included pinned rocWMMA and JSON headers; removed build-time downloads and
+  references to old worktree/build locations.
+- Removed the alternate Python inference server, historical launch recipes,
+  one-off experiments, raw records and competing status notebooks.
+- Reduced native launch options to the supported DS4.1 configuration and removed
+  launch profiles, multi-model routing, cluster startup and obsolete CLI state.
+- Split registry implementations into worker, policy, publication, memory,
+  quality, maintenance and lifecycle source files. Forty-six moved method bodies
+  retained their lexical tokens; ownership fields and execution order were kept.
+- Used the native link map to remove 66 unused translation units from the build.
+  Dependency/include analysis then allowed deletion of 159 unused source/header
+  files, including unrelated backends, alternate daemons/drafters and old cache code.
+- Removed the type107-only adaptive loader alternative. The current adaptive
+  loader uses one compact-baseline/mixed-precision registry path.
+- Removed the converter's second standalone CMake entrypoint. The root project
+  builds the converter and the shared quantization implementation.
+- Registered CPU tests and optional GPU fixtures separately; kept the operator
+  timing harness out of correctness tests. Builds do not execute GPU fixtures or
+  benchmarks. Server and GPU fixtures share an explicit exclusive launch lock.
+- Archived and retired the six remaining old native worktrees from home. Their
+  presence no longer suggests a second current serving project.
 
-## Recovery and provenance
+## Verification
 
-Before removal, Git history was bundled and the working source/evidence was
-archived and read back successfully. On this host it is at
-`~/llm-lab/archives/ds41-consolidation-2026-10-20/`:
+| Check | Result / scope |
+| --- | --- |
+| Native server | Built and linked from this repository |
+| Native CLI/configuration | Pass; removed modes rejected without loading a model |
+| CPU tests | 18 targets pass, including actual codec/artifact and memory-lifetime fixtures |
+| Optional GPU fixtures | All 14 build/link; not executed |
+| Operator harness | Builds; not executed |
+| Fixed native build refactor | Arithmetic/compiler definitions matched the previous configured build, including a fresh cache |
+| Isolated Git source archive | Native configuration, configuration-schema check, clean CPU build and all 18 CPU targets pass outside the checkout |
+| External source dependency check | Fresh native cache contains no original checkout, old worktree or lab-source paths |
 
-- `adaptive-before-cleanup.bundle`: all original Git branches/history.
-- `adaptive-working-tree.tar.zst`: original source plus untracked evidence,
-  excluding the Git database, generated build trees, model cache and environment.
-- Old local build trees and the retired Python reference environment were moved alongside the archive.
-- `native-import-manifest.json`: hashes of imported native source before cleanup.
+No model run, HTTP service, GPU fixture, benchmark, tuning campaign or new
+quantization algorithm was executed or implemented during cleanup. Build outputs
+and local model-derived state are excluded from source control. The source-only
+archive check also excludes Git history, local caches and old build outputs.
 
-This archive is optional historical recovery material, not a build/runtime
-input. Git history also preserves the removed documents and source. The original
-native checkout and unfinished WIP worktrees remain untouched for comparison.
+## Preserved history and recovery
 
-## Source selection and remaining boundaries
+Historical material is under `~/llm-lab/archives/ds41-consolidation-2026-10-20/`:
 
-The source migration is not the entire cleanup. The native build now has one fixed AMD495 source list, the factory selects only
-DS4.1, and launch profiles, multi-model dispatch and the experimental CLI have
-been deleted. Unused Qwen3/Qwen4Exp/Gemma application implementations and the old
-reference CPU cache/codec/FFI were removed. Remaining work is to replace internal
-experimental flags with explicit
-per-runtime configuration/capability dispatch. The large registry now has separate worker, policy and publication implementation
-files; all 14 moved method bodies have matching lexical tokens, and the native
-server plus all GPU fixtures link successfully. Memory, quality, maintenance and lifecycle implementations now also have named
-source files. The additional 32 moved methods retain identical lexical bodies.
-The native model options now contain only backend and HTTP configuration; stale
-CLI override state, cluster startup and automatic alternate-device launch paths
-were removed. Keep one owner for each allocation, idempotent shutdown and bounded
-nonfatal worker error handling.
+- `adaptive-before-cleanup.bundle` and `adaptive-working-tree.tar.zst` preserve
+  the original control/reference repository and untracked evidence.
+- Old build trees and the retired reference Python environment were moved there.
+- `native-import-manifest.json` records the imported source before refactoring.
+- `native-worktrees/` contains verified full archives, binary patches, source
+  identities and a verified native Git-history bundle. This includes unfinished
+  paged-reuse and causal-cone work and the preserved old fast binaries.
 
-Retained GPU fixtures now have explicit CMake registration and a separate GPU
-label. The one operator timing harness is a separate optional benchmark target,
-not a correctness test. Clean-build verification must ensure no removed
-path is required and no stale artifact is masking missing source. A source move
-or a passing codec fixture is not proof of model throughput or output quality.
+These are optional historical recovery artifacts, never build/runtime inputs.
+Deleted tracked source is also recoverable through this repository's Git history.
+The upstream comparison checkout under the lab is historical, not the product.
 
+## Functional work remains separate
 
-## Unused implementation removal
-
-The current HTTP link map used 114 of the 180 native translation units. The 66
-unused units were removed from the target, then the server, all 14 GPU fixtures
-and the operator harness linked successfully. Compiler dependency records and
-textual include reachability were used to retain required shared headers.
-159 unused native source/header files were then deleted, including alternate
-backend/daemon, cluster-launch, unrelated draft and old radix-cache code. The
-legacy type107-only adaptive loader entry was also removed: the current server
-has one mixed-precision expert registry path. The converter is built only through
-the root project, not a second standalone CMake entrypoint.
-
-No execution algorithm, quantization arithmetic or active inference kernel was
-changed by this removal. Deleted tracked code remains recoverable from Git.
+Cleanup does not complete automatic initial quantization from the official
+checkpoint, restore the staged-prefill work reduction, qualify concurrent HTTP
+serving/pressure recovery, qualify learned expert updates, or finish MTP. Those
+are implementation and integration tasks, explicitly listed in [STATUS.md](STATUS.md).
+The current launcher requires an explicit prepared-model import and source index.
+It does not silently substitute a historical model or binary for missing startup
+functionality. Shared graph/scoring helpers and private executor tuning switches
+remain only where the retained implementation references them; they are not
+alternative public serving configurations.

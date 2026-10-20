@@ -49,6 +49,8 @@ must not appear as current-build results.
 - Root AMD495 configuration: succeeded with pinned, repo-local headers and source.
 - Native HTTP binary: built successfully from this repository, including linked repo-local GGML and quantization library. No sibling build artifacts were used.
 - All 14 optional GPU fixtures and the retained operator benchmark built successfully. The server and GPU fixtures also rebuilt successfully after formatting. They were not executed.
+- Isolated source-only archive: native configuration and a clean CPU build plus all 18 CPU targets pass outside this checkout; no old project paths appear in the native cache.
+- Old DS4.1 native worktrees in home were archived and removed; this is the only active home project.
 - Fresh-cache configuration reproduces the same native/GPU arithmetic flags and compiler definitions as the verified configuration; the fixed build refactor introduced no differences in those settings.
 - No model, GPU fixture, benchmark, HTTP service or tuning campaign was run.
 
