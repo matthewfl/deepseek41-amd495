@@ -1,0 +1,14 @@
+{
+  "status": "COMPLETE_DERIVED_REFERENCE",
+  "parent_manifest_sha256": "521b1a0daa76d1f0ce34a997f12aff5dc798c84d1d47eff0f4f033effca385db",
+  "derived_manifest_sha256": "9c03bd6e1fd0c243eec4b00012b95b11dca5aacc46f43a94fd5a5a6af7a28d67",
+  "output": "/home/llm-server/ds41-adaptive-runtime/cache/quality/native-sequences-through-eos-20261020",
+  "positions": 15,
+  "removed_parent_positions": [
+    11
+  ],
+  "official_source_identity": "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",
+  "scope": "Source-bound original short references through EOS; no post-EOS forwarding; no new reference model execution",
+  "production_cpu_fixture": "PASS actual15rows7,756,800B plus1,893,760Bjournal in16MiBpinnedproductionarena; fullVmLckrefund",
+  "upstream_bytes": 11331744
+}
