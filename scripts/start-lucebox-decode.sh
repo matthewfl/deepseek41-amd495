@@ -56,6 +56,13 @@ case "$profile" in
     unset GGML_CUDA_MMB_DS41_Q2K_DOWN ;;
   *) echo 'DS41_PROFILE must be bootstrap-mixed, bootstrap-adaptive, bootstrap-prefetch, bootstrap-combined or reference107' >&2; exit 2 ;;
 esac
+if [[ -n "${DS41_ENGINE_LIBRARY_DIR:-}" ]]; then
+  [[ -d "$DS41_ENGINE_LIBRARY_DIR" ]] || { echo "Missing immutable library directory: $DS41_ENGINE_LIBRARY_DIR" >&2; exit 1; }
+  engine_library_path="${LD_LIBRARY_PATH:-}"
+  if [[ "${engine_library_path%%:*}" != "$DS41_ENGINE_LIBRARY_DIR" ]]; then
+    export LD_LIBRARY_PATH="$DS41_ENGINE_LIBRARY_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  fi
+fi
 ENGINE="${DS41_ENGINE_BINARY:-$default_engine}"
 [[ -x "$ENGINE" ]] || { echo "Missing adaptive engine: $ENGINE" >&2; exit 1; }
 export DS41_MODEL="${DS41_MODEL:-$default_model}"
@@ -63,6 +70,19 @@ export DS41_ALLOCATION=direct
 unset GGML_CUDA_ENABLE_UNIFIED_MEMORY
 export DS41_CHUNK="${DS41_CHUNK:-8192}"
 export DS41_CONTEXT="${DS41_CONTEXT:-73728}"
+session_slots="${DS41_PREFIX_CACHE_SLOTS:-0}"
+[[ "$session_slots" =~ ^[0-4]$ ]] || { echo 'DS41_PREFIX_CACHE_SLOTS must be 0..4' >&2; exit 2; }
+session_args=(--prefix-cache-slots "$session_slots" --disk-prefix-cache off)
+if (( session_slots > 0 )); then
+  [[ -n "${DS41_ENGINE_BINARY:-}" && -n "${DS41_ENGINE_LIBRARY_DIR:-}" ]] || {
+    echo 'Session slots require an explicit current adaptive-serving binary and matching DS41_ENGINE_LIBRARY_DIR' >&2; exit 2;
+  }
+  [[ "${LUCE_DS41_SESSION_SNAPSHOT_MIB:-}" =~ ^[1-9][0-9]*$ ]] || {
+    echo 'Set an explicit LUCE_DS41_SESSION_SNAPSHOT_MIB budget when enabling session slots' >&2; exit 2;
+  }
+  export LUCE_DS41_LIVE_SESSION_CACHE="${LUCE_DS41_LIVE_SESSION_CACHE:-1}"
+  session_args+=(--prefix-cache-max-mib "$LUCE_DS41_SESSION_SNAPSHOT_MIB" --prefill-cache-slots 0)
+fi
 export GGML_CUDA_DS4_HC_POST_VEC4=1
 export GGML_CUDA_F16_LT=1
 export GGML_CUDA_F16_LT_ALGO_INDEX=4
@@ -132,7 +152,7 @@ flock -n 9 || { echo 'Another GPU test holds suite.lock' >&2; exit 1; }
 # No profile claims native-checkpoint quality equivalence.
 args=("$ENGINE" "$DS41_MODEL" --host 127.0.0.1 --port "${DS41_PORT:-8142}"
       --target-device hip:0 --max-ctx "$DS41_CONTEXT" --ds4-prefill dense
-      --chunk "$DS41_CHUNK" --prefix-cache-slots 0 --disk-prefix-cache off "$@")
+      --chunk "$DS41_CHUNK" "${session_args[@]}" "$@")
 case "${DS41_DEBUGGER:-gdb}" in
   gdb) exec gdb --batch --return-child-result -iex 'set debuginfod enabled off' \
       -iex 'set auto-solib-add off' \
