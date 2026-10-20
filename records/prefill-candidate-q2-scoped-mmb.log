@@ -1,0 +1,22 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+{"experts":384,"input_groups":6,"type":"q2","k":2304,"m":5120,"n":8192,"weight_bytes":1486356480,"mapped_weight_bytes":0,"warmups":3,"samples":11,"median_ms":131.425583,"min_ms":124.259328,"max_ms":134.219795,"sampled_rows_nmse":5.44603533e-06,"max_abs":0.000132758494,"output_fnv64":"37b517762a24e9af","pass":true}
+[Inferior 1 (process 167645) exited normally]
+
+STDERR
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
+[dflash-mmid] event=dispatch name=node_0 type=q2_K ne11=6 width=8192 pairs=49152 n_experts=384 top_k=6 mmvq_max=8 path=mmb
