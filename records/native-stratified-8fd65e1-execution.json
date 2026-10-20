@@ -44,7 +44,9 @@
     "baseline_observer": 77372,
     "initial_guard": 21102,
     "campaign": 39459,
-    "campaign_guard": 73687
+    "campaign_guard": 73687,
+    "followup_campaign": 64828,
+    "followup_guard": 85842
   },
   "initial_launch_retry": "External flock duplicated launcher-owned lock; initial attempt exited before model startup. Retried direct launcher using its existing suite lock.",
   "baseline_status": "PASS_DURABLE_IDLE_BASELINE",
@@ -64,5 +66,14 @@
     "export_generation": 233,
     "runtime_outcome": "older_cohort_frozen",
     "publication_confirmed": false
+  },
+  "campaign_status": "COMPLETED_32_REQUESTS",
+  "followup": {
+    "skip": 32,
+    "limit": 8,
+    "max_tokens": 64,
+    "seconds": 180,
+    "idle_seconds": 45,
+    "reason": "Only3heldoutrequesttransitions across32; needfreshindependentvalidationafterfrozenolderpair"
   }
 }
