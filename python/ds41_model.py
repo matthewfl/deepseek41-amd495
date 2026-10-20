@@ -1280,6 +1280,11 @@ class TargetRuntime:
 
     def native_kernel_stats(self):
         return dict(
+            compressor_projection=(
+                None
+                if getattr(self, "compressor_projection", None) is None
+                else self.compressor_projection.stats()
+            ),
             chunk_control=getattr(self.pool.ops, "chunk_control_identity", None),
             routed_execution=getattr(self.pool.ops, "routed_execution_identity", None),
             router_projection=(
@@ -1611,6 +1616,77 @@ class TargetRuntime:
                 if isinstance(child, NativeLinear) and child.bits == 8:
                     child.vendor_cache = self.dense_vendor if budget else None
 
+    def set_compressor_projection(self, enabled):
+        """Opt-in fixed projection, retaining original compressor buffer owners."""
+        if type(enabled) is not bool:
+            raise ValueError("compressor projection selection must be boolean")
+        with self._call_lock:
+            self._check_context()
+            if (
+                self.position
+                or self._failed
+                or self._transactions
+                or self._contexts.saved
+                or any(
+                    c.position or c.failed or getattr(c, "draft_position", 0)
+                    for c in self._contexts.contexts.values()
+                )
+            ):
+                raise RuntimeError(
+                    "reset contexts and finish checkpoints before changing compressor projection"
+                )
+            if self.compiled_math_enabled:
+                raise RuntimeError(
+                    "compressor projection requires separate host control"
+                )
+            from ds41_compressor import FixedCompressor
+
+            previous = getattr(self, "compressor_projection", None)
+            bindings = []
+            for name, parent in self.model.named_modules():
+                child = getattr(parent, "compressor", None)
+                if isinstance(child, FixedCompressor):
+                    if child.projection is not previous:
+                        raise RuntimeError("compressor adapter is not runtime-owned")
+                    bindings.append((name, parent, child.base))
+                elif isinstance(child, self.helpers.Compressor):
+                    bindings.append((name, parent, child))
+            if not bindings:
+                raise RuntimeError("no native compressors to configure")
+            torch.cuda.current_stream(self.device).synchronize()
+            replacement = None
+            identity = None
+            adapters = []
+            if enabled:
+                from ds41_f32_projection import FixedF32Projection
+
+                replacement = FixedF32Projection(mode="bf16_triton")
+                adapters = [
+                    FixedCompressor(base, replacement) for _, _, base in bindings
+                ]
+                weights = [
+                    getattr(base, field).weight
+                    for _, _, base in bindings
+                    for field in (
+                        ("wkv",) if base.compress_ratio == 1 else ("wkv", "wgate")
+                    )
+                ]
+                replacement.prepare(weights)
+                identity = dict(
+                    projection=json.loads(json.dumps(replacement.identity)),
+                    adapter_sha256=hashlib.sha256(
+                        Path(__file__).with_name("ds41_compressor.py").read_bytes()
+                    ).hexdigest(),
+                    bindings=[
+                        dict(parent=name, ratio=base.compress_ratio)
+                        for name, _, base in bindings
+                    ],
+                )
+            for i, (_, parent, base) in enumerate(bindings):
+                parent.compressor = adapters[i] if enabled else base
+            self.compressor_projection = replacement
+            self.pool.ops.compressor_projection_identity = identity
+
     def set_attention_score_reuse(self, enabled):
         """Opt-in prefill score reuse only at an empty owner context boundary."""
         if type(enabled) is not bool:
@@ -1781,6 +1857,17 @@ class TargetRuntime:
         """Switch only at an idle reset boundary; no silent eager fallback."""
         with self._call_lock:
             self._check_context()
+            if (
+                getattr(
+                    getattr(getattr(self, "pool", None), "ops", None),
+                    "compressor_projection_identity",
+                    None,
+                )
+                is not None
+            ):
+                raise RuntimeError(
+                    "disable compressor projection before changing compiled regions"
+                )
             if (
                 getattr(
                     getattr(getattr(self, "pool", None), "ops", None),

@@ -4070,3 +4070,24 @@ BF16-origin rows, the existing tiled operator reduces168–173ms to10.5–10.9ms
 (~16x), retaining F32 output and candidate row replay; old/new NMSE~6e-11 remains
 unapproved. No compressor runtime change yet: preserve BF16 origin/F32 pooling,
 cache tails and uniform MTP math in the forthcoming adapter. Full goal remains open.
+
+
+### Compressor projection checkpoint and project review
+
+An opt-in `--compressor-projection bf16_triton` adapter now retains source BF16
+weights and F32 pooling/output where required, preserves source state owners,
+and selects only at clean context boundaries. Calibration records its identity;
+compiled-math selection is mutually exclusive. Default remains off.
+
+Actual-weight state/continuation tests pass; small ratio2 Transformer MTP
+accept/reject/rollback and two-context isolation pass. Three selection tests,
+four calibration regressions and sixteen serving regressions pass. Preserved
+fixture/harness failures are not passing evidence. Quantized-output comparison
+is not bit exact (NMSE up to about7.5e-6 in the tested large case), and no
+global quality approval follows.
+
+`records/native-64k-fixed-compressor.json` completes only the first3layers:
+24.654s versus27.194s previously; layer2attention4.496s versus6.976s. First-use
+compilation remains in these measurements; no full-model TPS or peak-memory
+improvement is claimed. See `PROJECT_REVIEW.md` for the decision checkpoint:
+freeze further narrow optimization and establish one current end-to-end baseline.

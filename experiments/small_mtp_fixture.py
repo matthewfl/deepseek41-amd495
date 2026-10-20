@@ -29,7 +29,7 @@ from ds41_model import NativeAttention, TargetRuntime, native_hc_mixes
 from ds41_native import NativeOps
 
 
-def make_runtime(checkpoint, *, wide_attention=False):
+def make_runtime(checkpoint, *, wide_attention=False, compressor_ratio=1):
     checkpoint = Path(checkpoint)
     sys.path.insert(0, str(checkpoint / "inference"))
     sys.modules["kernel"] = kernels
@@ -79,6 +79,10 @@ def make_runtime(checkpoint, *, wide_attention=False):
         dspark_n_routed_experts=4,
         dspark_n_activated_experts=2,
     )
+    if compressor_ratio != 1:
+        if compressor_ratio != 2:
+            raise ValueError("fixture compressor ratio must be1or2")
+        args.compress_ratios = (2, 2, 2, 0)
     if wide_attention:
         args.max_seq_len = 768
         args.n_heads = 64
@@ -124,6 +128,17 @@ def make_runtime(checkpoint, *, wide_attention=False):
                 elif child.weight.dtype == torch.bfloat16:
                     replacement = Bf16Dense(
                         child.weight, output_dtype=torch.bfloat16, ops=ops
+                    )
+                elif (
+                    child.weight.dtype == torch.float32
+                    and ".compressor." in name
+                    and compressor_ratio == 2
+                ):
+                    # Synthetic checkpoint-style BF16 storage, with F32 pooling outputs.
+                    replacement = Bf16Dense(
+                        child.weight.to(torch.bfloat16),
+                        output_dtype=torch.float32,
+                        ops=ops,
                     )
             elif isinstance(child, m.RMSNorm):
                 replacement = NativeRMSNorm(child, ops=ops)

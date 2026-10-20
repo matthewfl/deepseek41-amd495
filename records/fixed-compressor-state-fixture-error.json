@@ -1,0 +1,6 @@
+{
+  "status": "failed",
+  "scope": "Real compressor weights with random inputs; state/operator checks, not model quality.",
+  "cases": [],
+  "error": "AttributeError(\"'NativeCheckpoint' object has no attribute 'ops'\")"
+}

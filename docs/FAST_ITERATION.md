@@ -1768,3 +1768,24 @@ Evidence: `dense-attention-gemm-{screen,verified}.{json,log}`,
 `compressor-projection-screen.{json,log}`. Raw GEMM/compiler and compressor tests
 use random inputs and no full-model load; only the single three-layer attribution
 probe loads the model. All completed successfully under the suite lock/600s cap.
+
+
+### Compressor projection checkpoint and project review
+
+An opt-in `--compressor-projection bf16_triton` adapter now retains source BF16
+weights and F32 pooling/output where required, preserves source state owners,
+and selects only at clean context boundaries. Calibration records its identity;
+compiled-math selection is mutually exclusive. Default remains off.
+
+Actual-weight state/continuation tests pass; small ratio2 Transformer MTP
+accept/reject/rollback and two-context isolation pass. Three selection tests,
+four calibration regressions and sixteen serving regressions pass. Preserved
+fixture/harness failures are not passing evidence. Quantized-output comparison
+is not bit exact (NMSE up to about7.5e-6 in the tested large case), and no
+global quality approval follows.
+
+`records/native-64k-fixed-compressor.json` completes only the first3layers:
+24.654s versus27.194s previously; layer2attention4.496s versus6.976s. First-use
+compilation remains in these measurements; no full-model TPS or peak-memory
+improvement is claimed. See `PROJECT_REVIEW.md` for the decision checkpoint:
+freeze further narrow optimization and establish one current end-to-end baseline.

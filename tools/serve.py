@@ -118,6 +118,11 @@ def main():
         help="bounded native Engram row batches for long prefills",
     )
     p.add_argument(
+        "--compressor-projection",
+        choices=("bf16_triton",),
+        help="experimental fixed BF16-origin/F32-output compressor math",
+    )
+    p.add_argument(
         "--attention-score-reuse",
         action="store_true",
         help="experimental qualified prefill geometry; requires fused sparse attention",
@@ -293,6 +298,8 @@ def main():
         p.error("indexer workspace requires16..4096MiB and uncompiled control")
     if not 1 <= a.dense_prefill_chunk_rows <= (8192 if a.bulk_prefill_gemm else 128):
         p.error("dense chunks above128 require bulk prefill; maximum8192")
+    if a.compressor_projection and a.compiled_math:
+        p.error("compressor projection requires separate host control")
     if a.attention_score_reuse and (not a.fused_sparse_attention or a.compiled_math):
         p.error(
             "attention score reuse requires fused sparse attention and separate control"
@@ -415,6 +422,8 @@ def main():
                 ),
             )
             try:
+                if a.compressor_projection:
+                    backend.runtime.set_compressor_projection(True)
                 if a.attention_score_reuse:
                     backend.runtime.set_attention_score_reuse(True)
                 if a.router_projection:

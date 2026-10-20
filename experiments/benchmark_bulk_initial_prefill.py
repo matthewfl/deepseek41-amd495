@@ -39,6 +39,7 @@ p.add_argument("--routed-fp4-decode", choices=("scalar", "pair"), default="scala
 p.add_argument("--prefill-op-timing", action="store_true")
 p.add_argument("--attention-projection-timing", action="store_true")
 p.add_argument("--attention-score-reuse", action="store_true")
+p.add_argument("--compressor-projection", choices=("bf16_triton",))
 p.add_argument(
     "--attention-replay-probe",
     action="store_true",
@@ -166,6 +167,7 @@ report = dict(
     prefill_op_timing=a.prefill_op_timing,
     attention_projection_timing=a.attention_projection_timing,
     attention_score_reuse=a.attention_score_reuse,
+    compressor_projection=a.compressor_projection,
     attention_replay_probe_requested=a.attention_replay_probe,
     compiled_fp4_indexer=a.compiled_fp4_indexer,
     routed_small_batches=a.routed_small_batches,
@@ -310,6 +312,8 @@ watchdog = InferenceDeadline(
 )
 report["hard_inference_timeout_seconds"] = a.inference_seconds
 try:
+    if a.compressor_projection:
+        runtime.set_compressor_projection(True)
     if a.attention_score_reuse:
         runtime.set_attention_score_reuse(True)
     if a.attention_replay_probe:

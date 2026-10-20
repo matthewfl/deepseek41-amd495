@@ -1,0 +1,16 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Detaching after vfork from child process 107231]
+[Detaching after vfork from child process 107233]
+{"ratio": 1, "batch": 1, "rows": 1, "none_output": false, "nmse_vs_native": 6.38270307717903e-08, "candidate_batch_replay_exact": true}
+{"ratio": 1, "batch": 2, "rows": 5, "none_output": false, "nmse_vs_native": 5.3920150122621635e-08, "candidate_batch_replay_exact": true}
+{"ratio": 1, "batch": 1, "rows": 129, "none_output": false, "nmse_vs_native": 4.817147924995879e-08, "candidate_batch_replay_exact": true}
+{"ratio": 2, "batch": 1, "rows": 1, "none_output": true, "partial_group_continuation_and_restore_exact": true, "candidate_batch_replay_exact": true}
+{"ratio": 2, "batch": 1, "rows": 3, "none_output": false, "nmse_vs_native": 0.0, "partial_group_continuation_and_restore_exact": true, "candidate_batch_replay_exact": true}
+{"ratio": 2, "batch": 2, "rows": 5, "none_output": false, "nmse_vs_native": 8.609730173247954e-08, "partial_group_continuation_and_restore_exact": true, "candidate_batch_replay_exact": true}
+{"ratio": 2, "batch": 1, "rows": 129, "none_output": false, "nmse_vs_native": 6.501928595525897e-08, "partial_group_continuation_and_restore_exact": true, "candidate_batch_replay_exact": true}
+{"ratio": 2, "batch": 1, "rows": 8192, "none_output": false, "nmse_vs_native": 8.319293698377805e-08}
+[Inferior 1 (process 107161) exited normally]
