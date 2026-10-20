@@ -1,0 +1,243 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[server] load balancing disabled; primary=luce target=hip:0
+[server] loading tokenizer from /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[tokenizer] 48 DeepSeek control tokens were typed normal in the GGUF; matching them as whole tokens
+[tokenizer] added_tokens: 1277 special tokens
+[tokenizer] loaded vocab=129280 merges=127741 bos=0 eos=1 eot=-1 pre=qwen2 sp=no
+[server] creating backend...
+[backend_factory] detected arch=deepseek41
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] monolithic execution requested (forced=no, paged=off, fused_decode=off, fused_verify_f16_kv=off, prefill=dense)
+[deepseek4] monolithic weight placement: 16384.0 MiB native scratch headroom
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[ds41-adaptive-admission] weights=150.520GiB mtp_reserved=7.400GiB workspace_io=16GiB host_reserve=8GiB available=183.727GiB required=181.920GiB
+[deepseek4] weight allocation: 41 whole-tensor buffers, max 4096.0 MiB
+[ds41-cpu-embed] read-only mapped 1262.5 MiB; no owned copy
+[ds41-adaptive] complete typed bootstrap FFN descriptors: 40 layers, 384 experts/layer; q1 only
+[deepseek4] loaded 1004 tensors, 154132.2 MB GPU buffer, 0.0 MB dense TP split
+[deepseek4] monolithic weights in locked host memory: 7.46 GiB
+[deepseek4] model-local mixed ROCmFP MMQ: enabled
+[deepseek4] warning: dense prefill is approximate and may change generated tokens; use --ds4-prefill exact for reference output
+[deepseek4] KV cache: 950.2 MB for ctx=73728
+[deepseek4] initialized: 40 layers, ctx=73728, 384 experts (6/6 routed), fused_decode=off, prefill=dense
+[deepseek4] device 0 memory: 144.19 of 160.00 GiB used, 15.81 GiB free (headroom 4.00 GiB)
+[server] gguf meta: general.name='DeepSeek V4.1 Flash' general.architecture='deepseek41'
+[model_card] using cards dir: /home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/../../share/model_cards
+[model_card] probing sidecar: /home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/../../share/model_cards/deepseek-v4.1-flash.json (from general.name='DeepSeek V4.1 Flash')
+[model_card] sidecar not found at /home/llm-server/ds41-lucebox-decode/adaptive/build-mixed/../../share/model_cards/deepseek-v4.1-flash.json
+[model_card] using family fallback for arch='deepseek41'
+[server] effort-tier ceiling = max_ctx(73728) - hard_limit_reply_budget(4096) = 69632
+
+[server] ╭─── Configuration ───────────────────────────────────╮
+[server] │  host            = 127.0.0.1
+[server] │  port            = 8142
+[server] │  model           = /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[server] │  draft           = (none)
+[server] │  model_name      = luce
+[server] │  max_ctx         = 73728
+[server] │  model_card      = family:deepseek4
+[server] │  max_tokens      = 32768 (family:deepseek4)
+[server] │  think_max_tokens= 28672 (family:deepseek4)
+[server] │  hard_limit_reply= 4096 (family:deepseek4)
+[server] │  effort tiers    = low=3584 (family:deepseek4)
+[server] │                    medium=14336 (family:deepseek4)
+[server] │                    high=28672 (family:deepseek4)
+[server] │                    x-high=28672 (family:deepseek4)
+[server] │                    max=28672 (family:deepseek4)
+[server] │  target_device   = hip:0
+[server] │  target_split    = layer
+[server] │  draft_device    = auto:0
+[server] │  draft_exec      = local
+[server] │  peer_access     = off
+[server] │  chunk           = 8192
+[server] │  admission_wait  = 20 ms
+[server] │  ds4_fused      = off
+[server] │  ds4_verify_f16kv= off
+[server] │  ds4_expert_topk= model default
+[server] │  ds4_prefill     = dense
+[server] │  fa_window       = 0
+[server] │  ddtree          = off
+[server] │  specla          = off
+[server] │  fast_rollback   = ON
+[server] │  ddtree_budget   = 22
+[server] │  prefix_cache    = 0 slots
+[server] │  prefix_cache_ram= n/a (prefix cache off)
+[server] │  agent_turn_cache= off
+[server] │  prefill_cache   = 0 slots
+[server] │  cors            = ON
+[server] │  cache_type_k    = fixed (deepseek4)
+[server] │  cache_type_v    = fixed (deepseek4)
+[server] │  pflash          = off
+[server] │  draft_residency = auto
+[server] ╰─────────────────────────────────────────────────────╯
+
+[server] level-2 force-close (marker-only, 8 chars → 1 tokens, hard_limit_reply_budget = 4096)
+[server] level-2 force-close token ids: 128822
+[disk-cache] scanned 7 files, 1443.6 MB (0 removed)
+[disk-cache] budget 128.0 GB (configured 128.0 GB, free space 751.1 GB)
+[disk-cache] initialized dir=/home/llm-server/.cache/lucebox/kv-cache budget=128.0 GB (configured 128.0 GB) ttl=259200s files=7 used=1443.6 MB layout=pending
+[ppp] enabled=1 rearrange=0 lcp_window=8 min_pin=512 max_ephemeral=256
+[server] model luce automatic decode KV offload budget: 0 bytes
+[server] listening on http://127.0.0.1:8142
+[server] request path=/v1/chat/completions body_bytes=3695
+[server] chat chatcmpl_0000000000000000 format=chat stream=true msgs=1 tools=0 prompt_tokens=999 max_tokens=16 max_ctx=73728 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000000 format=chat stream=true prompt_tokens=999 max_tokens=16 tools=0
+[server] chat CACHE chatcmpl_0000000000000000 restore=false slot=-1 prefix_len=0 effective_prompt=999 pflash=false disk_policy=full disk_hit=false snap_slot=-1 snap_pos=0 full_snap_slot=-1 full_snap_pos=0
+[deepseek4] layer-major residual on device (78.0 MiB, free 16193.9 MiB)
+[ds41-causal-tail] layer=0 first=0 rows=999 warmup=0
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[ds41-engram-read] layer=1 rows=23976 table_ms=45.728 validation_ms=2.072
+[deepseek4] shared prefill scratch grew 0.0->278.0 MiB across 1 chunk(s)
+[ds41-boundary] released 78.0 MiB host boundary after layer0
+[ds41-prompt-embed] released 19.5 MiB after layer0
+[ds41-causal-tail] layer=1 first=0 rows=999 warmup=0
+[f16-lt] M=25600 N=999 K=6144 selected=4/7 warm_ms=0.000 workspace=0 pinned=1
+[ds41-engram-keys] layer=1 released 23.4 MiB after use
+[ds41-causal-tail] layer=2 first=0 rows=999 warmup=0
+[ds41-engram-read] layer=14 rows=23976 table_ms=52.152 validation_ms=1.351
+[ds41-causal-tail] layer=3 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=4 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=5 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=6 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=7 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=8 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=9 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=10 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=11 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=12 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=13 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=14 first=0 rows=999 warmup=0
+[ds41-engram-keys] layer=14 released 23.4 MiB after use
+[ds41-engram-keys] released 0.0 MiB after layer14
+[ds41-causal-tail] layer=15 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=16 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=17 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=18 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=19 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=20 first=0 rows=999 warmup=0
+[ds41-causal-tail] layer=21 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=22 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=23 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=24 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=25 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=26 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=27 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=28 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=29 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=30 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=31 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=32 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=33 first=0 rows=999 warmup=127
+[ds41-causal-tail] layer=34 first=64 rows=935 warmup=127
+[ds41-causal-tail] layer=35 first=192 rows=807 warmup=127
+[ds41-causal-tail] layer=36 first=320 rows=679 warmup=127
+[ds41-causal-tail] layer=37 first=448 rows=551 warmup=127
+[ds41-causal-tail] layer=38 first=576 rows=423 warmup=127
+[ds41-causal-tail] layer=39 first=704 rows=295 warmup=127
+[deepseek4-timing] prefill tokens=999 steps=1 wall=6.144s 162.59 tok/s step=6130.0ms embed=11.3ms attn_build=12.1ms attn_compute=1269.6ms attn_read=0.0ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=8.0ms ffn_compute=4152.2ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=211.6ms hc_pre_build=3.7ms hc_pre_input=0.0ms hc_pre_compute=146.5ms hc_post=58.9ms output=30.4ms sample=0.0ms emit=0.0ms engram_read=0.0ms engram_apply=239.3ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 15047.9->15571.9 MiB
+[deepseek4] fused explicit F16 K/V active: tokens=1 compressed=0 segmented=no
+[deepseek4] fused explicit short-cache F32 K/V active: n_attn=128 threshold=512
+[deepseek4] explicit selection F16 K/V active: tokens=1 compressed=1008 segmented=yes
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-verify-q1] whole-model verifier graph active
+[deepseek4-timing] decode tokens=16 steps=15 wall=1.255s 12.75 tok/s step=1249.1ms embed=3.8ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=11.7ms full_set=3.5ms full_compute=1139.6ms full_read=1.0ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=1.1ms emit=0.4ms engram_read=84.1ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[server] chat DONE chatcmpl_0000000000000000 ok=true in=999 effective_in=999 out=16 7.4s 2.2 tok/s finish=length restore=false slot=-1 prefix_len=0 prefill=6.1s decode=1.3s(12.8tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=252390
+[server] chat chatcmpl_0000000000000001 format=chat stream=true msgs=1 tools=0 prompt_tokens=65553 max_tokens=128 max_ctx=73728 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000001 format=chat stream=true prompt_tokens=65553 max_tokens=128 tools=0
+[server] chat CACHE chatcmpl_0000000000000001 restore=false slot=-1 prefix_len=0 effective_prompt=65553 pflash=false disk_policy=full disk_hit=false snap_slot=-1 snap_pos=0 full_snap_slot=-1 full_snap_pos=0
+[ds41-causal-tail] layer=0 first=0 rows=65553 warmup=0
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->2280.0 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=196608 table_ms=1315.128 validation_ms=12.434
+[ds41-engram-read] layer=1 rows=196608 table_ms=1403.764 validation_ms=23.719
+[ds41-engram-read] layer=1 rows=196608 table_ms=2096.471 validation_ms=17.611
+[ds41-engram-read] layer=1 rows=196608 table_ms=1917.891 validation_ms=16.641
+[ds41-boundary] released 640.0 MiB host boundary after layer0
+[ds41-prompt-embed] released 1280.3 MiB after layer0
+[ds41-causal-tail] layer=1 first=0 rows=65553 warmup=0
+[f16-lt] M=25600 N=2048 K=6144 selected=4/7 warm_ms=0.000 workspace=0 pinned=1
+[ds41-engram-read] layer=1 rows=196608 table_ms=1609.956 validation_ms=14.856
+[ds41-engram-read] layer=1 rows=196608 table_ms=1540.594 validation_ms=16.040
+[ds41-engram-read] layer=1 rows=196608 table_ms=1065.588 validation_ms=14.246
+[ds41-engram-read] layer=1 rows=196608 table_ms=1683.657 validation_ms=15.736
+[ds41-engram-read] layer=1 rows=408 table_ms=22.037 validation_ms=0.027
+[ds41-engram-keys] layer=1 released 1536.4 MiB after use
+[ds41-causal-tail] layer=2 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=14 rows=196608 table_ms=1888.177 validation_ms=15.774
+[ds41-engram-read] layer=14 rows=196608 table_ms=2098.566 validation_ms=15.861
+[ds41-engram-read] layer=14 rows=196608 table_ms=1942.557 validation_ms=16.081
+[deepseek4] shared prefill scratch grew 2440.2->2536.2 MiB across 1 chunk(s)
+[ds41-engram-read] layer=14 rows=196608 table_ms=2162.613 validation_ms=14.988
+[ds41-causal-tail] layer=3 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=14 rows=196608 table_ms=1119.100 validation_ms=15.985
+[ds41-engram-read] layer=14 rows=196608 table_ms=363.905 validation_ms=14.702
+[ds41-engram-read] layer=14 rows=196608 table_ms=332.038 validation_ms=13.766
+[ds41-engram-read] layer=14 rows=196608 table_ms=1504.994 validation_ms=20.455
+[ds41-engram-read] layer=14 rows=408 table_ms=19.969 validation_ms=0.034
+[ds41-causal-tail] layer=4 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=5 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=6 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=7 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=8 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=9 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=10 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=11 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=12 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=13 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=14 first=0 rows=65553 warmup=0
+[ds41-engram-keys] layer=14 released 1536.4 MiB after use
+[ds41-engram-keys] released 0.0 MiB after layer14
+[ds41-causal-tail] layer=15 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=16 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=17 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=18 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=19 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=20 first=0 rows=65553 warmup=0
+[ds41-kv-only] layer=20 pos=0 rows=8192
+[ds41-kv-only] layer=20 pos=8192 rows=8192
+[ds41-kv-only] layer=20 pos=16384 rows=8192
+[ds41-kv-only] layer=20 pos=24576 rows=8192
+[ds41-kv-only] layer=20 pos=32768 rows=8192
+[ds41-kv-only] layer=20 pos=40960 rows=8192
+[ds41-kv-only] layer=20 pos=49152 rows=8192
+[deepseek4] shared prefill scratch grew 2536.2->4584.2 MiB across 1 chunk(s)
+[ds41-causal-tail] layer=21 first=62976 rows=2577 warmup=127
+[ds41-causal-tail] layer=22 first=63104 rows=2449 warmup=127
+[ds41-causal-tail] layer=23 first=63232 rows=2321 warmup=127
+[ds41-causal-tail] layer=24 first=63360 rows=2193 warmup=127
+[ds41-causal-tail] layer=25 first=63488 rows=2065 warmup=127
+[ds41-causal-tail] layer=26 first=63616 rows=1937 warmup=127
+[ds41-causal-tail] layer=27 first=63744 rows=1809 warmup=127
+[ds41-causal-tail] layer=28 first=63872 rows=1681 warmup=127
+[ds41-causal-tail] layer=29 first=64000 rows=1553 warmup=127
+[ds41-causal-tail] layer=30 first=64128 rows=1425 warmup=127
+[ds41-causal-tail] layer=31 first=64256 rows=1297 warmup=127
+[ds41-causal-tail] layer=32 first=64384 rows=1169 warmup=127
+[ds41-causal-tail] layer=33 first=64512 rows=1041 warmup=127
+[ds41-causal-tail] layer=34 first=64640 rows=913 warmup=127
+[ds41-causal-tail] layer=35 first=64768 rows=785 warmup=127
+[ds41-causal-tail] layer=36 first=64896 rows=657 warmup=127
+[ds41-causal-tail] layer=37 first=65024 rows=529 warmup=127
+[ds41-causal-tail] layer=38 first=65152 rows=401 warmup=127
+[ds41-causal-tail] layer=39 first=65280 rows=273 warmup=127
+[deepseek4] monolithic whole prompt: 65553 rows in 9 bands
+[deepseek4-timing] prefill tokens=65553 steps=9 wall=161.240s 406.56 tok/s step=160541.6ms embed=493.1ms attn_build=888.3ms attn_compute=55236.9ms attn_read=0.0ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=73.9ms ffn_compute=86063.3ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=7000.4ms hc_pre_build=42.0ms hc_pre_input=0.0ms hc_pre_compute=4839.6ms hc_post=2217.4ms output=3.3ms sample=0.0ms emit=0.0ms engram_read=0.0ms engram_apply=4161.9ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 7862.1->14054.1 MiB
+[deepseek4-timing] decode tokens=128 steps=127 wall=10.831s 11.82 tok/s step=10798.7ms embed=19.5ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=60.1ms full_set=79.6ms full_compute=10105.9ms full_read=9.4ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=9.0ms emit=3.5ms engram_read=519.9ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[deepseek4] snapshot saved slot=63 pos=65680 size=206.5 MiB
+[disk-cache] layout learned: 2f00d9ad74358ac286c7f6c775b85e50
+[disk-cache] continued checkpoint at 65681 tokens
+[server] chat DONE chatcmpl_0000000000000001 ok=true in=65553 effective_in=65553 out=128 172.1s 0.7 tok/s finish=length restore=false slot=-1 prefix_len=0 prefill=161.3s decode=10.8s(11.8tok/s) error=- detail=-
+[disk-cache] wrote ea1a22dc39e5768fd36c89516746749e.dkv (65681 tokens, 65680 pos, 206.3 MB, 0.10s)
+[disk-cache] shutdown flush: 0 snapshots queued (0 edit backups not written), 0 files 0.0 MB written in 0.01s (limit 120s; 0 writes and 0 snapshots dropped by it)
+[disk-cache] shutdown flush: 0 snapshots queued (0 edit backups not written), 0 files 0.0 MB written in 0.00s (limit 120s; 0 writes and 0 snapshots dropped by it)
+[Inferior 1 (process 157276) exited normally]

@@ -103,3 +103,25 @@ The functional mixedFFN operator7dba34b combines coldIQ2_XXS/Q2_K with nativeFP4
 onGPU and returns already-weighted route outputs. Zero/one/sixhot and duplicate
 route fixtures pass, including graphreplay; measured fullgeometry layerFFN
 medians0.463/0.609/0.907ms. These exclude router/shared/attention and are not TPS.
+
+## First real mixed-cold 64K decode pass
+
+Engine63e1511, the manual bootstrap-mixed profile and a fresh65,553-token prompt
+(no prefix/cache hit) completed128output tokens. Strict decode is127actual
+forward steps /10.8312s = **11.7254TPS**. Context construction was161.2611s,
+**406.50prefillTPS**. The earlier999-token sanity gave11.956strictTPS but is
+not the64Kgate. Whole64Krequest elapsed172.18s, below the600s cap.
+
+Sampled hostMemAvailable stayed above16.052GiB and processVmSwap stayed0.
+Explicit Linux locked hostspill was7.46GiB; device allocations are separately
+accounted. The server stopped cleanly after the request and the sharedGPUlock
+was released. See `records/decode-first-mixed-64k-result.json`, the manifest,
+server/request logs and memory samples/summary.
+
+This is a first speed-gate pass, not complete adaptive-runtime qualification.
+The run uses a runnable residentIQ2_XXSgate/up +Q2_Kdown baseline for all experts,
+not globally quality-approved. NativeFP4hot promotion is not yet enabled; MTPis
+reserved but not executed; independent severe-pressure baseline reclaim remains
+unfinished. A fresh confirmation is required after live registry integration.
+Prefill optimization is now eligible because the first decode gate has passed;
+the current406.5TPS remains below500TPS.

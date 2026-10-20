@@ -1,0 +1,8 @@
+{
+  "pid": 157276,
+  "starttime_ticks": "3092177",
+  "started_at": 1792466757.127224,
+  "finished_at": 1792467123.0189905,
+  "stop_reason": "process-exited",
+  "scope": "Read-only partial process interval; faults/IO are observations, not automatic bottleneck attribution"
+}
