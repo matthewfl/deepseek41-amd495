@@ -2,6 +2,40 @@
 
 The latest user direction supersedes the earlier native-only streaming benchmark policy. Work resumed after report review. Decode must reach at least10TPS at64K before prefill optimization resumes; only then target at least500prefillTPS. Existing report numbers remain historical diagnostics, not acceptance of the intended runtime.
 
+## Latest measured status
+
+Both rows use a fresh 65,553-token prompt with zero cached tokens. Decode counts
+actual forward steps, excluding the first token sampled from prefill logits.
+
+| Configuration | Outputs | Strict decode TPS | Prefill TPS |
+| --- | ---: | ---: | ---: |
+| Resident compact baseline, engine `63e1511` | 128 | 11.725 | 406.50 |
+| Live native FP4 upgrades + scoped down MMB, engine `a1fb578` | 512 | 9.356 | 431.51 |
+
+The first row cleared the initial decode speed gate but predates corrected CPU
+embedding pinning/accounting. The second row exercises real background loading
+and native hot routes, but fails both speed targets. Decode work takes priority
+again; no completion is claimed. Neither row establishes broad model quality.
+
+The live run sampled at least 16.75 GiB available host memory and zero process
+swap. A separate guard observed a minimum of 16.72 GiB and never signalled the
+server. The full embedding tensor was locked, helper memory reserved, and the
+hot cache bounded to 256 MiB. GDB startup correctly failed admission; direct
+launch recovered about 0.86 GiB and passed identical reservations. The default
+launcher still uses GDB, so this diagnostic explicitly used `DS41_DEBUGGER=none`.
+
+The last periodic usage snapshot showed 217 publications, 203 demotions and
+3,484 native hot routes out of 115,189 sampled routes. Counters lag the last
+forward steps; these are not final totals. Most recorded load failures were
+expected budget exhaustion, which should become capacity deferrals. All owned
+server/request/sampler/guard processes terminated cleanly. Evidence is under
+`records/decode-first-async-mmb-direct-*`.
+
+A small identical-work GPU test found allocation/free churn adds only about 2%,
+which does not explain the live regression. The owner scheduler was then found
+to scan the entire 15,360-expert roster for each waiting candidate on every
+token. Full-roster CPU attribution and a bounded scheduling fix are in progress.
+
 ## Required runtime invariants
 
 - Normal operation admits inference only after every main routed expert has an executable resident representation. Missing preferred FP4 must select the resident lower tier without waiting for NVMe. Loading a better representation is background work; publish only after its transfer completes.
