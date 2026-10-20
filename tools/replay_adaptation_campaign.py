@@ -17,6 +17,10 @@ def main():
     p.add_argument('--base', default='http://127.0.0.1:8144')
     p.add_argument('--model', default='luce')
     p.add_argument('--limit', type=int, default=40)
+    p.add_argument('--skip', type=int, default=0,
+                   help='Skip recorded requests before selecting a fresh continuation workload')
+    p.add_argument('--max-tokens', type=int, default=96,
+                   help='Output-token cap per request; smaller runs can collect calibration sooner')
     p.add_argument('--seconds', type=int, default=480)
     p.add_argument('--idle-seconds', type=int, default=45)
     p.add_argument('--idle-every', type=int, default=0,
@@ -26,14 +30,20 @@ def main():
     a = p.parse_args()
     if not 1 <= a.limit <= 40 or not 1 <= a.seconds <= 600 or not 0 <= a.idle_seconds <= 120:
         p.error('limit1..40, deadline1..600, idle0..120 required')
+    if not 0 <= a.skip <= 40 or not 1 <= a.max_tokens <= 96:
+        p.error('skip0..40 and max-tokens1..96 required')
     if not 0 <= a.idle_every <= 40 or not 0 <= a.phase_idle_seconds <= 30 or bool(a.idle_every) != bool(a.phase_idle_seconds):
         p.error('idle-every1..40 and phase-idle-seconds1..30 must be supplied together')
     if a.output.exists():
         p.error('output must be new')
     source = a.source.read_bytes()
     prompts = []
+    skipped = 0
     for row in map(json.loads, source.decode().splitlines()):
         if row.get('kind') != 'request':
+            continue
+        if skipped < a.skip:
+            skipped += 1
             continue
         if 'prompt' in row:
             prompt = row['prompt']
@@ -50,7 +60,7 @@ def main():
     identity = json.loads(a.identity.read_text())
     if not a.run_http:
         print(json.dumps({'scope': 'PLAN ONLY; no network/model/GPU', 'requests': len(prompts),
-                          'max_tokens': 96, 'seconds': a.seconds, 'idle_seconds': a.idle_seconds,
+                          'max_tokens': a.max_tokens, 'skip': a.skip, 'seconds': a.seconds, 'idle_seconds': a.idle_seconds,
                           'idle_every': a.idle_every, 'phase_idle_seconds': a.phase_idle_seconds}))
         return
     if a.base != 'http://127.0.0.1:8144':
@@ -85,7 +95,7 @@ def main():
 
         record({'kind': 'initial', 'identity': identity, 'source_sha256': hashlib.sha256(source).hexdigest(),
                 'checker_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                'workload': {'limit': a.limit, 'seconds': a.seconds, 'max_tokens': 96,
+                'workload': {'limit': a.limit, 'skip': a.skip, 'seconds': a.seconds, 'max_tokens': a.max_tokens,
                              'final_idle_seconds': a.idle_seconds, 'idle_every': a.idle_every,
                              'phase_idle_seconds': a.phase_idle_seconds},
                 'scope': 'Actual activation workload and idle observation; no practical quality score or64K claim',
@@ -107,7 +117,7 @@ def main():
                 if deadline - time.monotonic() <= a.idle_seconds + 2:
                     break
                 body = {'model': a.model, 'messages': [{'role': 'user', 'content': prompt}],
-                        'temperature': 0, 'max_tokens': 96, 'stream': False,
+                        'temperature': 0, 'max_tokens': a.max_tokens, 'stream': False,
                         'chat_template_kwargs': {'enable_thinking': False}}
                 started = time.monotonic()
                 response = request('/v1/chat/completions', body)
