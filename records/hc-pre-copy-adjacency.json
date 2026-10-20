@@ -1,0 +1,3131 @@
+[
+  {
+    "correlation": "86765",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34668246577826,
+    "duration_ms": 6.436085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "87723",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34668545005369,
+    "duration_ms": 6.232924,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "88094",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34669336261240,
+    "duration_ms": 12.018558,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "89028",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34669712186337,
+    "duration_ms": 6.225964,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "89373",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34670293046838,
+    "duration_ms": 11.018198,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "90307",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34670517004727,
+    "duration_ms": 6.228565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "90652",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34671077790045,
+    "duration_ms": 6.160325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "91586",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34671288495755,
+    "duration_ms": 6.218044,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "91931",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34671856709097,
+    "duration_ms": 6.207685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "92865",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34672068339978,
+    "duration_ms": 6.220244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "93210",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34672619142459,
+    "duration_ms": 6.202404,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "94144",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34672830438898,
+    "duration_ms": 6.233964,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "94489",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34673388880004,
+    "duration_ms": 6.233925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "95423",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34673605720578,
+    "duration_ms": 6.447445,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "95768",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34674157968540,
+    "duration_ms": 6.208365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "96702",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34674380048268,
+    "duration_ms": 6.287124,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "96938",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34674880563372,
+    "duration_ms": 0.00932,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "97238",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34674903221689,
+    "duration_ms": 0.00824,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "99389",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34675344945131,
+    "duration_ms": 6.139085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "100318",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34675555548911,
+    "duration_ms": 6.206885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "100972",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34676283054617,
+    "duration_ms": 6.140205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "101906",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34676487840062,
+    "duration_ms": 6.219045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "102560",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34677212242406,
+    "duration_ms": 6.184165,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "103494",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34677418653362,
+    "duration_ms": 6.191485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "104148",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34678142015105,
+    "duration_ms": 6.132765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "105082",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34678347648761,
+    "duration_ms": 6.202405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "105736",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34679074821417,
+    "duration_ms": 6.142805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "106670",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34679288632030,
+    "duration_ms": 6.195924,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "107324",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34680034071608,
+    "duration_ms": 6.134004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "108258",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34680243042296,
+    "duration_ms": 6.196884,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "108912",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34680996064410,
+    "duration_ms": 6.134804,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "109846",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34681213916445,
+    "duration_ms": 6.212364,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "110500",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34681984456171,
+    "duration_ms": 6.130724,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "111434",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34682199508865,
+    "duration_ms": 6.182484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "111770",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34682729502260,
+    "duration_ms": 0.01044,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "112064",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34682732929072,
+    "duration_ms": 0.00212,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "112318",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34682792572535,
+    "duration_ms": 6.256444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "113507",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34683239869502,
+    "duration_ms": 6.236924,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "113731",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34683765791185,
+    "duration_ms": 6.171204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "114902",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34684452548412,
+    "duration_ms": 6.239204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "115126",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34684973297771,
+    "duration_ms": 6.176364,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "116297",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34685510332162,
+    "duration_ms": 6.208764,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "116521",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34686024788727,
+    "duration_ms": 6.134325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "117692",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34686578595680,
+    "duration_ms": 6.210604,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "117916",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34687059053951,
+    "duration_ms": 6.140284,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "119087",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34687630991727,
+    "duration_ms": 6.207404,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "119311",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34688111473207,
+    "duration_ms": 6.130525,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "120482",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34688714225445,
+    "duration_ms": 6.199844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "120706",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34689213162139,
+    "duration_ms": 6.138004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "121877",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34689873624726,
+    "duration_ms": 6.190125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "122101",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34690355623028,
+    "duration_ms": 6.138405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "123276",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34691115900289,
+    "duration_ms": 6.208884,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "123507",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34691626242770,
+    "duration_ms": 0.00716,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "124064",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34691646497704,
+    "duration_ms": 0.00252,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "124316",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34691702218455,
+    "duration_ms": 6.164004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "125259",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34692048023150,
+    "duration_ms": 6.194684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "125483",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34692555737749,
+    "duration_ms": 6.137085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "126428",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34692891194097,
+    "duration_ms": 6.181045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "126652",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34693368561535,
+    "duration_ms": 6.132085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "127597",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34693700160321,
+    "duration_ms": 6.197725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "127821",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34694185601916,
+    "duration_ms": 6.147844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "128766",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34694527718518,
+    "duration_ms": 6.265444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "128990",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34695037937511,
+    "duration_ms": 6.127484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "129935",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34695390681280,
+    "duration_ms": 6.185005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "130159",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34695907510838,
+    "duration_ms": 6.309124,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "131104",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34696348724120,
+    "duration_ms": 6.189524,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "131328",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34696860902174,
+    "duration_ms": 6.147044,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "132273",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34697215026954,
+    "duration_ms": 6.197125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "132497",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34697705771443,
+    "duration_ms": 6.137084,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "133442",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34698053361598,
+    "duration_ms": 6.197885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "133673",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34698563084600,
+    "duration_ms": 0.00968,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "133988",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34698568998215,
+    "duration_ms": 0.01108,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "134240",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34698616263798,
+    "duration_ms": 6.162605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "135180",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34698946148072,
+    "duration_ms": 6.189525,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "135404",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34699432787048,
+    "duration_ms": 6.123684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "136349",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34699775065119,
+    "duration_ms": 6.192605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "136573",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34700288321885,
+    "duration_ms": 6.145164,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "137518",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34700634437619,
+    "duration_ms": 6.192005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "137742",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34701147771074,
+    "duration_ms": 6.132084,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "138687",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34701496517290,
+    "duration_ms": 6.195085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "138911",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34702014054119,
+    "duration_ms": 6.127004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "139856",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34702362740645,
+    "duration_ms": 6.183685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "140080",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34702876690121,
+    "duration_ms": 6.125564,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "141025",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34703228521460,
+    "duration_ms": 6.200724,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "141249",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34703749887020,
+    "duration_ms": 6.130964,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "142194",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34704109974665,
+    "duration_ms": 6.190844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "142418",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34704621693858,
+    "duration_ms": 6.127644,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "143363",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34704971285966,
+    "duration_ms": 6.187724,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "143594",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34705453666818,
+    "duration_ms": 0.00264,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "143909",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34705459693472,
+    "duration_ms": 0.00252,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "144161",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34705507676026,
+    "duration_ms": 6.170645,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "145101",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34705839862862,
+    "duration_ms": 6.185604,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "145325",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34706328976839,
+    "duration_ms": 6.136284,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "146270",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34706660704433,
+    "duration_ms": 6.182005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "146494",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34707163815921,
+    "duration_ms": 6.123444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "147439",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34707497699927,
+    "duration_ms": 6.227565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "147663",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34707981538570,
+    "duration_ms": 6.123925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "148608",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34708316263558,
+    "duration_ms": 6.215365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "148832",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34708803166513,
+    "duration_ms": 6.130684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "149777",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34709137597510,
+    "duration_ms": 6.181045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "150001",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34709632096252,
+    "duration_ms": 6.166804,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "150946",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34709968485140,
+    "duration_ms": 6.191485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "151170",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34710459446528,
+    "duration_ms": 6.135925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "152115",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34710797270017,
+    "duration_ms": 6.192365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "152339",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34711282966122,
+    "duration_ms": 6.124804,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "153284",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34711619511041,
+    "duration_ms": 6.182965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "153515",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34712103648244,
+    "duration_ms": 0.00928,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "153830",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34712109551978,
+    "duration_ms": 0.0028,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "154082",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34712159642674,
+    "duration_ms": 6.178565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "155022",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34712487399456,
+    "duration_ms": 6.199245,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "155246",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34712984624090,
+    "duration_ms": 6.125084,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "156191",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34713323241799,
+    "duration_ms": 6.181965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "156415",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34713809417694,
+    "duration_ms": 6.171605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "157360",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34714144094061,
+    "duration_ms": 6.194845,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "157584",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34714648009520,
+    "duration_ms": 6.189484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "158529",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34714986225359,
+    "duration_ms": 6.188485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "158753",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34715502548496,
+    "duration_ms": 6.133484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "159698",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34715853903624,
+    "duration_ms": 6.198085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "159922",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34716354030069,
+    "duration_ms": 6.132005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "160867",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34716692052839,
+    "duration_ms": 6.191205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "161091",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34717185095358,
+    "duration_ms": 6.130005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "162036",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34717523742048,
+    "duration_ms": 6.238805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "162260",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34718013772487,
+    "duration_ms": 6.179204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "163205",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34718354094037,
+    "duration_ms": 6.189245,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "163436",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34718838578222,
+    "duration_ms": 0.00852,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "163751",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34718845309657,
+    "duration_ms": 0.00256,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "164003",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34718890950069,
+    "duration_ms": 6.198444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "164943",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34719228110597,
+    "duration_ms": 6.199645,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "165167",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34719723806569,
+    "duration_ms": 6.151005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "166112",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34720055445514,
+    "duration_ms": 6.193445,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "166336",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34720539844858,
+    "duration_ms": 6.140844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "167281",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34720872768574,
+    "duration_ms": 6.223285,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "167505",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34721355077427,
+    "duration_ms": 6.128004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "168450",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34721689543533,
+    "duration_ms": 6.188205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "168674",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34722173990317,
+    "duration_ms": 6.123565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "169619",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34722509018115,
+    "duration_ms": 6.234845,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "169843",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34722991742357,
+    "duration_ms": 6.134205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "170788",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34723328910876,
+    "duration_ms": 6.179365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "171012",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34723818041664,
+    "duration_ms": 6.128924,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "171957",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34724159163276,
+    "duration_ms": 6.197804,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "172181",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34724644090369,
+    "duration_ms": 6.128565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "173126",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34724983443790,
+    "duration_ms": 6.206605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "173357",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34725465551452,
+    "duration_ms": 0.008,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "173672",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34725471584817,
+    "duration_ms": 0.00252,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "173924",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34725515421958,
+    "duration_ms": 6.174364,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "175098",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34725941812139,
+    "duration_ms": 6.191405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "175322",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34726426952914,
+    "duration_ms": 6.144045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "176493",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34726899293609,
+    "duration_ms": 6.201805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "176717",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34727391030438,
+    "duration_ms": 6.129284,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "177888",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34727936949225,
+    "duration_ms": 6.202884,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "178112",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34728417372506,
+    "duration_ms": 6.131244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "179283",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34728953533266,
+    "duration_ms": 6.189605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "179507",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34729453940941,
+    "duration_ms": 6.122085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "180678",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34730047348171,
+    "duration_ms": 6.180565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "180902",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34730538661251,
+    "duration_ms": 6.137644,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "182073",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34731155796378,
+    "duration_ms": 6.184925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "182297",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34731634625478,
+    "duration_ms": 6.134684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "183468",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34732285661739,
+    "duration_ms": 6.194045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "183692",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34732783417652,
+    "duration_ms": 6.146365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "184863",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34733486118390,
+    "duration_ms": 6.207605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "185094",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34733984269874,
+    "duration_ms": 0.00876,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "185646",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34733993083790,
+    "duration_ms": 0.00272,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "185898",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34734040794734,
+    "duration_ms": 6.151165,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "186838",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34734377225653,
+    "duration_ms": 6.220685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "187062",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34734922016029,
+    "duration_ms": 6.141485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "188007",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34735257638637,
+    "duration_ms": 6.184365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "188231",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34735766607529,
+    "duration_ms": 6.173124,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "189176",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34736134263170,
+    "duration_ms": 6.190604,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "189400",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34736635138454,
+    "duration_ms": 6.265685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "190345",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34737010282421,
+    "duration_ms": 6.189284,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "190569",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34737521309384,
+    "duration_ms": 6.118204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "191514",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34737864364136,
+    "duration_ms": 6.180925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "191738",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34738383634455,
+    "duration_ms": 6.150044,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "192683",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34738732003742,
+    "duration_ms": 6.334484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "192907",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34739242015194,
+    "duration_ms": 6.132004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "193852",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34739883928929,
+    "duration_ms": 9.879757,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "194076",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34740501454557,
+    "duration_ms": 6.154564,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "195021",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34740853389416,
+    "duration_ms": 6.235445,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "195252",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34741332947287,
+    "duration_ms": 0.00956,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "195567",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34741338867041,
+    "duration_ms": 0.00664,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "195819",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34741379077110,
+    "duration_ms": 6.214564,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "196759",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34741710160174,
+    "duration_ms": 6.205885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "196983",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34742205762776,
+    "duration_ms": 6.133404,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "197928",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34742543748685,
+    "duration_ms": 6.184085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "198152",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34743038191777,
+    "duration_ms": 6.132364,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "199097",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34743401778104,
+    "duration_ms": 6.187765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "199321",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34743885202418,
+    "duration_ms": 6.122884,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "200266",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34744219329864,
+    "duration_ms": 6.182205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "200490",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34744704953538,
+    "duration_ms": 6.123004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "201435",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34745043594828,
+    "duration_ms": 6.182925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "201659",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34745534394137,
+    "duration_ms": 6.248164,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "202604",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34745880681243,
+    "duration_ms": 6.188244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "202828",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34746364396125,
+    "duration_ms": 6.122685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "203773",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34746705589547,
+    "duration_ms": 6.182125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "203997",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34747187929930,
+    "duration_ms": 6.126644,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "204942",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34747527638560,
+    "duration_ms": 6.190285,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "205173",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34748020499061,
+    "duration_ms": 0.00868,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "205488",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34748026567515,
+    "duration_ms": 0.00852,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "205740",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34748065602312,
+    "duration_ms": 6.165404,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "206680",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34748397567627,
+    "duration_ms": 6.183485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "206904",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34748879481379,
+    "duration_ms": 6.134565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "207849",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34749212124625,
+    "duration_ms": 6.180125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "208073",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34749689893064,
+    "duration_ms": 6.124324,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "209018",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34750022956380,
+    "duration_ms": 6.191765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "209242",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34750508924965,
+    "duration_ms": 6.130085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "210187",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34750870893102,
+    "duration_ms": 6.192684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "210411",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34751373834398,
+    "duration_ms": 6.113885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "211356",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34751713692469,
+    "duration_ms": 6.190365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "211580",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34752195470111,
+    "duration_ms": 6.121284,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "212525",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34752533568791,
+    "duration_ms": 6.188645,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "212749",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34753013703002,
+    "duration_ms": 6.122965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "213694",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34753351813211,
+    "duration_ms": 6.193725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "213918",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34753829803501,
+    "duration_ms": 6.129764,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "214863",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34754172966034,
+    "duration_ms": 6.182765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "215094",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34754649256412,
+    "duration_ms": 0.0092,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "215409",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34754655532746,
+    "duration_ms": 0.00828,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "215661",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34754697853556,
+    "duration_ms": 6.172844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "216601",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34755039536849,
+    "duration_ms": 6.195004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "216825",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34755551613852,
+    "duration_ms": 6.131244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "217770",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34755901933300,
+    "duration_ms": 6.178845,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "217994",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34756398611632,
+    "duration_ms": 6.132485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "218939",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34756731278008,
+    "duration_ms": 6.183085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "219163",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34757222510147,
+    "duration_ms": 6.125764,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "220108",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34757573584926,
+    "duration_ms": 6.187445,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "220332",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34758078617545,
+    "duration_ms": 6.131524,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "221277",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34758421087077,
+    "duration_ms": 6.186485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "221501",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34758899415466,
+    "duration_ms": 6.121325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "222446",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34759237381636,
+    "duration_ms": 6.183765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "222670",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34759716146556,
+    "duration_ms": 6.117724,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "223615",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34760054901846,
+    "duration_ms": 6.188685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "223839",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34760541109371,
+    "duration_ms": 6.116204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "224784",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34760882994173,
+    "duration_ms": 6.192725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "225015",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34761361875964,
+    "duration_ms": 0.003,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "225330",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34761367704668,
+    "duration_ms": 0.00268,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "225582",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34761411649608,
+    "duration_ms": 6.196364,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "226522",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34761741573532,
+    "duration_ms": 6.179325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "226746",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34762224403325,
+    "duration_ms": 6.123685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "227691",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34762557034950,
+    "duration_ms": 6.179405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "227915",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34763038150102,
+    "duration_ms": 6.126244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "228860",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34763371994088,
+    "duration_ms": 6.181005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "229084",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34763856068712,
+    "duration_ms": 6.125325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "230029",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34764190646589,
+    "duration_ms": 6.189885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "230253",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34764671230181,
+    "duration_ms": 6.118404,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "231198",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34765008083219,
+    "duration_ms": 6.181525,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "231422",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34765488035269,
+    "duration_ms": 6.128605,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "232367",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34765826516519,
+    "duration_ms": 6.187485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "232591",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34766307963821,
+    "duration_ms": 6.122845,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "233536",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34766646993312,
+    "duration_ms": 6.190765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "233760",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34767134798137,
+    "duration_ms": 6.136965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "234705",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34767474242458,
+    "duration_ms": 6.186085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "234936",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34767955778821,
+    "duration_ms": 0.00264,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "235251",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34767961784835,
+    "duration_ms": 0.00908,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "235931",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34768254260832,
+    "duration_ms": 6.134564,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "237105",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34768670534497,
+    "duration_ms": 6.185125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "237759",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34769390253177,
+    "duration_ms": 6.128765,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "238930",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34769860337771,
+    "duration_ms": 6.214725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "239584",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34770581027372,
+    "duration_ms": 6.127324,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "240755",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34771084625539,
+    "duration_ms": 6.194125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "241409",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34771808663942,
+    "duration_ms": 6.138805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "242580",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34772347590495,
+    "duration_ms": 6.186365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "243234",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34773068326146,
+    "duration_ms": 6.132725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "244405",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34773657764025,
+    "duration_ms": 6.201764,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "245059",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34774377722575,
+    "duration_ms": 6.131245,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "246230",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34774967497884,
+    "duration_ms": 6.191204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "246884",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34775674297155,
+    "duration_ms": 6.133005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "248055",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34776286456359,
+    "duration_ms": 6.192164,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "248709",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34776979394150,
+    "duration_ms": 6.121885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "249880",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34777606583445,
+    "duration_ms": 6.190085,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "250213",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34778071068515,
+    "duration_ms": 0.01116,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "250765",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34778079692271,
+    "duration_ms": 0.00868,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "251019",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34778122646351,
+    "duration_ms": 6.169205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "251959",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34778462290923,
+    "duration_ms": 6.188764,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "252183",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34778951877779,
+    "duration_ms": 6.119005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "253128",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34779286146656,
+    "duration_ms": 6.186805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "253352",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34779767544448,
+    "duration_ms": 6.115725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "254297",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34780101753195,
+    "duration_ms": 6.186565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "254521",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34780585571598,
+    "duration_ms": 6.116684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "255466",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34780932129774,
+    "duration_ms": 6.185365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "255690",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34781413483535,
+    "duration_ms": 6.111445,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "256635",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34781751509295,
+    "duration_ms": 6.191365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "256859",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34782243052994,
+    "duration_ms": 6.117565,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "257804",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34782584979036,
+    "duration_ms": 6.183685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "258028",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34783071383051,
+    "duration_ms": 6.121365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "258973",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34783412167663,
+    "duration_ms": 6.185205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "259197",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34783892739144,
+    "duration_ms": 6.122685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "260142",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34784232114794,
+    "duration_ms": 6.206405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "260373",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34784725978176,
+    "duration_ms": 0.00264,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "260688",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34784731763730,
+    "duration_ms": 0.0108,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "260940",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34784777737252,
+    "duration_ms": 6.273485,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "261880",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34785113288430,
+    "duration_ms": 6.298644,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "262104",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34785593408480,
+    "duration_ms": 6.127004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "263049",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34785927716957,
+    "duration_ms": 6.184965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "263273",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34786400887593,
+    "duration_ms": 6.138444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "264218",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34786735890790,
+    "duration_ms": 6.187925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "264442",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34787207019955,
+    "duration_ms": 6.125044,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "265387",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34787543316173,
+    "duration_ms": 6.185325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "265611",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34788033239981,
+    "duration_ms": 6.126204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "266556",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34788376035084,
+    "duration_ms": 6.195125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "266780",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34788847481989,
+    "duration_ms": 6.133964,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "267725",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34789186967349,
+    "duration_ms": 6.183205,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "267949",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34789659541544,
+    "duration_ms": 6.130645,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "268894",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34790000511566,
+    "duration_ms": 6.188325,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "269118",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34790473800962,
+    "duration_ms": 6.121244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "270063",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34790814454603,
+    "duration_ms": 6.195805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "270294",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34791282629246,
+    "duration_ms": 0.009,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "270609",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34791288943121,
+    "duration_ms": 0.00996,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "270861",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34791326456167,
+    "duration_ms": 6.161084,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "271801",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34791657575021,
+    "duration_ms": 6.205965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "272025",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34792136352491,
+    "duration_ms": 6.126484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "272970",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34792476283333,
+    "duration_ms": 6.191844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "273194",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34792962003237,
+    "duration_ms": 6.122365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "274139",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34793296930614,
+    "duration_ms": 6.181645,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "274363",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34793785685232,
+    "duration_ms": 6.118644,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "275308",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34794129144914,
+    "duration_ms": 6.178885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "275532",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34794610516046,
+    "duration_ms": 6.133125,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "276477",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34794946986445,
+    "duration_ms": 6.179124,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "276701",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34795426771415,
+    "duration_ms": 6.120045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "277646",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34795763909834,
+    "duration_ms": 6.189845,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "277870",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34796251275170,
+    "duration_ms": 6.124724,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "278815",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34796592223201,
+    "duration_ms": 6.182405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "279039",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34797063535666,
+    "duration_ms": 6.124204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "279984",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34797391056688,
+    "duration_ms": 6.185845,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "280215",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34797849056214,
+    "duration_ms": 0.00804,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "280530",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34797854769318,
+    "duration_ms": 0.01056,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "280782",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34797896204058,
+    "duration_ms": 6.167804,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "281722",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34798226235980,
+    "duration_ms": 6.189365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "281946",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34798725959405,
+    "duration_ms": 6.129444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "282891",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34799086265941,
+    "duration_ms": 6.180284,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "283115",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34799600273185,
+    "duration_ms": 6.159285,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "284060",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34799953044195,
+    "duration_ms": 6.212685,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "284284",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34800451692569,
+    "duration_ms": 6.128885,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "285229",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34800791349500,
+    "duration_ms": 6.181965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "285453",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34801278901756,
+    "duration_ms": 6.125365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "286398",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34801618310886,
+    "duration_ms": 6.246005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "286622",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34802118497872,
+    "duration_ms": 6.145444,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "287567",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34802460033324,
+    "duration_ms": 6.192124,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "287791",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34802954504655,
+    "duration_ms": 6.135844,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "288736",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34803311905918,
+    "duration_ms": 6.192045,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "288960",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34803826605024,
+    "duration_ms": 6.134524,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "289905",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34804177728803,
+    "duration_ms": 6.195204,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "290136",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34804684385821,
+    "duration_ms": 0.009,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "290451",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34804690162355,
+    "duration_ms": 0.0094,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "290703",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34804729849584,
+    "duration_ms": 6.161404,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "291643",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34805076009320,
+    "duration_ms": 6.192524,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "291867",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34805592250055,
+    "duration_ms": 6.116805,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "292812",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34805941015992,
+    "duration_ms": 6.181965,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "293036",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34806448071733,
+    "duration_ms": 6.124684,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "293981",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34806788116573,
+    "duration_ms": 6.188285,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "294205",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34807270172615,
+    "duration_ms": 6.134405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "295150",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34807607422434,
+    "duration_ms": 6.190365,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "295374",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34808107130740,
+    "duration_ms": 6.156244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "296319",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34808461342521,
+    "duration_ms": 6.203324,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "296543",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34808964836637,
+    "duration_ms": 6.121964,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "297488",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34809306807070,
+    "duration_ms": 6.188285,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "297712",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34809789522592,
+    "duration_ms": 6.123005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "298657",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34810126255121,
+    "duration_ms": 6.177725,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "298881",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34810606370942,
+    "duration_ms": 6.120005,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "299826",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34810945810333,
+    "duration_ms": 6.178604,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "300057",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811438856053,
+    "duration_ms": 0.00704,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "300372",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811444796677,
+    "duration_ms": 0.00808,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "300624",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811487776437,
+    "duration_ms": 6.211244,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "301541",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811535502511,
+    "duration_ms": 6.132324,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "302460",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811582927704,
+    "duration_ms": 6.132925,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "303379",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811630098378,
+    "duration_ms": 6.123044,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "304298",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811677183012,
+    "duration_ms": 6.134484,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "305217",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811724444855,
+    "duration_ms": 6.141004,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "306136",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811771289628,
+    "duration_ms": 6.127164,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "307055",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34811818208291,
+    "duration_ms": 6.147405,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "308202",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34812902070411,
+    "duration_ms": 6.189364,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "308433",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813406909699,
+    "duration_ms": 0.01168,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "308951",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813419261258,
+    "duration_ms": 0.01056,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "309203",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813446951837,
+    "duration_ms": 1.876921,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "310274",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813638251492,
+    "duration_ms": 1.960241,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "310506",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813892689053,
+    "duration_ms": 0.00796,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "310821",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813900418079,
+    "duration_ms": 0.01128,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "311073",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34813930881380,
+    "duration_ms": 1.801442,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "312138",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814110875107,
+    "duration_ms": 1.892562,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "312370",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814355261461,
+    "duration_ms": 0.00752,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "312685",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814363010836,
+    "duration_ms": 0.01068,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "312937",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814395055239,
+    "duration_ms": 1.694401,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "313996",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814564722180,
+    "duration_ms": 1.758241,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "314228",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814817101389,
+    "duration_ms": 0.00832,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "314543",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814824818234,
+    "duration_ms": 0.00268,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "314795",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34814851815764,
+    "duration_ms": 1.606001,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "315960",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815175712823,
+    "duration_ms": 1.660442,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "316192",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815404284565,
+    "duration_ms": 0.0076,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "316614",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815416538304,
+    "duration_ms": 0.0022,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "316866",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815445110165,
+    "duration_ms": 1.500601,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "317910",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815595495491,
+    "duration_ms": 1.607481,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "318142",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815813602496,
+    "duration_ms": 0.01024,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "318457",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815821809432,
+    "duration_ms": 0.01116,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "318709",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815849332761,
+    "duration_ms": 1.410001,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "319747",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34815990871321,
+    "duration_ms": 1.513281,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "319979",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816195866256,
+    "duration_ms": 0.00756,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "320294",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816203691402,
+    "duration_ms": 0.00988,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "320546",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816233374633,
+    "duration_ms": 1.319441,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "321578",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816366555418,
+    "duration_ms": 1.432281,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "321810",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816574581025,
+    "duration_ms": 0.01104,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "322125",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816582386390,
+    "duration_ms": 0.01088,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "322377",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816613473122,
+    "duration_ms": 1.253041,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "323510",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34816862911840,
+    "duration_ms": 1.288081,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "323742",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817057075758,
+    "duration_ms": 0.01076,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "324164",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817068959976,
+    "duration_ms": 0.0026,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "324416",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817096961386,
+    "duration_ms": 1.131401,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "325436",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817208673195,
+    "duration_ms": 1.21548,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "325668",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817401065791,
+    "duration_ms": 0.00744,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "325983",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817408771977,
+    "duration_ms": 0.01136,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "326235",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817440360019,
+    "duration_ms": 1.027681,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "327249",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817543610332,
+    "duration_ms": 1.139401,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "327481",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817728638484,
+    "duration_ms": 0.00952,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "327796",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817736351950,
+    "duration_ms": 0.00284,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "328048",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817766879271,
+    "duration_ms": 0.932641,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "329056",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34817863275319,
+    "duration_ms": 1.006121,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "329288",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818036274182,
+    "duration_ms": 0.01136,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "329603",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818043978268,
+    "duration_ms": 0.00868,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "329855",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818075237500,
+    "duration_ms": 0.838441,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "330969",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818246207180,
+    "duration_ms": 0.944681,
+    "grid_x": "10240"
+  },
+  {
+    "correlation": "331201",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818415757621,
+    "duration_ms": 0.00876,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "331623",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818427574919,
+    "duration_ms": 0.00224,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "331878",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818458712631,
+    "duration_ms": 0.00308,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "332874",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818534337476,
+    "duration_ms": 0.00392,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "333103",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818695481119,
+    "duration_ms": 0.005,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "333418",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818703303645,
+    "duration_ms": 0.00404,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "333673",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818732759576,
+    "duration_ms": 0.00328,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "334663",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818799190533,
+    "duration_ms": 0.00348,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "334892",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818951549401,
+    "duration_ms": 0.00756,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "335207",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818959384546,
+    "duration_ms": 0.00872,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "335462",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34818987336396,
+    "duration_ms": 0.00332,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "336446",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819044646457,
+    "duration_ms": 0.00372,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "336675",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819189072319,
+    "duration_ms": 0.01072,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "336990",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819196821246,
+    "duration_ms": 0.00952,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "337245",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819224427534,
+    "duration_ms": 0.0032,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "338330",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819319830633,
+    "duration_ms": 0.00824,
+    "grid_x": "1024"
+  },
+  {
+    "correlation": "338559",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819446262562,
+    "duration_ms": 0.00944,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "338981",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819457882880,
+    "duration_ms": 0.0026,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "339236",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819486977181,
+    "duration_ms": 0.00912,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "340208",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819525524378,
+    "duration_ms": 0.0082,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "340437",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819651311727,
+    "duration_ms": 0.01152,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "340752",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819658918703,
+    "duration_ms": 0.01132,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "341007",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819689874785,
+    "duration_ms": 0.00372,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "341988",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819719849936,
+    "duration_ms": 0.00344,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "342232",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819845067705,
+    "duration_ms": 0.01096,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "342547",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819852739040,
+    "duration_ms": 0.00864,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "342802",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819881719631,
+    "duration_ms": 0.00344,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "343777",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34819902019525,
+    "duration_ms": 0.00332,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "344021",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34820011496523,
+    "duration_ms": 0.00804,
+    "grid_x": "512"
+  },
+  {
+    "correlation": "344336",
+    "api": "hipMemcpyAsync",
+    "kernel_start": 34820019081878,
+    "duration_ms": 0.00268,
+    "grid_x": "512"
+  }
+]

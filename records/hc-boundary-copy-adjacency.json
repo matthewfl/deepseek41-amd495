@@ -1,0 +1,3857 @@
+{
+  "scope": "source-correlated firstcopy beforesecondcopy/HCollapse andlastcopy; bytes inferred fromHCgeometry, noAPIarguments",
+  "rows": [
+    {
+      "boundary": "entry",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "85671",
+      "ms": 0.02036,
+      "grid_x": "512",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "87965",
+      "ms": 6.223084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "89244",
+      "ms": 6.401005,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "90523",
+      "ms": 6.178084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "91802",
+      "ms": 6.202725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "93081",
+      "ms": 6.211644,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "94360",
+      "ms": 6.236684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "95639",
+      "ms": 6.224284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 8192,
+      "correlation": "96918",
+      "ms": 6.187924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 0,
+      "tokens": 17,
+      "correlation": "96935",
+      "ms": 0.00928,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 0,
+      "tokens": 17,
+      "correlation": "97478",
+      "ms": 0.01124,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "100534",
+      "ms": 6.175565,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "102122",
+      "ms": 6.177804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "103710",
+      "ms": 6.185204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "105298",
+      "ms": 6.187444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "106886",
+      "ms": 6.188604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "108474",
+      "ms": 6.184724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "110062",
+      "ms": 6.185485,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 8192,
+      "correlation": "111650",
+      "ms": 6.196805,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 1,
+      "tokens": 17,
+      "correlation": "112304",
+      "ms": 0.01384,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "112315",
+      "ms": 6.582724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "113723",
+      "ms": 6.245885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "113728",
+      "ms": 6.172844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "115118",
+      "ms": 6.241924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "115123",
+      "ms": 6.170444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "116513",
+      "ms": 6.188725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "116518",
+      "ms": 6.133084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "117908",
+      "ms": 6.192684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "117913",
+      "ms": 6.129725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "119303",
+      "ms": 6.187245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "119308",
+      "ms": 6.130804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "120698",
+      "ms": 6.188924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "120703",
+      "ms": 6.136605,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "122093",
+      "ms": 6.189564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "122098",
+      "ms": 6.132444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 8192,
+      "correlation": "123492",
+      "ms": 6.201605,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 2,
+      "tokens": 17,
+      "correlation": "123501",
+      "ms": 0.015,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 2,
+      "tokens": 17,
+      "correlation": "124304",
+      "ms": 0.01124,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "124313",
+      "ms": 6.285885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "125475",
+      "ms": 6.196125,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "125480",
+      "ms": 6.132484,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "126644",
+      "ms": 6.191844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "126649",
+      "ms": 6.133924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "127813",
+      "ms": 6.191404,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "127818",
+      "ms": 6.135325,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "128982",
+      "ms": 6.197564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "128987",
+      "ms": 6.161445,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "130151",
+      "ms": 6.334365,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "130156",
+      "ms": 6.364564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "131320",
+      "ms": 6.329405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "131325",
+      "ms": 6.144204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "132489",
+      "ms": 6.181564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "132494",
+      "ms": 6.136445,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 8192,
+      "correlation": "133658",
+      "ms": 6.179884,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 3,
+      "tokens": 17,
+      "correlation": "133667",
+      "ms": 0.01348,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 3,
+      "tokens": 17,
+      "correlation": "134228",
+      "ms": 0.01452,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "134237",
+      "ms": 6.381324,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "135396",
+      "ms": 6.175244,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "135401",
+      "ms": 6.122485,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "136565",
+      "ms": 6.189564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "136570",
+      "ms": 6.120924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "137734",
+      "ms": 6.185844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "137739",
+      "ms": 6.124684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "138903",
+      "ms": 6.184004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "138908",
+      "ms": 6.133445,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "140072",
+      "ms": 6.184364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "140077",
+      "ms": 6.132005,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "141241",
+      "ms": 6.181524,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "141246",
+      "ms": 6.126125,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "142410",
+      "ms": 6.228245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "142415",
+      "ms": 6.133084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 8192,
+      "correlation": "143579",
+      "ms": 6.217525,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 4,
+      "tokens": 17,
+      "correlation": "143588",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 4,
+      "tokens": 17,
+      "correlation": "144149",
+      "ms": 0.01404,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "144158",
+      "ms": 6.311204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "145317",
+      "ms": 6.227925,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "145322",
+      "ms": 6.123604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "146486",
+      "ms": 6.218885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "146491",
+      "ms": 6.122964,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "147655",
+      "ms": 6.169285,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "147660",
+      "ms": 6.127204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "148824",
+      "ms": 6.229485,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "148829",
+      "ms": 6.129364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "149993",
+      "ms": 6.177724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "149998",
+      "ms": 6.132405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "151162",
+      "ms": 6.178044,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "151167",
+      "ms": 6.137604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "152331",
+      "ms": 6.195005,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "152336",
+      "ms": 6.172324,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 8192,
+      "correlation": "153500",
+      "ms": 6.181725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 5,
+      "tokens": 17,
+      "correlation": "153509",
+      "ms": 0.0138,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 5,
+      "tokens": 17,
+      "correlation": "154070",
+      "ms": 0.0148,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "154079",
+      "ms": 6.379924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "155238",
+      "ms": 6.182204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "155243",
+      "ms": 6.123925,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "156407",
+      "ms": 6.187284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "156412",
+      "ms": 6.127724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "157576",
+      "ms": 6.180004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "157581",
+      "ms": 6.141485,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "158745",
+      "ms": 6.235444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "158750",
+      "ms": 6.133485,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "159914",
+      "ms": 6.182484,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "159919",
+      "ms": 6.134764,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "161083",
+      "ms": 6.223404,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "161088",
+      "ms": 6.122964,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "162252",
+      "ms": 6.175484,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "162257",
+      "ms": 6.136045,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 8192,
+      "correlation": "163421",
+      "ms": 6.187925,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 6,
+      "tokens": 17,
+      "correlation": "163430",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 6,
+      "tokens": 17,
+      "correlation": "163991",
+      "ms": 0.0134,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "164000",
+      "ms": 6.398084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "165159",
+      "ms": 6.182604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "165164",
+      "ms": 6.124364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "166328",
+      "ms": 6.214565,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "166333",
+      "ms": 6.127044,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "167497",
+      "ms": 6.178445,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "167502",
+      "ms": 6.128284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "168666",
+      "ms": 6.223725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "168671",
+      "ms": 6.119884,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "169835",
+      "ms": 6.183605,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "169840",
+      "ms": 6.118204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "171004",
+      "ms": 6.180124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "171009",
+      "ms": 6.125005,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "172173",
+      "ms": 6.225645,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "172178",
+      "ms": 6.133404,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 8192,
+      "correlation": "173342",
+      "ms": 6.244204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 7,
+      "tokens": 17,
+      "correlation": "173351",
+      "ms": 0.01356,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 7,
+      "tokens": 17,
+      "correlation": "173912",
+      "ms": 0.0098,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "173921",
+      "ms": 6.324044,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "175314",
+      "ms": 6.195965,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "175319",
+      "ms": 6.128524,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "176709",
+      "ms": 6.217164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "176714",
+      "ms": 6.133405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "178104",
+      "ms": 6.177365,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "178109",
+      "ms": 6.137724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "179499",
+      "ms": 6.186724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "179504",
+      "ms": 6.133444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "180894",
+      "ms": 6.200365,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "180899",
+      "ms": 6.141084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "182289",
+      "ms": 6.177725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "182294",
+      "ms": 6.131244,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "183684",
+      "ms": 6.184245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "183689",
+      "ms": 6.126364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 8192,
+      "correlation": "185079",
+      "ms": 6.210124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 8,
+      "tokens": 17,
+      "correlation": "185088",
+      "ms": 0.01344,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 8,
+      "tokens": 17,
+      "correlation": "185886",
+      "ms": 0.01448,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "185895",
+      "ms": 6.356164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "187054",
+      "ms": 6.178484,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "187059",
+      "ms": 6.124284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "188223",
+      "ms": 6.189084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "188228",
+      "ms": 6.128085,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "189392",
+      "ms": 6.364725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "189397",
+      "ms": 6.297924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "190561",
+      "ms": 6.196804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "190566",
+      "ms": 6.157244,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "191730",
+      "ms": 6.184245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "191735",
+      "ms": 6.145084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "192899",
+      "ms": 6.179604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "192904",
+      "ms": 6.131805,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "194068",
+      "ms": 6.188605,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "194073",
+      "ms": 6.123084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 8192,
+      "correlation": "195237",
+      "ms": 6.188685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 9,
+      "tokens": 17,
+      "correlation": "195246",
+      "ms": 0.01392,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 9,
+      "tokens": 17,
+      "correlation": "195807",
+      "ms": 0.01372,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "195816",
+      "ms": 6.265004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "196975",
+      "ms": 6.213964,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "196980",
+      "ms": 6.126045,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "198144",
+      "ms": 6.184844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "198149",
+      "ms": 6.122365,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "199313",
+      "ms": 6.203685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "199318",
+      "ms": 6.119084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "200482",
+      "ms": 6.184765,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "200487",
+      "ms": 6.120644,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "201651",
+      "ms": 6.187205,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "201656",
+      "ms": 6.184764,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "202820",
+      "ms": 6.180965,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "202825",
+      "ms": 6.135044,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "203989",
+      "ms": 6.178085,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "203994",
+      "ms": 6.134604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 8192,
+      "correlation": "205158",
+      "ms": 6.179804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 10,
+      "tokens": 17,
+      "correlation": "205167",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 10,
+      "tokens": 17,
+      "correlation": "205728",
+      "ms": 0.01364,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "205737",
+      "ms": 6.266284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "206896",
+      "ms": 6.180284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "206901",
+      "ms": 6.123444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "208065",
+      "ms": 6.173645,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "208070",
+      "ms": 6.114644,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "209234",
+      "ms": 6.193685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "209239",
+      "ms": 6.115044,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "210403",
+      "ms": 6.177764,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "210408",
+      "ms": 6.121124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "211572",
+      "ms": 6.177405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "211577",
+      "ms": 6.119284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "212741",
+      "ms": 6.192725,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "212746",
+      "ms": 6.128684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "213910",
+      "ms": 6.181125,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "213915",
+      "ms": 6.127684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 8192,
+      "correlation": "215079",
+      "ms": 6.184405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 11,
+      "tokens": 17,
+      "correlation": "215088",
+      "ms": 0.0134,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 11,
+      "tokens": 17,
+      "correlation": "215649",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "215658",
+      "ms": 6.317205,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "216817",
+      "ms": 6.183324,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "216822",
+      "ms": 6.120565,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "217986",
+      "ms": 6.186685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "217991",
+      "ms": 6.124564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "219155",
+      "ms": 6.181564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "219160",
+      "ms": 6.118965,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "220324",
+      "ms": 6.179524,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "220329",
+      "ms": 6.120404,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "221493",
+      "ms": 6.189204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "221498",
+      "ms": 6.122324,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "222662",
+      "ms": 6.180365,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "222667",
+      "ms": 6.124924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "223831",
+      "ms": 6.181245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "223836",
+      "ms": 6.131084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 8192,
+      "correlation": "225000",
+      "ms": 6.177125,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 12,
+      "tokens": 17,
+      "correlation": "225009",
+      "ms": 0.01452,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 12,
+      "tokens": 17,
+      "correlation": "225570",
+      "ms": 0.01136,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "225579",
+      "ms": 6.338525,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "226738",
+      "ms": 6.182005,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "226743",
+      "ms": 6.123124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "227907",
+      "ms": 6.180685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "227912",
+      "ms": 6.113004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "229076",
+      "ms": 6.181765,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "229081",
+      "ms": 6.124244,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "230245",
+      "ms": 6.179885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "230250",
+      "ms": 6.110764,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "231414",
+      "ms": 6.185125,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "231419",
+      "ms": 6.123884,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "232583",
+      "ms": 6.183324,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "232588",
+      "ms": 6.113604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "233752",
+      "ms": 6.191764,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "233757",
+      "ms": 6.119844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 8192,
+      "correlation": "234921",
+      "ms": 6.192125,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 13,
+      "tokens": 17,
+      "correlation": "234930",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 13,
+      "tokens": 17,
+      "correlation": "235491",
+      "ms": 0.01176,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "237321",
+      "ms": 6.178885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "239146",
+      "ms": 6.186765,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "240971",
+      "ms": 6.179605,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "242796",
+      "ms": 6.188605,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "244621",
+      "ms": 6.177765,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "246446",
+      "ms": 6.194685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "248271",
+      "ms": 6.176644,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 8192,
+      "correlation": "250096",
+      "ms": 6.171164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 14,
+      "tokens": 17,
+      "correlation": "251005",
+      "ms": 0.01348,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "251016",
+      "ms": 6.273084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "252175",
+      "ms": 6.180445,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "252180",
+      "ms": 6.116564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "253344",
+      "ms": 6.183044,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "253349",
+      "ms": 6.119964,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "254513",
+      "ms": 6.190085,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "254518",
+      "ms": 6.119204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "255682",
+      "ms": 6.182205,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "255687",
+      "ms": 6.118684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "256851",
+      "ms": 6.190085,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "256856",
+      "ms": 6.120604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "258020",
+      "ms": 6.189565,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "258025",
+      "ms": 6.109764,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "259189",
+      "ms": 6.178564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "259194",
+      "ms": 6.126164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 8192,
+      "correlation": "260358",
+      "ms": 6.185364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 15,
+      "tokens": 17,
+      "correlation": "260367",
+      "ms": 0.01404,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 15,
+      "tokens": 17,
+      "correlation": "260928",
+      "ms": 0.01116,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "260937",
+      "ms": 6.287284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "262096",
+      "ms": 6.174005,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "262101",
+      "ms": 6.121604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "263265",
+      "ms": 6.179244,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "263270",
+      "ms": 6.125124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "264434",
+      "ms": 6.179245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "264439",
+      "ms": 6.124724,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "265603",
+      "ms": 6.179685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "265608",
+      "ms": 6.125524,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "266772",
+      "ms": 6.175124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "266777",
+      "ms": 6.121924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "267941",
+      "ms": 6.184885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "267946",
+      "ms": 6.133844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "269110",
+      "ms": 6.186205,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "269115",
+      "ms": 6.117804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 8192,
+      "correlation": "270279",
+      "ms": 6.205685,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 16,
+      "tokens": 17,
+      "correlation": "270288",
+      "ms": 0.01444,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 16,
+      "tokens": 17,
+      "correlation": "270849",
+      "ms": 0.01112,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "270858",
+      "ms": 6.245324,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "272017",
+      "ms": 6.187645,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "272022",
+      "ms": 6.120164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "273186",
+      "ms": 6.178565,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "273191",
+      "ms": 6.137004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "274355",
+      "ms": 6.179084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "274360",
+      "ms": 6.125925,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "275524",
+      "ms": 6.184404,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "275529",
+      "ms": 6.119204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "276693",
+      "ms": 6.185364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "276698",
+      "ms": 6.124924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "277862",
+      "ms": 6.188084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "277867",
+      "ms": 6.125885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "279031",
+      "ms": 6.178925,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "279036",
+      "ms": 6.127164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 8192,
+      "correlation": "280200",
+      "ms": 6.187924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 17,
+      "tokens": 17,
+      "correlation": "280209",
+      "ms": 0.01392,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 17,
+      "tokens": 17,
+      "correlation": "280770",
+      "ms": 0.0134,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "280779",
+      "ms": 6.383884,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "281938",
+      "ms": 6.192564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "281943",
+      "ms": 6.134564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "283107",
+      "ms": 6.176844,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "283112",
+      "ms": 6.134524,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "284276",
+      "ms": 6.200645,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "284281",
+      "ms": 6.116884,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "285445",
+      "ms": 6.212284,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "285450",
+      "ms": 6.157884,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "286614",
+      "ms": 6.213285,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "286619",
+      "ms": 6.121484,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "287783",
+      "ms": 6.202484,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "287788",
+      "ms": 6.140085,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "288952",
+      "ms": 6.177364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "288957",
+      "ms": 6.176245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 8192,
+      "correlation": "290121",
+      "ms": 6.186244,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 18,
+      "tokens": 17,
+      "correlation": "290130",
+      "ms": 0.01428,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 18,
+      "tokens": 17,
+      "correlation": "290691",
+      "ms": 0.01116,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "290700",
+      "ms": 6.257165,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "291859",
+      "ms": 6.188565,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "291864",
+      "ms": 6.115004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "293028",
+      "ms": 6.174804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "293033",
+      "ms": 6.121405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "294197",
+      "ms": 6.180164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "294202",
+      "ms": 6.135084,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "295366",
+      "ms": 6.193804,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "295371",
+      "ms": 6.124325,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "296535",
+      "ms": 6.180965,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "296540",
+      "ms": 6.126404,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "297704",
+      "ms": 6.188245,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "297709",
+      "ms": 6.121684,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "298873",
+      "ms": 6.184204,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "298878",
+      "ms": 6.130564,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 8192,
+      "correlation": "300042",
+      "ms": 6.179285,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 19,
+      "tokens": 17,
+      "correlation": "300051",
+      "ms": 0.01404,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 19,
+      "tokens": 17,
+      "correlation": "300612",
+      "ms": 0.01056,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "300621",
+      "ms": 6.332765,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "301533",
+      "ms": 6.140444,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "301538",
+      "ms": 6.121924,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "302452",
+      "ms": 6.142765,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "302457",
+      "ms": 6.121364,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "303371",
+      "ms": 6.150885,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "303376",
+      "ms": 6.130604,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "304290",
+      "ms": 6.140164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "304295",
+      "ms": 6.133445,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "305209",
+      "ms": 6.142285,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "305214",
+      "ms": 6.140164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "306128",
+      "ms": 6.154124,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "306133",
+      "ms": 6.115485,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "307047",
+      "ms": 6.151405,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "307052",
+      "ms": 6.134004,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 8192,
+      "correlation": "308418",
+      "ms": 6.189164,
+      "grid_x": "10240",
+      "inferred_bytes": 671088640
+    },
+    {
+      "boundary": "entry",
+      "layer": 20,
+      "tokens": 17,
+      "correlation": "308427",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 20,
+      "tokens": 17,
+      "correlation": "309191",
+      "ms": 0.01108,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 21,
+      "tokens": 2560,
+      "correlation": "309200",
+      "ms": 1.978041,
+      "grid_x": "10240",
+      "inferred_bytes": 209715200
+    },
+    {
+      "boundary": "exit",
+      "layer": 21,
+      "tokens": 2560,
+      "correlation": "310491",
+      "ms": 1.985682,
+      "grid_x": "10240",
+      "inferred_bytes": 209715200
+    },
+    {
+      "boundary": "entry",
+      "layer": 21,
+      "tokens": 17,
+      "correlation": "310500",
+      "ms": 0.01508,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 21,
+      "tokens": 17,
+      "correlation": "311061",
+      "ms": 0.01088,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 22,
+      "tokens": 2432,
+      "correlation": "311070",
+      "ms": 1.887841,
+      "grid_x": "10240",
+      "inferred_bytes": 199229440
+    },
+    {
+      "boundary": "exit",
+      "layer": 22,
+      "tokens": 2432,
+      "correlation": "312355",
+      "ms": 1.854361,
+      "grid_x": "10240",
+      "inferred_bytes": 199229440
+    },
+    {
+      "boundary": "entry",
+      "layer": 22,
+      "tokens": 17,
+      "correlation": "312364",
+      "ms": 0.01396,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 22,
+      "tokens": 17,
+      "correlation": "312925",
+      "ms": 0.0112,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 23,
+      "tokens": 2304,
+      "correlation": "312934",
+      "ms": 1.746801,
+      "grid_x": "10240",
+      "inferred_bytes": 188743680
+    },
+    {
+      "boundary": "exit",
+      "layer": 23,
+      "tokens": 2304,
+      "correlation": "314213",
+      "ms": 1.756241,
+      "grid_x": "10240",
+      "inferred_bytes": 188743680
+    },
+    {
+      "boundary": "entry",
+      "layer": 23,
+      "tokens": 17,
+      "correlation": "314222",
+      "ms": 0.01384,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 23,
+      "tokens": 17,
+      "correlation": "314783",
+      "ms": 0.01376,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 24,
+      "tokens": 2176,
+      "correlation": "314792",
+      "ms": 1.646362,
+      "grid_x": "10240",
+      "inferred_bytes": 178257920
+    },
+    {
+      "boundary": "exit",
+      "layer": 24,
+      "tokens": 2176,
+      "correlation": "316177",
+      "ms": 1.712481,
+      "grid_x": "10240",
+      "inferred_bytes": 178257920
+    },
+    {
+      "boundary": "entry",
+      "layer": 24,
+      "tokens": 17,
+      "correlation": "316186",
+      "ms": 0.01484,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 24,
+      "tokens": 17,
+      "correlation": "316854",
+      "ms": 0.0142,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 25,
+      "tokens": 2048,
+      "correlation": "316863",
+      "ms": 1.552281,
+      "grid_x": "10240",
+      "inferred_bytes": 167772160
+    },
+    {
+      "boundary": "exit",
+      "layer": 25,
+      "tokens": 2048,
+      "correlation": "318127",
+      "ms": 1.573641,
+      "grid_x": "10240",
+      "inferred_bytes": 167772160
+    },
+    {
+      "boundary": "entry",
+      "layer": 25,
+      "tokens": 17,
+      "correlation": "318136",
+      "ms": 0.01464,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 25,
+      "tokens": 17,
+      "correlation": "318697",
+      "ms": 0.01444,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 26,
+      "tokens": 1920,
+      "correlation": "318706",
+      "ms": 1.425481,
+      "grid_x": "10240",
+      "inferred_bytes": 157286400
+    },
+    {
+      "boundary": "exit",
+      "layer": 26,
+      "tokens": 1920,
+      "correlation": "319964",
+      "ms": 1.468841,
+      "grid_x": "10240",
+      "inferred_bytes": 157286400
+    },
+    {
+      "boundary": "entry",
+      "layer": 26,
+      "tokens": 17,
+      "correlation": "319973",
+      "ms": 0.01496,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 26,
+      "tokens": 17,
+      "correlation": "320534",
+      "ms": 0.01252,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 27,
+      "tokens": 1792,
+      "correlation": "320543",
+      "ms": 1.345201,
+      "grid_x": "10240",
+      "inferred_bytes": 146800640
+    },
+    {
+      "boundary": "exit",
+      "layer": 27,
+      "tokens": 1792,
+      "correlation": "321795",
+      "ms": 1.375761,
+      "grid_x": "10240",
+      "inferred_bytes": 146800640
+    },
+    {
+      "boundary": "entry",
+      "layer": 27,
+      "tokens": 17,
+      "correlation": "321804",
+      "ms": 0.01476,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 27,
+      "tokens": 17,
+      "correlation": "322365",
+      "ms": 0.01408,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 28,
+      "tokens": 1664,
+      "correlation": "322374",
+      "ms": 1.223081,
+      "grid_x": "10240",
+      "inferred_bytes": 136314880
+    },
+    {
+      "boundary": "exit",
+      "layer": 28,
+      "tokens": 1664,
+      "correlation": "323727",
+      "ms": 1.279841,
+      "grid_x": "10240",
+      "inferred_bytes": 136314880
+    },
+    {
+      "boundary": "entry",
+      "layer": 28,
+      "tokens": 17,
+      "correlation": "323736",
+      "ms": 0.01484,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 28,
+      "tokens": 17,
+      "correlation": "324404",
+      "ms": 0.01444,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 29,
+      "tokens": 1536,
+      "correlation": "324413",
+      "ms": 1.146521,
+      "grid_x": "10240",
+      "inferred_bytes": 125829120
+    },
+    {
+      "boundary": "exit",
+      "layer": 29,
+      "tokens": 1536,
+      "correlation": "325653",
+      "ms": 1.191361,
+      "grid_x": "10240",
+      "inferred_bytes": 125829120
+    },
+    {
+      "boundary": "entry",
+      "layer": 29,
+      "tokens": 17,
+      "correlation": "325662",
+      "ms": 0.0146,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 29,
+      "tokens": 17,
+      "correlation": "326223",
+      "ms": 0.01452,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 30,
+      "tokens": 1408,
+      "correlation": "326232",
+      "ms": 0.97772,
+      "grid_x": "10240",
+      "inferred_bytes": 115343360
+    },
+    {
+      "boundary": "exit",
+      "layer": 30,
+      "tokens": 1408,
+      "correlation": "327466",
+      "ms": 1.09852,
+      "grid_x": "10240",
+      "inferred_bytes": 115343360
+    },
+    {
+      "boundary": "entry",
+      "layer": 30,
+      "tokens": 17,
+      "correlation": "327475",
+      "ms": 0.01388,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 30,
+      "tokens": 17,
+      "correlation": "328036",
+      "ms": 0.01088,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 31,
+      "tokens": 1280,
+      "correlation": "328045",
+      "ms": 0.887881,
+      "grid_x": "10240",
+      "inferred_bytes": 104857600
+    },
+    {
+      "boundary": "exit",
+      "layer": 31,
+      "tokens": 1280,
+      "correlation": "329273",
+      "ms": 1.000321,
+      "grid_x": "10240",
+      "inferred_bytes": 104857600
+    },
+    {
+      "boundary": "entry",
+      "layer": 31,
+      "tokens": 17,
+      "correlation": "329282",
+      "ms": 0.0144,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 31,
+      "tokens": 17,
+      "correlation": "329843",
+      "ms": 0.00684,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 32,
+      "tokens": 1152,
+      "correlation": "329852",
+      "ms": 0.788361,
+      "grid_x": "10240",
+      "inferred_bytes": 94371840
+    },
+    {
+      "boundary": "exit",
+      "layer": 32,
+      "tokens": 1152,
+      "correlation": "331186",
+      "ms": 0.905121,
+      "grid_x": "10240",
+      "inferred_bytes": 94371840
+    },
+    {
+      "boundary": "entry",
+      "layer": 32,
+      "tokens": 17,
+      "correlation": "331195",
+      "ms": 0.0136,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 32,
+      "tokens": 17,
+      "correlation": "331863",
+      "ms": 0.01492,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 33,
+      "tokens": 1024,
+      "correlation": "331872",
+      "ms": 0.691601,
+      "grid_x": "10240",
+      "inferred_bytes": 83886080
+    },
+    {
+      "boundary": "exit",
+      "layer": 33,
+      "tokens": 1024,
+      "correlation": "333088",
+      "ms": 0.809081,
+      "grid_x": "10240",
+      "inferred_bytes": 83886080
+    },
+    {
+      "boundary": "entry",
+      "layer": 33,
+      "tokens": 17,
+      "correlation": "333097",
+      "ms": 0.0138,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 33,
+      "tokens": 17,
+      "correlation": "333658",
+      "ms": 0.01448,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 34,
+      "tokens": 896,
+      "correlation": "333667",
+      "ms": 0.59432,
+      "grid_x": "10240",
+      "inferred_bytes": 73400320
+    },
+    {
+      "boundary": "exit",
+      "layer": 34,
+      "tokens": 896,
+      "correlation": "334877",
+      "ms": 0.73948,
+      "grid_x": "10240",
+      "inferred_bytes": 73400320
+    },
+    {
+      "boundary": "entry",
+      "layer": 34,
+      "tokens": 17,
+      "correlation": "334886",
+      "ms": 0.01368,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 34,
+      "tokens": 17,
+      "correlation": "335447",
+      "ms": 0.01288,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 35,
+      "tokens": 768,
+      "correlation": "335456",
+      "ms": 0.506281,
+      "grid_x": "10240",
+      "inferred_bytes": 62914560
+    },
+    {
+      "boundary": "exit",
+      "layer": 35,
+      "tokens": 768,
+      "correlation": "336660",
+      "ms": 0.62556,
+      "grid_x": "10240",
+      "inferred_bytes": 62914560
+    },
+    {
+      "boundary": "entry",
+      "layer": 35,
+      "tokens": 17,
+      "correlation": "336669",
+      "ms": 0.01328,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 35,
+      "tokens": 17,
+      "correlation": "337230",
+      "ms": 0.0132,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 36,
+      "tokens": 640,
+      "correlation": "337239",
+      "ms": 0.41128,
+      "grid_x": "10240",
+      "inferred_bytes": 52428800
+    },
+    {
+      "boundary": "exit",
+      "layer": 36,
+      "tokens": 640,
+      "correlation": "338544",
+      "ms": 0.5334,
+      "grid_x": "10240",
+      "inferred_bytes": 52428800
+    },
+    {
+      "boundary": "entry",
+      "layer": 36,
+      "tokens": 17,
+      "correlation": "338553",
+      "ms": 0.01252,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 36,
+      "tokens": 17,
+      "correlation": "339221",
+      "ms": 0.01372,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 37,
+      "tokens": 512,
+      "correlation": "339230",
+      "ms": 0.314361,
+      "grid_x": "10240",
+      "inferred_bytes": 41943040
+    },
+    {
+      "boundary": "exit",
+      "layer": 37,
+      "tokens": 512,
+      "correlation": "340422",
+      "ms": 0.440961,
+      "grid_x": "10240",
+      "inferred_bytes": 41943040
+    },
+    {
+      "boundary": "entry",
+      "layer": 37,
+      "tokens": 17,
+      "correlation": "340431",
+      "ms": 0.01324,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 37,
+      "tokens": 17,
+      "correlation": "340992",
+      "ms": 0.01392,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 38,
+      "tokens": 384,
+      "correlation": "341001",
+      "ms": 0.22048,
+      "grid_x": "10240",
+      "inferred_bytes": 31457280
+    },
+    {
+      "boundary": "exit",
+      "layer": 38,
+      "tokens": 384,
+      "correlation": "342217",
+      "ms": 0.35648,
+      "grid_x": "10240",
+      "inferred_bytes": 31457280
+    },
+    {
+      "boundary": "entry",
+      "layer": 38,
+      "tokens": 17,
+      "correlation": "342226",
+      "ms": 0.0136,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "exit",
+      "layer": 38,
+      "tokens": 17,
+      "correlation": "342787",
+      "ms": 0.01416,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    },
+    {
+      "boundary": "entry",
+      "layer": 39,
+      "tokens": 256,
+      "correlation": "342796",
+      "ms": 0.12928,
+      "grid_x": "10240",
+      "inferred_bytes": 20971520
+    },
+    {
+      "boundary": "exit",
+      "layer": 39,
+      "tokens": 256,
+      "correlation": "344006",
+      "ms": 0.13892,
+      "grid_x": "10240",
+      "inferred_bytes": 20971520
+    },
+    {
+      "boundary": "entry",
+      "layer": 39,
+      "tokens": 17,
+      "correlation": "344015",
+      "ms": 0.01664,
+      "grid_x": "10240",
+      "inferred_bytes": 1392640
+    }
+  ]
+}

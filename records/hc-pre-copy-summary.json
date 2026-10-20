@@ -1,0 +1,569 @@
+{
+  "scope": "adjacent copyBuffer\u2192HCcollapse; bytes inferred from matched ROCTX querytokens and HCinput source geometry, NOT recorded copy arguments",
+  "count": 447,
+  "sum_ms": 2079.358749,
+  "unattributed": 0,
+  "inferred_bytes": 225282621440,
+  "per_layer_tokens": [
+    {
+      "layer": 0,
+      "tokens": 17,
+      "ms": 0.01756,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 0,
+      "tokens": 8192,
+      "ms": 110.57981900000001,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 1,
+      "tokens": 17,
+      "ms": 0.01256,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 1,
+      "tokens": 8192,
+      "ms": 98.746033,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 2,
+      "tokens": 17,
+      "ms": 0.00968,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 2,
+      "tokens": 8192,
+      "ms": 98.987308,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 3,
+      "tokens": 17,
+      "ms": 0.02076,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 3,
+      "tokens": 8192,
+      "ms": 98.910191,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 4,
+      "tokens": 17,
+      "ms": 0.00516,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 4,
+      "tokens": 8192,
+      "ms": 98.60691,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 5,
+      "tokens": 17,
+      "ms": 0.01208,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 5,
+      "tokens": 8192,
+      "ms": 98.670914,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 6,
+      "tokens": 17,
+      "ms": 0.01108,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 6,
+      "tokens": 8192,
+      "ms": 98.821316,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 7,
+      "tokens": 17,
+      "ms": 0.01052,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 7,
+      "tokens": 8192,
+      "ms": 98.756755,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 8,
+      "tokens": 17,
+      "ms": 0.01148,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 8,
+      "tokens": 8192,
+      "ms": 98.672554,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 9,
+      "tokens": 17,
+      "ms": 0.0162,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 9,
+      "tokens": 8192,
+      "ms": 102.70182399999999,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 10,
+      "tokens": 17,
+      "ms": 0.0172,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 10,
+      "tokens": 8192,
+      "ms": 98.727232,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 11,
+      "tokens": 17,
+      "ms": 0.01748,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 11,
+      "tokens": 8192,
+      "ms": 98.545835,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 12,
+      "tokens": 17,
+      "ms": 0.00568,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 12,
+      "tokens": 8192,
+      "ms": 98.54515299999998,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 13,
+      "tokens": 17,
+      "ms": 0.01172,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 13,
+      "tokens": 8192,
+      "ms": 98.55391700000001,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 14,
+      "tokens": 17,
+      "ms": 0.01984,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 14,
+      "tokens": 8192,
+      "ms": 98.603875,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 15,
+      "tokens": 17,
+      "ms": 0.01344,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 15,
+      "tokens": 8192,
+      "ms": 98.50783799999999,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 16,
+      "tokens": 17,
+      "ms": 0.018959999999999998,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 16,
+      "tokens": 8192,
+      "ms": 98.795353,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 17,
+      "tokens": 17,
+      "ms": 0.0186,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 17,
+      "tokens": 8192,
+      "ms": 98.52623300000002,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 18,
+      "tokens": 17,
+      "ms": 0.0184,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 18,
+      "tokens": 8192,
+      "ms": 98.71627199999999,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 19,
+      "tokens": 17,
+      "ms": 0.015120000000000001,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 19,
+      "tokens": 8192,
+      "ms": 98.559593,
+      "count": 16,
+      "inferred_bytes": 10737418240
+    },
+    {
+      "layer": 20,
+      "tokens": 17,
+      "ms": 0.02224,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 20,
+      "tokens": 8192,
+      "ms": 55.338958,
+      "count": 9,
+      "inferred_bytes": 6039797760
+    },
+    {
+      "layer": 21,
+      "tokens": 17,
+      "ms": 0.01924,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 21,
+      "tokens": 2560,
+      "ms": 3.837162,
+      "count": 2,
+      "inferred_bytes": 419430400
+    },
+    {
+      "layer": 22,
+      "tokens": 17,
+      "ms": 0.0182,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 22,
+      "tokens": 2432,
+      "ms": 3.694004,
+      "count": 2,
+      "inferred_bytes": 398458880
+    },
+    {
+      "layer": 23,
+      "tokens": 17,
+      "ms": 0.011,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 23,
+      "tokens": 2304,
+      "ms": 3.452642,
+      "count": 2,
+      "inferred_bytes": 377487360
+    },
+    {
+      "layer": 24,
+      "tokens": 17,
+      "ms": 0.0098,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 24,
+      "tokens": 2176,
+      "ms": 3.2664429999999998,
+      "count": 2,
+      "inferred_bytes": 356515840
+    },
+    {
+      "layer": 25,
+      "tokens": 17,
+      "ms": 0.021400000000000002,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 25,
+      "tokens": 2048,
+      "ms": 3.108082,
+      "count": 2,
+      "inferred_bytes": 335544320
+    },
+    {
+      "layer": 26,
+      "tokens": 17,
+      "ms": 0.01744,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 26,
+      "tokens": 1920,
+      "ms": 2.9232820000000004,
+      "count": 2,
+      "inferred_bytes": 314572800
+    },
+    {
+      "layer": 27,
+      "tokens": 17,
+      "ms": 0.021920000000000002,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 27,
+      "tokens": 1792,
+      "ms": 2.751722,
+      "count": 2,
+      "inferred_bytes": 293601280
+    },
+    {
+      "layer": 28,
+      "tokens": 17,
+      "ms": 0.01336,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 28,
+      "tokens": 1664,
+      "ms": 2.541122,
+      "count": 2,
+      "inferred_bytes": 272629760
+    },
+    {
+      "layer": 29,
+      "tokens": 17,
+      "ms": 0.0188,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 29,
+      "tokens": 1536,
+      "ms": 2.3468809999999998,
+      "count": 2,
+      "inferred_bytes": 251658240
+    },
+    {
+      "layer": 30,
+      "tokens": 17,
+      "ms": 0.012360000000000001,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 30,
+      "tokens": 1408,
+      "ms": 2.167082,
+      "count": 2,
+      "inferred_bytes": 230686720
+    },
+    {
+      "layer": 31,
+      "tokens": 17,
+      "ms": 0.020040000000000002,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 31,
+      "tokens": 1280,
+      "ms": 1.938762,
+      "count": 2,
+      "inferred_bytes": 209715200
+    },
+    {
+      "layer": 32,
+      "tokens": 17,
+      "ms": 0.011,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 32,
+      "tokens": 1152,
+      "ms": 1.783122,
+      "count": 2,
+      "inferred_bytes": 188743680
+    },
+    {
+      "layer": 33,
+      "tokens": 17,
+      "ms": 0.00904,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 33,
+      "tokens": 1024,
+      "ms": 0.006999999999999999,
+      "count": 2,
+      "inferred_bytes": 167772160
+    },
+    {
+      "layer": 34,
+      "tokens": 17,
+      "ms": 0.01628,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 34,
+      "tokens": 896,
+      "ms": 0.00676,
+      "count": 2,
+      "inferred_bytes": 146800640
+    },
+    {
+      "layer": 35,
+      "tokens": 17,
+      "ms": 0.02024,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 35,
+      "tokens": 768,
+      "ms": 0.00704,
+      "count": 2,
+      "inferred_bytes": 125829120
+    },
+    {
+      "layer": 36,
+      "tokens": 17,
+      "ms": 0.01204,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 36,
+      "tokens": 640,
+      "ms": 0.01144,
+      "count": 2,
+      "inferred_bytes": 104857600
+    },
+    {
+      "layer": 37,
+      "tokens": 17,
+      "ms": 0.02284,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 37,
+      "tokens": 512,
+      "ms": 0.017320000000000002,
+      "count": 2,
+      "inferred_bytes": 83886080
+    },
+    {
+      "layer": 38,
+      "tokens": 17,
+      "ms": 0.0196,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 38,
+      "tokens": 384,
+      "ms": 0.00716,
+      "count": 2,
+      "inferred_bytes": 62914560
+    },
+    {
+      "layer": 39,
+      "tokens": 17,
+      "ms": 0.01072,
+      "count": 2,
+      "inferred_bytes": 2785280
+    },
+    {
+      "layer": 39,
+      "tokens": 256,
+      "ms": 0.00676,
+      "count": 2,
+      "inferred_bytes": 41943040
+    }
+  ]
+}
