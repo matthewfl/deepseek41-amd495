@@ -1,0 +1,282 @@
+[server] load balancing disabled; primary=luce target=hip:0
+[server] loading tokenizer from /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[tokenizer] 48 DeepSeek control tokens were typed normal in the GGUF; matching them as whole tokens
+[tokenizer] added_tokens: 1277 special tokens
+[tokenizer] loaded vocab=129280 merges=127741 bos=0 eos=1 eot=-1 pre=qwen2 sp=no
+[server] creating backend...
+[backend_factory] detected arch=deepseek41
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] monolithic execution requested (forced=no, paged=off, fused_decode=off, fused_verify_f16_kv=off, prefill=dense)
+[deepseek4] monolithic weight placement: 16384.0 MiB native scratch headroom
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[ds41-adaptive-admission] weights=152.018GiB mtp_reserved=7.400GiB workspace_io=16GiB host_reserve=8GiB available=184.394GiB required=183.418GiB
+[ds41-adaptive-admission] cpu_embedding=1.233GiB source_index_helpers=0.250GiB pinned_owner_metadata=0.016GiB included in weights ledger
+[ds41-adaptive-admission] native_hot_requested=0.250GiB native_hot_admitted=0.250GiB from startup surplus; no baseline credit
+[deepseek4] weight allocation: 41 whole-tensor buffers, max 4096.0 MiB
+[ds41-cpu-embed] locked actual tensor span 1.233 GiB; full GGUF mapping remains unpinned
+[ds41-cpu-embed] read-only mapped 1262.5 MiB; no owned copy
+[ds41-adaptive] complete typed bootstrap FFN descriptors: 40 layers, 384 experts/layer; q1 only
+[deepseek4] loaded 1004 tensors, 154132.2 MB GPU buffer, 0.0 MB dense TP split
+[deepseek4] monolithic weights in locked host memory: 7.46 GiB
+[deepseek4] model-local mixed ROCmFP MMQ: enabled
+[deepseek4] warning: dense prefill is approximate and may change generated tokens; use --ds4-prefill exact for reference output
+[deepseek4] KV cache: 950.2 MB for ctx=73728
+[deepseek4] initialized: 40 layers, ctx=73728, 384 experts (6/6 routed), fused_decode=off, prefill=dense
+[deepseek4] device 0 memory: 144.19 of 160.00 GiB used, 15.81 GiB free (headroom 4.00 GiB)
+[server] gguf meta: general.name='DeepSeek V4.1 Flash' general.architecture='deepseek41'
+[model_card] using cards dir: /home/llm-server/ds41-lucebox-combined/adaptive/build-combined-693305c6c6/../../share/model_cards
+[model_card] probing sidecar: /home/llm-server/ds41-lucebox-combined/adaptive/build-combined-693305c6c6/../../share/model_cards/deepseek-v4.1-flash.json (from general.name='DeepSeek V4.1 Flash')
+[model_card] sidecar not found at /home/llm-server/ds41-lucebox-combined/adaptive/build-combined-693305c6c6/../../share/model_cards/deepseek-v4.1-flash.json
+[model_card] using family fallback for arch='deepseek41'
+[server] effort-tier ceiling = max_ctx(73728) - hard_limit_reply_budget(4096) = 69632
+
+[server] ╭─── Configuration ───────────────────────────────────╮
+[server] │  host            = 127.0.0.1
+[server] │  port            = 8142
+[server] │  model           = /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[server] │  draft           = (none)
+[server] │  model_name      = luce
+[server] │  max_ctx         = 73728
+[server] │  model_card      = family:deepseek4
+[server] │  max_tokens      = 32768 (family:deepseek4)
+[server] │  think_max_tokens= 28672 (family:deepseek4)
+[server] │  hard_limit_reply= 4096 (family:deepseek4)
+[server] │  effort tiers    = low=3584 (family:deepseek4)
+[server] │                    medium=14336 (family:deepseek4)
+[server] │                    high=28672 (family:deepseek4)
+[server] │                    x-high=28672 (family:deepseek4)
+[server] │                    max=28672 (family:deepseek4)
+[server] │  target_device   = hip:0
+[server] │  target_split    = layer
+[server] │  draft_device    = auto:0
+[server] │  draft_exec      = local
+[server] │  peer_access     = off
+[server] │  chunk           = 8192
+[server] │  admission_wait  = 20 ms
+[server] │  ds4_fused      = off
+[server] │  ds4_verify_f16kv= off
+[server] │  ds4_expert_topk= model default
+[server] │  ds4_prefill     = dense
+[server] │  fa_window       = 0
+[server] │  ddtree          = off
+[server] │  specla          = off
+[server] │  fast_rollback   = ON
+[server] │  ddtree_budget   = 22
+[server] │  prefix_cache    = 0 slots
+[server] │  prefix_cache_ram= n/a (prefix cache off)
+[server] │  agent_turn_cache= off
+[server] │  prefill_cache   = 0 slots
+[server] │  cors            = ON
+[server] │  cache_type_k    = fixed (deepseek4)
+[server] │  cache_type_v    = fixed (deepseek4)
+[server] │  pflash          = off
+[server] │  draft_residency = auto
+[server] ╰─────────────────────────────────────────────────────╯
+
+[server] level-2 force-close (marker-only, 8 chars → 1 tokens, hard_limit_reply_budget = 4096)
+[server] level-2 force-close token ids: 128822
+[disk-cache] scanned 8 files, 1649.9 MB (0 removed)
+[disk-cache] budget 128.0 GB (configured 128.0 GB, free space 746.1 GB)
+[disk-cache] initialized dir=/home/llm-server/.cache/lucebox/kv-cache budget=128.0 GB (configured 128.0 GB) ttl=259200s files=8 used=1649.9 MB layout=2f00d9ad74358ac286c7f6c775b85e50
+[ppp] enabled=1 rearrange=0 lcp_window=8 min_pin=512 max_ephemeral=256
+[server] model luce automatic decode KV offload budget: 0 bytes
+[server] listening on http://127.0.0.1:8142
+[server] request path=/v1/chat/completions body_bytes=252390
+[server] chat chatcmpl_0000000000000000 format=chat stream=true msgs=1 tools=0 prompt_tokens=65553 max_tokens=512 max_ctx=73728 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000000 format=chat stream=true prompt_tokens=65553 max_tokens=512 tools=0
+[server] chat CACHE chatcmpl_0000000000000000 restore=false slot=-1 prefix_len=0 effective_prompt=65553 pflash=false disk_policy=off disk_hit=false snap_slot=-1 snap_pos=0 full_snap_slot=-1 full_snap_pos=0
+[deepseek4] layer-major residual on device (5121.3 MiB, free 16193.9 MiB)
+[ds41-causal-tail] layer=0 first=0 rows=65553 warmup=0
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[ds41-engram-read] layer=1 rows=196608 table_ms=178.208 validation_ms=13.385
+[deepseek4] shared prefill scratch grew 0.0->2280.0 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=196608 table_ms=598.708 validation_ms=25.610
+[ds41-engram-read] layer=1 rows=196608 table_ms=2266.511 validation_ms=14.348
+[ds41-engram-read] layer=1 rows=196608 table_ms=1010.597 validation_ms=16.675
+[ds41-engram-read] layer=1 rows=196608 table_ms=831.990 validation_ms=12.148
+[ds41-boundary] released 640.0 MiB host boundary after layer0
+[ds41-prompt-embed] released 1280.3 MiB after layer0
+[ds41-causal-tail] layer=1 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=1 rows=196608 table_ms=743.796 validation_ms=12.204
+[f16-lt] M=25600 N=2048 K=6144 selected=4/7 warm_ms=0.000 workspace=0 pinned=1
+[ds41-engram-read] layer=1 rows=196608 table_ms=333.815 validation_ms=16.120
+[ds41-engram-read] layer=1 rows=196608 table_ms=204.201 validation_ms=16.985
+[ds41-engram-read] layer=1 rows=408 table_ms=5.308 validation_ms=0.061
+[ds41-engram-keys] layer=1 released 1536.4 MiB after use
+[ds41-causal-tail] layer=2 first=0 rows=65553 warmup=0
+[ds41-engram-read] layer=14 rows=196608 table_ms=158.105 validation_ms=13.717
+[ds41-engram-read] layer=14 rows=196608 table_ms=278.592 validation_ms=17.842
+[ds41-engram-read] layer=14 rows=196608 table_ms=216.309 validation_ms=19.243
+[ds41-engram-read] layer=14 rows=196608 table_ms=183.057 validation_ms=14.503
+[ds41-engram-read] layer=14 rows=196608 table_ms=165.740 validation_ms=13.479
+[ds41-engram-read] layer=14 rows=196608 table_ms=665.710 validation_ms=15.535
+[ds41-engram-read] layer=14 rows=196608 table_ms=125.154 validation_ms=13.753
+[ds41-engram-read] layer=14 rows=196608 table_ms=155.781 validation_ms=29.907
+[ds41-engram-read] layer=14 rows=408 table_ms=1.406 validation_ms=0.057
+[deepseek4] shared prefill scratch grew 2440.2->2536.2 MiB across 1 chunk(s)
+[ds41-causal-tail] layer=3 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=4 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=5 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=6 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=7 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=8 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=9 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=10 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=11 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=12 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=13 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=14 first=0 rows=65553 warmup=0
+[ds41-engram-keys] layer=14 released 1536.4 MiB after use
+[ds41-engram-keys] released 0.0 MiB after layer14
+[ds41-causal-tail] layer=15 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=16 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=17 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=18 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=19 first=0 rows=65553 warmup=0
+[ds41-causal-tail] layer=20 first=0 rows=65553 warmup=0
+[ds41-kv-only] layer=20 pos=0 rows=8192
+[ds41-kv-only] layer=20 pos=8192 rows=8192
+[ds41-kv-only] layer=20 pos=16384 rows=8192
+[ds41-kv-only] layer=20 pos=24576 rows=8192
+[ds41-kv-only] layer=20 pos=32768 rows=8192
+[ds41-kv-only] layer=20 pos=40960 rows=8192
+[ds41-kv-only] layer=20 pos=49152 rows=8192
+[deepseek4] shared prefill scratch grew 2536.2->4584.2 MiB across 1 chunk(s)
+[ds41-causal-tail] layer=21 first=62976 rows=2577 warmup=127
+[ds41-causal-tail] layer=22 first=63104 rows=2449 warmup=127
+[ds41-causal-tail] layer=23 first=63232 rows=2321 warmup=127
+[ds41-causal-tail] layer=24 first=63360 rows=2193 warmup=127
+[ds41-causal-tail] layer=25 first=63488 rows=2065 warmup=127
+[ds41-causal-tail] layer=26 first=63616 rows=1937 warmup=127
+[ds41-causal-tail] layer=27 first=63744 rows=1809 warmup=127
+[ds41-causal-tail] layer=28 first=63872 rows=1681 warmup=127
+[ds41-causal-tail] layer=29 first=64000 rows=1553 warmup=127
+[ds41-causal-tail] layer=30 first=64128 rows=1425 warmup=127
+[ds41-causal-tail] layer=31 first=64256 rows=1297 warmup=127
+[ds41-causal-tail] layer=32 first=64384 rows=1169 warmup=127
+[ds41-causal-tail] layer=33 first=64512 rows=1041 warmup=127
+[ds41-causal-tail] layer=34 first=64640 rows=913 warmup=127
+[ds41-causal-tail] layer=35 first=64768 rows=785 warmup=127
+[ds41-causal-tail] layer=36 first=64896 rows=657 warmup=127
+[ds41-causal-tail] layer=37 first=65024 rows=529 warmup=127
+[ds41-causal-tail] layer=38 first=65152 rows=401 warmup=127
+[ds41-causal-tail] layer=39 first=65280 rows=273 warmup=127
+[deepseek4] monolithic whole prompt: 65553 rows in 9 bands
+[deepseek4-timing] prefill tokens=65553 steps=9 wall=127.640s 513.58 tok/s step=127404.8ms embed=153.9ms attn_build=1366.0ms attn_compute=52512.5ms attn_read=0.0ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=67.0ms ffn_compute=59939.4ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=4695.2ms hc_pre_build=47.4ms hc_pre_input=0.0ms hc_pre_compute=4616.9ms hc_post=2207.1ms output=82.4ms sample=0.0ms emit=0.0ms engram_read=0.0ms engram_apply=4158.8ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 7442.2->13792.2 MiB
+[deepseek4] fused explicit F16 K/V active: tokens=1 compressed=0 segmented=no
+[deepseek4] fused explicit short-cache F32 K/V active: n_attn=128 threshold=512
+[deepseek4] explicit selection F16 K/V active: tokens=1 compressed=32784 segmented=yes
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-verify-q1] whole-model verifier graph active
+[ds41-adaptive-phases] {"steps":16,"collect_ms":0.000,"pressure_ms":0.008,"journal_ms":0.001,"policy_ms":0.008,"publication_ms":0.001,"after_ms":0.058,"wanted":0,"capacity_deferrals":0,"allocations":0,"frees":0,"allocation_ms":0.000,"lock_ms":0.000,"fill_ms":0.000,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":16,"published":0,"demoted":0,"load_failures":0,"loaded_bytes":0,"published_bytes":0,"reclaimed_bytes":0,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":0,"hot_versions":0,"routed_total":0,"routed_hot":0,"window_routes":0,"window_hot":0}
+[ds41-native-version] {"layer":27,"expert":105,"format":4,"bytes":18800640,"component_sha256":["eb2b9639185da990d39826ba3b44e91d9c1903df406838b57e84e67f4d243166","bba483a821e12c39b20c9150965dcc11294a4ad58074230266a5bb7a2d5cd434","b6a0a8a1079e600ef0032c2d848e471de8d1bbd9bedcb8bd93ce7130b38cbb28","42595ac92b3dacd5431b9bbc527e6bd8a9696ed872f14bdc805455742509e20a","22fb9f43ef7072c8f72912ee276a27f0a4f6d01eacd4fe836444c6662ed5ec4d","069157e5c9f4d7fef7f6fa750d906581c6152c8ff5f5f593194d78346a5120c7"]}
+[ds41-native-version] {"layer":3,"expert":224,"format":4,"bytes":18800640,"component_sha256":["a514c8ccf176cee89d07677174740b810726d1bd096d49df402a0a814babaded","e694b56577ac70f26a8d4fbff2eb8a9efeb7e0f57f4018a83885f6a513624628","25fd95f1533d3dfc70ce48e089d72aacdd4cd35996a6a2b9ccbfc178280c4a6b","4061f579bd749ad0bdd9d1eaffe20caca411fb5b3abd04c79099f28a417aa54f","de3c20af9520db4e5c9745cde55bbc27b77881fec85a48e570819e6af0b5d485","5721754db25d1a06099d8e5a9a2b9e7a664b0cdf50e9fd8eee39af7a0107f608"]}
+[ds41-native-version] {"layer":21,"expert":367,"format":4,"bytes":18800640,"component_sha256":["d1cf30421d523eecd6361a31df1f2af9d8ad5906d132fdc10a805896b175d083","9939f77aee96392306927b092a0540d003f79df638d9797e81ced51c5d093551","7011dda380650e238d2663986e877170d39e1c3abc8ff325d73012c79fe64f2a","7846434df21d8749c3cc75e414c212b13573a529d5f5e114563f5904090765eb","1728a098939a2cac20466645cb6169d5781005716207107cdec72b6ce89f9bb8","4b24ec3835b0c4375aa3129a051d24eba2aeb52549c17fc14e42bbf60f4b7e64"]}
+[ds41-native-version] {"layer":7,"expert":245,"format":4,"bytes":18800640,"component_sha256":["a5b08f39a075a8263f5e5a3ffc96006eb9264cd1a838bc20ec5ab3154e8024c8","c0aef9e1bc095f71b2e224a8a0f1977519b151478d2b95f586eab9574c180ced","c8495bfa8a398209a0f45203f0afb3c4752ff7aebd369369ef4f1f9318238d5c","1b8520976768a2fcd6aa57445691ed8cff74e447a95eb65656ce82980f2c1638","32240df43912281600f260464a908f5159b037c2a1033fe3cb297a72c1336adb","4a460423273250f5d69ed2c666b0aa433563557ddc948fb2fda8102242b91485"]}
+[ds41-native-version] {"layer":9,"expert":263,"format":4,"bytes":18800640,"component_sha256":["0131f1e0fa73960a91b5778c511ea88a41dae94b79306fe301c9640334fbbd0e","d5ecccd643f10189268e7d621a80993f280a165687a82fe1334e20479f54cf04","d5dd4160b00dd3496dd49dc032bcbeb00e519b5b3a54419ac69cadcdd812ab4b","664d453cffcfbb325faf8c79716d516e1fb3a80bf356dc6b04824971a3f51e2e","843c4ea4c7de9dc35e1af7b5563aa3c610a4075c978166a807a7fd4d5978c3c5","5e0366aec50c05d421cc779d51620f9180ec5e758fc2a56c945bcbd563c0237d"]}
+[ds41-native-version] {"layer":17,"expert":275,"format":4,"bytes":18800640,"component_sha256":["5dde48ae0485c32a039bc082e4343a68f732394c6a4940b80076abf759df2dca","d3f8f096b7bed9cf0b51e64409b44bfaa1a0a7c499872dc8a76fb2481c19af57","53c94ac9c62e41f373754224ef465554ce999922554dd3d28172a20947f01708","65ac7c74250b4b63ca62a15b113ed0a093d0db8910c1126b4a17d4b8888af98e","8a653a42db4e9e83c2679b30e591e6e9b10c09cfebbe0a99cf7587904794a156","eda660b4cc84e1c47f96df3b92bb8b7bef59f8ef1f17022d736d88a23b8e842e"]}
+[ds41-native-version] {"layer":20,"expert":51,"format":4,"bytes":18800640,"component_sha256":["095f3cc9958bd4cf826ad1ba7eebe63e79bb2b3e63a924129651d670075200c3","4a5a58878e1c5f235843fb9659cc6371d28ad11309906889466e21ca9b356949","ace9dd8f2553a5cccb84b3b4e9f8158418553ee3290cfe39bebc7253276e1ad6","0f6e8baad7433aaf59483f31667f2b97533bdf7896662d54dff4ec1578f7cff4","41d9f93bf99701d2ab1d97b5e581bb318e2367f4ed957bd66757907fa7c32773","211acd098d86532a246361f3ad4cbc65250e44d9f5d8ea30a3cb563bb567ea7b"]}
+[ds41-native-version] {"layer":22,"expert":277,"format":4,"bytes":18800640,"component_sha256":["3babd5ef05ffeefbdc67fff55abe8bf38d9d2b0039a0c2f8d9fa450f889e5291","9e577e95e87dc2043a08097e70202951d5c8f79d5a4fb8b2a19fc0d1d6e7f003","e7d2c6577e2654c23203caeaf04d7c82ae79ee7a98e82984d5daeda742719e3e","f1ace70e124d2ed1fce080989a436eed5ff3dfb81af0f08abe32697fd3e738b2","b03dc16b151f3ec380f476a7f4cb13599b91f793cf76f4c446d31090f0b7a1ae","fbcc5e83e4fd5b3bcc73a45e09c19035d6f00b438ec91e68eaac8047c2b979ec"]}
+[ds41-native-version] {"layer":27,"expert":250,"format":4,"bytes":18800640,"component_sha256":["e3060e454f875598572f776e26a4583c68ee49326fedcb2291a3181ff00b31c9","ccf96f10372a7b017bdb193588149928ff102500ee1202a14f1c6f41cb58f1c2","b55452550a85a1d909a5aa9b13a50a91a02a1f310763b4f9dd488cd0b432d049","0d775b7ed629ceb6c12c4c755258b9fed176b298925ae95095c31abdf985a30e","43f4d0d5a4f479c6cbe3e99e1d577f3c6a7d3f5b39c0b053ff142fb25e9ea4c6","33b0a4693f6c43845a992682bec147c995c24825b2a0cc48a060a1a8eb6abcbb"]}
+[ds41-native-version] {"layer":4,"expert":51,"format":4,"bytes":18800640,"component_sha256":["ccb1302aacccbe8b2d82e30983db1646148c9080be1e2d5bd652f9483cf4b4db","b5a6bce924baf9384fd37d0173899fa77a98ada672308dd971cb037b32242b89","a0fe9910f2fab71b5b4e95bb295feec1f21273209737991f16e247f1ac4b1b54","8323cb1e4e8d5add1653ca625b6b58101d7d20155c91742542a2f4c7bf2e5236","402af873dc12eee3054c54d33be137a4981e06f89bb1f5d6511196dee3e1139a","50f380cfcc09dbb6714d77693300bb7b54ed860a4bb743b7c906bb18d864a6b5"]}
+[ds41-native-version] {"layer":5,"expert":304,"format":4,"bytes":18800640,"component_sha256":["6a0d0d1a380fa7d8e3caf8aefbe3e4456a16b234601fcd9e1c60640b25493665","0c176ced25f37d2c06f997d078bb9c9efc136fd3ab7e62bd098c7b6515f08970","b31b9cb27b925b2cdddc637c4eaac0bcb08f961bdf41024f72f419e86c0fa22e","2c2af971e4d3a1a5d305c92b076a3e83f8bede015dd4788ba6ade7a241c87118","595eb3673922a324ecfc9ad3b188e86c7d339a82a07f59221f2fab925cccf69e","b073b76fb42a9135caa71ddc9e6f86f237cabf32652d87f7b6eb1a26146744a6"]}
+[ds41-native-version] {"layer":10,"expert":381,"format":4,"bytes":18800640,"component_sha256":["6f97ece392d716e1167539008716bee5a59ba4984b96f4dd6c72caa6df4f04c5","988c05711fe9e4ae1fbc7b2b027cc4bd9a33660c8fd7c04f7cafb637136fe5ac","c9ac6083c853205600ce2a9145d5af51de3139d33aa9c6576e6f00d77f084ca6","d070de61dc4658346ab31f3328a7d3d42d9c154a63d90f98763c68216b11c4ab","ecce9bd01bf849afe25a0ddcdd73ebd42fa989e37961e92d9c5a597e2c56b7f5","6e63049e6b2fd72b31879f0c1c46f09f3947a0b3f2590f3940ee1f44981e9fa3"]}
+[ds41-native-version] {"layer":25,"expert":323,"format":4,"bytes":18800640,"component_sha256":["2cd1dcbe624675657d65d7c0d8a18f24970baa737439d3b97735470e4dd6455e","35ac90d74c51ef5af38c3e5065a1ea174de5ec97b2c00d6f45e8f7fa8ab835e9","169167ad6b559fe03b7ee82228b6363618e482ef6c7a8b38efdcf0dadae4cd93","1d591d02d8b388fe66d5ed0be76293a86ca37c574c0285321d76183bfc2ee5ee","39dcdabb3a4123f4a642253ae2c7178a7edb41658c13f0985ff7b556e5e30e47","c393552c44e72828bba3aaa1b25662649aeb4c27c4cb68fee973469e68c1e431"]}
+[ds41-native-version] {"layer":30,"expert":95,"format":4,"bytes":18800640,"component_sha256":["8d49713461d200b2fe739e7aa77748f84f1aca6441baa4dd35ede367f3ff37ae","55bd4abc1ba861e7dbd6536ef9bd0ebd62d6d0e27290aa283848ecc458d9dbf9","9878a54592d8d24d3bd3cbf226e7693f55eaeb452ad28b2ff7f96e23c34f3c58","933c95bab13b1be64726706f7065eda4ae4b8ad2925ab834afa1e252975564d7","70570b50d4b862273254fcc5a417173be8b60e8d8aef43641a0ede04a7328035","bd3ffbb69c167f3e0a94237b4d30ed786cc431a91a8443d07db70893bfab7d84"]}
+[ds41-adaptive-phases] {"steps":32,"collect_ms":0.066,"pressure_ms":0.014,"journal_ms":0.300,"policy_ms":1.454,"publication_ms":0.411,"after_ms":0.145,"wanted":784,"capacity_deferrals":0,"allocations":14,"frees":0,"allocation_ms":14.921,"lock_ms":0.715,"fill_ms":933.484,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":32,"published":14,"demoted":0,"load_failures":0,"loaded_bytes":263208960,"published_bytes":263208960,"reclaimed_bytes":0,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":3840,"routed_hot":0,"window_routes":3840,"window_hot":0}
+[ds41-native-version] {"layer":1,"expert":85,"format":4,"bytes":18800640,"component_sha256":["77bde1040a606d331e55aad163d35e1a0cbc618acf250f85ec6db7ef8a2a5765","6b15ab191d5c44b5721d114b96a9bfa0e02dd30d2dd5fd1f6cadfb30c5c8cb4f","d5762e0490690434584f12f7218332445ec36b8826149eba8c66eedbfd2fda1b","1bd97e4e93e2825415db3e00bc2955ae4d80c859ba1edab567d8f5d6f19f4d48","be990763cb2a1fd8c15f406f9f34ce9a08ea17b714321e9cad42728f5199ba09","5d057ddae8ad19746c12178448575c76e4b04d8520942ee4d15c7d2748d0c148"]}
+[ds41-native-version] {"layer":24,"expert":10,"format":4,"bytes":18800640,"component_sha256":["a002bdd92f7147d5605568365501b4cd93f4d8cb142330693ea6e39cbb4eab4e","ea27665c8e4573d00ff0b278b791b70aff54c863ba2b43d69e6281ef2a36b793","d9057f4632168a444b42108a5f5dad1fac76a98d8816435040606b006086dbf8","e83ec3d90d5557a9564ffdaa1c9ef160ec8409dafa065530b92bf554f41e9320","e21f210de5a7c5260fef280581b033b5c6372d29a0a7bd00eeb72c36f41c58bb","5b3aa63cb5f453e5092fa213b14ff38d1e133cfd5cbf1f467d33375aa8d5bfa1"]}
+[ds41-native-version] {"layer":31,"expert":188,"format":4,"bytes":18800640,"component_sha256":["9c5577c8603d0f0bbfdbf653e9dbddf073b469735693256baaabbe23267adcaa","9a68e976cef4bf92eda5dcd55b68a32bd29640e20e515ed0c3615f371249271c","04cdb5448eb747d333cee96a54fca87dbcec9106e76e1a54d89c8d4fa74766e3","7ca767637715e4014ede31d7eff2c4525ed82ce6f8731e7103e35414e704e21b","5c70bd2a0834aebf43213d33445956822615ebb38cf5b8c104b5e9350aed8616","9f3502cf5733f33e2219638614c4efd0b7581c09345837c16f76bdc707a30598"]}
+[ds41-adaptive-phases] {"steps":48,"collect_ms":0.084,"pressure_ms":0.098,"journal_ms":0.591,"policy_ms":2.622,"publication_ms":0.468,"after_ms":0.210,"wanted":1254,"capacity_deferrals":0,"allocations":17,"frees":3,"allocation_ms":17.927,"lock_ms":0.871,"fill_ms":1157.023,"unlock_ms":0.320,"free_ms":1.312}
+[ds41-adaptive-stats] {"steps":48,"published":16,"demoted":3,"load_failures":0,"loaded_bytes":319610880,"published_bytes":300810240,"reclaimed_bytes":56401920,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":1,"retired":0,"hot_bytes":263208960,"hot_versions":13,"routed_total":7680,"routed_hot":62,"window_routes":3840,"window_hot":62}
+[ds41-native-version] {"layer":25,"expert":260,"format":4,"bytes":18800640,"component_sha256":["fd8548767d69b40b7f88056e0ffd6dfd23c6a2a24fdcc8737696e0b68bcb7d83","682deeac0a8296613d803d6c12d5b3447afcc717685a0c8a285bc7822077c7e7","a35ac0a9fd0b72dede461b0a7ff4529dce430516e7e2bdff6a053720cd92d72d","6342583ac33e9a19fb5e514edddfb26c0cd8abb6459acd4609758eeb8a1ea4d1","91fb18a0e7893fc5f6d59f7d722c5c008bc159e8854eecfb2455299ac408015a","5c6372043df2989ad7e4a198231e62cb72de82beb6292891eb49b1a1577a109a"]}
+[ds41-native-version] {"layer":29,"expert":72,"format":4,"bytes":18800640,"component_sha256":["3bb1e9cfc57351279b5235e255e5873c8a0032245ba8f85a180d02aeca5d176d","0bd3d523997ead300b26513dac8216607c3d55c8dcdd7401974c1f31b3a7f057","af3f1b24e0bdfcf3c4dcc7275243e3f111b7ee3f2c598823a780b8c47de8ca06","d69a2d0a2b082ee00e69345c841a1608715e3ef802f464b7093edefe6440526e","6593ffc9604ff64f922221ec1370b9724d1195f25686963dbadf62591b5c48d5","8b823de39f014dc9c000deee25e68cd2afa770d15d72cec68c3f9bace788b949"]}
+[ds41-adaptive-phases] {"steps":64,"collect_ms":0.106,"pressure_ms":0.193,"journal_ms":0.910,"policy_ms":4.061,"publication_ms":0.573,"after_ms":0.263,"wanted":1623,"capacity_deferrals":0,"allocations":19,"frees":6,"allocation_ms":19.654,"lock_ms":0.984,"fill_ms":1306.332,"unlock_ms":0.541,"free_ms":2.120}
+[ds41-adaptive-stats] {"steps":64,"published":19,"demoted":6,"load_failures":0,"loaded_bytes":357212160,"published_bytes":357212160,"reclaimed_bytes":112803840,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":244408320,"hot_versions":13,"routed_total":11520,"routed_hot":179,"window_routes":3840,"window_hot":117}
+[ds41-native-version] {"layer":14,"expert":146,"format":4,"bytes":18800640,"component_sha256":["5936bfbb5647cfe114d2cd57a31bbed34db48ad49a68585f8da2ba3e0cae4111","8e3351f85a2e75528f023cff64ade9363f2ca1cb20ffd17a18e0f6f09c76f05f","b3febb81832e6ecee25d735634754ad7ab51a2eb6ecbe90ebb15e7edb18781b4","14e30b3417f227b43190b60a8ee5e6efdb341748fb6dbeaf1b80a63fe1915be2","a92e6a805c668dab19ef4b17ea178298023215253b853d8d1e3631010ed663a3","80ee40ba4cc61be2ea67b1778ed3b49a10cc3d91f47af6f19bb5d42b78c245f3"]}
+[ds41-native-version] {"layer":26,"expert":341,"format":4,"bytes":18800640,"component_sha256":["cc3ce70d6389ac49e51cb90bf587f999784baf95bca4b34b50aed55802d6a3bf","6dc2d7ae747352b9e8f3ffc013be501104302283743706c0071b71be3b10b480","c88d771d954425a1a99940f4b78e9231def1161394036e5a787f5498143d5c63","4c6b5ff9d41a97af14c47818efd2aa3ed9f55a7a941cb5bee206a1081a00a578","274a14f0c4ee0a90ee23e6cab0f2ee588951b12756e7ed14b83a0f302eefeb25","97eb9cdc8588c1de2f08a694c2b0cc81873f0c0c117e7825af63419b9a08c891"]}
+[ds41-native-version] {"layer":26,"expert":265,"format":4,"bytes":18800640,"component_sha256":["bca883984bed91fde12301c7b95c86d1a9acffbd2550896248c202a0d972a6f1","67a607f31be0fccef89b1006299a06666832ed07e15456fded74e1adc70935cd","ad0fa7dabd6cc57e2789de2bfbbf985174c6d92b92f5e20abd37b067cbbc5027","fccc906e2b94589474d50812e739800e12da89afd70650420caad2701056af37","b40c2792f84da76d2adadf05c30d45c1978ea43901390efd215eac91bf0fd284","3344cc89fe488b59a99ed5c6b788e52ab56a617770da0a765243021edb2d29c2"]}
+[ds41-adaptive-phases] {"steps":80,"collect_ms":0.120,"pressure_ms":0.253,"journal_ms":1.224,"policy_ms":5.772,"publication_ms":0.671,"after_ms":0.322,"wanted":2023,"capacity_deferrals":0,"allocations":22,"frees":8,"allocation_ms":22.322,"lock_ms":1.145,"fill_ms":1496.522,"unlock_ms":0.730,"free_ms":2.934}
+[ds41-adaptive-stats] {"steps":80,"published":22,"demoted":8,"load_failures":0,"loaded_bytes":413614080,"published_bytes":413614080,"reclaimed_bytes":150405120,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":15360,"routed_hot":271,"window_routes":3840,"window_hot":92}
+[ds41-native-version] {"layer":20,"expert":19,"format":4,"bytes":18800640,"component_sha256":["6466671fb42327eb161d46ba8592ee6cef061828908b26e07cacd4271b4ad8c3","5ccb2e59c290a84ead6897b9de30f59554efdacb182a020af1ed3077b8215a80","f3d4a3cbb97d023c33671caa243e43dcf8e8de9f8e112e3e1f9e8c511eb7bbb1","0b33f5f58f475b0c42fbc33e51da6c11de84d09d23289141a5e557231e19db71","981548cf3545ff22a70a52dac7e5257270a0dfb634886bd20820502ff77212bf","96289eae0e350dd53d86095bbb4871542dbc2b147d0fbcfad2fa226a216a0d02"]}
+[ds41-native-version] {"layer":11,"expert":35,"format":4,"bytes":18800640,"component_sha256":["53f55c161aab590831df62ed0d942e61a37e89bf945cc6455772d2f5f9a5770a","def821ae0ecc298edbc8619adca775f60bcf7874ab21be4bb299f5edb01d096a","ebb655adf4203ffb8bdb4cd81fa8c102bfb3bbd29a84f39cd8660bb447945c3f","62272eb29d92383fe50e9ac921f23eebf79ed4e39d3e8540532e06a50c65c857","6a3bcd0d6c3017ee158f48d09265188e36e589d622de3bbbb3951f0a3c532149","6aa687812181dbbdece4ee3f69d5c18035de0743ab81be993a0439597e96f1d0"]}
+[ds41-native-version] {"layer":6,"expert":255,"format":4,"bytes":18800640,"component_sha256":["20f6f628d9d4d436df0270a979372eb6749489db261e256d30691967bf5c02ee","020a5112c1eec1472c125f160e6ef303248ba580258774a5eb5cb7d5653a64b9","3e3a7f668d11f62e330bdc06879c7cdc00328b5d85e55c014c59d353cb5f0fb7","847ca078b9cea7f59e4272fd0ccc280c5893aa68656fe3a3568f792dc1af7528","fea293ecdd4b4254c60676e1e0bb9c6a27c6ba0f789ab2dd8f83eeb12ef4d1ec","88f7c0cf27cb19403bbbde2ae5a53c0872c99babda892a503c7e0d859aa6f1bc"]}
+[ds41-adaptive-phases] {"steps":96,"collect_ms":0.137,"pressure_ms":0.344,"journal_ms":1.535,"policy_ms":7.736,"publication_ms":0.740,"after_ms":0.384,"wanted":2363,"capacity_deferrals":0,"allocations":25,"frees":11,"allocation_ms":24.910,"lock_ms":1.305,"fill_ms":1694.852,"unlock_ms":1.005,"free_ms":3.859}
+[ds41-adaptive-stats] {"steps":96,"published":24,"demoted":11,"load_failures":0,"loaded_bytes":470016000,"published_bytes":451215360,"reclaimed_bytes":206807040,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":1,"retired":0,"hot_bytes":263208960,"hot_versions":13,"routed_total":19198,"routed_hot":343,"window_routes":3838,"window_hot":72}
+[ds41-native-version] {"layer":8,"expert":89,"format":4,"bytes":18800640,"component_sha256":["9af904d2c2dd99d9506d17efd1c4cf490548b567a511b7c75fa4946a5991f8f0","c6e52a1e5bee9cad826b4c3f45f50df492658096c8b28f5ee89c8eea1f95f309","91805bc6b19ba5ea5c8c06ad3532311e279d9ee5f6950f018875f76afe1c2e76","904f8cf78a5ffcc3268e86c2f6048c4dfdac142b123f3f57774b998776888ac4","866d54ffa6175092f4d55f24aaec39dfb1c5943afa4d5d663c099879e1036a0f","cef5f542806024121869519ad685f80187eb8c8189f99962f1d180ba4badf8bd"]}
+[ds41-adaptive-phases] {"steps":112,"collect_ms":0.146,"pressure_ms":0.375,"journal_ms":1.884,"policy_ms":9.358,"publication_ms":0.802,"after_ms":0.435,"wanted":2531,"capacity_deferrals":0,"allocations":26,"frees":12,"allocation_ms":25.821,"lock_ms":1.355,"fill_ms":1769.027,"unlock_ms":1.063,"free_ms":4.129}
+[ds41-adaptive-stats] {"steps":112,"published":26,"demoted":12,"load_failures":0,"loaded_bytes":488816640,"published_bytes":488816640,"reclaimed_bytes":225607680,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":23038,"routed_hot":493,"window_routes":3840,"window_hot":150}
+[ds41-native-version] {"layer":32,"expert":303,"format":4,"bytes":18800640,"component_sha256":["1a93209ab61c14099c82dc9aa571f0b6ffd86a303feedbc99697852a7909b5cb","30560b435321383455a4281d1fdc19135757489f24c96af9371f78c6b323793e","5800d787a39e9026cb5a92f49ef295017f729a025bde58f2e51c7573955b2469","e8fb1950ae98a0a3bc8ac7c348ffc98f8dd1bb32495c12252020f17f67509cb5","749b58cd89b1cb728e076c4c571849d06bd6a5ece74c1227ec56c76eb568b4bb","e0e0f872e351e70e9853ea811b1b5042bae566d71e6d3943fd3aee0ad79a4d61"]}
+[ds41-native-version] {"layer":21,"expert":89,"format":4,"bytes":18800640,"component_sha256":["f93d8796c2a88a953c3d2597bdcc9ac4622401c994ee4504b5022dfad86fd210","62aa7575b67e928c01a8a11911d7ec5c0e73679f767a2f83b5557e8a56636253","bb3f09e0e9978330a4b66c980b6096f5c09167f78402566dc87fd29320ac7b75","ad2f4d5e62bacfe457c0cbffe2ba3256f0e4c136f015a846830925fc7393baf9","480dd017a06ec8c5bfa77c1db3aa22a39ed3b0a516e562ead584d5a87293739a","ec1d547d383245e0932f0d053ca4435865ff799ba469d34d5891875d9b8a8284"]}
+[ds41-adaptive-phases] {"steps":128,"collect_ms":0.160,"pressure_ms":0.433,"journal_ms":2.236,"policy_ms":11.422,"publication_ms":0.871,"after_ms":0.491,"wanted":2785,"capacity_deferrals":0,"allocations":28,"frees":14,"allocation_ms":27.715,"lock_ms":1.468,"fill_ms":1903.244,"unlock_ms":1.177,"free_ms":4.746}
+[ds41-adaptive-stats] {"steps":128,"published":28,"demoted":14,"load_failures":0,"loaded_bytes":526417920,"published_bytes":526417920,"reclaimed_bytes":263208960,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":26878,"routed_hot":663,"window_routes":3840,"window_hot":170}
+[ds41-adaptive-phases] {"steps":144,"collect_ms":0.161,"pressure_ms":0.436,"journal_ms":2.562,"policy_ms":13.026,"publication_ms":0.872,"after_ms":0.550,"wanted":2932,"capacity_deferrals":0,"allocations":28,"frees":14,"allocation_ms":27.715,"lock_ms":1.468,"fill_ms":1903.244,"unlock_ms":1.177,"free_ms":4.746}
+[ds41-adaptive-stats] {"steps":144,"published":28,"demoted":14,"load_failures":0,"loaded_bytes":526417920,"published_bytes":526417920,"reclaimed_bytes":263208960,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":30718,"routed_hot":831,"window_routes":3840,"window_hot":168}
+[ds41-native-version] {"layer":28,"expert":175,"format":4,"bytes":18800640,"component_sha256":["8ecdbfb1453d3253aa13288818f6befc2890dd2a0a7d3fcb7d13b5804a25fbc8","fe137412dd1f6e737b9ec1216ff776c8fab87c04a108903d195fbb5d43e35e1d","de89e703e2ae1dbbd15677a481f0911348253de604612adb7cd3f7c46a08ce2d","013af99955e15dbcac7265dbfb06f7f0b882a75a42fb979f0ea28bbf611fd5ed","eab80b69c6f2e940235c03e05207633139d66943d988098c43a658a2b7efc35e","798de3b0873f5a9ff9c6417d1d533b3289b70dda8a4f6137ca45ba7a912eea4a"]}
+[ds41-adaptive-phases] {"steps":160,"collect_ms":0.170,"pressure_ms":0.464,"journal_ms":2.926,"policy_ms":15.170,"publication_ms":0.908,"after_ms":0.604,"wanted":3171,"capacity_deferrals":0,"allocations":29,"frees":15,"allocation_ms":28.794,"lock_ms":1.520,"fill_ms":1977.480,"unlock_ms":1.272,"free_ms":5.092}
+[ds41-adaptive-stats] {"steps":160,"published":29,"demoted":15,"load_failures":0,"loaded_bytes":545218560,"published_bytes":545218560,"reclaimed_bytes":282009600,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":34558,"routed_hot":1009,"window_routes":3840,"window_hot":178}
+[ds41-native-version] {"layer":36,"expert":1,"format":4,"bytes":18800640,"component_sha256":["887a6a09e794807d43d7207ac69061e81303d512604461ad3e0da683c2c3a860","61b359ab9ec5befc0b6392ccdeaeed46d0d8c326f504ff706fb9bcf12d92821c","b1ea21a3c3e9163940281199b22efb8bcd14056d2486d0cb5e928fb86a663e2e","51b041856b0cdaf3c7da5e2623653f7e5aa3bd5d24e889daa74096f53ee6e919","d9b89bde2976c69a81fa2e2ea2fe975ec678e252c569d7ca9bbc7bda600fbe46","8343072435a2300a8f4438efb42326090a65657f54021bde18888b43d12a58ae"]}
+[ds41-adaptive-phases] {"steps":176,"collect_ms":0.179,"pressure_ms":0.499,"journal_ms":3.295,"policy_ms":17.140,"publication_ms":0.943,"after_ms":0.653,"wanted":3335,"capacity_deferrals":0,"allocations":30,"frees":16,"allocation_ms":29.595,"lock_ms":1.576,"fill_ms":2044.613,"unlock_ms":1.367,"free_ms":5.537}
+[ds41-adaptive-stats] {"steps":176,"published":30,"demoted":16,"load_failures":0,"loaded_bytes":564019200,"published_bytes":564019200,"reclaimed_bytes":300810240,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":38398,"routed_hot":1170,"window_routes":3840,"window_hot":161}
+[ds41-adaptive-phases] {"steps":192,"collect_ms":0.179,"pressure_ms":0.502,"journal_ms":3.623,"policy_ms":18.925,"publication_ms":0.944,"after_ms":0.701,"wanted":3523,"capacity_deferrals":0,"allocations":30,"frees":16,"allocation_ms":29.595,"lock_ms":1.576,"fill_ms":2044.613,"unlock_ms":1.367,"free_ms":5.537}
+[ds41-adaptive-stats] {"steps":192,"published":30,"demoted":16,"load_failures":0,"loaded_bytes":564019200,"published_bytes":564019200,"reclaimed_bytes":300810240,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":42238,"routed_hot":1323,"window_routes":3840,"window_hot":153}
+[ds41-adaptive-phases] {"steps":208,"collect_ms":0.180,"pressure_ms":0.505,"journal_ms":4.010,"policy_ms":21.049,"publication_ms":0.945,"after_ms":0.750,"wanted":3700,"capacity_deferrals":0,"allocations":30,"frees":16,"allocation_ms":29.595,"lock_ms":1.576,"fill_ms":2044.613,"unlock_ms":1.367,"free_ms":5.537}
+[ds41-adaptive-stats] {"steps":208,"published":30,"demoted":16,"load_failures":0,"loaded_bytes":564019200,"published_bytes":564019200,"reclaimed_bytes":300810240,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":46078,"routed_hot":1445,"window_routes":3840,"window_hot":122}
+[ds41-native-version] {"layer":28,"expert":249,"format":4,"bytes":18800640,"component_sha256":["bf60170eee2959b71803966468c0b8065b0b098ae947cac6345f0dab647c5301","846fddf19e87f18f42cab53c86b5a4c2cb21792060f3607e2822b7176657fea2","3ad074f0445777c05d2bfcf06661480e78b388088797b5fbe6d42ab2bbe64786","e21c7958971f98f3e4f755bc569afc9cd55a34e1df9343b895d25bc9b3032ba0","e356dd398d3ce4c25db71a945fa9829e3e8aaf17c7fa30235f10896aea27cf17","c928acad3aec745810043347af8549bf472ccb8dccda3384df8e504e2da7f810"]}
+[ds41-adaptive-phases] {"steps":224,"collect_ms":0.189,"pressure_ms":0.540,"journal_ms":4.366,"policy_ms":23.470,"publication_ms":0.982,"after_ms":0.802,"wanted":3823,"capacity_deferrals":0,"allocations":31,"frees":17,"allocation_ms":30.529,"lock_ms":1.629,"fill_ms":2108.004,"unlock_ms":1.468,"free_ms":5.919}
+[ds41-adaptive-stats] {"steps":224,"published":31,"demoted":17,"load_failures":0,"loaded_bytes":582819840,"published_bytes":582819840,"reclaimed_bytes":319610880,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":49918,"routed_hot":1598,"window_routes":3840,"window_hot":153}
+[ds41-native-version] {"layer":27,"expert":362,"format":4,"bytes":18800640,"component_sha256":["ccaaea4d32ce8ac2bf40dbcf0068ae44601d9ecd1d25635d9dfebd390311b08d","e01105daa4e13bcb2a087614a4eaac82d91c8e57c08c233595938583b9912993","9f9ee26491960ba8bcefc1638df58d16344198af15cf6ee405f68deffc5fe75f","d6f282ed57283267a61cdf9fc93106eb32a3a3f558b9a433fc9522532cf55e10","5026d829a2005cc543bbd8536e99cec84483d93e0b4badd4ba74cb742b97d63c","f638de87f4e17f5b5c1b9890a423e5424371100c59d04e1b4ee324a6e0251498"]}
+[ds41-adaptive-phases] {"steps":240,"collect_ms":0.198,"pressure_ms":0.574,"journal_ms":4.708,"policy_ms":25.860,"publication_ms":1.033,"after_ms":0.857,"wanted":3916,"capacity_deferrals":0,"allocations":32,"frees":18,"allocation_ms":31.582,"lock_ms":1.687,"fill_ms":2172.387,"unlock_ms":1.568,"free_ms":6.387}
+[ds41-adaptive-stats] {"steps":240,"published":32,"demoted":18,"load_failures":0,"loaded_bytes":601620480,"published_bytes":601620480,"reclaimed_bytes":338411520,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":53755,"routed_hot":1763,"window_routes":3837,"window_hot":165}
+[ds41-adaptive-phases] {"steps":256,"collect_ms":0.199,"pressure_ms":0.577,"journal_ms":5.073,"policy_ms":29.000,"publication_ms":1.034,"after_ms":0.924,"wanted":4073,"capacity_deferrals":0,"allocations":32,"frees":18,"allocation_ms":31.582,"lock_ms":1.687,"fill_ms":2172.387,"unlock_ms":1.568,"free_ms":6.387}
+[ds41-adaptive-stats] {"steps":256,"published":32,"demoted":18,"load_failures":0,"loaded_bytes":601620480,"published_bytes":601620480,"reclaimed_bytes":338411520,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":57595,"routed_hot":1932,"window_routes":3840,"window_hot":169}
+[ds41-native-version] {"layer":26,"expert":309,"format":4,"bytes":18800640,"component_sha256":["2ecc0e3b2f03b557fd1b6051a5b2fed0b527754c6fd590623e911531f31af444","00a0092460d281d906c0895af2bfffe6df510b8cd61298fec8b48e031926e482","73dbd1289f8d6618f434bb36fdbaa8b89fbe862418505e468e7dd44aad4febde","a92e39ace5cb6595295a61783fb6158f067b1eefe86a3ff848dccd79727c4f97","964857a85f12a4e2d0774d53a23bb1a430f40d7375b012ab27e71ad8034f7f28","3d5b30cc653ed245c326ae0c133700a526e9b68e636aafc4d3a681a9b7c9d5f3"]}
+[ds41-adaptive-phases] {"steps":272,"collect_ms":0.206,"pressure_ms":0.614,"journal_ms":5.459,"policy_ms":31.706,"publication_ms":1.070,"after_ms":0.978,"wanted":4148,"capacity_deferrals":0,"allocations":33,"frees":19,"allocation_ms":32.442,"lock_ms":1.743,"fill_ms":2247.705,"unlock_ms":1.670,"free_ms":7.396}
+[ds41-adaptive-stats] {"steps":272,"published":33,"demoted":19,"load_failures":0,"loaded_bytes":620421120,"published_bytes":620421120,"reclaimed_bytes":357212160,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":61435,"routed_hot":2112,"window_routes":3840,"window_hot":180}
+[ds41-adaptive-phases] {"steps":288,"collect_ms":0.207,"pressure_ms":0.617,"journal_ms":5.797,"policy_ms":34.295,"publication_ms":1.071,"after_ms":1.030,"wanted":4222,"capacity_deferrals":0,"allocations":33,"frees":19,"allocation_ms":32.442,"lock_ms":1.743,"fill_ms":2247.705,"unlock_ms":1.670,"free_ms":7.396}
+[ds41-adaptive-stats] {"steps":288,"published":33,"demoted":19,"load_failures":0,"loaded_bytes":620421120,"published_bytes":620421120,"reclaimed_bytes":357212160,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":65275,"routed_hot":2282,"window_routes":3840,"window_hot":170}
+[ds41-adaptive-phases] {"steps":304,"collect_ms":0.207,"pressure_ms":0.620,"journal_ms":6.159,"policy_ms":36.474,"publication_ms":1.072,"after_ms":1.078,"wanted":4291,"capacity_deferrals":0,"allocations":33,"frees":19,"allocation_ms":32.442,"lock_ms":1.743,"fill_ms":2247.705,"unlock_ms":1.670,"free_ms":7.396}
+[ds41-adaptive-stats] {"steps":304,"published":33,"demoted":19,"load_failures":0,"loaded_bytes":620421120,"published_bytes":620421120,"reclaimed_bytes":357212160,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":69115,"routed_hot":2464,"window_routes":3840,"window_hot":182}
+[ds41-adaptive-phases] {"steps":320,"collect_ms":0.208,"pressure_ms":0.623,"journal_ms":6.503,"policy_ms":39.314,"publication_ms":1.073,"after_ms":1.129,"wanted":4369,"capacity_deferrals":0,"allocations":33,"frees":19,"allocation_ms":32.442,"lock_ms":1.743,"fill_ms":2247.705,"unlock_ms":1.670,"free_ms":7.396}
+[ds41-adaptive-stats] {"steps":320,"published":33,"demoted":19,"load_failures":0,"loaded_bytes":620421120,"published_bytes":620421120,"reclaimed_bytes":357212160,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":72949,"routed_hot":2655,"window_routes":3834,"window_hot":191}
+[ds41-adaptive-phases] {"steps":336,"collect_ms":0.208,"pressure_ms":0.625,"journal_ms":6.835,"policy_ms":41.445,"publication_ms":1.074,"after_ms":1.175,"wanted":4433,"capacity_deferrals":0,"allocations":33,"frees":19,"allocation_ms":32.442,"lock_ms":1.743,"fill_ms":2247.705,"unlock_ms":1.670,"free_ms":7.396}
+[ds41-adaptive-stats] {"steps":336,"published":33,"demoted":19,"load_failures":0,"loaded_bytes":620421120,"published_bytes":620421120,"reclaimed_bytes":357212160,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":76789,"routed_hot":2838,"window_routes":3840,"window_hot":183}
+[ds41-native-version] {"layer":28,"expert":175,"format":4,"bytes":18800640,"component_sha256":["8ecdbfb1453d3253aa13288818f6befc2890dd2a0a7d3fcb7d13b5804a25fbc8","fe137412dd1f6e737b9ec1216ff776c8fab87c04a108903d195fbb5d43e35e1d","de89e703e2ae1dbbd15677a481f0911348253de604612adb7cd3f7c46a08ce2d","013af99955e15dbcac7265dbfb06f7f0b882a75a42fb979f0ea28bbf611fd5ed","eab80b69c6f2e940235c03e05207633139d66943d988098c43a658a2b7efc35e","798de3b0873f5a9ff9c6417d1d533b3289b70dda8a4f6137ca45ba7a912eea4a"]}
+[ds41-adaptive-phases] {"steps":352,"collect_ms":0.218,"pressure_ms":0.661,"journal_ms":7.180,"policy_ms":44.310,"publication_ms":1.124,"after_ms":1.227,"wanted":4558,"capacity_deferrals":0,"allocations":34,"frees":20,"allocation_ms":33.216,"lock_ms":1.797,"fill_ms":2301.041,"unlock_ms":1.774,"free_ms":7.957}
+[ds41-adaptive-stats] {"steps":352,"published":34,"demoted":20,"load_failures":0,"loaded_bytes":639221760,"published_bytes":639221760,"reclaimed_bytes":376012800,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":80629,"routed_hot":2965,"window_routes":3840,"window_hot":127}
+[ds41-adaptive-phases] {"steps":368,"collect_ms":0.219,"pressure_ms":0.664,"journal_ms":7.525,"policy_ms":46.448,"publication_ms":1.124,"after_ms":1.274,"wanted":4658,"capacity_deferrals":0,"allocations":34,"frees":20,"allocation_ms":33.216,"lock_ms":1.797,"fill_ms":2301.041,"unlock_ms":1.774,"free_ms":7.957}
+[ds41-adaptive-stats] {"steps":368,"published":34,"demoted":20,"load_failures":0,"loaded_bytes":639221760,"published_bytes":639221760,"reclaimed_bytes":376012800,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":84469,"routed_hot":3104,"window_routes":3840,"window_hot":139}
+[ds41-native-version] {"layer":14,"expert":251,"format":4,"bytes":18800640,"component_sha256":["e36d6cf207e4ad3922f9c8fc47bd5d94d11b18bf363e3f97d645cd03d8fe4950","eb09430726be6bafa106a806633927da63f204f16d6303f2edcb6cc3c6583464","09024e44189094103f86acbda11e8cc193c0d6aa82ef3d796278c46f6d508eda","565aa589501a607d5e688894352a2fcbe0c486260b0b995a52294bfa837eddac","466fe7addefb1c824dab41128d1b2e758bc0273a04da0d33621edfed08ac9536","5ec636e810e83bd886a31c40530069326d4d2ac79e84fe4b17edc79d5939db38"]}
+[ds41-adaptive-phases] {"steps":384,"collect_ms":0.228,"pressure_ms":0.690,"journal_ms":7.857,"policy_ms":49.469,"publication_ms":1.165,"after_ms":1.326,"wanted":4773,"capacity_deferrals":0,"allocations":35,"frees":21,"allocation_ms":34.092,"lock_ms":1.858,"fill_ms":2365.688,"unlock_ms":1.869,"free_ms":8.390}
+[ds41-adaptive-stats] {"steps":384,"published":35,"demoted":21,"load_failures":0,"loaded_bytes":658022400,"published_bytes":658022400,"reclaimed_bytes":394813440,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":88309,"routed_hot":3244,"window_routes":3840,"window_hot":140}
+[ds41-adaptive-phases] {"steps":400,"collect_ms":0.229,"pressure_ms":0.693,"journal_ms":8.210,"policy_ms":51.719,"publication_ms":1.165,"after_ms":1.374,"wanted":4886,"capacity_deferrals":0,"allocations":35,"frees":21,"allocation_ms":34.092,"lock_ms":1.858,"fill_ms":2365.688,"unlock_ms":1.869,"free_ms":8.390}
+[ds41-adaptive-stats] {"steps":400,"published":35,"demoted":21,"load_failures":0,"loaded_bytes":658022400,"published_bytes":658022400,"reclaimed_bytes":394813440,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":92149,"routed_hot":3365,"window_routes":3840,"window_hot":121}
+[ds41-native-version] {"layer":26,"expert":231,"format":4,"bytes":18800640,"component_sha256":["8c9f854780d07c8afe08ffee836284ab567adfcbdce96e8325a276775019d5c3","ffafd84c4e7f597a6973162e7583341524ae162d952eada137e826c988b1169a","d2c249df55b499e9ca6c564afda3b97fd870e0f6da2be0b7ca9deec83ea95263","a63e6ae71752104343bc1d62cfe89fd21f15c8ff8d1800379c51f9ec71546ce0","3ffa4eafc8d7d141dd877649caecec61382a9bfe270fa17e354a65b05619e572","f0cbc671c4b87668401ae296535211cf5bcce7580ea8494727b345b90de7c8ba"]}
+[ds41-adaptive-phases] {"steps":416,"collect_ms":0.237,"pressure_ms":0.730,"journal_ms":8.548,"policy_ms":54.666,"publication_ms":1.202,"after_ms":1.426,"wanted":4929,"capacity_deferrals":0,"allocations":36,"frees":22,"allocation_ms":35.007,"lock_ms":1.915,"fill_ms":2444.206,"unlock_ms":1.966,"free_ms":8.811}
+[ds41-adaptive-stats] {"steps":416,"published":36,"demoted":22,"load_failures":0,"loaded_bytes":676823040,"published_bytes":676823040,"reclaimed_bytes":413614080,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":95989,"routed_hot":3527,"window_routes":3840,"window_hot":162}
+[ds41-native-version] {"layer":35,"expert":306,"format":4,"bytes":18800640,"component_sha256":["143597c5b63f8a25bbac3ced97988543960aa7442d8d59e038061eb562f97f10","1a8454ac53ec4e5c9fb96fc0f1e9a984c55c67b44eaaa9d5a7ec0a8858250b5c","afb25fd4ef325b4852814a05719cbd95ae892b3ebba750852c257f5bf6bcb956","e3bc47aadd5e39845065352f1a0c0d7b30b1911697dff7f5e54308564daafce4","5a9fca88c0fb63673ad4d3e7548f6b73b3931683bf199cbd0e8317b1f779f40f","6509228720502941178c9cd4470f09af6bc998d0a60a666994d9038094a81f37"]}
+[ds41-adaptive-phases] {"steps":432,"collect_ms":0.245,"pressure_ms":0.764,"journal_ms":8.875,"policy_ms":57.407,"publication_ms":1.236,"after_ms":1.476,"wanted":4975,"capacity_deferrals":0,"allocations":37,"frees":23,"allocation_ms":35.993,"lock_ms":1.968,"fill_ms":2506.565,"unlock_ms":2.065,"free_ms":9.223}
+[ds41-adaptive-stats] {"steps":432,"published":37,"demoted":23,"load_failures":0,"loaded_bytes":695623680,"published_bytes":695623680,"reclaimed_bytes":432414720,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":99829,"routed_hot":3719,"window_routes":3840,"window_hot":192}
+[ds41-adaptive-phases] {"steps":448,"collect_ms":0.246,"pressure_ms":0.767,"journal_ms":9.175,"policy_ms":59.743,"publication_ms":1.237,"after_ms":1.526,"wanted":5020,"capacity_deferrals":0,"allocations":37,"frees":23,"allocation_ms":35.993,"lock_ms":1.968,"fill_ms":2506.565,"unlock_ms":2.065,"free_ms":9.223}
+[ds41-adaptive-stats] {"steps":448,"published":37,"demoted":23,"load_failures":0,"loaded_bytes":695623680,"published_bytes":695623680,"reclaimed_bytes":432414720,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":103669,"routed_hot":3885,"window_routes":3840,"window_hot":166}
+[ds41-adaptive-phases] {"steps":464,"collect_ms":0.246,"pressure_ms":0.769,"journal_ms":9.545,"policy_ms":62.104,"publication_ms":1.238,"after_ms":1.572,"wanted":5106,"capacity_deferrals":0,"allocations":37,"frees":23,"allocation_ms":35.993,"lock_ms":1.968,"fill_ms":2506.565,"unlock_ms":2.065,"free_ms":9.223}
+[ds41-adaptive-stats] {"steps":464,"published":37,"demoted":23,"load_failures":0,"loaded_bytes":695623680,"published_bytes":695623680,"reclaimed_bytes":432414720,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":107505,"routed_hot":4076,"window_routes":3836,"window_hot":191}
+[ds41-adaptive-phases] {"steps":480,"collect_ms":0.246,"pressure_ms":0.772,"journal_ms":9.903,"policy_ms":65.036,"publication_ms":1.239,"after_ms":1.627,"wanted":5149,"capacity_deferrals":0,"allocations":37,"frees":23,"allocation_ms":35.993,"lock_ms":1.968,"fill_ms":2506.565,"unlock_ms":2.065,"free_ms":9.223}
+[ds41-adaptive-stats] {"steps":480,"published":37,"demoted":23,"load_failures":0,"loaded_bytes":695623680,"published_bytes":695623680,"reclaimed_bytes":432414720,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":111345,"routed_hot":4241,"window_routes":3840,"window_hot":165}
+[ds41-native-version] {"layer":28,"expert":249,"format":4,"bytes":18800640,"component_sha256":["bf60170eee2959b71803966468c0b8065b0b098ae947cac6345f0dab647c5301","846fddf19e87f18f42cab53c86b5a4c2cb21792060f3607e2822b7176657fea2","3ad074f0445777c05d2bfcf06661480e78b388088797b5fbe6d42ab2bbe64786","e21c7958971f98f3e4f755bc569afc9cd55a34e1df9343b895d25bc9b3032ba0","e356dd398d3ce4c25db71a945fa9829e3e8aaf17c7fa30235f10896aea27cf17","c928acad3aec745810043347af8549bf472ccb8dccda3384df8e504e2da7f810"]}
+[ds41-adaptive-phases] {"steps":496,"collect_ms":0.255,"pressure_ms":0.802,"journal_ms":10.266,"policy_ms":67.960,"publication_ms":1.280,"after_ms":1.674,"wanted":5221,"capacity_deferrals":0,"allocations":38,"frees":24,"allocation_ms":36.873,"lock_ms":2.020,"fill_ms":2559.279,"unlock_ms":2.173,"free_ms":9.652}
+[ds41-adaptive-stats] {"steps":496,"published":38,"demoted":24,"load_failures":0,"loaded_bytes":714424320,"published_bytes":714424320,"reclaimed_bytes":451215360,"worker_tid":232519,"owner_tid":232521,"queued":0,"ready":0,"retired":0,"hot_bytes":263208960,"hot_versions":14,"routed_total":115185,"routed_hot":4397,"window_routes":3840,"window_hot":156}
+[deepseek4-timing] decode tokens=512 steps=511 wall=43.409s 11.79 tok/s step=43354.2ms embed=2.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=233.8ms full_set=278.5ms full_compute=41085.4ms full_read=37.3ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=35.9ms emit=14.5ms engram_read=1515.6ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[server] chat DONE chatcmpl_0000000000000000 ok=true in=65553 effective_in=65553 out=512 171.1s 3.0 tok/s finish=length restore=false slot=-1 prefix_len=0 prefill=127.7s decode=43.4s(11.8tok/s) error=- detail=-
+[disk-cache] shutdown flush: 0 snapshots queued (0 edit backups not written), 0 files 0.0 MB written in 0.00s (limit 120s; 0 writes and 0 snapshots dropped by it)
+[disk-cache] shutdown flush: 0 snapshots queued (0 edit backups not written), 0 files 0.0 MB written in 0.00s (limit 120s; 0 writes and 0 snapshots dropped by it)

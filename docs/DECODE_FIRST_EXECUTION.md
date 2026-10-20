@@ -4,7 +4,16 @@ The latest user direction supersedes the earlier native-only streaming benchmark
 
 ## Latest measured status
 
-All rows use a fresh 65,553-token prompt with zero cached tokens. Decode counts
+Combined immutable engine `693305c` passes two fresh-server runs at
+**513.511 / 520.292 prefill TPS** and **11.7718 / 11.9289 strict decode TPS**,
+with 65,553 uncached prompt tokens and 512 / 128 outputs. Both runs sampled zero
+process swap, preserved the memory guard and terminated cleanly. See [target results and remaining limitations](DECODE_PREFILL_TARGET_RESULTS.md).
+The paragraphs below preserve the immediately preceding measurement and analysis.
+
+
+### Previous measurements and diagnosis
+
+All rows below use a fresh 65,553-token prompt with zero cached tokens. Decode counts
 actual forward steps, excluding the first token sampled from prefill logits.
 
 | Configuration | Outputs | Strict decode TPS | Prefill TPS |
@@ -14,12 +23,12 @@ actual forward steps, excluding the first token sampled from prefill logits.
 | Indexed live upgrade policy, engine `a82a616` | 512 | 11.668 | 445.82 |
 | Existing MMB with IQ2/Q2 packed prefetch, engine `64899d5` | 512 | **11.765** | **484.56** |
 
-The latest live run clears the decode speed gate: 511 forwards in 43.435 s.
+The preceding `64899d5` live run clears the decode speed gate: 511 forwards in 43.435 s.
 Prefill takes 135.2849 s, down 11.7529 s from the policy run. The 500 TPS budget
 is 131.106 s, requiring another **4.1789 s** reduction. Neither speed gate
 establishes broad model quality or completion of the adaptive runtime.
 
-The latest run locks the CPU embedding tensor, reserves helper memory and MTP,
+That preceding run locks the CPU embedding tensor, reserves helper memory and MTP,
 and bounds additive native FP4 storage to 256 MiB. Its independent memory guard
 observed at least 16.052 GiB available and sent no signals. The separate sampler
 caught a shorter 15.781 GiB minimum, still above the 15.4 GiB guard threshold.

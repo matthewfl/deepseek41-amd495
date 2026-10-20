@@ -16,7 +16,7 @@ case "$profile" in
     export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
     unset LUCE_DS41_ADAPTIVE_DECODE LUCE_DS41_NATIVE_HOT_INDEX
     unset GGML_CUDA_MMB_DS41_Q2K_DOWN ;;
-  bootstrap-adaptive|bootstrap-prefetch)
+  bootstrap-adaptive|bootstrap-prefetch|bootstrap-combined)
     default_q2_mmb=0
     default_engine=/home/llm-server/ds41-lucebox-decode/adaptive/build-policy-a82a6164f9/luce_server
     if [[ "$profile" == bootstrap-prefetch ]]; then
@@ -26,6 +26,17 @@ case "$profile" in
       export LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       export GGML_CUDA_MMB_DS41_IQ2_UP=1
       default_q2_mmb=1
+    fi
+    if [[ "$profile" == bootstrap-combined ]]; then
+      default_q2_mmb=1
+      export GGML_CUDA_MMB_DS41_IQ2_UP=1
+      default_engine=/home/llm-server/ds41-lucebox-combined/adaptive/build-combined-693305c6c6/luce_server
+      library_dir="${DS41_ENGINE_LIBRARY_DIR:-/home/llm-server/ds41-lucebox-combined/adaptive/build-combined-693305c6c6/lib}"
+      [[ -d "$library_dir" ]] || { echo "Missing immutable library directory: $library_dir" >&2; exit 1; }
+      export LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      export LUCE_DS41_HC_PRE_BORROW_INPUT=1
+      export LUCE_DS41_HC_POST_BORROW_BOUNDARY=1
+      export GGML_CUDA_MMB_DS41_IQ2_PAIRED=1
     fi
     default_model="$LAB/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf"
     export LUCE_DS41_ADAPTIVE_MIXED_FFN=1
@@ -43,7 +54,7 @@ case "$profile" in
     export LUCE_DS41_ADAPTIVE_DECODE=1
     unset LUCE_DS41_ADAPTIVE_MIXED_FFN LUCE_DS41_NATIVE_HOT_INDEX
     unset GGML_CUDA_MMB_DS41_Q2K_DOWN ;;
-  *) echo 'DS41_PROFILE must be bootstrap-mixed, bootstrap-adaptive, bootstrap-prefetch or reference107' >&2; exit 2 ;;
+  *) echo 'DS41_PROFILE must be bootstrap-mixed, bootstrap-adaptive, bootstrap-prefetch, bootstrap-combined or reference107' >&2; exit 2 ;;
 esac
 ENGINE="${DS41_ENGINE_BINARY:-$default_engine}"
 [[ -x "$ENGINE" ]] || { echo "Missing adaptive engine: $ENGINE" >&2; exit 1; }
@@ -115,6 +126,7 @@ flock -n 9 || { echo 'Another GPU test holds suite.lock' >&2; exit 1; }
 [[ -f "$DS41_MODEL" ]] || { echo "Missing model: $DS41_MODEL" >&2; exit 1; }
 # All profiles are experimental compact checkpoints; none is quality-approved.
 # Adaptive profiles enable native hot promotion. With DS41_DEBUGGER=none:
+# bootstrap-combined measured11.77–11.93decode/513.51–520.29prefillTPS at64K.
 # bootstrap-prefetch measured11.765decode/484.56prefillTPS at64K.
 # bootstrap-adaptive withDS41_PREFILL_Q2_MMB=1 measured11.668/445.82TPS.
 # No profile claims native-checkpoint quality equivalence.

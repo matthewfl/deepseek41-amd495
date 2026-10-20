@@ -5,16 +5,16 @@ Experimental implementation of the [adaptive runtime plan](docs/ADAPTIVE_RUNTIME
 Implementation is in progress. An experimental exact-FP4 text target now generates tokens; adaptive serving, MTP and the HTTP API are not finished. The qualified Lucebox baseline remains in `/home/llm-server/llm-lab` and is unchanged.
 
 Current performance work uses a Lucebox-derived native engine with runnable compact
-experts and background official FP4 upgrades: **11.765 strict decode TPS** and
-**484.56 prefill TPS** at 65,553 uncached input tokens. Decode clears the first
-target; prefill optimization continues. This is not native-checkpoint quality
-approval or completion of MTP, baseline reclamation and online quantization.
-See [latest measurements and execution contract](docs/DECODE_FIRST_EXECUTION.md).
+experts and background official FP4 upgrades. Its two fresh-server runs reach
+**11.77–11.93 strict decode TPS / 513.51–520.29 prefill TPS** at 65,553 uncached
+input tokens. Both requested speed thresholds pass. See [results and limitations](docs/DECODE_PREFILL_TARGET_RESULTS.md).
+This is not native-checkpoint quality approval or completion of MTP, baseline
+reclamation and online quantization.
 
 Manual launch of that experimental path (stop with Ctrl-C):
 
 ```sh
-DS41_PROFILE=bootstrap-prefetch DS41_DEBUGGER=none \
+DS41_PROFILE=bootstrap-combined DS41_DEBUGGER=none \
   scripts/start-lucebox-decode.sh
 ```
 

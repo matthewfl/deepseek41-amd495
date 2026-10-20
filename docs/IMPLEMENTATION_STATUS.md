@@ -1,10 +1,10 @@
 # Implementation status
 
-> Latest live Lucebox-derived path: **484.56 prefill / 11.765 strict decode TPS**
+> Latest live Lucebox-derived path: **513.51–520.29 prefill / 11.77–11.93 strict decode TPS**
 > after 65,553 uncached input tokens, with resident compact experts and background
-> native FP4 upgrades. Decode passes; prefill remains below 500. These are different
-> arithmetic/checkpoint paths from the older native reference results below.
-> See [current measurements, invariants and limitations](DECODE_FIRST_EXECUTION.md).
+> native FP4 upgrades. Both speed gates pass in two fresh-server runs.
+> These use different arithmetic/checkpoint paths from older native-reference results.
+> See [target results and limitations](DECODE_PREFILL_TARGET_RESULTS.md).
 
 > Historical native-reference checkpoint: completed native64K benchmark **175.00 prefill /0.5074 strict decode TPS**.
 > Actual prefill-layer and post64Kdecode profiles are now available. See

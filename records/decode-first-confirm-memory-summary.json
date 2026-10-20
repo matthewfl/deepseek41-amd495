@@ -1,0 +1,36 @@
+{
+  "samples": 199,
+  "minimum_available_gib": 15.643760681152344,
+  "max_process_swap_kib": 0,
+  "max_process_locked_kib": 9386680,
+  "last_periodic_adaptive_snapshot": {
+    "steps": 112,
+    "published": 26,
+    "demoted": 13,
+    "load_failures": 0,
+    "loaded_bytes": 488816640,
+    "published_bytes": 488816640,
+    "reclaimed_bytes": 244408320,
+    "worker_tid": 244009,
+    "owner_tid": 244011,
+    "queued": 0,
+    "ready": 0,
+    "retired": 0,
+    "hot_bytes": 263208960,
+    "hot_versions": 13,
+    "routed_total": 23038,
+    "routed_hot": 471,
+    "window_routes": 3840,
+    "window_hot": 136
+  },
+  "guard": {
+    "pid": 240122,
+    "exe": "/home/llm-server/ds41-lucebox-combined/adaptive/build-combined-693305c6c6/luce_server",
+    "start_ticks": "3945824",
+    "guard_available_gib": 15.4,
+    "minimum_observed_available_gib": 16.220909118652344,
+    "reason": "benchmark_terminal",
+    "signals_sent": [],
+    "finished_at": 1792475446.5854647
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "stage": "both",
+  "passed": true,
+  "checks": {
+    "complete": true,
+    "context_at_least_64k": true,
+    "at_least_128_outputs": true,
+    "zero_cached_tokens": true,
+    "request_under_10_minutes": true,
+    "decode_at_least_10": true,
+    "prefill_at_least_500": true
+  },
+  "strict_decode_steps": 127,
+  "strict_decode_tps": 11.928914938382928,
+  "prefill_tps": 520.291635712517,
+  "scope": "Speed protocol only; not quality, residency or async-IO qualification."
+}
