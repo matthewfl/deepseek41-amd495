@@ -1,0 +1,302 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[server] load balancing disabled; primary=luce target=hip:0
+[server] loading tokenizer from /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[tokenizer] 48 DeepSeek control tokens were typed normal in the GGUF; matching them as whole tokens
+[tokenizer] added_tokens: 1277 special tokens
+[tokenizer] loaded vocab=129280 merges=127741 bos=0 eos=1 eot=-1 pre=qwen2 sp=no
+[server] creating backend...
+[backend_factory] detected arch=deepseek41
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] monolithic execution requested (forced=no, paged=off, fused_decode=off, fused_verify_f16_kv=off, prefill=dense)
+[deepseek4] monolithic weight placement: 16384.0 MiB native scratch headroom
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[ds41-adaptive-admission] sequence_quality_teacher=16.0MiB workspace=512.0MiB separately reserved
+[ds41-adaptive-admission] persistent_session_snapshot_quota=0.062GiB separately reserved; no workspace credit
+[ds41-adaptive-admission] weights=152.058GiB mtp_reserved=8.000GiB workspace_io=8.0GiB diagnostic_max_context=512 host_reserve=8GiB available=184.463GiB required=176.636GiB
+[ds41-adaptive-admission] cpu_embedding=1.233GiB source_index_helpers=0.250GiB pinned_owner_metadata=0.016GiB included in weights ledger
+[ds41-adaptive-admission] native_hot_requested=0.250GiB native_hot_admitted=0.188GiB from startup surplus; no baseline credit
+[deepseek4] weight allocation: 3 whole-tensor buffers, max 4096.0 MiB
+[ds41-baseline-vmm] resident_bytes=152882544640 metadata=8MiB staging=8MiB group_experts=2 ready=1 original_tensor_strides=1
+[ds41-cpu-embed] locked actual tensor span 1.233 GiB; full GGUF mapping remains unpinned
+[ds41-cpu-embed] read-only mapped 1262.5 MiB; no owned copy
+[ds41-adaptive] complete typed bootstrap FFN descriptors: 40 layers, 384 experts/layer; q1 only
+[deepseek4] loaded 1004 tensors, 154132.4 MB GPU buffer, 0.0 MB dense TP split
+[deepseek4] monolithic weights in locked host memory: 0.00 GiB
+[deepseek4] model-local mixed ROCmFP MMQ: enabled
+[deepseek4] warning: dense prefill is approximate and may change generated tokens; use --ds4-prefill exact for reference output
+[deepseek4] KV cache: 106.7 MB for ctx=512
+[deepseek4] initialized: 40 layers, ctx=512, 384 experts (6/6 routed), fused_decode=off, prefill=dense
+[deepseek4] device 0 memory: 150.77 of 160.00 GiB used, 9.23 GiB free (headroom 4.00 GiB)
+[ds41-sequence-quality] explicit policy mean_kl=0 case_kl=0 mean_nll=0; paired AND immutable startup anchor
+[ds41-sequence-quality] configured 15 reference rows in pinned16MiB; workspace loan=536870912 bytes
+[server] gguf meta: general.name='DeepSeek V4.1 Flash' general.architecture='deepseek41'
+[model_card] using cards dir: /home/llm-server/ds41-lucebox-serving/adaptive/build-quality-session-0263827/../../share/model_cards
+[model_card] probing sidecar: /home/llm-server/ds41-lucebox-serving/adaptive/build-quality-session-0263827/../../share/model_cards/deepseek-v4.1-flash.json (from general.name='DeepSeek V4.1 Flash')
+[model_card] sidecar not found at /home/llm-server/ds41-lucebox-serving/adaptive/build-quality-session-0263827/../../share/model_cards/deepseek-v4.1-flash.json
+[model_card] using family fallback for arch='deepseek41'
+[server] effort-tier ceiling = max_ctx(512) - hard_limit_reply_budget(4096) = 0
+
+[server] ╭─── Configuration ───────────────────────────────────╮
+[server] │  host            = 127.0.0.1
+[server] │  port            = 8144
+[server] │  model           = /home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf
+[server] │  draft           = (none)
+[server] │  model_name      = luce
+[server] │  max_ctx         = 512
+[server] │  model_card      = family:deepseek4
+[server] │  max_tokens      = 32768 (family:deepseek4)
+[server] │  think_max_tokens= 28672 (family:deepseek4)
+[server] │  hard_limit_reply= 4096 (family:deepseek4)
+[server] │  effort tiers    = low=3584 (family:deepseek4)
+[server] │                    medium=14336 (family:deepseek4)
+[server] │                    high=28672 (family:deepseek4)
+[server] │                    x-high=28672 (family:deepseek4)
+[server] │                    max=28672 (family:deepseek4)
+[server] │  target_device   = hip:0
+[server] │  target_split    = layer
+[server] │  draft_device    = auto:0
+[server] │  draft_exec      = local
+[server] │  peer_access     = off
+[server] │  chunk           = 8192
+[server] │  admission_wait  = 20 ms
+[server] │  ds4_fused      = off
+[server] │  ds4_verify_f16kv= off
+[server] │  ds4_expert_topk= model default
+[server] │  ds4_prefill     = dense
+[server] │  fa_window       = 0
+[server] │  ddtree          = off
+[server] │  specla          = off
+[server] │  fast_rollback   = ON
+[server] │  ddtree_budget   = 22
+[server] │  prefix_cache    = 4 slots
+[server] │  prefix_cache_ram= 64 MiB resident limit
+[server] │  agent_turn_cache= off
+[server] │  prefill_cache   = 0 slots
+[server] │  cors            = ON
+[server] │  cache_type_k    = fixed (deepseek4)
+[server] │  cache_type_v    = fixed (deepseek4)
+[server] │  pflash          = off
+[server] │  draft_residency = auto
+[server] ╰─────────────────────────────────────────────────────╯
+
+[server] level-2 force-close (marker-only, 8 chars → 1 tokens, hard_limit_reply_budget = 4096)
+[server] level-2 force-close token ids: 128822
+[pc] enabled: cap=4 family=deepseek resident_budget=64 MiB
+[disk-cache] scanned 8 files, 1649.9 MB (0 removed)
+[disk-cache] budget 128.0 GB (configured 128.0 GB, free space 732.2 GB)
+[disk-cache] initialized dir=/home/llm-server/.cache/lucebox/kv-cache budget=128.0 GB (configured 128.0 GB) ttl=259200s files=8 used=1649.9 MB layout=pending
+[ppp] enabled=1 rearrange=0 lcp_window=8 min_pin=512 max_ephemeral=256
+[server] model luce automatic decode KV offload budget: 0 bytes
+[server] listening on http://127.0.0.1:8144
+[ds41-sequence-quality] deferred: no admitted owner workspace loan
+[deepseek4] KV cache: 106.0 MB for ctx=256
+[deepseek4] LUCE_DS4_FUSED_VERIFY=1 but fused verify is inactive: n_tokens=10 (cap 5) verify_hooks=0 out_logits=1 backend_gpu=1 moe_hybrid=0 expert_runtime=0 materialized_cold=0 cold_backend_kind_gpu=0 cold_backend_distinct=0; verify falls back to the dense full-expert path
+[deepseek4] read-only HC-pre borrowed input active
+[deepseek4] shared prefill scratch grew 0.0->2.8 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 9196.2->9200.2 MiB
+[deepseek4] fused explicit F16 K/V active: tokens=1 compressed=0 segmented=no
+[deepseek4] fused explicit short-cache F32 K/V active: n_attn=128 threshold=512
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-maintenance] {"steps":0,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":0,"collect_ms":0.000,"pressure_ms":0.000,"journal_ms":0.000,"policy_ms":0.000,"publication_ms":0.000,"after_ms":0.000,"wanted":0,"capacity_deferrals":0,"allocations":1,"frees":0,"allocation_ms":0.270,"lock_ms":0.008,"fill_ms":0.184,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":0,"published":0,"demoted":0,"load_failures":0,"loaded_bytes":0,"published_bytes":0,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":0,"hot_versions":0,"routed_total":0,"routed_hot":0,"window_routes":0,"window_hot":0}
+[ds41-verify-q1] whole-model verifier graph active
+[ds41-maintenance] {"steps":0,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":0,"collect_ms":0.000,"pressure_ms":0.000,"journal_ms":0.000,"policy_ms":0.000,"publication_ms":0.000,"after_ms":0.000,"wanted":0,"capacity_deferrals":0,"allocations":1,"frees":0,"allocation_ms":0.270,"lock_ms":0.008,"fill_ms":0.184,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":0,"published":0,"demoted":0,"load_failures":0,"loaded_bytes":0,"published_bytes":0,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":0,"hot_versions":0,"routed_total":0,"routed_hot":0,"window_routes":0,"window_hot":0}
+[ds41-maintenance] {"steps":0,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":0,"collect_ms":0.000,"pressure_ms":0.000,"journal_ms":0.000,"policy_ms":0.000,"publication_ms":0.000,"after_ms":0.000,"wanted":0,"capacity_deferrals":0,"allocations":1,"frees":0,"allocation_ms":0.270,"lock_ms":0.008,"fill_ms":0.184,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":0,"published":0,"demoted":0,"load_failures":0,"loaded_bytes":0,"published_bytes":0,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":0,"hot_versions":0,"routed_total":0,"routed_hot":0,"window_routes":0,"window_hot":0}
+[ds41-engram-read] layer=1 rows=432 table_ms=23.415 validation_ms=0.026
+[ds41-engram-read] layer=14 rows=432 table_ms=13.772 validation_ms=0.054
+[deepseek4] shared prefill scratch grew 0.0->5.0 MiB across 1 chunk(s)
+[ds41-sequence-quality] failed closed: quality observed private GPU allocation exceeds admitted workspace; larger measured quota required; tracked host=19024272 device=128054400 peak=196872720 rejected=0 limit=536870912
+[ds41-sequence-quality] allocation rejection reason=none kind=none key=(nil) entries=12/512 conflicting_kind=none conflicting_capacity=0
+[server] request path=/v1/chat/completions body_bytes=417
+[server] chat chatcmpl_0000000000000000 format=chat stream=false msgs=2 tools=0 prompt_tokens=48 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000000 format=chat stream=false prompt_tokens=48 max_tokens=32 tools=0
+[server] chat CACHE chatcmpl_0000000000000000 restore=false slot=-1 prefix_len=0 effective_prompt=48 pflash=false disk_policy=off disk_hit=false snap_slot=0 snap_pos=34 full_snap_slot=-1 full_snap_pos=0
+[ds41-engram-read] layer=1 rows=816 table_ms=25.850 validation_ms=0.065
+[ds41-engram-read] layer=14 rows=816 table_ms=27.067 validation_ms=0.118
+[deepseek4] shared prefill scratch grew 0.0->9.5 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=0 pos=34 size=5.7 MiB
+[ds41-engram-read] layer=1 rows=336 table_ms=18.719 validation_ms=0.023
+[ds41-engram-read] layer=14 rows=336 table_ms=10.878 validation_ms=0.035
+[deepseek4-timing] prefill tokens=48 steps=2 wall=2.697s 17.80 tok/s step=2695.5ms embed=0.2ms attn_build=4.5ms attn_compute=146.2ms attn_read=0.0ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=1.1ms ffn_compute=2204.1ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=134.8ms hc_pre_build=0.8ms hc_pre_input=0.0ms hc_pre_compute=130.6ms hc_post=7.4ms output=6.6ms sample=0.0ms emit=0.0ms engram_read=82.9ms engram_apply=71.0ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8627.0->8649.0 MiB
+[deepseek4-timing] decode tokens=8 steps=7 wall=0.574s 13.93 tok/s step=565.6ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=7.5ms full_set=1.7ms full_compute=520.9ms full_read=0.4ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.6ms emit=8.1ms engram_read=33.2ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=34 saved=34 slot=0
+[pc] inline-snap committed slot=0 prefix_len=34 protect=0 bytes=5976064 resident=5976064
+[server] chat DONE chatcmpl_0000000000000000 ok=true in=48 effective_in=48 out=8 3.3s 2.4 tok/s finish=stop restore=false slot=-1 prefix_len=0 prefill=2.7s decode=0.6s(13.9tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=571
+[server] chat chatcmpl_0000000000000001 format=chat stream=false msgs=4 tools=0 prompt_tokens=71 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000001 format=chat stream=false prompt_tokens=71 max_tokens=32 tools=0
+[pc] lookup hit slot=0 prefix_len=34 (of 71 total)
+[server] chat CACHE chatcmpl_0000000000000001 restore=true slot=0 prefix_len=34 effective_prompt=71 pflash=false disk_policy=off disk_hit=false snap_slot=1 snap_pos=70 full_snap_slot=-1 full_snap_pos=0
+[ds41-engram-read] layer=1 rows=312 table_ms=8.035 validation_ms=0.018
+[ds41-engram-read] layer=14 rows=312 table_ms=7.665 validation_ms=0.032
+[deepseek4] shared prefill scratch grew 0.0->3.7 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=312 table_ms=16.269 validation_ms=0.027
+[ds41-engram-read] layer=14 rows=312 table_ms=6.994 validation_ms=0.035
+[deepseek4] shared prefill scratch grew 3.9->3.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 3.9->4.0 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=1 pos=70 size=5.8 MiB
+[deepseek4-timing] prefill tokens=37 steps=4 wall=2.583s 14.32 tok/s step=2581.6ms embed=0.2ms attn_build=6.4ms attn_compute=181.1ms attn_read=0.0ms full_build=3.8ms full_set=0.3ms full_compute=74.6ms full_read=0.1ms ffn_build=1.4ms ffn_compute=1966.5ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=198.6ms hc_pre_build=1.1ms hc_pre_input=0.0ms hc_pre_compute=192.0ms hc_post=7.3ms output=3.2ms sample=0.0ms emit=0.0ms engram_read=69.0ms engram_apply=29.9ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8517.7->8527.7 MiB
+[deepseek4-timing] decode tokens=8 steps=7 wall=0.551s 14.52 tok/s step=550.0ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=3.4ms full_set=1.7ms full_compute=523.8ms full_read=0.6ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.6ms emit=0.1ms engram_read=19.4ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=70 saved=70 slot=1
+[pc] inline-snap committed slot=1 prefix_len=70 protect=0 bytes=6094848 resident=12070912
+[server] chat DONE chatcmpl_0000000000000001 ok=true in=71 effective_in=71 out=8 3.1s 2.5 tok/s finish=stop restore=true slot=0 prefix_len=34 prefill=2.6s decode=0.6s(14.5tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=418
+[server] chat chatcmpl_0000000000000002 format=chat stream=false msgs=2 tools=0 prompt_tokens=48 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000002 format=chat stream=false prompt_tokens=48 max_tokens=32 tools=0
+[server] chat CACHE chatcmpl_0000000000000002 restore=false slot=-1 prefix_len=0 effective_prompt=48 pflash=false disk_policy=off disk_hit=false snap_slot=2 snap_pos=34 full_snap_slot=-1 full_snap_pos=0
+[ds41-engram-read] layer=1 rows=816 table_ms=15.966 validation_ms=0.099
+[ds41-engram-read] layer=14 rows=816 table_ms=16.550 validation_ms=0.082
+[deepseek4] shared prefill scratch grew 0.0->9.5 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=2 pos=34 size=5.7 MiB
+[ds41-engram-read] layer=1 rows=336 table_ms=9.148 validation_ms=0.021
+[ds41-engram-read] layer=14 rows=336 table_ms=8.098 validation_ms=0.060
+[deepseek4-timing] prefill tokens=48 steps=2 wall=2.655s 18.08 tok/s step=2645.6ms embed=0.4ms attn_build=4.4ms attn_compute=133.2ms attn_read=0.0ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=1.2ms ffn_compute=2216.2ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=136.9ms hc_pre_build=0.8ms hc_pre_input=0.0ms hc_pre_compute=132.5ms hc_post=7.5ms output=6.7ms sample=0.0ms emit=0.0ms engram_read=50.2ms engram_apply=54.8ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8465.7->8487.7 MiB
+[ds41-maintenance] {"steps":16,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":16,"collect_ms":0.001,"pressure_ms":0.027,"journal_ms":0.003,"policy_ms":0.026,"publication_ms":0.023,"after_ms":0.209,"wanted":0,"capacity_deferrals":0,"allocations":1,"frees":0,"allocation_ms":0.270,"lock_ms":0.008,"fill_ms":0.184,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":16,"published":0,"demoted":0,"load_failures":0,"loaded_bytes":0,"published_bytes":0,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":0,"hot_versions":0,"routed_total":0,"routed_hot":0,"window_routes":0,"window_hot":0}
+[ds41-native-version] {"layer":7,"expert":207,"format":4,"bytes":18800640,"component_sha256":["72a194f99163e9b6893d4ae2a6366c9f2a72f756d50f4a12b5b00c11cc64dd5d","4c3962925f81521bb293d2f15cba762bad220a304b727184c60959fa11101a23","bd6f4e261a6169fc1e2de82e88773698a8253dd6b3210227cf87a24c622148b4","acfff26e53ba3834ff296c154f740d2e797dc7ea4f04b32423c7ad83d57061ab","523dd9e774486f02d5a82aefb00a9e09c739f0e020f5e0c6a0bef26d9be2f1f2","c3233f76d26ced5708536a23670b804f5dd27e30f25eccd6567d436e217c31cd"]}
+[ds41-native-version] {"layer":22,"expert":277,"format":4,"bytes":18800640,"component_sha256":["3babd5ef05ffeefbdc67fff55abe8bf38d9d2b0039a0c2f8d9fa450f889e5291","9e577e95e87dc2043a08097e70202951d5c8f79d5a4fb8b2a19fc0d1d6e7f003","e7d2c6577e2654c23203caeaf04d7c82ae79ee7a98e82984d5daeda742719e3e","f1ace70e124d2ed1fce080989a436eed5ff3dfb81af0f08abe32697fd3e738b2","b03dc16b151f3ec380f476a7f4cb13599b91f793cf76f4c446d31090f0b7a1ae","fbcc5e83e4fd5b3bcc73a45e09c19035d6f00b438ec91e68eaac8047c2b979ec"]}
+[ds41-native-version] {"layer":28,"expert":315,"format":4,"bytes":18800640,"component_sha256":["71512b457fb8f98a21f6f4b254e3c79b96dab11c468b39dc42d54713b0a2de87","a561ca540f04f9473b105dbe9cdd264d9bca0abebdba7758aa1492767812355c","6d9dfb12cab4464bf9f873546ba262526ebc838c7e2365bb0dc3a7cd05dbafdf","c1497ad4c35f05aa9ffe6c4360446251b38ece36ef65fa189c081b51bf340265","21aa6735c54a7b5458456fcf8d65eef26b9747d9166e554b81ed66e7ce807ffb","1a445792f722ef9ad794219fc9d7947409f1c25b781f6369832fda3fd85b573f"]}
+[ds41-native-version] {"layer":29,"expert":210,"format":4,"bytes":18800640,"component_sha256":["5fc6635f8b0db96dbcdeb68d9c47b1b0436032d0c6e86b271a1aa39970334f03","4626f5879874b733ec7c9b2aa1c29ff0009bf1aa477f80356cab4e5edce2fe87","a72bdeb4a6fe1ebf1b265f1b35c85e84d6f8d9cba69e4ae0d9b3a4b16936c1d6","03b2206708ecf9967b87e4840ba2ad5e55a11c72a63907db3908159c41b8dfe1","5d09ccb086ea36ace2af0276e810a12dbb4c87b63f9f6b9533065971788ea411","b3ba289f4acd0335dd1deb36239ac41ab63ca10bf47bcacb7c2c1cd20418d71c"]}
+[ds41-native-version] {"layer":9,"expert":263,"format":4,"bytes":18800640,"component_sha256":["0131f1e0fa73960a91b5778c511ea88a41dae94b79306fe301c9640334fbbd0e","d5ecccd643f10189268e7d621a80993f280a165687a82fe1334e20479f54cf04","d5dd4160b00dd3496dd49dc032bcbeb00e519b5b3a54419ac69cadcdd812ab4b","664d453cffcfbb325faf8c79716d516e1fb3a80bf356dc6b04824971a3f51e2e","843c4ea4c7de9dc35e1af7b5563aa3c610a4075c978166a807a7fd4d5978c3c5","5e0366aec50c05d421cc779d51620f9180ec5e758fc2a56c945bcbd563c0237d"]}
+[deepseek4-timing] decode tokens=9 steps=8 wall=0.654s 13.75 tok/s step=653.3ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=0.0ms full_set=1.8ms full_compute=606.4ms full_read=0.9ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.7ms emit=0.2ms engram_read=40.8ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=34 saved=34 slot=2
+[pc] inline-snap committed slot=2 prefix_len=34 protect=0 bytes=5976064 resident=18046976
+[server] chat DONE chatcmpl_0000000000000002 ok=true in=48 effective_in=48 out=9 3.3s 2.7 tok/s finish=stop restore=false slot=-1 prefix_len=0 prefill=2.7s decode=0.7s(13.8tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=573
+[server] chat chatcmpl_0000000000000003 format=chat stream=false msgs=4 tools=0 prompt_tokens=72 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000003 format=chat stream=false prompt_tokens=72 max_tokens=32 tools=0
+[pc] lookup hit slot=2 prefix_len=34 (of 72 total)
+[server] chat CACHE chatcmpl_0000000000000003 restore=true slot=2 prefix_len=34 effective_prompt=72 pflash=false disk_policy=off disk_hit=false snap_slot=3 snap_pos=71 full_snap_slot=-1 full_snap_pos=0
+[ds41-engram-read] layer=1 rows=312 table_ms=2.680 validation_ms=0.019
+[ds41-engram-read] layer=14 rows=312 table_ms=2.130 validation_ms=0.032
+[deepseek4] shared prefill scratch grew 0.0->3.7 MiB across 1 chunk(s)
+[ds41-native-version] {"layer":20,"expert":307,"format":4,"bytes":18800640,"component_sha256":["bea6693fc4d67701c717b02fdc8d127bb7efa54294baa4b1f0330ec16a22ea83","b25667660fe17ccc9ed652f679066595ecc2450e44888bf3feb333a2622542bc","db4a57dd297439d2794c5b1b2026e9d50ef5ec0b9cb180026647c52f3dfb7cec","5163f65d31fd2f6773070de3c31286d4462571bc131238412ae9bf6ceaf84c76","ae3bfea9329b32e6d2a3e09a436cf3dc14301df340c28660b05c25e4d5bd9d97","15fb570547ca8fb160e58b7ed0d72963841ac03301b5daf8b2e01602b30b2cd2"]}
+[ds41-native-version] {"layer":30,"expert":379,"format":4,"bytes":18800640,"component_sha256":["ee89483439c2bf5fc56be56e40f0b366d472cd709259f20fdf17f89517a52ad2","edab4ec4d2fd5a0c0f1808a009ef0e7676b0999cd11d634142b68571d84c9888","220ff72b00ca603dd2dc5743b3da952cd7c64b32952ed790859b10fffda35032","18d658b729fe767b0697db65a7193c9a6c722d0efbc6bcad003d6ad2b855c47a","ba0b5ed619304458c5ee1a9816c0ba703fbf2a5f57befba71e71f5bbaaf5ba9f","08085c670f3c3921c65d5bb854ec13e3feaa6e5764066beff85ad1f7906ba338"]}
+[ds41-native-version] {"layer":32,"expert":37,"format":4,"bytes":18800640,"component_sha256":["4772356cfd229cefd3b1900170610b5cc18211143dd1b01f60bceb678ae28867","9dd4d4f83787ea1bc3da5961da2a8ef5ce80cc9653fbe8a60f459315a7fe63b0","2ca564ff0cc2a5e3b5dc65a26ff408d6d803af3d2178ce86f08dd18f16e6d682","47ab35e98485616a8ea8459bcf1819131171f3bef184b2a8a3367d84e86a2d27","afe584400dfb4b281f0ebc42fbf3e008d4649e0f50774e4cef30f3d5b3c07f1e","73de57c463a9fb0b8da3bd39231a5317c61e9af40c77a3741797ebba4f5faacd"]}
+[ds41-native-version] {"layer":32,"expert":41,"format":4,"bytes":18800640,"component_sha256":["829902763e37cb38af74a6294725e512873c77452a2bc041affe46d9f0438598","06d75e7af94a6d043c405b087b14ffc1133a46b35661ce186ed148d3b24ebb63","09f75520072decfc409f968e0547a1e4fd9e9f1e25fecdbbb8b66dc12458a1ea","345f5e0435a1d341826eee349d3f909d64f8864d8148ce49cf1da15abbc291ba","5f031f7bb7acdd1122d5bc6a809bfa06f2723221cebd925fc034f6ef227b93aa","066982f53650c2659e637e14f19c2601b75b8b069554a1e8e9503acef228c75e"]}
+[ds41-native-version] {"layer":35,"expert":215,"format":4,"bytes":18800640,"component_sha256":["a3278b33857674ebdbe22f60182107ca37eefbaba2019f92ae5a67d07bb2a1de","898f22bf00d1d8d7654fc2cfe198037f3eeeaaf83ac40ef03ef1a3b57e59f648","8d93fc6c12393f9d654eac80b97c45bdbcae8b87af6c23f45ecc26ddd46311ac","7a524f60f55617d8bebbe20a7def356ed12f7bd40be2d6b5dab9d99d436ade34","245c10e45a3797dd92d7816437de33aa848ff080d7fc5c29e6d18c8c7603a248","425d2538ae655220e8e96aeb42d8a5c520d8948dcccda753104affebf78c572d"]}
+[ds41-engram-read] layer=1 rows=264 table_ms=13.105 validation_ms=0.020
+[ds41-engram-read] layer=14 rows=264 table_ms=4.427 validation_ms=0.016
+[ds41-engram-read] layer=1 rows=312 table_ms=15.646 validation_ms=0.019
+[ds41-engram-read] layer=14 rows=312 table_ms=7.812 validation_ms=0.033
+[deepseek4] shared prefill scratch grew 3.9->3.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 3.9->4.0 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=3 pos=71 size=5.8 MiB
+[deepseek4-timing] prefill tokens=38 steps=4 wall=2.611s 14.55 tok/s step=2609.7ms embed=0.2ms attn_build=6.5ms attn_compute=170.5ms attn_read=0.0ms full_build=0.0ms full_set=0.1ms full_compute=75.2ms full_read=0.1ms ffn_build=1.4ms ffn_compute=2027.7ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=199.8ms hc_pre_build=1.0ms hc_pre_input=0.0ms hc_pre_compute=193.5ms hc_post=7.5ms output=3.3ms sample=0.0ms emit=0.0ms engram_read=48.1ms engram_apply=30.2ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8477.0->8487.0 MiB
+[ds41-maintenance] {"steps":32,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":32,"collect_ms":0.035,"pressure_ms":0.034,"journal_ms":0.638,"policy_ms":1.288,"publication_ms":0.816,"after_ms":0.415,"wanted":847,"capacity_deferrals":0,"allocations":11,"frees":0,"allocation_ms":10.835,"lock_ms":0.597,"fill_ms":886.300,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":32,"published":10,"demoted":0,"load_failures":0,"loaded_bytes":188006400,"published_bytes":188006400,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":188006400,"hot_versions":10,"routed_total":3840,"routed_hot":0,"window_routes":3840,"window_hot":0}
+[deepseek4-timing] decode tokens=9 steps=8 wall=0.626s 14.38 tok/s step=624.9ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=0.0ms full_set=1.7ms full_compute=604.4ms full_read=0.5ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.7ms emit=0.1ms engram_read=16.6ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=71 saved=71 slot=3
+[pc] inline-snap committed slot=3 prefix_len=71 protect=0 bytes=6094848 resident=24141824
+[server] chat DONE chatcmpl_0000000000000003 ok=true in=72 effective_in=72 out=9 3.2s 2.8 tok/s finish=stop restore=true slot=2 prefix_len=34 prefill=2.6s decode=0.6s(14.4tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=725
+[server] chat chatcmpl_0000000000000004 format=chat stream=false msgs=6 tools=0 prompt_tokens=94 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000004 format=chat stream=false prompt_tokens=94 max_tokens=32 tools=0
+[pc] lookup hit slot=1 prefix_len=70 (of 94 total)
+[pc] prefix-aware evict: victim idx=2 protect=0 (len=71) kept oldest ancestor (len=34)
+[server] chat CACHE chatcmpl_0000000000000004 restore=true slot=1 prefix_len=70 effective_prompt=94 pflash=false disk_policy=off disk_hit=false snap_slot=3 snap_pos=93 full_snap_slot=-1 full_snap_pos=0
+[deepseek4] shared prefill scratch grew 0.0->3.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 3.0->3.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 3.2->3.3 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=312 table_ms=3.301 validation_ms=0.048
+[ds41-engram-read] layer=14 rows=312 table_ms=2.065 validation_ms=0.032
+[deepseek4] shared prefill scratch grew 3.3->3.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 3.9->4.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 4.2->4.3 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=3 pos=93 size=5.9 MiB
+[deepseek4-timing] prefill tokens=24 steps=3 wall=1.551s 15.48 tok/s step=1549.3ms embed=0.1ms attn_build=5.0ms attn_compute=110.0ms attn_read=0.0ms full_build=3.7ms full_set=0.3ms full_compute=74.7ms full_read=0.1ms ffn_build=0.8ms ffn_compute=1164.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=122.8ms hc_pre_build=0.6ms hc_pre_input=0.0ms hc_pre_compute=117.7ms hc_post=4.5ms output=3.4ms sample=0.0ms emit=0.0ms engram_read=15.8ms engram_apply=8.0ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8435.0->8447.0 MiB
+[deepseek4-timing] decode tokens=8 steps=7 wall=0.569s 14.05 tok/s step=568.8ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=12.6ms full_set=1.5ms full_compute=522.3ms full_read=0.4ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.6ms emit=0.1ms engram_read=30.5ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=93 saved=93 slot=3
+[pc] inline-snap committed slot=3 prefix_len=93 protect=0 bytes=6164480 resident=24211456
+[server] chat DONE chatcmpl_0000000000000004 ok=true in=94 effective_in=94 out=8 2.1s 3.8 tok/s finish=stop restore=true slot=1 prefix_len=70 prefill=1.6s decode=0.6s(14.0tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=728
+[server] chat chatcmpl_0000000000000005 format=chat stream=false msgs=6 tools=0 prompt_tokens=96 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000005 format=chat stream=false prompt_tokens=96 max_tokens=32 tools=0
+[pc] lookup hit slot=2 prefix_len=34 (of 96 total)
+[pc] prefix-aware evict: victim idx=1 protect=0 (len=70) kept oldest ancestor (len=34)
+[server] chat CACHE chatcmpl_0000000000000005 restore=true slot=2 prefix_len=34 effective_prompt=96 pflash=false disk_policy=off disk_hit=false snap_slot=1 snap_pos=95 full_snap_slot=-1 full_snap_pos=0
+[ds41-engram-read] layer=1 rows=312 table_ms=3.933 validation_ms=0.022
+[ds41-engram-read] layer=14 rows=312 table_ms=2.924 validation_ms=0.034
+[deepseek4] shared prefill scratch grew 0.0->3.7 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=264 table_ms=15.130 validation_ms=0.016
+[ds41-engram-read] layer=14 rows=264 table_ms=5.411 validation_ms=0.020
+[ds41-engram-read] layer=1 rows=312 table_ms=8.460 validation_ms=0.019
+[ds41-engram-read] layer=14 rows=312 table_ms=7.427 validation_ms=0.032
+[deepseek4] shared prefill scratch grew 3.9->3.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 3.9->4.0 MiB across 1 chunk(s)
+[ds41-engram-read] layer=1 rows=264 table_ms=3.492 validation_ms=0.018
+[ds41-engram-read] layer=14 rows=264 table_ms=2.177 validation_ms=0.043
+[ds41-engram-read] layer=1 rows=312 table_ms=2.597 validation_ms=0.019
+[ds41-engram-read] layer=14 rows=312 table_ms=1.462 validation_ms=0.034
+[deepseek4] shared prefill scratch grew 4.0->4.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 4.2->4.3 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=1 pos=95 size=5.9 MiB
+[deepseek4-timing] prefill tokens=62 steps=6 wall=3.987s 15.55 tok/s step=3985.4ms embed=0.3ms attn_build=9.4ms attn_compute=282.2ms attn_read=0.0ms full_build=0.0ms full_set=0.1ms full_compute=75.0ms full_read=0.1ms ffn_build=3.7ms ffn_compute=3120.8ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=321.3ms hc_pre_build=6.3ms hc_pre_input=0.0ms hc_pre_compute=303.5ms hc_post=11.5ms output=3.4ms sample=0.0ms emit=0.0ms engram_read=56.3ms engram_apply=20.3ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8275.0->8287.0 MiB
+[ds41-maintenance] {"steps":48,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":48,"collect_ms":0.036,"pressure_ms":0.041,"journal_ms":0.958,"policy_ms":2.531,"publication_ms":0.819,"after_ms":0.688,"wanted":1057,"capacity_deferrals":0,"allocations":11,"frees":0,"allocation_ms":10.835,"lock_ms":0.597,"fill_ms":886.300,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":48,"published":10,"demoted":0,"load_failures":0,"loaded_bytes":188006400,"published_bytes":188006400,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":188006400,"hot_versions":10,"routed_total":7680,"routed_hot":95,"window_routes":3840,"window_hot":95}
+[deepseek4-timing] decode tokens=9 steps=8 wall=0.623s 14.46 tok/s step=621.7ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=0.0ms full_set=2.1ms full_compute=597.9ms full_read=0.5ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.6ms emit=0.1ms engram_read=19.1ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=95 saved=95 slot=1
+[pc] inline-snap committed slot=1 prefix_len=95 protect=0 bytes=6172672 resident=24289280
+[server] chat DONE chatcmpl_0000000000000005 ok=true in=96 effective_in=96 out=9 4.6s 2.0 tok/s finish=stop restore=true slot=2 prefix_len=34 prefill=4.0s decode=0.6s(14.5tok/s) error=- detail=-
+[server] request path=/v1/chat/completions body_bytes=224
+[server] chat chatcmpl_0000000000000006 format=chat stream=true msgs=1 tools=0 prompt_tokens=16 max_tokens=96 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[server] chat START chatcmpl_0000000000000006 format=chat stream=true prompt_tokens=16 max_tokens=96 tools=0
+[pc] prefix-aware evict: victim idx=1 protect=0 (len=93) kept oldest ancestor (len=34)
+[server] chat CACHE chatcmpl_0000000000000006 restore=false slot=-1 prefix_len=0 effective_prompt=16 pflash=false disk_policy=off disk_hit=false snap_slot=3 snap_pos=2 full_snap_slot=-1 full_snap_pos=0
+[deepseek4] snapshot saved slot=3 pos=2 size=5.6 MiB
+[ds41-engram-read] layer=1 rows=336 table_ms=13.455 validation_ms=0.021
+[ds41-engram-read] layer=14 rows=336 table_ms=11.373 validation_ms=0.037
+[deepseek4] shared prefill scratch grew 0.0->3.9 MiB across 1 chunk(s)
+[deepseek4-timing] prefill tokens=16 steps=2 wall=1.040s 15.38 tok/s step=1038.5ms embed=0.1ms attn_build=4.8ms attn_compute=113.5ms attn_read=0.7ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=3.3ms ffn_compute=730.6ms ffn_read=0.7ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=109.0ms hc_pre_build=0.4ms hc_pre_input=0.0ms hc_pre_compute=60.8ms hc_post=8.0ms output=6.4ms sample=0.0ms emit=0.0ms engram_read=30.7ms engram_apply=7.5ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8222.8->8286.8 MiB
+[ds41-maintenance] {"steps":64,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":64,"collect_ms":0.037,"pressure_ms":0.047,"journal_ms":1.213,"policy_ms":3.577,"publication_ms":0.820,"after_ms":0.879,"wanted":1289,"capacity_deferrals":0,"allocations":11,"frees":0,"allocation_ms":10.835,"lock_ms":0.597,"fill_ms":886.300,"unlock_ms":0.000,"free_ms":0.000}
+[ds41-adaptive-stats] {"steps":64,"published":10,"demoted":0,"load_failures":0,"loaded_bytes":188006400,"published_bytes":188006400,"reclaimed_bytes":0,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":188006400,"hot_versions":10,"routed_total":11520,"routed_hot":239,"window_routes":3840,"window_hot":144}
+[ds41-native-version] {"layer":17,"expert":312,"format":4,"bytes":18800640,"component_sha256":["50544eff9e73384684fe1b5fd7a6b42c2302de2732e7c3cd2e4b90473b33de89","1130e2d61acdb972bdf2acb92180740168412d938119c3656c5e5d798a938f28","a0f87944a808caf3ce494c2638cb95d80f450fc3b8bdb360547067e39f06b43e","429ee46130392295d6176ba0cfad7a6b9d9a2ac8f701dd74441a7656669b97cb","5d53c89ff45274e4199711ed4d67992bface173da98f455a0559b0221153a01c","b8b82c9336bd55ed1631a6a03a4b88e4a495f8ed248827f85015b9e6492438b5"]}
+[server] request path=/v1/chat/completions body_bytes=290
+[server] chat chatcmpl_0000000000000007 format=chat stream=false msgs=2 tools=0 prompt_tokens=25 max_tokens=32 max_ctx=512 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=luce
+[deepseek4-timing] decode tokens=24 steps=23 wall=1.856s 12.93 tok/s step=1853.3ms embed=0.1ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=16.7ms full_set=5.3ms full_compute=1703.3ms full_read=1.5ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=1.7ms emit=0.6ms engram_read=120.7ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[server] client disconnected — generation aborted (prompt=16 out=24)
+[server] chat DONE chatcmpl_0000000000000006 ok=true in=16 effective_in=16 out=24 2.9s 8.3 tok/s finish=client_disconnect restore=false slot=-1 prefix_len=0 prefill=1.0s decode=1.9s(12.9tok/s) error=- detail=-
+[server] chat START chatcmpl_0000000000000007 format=chat stream=false prompt_tokens=25 max_tokens=32 tools=0
+[server] chat CACHE chatcmpl_0000000000000007 restore=false slot=-1 prefix_len=0 effective_prompt=25 pflash=false disk_policy=off disk_hit=false snap_slot=3 snap_pos=12 full_snap_slot=-1 full_snap_pos=0
+[ds41-engram-read] layer=1 rows=288 table_ms=9.159 validation_ms=0.018
+[ds41-engram-read] layer=14 rows=288 table_ms=8.626 validation_ms=0.022
+[deepseek4] shared prefill scratch grew 0.0->3.3 MiB across 1 chunk(s)
+[deepseek4] snapshot saved slot=3 pos=12 size=5.6 MiB
+[ds41-engram-read] layer=1 rows=312 table_ms=19.002 validation_ms=0.022
+[ds41-engram-read] layer=14 rows=312 table_ms=9.724 validation_ms=0.032
+[deepseek4] shared prefill scratch grew 3.6->3.6 MiB across 1 chunk(s)
+[deepseek4-timing] prefill tokens=25 steps=2 wall=1.752s 14.27 tok/s step=1750.4ms embed=0.1ms attn_build=3.6ms attn_compute=102.8ms attn_read=0.0ms full_build=0.0ms full_set=0.0ms full_compute=0.0ms full_read=0.0ms ffn_build=1.1ms ffn_compute=1409.6ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=123.7ms hc_pre_build=0.6ms hc_pre_input=0.0ms hc_pre_compute=119.9ms hc_post=4.8ms output=6.6ms sample=0.0ms emit=0.0ms engram_read=46.7ms engram_apply=25.6ms hot_sel=0 cold_sel=0
+[deepseek4] released prefill scratch: primary free 8076.1->8086.1 MiB
+[ds41-maintenance] {"steps":80,"samples_offered":0,"samples_dropped":0,"idle_evaluated":0,"compact_published":0,"failed":false}
+[ds41-adaptive-phases] {"steps":80,"collect_ms":0.047,"pressure_ms":0.159,"journal_ms":1.489,"policy_ms":5.261,"publication_ms":0.918,"after_ms":1.138,"wanted":1720,"capacity_deferrals":0,"allocations":12,"frees":1,"allocation_ms":11.850,"lock_ms":0.658,"fill_ms":967.222,"unlock_ms":0.128,"free_ms":0.619}
+[ds41-adaptive-stats] {"steps":80,"published":11,"demoted":1,"load_failures":0,"loaded_bytes":206807040,"published_bytes":206807040,"reclaimed_bytes":18800640,"worker_tid":448407,"owner_tid":448411,"queued":0,"ready":0,"retired":0,"hot_bytes":188006400,"hot_versions":10,"routed_total":15360,"routed_hot":346,"window_routes":3840,"window_hot":107}
+[deepseek4-timing] decode tokens=9 steps=8 wall=0.638s 14.10 tok/s step=637.3ms embed=0.0ms attn_build=0.0ms attn_compute=0.0ms attn_read=0.0ms full_build=0.0ms full_set=1.9ms full_compute=598.6ms full_read=0.4ms ffn_build=0.0ms ffn_compute=0.0ms ffn_read=0.0ms route_build=0.0ms route_compute=0.0ms route_read=0.0ms route_select=0.0ms ffn=0.0ms hot=0.0ms cold=0.0ms combine=0.0ms partition=0.0ms ffn_hot_graph_build=0 ffn_hot_graph_hit=0 ffn_cold_graph_build=0 ffn_cold_graph_hit=0 hc_pre=0.0ms hc_pre_build=0.0ms hc_pre_input=0.0ms hc_pre_compute=0.0ms hc_post=0.0ms output=0.0ms sample=0.7ms emit=0.3ms engram_read=34.2ms engram_apply=0.0ms hot_sel=0 cold_sel=0
+[pc] inline snapshot requested=12 saved=12 slot=3
+[pc] inline-snap committed slot=3 prefix_len=12 protect=0 bytes=5906432 resident=24031232
+[server] chat DONE chatcmpl_0000000000000007 ok=true in=25 effective_in=25 out=9 2.4s 3.8 tok/s finish=stop restore=false slot=-1 prefix_len=0 prefill=1.8s decode=0.6s(14.1tok/s) error=- detail=-
+[disk-cache] shutdown flush: 0 snapshots queued (0 edit backups not written), 0 files 0.0 MB written in 0.00s (limit 120s; 0 writes and 0 snapshots dropped by it)
+[disk-cache] shutdown flush: 0 snapshots queued (0 edit backups not written), 0 files 0.0 MB written in 0.00s (limit 120s; 0 writes and 0 snapshots dropped by it)
+[Inferior 1 (process 447493) exited normally]

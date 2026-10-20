@@ -31,3 +31,14 @@ assert c.cache_check(zero,'interleaved',False).startswith('unscored')
 assert c.cache_check(zero,'interleaved',True).startswith('failed')
 assert c.plan(4)[-1]['id']=='3-return'
 print('PASS mock1/2/4 scenario generation, semantic nonce isolation (no token agreement), cached-prefix/new-suffix counters, capacity-inconclusive handling, observed-publication counters, cancellation-after-retention and fresh recovery; no network/model/GPU')
+class FakeGenerated(Fake):
+    def chat(self,req):
+        row=super().chat(req);prompt=100+15*(len(req['messages'])-2)
+        row['usage']={'prompt_tokens':prompt,'prompt_tokens_details':{'cached_tokens':prompt-20 if len(req['messages'])>2 else 0},
+                      'timings':{'agent_turn_cache_hit':len(req['messages'])>2}}
+        return row
+full=c.exercise(FakeGenerated(),'model',2,True,{},expect_generated_turn=True)
+assert full['generated_turn_checks']['observed_reuse_beyond_previous_prompt']==4
+partial=c.exercise(Fake(),'model',2,True,{},expect_generated_turn=True)
+assert partial['generated_turn_checks']['failed_generated_answer_not_reused']==4
+print('PASS generated-answer reuse gate rejects ancestor-only prefix hits and requires agent-turn evidence beyond previous prompt')

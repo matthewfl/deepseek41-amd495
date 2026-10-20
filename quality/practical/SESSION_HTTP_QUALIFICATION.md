@@ -107,3 +107,7 @@ python3 quality/practical/test_sessions_http.py
 These validate scenario construction, semantic isolation failures, cache-counter
 interpretation, explicit capacity-inconclusive handling, observed update counters,
 and cancellation/recovery ordering. Actual model HTTP execution remains pending.
+
+## Stronger generated-answer reuse gate
+
+Use `--expect-generated-turn-cache` with the explicit `--agent-turn-cache` server option and the current ordinary-chat implementation. A continuation must report agent_turn_cache_hit=true and cached_tokens greater than that session’s preceding prompt length. This distinguishes reuse of decoded answer state from a valid but much shallower system/ancestor prefix. Semantic and ordinary prefix counters are still scored separately. The original0263827 run predates this gate and must not be reinterpreted as passing it.

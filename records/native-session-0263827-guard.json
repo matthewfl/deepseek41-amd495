@@ -1,0 +1,10 @@
+{
+  "pid": 447493,
+  "exe": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-session-0263827/luce_server",
+  "start_ticks": "8428019",
+  "guard_available_gib": 16.0,
+  "minimum_observed_available_gib": 28.093822479248047,
+  "reason": "server_terminal",
+  "signals_sent": [],
+  "finished_at": 1792520418.907476
+}

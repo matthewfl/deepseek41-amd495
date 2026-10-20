@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "TERMINAL",
   "pid": 447493,
   "executable": "/home/llm-server/ds41-lucebox-serving/adaptive/build-quality-session-0263827/luce_server",
   "start_ticks": "8428019",
@@ -79,5 +79,13 @@
     "guard": 37061,
     "baseline_observer": 77539
   },
-  "scope": "Short512 diagnostic; EOS-bounded15-position teacher; default zero-regression anchored policy; four checkpoint slots64MiB; no MTP; no precision experimental flags; sequential cache qualification only"
+  "scope": "Short512 diagnostic; EOS-bounded15-position teacher; default zero-regression anchored policy; four checkpoint slots64MiB; no MTP; no precision experimental flags; sequential cache qualification only",
+  "server_exit_code": 0,
+  "baseline_observer_exit_code": 1,
+  "baseline_waiter_exit_code": 1,
+  "http_checker_exit_code": 0,
+  "guard_exit_code": 0,
+  "finished_utc": "2026-10-20T18:24:27.424223+00:00",
+  "result": "PARTIAL: ancestor-prefix session reuse passed; cold quality baseline failed closed; generated-answer reuse not tested by old checker",
+  "http_checker_session": 51928
 }

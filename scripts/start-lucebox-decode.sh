@@ -71,7 +71,7 @@ unset GGML_CUDA_ENABLE_UNIFIED_MEMORY
 export DS41_CHUNK="${DS41_CHUNK:-8192}"
 export DS41_CONTEXT="${DS41_CONTEXT:-73728}"
 session_slots="${DS41_PREFIX_CACHE_SLOTS:-0}"
-[[ "$session_slots" =~ ^[0-8]$ ]] || { echo 'DS41_PREFIX_CACHE_SLOTS must be 0..8' >&2; exit 2; }
+[[ "$session_slots" =~ ^([0-9]|[1-5][0-9]|6[0-4])$ ]] || { echo 'DS41_PREFIX_CACHE_SLOTS must be 0..64' >&2; exit 2; }
 session_args=(--prefix-cache-slots "$session_slots" --disk-prefix-cache off)
 if (( session_slots > 0 )); then
   [[ -n "${DS41_ENGINE_BINARY:-}" && -n "${DS41_ENGINE_LIBRARY_DIR:-}" ]] || {
@@ -81,7 +81,7 @@ if (( session_slots > 0 )); then
     echo 'Set an explicit LUCE_DS41_SESSION_SNAPSHOT_MIB budget when enabling session slots' >&2; exit 2;
   }
   export LUCE_DS41_LIVE_SESSION_CACHE="${LUCE_DS41_LIVE_SESSION_CACHE:-1}"
-  session_args+=(--prefix-cache-max-mib "$LUCE_DS41_SESSION_SNAPSHOT_MIB" --prefill-cache-slots 0)
+  session_args+=(--prefix-cache-max-mib "$LUCE_DS41_SESSION_SNAPSHOT_MIB" --prefill-cache-slots 0 --agent-turn-cache)
 fi
 export GGML_CUDA_DS4_HC_POST_VEC4=1
 export GGML_CUDA_F16_LT=1

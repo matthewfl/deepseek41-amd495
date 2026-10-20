@@ -94,8 +94,8 @@ def cache_check(row,kind,expect_interleaved):
 
 
 def exercise(http,model,sessions,expect_interleaved,identity,persist=lambda report:None,
-             idle_seconds=0,cancel=False,sleep=time.sleep):
-    scenario=plan(sessions);histories={};rows=[];session_publications={}
+             idle_seconds=0,cancel=False,sleep=time.sleep,expect_generated_turn=False):
+    scenario=plan(sessions);histories={};rows=[];session_publications={};previous_prompts={}
     report={'schema':1,'scope':'Sequential session continuation only; NOT fair2/4 active GPU generation.',
             'identity':identity,'identity_scope':'Caller declared, not independently verified by HTTP',
             'scenario':scenario,'scenario_sha256':fingerprint(scenario),'cases':rows,
@@ -116,6 +116,18 @@ def exercise(http,model,sessions,expect_interleaved,identity,persist=lambda repo
         row=dict(item,request=request,request_sha256=fingerprint(request),expected_code=code,
                  evaluation=evaluation,**result)
         row['cache_check']=cache_check(result,item['kind'],expect_interleaved)
+        usage=result.get('usage',{});cached=usage.get('prompt_tokens_details',{}).get('cached_tokens')
+        previous_prompt=previous_prompts.get(s)
+        row['previous_prompt_tokens']=previous_prompt
+        row['generated_turn_check']='not_required' if not expect_generated_turn else 'initial_request'
+        if expect_generated_turn and item['kind']!='start':
+            if result.get('error') or type(previous_prompt) is not int or type(cached) is not int:
+                row['generated_turn_check']='unscored_missing_successful_request_or_counters'
+            elif usage.get('timings',{}).get('agent_turn_cache_hit') is True and cached>previous_prompt:
+                row['generated_turn_check']='observed_reuse_beyond_previous_prompt'
+            else:
+                row['generated_turn_check']='failed_generated_answer_not_reused'
+        if type(usage.get('prompt_tokens')) is int:previous_prompts[s]=usage['prompt_tokens']
         row['metrics_after']=http.get('/metrics')
         previous=session_publications.get(s);current=counter(row['metrics_after'])
         row['session_publication_counter_before']=previous
@@ -153,6 +165,8 @@ def exercise(http,model,sessions,expect_interleaved,identity,persist=lambda repo
         else 'unscored_no_cached_reuse_spanned_observed_publication')
     report['semantic_counts']={status:sum(r['evaluation']['status']==status for r in rows) for status in ('passed','failed','unscored')}
     report['cache_checks']={status:sum(r['cache_check']==status for r in rows) for status in sorted({r['cache_check'] for r in rows})}
+    report['generated_turn_checks']={status:sum(r.get('generated_turn_check')==status for r in rows)
+        for status in sorted({r['generated_turn_check'] for r in rows if 'generated_turn_check' in r})}
     report['complete']=True;persist(report);return report
 
 
@@ -161,6 +175,7 @@ def main():
     p.add_argument('--base-url',default='http://127.0.0.1:8080');p.add_argument('--model',default='ds41-native')
     p.add_argument('--sessions',type=int,choices=(1,2,4),default=2)
     p.add_argument('--expect-interleaved-cache',action='store_true');p.add_argument('--cancel-probe',action='store_true')
+    p.add_argument('--expect-generated-turn-cache',action='store_true')
     p.add_argument('--idle-seconds',type=float,default=0);p.add_argument('--timeout',type=float,default=60)
     p.add_argument('--identity',type=Path);p.add_argument('--output',type=Path);args=p.parse_args()
     if not 0<=args.idle_seconds<=60:p.error('idle window must be0..60seconds')
@@ -173,6 +188,6 @@ def main():
         report['checker_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         atomic_json(args.output,report)
     result=exercise(Http(args.base_url,args.timeout),args.model,args.sessions,args.expect_interleaved_cache,identity,
-                    persist,args.idle_seconds,args.cancel_probe)
-    print(json.dumps({k:result[k] for k in ('semantic_counts','cache_checks','publication_observation','cached_update_observation')}))
+                    persist,args.idle_seconds,args.cancel_probe,expect_generated_turn=args.expect_generated_turn_cache)
+    print(json.dumps({k:result[k] for k in ('semantic_counts','cache_checks','generated_turn_checks','publication_observation','cached_update_observation')}))
 if __name__=='__main__':main()
