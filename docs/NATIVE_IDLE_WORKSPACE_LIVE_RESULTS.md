@@ -96,3 +96,13 @@ same total deadline. A planned next campaign uses32requests,20seconds quiet
 after each8requests, and60seconds final quiet within480seconds. These are
 source/component improvements awaiting a fresh preserved build and live run;
 they do not retroactively make this campaign's one-row export sufficient.
+
+## Stratified worker: first qualifying real export
+
+The preserved `8fd65e1` run is terminal. Its cold fifteen-position quality baseline passed within the unchanged 512MiB workspace. The subsequent 32-request campaign and eight fresh continuation prompts completed with 48 idle evaluations, zero worker errors, and no poisoning. Execution identity, terminal metrics and verified normal shutdown are in `records/native-stratified-8fd65e1-execution.json` and the referenced final metrics.
+
+Unlike the preceding runs, this run exported a qualifying layer3/expert13 cohort: twenty distinct activation rows from nine training requests and two heldout requests. A frozen private snapshot was checked against per-row SHA256, source-pair stability and the strict calibration loader. CPU preparation decoded the actual official FP4/E8M0 source and the incumbent 9,953,280-byte expert, then derived twelve training and four heldout rows with official routed hidden/down inputs. Preparation provenance is in `records/exl3-actual-l3e13-first-preparation.json`. GPU EXL3 quantization is a separate experiment; export/preparation do not establish a quality improvement.
+
+No learned expert update was accepted. Only three of the forty observed request identities fell into the validation split. An older pair was frozen, leaving at most one fresh heldout identity; local evaluation requires a separate fresh pair. The additional eight prompts were unused recorded prompts with a shorter 64-output cap, not invented activation samples or relaxed validation. Further repetitions were stopped so the GPU could be used for the executor oracle and actual quantization comparison.
+
+Diagnostic median decode rates were 12.8516TPS for the first32 requests and 12.9073TPS for the additional8. The first campaign's minimum was 9.7926TPS. CPU integration builds overlapped calibration, and the context was only512 tokens; these rates are neither a quiet performance qualification nor proof of the64K throughput targets. The frozen baseline and worker correctness evidence must not be conflated with an accepted requantization or a completed adaptive engine.
