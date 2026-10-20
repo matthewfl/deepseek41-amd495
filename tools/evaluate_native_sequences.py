@@ -117,9 +117,21 @@ def compare(args):
         metrics = distribution_metrics(ref, got)
         rows.append(dict(case=p['case'], step=p['step'], candidate_sha256=digest(gotpath), **metrics))
         refs.append(ref); candidates.append(got)
+    ref_tensor = torch.stack(refs).double()
+    got_tensor = torch.stack(candidates).double()
+    labels = ref_tensor.argmax(-1, keepdim=True)
+    reference_nll = -ref_tensor.log_softmax(-1).gather(-1, labels).mean()
+    candidate_nll = -got_tensor.log_softmax(-1).gather(-1, labels).mean()
+    continuation_score = dict(
+        reference_greedy_continuation_nll=float(reference_nll),
+        candidate_greedy_continuation_nll=float(candidate_nll),
+        reference_greedy_continuation_ppl=float(reference_nll.exp()),
+        candidate_greedy_continuation_ppl=float(candidate_nll.exp()),
+        scope='Teacher-chosen tokens on listed short continuations, not held-out corpus perplexity')
     result = dict(status='COMPLETE', teacher_manifest_sha256=digest(args.teacher/'manifest.json'),
                   candidate_revision=args.candidate_revision, positions=rows,
                   aggregate=distribution_metrics(torch.stack(refs), torch.stack(candidates)),
+                  continuation_score=continuation_score,
                   scope='Full-vocabulary teacher-forced distribution fidelity on explicitly listed short prefixes; no automatic quality acceptance threshold')
     write_json(args.output, result)
     print(json.dumps(result['aggregate'], indent=2))

@@ -1,0 +1,31 @@
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+{
+  "nmse": 0.3216919239508319,
+  "max_abs_error": 0.6931471824645996,
+  "cosine": 0.8360329663990259,
+  "exact_values": 0,
+  "values": 2,
+  "centered_logit_nmse": 1.0,
+  "rows": 1,
+  "top1_agreement": 1.0,
+  "top_k": 2,
+  "top_k_overlap": 1.0,
+  "mean_kl_reference_to_candidate": 0.13081203388778226,
+  "mean_total_variation": 0.24999999813095597,
+  "reference_winner_probabilities": [
+    0.749999998130956
+  ],
+  "candidate_reference_winner_probabilities": [
+    0.5
+  ],
+  "reference_top1": [
+    0
+  ],
+  "candidate_top1": [
+    0
+  ]
+}

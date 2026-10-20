@@ -1,0 +1,10 @@
+{
+  "pid": 252936,
+  "started_at": 1792505530.149025,
+  "environment": {
+    "DS41_PROFILE": "bootstrap-combined",
+    "DS41_DEBUGGER": "none",
+    "DS41_CONTEXT": "256",
+    "DS41_ENGINE_BINARY": "/home/llm-server/ds41-adaptive-runtime/cache/quality/native-fast-20261020/run-probe.sh"
+  }
+}
