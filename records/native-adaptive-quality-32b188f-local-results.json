@@ -1,0 +1,65 @@
+{
+  "locally_accepted_experts": [
+    {
+      "layer": 0,
+      "expert": 29,
+      "current_before": 0.194857809,
+      "current_after": 0.105190861,
+      "older_before": 0.195097235,
+      "older_after": 0.105478413
+    },
+    {
+      "layer": 0,
+      "expert": 69,
+      "current_before": 0.153692473,
+      "current_after": 0.0803792838,
+      "older_before": 0.153551438,
+      "older_after": 0.080364291
+    },
+    {
+      "layer": 0,
+      "expert": 112,
+      "current_before": 0.144225944,
+      "current_after": 0.0553156869,
+      "older_before": 0.145513323,
+      "older_after": 0.055052965
+    },
+    {
+      "layer": 0,
+      "expert": 131,
+      "current_before": 0.112207881,
+      "current_after": 0.0301690389,
+      "older_before": 0.113243562,
+      "older_after": 0.0302608867
+    },
+    {
+      "layer": 0,
+      "expert": 197,
+      "current_before": 0.115032033,
+      "current_after": 0.0317549475,
+      "older_before": 0.108007913,
+      "older_after": 0.031019812
+    },
+    {
+      "layer": 0,
+      "expert": 282,
+      "current_before": 0.18312341,
+      "current_after": 0.0803359356,
+      "older_before": 0.182908399,
+      "older_after": 0.0798647535
+    },
+    {
+      "layer": 1,
+      "expert": 120,
+      "current_before": 0.121228486,
+      "current_after": 0.0448792611,
+      "older_before": 0.120384274,
+      "older_after": 0.0451791509
+    }
+  ],
+  "requests": 42,
+  "strict_short_decode_median_tps": 12.776459038577608,
+  "minimum_tps": 12.368664314450506,
+  "maximum_tps": 12.909187264747047,
+  "scope": "short contexts; local accepted does not mean full-sequence confirmed"
+}
