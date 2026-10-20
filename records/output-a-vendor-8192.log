@@ -1,0 +1,10 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+mode=batched-Q8-MMQ K=4096 M=1024 N=8192 groups=8 mean_ms=43.061005 cpu_nmse=6.81422981407e-05
+mode=prestaged-F16-vendor K=4096 M=1024 N=8192 groups=8 mean_ms=205.537840 cpu_nmse=8.2779599042e-08
+mode=percall-dequant-F16-vendor K=4096 M=1024 N=8192 groups=8 mean_ms=217.047662 cpu_nmse=8.2779599042e-08
+mode=prestaged-BF16-vendor K=4096 M=1024 N=8192 groups=8 mean_ms=230.997566 cpu_nmse=5.70338574733e-06
+mode=percall-dequant-BF16-vendor K=4096 M=1024 N=8192 groups=8 mean_ms=251.804887 cpu_nmse=5.70338574733e-06
+[Inferior 1 (process 207558) exited normally]
