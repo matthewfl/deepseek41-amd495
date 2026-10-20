@@ -1,0 +1,23 @@
+{
+  "source": "a2870eff632951252ea12f078498c1d053054925",
+  "sha256": {
+    "adaptive/build-mtp-a2870ef/luce_server": "5c90a7c41873afa27f565c609fdf690669bbca2a91933e619d07727c4fd0bba1",
+    "adaptive/build-mtp-a2870ef/lib/libggml.so.0.9.11": "6dd9732b5ce076172788d24b1e9b9bbe1cf5ba91bd60e0685c69458cc2c7b538",
+    "adaptive/build-mtp-a2870ef/lib/libggml-base.so.0.9.11": "c9edf6fad7f00293f3df91c067129920fe6ca6ee19ac3c2b14b4668dcf3391e3",
+    "adaptive/build-mtp-a2870ef/lib/libggml-cpu.so.0.9.11": "1f0c43e8bc488b8d481d657fe0b00fcfb8d40c842ced55f717cfb0113188bca8",
+    "adaptive/build-mtp-a2870ef/lib/libggml-hip.so.0.9.11": "968d838ce8eb5690d43649db0fa6ec38b7583b42ac309f414052179c214e7076"
+  },
+  "runtime": {
+    "profile": "bootstrap-combined",
+    "context": 256,
+    "short_context_diagnostic": true,
+    "baseline_vmm": true,
+    "capture_samples": true,
+    "host_reserve_gib": 8,
+    "initial_future_mtp_gib": 8,
+    "mtp_host_mapped": true,
+    "mtp_reference_exact": true,
+    "draft_residency": "persistent",
+    "sequence_monitor": false
+  }
+}
