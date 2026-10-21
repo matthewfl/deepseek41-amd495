@@ -11,12 +11,12 @@ The intended behavior is defined in [design.md](design.md).
 | Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Full official conversion is running; native startup from its output remains unverified. |
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. | Integrated pressure/recovery and request latency tests. |
-| Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Live GPU eviction fixtures and actual serving under pressure. MTP/paged full-roster freeze remains a limitation. |
+| Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Live GPU eviction fixtures and actual serving under pressure. Paged full-roster freeze remains a limitation; speculative learning now has a separate journal transaction. |
 | Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | Actual DS traffic producing and publishing learned replacements, with restart/rollback validation. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | KV reuse | Serial continuation can retain one live KV alias without copying a full context snapshot; unrelated requests invalidate the alias. No sequence-level expert precision roster. | Actual DS continuation and paged multi-stream reuse. |
 | Engram | NVMe row lookup, read-ahead workers, parallel readers and io_uring batching remain in the native executor. | Current-build latency/overlap profile at 64K. |
-| MTP | Existing draft execution components and explicit reserve transition interfaces remain. | Official-checkpoint MTP preparation, supported launch integration and adaptive speculative transaction qualification. |
+| MTP | Existing draft execution components and explicit reserve transition interfaces remain. | Preparation supports the separate official MTP artifact; full artifact conversion, supported launch integration and adaptive speculative transaction qualification remain. |
 
 The experimental adaptive prefill stager does not perform the earlier suffix/KV-only
 work reduction. Its recorded 65,553-token case schedules 2,622,120 FFN rows rather
@@ -37,7 +37,11 @@ then exposed a pinned-metadata allocator defect: retired allocations above the
 standard pool's size limit were never reclaimed by its monotonic upstream. That
 allocator now uses bounded coalescing free spans inside the same pinned mapping.
 The reproducer fails before the fix and passes afterward, including concurrent
-retirement. Whether it resolves the full-model failure still needs verification.
+retirement. A subsequent GDB run localized the actual 64K throw to a different
+issue: optional-promotion pressure paused mandatory admitted HC workspace
+allocations. The admission bank now distinguishes these cases. A focused GPU
+fixture passes; full-model verification is in progress. Initial prompt HC
+replication also now uses bounded GPU staging instead of a full host copy.
 
 Raw baseline output is local data under
 `~/.cache/ds41-runs/current-baseline/`; it is not tracked source. The measured
@@ -49,7 +53,7 @@ measurements are comparison evidence, not current-build acceptance results.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 25/25 targets pass, including real
+- Latest completed integrated CPU run: 27/27 targets pass, including real
   checkpoint-converter byte/resume checks and pinned arena retirement.
 - Native model-free HTTP/disk lifecycle and CLI checks pass against the
   repository-built server sources. Tests cover streaming, continuation without
@@ -57,8 +61,13 @@ measurements are comparison evidence, not current-build acceptance results.
   disk restart and corruption. These do not establish actual DS behavior.
 - The sampling handoff fixture passes through the real journal consumer, pinned
   worker, expert quantizer and artifact store with improved held-out mismatch.
-- Demand-loading and updated capture GPU fixtures are being built; compilation
-  alone is not execution evidence.
+- Demand catalog, demand-restored graph execution and updated sample capture GPU
+  fixtures pass. Initial HC replication also passes with bitwise four-copy
+  equality, including an odd staging tail. These remain component checks.
+- An official-checkpoint dtype audit found F32 HC matrices and BF16 Engram affine
+  parameters that the legacy-import path did not support directly. Native HC
+  support and explicit F32 Engram execution casts are being implemented; the new
+  prepared artifact is not yet qualified.
 - The 64K failure must be localized and resolved before recording throughput.
   Work remains decode-first: at least 10 decode TPS at 64K, then at least 500
   uncached prefill TPS at 64K. No completion claim has been made.
