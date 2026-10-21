@@ -8,6 +8,7 @@ static void check_mtp_handoff(DeepSeek4Weights & w, ggml_backend_t backend,
                               const DeepSeek4Cache & source, ggml_tensor * journal) {
     auto runtime = w.adaptive_runtime;
     need(bool(runtime), "handoff registry");
+    runtime->begin_sample_request(0x49541, uint64_t(source.cur_pos));
     const std::vector<int> capture_layers{0, 1};
     const int feature_rows = int(capture_layers.size()) * w.n_embd;
     DeepSeek4Snapshot snapshot;
