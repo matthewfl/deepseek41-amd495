@@ -58,6 +58,14 @@ in Git. Component correctness and full-model qualification are distinguished bel
   uses 4+1 columns. This does not support blindly raising the cap from 3.
   The earlier run without production TLS is preserved separately and is not
   serving-qualified. Evidence: `~/.cache/ds41-runs/projection-qwidth/`.
+- **q4 projection scheduling:** `99c86bb` changes native-MXFP8 loop unrolling
+  only for q4 on gfx1151. Under production executor overrides, the three-shape
+  combined q4 burst fell from 1.044 to 0.630 ms (about 40%); q5, which uses 4+1
+  columns, fell from 1.575 to 1.178 ms. All 12 q2–5 comparisons remain bit-exact
+  to ordinary q1. Completion, wide, WMMA and mixed-FFN engine fixtures passed
+  under GDB. This is an operator improvement, not a measured server TPS gain.
+  The next model run uses the existing q4 cap and completion-prefix reuse.
+  Evidence: `~/.cache/ds41-runs/guarded-q4-gpu-99c86bb/`.
 - **Accepted-prefix commit:** `c2e9a80` replaces rejected-prefix target
   replay with admitted per-prefix numerical state images. Tiny GPU tests caught
   two integration errors before any model run: binding before graph reset

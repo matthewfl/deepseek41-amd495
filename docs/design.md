@@ -9,9 +9,10 @@ most to the current workload, and improve those choices over time.
 
 This document describes the intended system, including features that are not yet
 finished. [STATUS.md](STATUS.md) records what is implemented and what has actually
-been verified. An earlier single-stream implementation met the 64K throughput targets using
-prepared official-checkpoint artifacts. That result does not qualify the current
-paged runtime: its performance and lifecycle results are recorded in STATUS.md.
+been verified. A paged-runtime benchmark met the 64K throughput targets using server-prepared
+official-checkpoint artifacts and a diagnostic execution-memory allowance.
+Production memory sizing and the remaining lifecycle qualifications are recorded
+separately in STATUS.md.
 Concurrent serving, continued MTP, memory-pressure recovery and the complete
 adaptive lifecycle require their own qualification.
 This is a design for review, not a claim that the current server meets it.
@@ -308,10 +309,11 @@ measured against strict decode. Rejected proposals must not leave committed KV,
 stream output or learning samples. Each invocation still selects the best ready
 resident expert, with allocation lifetime protected only until its GPU work
 finishes. Speculation must not introduce a requirement to retain expert versions
-per sequence. MTP preparation and serial execution are connected, and an actual
-64K speculative request has completed. That measured path is slower than strict
-decode; continued and concurrent MTP remain separate qualification work recorded
-in [STATUS.md](STATUS.md). Allocating draft weights or observing acceptance alone
+per sequence. MTP preparation and execution are connected. An actual cold 64K speculative
+request met both throughput targets after accepted-prefix commit eliminated
+redundant verification replay. Continued and concurrent MTP, and production memory
+sizing, retain separate qualification work recorded in [STATUS.md](STATUS.md).
+Allocating draft weights or observing acceptance alone
 does not establish a useful speedup.
 
 ## Reliability and implementation boundaries
