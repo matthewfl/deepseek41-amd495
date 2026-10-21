@@ -104,6 +104,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
   preserved. Admission remains unchanged. Evidence:
   `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/`
   (`official-header-results.json`, `draft-fixture-test.log`).
+- **Concrete prefill owners:** `7a05e7f` shares physical chunk tensor/layout
+  definitions with the owner planner. The actual 64K cold schedule (eight 8K
+  chunks, 187 layer intervals) reports 8,582,646,112 native bytes,
+  1,091,745,792 host bytes and 331,550,720 metadata bytes. These are conservative
+  sums of retained owner-class maxima for that schedule, not a measured live
+  peak or a universal envelope. Shared HC mirrors and active target/MTP owners
+  are separate. The coherent build passed the CPU owner fixture, actual-header
+  probe under GDB, HIP phase allocation oracle and lifecycle/completion controls.
+  The final chunk includes 697,313,280 bytes of pageable attention inputs;
+  eliminating or pinning that staging remains work. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/prefill-owners-integrated/`.
+- **Baseline-first startup policy:** `5972594` separates a required execution
+  floor from preferred reproducible graph-cache capacity. It preserves complete
+  baseline residency by shrinking cache surplus first, and otherwise keeps the
+  existing safe partial-baseline fallback. Small-budget boundaries, invalid
+  geometry and near-maximum integer arithmetic pass the CPU test. The current
+  loader still treats its existing execution reserve as required; no smaller
+  production floor is enabled until complete owner/scratch coverage is ready.
 - **MTP retained-owner aggregate:** `f973f4e` enumerates the reachable normal
   fixed-window projection and head shapes using the shared serving builders.
   The real target/draft header probe reports **344,330,844 bytes** of named
