@@ -10162,7 +10162,7 @@ void HttpServer::send_nonstream_response(
 }
 
 void HttpServer::worker_loop() {
-    publish_memory_report();
+    run_worker_task("serving metrics", [&] { publish_memory_report(); });
     while (true) {
         const bool idle_enabled = backend_.has_idle_maintenance();
         ServerJob * job = idle_enabled
@@ -10175,7 +10175,7 @@ void HttpServer::worker_loop() {
                 };
                 try {
                     if (backend_.run_idle_maintenance(should_cancel))
-                        publish_memory_report();
+                        run_worker_task("serving metrics", [&] { publish_memory_report(); });
                 } catch (const std::exception &error) {
                     std::fprintf(stderr, "[server] idle maintenance error: %s\n", error.what());
                 }
@@ -10191,7 +10191,7 @@ void HttpServer::worker_loop() {
             }
         }
         process_job(job);
-        publish_memory_report();
+        run_worker_task("serving metrics", [&] { publish_memory_report(); });
     }
     // Backend destruction may run on another thread. Retire worker-TLS graphs
     // here while their owning executor and backend streams still exist.
@@ -10203,7 +10203,39 @@ void HttpServer::worker_loop() {
     }
 }
 
+void HttpServer::fail_job_exception(ServerJob * job) {
+    // Error framing is best effort even when the original failure was an
+    // allocation failure. Completion itself must happen on every path.
+    run_worker_task("request failure response", [&] {
+        stop_job_stream(job);
+        if (job->client_disconnected.load(std::memory_order_acquire) ||
+            job->response_state == ServerJob::ResponseState::Complete) return;
+        const auto error = ResponseError::internal("execution_failed", "request execution failed");
+        if (job->response_state == ServerJob::ResponseState::Streaming) {
+            const auto &req = job->req;
+            SseEmitter emitter(req.format, req.response_id, req.model,
+                static_cast<int>(req.prompt_tokens.size()), req.tools,
+                &tool_memory_, req.stop_sequences, req.started_in_thinking);
+            for (const auto &chunk : emitter.emit_error(error))
+                if (!send_job_bytes(job, chunk.data(), chunk.size())) break;
+        } else {
+            const auto body = build_error_response(job->req.format, error, job->req.response_id);
+            send_response(job->fd, 500, "application/json", body.dump() + "\n");
+        }
+    });
+    // A parked client owns this job on its stack. Publish last; after notify
+    // the client may immediately destroy it, so do not touch job again.
+    std::lock_guard<std::mutex> lock(job->mu);
+    job->done = true;
+    job->cv.notify_one();
+}
+
 void HttpServer::process_job(ServerJob * job) {
+    if (!run_worker_task("request execution", [&] { process_job_impl(job); }))
+        fail_job_exception(job);
+}
+
+void HttpServer::process_job_impl(ServerJob * job) {
     SocketHandle fd = job->fd;
     const auto & req = job->req;
     auto started_at = std::chrono::steady_clock::now();
@@ -10471,6 +10503,7 @@ void HttpServer::process_job(ServerJob * job) {
                               "application/json", body.dump() + "\n");
             }
         }
+        job->response_state = ServerJob::ResponseState::Complete;
         log_done();
         finish_job();
         return;
@@ -10549,9 +10582,11 @@ void HttpServer::process_job(ServerJob * job) {
         // Streaming uses non-blocking sends; restore blocking mode before
         // writing a complete JSON response on this shared socket path.
         sock_set_block(fd);
-        send_response(fd, 200, "application/json",
-                      response.dump() + "\n");
+        const std::string payload = response.dump() + "\n";
+        job->response_state = ServerJob::ResponseState::Complete;
+        send_response(fd, 200, "application/json", payload);
     }
+    if (req.stream) job->response_state = ServerJob::ResponseState::Complete;
 
     remember_agent_turn(
         req, prepared, cache, result, emitter, completion_tokens,
@@ -10894,7 +10929,9 @@ bool HttpServer::send_sse_headers(ServerJob * job) {
     header += "Content-Type: text/event-stream\r\n"
               "Cache-Control: no-cache\r\n"
               "Connection: keep-alive\r\n\r\n";
-    return send_job_bytes(job, header.data(), header.size());
+    const bool sent = send_job_bytes(job, header.data(), header.size());
+    if (sent) job->response_state = ServerJob::ResponseState::Streaming;
+    return sent;
 }
 
 }  // namespace luce::common

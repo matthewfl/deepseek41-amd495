@@ -1004,6 +1004,8 @@ private:
     // lifecycle of one dequeued request, including signaling completion.
     void worker_loop();
     void process_job(ServerJob * job);
+    void process_job_impl(ServerJob * job);
+    void fail_job_exception(ServerJob * job);
 
     struct PreparedPrompt {
         std::vector<int32_t> tokens;
@@ -1445,6 +1447,9 @@ struct ServerJob {
     SocketHandle  fd = kInvalidSocket;
     ParsedRequest req;
     bool          done = false;
+    // Execution-owner transport state, used for exception-safe terminal errors.
+    enum class ResponseState { Unstarted, Streaming, Complete };
+    ResponseState response_state = ResponseState::Unstarted;
     std::mutex    mu;
     std::condition_variable cv;
     // Streaming output is written by both the worker (SSE data) and the

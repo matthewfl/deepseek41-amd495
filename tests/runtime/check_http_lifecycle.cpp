@@ -228,6 +228,24 @@ int main() {
     assert(observer->restores.load() == 1);
     assert(observer->snapshot_copies.load() == 0);
 
+    for (int fault : {1, 2}) {
+        observer->throw_execution.store(fault);
+        const auto failed_stream = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+            std::to_string(body.size()) + "\r\n\r\n" + body);
+        contains(failed_stream, "200 OK"); // SSE headers were already committed.
+        contains(failed_stream, "\"code\":\"execution_failed\"");
+        contains(failed_stream, "data: [DONE]");
+        assert(failed_stream.find("HTTP/1.1 500") == std::string::npos);
+        observer->throw_execution.store(fault);
+        const std::string nonstream = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":1,"stream":false})";
+        const auto failed_json = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+            std::to_string(nonstream.size()) + "\r\n\r\n" + nonstream);
+        contains(failed_json, "500 Internal Server Error");
+        contains(failed_json, "execution_failed");
+        contains(request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+            std::to_string(body.size()) + "\r\n\r\n" + body), "data: [DONE]");
+    }
+
     observer->resource_exhausted.store(true);
     const std::string failed_body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":1,"stream":false})";
     const auto unavailable = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
@@ -280,4 +298,33 @@ int main() {
     close(partial);
     assert(exit_status == 0);
     assert(!engine.is_serving());
+
+    // Admission failures happen before streaming headers; the real concurrent
+    // scheduler must complete this request and continue accepting work.
+    auto parallel_backend = std::make_unique<test::FakeServingBackend>();
+    parallel_backend->concurrent = true;
+    luce::engine::LuceEngine parallel_engine(std::move(parallel_backend));
+    auto parallel_config = config;
+    parallel_config.port = unused_port();
+    parallel_config.prefix_cache_cap = 0;
+    parallel_config.agent_turn_cache = false;
+    HttpServer parallel_server(parallel_engine, tokenizer, parallel_config);
+    int parallel_exit = -1;
+    std::thread parallel_listener([&] { parallel_exit = parallel_server.run(); });
+    ready = false;
+    for (int i = 0; i < 500; ++i) {
+        const int fd = connect_to(parallel_config.port);
+        if (fd >= 0) { close(fd); ready = true; break; }
+        std::this_thread::sleep_for(2ms);
+    }
+    assert(ready);
+    const auto failed_admission = request(parallel_config.port,
+        "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(body.size()) + "\r\n\r\n" + body);
+    contains(failed_admission, "500 Internal Server Error");
+    contains(failed_admission, "execution_failed");
+    contains(request(parallel_config.port, "GET /health HTTP/1.1\r\n\r\n"), "200 OK");
+    parallel_server.request_stop();
+    parallel_listener.join();
+    assert(parallel_exit == 0 && !parallel_engine.is_serving());
 }

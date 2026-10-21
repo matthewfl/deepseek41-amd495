@@ -665,7 +665,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         // Admission only claims the slot and queues the prompt. Prefill
         // advances one chunk per engine step alongside live decode.
         const PrefixStorePlan requested_plan = prefix_plan;
-        auto ar = req.images
+        SeqEngine::AdmitResult ar;
+        if (!run_worker_task("sequence admission", [&] {
+            ar = req.images
             ? engine.admit_images(
                   next_request_id, req.prompt_tokens, req.sampler, req.images)
             : prefix_supported
@@ -674,6 +676,11 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                   requested_plan)
             : engine.admit(
                   next_request_id, req.prompt_tokens, req.sampler);
+            })) {
+            prepared_capture.cancel();
+            fail_job_exception(job);
+            return AdmissionDisposition::Retired;
+        }
 
         std::string prefix_protocol_error;
         const PrefixStoreAdmission & prefix = ar.prefix_store;
@@ -1305,8 +1312,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
 
         const auto step_started = std::chrono::steady_clock::now();
         SeqEngine::StepResult step_result;
-        try {step_result=engine.step(step_plan);}
-        catch(const std::exception&error) {step_result.error=error.what();}
+        try {
+            step_result = engine.step(step_plan);
+        } catch (const std::exception &error) {
+            step_result.error = error.what();
+        } catch (...) {
+            step_result.error = "unknown engine execution failure";
+        }
         // A long prompt shares the time with the decoding requests, from its
         // first chunk to its last; a short one (an agent's next turn, even when
         // a prefix capture splits it in two forwards) does not hold them up.

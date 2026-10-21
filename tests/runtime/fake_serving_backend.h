@@ -10,14 +10,30 @@ namespace luce::common::test {
 
 // Deliberately no weights, device or model initialization. It participates in
 // the production serving and snapshot contracts using tiny host tensors.
+struct ThrowingAdmissionEngine final : SeqEngine {
+    int slot_count() const override { return 1; }
+    int max_context() const override { return 1024; }
+    AdmitResult admit(uint64_t, const std::vector<int32_t> &, const SamplerCfg &) override {
+        throw std::runtime_error("injected sequence admission failure");
+    }
+    StepPlanLimits step_plan_limits(int) const override { return {}; }
+    StepResult step(const StepPlan &) override { return {}; }
+    void retire(int) override {}
+    bool token_is_eos(int32_t) const override { return false; }
+};
+
 struct FakeServingBackend final : ModelBackend {
     std::atomic<bool> entered{false};
     std::atomic<bool> cancelled{false};
     std::atomic<bool> wait_for_cancel{false};
     std::atomic<bool> resource_exhausted{false};
+    std::atomic<int> throw_execution{0};
     std::atomic<bool> invalid_metrics{false};
     OwnedSnapshot adopted;
     bool live_cache = false;
+    bool concurrent = false;
+    ThrowingAdmissionEngine admission_engine;
+    SeqEngine *seq_engine() override { return concurrent ? &admission_engine : nullptr; }
     int live_slot = -1;
     int live_pos = 0;
     int current_pos = 0;
@@ -40,6 +56,9 @@ struct FakeServingBackend final : ModelBackend {
     }
     GenerateResult generate_impl(const GenerateRequest & req, const DaemonIO & io) override {
         auto activity = acquire_foreground_activity();
+        const int fault = throw_execution.exchange(0);
+        if (fault == 1) throw std::runtime_error("injected admission/source failure");
+        if (fault == 2) throw 17;
         live_slot = -1;
         current_pos = static_cast<int>(req.prompt.size());
         entered.store(true);
