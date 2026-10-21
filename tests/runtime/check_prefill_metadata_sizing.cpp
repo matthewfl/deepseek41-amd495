@@ -39,6 +39,19 @@ static void check_case(ggml_backend_t backend, int ratio, int position, int toke
         assert(phase.arena_bytes && phase.graph_nodes &&
                phase.metadata_bytes >= phase.metadata_used_bytes);
     assert(bool(estimate.engram.arena_bytes) == engram);
+    for (const auto &phase : {estimate.attention, estimate.ffn, estimate.hc_pre,
+                             estimate.hc_post, estimate.engram}) {
+        if (!phase.graph_nodes) {
+            assert(phase.kernel_scratch.complete && !phase.kernel_scratch.total_charge);
+        }
+        std::printf("prefill scratch nodes=%zu complete=%d total=%zu retained=%zu "
+                    "unsupported=%zu first=%d reason=%s\n",
+                    phase.graph_nodes, phase.kernel_scratch.complete,
+                    phase.kernel_scratch.total_charge, phase.kernel_scratch.retained_charge,
+                    phase.kernel_scratch.unsupported_nodes,
+                    phase.kernel_scratch.first_unsupported_node,
+                    phase.kernel_scratch.reason.c_str());
+    }
     assert(estimate.attention_ffn_share_arena == (tokens > 8));
     assert(estimate.ffn_retained_per_layer == (tokens <= 8));
     for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
@@ -52,6 +65,7 @@ static void check_case(ggml_backend_t backend, int ratio, int position, int toke
         auto pruned = deepseek4_size_prefill_layer(w, cache, 0, position, tokens,
             buffer_type, only);
         assert(!pruned.ffn.arena_bytes && !pruned.ffn.graph_nodes);
+        assert(pruned.ffn.kernel_scratch.complete && !pruned.ffn.kernel_scratch.total_charge);
         assert(pruned.attention.graph_nodes < estimate.attention.graph_nodes);
     }
     auto hip_inputs = inputs;

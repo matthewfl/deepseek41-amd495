@@ -11595,6 +11595,7 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         phase.metadata_bytes = metadata;
         phase.metadata_used_bytes = ggml_used_mem(ctx);
         phase.graph_nodes = ggml_graph_n_nodes(graph);
+        phase.kernel_scratch = size_graph_kernel_scratch(buft, graph);
         const size_t alignment = ggml_backend_buft_get_alignment(buft);
         if (!alignment) throw std::invalid_argument("invalid prefill backend alignment");
         for (auto *tensor = ggml_get_first_tensor(ctx); tensor;

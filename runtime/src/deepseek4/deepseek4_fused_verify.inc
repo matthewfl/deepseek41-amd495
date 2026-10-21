@@ -1991,6 +1991,7 @@ static bool ds4_build_fused_verify_graph(
         sizing->result.metadata_bytes = fg.sg.meta_arena.size();
         sizing->result.metadata_used_bytes = ggml_used_mem(ctx);
         sizing->result.graph_nodes = ggml_graph_n_nodes(gf);
+        sizing->result.kernel_scratch = size_graph_kernel_scratch(sizing->buft, gf);
         for (int i = 0; i < ggml_graph_n_nodes(gf); ++i)
             sizing->result.adaptive_ffn_nodes += ggml_graph_node(gf,i)->op == GGML_OP_DS41_ADAPTIVE_FFN;
         return true;

@@ -1,4 +1,5 @@
 #pragma once
+#include "common/graph_kernel_scratch.h"
 #include "deepseek4_paged_cache.h"
 #include "ggml-backend.h"
 #include "graph_backend_capabilities.h"
@@ -23,6 +24,7 @@ struct DeepSeek4VerificationSizingInputs {
     const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr;
 };
 struct DeepSeek4VerificationArenaEstimate {
+    GraphKernelScratchEstimate kernel_scratch;
     size_t arena_bytes = 0;
     size_t metadata_bytes = 0; // Reserved backing, not merely used tensor metadata.
     size_t metadata_used_bytes = 0;

@@ -1,4 +1,5 @@
 #pragma once
+#include "common/graph_kernel_scratch.h"
 #include "graph_backend_capabilities.h"
 #include "ggml-backend.h"
 #include <cstddef>
@@ -16,6 +17,7 @@ struct DeepSeek4PrefillSizingInputs {
     int selection_columns = 0;
 };
 struct DeepSeek4PrefillPhaseEstimate {
+    GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
     size_t arena_bytes = 0;
     size_t metadata_bytes = 0;
     size_t metadata_used_bytes = 0;

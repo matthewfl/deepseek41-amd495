@@ -69,6 +69,8 @@ int main() {
                 auto topology = ds4_build_metadata_verification(
                     w, cache, rows, ggml_backend_cpu_buffer_type(), inputs);
                 auto estimate = topology->sizing.result;
+                assert(!estimate.kernel_scratch.complete); // CPU is explicitly unqualified.
+                assert(!estimate.kernel_scratch.reason.empty());
                 assert(estimate.arena_bytes > 0 &&
                        estimate.metadata_bytes >= estimate.metadata_used_bytes);
                 assert(estimate.adaptive_ffn_nodes == size_t(profile ? q + 1 : w.n_layer));
@@ -111,6 +113,13 @@ int main() {
                 }
                 std::printf("profile%d ratio%d q%d arena%zu metadata%zu nodes%zu\n", profile, ratio,
                             q, estimate.arena_bytes, estimate.metadata_bytes, estimate.graph_nodes);
+                std::printf("verification scratch complete=%d total=%zu retained=%zu "
+                            "unsupported=%zu first=%d reason=%s\n",
+                            estimate.kernel_scratch.complete, estimate.kernel_scratch.total_charge,
+                            estimate.kernel_scratch.retained_charge,
+                            estimate.kernel_scratch.unsupported_nodes,
+                            estimate.kernel_scratch.first_unsupported_node,
+                            estimate.kernel_scratch.reason.c_str());
             }
             // Reject missing topology facts instead of silently measuring a
             // smaller non-adaptive/non-Engram graph.
