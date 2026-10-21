@@ -113,3 +113,14 @@ Backend capability is now an explicit sizing input resolved through the same bac
 `PreparedModelDescriptors::load()` consumes the completed prepared GGUF and its official checkpoint catalog. It checks their source identities, declared tensor ranges, required operator shapes and embedded Engram metadata. The physical loader and factory share model parsing, tensor binding and adaptive journal definitions; paged-cache creation and description share their tensor-definition helper. The factory owns only GGML metadata, with every payload and buffer pointer null. It automatically supplies adaptive, Engram, hash-routing and backend facts to the verifier sizing API, and exposes the same model metadata for prefill sizing.
 
 The CPU test builds a sparse prepared artifact, sizes a verifier from it, and rejects mismatched provenance, missing tensors and truncated data ranges. The actual prepared 40-layer artifact also passes a header/catalog-only probe. No weight, expert or Engram row is read, and no physical cache or device allocation occurs. This is the descriptor input to planning; normal startup admission still uses its existing execution reserve until all phases and simultaneous owners are bounded.
+
+### MTP graph owners
+
+The draft and context-projection arena estimators now call their serving topology
+builders without payload allocation. Independent CPU/HIP fixtures compare graph
+structure and real arena allocation. Draft metadata and its staging owner remain
+live with the target; projection keeps eight graph slots plus one shared stage.
+Sizing must sum retained graph owners even though their execution is serialized.
+The estimators expose these pieces separately and do not claim a complete MTP
+working bound. Persistent projected windows are already a different admission
+bucket; head/Markov graphs and kernel scratch still need their own coverage.

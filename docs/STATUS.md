@@ -79,6 +79,32 @@ in Git. Component correctness and full-model qualification are distinguished bel
   publication pass; this is component qualification, not a full-model traffic
   restart. Evidence: `~/.cache/ds41-runs/candidate-restart/` and the integrated
   GDB batch above.
+- **Draft and projection sizing:** `e8c9541` / `d704735` share the exact serving
+  draft graph definition with a payload-free arena estimator. Twelve cases on
+  CPU and twelve on HIP match independently built materialized graphs, actual
+  arena bytes, metadata and staging requirements; invalid width/split/debug-tap
+  profiles reject explicitly. `PinnedStage`'s 1 MiB minimum is included.
+  The coherent main-tree batch also passed verification topology and exact
+  completion/wide/WMMA engine controls under GDB. `a7911d7` similarly adds
+  context-projection sizing: 18 CPU and 18 HIP shapes pass in the isolated
+  fixture. Eight retained projection graph slots and one shared stage must be
+  counted alongside the draft graph, not replaced with their maximum.
+  These are arena slices, not a complete MTP or execution-bank bound.
+  Evidence: `~/.cache/ds41-runs/workspace-sizing/draft-graph/` and
+  `context-projection/`.
+- **Prepared target descriptors:** `698a8a6` shares physical-loader metadata
+  parsing, tensor binding and cache definitions with an authenticated header-only
+  factory. The sparse artifact fixture covers provenance, required tensors,
+  truncation and consumption by verifier sizing. The actual 40-layer prepared
+  header/catalog probe passed in 22 ms without weight or GPU allocation.
+  These isolated checks passed before integration; the coherent registered
+  factory build is next. Admission remains unchanged. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/descriptor-{cpu,official-header}.log`.
+- **Shared test exclusion:** `de4c057` makes the Python launch/test helper
+  default to `~/.cache/ds41-gpu.lock` across worktrees. The former default was
+  checkout-local, although explicit benchmark/build commands already used the
+  shared lock. A two-checkout CPU regression now proves mutual exclusion;
+  explicit paths and the environment override remain supported.
 - **Generated KV reuse:** `312ad2d` adds completion-prefix capture to the
   paged HTTP scheduler using the existing cache transaction and engine-owned
   snapshot machinery. Only the exact consumed prefix matching delivered token
