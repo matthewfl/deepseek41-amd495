@@ -55,6 +55,21 @@ public:
     virtual std::unique_ptr<ggml_cuda_workspace_reservation> reserve(
         size_t bytes, ggml_cuda_workspace_kind kind) = 0;
 };
+// Pool sizing is defined only for the qualified local eager gfx1151 legacy
+// pool profile. Unknown operators/branches make complete=false; partial totals
+// MUST NOT be consumed as an execution allowance. No payload is read.
+struct ggml_cuda_graph_pool_estimate {
+    bool complete = false;
+    size_t transient_charge = 0;
+    size_t retained_charge = 0;
+    size_t total_charge = 0;
+    size_t largest_request = 0;
+    size_t unsupported_nodes = 0;
+    int first_unsupported_node = -1;
+    const char *reason = nullptr;
+};
+GGML_BACKEND_API bool ggml_backend_cuda_size_graph_pool(
+    ggml_backend_buffer_type_t, ggml_cgraph *, ggml_cuda_graph_pool_estimate *);
 GGML_BACKEND_API std::unique_ptr<ggml_cuda_workspace_reservation> ggml_backend_cuda_reserve_workspace(
     ggml_backend_t backend,size_t bytes,ggml_cuda_workspace_kind kind);
 // Device-wide binding, including every context's pool on that device. Install

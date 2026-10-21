@@ -848,8 +848,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
             return ptr;
         }
         void * ptr;
-        size_t look_ahead_size = (size_t) (1.05 * size);
-        look_ahead_size = 256 * ((look_ahead_size + 255)/256);
+        const size_t look_ahead_size = ggml_cuda_pool_cold_bytes(size);
         ggml_cuda_set_device(device);
         auto record=ggml_cuda_workspace_prepare_record(device,look_ahead_size,ggml_cuda_workspace_kind::PoolPhysical);
         if(accounting)accounting->reserve(look_ahead_size);
@@ -2277,9 +2276,11 @@ static void ggml_cuda_op_mul_mat_cublas(
     // support the generic F32 dequantize + SGEMM path below serves it.
     if (src0->type == GGML_TYPE_MXFP8 && supports_bf16) {
         GGML_ASSERT(ggml_is_contiguous(src0) && row_diff == src0->ne[1]);
-        ggml_cuda_pool_alloc<nv_bfloat16> src0_as_bf16(ctx.pool(id), row_diff*ne00);
+        const auto scratch = ggml_cuda_bf16_blas_sizes(ne00, row_diff, src1_ncols,
+            true, true, true);
+        ggml_cuda_pool_alloc<nv_bfloat16> src0_as_bf16(ctx.pool(id), scratch.weights_elements);
         ggml_get_to_bf16_cuda(GGML_TYPE_MXFP8)(src0_dd_i, src0_as_bf16.get(), row_diff*ne00, stream);
-        ggml_cuda_pool_alloc<nv_bfloat16> src1_as_bf16(ctx.pool(id), src1_ncols*ne10);
+        ggml_cuda_pool_alloc<nv_bfloat16> src1_as_bf16(ctx.pool(id), scratch.activation_elements);
         const to_bf16_cuda_t to_bf16_cuda = ggml_get_to_bf16_cuda(src1->type);
         GGML_ASSERT(to_bf16_cuda != nullptr);
         to_bf16_cuda(src1_ddf_i, src1_as_bf16.get(), src1_ncols*ne10, stream);
@@ -2297,7 +2298,7 @@ static void ggml_cuda_op_mul_mat_cublas(
             false;
 #endif
         ggml_cuda_pool_alloc<nv_bfloat16> dst_as_bf16(ctx.pool(id));
-        if (bf16_output) dst_as_bf16.alloc(row_diff*src1_ncols);
+        if (bf16_output) dst_as_bf16.alloc(scratch.output_elements);
         const float alpha_f32 = 1.0f;
         const float beta_f32  = 0.0f;
         CUBLAS_CHECK(cublasSetStream(ctx.cublas_handle(id), stream));
@@ -2315,17 +2316,19 @@ static void ggml_cuda_op_mul_mat_cublas(
             to_fp32(dst_as_bf16.get(), dst_dd_i, row_diff*src1_ncols, stream);
         }
     } else if (supports_bf16 && src0->type == GGML_TYPE_BF16 && ggml_is_contiguous(src0) && row_diff == src0->ne[1]) {
+        const auto scratch = ggml_cuda_bf16_blas_sizes(ne00, row_diff, src1_ncols,
+            false, src1->type != GGML_TYPE_BF16, true);
         ggml_cuda_pool_alloc<nv_bfloat16> src1_as_bf16(ctx.pool(id));
         if (src1->type != GGML_TYPE_BF16) {
             const to_bf16_cuda_t to_bf16_cuda = ggml_get_to_bf16_cuda(src1->type);
             GGML_ASSERT(to_bf16_cuda != nullptr);
             size_t ne = src1_ncols*ne10;
-            src1_as_bf16.alloc(ne);
+            src1_as_bf16.alloc(scratch.activation_elements);
             to_bf16_cuda(src1_ddf_i, src1_as_bf16.get(), ne, stream);
         }
         const nv_bfloat16 * src1_ptr = src1->type == GGML_TYPE_BF16 ? (const nv_bfloat16 *) src1_ddf_i : src1_as_bf16.get();
         const nv_bfloat16 * src0_ptr = (const nv_bfloat16 *)src0_dd_i;
-        ggml_cuda_pool_alloc<nv_bfloat16> dst_bf16(ctx.pool(id), row_diff*src1_ncols);
+        ggml_cuda_pool_alloc<nv_bfloat16> dst_bf16(ctx.pool(id), scratch.output_elements);
 
         const float alpha_f32 = 1.0f;
         const float beta_f32  = 0.0f;
@@ -2622,8 +2625,8 @@ static void ggml_cuda_op_mul_mat(
         if (src1_on_device && src1_is_contiguous) {
             dev[id].src1_ddf = (float *) src1->data;
         } else {
-            const size_t packed_elements = reuse_mxfp8_matrix_pack
-                ? size_t(ne10)*size_t(ne11) : size_t(ggml_nelements(src1));
+            const size_t packed_elements = ggml_cuda_matrix_pack_elements(
+                reuse_mxfp8_matrix_pack, ne10, ne11, ggml_nelements(src1));
             dev[id].src1_ddf = dev[id].src1_ddf_alloc.alloc(ctx.pool(id), packed_elements);
         }
 
@@ -7167,6 +7170,255 @@ extern "C" size_t ggml_backend_cuda_trim_pool(ggml_backend_t backend) {
         }
     }
     return freed;
+}
+
+// Shared cold-charge helpers also drive the real allocating call sites. The
+// conservative branch unions below cover local eager placement only; any path
+// with retained opaque MMB owners remains explicitly unsupported.
+static ggml_cuda_pool_fragment ggml_cuda_size_matrix_pool(const ggml_tensor *dst, int device) {
+    ggml_cuda_pool_fragment out;
+    const auto *a = dst->src[0];
+    const auto *b = dst->src[1];
+    if (!a || !b || b->ne[0] != a->ne[0] || dst->type != GGML_TYPE_F32 ||
+        b->ne[1] < 1 || b->ne[1] > 8192 || b->ne[2] < 1 || b->ne[3] < 1) {
+        out.reason = "unsupported matrix shape/type";
+        return out;
+    }
+    const auto cc = ggml_cuda_info().devices[device].cc;
+    const size_t k = size_t(a->ne[0]), n = size_t(a->ne[1]), cols = size_t(b->ne[1]);
+    if (a->type == GGML_TYPE_MXFP8) {
+        if (!ggml_is_contiguous(a) || b->type != GGML_TYPE_F32) {
+            out.reason = "unqualified MXFP8 layout/activation";
+            return out;
+        }
+        // Default backend roots are >=16-byte aligned; preserve view offsets
+        // rather than treating null metadata pointers as alignment evidence.
+        const bool aligned_views = (a->view_offs % 8 == 0 && b->view_offs % 16 == 0);
+        if (aligned_views && ggml_cuda_mxfp8_mul_mat_vec_supported(a, b, dst)) {
+            out.supported = true;
+            out.reason = nullptr;
+            return out;
+        }
+        if (!ggml_is_contiguous(b))
+            out.add(ggml_cuda_pool_checked_mul(ggml_cuda_matrix_pack_elements(
+                true, k, cols, size_t(ggml_nelements(b))), sizeof(float)));
+        const auto request = ggml_cuda_bf16_blas_sizes(k, n, cols, true, true,
+            cols > MXFP8_MMV_MAX_NCOLS && dst->op_params[0] == GGML_PREC_DEFAULT);
+        out.add(ggml_cuda_pool_checked_mul(request.weights_elements, sizeof(uint16_t)));
+        out.add(ggml_cuda_pool_checked_mul(request.activation_elements, sizeof(uint16_t)));
+        out.add(ggml_cuda_pool_checked_mul(request.output_elements, sizeof(uint16_t)));
+        out.supported = true;
+        out.reason = nullptr;
+        return out;
+    }
+    if (ggml_is_quantized(a->type)) {
+        if (!ggml_is_contiguous(a) || b->type != GGML_TYPE_F32 ||
+            a->type == GGML_TYPE_Q3_1_ROCMFP3_MIX ||
+            a->type == GGML_TYPE_Q2_1_ROCMFP2_MIX) {
+            out.reason = "unqualified quantized matrix layout/codebook";
+            return out;
+        }
+        const bool routed = dst->op == GGML_OP_MUL_MAT_ID;
+        const auto *ids = routed ? dst->src[2] : nullptr;
+        if ((routed && (!ids || b->ne[2] > 5 || ids->extra)) ||
+            (!routed && ggml_mul_mat_is_grouped_src(dst))) {
+            out.reason = "unqualified routed/grouped quantized profile";
+            return out;
+        }
+        const size_t padded_k = ggml_cuda_pool_checked_add(k, MATRIX_ROW_PADDING - 1) /
+                                MATRIX_ROW_PADDING * MATRIX_ROW_PADDING;
+        const size_t activation_rows = size_t(ggml_nrows(b));
+        const int width = int(routed ? b->ne[2] : b->ne[1]);
+        const int max_mmvq = routed ? get_mmvq_mmid_max_batch(a->type, cc)
+                                    : get_mmvq_dense_max_batch(a->type, cc);
+        if (width <= max_mmvq && (!routed ||
+            !ggml_cuda_mmvq_mmid_grouped_enabled(a->type, cc, width,
+                int(ggml_cuda_pool_checked_mul(size_t(ids->ne[0]), size_t(width)))))) {
+            // A distinct allocation per node is conservative for memo keys
+            // shared by gate/up/reshape nodes. These owners survive until the
+            // next evaluation begins, so they are NOT a max-per-node cost.
+            out.add(ggml_cuda_mmq_activation_bytes(padded_k, activation_rows, 0,
+                sizeof(block_q8_1), QK8_1, sizeof(block_q8_1_mmq)), true);
+            // Normal paged execution fixes batch-invariant dispatch. Keep a
+            // safe union for a smaller external MMVQ ceiling too, rather than
+            // depending on startup's current thread-local override state.
+            if (!routed && width > ggml_cuda_mmvq_max_ncols()) {
+                if (!ggml_cuda_should_use_mmq(dst, cc, width, 0)) {
+                    out.reason = "alternate small-width quantized fallback not covered";
+                    return out;
+                }
+                out.add(ggml_cuda_mmq_activation_bytes(padded_k, activation_rows,
+                    get_mmq_x_max_host(cc), sizeof(block_q8_1), QK8_1, sizeof(block_q8_1_mmq)));
+            }
+            out.supported = true;
+            out.reason = nullptr;
+            return out;
+        }
+        if ((!routed && ggml_cuda_mmb_supported_mm(a, b, dst)) ||
+            (routed && ggml_cuda_mmb_supported_mmid(a, b, ids, dst))) {
+            out.reason = "retained MMB quantized owners not covered";
+            return out;
+        }
+        if (!ggml_cuda_should_use_mmq(dst, cc, width, routed ? int(a->ne[2]) : 0)) {
+            out.reason = "quantized BLAS/sorted fallback not covered";
+            return out;
+        }
+        const size_t tile_x = size_t(get_mmq_x_max_host(cc));
+        if (routed) {
+            const auto routes = ggml_cuda_mmq_route_sizes(size_t(b->ne[2]),
+                size_t(ids->ne[0]), size_t(a->ne[2]), tile_x);
+            out.add(ggml_cuda_pool_checked_mul(routes.src_ids, sizeof(int32_t)));
+            out.add(ggml_cuda_pool_checked_mul(routes.dst_ids, sizeof(int32_t)));
+            out.add(ggml_cuda_pool_checked_mul(routes.expert_bounds, sizeof(int32_t)));
+            out.add(ggml_cuda_mmq_activation_bytes(padded_k, routes.src_ids, tile_x,
+                sizeof(block_q8_1), QK8_1, sizeof(block_q8_1_mmq)));
+            // Optional persistent compact-MMQ queue is nested inside those
+            // live parent buffers. Its upper capacity is one task per route.
+            out.add(ggml_cuda_pool_checked_mul(routes.src_ids, 2 * sizeof(int32_t)));
+            out.add(sizeof(int32_t));
+        } else {
+            out.add(ggml_cuda_mmq_activation_bytes(padded_k, activation_rows, tile_x,
+                sizeof(block_q8_1), QK8_1, sizeof(block_q8_1_mmq)));
+        }
+        out.supported = true;
+        out.reason = nullptr;
+        return out;
+    }
+    if (dst->op == GGML_OP_MUL_MAT_ID) {
+        out.reason = "float routed matrix not qualified";
+        return out;
+    }
+    if ((a->type != GGML_TYPE_F32 && a->type != GGML_TYPE_BF16) ||
+        b->type != GGML_TYPE_F32 || !ggml_is_contiguous(a)) {
+        out.reason = "unqualified dense matrix branch";
+        return out;
+    }
+    if (ggml_cuda_should_use_mmvf(a->type, cc, a->ne, a->nb, b->ne[1]) ||
+        ggml_cuda_should_use_mmf(a->type, cc, ggml_cuda_info().devices[device].warp_size,
+                                a->ne, a->nb, b->ne[1], false)) {
+        out.supported = true; // Dense custom float kernels have no pool owner.
+        out.reason = nullptr;
+        return out;
+    }
+    if (ggml_cuda_mmb_supported_mm(a, b, dst)) {
+        out.reason = "retained MMB activation/shadow owners not covered";
+        return out;
+    }
+    if (!ggml_is_contiguous(b))
+        out.add(ggml_cuda_pool_checked_mul(size_t(ggml_nelements(b)), sizeof(float)));
+    if (a->type == GGML_TYPE_BF16) {
+        // The direct and batched BLAS paths are mutually exclusive. Including
+        // the full batched conversion/output plus the outer pack is a safe
+        // union without assigning chunk width to unrelated tied-head nodes.
+        out.add(ggml_cuda_pool_checked_mul(size_t(ggml_nelements(b)), sizeof(uint16_t)));
+        out.add(ggml_cuda_pool_checked_mul(size_t(ggml_nelements(dst)), sizeof(uint16_t)));
+    }
+    if (b->ne[2] * b->ne[3] > 1) {
+        const size_t batches = ggml_cuda_pool_checked_mul(size_t(b->ne[2]), size_t(b->ne[3]));
+        out.add(ggml_cuda_pool_checked_mul(ggml_cuda_pool_checked_mul(batches, 2), sizeof(void *)));
+        out.add(ggml_cuda_pool_checked_mul(batches, sizeof(void *)));
+    }
+    out.supported = true;
+    out.reason = nullptr;
+    return out;
+}
+
+static ggml_cuda_pool_fragment ggml_cuda_size_node_pool(const ggml_tensor *node, int device) {
+    ggml_cuda_pool_fragment out;
+    switch (node->op) {
+        case GGML_OP_MUL_MAT:
+        case GGML_OP_MUL_MAT_ID:
+            return ggml_cuda_size_matrix_pool(node, device);
+        case GGML_OP_MEAN:
+            if (ggml_nrows(node->src[0]) == 1 && node->src[0]->ne[0] > 65536) {
+                out.reason = "generic CUB mean workspace not covered";
+                return out;
+            }
+            out.supported = true;
+            out.reason = nullptr;
+            return out;
+        case GGML_OP_SOFT_MAX:
+            if (node->src[0]->ne[0] / ggml_nrows(node->src[0]) > 8192) {
+                const auto bytes = ggml_cuda_pool_checked_mul(
+                    ggml_cuda_softmax_scratch_elements(ggml_cuda_info().devices[device].nsm),
+                    sizeof(float));
+                out.add(bytes);
+                out.add(bytes);
+            }
+            out.supported = true;
+            out.reason = nullptr;
+            return out;
+        // Audited direct-kernel operations: no ctx.pool allocation. Fusions
+        // spanning these nodes require separate qualification, not a zero-cost
+        // assumption for every arbitrary backend graph.
+        case GGML_OP_NONE: case GGML_OP_RESHAPE: case GGML_OP_VIEW:
+        case GGML_OP_PERMUTE: case GGML_OP_TRANSPOSE:
+        case GGML_OP_GET_ROWS: case GGML_OP_SET_ROWS: case GGML_OP_DUP:
+        case GGML_OP_GET_ROWS_BACK: case GGML_OP_ADD_ID: case GGML_OP_ACC:
+        case GGML_OP_SUM_ROWS: case GGML_OP_GATED_RMS_NORM_F16:
+        case GGML_OP_SQRT: case GGML_OP_ARANGE: case GGML_OP_POOL_2D:
+        case GGML_OP_DS4_HC: case GGML_OP_DS4_INDEXER_QAT:
+        case GGML_OP_DS4_INDEXER_SCORE: case GGML_OP_DS4_INDEXER_MASK:
+        case GGML_OP_DS41_ADAPTIVE_FFN: case GGML_OP_DS41_BULK_FFN:
+        case GGML_OP_DS41_PREFILL_CAPTURE: case GGML_OP_DS4_MOE_COMBINE:
+        case GGML_OP_CONT: case GGML_OP_CPY: case GGML_OP_SET:
+        case GGML_OP_ADD: case GGML_OP_ADD1: case GGML_OP_SUB:
+        case GGML_OP_MUL: case GGML_OP_DIV: case GGML_OP_SCALE:
+        case GGML_OP_UNARY: case GGML_OP_GLU: case GGML_OP_CLAMP:
+        case GGML_OP_RMS_NORM: case GGML_OP_NORM: case GGML_OP_CONCAT:
+        case GGML_OP_REPEAT: case GGML_OP_PAD: case GGML_OP_ARGMAX:
+        case GGML_OP_ROPE: case GGML_OP_DIAG_MASK_INF:
+            out.supported = true;
+            out.reason = nullptr;
+            return out;
+        default:
+            out.reason = ggml_op_name(node->op);
+            return out;
+    }
+}
+
+bool ggml_backend_cuda_size_graph_pool(ggml_backend_buffer_type_t type,
+        ggml_cgraph *graph, ggml_cuda_graph_pool_estimate *result) {
+    if (!result) return false;
+    *result = {};
+    if (!type || !graph || !ggml_backend_buft_is_cuda(type) ||
+        ggml_backend_buft_get_alignment(type) < 16) {
+        result->reason = "requires aligned local HIP buffer type";
+        return false;
+    }
+    const auto *ctx = static_cast<const ggml_backend_cuda_buffer_type_context *>(type->context);
+    const int device = ctx->device;
+    if (ggml_cuda_info().devices[device].cc != GGML_CUDA_CC_OFFSET_AMD + 0x1151 ||
+        ggml_cuda_info().devices[device].vmm) {
+        result->reason = "requires gfx1151 legacy pool";
+        return false;
+    }
+    if (ggml_cuda_qwen4exp_enabled()) {
+        result->reason = "Qwen-specific retained fusion owners not qualified";
+        return false;
+    }
+    try {
+        for (int i = 0; i < ggml_graph_n_nodes(graph); ++i) {
+            const auto fragment = ggml_cuda_size_node_pool(ggml_graph_node(graph, i), device);
+            if (!fragment.supported) {
+                if (!result->unsupported_nodes) {
+                    result->first_unsupported_node = i;
+                    result->reason = fragment.reason;
+                }
+                ++result->unsupported_nodes;
+            }
+            result->transient_charge = std::max(result->transient_charge, fragment.transient_charge);
+            result->retained_charge = ggml_cuda_pool_checked_add(result->retained_charge, fragment.retained_charge);
+            result->largest_request = std::max(result->largest_request, fragment.largest_request);
+        }
+        result->total_charge = ggml_cuda_pool_checked_add(result->transient_charge, result->retained_charge);
+        result->complete = !result->unsupported_nodes;
+        return result->complete;
+    } catch (const std::bad_alloc &) {
+        result->reason = "pool sizing arithmetic overflow";
+        result->complete = false;
+        return false;
+    }
 }
 
 static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, ggml_cgraph * cgraph) {

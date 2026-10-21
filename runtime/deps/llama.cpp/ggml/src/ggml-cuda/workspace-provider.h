@@ -1,5 +1,6 @@
 #pragma once
 #include "ggml-cuda-workspace.h"
+#include "pool-sizing.h"
 #include <mutex>
 #include <new>
 #include <utility>
@@ -46,13 +47,6 @@ public:
         }catch(...){done();throw;}
     }
 };
-inline size_t ggml_cuda_workspace_page_charge(size_t bytes) {
-    // Target gfx1151 has4KiB minimum allocation granularity. Opaque allocator
-    // padding/runtime scratch remains separately bounded platform allowance.
-    constexpr size_t page=4096;
-    if(bytes>std::numeric_limits<size_t>::max()-(page-1))throw std::bad_alloc();
-    return ((bytes+page-1)/page)*page;
-}
 // Reusable STL metadata allocator: each allocation independently retains the
 // provider/resource selected at allocation time, including across park/rebind.
 template<class T>class ggml_cuda_workspace_allocator {

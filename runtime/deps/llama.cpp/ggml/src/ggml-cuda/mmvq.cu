@@ -1,3 +1,4 @@
+#include "pool-sizing.h"
 #include "mmvq.cuh"
 #include "quantize.cuh"
 #include "unary.cuh"
@@ -3792,7 +3793,9 @@ void ggml_cuda_mul_mat_vec_q(
     // requiring an env var to get the tuned path invites running the slow one
     // by accident. LUCE_Q8_MEMO=0 opts out.
     static const bool luce_q8_memo_on = ggml_cuda_luce_q8_memo_on();
-    const size_t q8_bytes = ne13*ne12 * ne11*ne10_padded * sizeof(block_q8_1)/QK8_1;
+    const size_t q8_bytes = ggml_cuda_mmq_activation_bytes(ne10_padded,
+        ggml_cuda_pool_checked_mul(ggml_cuda_pool_checked_mul(ne13, ne12), ne11),
+        0, sizeof(block_q8_1), QK8_1, sizeof(block_q8_1_mmq));
     ggml_cuda_pool_alloc<char> src1_q8_1(ctx.pool());
     char * src1_q8_d = nullptr;
     if (src1->type == GGML_TYPE_Q8_1) {

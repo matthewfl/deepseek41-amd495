@@ -1,3 +1,4 @@
+#include "pool-sizing.h"
 #include "common.cuh"
 #include "ggml-cuda.h"
 #include "mmq.cuh"
@@ -316,8 +317,9 @@ static void ggml_cuda_mul_mat_q_impl(
     }
 
     if (!ids) {
-        const size_t nbytes_src1_q8_1 = ne13*ne12 * ne11*ne10_padded * sizeof(block_q8_1)/QK8_1 +
-            get_mmq_x_max_host(cc)*sizeof(block_q8_1_mmq);
+        const size_t nbytes_src1_q8_1 = ggml_cuda_mmq_activation_bytes(ne10_padded,
+            ggml_cuda_pool_checked_mul(ggml_cuda_pool_checked_mul(ne13, ne12), ne11),
+            get_mmq_x_max_host(cc), sizeof(block_q8_1), QK8_1, sizeof(block_q8_1_mmq));
         ggml_cuda_pool_alloc<char> src1_q8_1(ctx.pool(), nbytes_src1_q8_1);
 
         {
@@ -392,13 +394,15 @@ static void ggml_cuda_mul_mat_q_impl(
     const int64_t ne_get_rows = ne12 * n_expert_used;
     GGML_ASSERT(ne1 == n_expert_used);
 
-    ggml_cuda_pool_alloc<int32_t> ids_src1(ctx.pool(), ne_get_rows);
+    const auto route_scratch = ggml_cuda_mmq_route_sizes(ne12, n_expert_used, ne02,
+        get_mmq_x_max_host(cc));
+    ggml_cuda_pool_alloc<int32_t> ids_src1(ctx.pool(), route_scratch.src_ids);
     // Pad ids_dst by mmq_x to prevent OOB reads in the stream-k kernel.
     // The kernel loads a full mmq_x-wide tile from ids_dst (line 3709 in mmq.cuh)
     // without bounds-checking the load, only the write-back is bounded.
     const int64_t mmq_x_pad = (int64_t)get_mmq_x_max_host(cc);
-    ggml_cuda_pool_alloc<int32_t> ids_dst(ctx.pool(), ne_get_rows + mmq_x_pad);
-    ggml_cuda_pool_alloc<int32_t> expert_bounds(ctx.pool(), ne02 + 1);
+    ggml_cuda_pool_alloc<int32_t> ids_dst(ctx.pool(), route_scratch.dst_ids);
+    ggml_cuda_pool_alloc<int32_t> expert_bounds(ctx.pool(), route_scratch.expert_bounds);
 
     {
         // The sorter compacts negative (masked) owner routes out of the expert
@@ -422,8 +426,9 @@ static void ggml_cuda_mul_mat_q_impl(
     // A future compact route count must be produced and owned by the graph
     // builder; until then, quantize the complete initialized route array.
     const int64_t n_routes_quantized = ne_get_rows;
-    const size_t nbytes_src1_q8_1 = n_routes_quantized*ne10_padded * sizeof(block_q8_1)/QK8_1 +
-        get_mmq_x_max_host(cc)*sizeof(block_q8_1_mmq);
+    const size_t nbytes_src1_q8_1 = ggml_cuda_mmq_activation_bytes(ne10_padded,
+        n_routes_quantized, get_mmq_x_max_host(cc), sizeof(block_q8_1), QK8_1,
+        sizeof(block_q8_1_mmq));
     ggml_cuda_pool_alloc<char> src1_q8_1(ctx.pool(), nbytes_src1_q8_1);
 
     const int64_t ne11_flat = n_routes_quantized;

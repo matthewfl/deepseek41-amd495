@@ -55,8 +55,27 @@ inline size_t ggml_cuda_mmq_activation_bytes(size_t padded_k, size_t rows,
         size_t tile_x, size_t q8_block_bytes, size_t q8_block_elements,
         size_t mmq_block_bytes) {
     const auto elements = ggml_cuda_pool_checked_mul(padded_k, rows);
-    if (elements % q8_block_elements) throw std::bad_alloc();
+    if (!q8_block_elements || elements % q8_block_elements) throw std::bad_alloc();
     return ggml_cuda_pool_checked_add(
         ggml_cuda_pool_checked_mul(elements / q8_block_elements, q8_block_bytes),
         ggml_cuda_pool_checked_mul(tile_x, mmq_block_bytes));
+}
+
+struct ggml_cuda_mmq_route_requests {
+    size_t src_ids = 0, dst_ids = 0, expert_bounds = 0;
+};
+inline ggml_cuda_mmq_route_requests ggml_cuda_mmq_route_sizes(
+        size_t tokens, size_t experts_used, size_t experts, size_t tile_x) {
+    const auto routes = ggml_cuda_pool_checked_mul(tokens, experts_used);
+    return {routes, ggml_cuda_pool_checked_add(routes, tile_x),
+            ggml_cuda_pool_checked_add(experts, 1)};
+}
+// Preserve the currently allocated element count (not just the number of SMs).
+inline size_t ggml_cuda_softmax_scratch_elements(size_t multiprocessors) {
+    return ggml_cuda_pool_checked_mul(multiprocessors, sizeof(float));
+}
+
+inline size_t ggml_cuda_matrix_pack_elements(bool reuse_matrix, size_t k,
+        size_t columns, size_t all_elements) {
+    return reuse_matrix ? ggml_cuda_pool_checked_mul(k, columns) : all_elements;
 }
