@@ -4,6 +4,7 @@
 #include <functional>
 #include <memory>
 #include <vector>
+namespace luce::common {
 struct DeepSeek4Weights;
 struct DeepSeek4EngramTokens;
 struct DeepSeek4StepTelemetry;
@@ -32,3 +33,5 @@ private:
     struct Impl;
     std::unique_ptr<Impl>impl_;
 };
+
+} // namespace luce::common

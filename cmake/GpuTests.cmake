@@ -27,7 +27,7 @@ foreach(test IN ITEMS mtp_native_ops graph_host_mapping mtp_rollback speculation
         ds41_gpu_fixture(ds41-gpu-${test} tests/runtime/check_${test}.cpp)
     endif()
 endforeach()
-foreach(test IN ITEMS stager_executor prefill_journal resumable workspace_hc_lifecycle gathered_upload_retention)
+foreach(test IN ITEMS engram_read_ahead stager_executor prefill_journal resumable workspace_hc_lifecycle gathered_upload_retention)
     if(EXISTS "${PROJECT_SOURCE_DIR}/tests/runtime/prefill/check_${test}.cu")
         ds41_gpu_fixture(ds41-gpu-${test} tests/runtime/prefill/check_${test}.cu)
     else()

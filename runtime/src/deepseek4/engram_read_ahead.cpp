@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <mutex>
 #include <thread>
+namespace luce::common {
 // A layer-major pass's Engram rows, read on a worker thread ahead of the
 // layers that apply them: every band's rows of the first Engram layer, then
 // of the next. The tables (V4.1: 2 x 101 GB inside the GGUF) are larger than
@@ -184,3 +185,5 @@ std::vector<float>*DeepSeek4EngramReadAhead::buffer(int layer,size_t band){retur
 std::shared_ptr<luce::deepseek4::SharedImmutableArray<float>>DeepSeek4EngramReadAhead::pinned_buffer(int layer,size_t band){return impl_->pinned_buffer(layer,band);}
 size_t DeepSeek4EngramReadAhead::release_band(int layer,size_t band){return impl_->release_band(layer,band);}
 size_t DeepSeek4EngramReadAhead::release_consumed(){return impl_->release_consumed();}
+
+} // namespace luce::common
