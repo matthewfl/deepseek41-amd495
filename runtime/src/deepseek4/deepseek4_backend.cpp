@@ -1,3 +1,4 @@
+#include "common/admitted_host_payload.h"
 #include "quality_forced_decode.h"
 #include "adaptive_paged_policy.h"
 #include "diagnostic_workspace_plan.h"
@@ -4856,14 +4857,25 @@ int DeepSeek4Backend::do_prefill(const std::vector<int32_t> & tokens,
         if (bands.empty()) return -1;
         if (io.is_cancelled()) return pos;
         const auto whole_embed_t0=Clock::now();
-        std::vector<float> embed((size_t) w_.n_embd * n_total);
-        if (!w_.embedder.embed(tokens.data(), n_total, embed.data())) return -1;
+        std::vector<float> embed;
+        std::unique_ptr<AdmittedHostPayload> pinned_embed;
+        float *embedding=nullptr;
+        if(w_.adaptive_runtime) {
+            const size_t bytes=size_t(w_.n_embd)*size_t(n_total)*sizeof(float);
+            auto ticket=ggml_backend_cuda_reserve_workspace(backend_,AdmittedHostPayload::page_charge(bytes),ggml_cuda_workspace_kind::HostPhysical);
+            if(!ticket)throw std::runtime_error("prompt embeddings lack mandatory physical admission");
+            pinned_embed=std::make_unique<AdmittedHostPayload>(w_.adaptive_runtime->owner_metadata_pool(),bytes,std::move(ticket),
+                [this]{ggml_backend_synchronize(backend_);});
+            embedding=static_cast<float*>(pinned_embed->data());
+        } else {embed.resize(size_t(w_.n_embd)*size_t(n_total));embedding=embed.data();}
+        if (!w_.embedder.embed(tokens.data(), n_total, embedding)) return -1;
         const auto whole_embed_us=elapsed_us(whole_embed_t0,Clock::now());
         DeepSeek4StepTelemetry step_tel;
         std::vector<float> logits;
         if (!deepseek4_prefill_layer_major(backend_, cfg_.device.gpu, w_, cache_,
-                embed.data(), tokens.data(), 0, bands, timing ? &step_tel : nullptr,
-                nullptr, nullptr, nullptr, -1, nullptr, &logits, &embed)) return -1;
+                embedding,tokens.data(),0,bands,timing?&step_tel:nullptr,
+                nullptr,nullptr,nullptr,-1,nullptr,&logits,pinned_embed?nullptr:&embed,
+                pinned_embed?std::function<void()>([&]{pinned_embed->release();}):std::function<void()>{})) return -1;
         last_logits_ = std::move(logits);
         last_logits_pos_ = cache_.cur_pos;
         if (timing) { step_tel.embed_us+=whole_embed_us; add_step_tel(tel_acc, step_tel); steps += (int)bands.size(); }

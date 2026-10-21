@@ -1,3 +1,4 @@
+#include "common/admitted_host_payload.h"
 #include "prefill_residual_policy.h"
 #include "engram_read_ahead.h"
 #include "../common/numeric_upload_layout.h"
@@ -5531,11 +5532,14 @@ static std::shared_ptr<DeepSeek4SharedHcMirrors> ds4_shared_hc(const DeepSeek4We
 
 
 struct HashRoutingTableCpu {
-    std::vector<int32_t> ids;  // [n_vocab, n_expert_used]
-    bool loaded = false;
+    std::vector<int32_t> ids;  // legacy, [n_vocab, n_expert_used]
+    luce::deepseek4::SharedImmutableArray<int32_t> pinned_ids;
+    bool loaded=false;
+    const int32_t*data()const{return pinned_ids.empty()?ids.data():pinned_ids.data();}
+    size_t size()const{return pinned_ids.empty()?ids.size():pinned_ids.size();}
 };
 static void reset_hash_routing_tables_cpu(std::vector<HashRoutingTableCpu> &tables){
-    for(auto &table:tables){quality_retire_host_vector(table.ids);table.loaded=false;}
+    for(auto &table:tables){quality_retire_host_vector(table.ids);table.pinned_ids.clear();table.loaded=false;}
     tables.clear();tables.shrink_to_fit();
 }
 
@@ -5548,11 +5552,11 @@ static const int32_t * hash_routing_row(
         return nullptr;
     }
     const size_t offset = (size_t) token_id * (size_t) table_width;
-    if (offset > table.ids.size() ||
-        table.ids.size() - offset < (size_t) table_width) {
+    if (offset > table.size() ||
+        table.size() - offset < (size_t) table_width) {
         return nullptr;
     }
-    return table.ids.data() + offset;
+    return table.data() + offset;
 }
 
 static void cpu_rms_norm(float * out, const float * x, int n, float eps) {
@@ -6270,9 +6274,23 @@ static const void * hc_fn_device_ptr(const HcWeightsCpu &, ggml_tensor * fn) {
     return nullptr;
 }
 
-static bool load_hash_routing_cpu(HashRoutingTableCpu & dst, ggml_tensor * table) {
-    if (dst.loaded) return true;
-    if (!table) return false;
+static bool load_hash_routing_cpu(HashRoutingTableCpu & dst,ggml_tensor *table,
+                                  const DeepSeek4Weights&w,ggml_backend_t backend) {
+    if(dst.loaded) {
+        if(w.adaptive_runtime&&!dst.pinned_ids.admitted())
+            throw std::runtime_error("adaptive hash lookup cannot reuse pageable source cache");
+        return true;
+    }
+    if(!table)return false;
+    if(w.adaptive_runtime) {
+        if(table->type!=GGML_TYPE_I32)throw std::runtime_error("hash routing source must be nativeI32");
+        auto ticket=ggml_backend_cuda_reserve_workspace(backend,AdmittedHostPayload::page_charge(ggml_nbytes(table)),ggml_cuda_workspace_kind::HostPhysical);
+        if(!ticket)throw std::runtime_error("hash routing source cache lacks physical admission");
+        dst.pinned_ids=luce::deepseek4::SharedImmutableArray<int32_t>::allocate_and_fill(ggml_nelements(table),
+            std::move(ticket),w.adaptive_runtime->owner_metadata_pool(),
+            [table](int32_t*destination,size_t count){ggml_backend_tensor_get(table,destination,0,count*sizeof(int32_t));});
+        dst.loaded=true;return true;
+    }
     if (!sequence_quality_host_capacity(&dst.ids, size_t(ggml_nelements(table)) * sizeof(int32_t))) return false;
     dst.ids.resize(ggml_nelements(table));
     ggml_backend_tensor_get(table, dst.ids.data(), 0, ggml_nbytes(table));
@@ -6332,7 +6350,7 @@ static bool deepseek4_step_hybrid(
             load_hc_weights_cpu(hc_layer_weights[il].attn, L.hc_attn_fn, L.hc_attn_scale, L.hc_attn_base, w,backend);
             load_hc_weights_cpu(hc_layer_weights[il].ffn, L.hc_ffn_fn, L.hc_ffn_scale, L.hc_ffn_base, w,backend);
             if (il < w.n_hash_layer && L.ffn_gate_tid2eid) {
-                load_hash_routing_cpu(hash_routing_tables[(size_t)il], L.ffn_gate_tid2eid);
+                load_hash_routing_cpu(hash_routing_tables[(size_t)il],L.ffn_gate_tid2eid,w,backend);
             }
         }
         load_hc_weights_cpu(hc_output_weights, w.output_hc_fn, w.output_hc_scale, w.output_hc_base, w,backend);
@@ -8819,7 +8837,7 @@ static bool eval_ds4_layer_range_hybrid_ffn(
             const int32_t tok = token_ids[t];
             if (tok < 0 || tok >= w.n_vocab) return false;
             const int32_t * row =
-                hash_table.ids.data() +
+                hash_table.data() +
                 (size_t)tok * (size_t)w.n_expert_used;
             std::memcpy(token_ids_out, row,
                         sizeof(int32_t) * (size_t)route_width);
@@ -9827,7 +9845,7 @@ static int ds4_try_layer_major_prefill(
             if (layer.hash_ids) {
                 const int n_used = w.n_expert_used;
                 hash_scratch.resize((size_t) n_used * n_tokens);
-                const auto & table = hash_tables[(size_t) il].ids;
+                const auto & table = hash_tables[(size_t) il];
                 for (int t = 0; t < n_tokens; ++t) {
                     std::memcpy(
                         hash_scratch.data() + (size_t) t * n_used,
@@ -10056,7 +10074,7 @@ static int ds4_try_layer_major_prefill(
         if (hash_ids) {
             const int n_used = w.n_expert_used;
             hash_scratch.resize((size_t) n_used * n_tokens);
-            const auto & table = hash_tables[(size_t) il].ids;
+            const auto & table = hash_tables[(size_t) il];
             for (int t = 0; t < n_tokens; ++t) {
                 std::memcpy(hash_scratch.data() + (size_t) t * n_used,
                             table.data() + (size_t) token_ids[t] * n_used,
@@ -10085,7 +10103,7 @@ static int ds4_try_layer_major_prefill(
                 }
                 std::copy(text_bias.begin(), text_bias.end(), row);
                 if (hash_routed) {
-                    const int32_t * picks = hash_tables[(size_t) il].ids.data() +
+                    const int32_t * picks = hash_tables[(size_t) il].data() +
                         (size_t) token_ids[t] * (size_t) w.n_expert_used;
                     for (int k = 0; k < w.n_expert_used; ++k) row[picks[k]] = HASH_PICK;
                 }
@@ -10369,7 +10387,7 @@ bool DeepSeek4PrefillPass::run_layers(int count, std::string & error) {
         if (hash_ids) {
             const int n_used = w.n_expert_used;
             hash_scratch.resize((size_t) n_used * total);
-            const auto & table = hash_tables[(size_t) il].ids;
+            const auto & table = hash_tables[(size_t) il];
             for (int t = 0; t < total; ++t) {
                 std::memcpy(hash_scratch.data() + (size_t) t * n_used, table.data() + (size_t) ids_[(size_t) t] * n_used,
                             sizeof(int32_t) * (size_t) n_used);
@@ -10392,7 +10410,7 @@ bool DeepSeek4PrefillPass::run_layers(int count, std::string & error) {
                 if (image_row_[(size_t) t]) { std::copy(image_bias.begin(), image_bias.end(), row); continue; }
                 std::copy(text_bias.begin(), text_bias.end(), row);
                 if (hash_routed) {
-                    const int32_t * picks = hash_tables[(size_t) il].ids.data() +
+                    const int32_t * picks = hash_tables[(size_t) il].data() +
                         (size_t) ids_[(size_t) t] * (size_t) w.n_expert_used;
                     for (int j = 0; j < w.n_expert_used; ++j) row[picks[j]] = HASH_PICK;
                 }
@@ -10486,7 +10504,7 @@ static bool initialize_layer_range_cache(
         }
         if (il < w.n_hash_layer && layer.ffn_gate_tid2eid) {
             if (!load_hash_routing_cpu(runtime.hash_routing_tables[(size_t)il],
-                                  layer.ffn_gate_tid2eid) && sequence_quality_allocation) {
+                                  layer.ffn_gate_tid2eid,w,backend) && sequence_quality_allocation) {
                 runtime.reset();
                 return false;
             }
@@ -12302,7 +12320,8 @@ bool deepseek4_step_layer_range(
                                      pre_data + (size_t) t * n_hc, n_embd, n_hc);
                 }
                 if(pinned_pre)throw std::runtime_error("pinned stager cannot use CPU HC fallback");
-                hc_prev_pre.swap(hc_own_pre);pre_data=hc_prev_pre.data();
+                if(pinned_pre)std::copy(hc_own_pre.begin(),hc_own_pre.end(),pinned_pre);
+                else {hc_prev_pre.swap(hc_own_pre);pre_data=hc_prev_pre.data();}
             }
         }
         if (telemetry) telemetry->hc_pre_attn_us += ds4_elapsed_us(hc_pre_attn_t0, Ds4TimingClock::now());
@@ -13042,7 +13061,8 @@ bool deepseek4_step_layer_range(
                                      pre_data + (size_t) t * n_hc, n_embd, n_hc);
                 }
                 if(pinned_pre)throw std::runtime_error("pinned stager cannot use CPU HC fallback");
-                hc_prev_pre.swap(hc_own_pre);pre_data=hc_prev_pre.data();
+                if(pinned_pre)std::copy(hc_own_pre.begin(),hc_own_pre.end(),pinned_pre);
+                else {hc_prev_pre.swap(hc_own_pre);pre_data=hc_prev_pre.data();}
             }
         }
         if (telemetry) telemetry->hc_pre_ffn_us += ds4_elapsed_us(hc_pre_ffn_t0, Ds4TimingClock::now());
@@ -13522,7 +13542,7 @@ bool deepseek4_prefill_layer_major(
         MoeHybridStorage * moe_hybrid, MoeExpertComputeRuntime * expert_runtime,
         MoeHybridRoutingStats * routing_stats, int layer_end,
         DeepSeek4LayerMajorTail * tail, std::vector<float> * last_logits,
-        std::vector<float> * releasable_embed) {
+        std::vector<float> * releasable_embed,std::function<void()>release_pinned_embed) {
     const int n_embd = w.n_embd, n_hc = w.n_hc;
     const int n_run_layers = layer_end > 0 ? std::min(layer_end, w.n_layer) : w.n_layer;
     const size_t hc_dim = (size_t) n_hc * (size_t) n_embd;
@@ -13535,9 +13555,9 @@ bool deepseek4_prefill_layer_major(
         ds4_env_flag("LUCE_DS41_MONOLITHIC_LAYER_MAJOR") && w.hc_staggered_pre &&
         cache.prefill_mode == PrefillAttentionMode::Dense && ds4_backend_is_gpu(backend);
     if ((!moe_hybrid && !monolithic) || bands.empty() || cache.layer_major_band) return false;
-    const bool release_embed = monolithic && releasable_embed &&
-        ds4_env_flag("LUCE_DS41_RELEASE_PROMPT_EMBEDDINGS");
-    if(release_embed && (releasable_embed->data()!=embed ||
+    const bool release_embed=monolithic&&(bool(release_pinned_embed)||
+        (releasable_embed&&ds4_env_flag("LUCE_DS41_RELEASE_PROMPT_EMBEDDINGS")));
+    if(releasable_embed&&release_embed && (releasable_embed->data()!=embed ||
         releasable_embed->size()!=size_t(n_tokens)*n_embd)) {
         std::fprintf(stderr,"[deepseek4] releasable embedding ownership mismatch\n");
         return false;
@@ -13601,8 +13621,20 @@ bool deepseek4_prefill_layer_major(
     if(admitted_residual&&!device_residual)
         throw std::runtime_error("adaptive prefill residual requires admitted GPU-addressable storage; pageable fallback forbidden");
     std::vector<float> residual(device_residual ? 0 : (size_t) n_tokens * hc_dim);
-    std::vector<float> pre((size_t) n_tokens * (size_t) n_hc, 0.0f);
-    for (int t = 0; t < n_tokens; ++t) pre[(size_t) t * n_hc] = 1.0f;
+    const size_t pre_count=size_t(n_tokens)*n_hc;
+    const size_t split_count=size_t(*std::max_element(bands.begin(),bands.end()))*n_hc*(n_hc+2);
+    std::unique_ptr<AdmittedHostPayload> pinned_hc;
+    std::vector<float> pre;
+    float *pre_values=nullptr;
+    if(w.adaptive_runtime) {
+        const size_t bytes=(pre_count+split_count)*sizeof(float);
+        auto ticket=ggml_backend_cuda_reserve_workspace(backend,AdmittedHostPayload::page_charge(bytes),ggml_cuda_workspace_kind::HostPhysical);
+        if(!ticket)throw std::runtime_error("prefill HC coefficients lack mandatory physical admission");
+        pinned_hc=std::make_unique<AdmittedHostPayload>(w.adaptive_runtime->owner_metadata_pool(),bytes,std::move(ticket),
+            [backend]{ggml_backend_synchronize(backend);});
+        pre_values=static_cast<float*>(pinned_hc->data());
+    } else {pre.resize(pre_count,0.f);pre_values=pre.data();}
+    for(int t=0;t<n_tokens;++t)pre_values[size_t(t)*n_hc]=1.f;
     // Each band hashes its Engram rows from the tokens before it, whatever
     // the context holds after a previous layer's pass.
     const DeepSeek4EngramTokens context_before = cache.engram_tokens;
@@ -13744,9 +13776,17 @@ bool deepseek4_prefill_layer_major(
             for (int t = std::max(0, first - DeepSeek4EngramTokens::kSize); t < first; ++t) {
                 cache.engram_tokens.put(kv_start + t, token_ids[t]);
             }
-            band_pre.assign(pre.begin() + (ptrdiff_t) first * n_hc,
-                            pre.begin() + (ptrdiff_t) (first + count) * n_hc);
-            band.staggered_pre = &band_pre;
+            if(pinned_hc) {
+                band.pinned_hc_owner=pinned_hc->owner();
+                band.pinned_staggered_pre=pre_values+size_t(first)*n_hc;
+                band.pinned_staggered_pre_count=size_t(count)*n_hc;
+                band.pinned_hc_split=pre_values+pre_count;
+                band.pinned_hc_split_count=split_count;
+                band.staggered_pre=nullptr;
+            } else {
+                band_pre.assign(pre.begin()+ptrdiff_t(first)*n_hc,pre.begin()+ptrdiff_t(first+count)*n_hc);
+                band.staggered_pre=&band_pre;
+            }
             band.selection_first = first;
             const int cut_suffix_first=((n_tokens-std::min<int64_t>(n_tokens,
                 (int64_t)w.n_swa+(int64_t)(w.n_layer-il)*(w.n_swa-1)))/64)*64;
@@ -13790,7 +13830,7 @@ bool deepseek4_prefill_layer_major(
                 band.pinned_engram_keys={};band.pinned_engram_owner.reset();locked_keys.reset();
                 released_layer_keys+=engram_ahead.release_band(engram_layer,bi);
             }
-            std::copy(band_pre.begin(), band_pre.end(), pre.begin() + (ptrdiff_t) first * n_hc);
+            if(!pinned_hc)std::copy(band_pre.begin(),band_pre.end(),pre.begin()+ptrdiff_t(first)*n_hc);
             first += count;
         }
         if(released_layer_keys)std::fprintf(stderr,"[ds41-engram-keys] layer=%d released %.1f MiB after use\n",il,released_layer_keys/1048576.0);
@@ -13805,8 +13845,9 @@ bool deepseek4_prefill_layer_major(
             // Every numerical band now owns its residual. No later layer reads
             // embed; ensure no queued device copy still refers to its storage.
             ggml_backend_synchronize(backend);
-            const size_t bytes=releasable_embed->capacity()*sizeof(float);
-            std::vector<float>().swap(*releasable_embed);
+            const size_t bytes=size_t(n_tokens)*n_embd*sizeof(float);
+            if(release_pinned_embed)release_pinned_embed();
+            else std::vector<float>().swap(*releasable_embed);
             embed=nullptr;
             std::fprintf(stderr,"[ds41-prompt-embed] released %.1f MiB after layer0\n",bytes/1048576.0);
         }
@@ -13846,7 +13887,7 @@ bool deepseek4_prefill_layer_major(
                 return written && closed == 0;
             };
             ok = ok && dump("hc", sample.data(), sample.size()) &&
-                 dump("pre", pre.data() + (size_t)(n_tokens - rows) * n_hc,
+                 dump("pre", pre_values + (size_t)(n_tokens - rows) * n_hc,
                       (size_t)rows * n_hc);
             if (ok && wide && cache.layer_range_cache) {
                 ggml_tensor * selections = cache.layer_range_cache->index_selection.rows;
@@ -13878,7 +13919,7 @@ bool deepseek4_prefill_layer_major(
             std::memcpy(tail->residual.data(), residual.data() + (size_t) first * hc_dim,
                         sizeof(float) * tail->residual.size());
         }
-        tail->pre.assign(pre.begin() + (ptrdiff_t) first * n_hc, pre.end());
+        tail->pre.assign(pre_values+size_t(first)*n_hc,pre_values+pre_count);
     }
     // The context after the whole prompt, as a chunked prefill leaves it.
     cache.engram_tokens = context_before;

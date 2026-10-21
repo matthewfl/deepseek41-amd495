@@ -23,6 +23,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include "cache_allocation_identity.h"
 #include <memory>
 #include <string>
@@ -987,7 +988,9 @@ bool deepseek4_prefill_layer_major(
     std::vector<float> * last_logits = nullptr,
     // Optional caller-owned full embedding buffer, releasable after layer0.
     // Must match embed exactly; caller must not read it after this pass.
-    std::vector<float> * releasable_embed = nullptr);
+    std::vector<float> * releasable_embed = nullptr,
+    // Invoked after layer0 GPU users complete; caller owns exception cleanup.
+    std::function<void()> release_pinned_embed = {});
 
 // One sequence of a shared prefill pass: `n_tokens` rows of `embed` starting
 // at `kv_start` of `cache`, with the sequence's image spans in its own prompt
