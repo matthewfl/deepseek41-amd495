@@ -40,6 +40,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
   optional-before-baseline pressure ordering and broader quality qualification
   still have their separate outstanding evidence. See
   [execution-workspace-sizing.md](execution-workspace-sizing.md).
+- **Generated KV reuse:** `312ad2d` adds completion-prefix capture to the
+  paged HTTP scheduler using the existing cache transaction and engine-owned
+  snapshot machinery. Only the exact consumed prefix matching delivered token
+  IDs is eligible; the pending token is excluded. Stop/truncation, replacement,
+  cancellation, disconnected clients and image requests are conservatively
+  excluded when unsafe. The bounded engine fixture passes exact restored KV,
+  feature, position and next-token comparisons against cold q1 execution;
+  baseline/wide/WMMA controls also passed (four GPU checks in14.38s under GDB).
+  The focused CPU eligibility test passes. Actual HTTP continuation reuse is
+  still pending the next full-model load. Evidence:
+  `~/.cache/ds41-runs/completion-kv-gpu-312ad2d/`.
+- **Wider-width investigation:** three actual native-MXFP8 projection shapes
+  with synthetic weights were measured under the same production TLS overrides
+  and executor defaults. All12 q2–5 results were bit-exact to q1. Combined
+  per-layer burst time was q3=0.600ms, q4=1.044ms and q5=1.575ms; production q5
+  uses4+1 columns. This does not support blindly raising the cap from3.
+  The earlier run without production TLS is preserved separately and is not
+  serving-qualified. Evidence: `~/.cache/ds41-runs/projection-qwidth/`.
 - **Accepted-prefix commit:** `c2e9a80` replaces rejected-prefix target
   replay with admitted per-prefix numerical state images. Tiny GPU tests caught
   two integration errors before any model run: binding before graph reset
