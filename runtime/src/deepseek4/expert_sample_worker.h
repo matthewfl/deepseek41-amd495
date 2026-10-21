@@ -72,7 +72,7 @@ class SampleWorker {
             }
             if (record) {
                 ++processed_;
-                focus_->next_record();
+                focus_->next_record(record->data.request_hash);
                 if (record->data.request_hash != last_observed_request) {
                     ++request_transitions_;
                     if (request_split(record->data.request_hash) == SampleSplit::train)
@@ -104,6 +104,8 @@ class SampleWorker {
                         banks.erase(victim);
                         ++focus_replaced_;
                     }
+                    if (!banks.count(key))
+                        focus_->admitted(key.first, key.second);
                     auto &batch = banks[key];
                     batch.layer = key.first;
                     batch.expert = key.second;

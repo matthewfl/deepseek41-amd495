@@ -1,6 +1,7 @@
 #pragma once
 #include "expert_maintenance.h"
 #include <array>
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 namespace luce::deepseek4::maintenance {
@@ -8,12 +9,13 @@ namespace luce::deepseek4::maintenance {
 // already-admitted16MiB locked sample pool; no inference allocation/IO/lock.
 class SampleFocusHistory {
     struct Use {
-        uint64_t last_tick = 0, last_request = 0, last_position = 0, first_request = 0;
+        uint64_t last_request = 0, last_position = 0,
+                 last_request_epoch = 0, admitted_request_epoch = 0, observed_requests = 0;
         uint32_t hits = 0, train_transitions = 0, validation_transitions = 0;
-        bool multiple_requests = false;
     };
     std::array<Use, 40 * 384> use_{};
-    uint64_t tick_ = 0;
+    uint64_t request_epoch_ = 0, record_request_epoch_ = 0;
+    std::array<uint64_t, 64> recent_requests_{}, recent_epochs_{};
     const Use &get(int layer, int expert) const {
         return use_[size_t(layer) * 384 + size_t(expert)];
     }
@@ -36,7 +38,22 @@ class SampleFocusHistory {
     static bool valid(int layer, int expert) {
         return layer >= 0 && layer < 40 && expert >= 0 && expert < 384;
     }
-    void next_record() { ++tick_; }
+    void next_record(uint64_t request) {
+        for (size_t i = 0; i < recent_requests_.size(); ++i) {
+            if (recent_epochs_[i] && recent_requests_[i] == request) {
+                record_request_epoch_ = recent_epochs_[i];
+                return;
+            }
+        }
+        record_request_epoch_ = ++request_epoch_;
+        const size_t slot = size_t(request_epoch_ % recent_requests_.size());
+        recent_requests_[slot] = request;
+        recent_epochs_[slot] = request_epoch_;
+    }
+    uint64_t request_epoch() const { return request_epoch_; }
+    void admitted(int layer, int expert) {
+        use_[size_t(layer) * 384 + size_t(expert)].admitted_request_epoch = request_epoch_;
+    }
     void observe(int layer, int expert, uint64_t request, uint64_t position) {
         auto &u = use_[size_t(layer) * 384 + size_t(expert)];
         if (u.hits && u.last_request == request && u.last_position == position)
@@ -47,17 +64,21 @@ class SampleFocusHistory {
             if (seen != std::numeric_limits<uint32_t>::max())
                 ++seen;
         }
-        if (!u.hits || tick_ - u.last_tick > 1024) {
-            u.hits = 0;
-            u.first_request = request;
-            u.multiple_requests = false;
-        }
-        if (u.hits != std::numeric_limits<uint32_t>::max())
+        // Popularity counts distinct requests in the last8observed identities.
+        // Concurrent A/B/A/B records therefore supply only2votes, regardless
+        // of their record volume or adjacency.
+        const auto elapsed = request_epoch_ - u.last_request_epoch;
+        u.observed_requests = elapsed >= 8 ? 0 : u.observed_requests << elapsed;
+        const auto request_age = request_epoch_ - record_request_epoch_;
+        if (request_age < 8)
+            u.observed_requests |= uint64_t(1) << request_age;
+        u.observed_requests &= 255u;
+        u.hits = 0;
+        for (auto bits = u.observed_requests; bits; bits &= bits - 1)
             ++u.hits;
-        u.multiple_requests |= request != u.first_request;
+        u.last_request_epoch = request_epoch_;
         u.last_request = request;
         u.last_position = position;
-        u.last_tick = tick_;
     }
     uint32_t train_transitions(int layer, int expert) const {
         return get(layer, expert).train_transitions;
@@ -68,19 +89,26 @@ class SampleFocusHistory {
     template <class Banks> auto victim(Banks &banks, int layer, int expert) const {
         auto result = banks.end();
         const auto &incoming = get(layer, expert);
-        if (incoming.hits < 3 || !incoming.multiple_requests)
+        if (incoming.hits < 2)
             return result;
         uint64_t best_score = std::numeric_limits<uint64_t>::max(), oldest = 0;
         for (auto it = banks.begin(); it != banks.end(); ++it) {
             const auto &u = get(it->first.first, it->first.second);
-            const auto age = tick_ - u.last_tick;
-            // Waiting underfilled cohorts get a short grace; a mature/frozen anchor
-            // bank gets substantially longer protection, but cannot monopolize
-            // forever.
-            if (age < (ready(it->second) ? 256 : 16))
+            const auto age = request_epoch_ - u.last_request_epoch;
+            const auto tenure = request_epoch_ - u.admitted_request_epoch;
+            // A request may contribute many records across all40layers. Keep a
+            // partially collected cohort through subsequent requests, not merely
+            // through the next few layers of the same request. Rare experts lose
+            // this protection after2requests (4for a mature cohort).
+            const uint64_t grace = ready(it->second) ? 4 : 2;
+            const bool fairness_turn = tenure >= 32;
+            if (age < grace && !fairness_turn)
                 continue;
-            const uint64_t score = uint64_t(u.hits) / (1 + age / 64);
-            if (uint64_t(incoming.hits) <= score)
+            const uint64_t score = uint64_t(u.hits) / (1 + age);
+            // Continuously active banks get one bounded32-request collection
+            // window. Thereafter equally supported challengers can rotate in.
+            if (uint64_t(incoming.hits) < score ||
+                (uint64_t(incoming.hits) == score && !fairness_turn))
                 continue;
             if (result == banks.end() || score < best_score ||
                 (score == best_score && age > oldest)) {

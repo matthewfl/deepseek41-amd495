@@ -4,8 +4,77 @@
 #include "deepseek4/expert_sample_worker.h"
 #include <cassert>
 #include <cstdio>
+#include <set>
 using namespace luce::deepseek4::maintenance;
+static void request_volume_and_sparse_validation() {
+  auto state = std::make_shared<IdleState>();
+  state->foreground = 1;
+  SampleWorker worker(state);
+  std::atomic<bool> complete{false};
+  std::atomic<size_t> maximum{0};
+  worker.set_evaluator([&](const SampleBatch &batch, const IdleLease &lease) {
+    lease.checkpoint();
+    maximum = std::max(maximum.load(), batch.samples.size());
+    if (batch.layer == 0 && batch.expert == 1) {
+      std::set<uint64_t> train, validation;
+      for (const auto &sample : batch.samples)
+        (sample.split == SampleSplit::train ? train : validation).insert(sample.request_hash);
+      // Enough independent identities for two older and two current heldouts,
+      // alongside training. No synthetic bypass of the evaluator's threshold.
+      complete = train.size() >= 2 && validation.size() >= 4;
+    }
+    return false;
+  });
+  uint64_t offered = 0;
+  auto offer = [&](int layer, uint64_t generation, uint64_t request, uint64_t position,
+                   int first, int count) {
+    ds41_sample_record record{};
+    record.request_hash = request;
+    record.position = position;
+    record.values[0] = float(request + position);
+    for (int route = 0; route < 6; ++route) {
+      record.ids[route] = route < count ? first + route : -1;
+      record.routing[route] = route < count ? .1f : 0.f;
+    }
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    bool accepted = false;
+    while (!(accepted = worker.offer(layer, generation, record)) &&
+           std::chrono::steady_clock::now() < end)
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    assert(accepted);
+    ++offered;
+  };
+  auto drain = [&] {
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (worker.records_processed() < offered && std::chrono::steady_clock::now() < end)
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    assert(worker.records_processed() == offered);
+  };
+  // Fill the original eight focus slots, then replace rare entries with noisy
+  // late-layer experts while preserving the recurring early-layer expert.
+  offer(0, 1, 6, 0, 1, 6);
+  offer(0, 1, 6, 1, 7, 2);
+  drain();
+  for (uint64_t request = 1; request <= 17; ++request) {
+    const bool validation = request == 3 || request == 7 || request == 11 || request == 15;
+    const uint64_t identity = request * 5 + (validation ? 0 : 1);
+    offer(0, request + 1, identity, 2, 1, 1);
+    for (uint64_t row = 0; row < 64; ++row)
+      offer(1, request + 1, identity, row + 3, 29, 6);
+    drain();
+  }
+  state->foreground = 0;
+  ++state->generation;
+  worker.wake();
+  const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+  while (!complete && std::chrono::steady_clock::now() < end)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  assert(complete && maximum <= 24 && worker.focus_replaced() <= 7 && !worker.failed());
+  puts("PASS real worker retains sparse validation across65records/request within eight bounded banks");
+}
+
 int main() {
+  request_volume_and_sparse_validation();
   auto state = std::make_shared<IdleState>();
   state->foreground = 1;
   SampleWorker worker(state);

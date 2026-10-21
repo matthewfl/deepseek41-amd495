@@ -8,30 +8,68 @@
 using namespace luce::deepseek4::maintenance;
 int main() {
   SampleFocusHistory h;
-  std::map<std::pair<int, int>, SampleBatch> b;
-  auto &bank = b[{0, 1}];
+  std::map<std::pair<int, int>, SampleBatch> banks;
+  auto &bank = banks[{0, 1}];
   bank.layer = 0;
   bank.expert = 1;
-  for (int i = 0; i < 4; ++i) {
-    Sample s;
-    s.request_hash = i;
-    s.split = i < 2 ? SampleSplit::train : SampleSplit::validation;
-    bank.samples.push_back(s);
+  h.next_record(101);
+  h.observe(0, 1, 101, 0);
+  h.admitted(0, 1);
+  // A/B interleaving is2distinct requests, not128epochs. Large record volume
+  // cannot age out an underfilled bank before another actual request arrives.
+  for (int i = 0; i < 128; ++i) {
+    const uint64_t request = i % 2 ? 102 : 101;
+    h.next_record(request);
+    h.observe(0, 2, request, uint64_t(i));
+    assert(h.victim(banks, 0, 2) == banks.end());
   }
-  h.next_record();
-  h.observe(0, 1, 1, 1);
-  for (int i = 0; i < 255; ++i) {
-    h.next_record();
-    h.observe(0, 2, i + 10, i);
-    assert(h.victim(b, 0, 2) == b.end());
+  assert(h.request_epoch() == 2);
+  h.next_record(103);
+  h.observe(0, 2, 103, 0);
+  assert(h.victim(banks, 0, 2) == banks.begin()); // Rare bank ages out after2requests.
+
+  SampleFocusHistory mature;
+  std::map<std::pair<int, int>, SampleBatch> mature_banks;
+  auto &cohort = mature_banks[{0, 1}];
+  for (uint64_t i = 1; i <= 4; ++i) {
+    Sample sample;
+    sample.request_hash = i;
+    sample.split = i <= 2 ? SampleSplit::train : SampleSplit::validation;
+    cohort.samples.push_back(sample);
   }
-  h.next_record();
-  h.observe(0, 2, 999, 999);
-  assert(h.victim(b, 0, 2) == b.begin());
-  assert(!SampleFocusHistory::valid(-1, 0) &&
-         !SampleFocusHistory::valid(40, 0) &&
+  mature.next_record(1);
+  mature.observe(0, 1, 1, 0);
+  mature.admitted(0, 1);
+  for (uint64_t request = 2; request <= 5; ++request) {
+    mature.next_record(request);
+    mature.observe(0, 2, request, 0);
+    if (request < 5)
+      assert(mature.victim(mature_banks, 0, 2) == mature_banks.end());
+    else
+      assert(mature.victim(mature_banks, 0, 2) == mature_banks.begin());
+  }
+
+  // Recurring stable experts survive64unrelated records per request, including
+  // sparse validation. Eightslots and32request tenure remain finite bounds.
+  SampleFocusHistory stable;
+  std::map<std::pair<int, int>, SampleBatch> held;
+  held[{0, 1}].expert = 1;
+  for (uint64_t request = 1; request <= 40; ++request) {
+    stable.next_record(request);
+    stable.observe(0, 1, request, 0);
+    if (request == 1)
+      stable.admitted(0, 1);
+    for (uint64_t row = 1; row <= 64; ++row) {
+      stable.next_record(request);
+      stable.observe(0, 2, request, row);
+      if (request < 33)
+        assert(stable.victim(held, 0, 2) == held.end());
+    }
+    if (request == 33)
+      assert(stable.victim(held, 0, 2) == held.begin()); // No forever pinning.
+  }
+  assert(!SampleFocusHistory::valid(-1, 0) && !SampleFocusHistory::valid(40, 0) &&
          !SampleFocusHistory::valid(0, 384));
-  printf("PASS ready cohort256-record grace, incoming distinct-request floor "
-         "and bounded history bytes=%zu\n",
+  printf("PASS distinct-request retention, interleaving, rare turnover, finite tenure; bytes=%zu\n",
          sizeof(h));
 }
