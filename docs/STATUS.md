@@ -233,12 +233,15 @@ in Git. Component correctness and full-model qualification are distinguished bel
   retirement ordering. The native server then drained and exited normally
   (unit result SUCCESS/0). Evidence: `pressure-severe.json` and
   `final-metrics.json` in the same run directory.
-- The CPU workflow was rerun at `815b3a4`: **56/56** registered tests passed
-  in 6.46 seconds. Subsequent
-  focused configuration and upload tests also passed. The coherent `72c08a5`
-  build passed all six selected GPU regressions with actual executor defaults,
-  including exact baseline/wide/WMMA engine controls, MTP session ownership,
-  idle reclamation and the new expert-batching oracle.
+- **Current CPU qualification:** all **60/60** registered CPU tests passed at
+  `4684b3c` in 6.44 s after rebuilding the CPU tree. The rebuilt registered
+  native-linked HTTP lifecycle test also passed in 1.31 s. The first suite
+  attempt had two missing executables, resolved by the build; it is not counted
+  as a successful run. Evidence:
+  `~/.cache/ds41-runs/completion-http-fixture/root-qualification.json`,
+  `root-cpu-build.log` and `root-cpu-tests.log`.
+  Earlier coherent GPU qualification at `72c08a5` passed six regressions with
+  actual executor defaults; newer prefix/q4/component checks are recorded above.
 
 The confidence width controller now periodically probes one wider supported
 width (`21dd3d7`). Previously an early bad depth estimate could suppress that
