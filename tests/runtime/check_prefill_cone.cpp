@@ -28,4 +28,16 @@ int main() {
     assert(ds4_prefill_kv_only_band(19,19,0,512,cutoff));
     assert(!ds4_prefill_kv_only_band(20,19,0,512,cutoff));
     assert(!ds4_prefill_kv_only_band(19,19,65024,512,cutoff));
+    // The second GPU geometry retains real cropped suffixes while every
+    // executed task stays on the >=512-row dense-Q8/F16 activation path.
+    for (const auto segment : {Ds4PrefillSlice{0,2048}, Ds4PrefillSlice{0,1024}, Ds4PrefillSlice{1024,1024}}) {
+        const int endpoint=segment.first+segment.count;
+        for (int il=0;il<4;il++) {
+            const auto cone=ds4_prefill_layer_rows(endpoint,4,il,1,256,true);
+            const auto task=ds4_prefill_suffix_slice(segment.first,segment.count,cone.first);
+            assert(task.count>=512);
+            if(il>1)assert(task.count<segment.count);
+        }
+    }
+
 }

@@ -40,3 +40,8 @@ add_test(NAME ds41-gpu-stager-cone COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
 set_tests_properties(ds41-gpu-stager-cone PROPERTIES LABELS gpu TIMEOUT 600
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_CONE_FIXTURE=1")
+# Isolate dependency pruning from the dense-Q8 >=512 activation-codec boundary.
+add_test(NAME ds41-gpu-stager-cone-large COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
+set_tests_properties(ds41-gpu-stager-cone-large PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_CONE_FIXTURE=1;DS41_CONE_LARGE=1")
