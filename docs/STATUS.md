@@ -123,6 +123,13 @@ prefix restore, accepted/rejected drafts, varying burst caps, q1 fallback,
 cancellation, retirement/slot reuse and other-slot isolation. Twelve engine
 profiles include greedy, exact temperature/top-k-1 comparisons and nondegenerate
 top-k-8 lifecycle checks; the latter do not claim identical stochastic streams.
+The actual GPU lifecycle fixture also refuses draft unload while a real engine
+slot is active, preserving its owner, KV and page table. After draining, it parks
+the draft and reloads a complete temporary GGUF through the production loader.
+MTP continuation from a retained prefix then matches isolated q1 tokens, KV,
+features and learning bytes. This qualifies the synthetic component lifecycle;
+it does not prove official-artifact full-model reload or startup admission.
+
 Bounded public sessions finish with valid logits/features/position after consuming
 the already-emitted pending token, without emitting another output. Their exact
 comparison and provider retirement pass. The bounded sampler's CPU oracle checks
@@ -184,7 +191,8 @@ Paths are relative to `~/.cache/ds41-runs/` unless explicitly absolute.
 | Completed cold AR2 / failed continuation | `official-integrated/concurrent-admitted/peer-retirement-fixed/` |
 | Passed current AR2 cold/continuation | `official-integrated/concurrent-admitted/bank-lru-fixed/{server.toml,server.log,process.json,build-evidence.json}` |
 | 43-round bank stress / bulk-to-MTP | `integrated-native-bank-lru/{lru-all-boundaries.log,bulk-all-boundaries.log}` |
-| Bounded finish / standard CPU55 | `integrated-native-bank-lru/{bounded-finish.log,public-cpu-check.log}` |
+| Bounded finish / standard CPU55 | `integrated-native-bank-lru/{bounded-finish.log,public-cpu-check.log,post-ar2-cpu-check.log}` |
+| Real draft lifecycle component | `integrated-native-bank-lru/draft-lifecycle.log` |
 | Actual engine sampled profiles | `integrated-native-lifetime/{engine.log,sampled-root.log}` |
 | Startup and forced peer retirement | `integrated-native-startup/{results.json,forced-stager.log,engine.log,cpu-tests.log}` |
 | Official learning / native saved payloads | `official-integrated/learning/{cohort-0.json,final-metrics.json}`; `official-integrated/candidate-native/` |
