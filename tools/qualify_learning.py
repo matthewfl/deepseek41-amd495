@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Manually qualify idle expert learning on an already-running HTTP server.
+
+No server restart, parameter changes, or synthetic activation injection. A rejected
+candidate is a completed evaluation, not a failed qualification run. Publication
+and restart reuse are reported separately from sampling/evaluation evidence.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import time
+from urllib.request import urlopen
+
+from benchmark import deadline, post, read_stream
+
+
+@dataclass
+class Evidence:
+    sampling_observed: bool = False
+    evaluation_observed: bool = False
+    local_acceptance_observed: bool = False
+    local_rejection_observed: bool = False
+    candidate_queue_observed: bool = False
+    compact_publication_observed: bool = False
+    restart_revalidation_observed: bool = False
+    persisted_candidate_ids: list[str] | None = None
+
+
+def prompt(index: int) -> str:
+    topics = ("retrieval cache", "event journal", "index compaction", "batch scheduler",
+              "replication queue", "checkpoint writer", "storage reader", "memory allocator")
+    # Vary the beginning and numerical content, not just a trailing request ID:
+    # identical activation bytes across cohorts are intentionally deduplicated.
+    return (
+        f"Analyze a {topics[index % len(topics)]} handling {113 + 17 * index} jobs per second "
+        f"with {3 + index % 7} workers and a {19 + 11 * index} millisecond latency budget. "
+        f"Its workload mixes {21 + index % 53} percent short reads with longer updates. "
+        "The system uses bounded queues, asynchronous storage reads, reusable buffers, "
+        "and explicit ownership. A foreground request must finish while background "
+        "maintenance yields promptly. Explain how you would measure queue delay, "
+        "memory pressure, cache reuse, and tail latency. Discuss one concrete failure "
+        "scenario and a safe recovery procedure. Give a detailed practical answer "
+        "with several distinct steps rather than a brief summary."
+    )
+
+
+def metrics(url: str, timeout: float) -> dict:
+    with urlopen(url + "/metrics", timeout=timeout) as response:
+        body = json.load(response)
+    value = body.get("backend")
+    if not isinstance(value, dict) or not isinstance(value.get("maintenance"), dict):
+        raise ValueError("/metrics lacks adaptive backend maintenance metrics")
+    return value
+
+
+def counter(value: dict, group: str, key: str) -> int:
+    return int(value.get(group, {}).get(key, 0))
+
+
+def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], log: str = ""):
+    for sample in snapshots:
+        value = sample["backend"]
+        evidence.sampling_observed |= counter(value, "maintenance", "samples_offered") > counter(initial, "maintenance", "samples_offered")
+        outcome = value.get("expert_quality", {}).get("outcome", "")
+        evidence.local_acceptance_observed |= outcome in {"accepted_local", "candidate_queued", "restart_revalidated"}
+        evidence.local_rejection_observed |= outcome in {"rejected_local", "restart_rejected"}
+        evidence.candidate_queue_observed |= outcome == "candidate_queued"
+        evidence.compact_publication_observed |= counter(value, "owner", "compact_published") > counter(initial, "owner", "compact_published")
+        evidence.restart_revalidation_observed |= outcome == "restart_revalidated"
+    evidence.local_acceptance_observed |= bool(re.search(r"\[ds41-requantize\].* accepted=1\b", log))
+    evidence.local_rejection_observed |= bool(re.search(r"\[ds41-requantize\].* accepted=0\b", log))
+    reused = set(re.findall(r"\[ds41-requantize\] restart=([0-9a-f]{64}) calibration=", log))
+    queued = set(re.findall(r"\[ds41-requantize\].* sidecar=([0-9a-f]{64}) queued=1\b", log))
+    evidence.candidate_queue_observed |= bool(queued)
+    evidence.local_acceptance_observed |= evidence.candidate_queue_observed
+    evidence.restart_revalidation_observed |= bool(reused & queued)
+    # Generic idle_evaluated includes cohort waiting; it is NOT numerical proof.
+    evidence.evaluation_observed = evidence.local_acceptance_observed or evidence.local_rejection_observed
+
+
+def valid_artifacts(directory: Path | None) -> set[str]:
+    """Bounded verification of actual sidecar manifest/payload hashes."""
+    found: set[str] = set()
+    if directory is None or not directory.exists():
+        return found
+    for ordinal, entry in enumerate(directory.iterdir()):
+        if ordinal>=256:
+            raise ValueError("sidecar inspection bounded at256 directory entries")
+        if not re.fullmatch(r"[0-9a-f]{64}", entry.name) or not entry.is_dir() or entry.is_symlink():
+            continue
+        manifest = entry / "manifest.json"
+        if manifest.is_symlink() or manifest.stat().st_size > 1 << 20:
+            continue
+        raw = manifest.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry.name:
+            continue
+        value = json.loads(raw)
+        weights = value.get("weights", [])
+        if len(weights) != 3 or sum(int(w["bytes"]) for w in weights) > 32 << 20:
+            continue
+        for i, weight in enumerate(weights):
+            payload = entry / f"{i}.bin"
+            if payload.is_symlink() or payload.stat().st_size != weight["bytes"]:
+                break
+            if hashlib.sha256(payload.read_bytes()).hexdigest() != weight["sha256"]:
+                break
+        else:
+            found.add(entry.name)
+    return found
+
+
+def save(path: Path, result: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(result, indent=2) + "\n")
+    temporary.replace(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://127.0.0.1:8142")
+    parser.add_argument("--requests", type=int, default=24, help="finite varied traffic cohort, at most32")
+    parser.add_argument("--output-tokens", type=int, default=64)
+    parser.add_argument("--deadline", type=float, default=600,
+                        help="total wall cap; explicitly exceeding600 extends only idle evaluation watch")
+    parser.add_argument("--settle-seconds", type=float, default=2.2, help="idle dwell between cohort requests")
+    parser.add_argument("--poll-seconds", type=float, default=2)
+    parser.add_argument("--server-log", type=Path, help="optional existing log; only newly appended bytes are inspected")
+    parser.add_argument("--sidecars", type=Path, help="optional existing state/experts directory for artifact hash checks")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if not 1 <= args.requests <= 32 or not 2 <= args.output_tokens <= 256 or args.deadline <= 0:
+        parser.error("requests1..32, output-tokens2..256 and positive deadline required")
+    if not 0 <= args.settle_seconds <= 60 or not 0 < args.poll_seconds <= 60:
+        parser.error("settle-seconds0..60 and poll-seconds(0,60] required")
+    url = args.url.rstrip("/")
+    started = time.monotonic()
+    end = started + args.deadline
+    traffic_end = started + min(args.deadline, 600)
+    evidence = Evidence(persisted_candidate_ids=[])
+    result = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": url,
+              "deadline_s": args.deadline, "requested_cohort": args.requests,
+              "requests": [], "metrics": [], "idle_started_s": None,
+              "scope": "actual HTTP sampled local expert approximation; no whole-model quality claim"}
+    log_offset = args.server_log.stat().st_size if args.server_log else 0
+    initial: dict = {}
+    old_artifacts: set[str] = set()
+    def remaining():
+        return max(.001, end - time.monotonic())
+    def observe():
+        value = metrics(url, min(30, remaining()))
+        result["metrics"].append({"elapsed_s": time.monotonic() - started, "backend": value})
+        log = ""
+        if args.server_log:
+            with args.server_log.open("rb") as source:
+                source.seek(log_offset)
+                log = source.read(8 << 20).decode("utf-8", errors="replace")
+        update_evidence(evidence, initial, result["metrics"], log)
+        result["summary"] = asdict(evidence)
+        save(args.output, result)
+        return value
+    def generate(index: int, role: str):
+        request_started = time.monotonic()
+        body = {"model": "ds41", "messages": [{"role": "user", "content": prompt(index)}],
+                "temperature": 0, "max_tokens": args.output_tokens, "reasoning_effort": "none",
+                "stream": True, "stream_options": {"include_usage": True}}
+        with post(url + "/v1/chat/completions", body, min(60, remaining())) as response:
+            measured = read_stream(response, request_started)
+        result["requests"].append({"index": index, "role": role, "usage": measured["usage"],
+                                   "wall_s": measured["wall_s"], "elapsed_s": time.monotonic()-started})
+        return observe()
+    try:
+        initial = metrics(url, min(30, remaining()))
+        result["initial_metrics"] = initial
+        old_artifacts = valid_artifacts(args.sidecars)
+        try:
+            with deadline(max(.001, traffic_end-time.monotonic())):
+                for i in range(args.requests):
+                    if time.monotonic() >= traffic_end:
+                        break
+                    generate(i, "cohort")
+                    time.sleep(min(args.settle_seconds, remaining(), max(0, traffic_end-time.monotonic())))
+        except TimeoutError:
+            if time.monotonic()<traffic_end-.05:
+                raise
+            result["traffic_deadline_reached"] = True
+        result["idle_started_s"] = time.monotonic() - started
+        publication_probe_sent = False
+        # Separate deadline scopes: the benchmark helper intentionally does not
+        # preserve an enclosing timer, so they must never be nested.
+        with deadline(remaining()):
+            while time.monotonic() < end:
+                observe()
+                if evidence.candidate_queue_observed and not publication_probe_sent:
+                    publication_probe_sent = True
+                    generate(args.requests, "owner_publication_probe")
+                if evidence.compact_publication_observed:
+                    result["stopped_reason"] = "compact_publication_observed"
+                    break
+                time.sleep(min(args.poll_seconds, remaining()))
+            else:
+                result["stopped_reason"] = "deadline_reached"
+    except TimeoutError as exc:
+        if time.monotonic()>=end-.05:
+            result["stopped_reason"] = "deadline_reached"
+        else:
+            result.update(error=str(exc),stopped_reason="request_timeout")
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+        result.update(error=str(exc), stopped_reason="request_or_observation_error")
+    # Inspection stays bounded by the store's existing quota; explicit file
+    # errors are recorded without changing any inference/evaluation decision.
+    try:
+        evidence.persisted_candidate_ids = sorted(valid_artifacts(args.sidecars) - old_artifacts)
+    except (OSError, ValueError, KeyError) as exc:
+        result["artifact_inspection_error"] = str(exc)
+    result["elapsed_s"] = time.monotonic() - started
+    result["summary"] = asdict(evidence)
+    save(args.output, result)
+    print(json.dumps({"summary": result["summary"], "stopped_reason": result.get("stopped_reason"),
+                      "requests_completed": len(result["requests"]), "error": result.get("error")}, indent=2))
+    return 1 if result.get("error") else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
