@@ -196,6 +196,8 @@ struct Domain {
         };
         for (const auto & output : result.prefills) {
             auto & request = request_for(output.slot);
+            if (output.status == SeqEngine::PrefillOutput::Status::failed)
+                std::fprintf(stderr, "PREFILL ERROR %s\n", output.error.c_str());
             assert(output.status != SeqEngine::PrefillOutput::Status::failed);
             ++request.prefilled;
             if (output.prefix_store.status == PrefixStoreEvent::Status::saved) checkpoint_saved = true;
@@ -378,6 +380,9 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 }
 } // namespace
 int main() {
+    const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru");
+    const bool bulk_only = selected == "bulk", lru_only = selected == "lru";
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
@@ -386,6 +391,7 @@ int main() {
     setenv("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC", "1", 1);
     setenv("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL", "1", 1);
     setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH", "1", 1);
+    setenv("LUCE_DS41_DEVICE_ONLY_PREFILL", "1", 1);
     setenv("LUCE_DS41_CAUSAL_DECODER_TAIL", "1", 1);
     DeepSeek4BackendConfig config;
     config.device.gpu = 0;
@@ -397,7 +403,14 @@ int main() {
     assert(gpu);
     std::vector<uint64_t> pointers;
     Access::initialize(backend, gpu, pointers);
-    {
+    if (bulk_only) {
+        // A valid causal cone has a real late decoder after its last KV source.
+        auto &weights = Access::weights(backend);
+        weights.kv_src = weights.idx_src = {0, 0};
+        weights.kv_source_flags = weights.index_source_flags = {1, 0};
+        weights.kv_source_layer_ids = weights.index_source_layer_ids = {0};
+    }
+    if (!lru_only) {
         ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30);
         const auto &layer = Access::weights(backend).layers[0];
         std::array<const void *, 3> bases{layer.ffn_gate_exps->data, layer.ffn_up_exps->data, layer.ffn_down_exps->data};
@@ -412,18 +425,19 @@ int main() {
         for (bool reject : {false, true}) {
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
+            if (!bulk_only) {
             if (!reject) check_gathered_retirement(backend, adaptive, gpu);
             for (bool fallback : {false, true}) check(backend, adaptive, gpu, reject, fallback, false);
             check(backend, adaptive, gpu, reject, true, true);
             check(backend, adaptive, gpu, reject, false, false, 1);
             check(backend, adaptive, gpu, reject, true, true, 1);
             check(backend, adaptive, gpu, reject, true, true, 8);
-            check(backend, adaptive, gpu, reject, false, false, 0, true);
+            } else check(backend, adaptive, gpu, reject, false, false, 0, true);
             Access::release_draft(backend);
         }
         for (auto *base : bases) ggml_cuda_ds41_unregister_expert_pointers(base);
     }
-    {
+    if (lru_only) {
         ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers,
                                                size_t(1) << 30, size_t(2) << 30);
         Access::bind_activity(backend);

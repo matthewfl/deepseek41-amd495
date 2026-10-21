@@ -26,6 +26,13 @@ target_compile_definitions(ds41-gpu-paged-indexer PRIVATE
 ds41_gpu_fixture(ds41-gpu-dspark-session tests/runtime/check_dspark_session.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-dspark-session tests/runtime/check_paged_dspark_session.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-mtp-engine tests/runtime/check_paged_mtp_engine.cpp)
+foreach(profile bulk lru)
+    add_test(NAME ds41-gpu-paged-mtp-engine-${profile} COMMAND ${Python3_EXECUTABLE}
+        "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-engine>")
+    set_tests_properties(ds41-gpu-paged-mtp-engine-${profile} PROPERTIES LABELS gpu TIMEOUT 600
+        SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_ENGINE_FIXTURE_CASE=${profile}")
+endforeach()
+
 ds41_gpu_fixture(ds41-gpu-paged-mtp-target tests/runtime/check_paged_mtp_target.cpp)
 add_test(NAME ds41-gpu-paged-mtp-target-64k COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
