@@ -2,6 +2,9 @@
 // This is a layout/arithmetic check, not an assessment of whole-model quality.
 #include "deepseek4/adaptive_mixed_registry.h"
 #include "deepseek4/expert_quantizer.h"
+#include "deepseek4/expert_candidate_store.h"
+#include "common/official_fp4_index.h"
+#include <fstream>
 #include "ggml-alloc.h"
 #include "ggml-quants.h"
 #include <algorithm>
@@ -14,7 +17,8 @@
 using luce::deepseek4::AdaptiveMixedRegistry;
 using luce::common::PinnedExpertStorage;
 namespace quant = luce::deepseek4::quantization;
-constexpr int width = 256, experts = 3, routes = 3;
+constexpr int experts = 3, routes = 3;
+static int width = 256, intermediate = 256;
 using Expert = std::array<quant::CompactProjection, 3>;
 using Candidates = std::array<Expert, experts>;
 
@@ -35,7 +39,7 @@ static Candidates encode_candidates(bool refined) {
                 // A deterministic nonuniform observed second-moment distribution.
                 importance[k] = refined ? .01f + float((k * 17 + expert) % 29) : 1.f;
             }
-            quant::NativeProjection native{width, width, weights, scales};
+            quant::NativeProjection native{size_t(width), size_t(width), weights, scales};
             result[expert][projection] = quant::encode(native,
                 projection == 2 ? GGML_TYPE_Q2_K : GGML_TYPE_IQ2_XXS,
                 importance, [] { return true; });
@@ -52,7 +56,7 @@ static void round_activation(std::vector<float> & x, bool bulk) {
         for (float & v : x) v = bf16(v);
         return;
     }
-    for (int block = 0; block < width; block += 32) {
+    for (int block = 0; block < int(x.size()); block += 32) {
         float maximum = 0;
         for (int k = 0; k < 32; ++k) maximum = std::max(maximum, std::abs(x[block + k]));
         const float scale = maximum / 127.f, stored_scale = fp16(scale);
@@ -69,9 +73,10 @@ static std::vector<float> cpu_reference(const Candidates & candidates,
     std::array<std::array<std::vector<float>, 3>, experts> matrices;
     for (int e = 0; e < experts; ++e) for (int p = 0; p < 3; ++p) {
         auto & matrix = matrices[e][p];
-        matrix.resize(width * width);
-        for (int row = 0; row < width; ++row)
-            candidates[e][p].decode_row(row, {matrix.data() + row * width, width});
+        const auto &projection = candidates[e][p];
+        matrix.resize(projection.rows * projection.cols);
+        for (size_t row = 0; row < projection.rows; ++row)
+            projection.decode_row(row, {matrix.data() + row * projection.cols, projection.cols});
         if (bulk) for (float & v : matrix) v = bf16(v);
     }
     auto output = shared;
@@ -81,8 +86,8 @@ static std::vector<float> cpu_reference(const Candidates & candidates,
         for (int route = 0; route < routes; ++route) {
             const int slot = token * routes + route, e = ids[slot];
             if (!routing[slot]) continue;
-            std::vector<float> hidden(width);
-            for (int row = 0; row < width; ++row) {
+            std::vector<float> hidden(intermediate);
+            for (int row = 0; row < intermediate; ++row) {
                 float gate = 0, up = 0;
                 for (int k = 0; k < width; ++k) {
                     gate += matrices[e][0][row * width + k] * x[k];
@@ -95,7 +100,7 @@ static std::vector<float> cpu_reference(const Candidates & candidates,
             round_activation(hidden, bulk);
             for (int row = 0; row < width; ++row) {
                 float down = 0;
-                for (int k = 0; k < width; ++k) down += matrices[e][2][row * width + k] * hidden[k];
+                for (int k = 0; k < intermediate; ++k) down += matrices[e][2][row * intermediate + k] * hidden[k];
                 output[token * width + row] += routing[slot] * down;
             }
         }
@@ -103,7 +108,7 @@ static std::vector<float> cpu_reference(const Candidates & candidates,
     return output;
 }
 
-static void check(ggml_backend_t backend, const Candidates & initial, const Candidates & refined, int tokens) {
+static void check(ggml_backend_t backend, const Candidates & initial, const Candidates & refined, int tokens, bool persisted = false) {
     const bool bulk = tokens > 1;
     ggml_init_params params{64 * ggml_tensor_overhead() + ggml_graph_overhead_custom(64, false), nullptr, true};
     auto * ctx = ggml_init(params);
@@ -114,8 +119,8 @@ static void check(ggml_backend_t backend, const Candidates & initial, const Cand
     auto * pointers = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, experts, 6);
     auto * formats = ggml_new_tensor_1d(ctx, GGML_TYPE_I8, experts);
     auto * output = bulk
-        ? ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, width, 10.f)
-        : ggml_ds41_adaptive_ffn(ctx, input, ids, routing, pointers, formats, shared, width, 10.f);
+        ? ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, intermediate, 10.f)
+        : ggml_ds41_adaptive_ffn(ctx, input, ids, routing, pointers, formats, shared, intermediate, 10.f);
     auto * graph = ggml_new_graph_custom(ctx, 64, false);
     ggml_build_forward_expand(graph, output);
     auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
@@ -137,7 +142,11 @@ static void check(ggml_backend_t backend, const Candidates & initial, const Cand
     hipStream_t stream;
     assert(hipStreamCreate(&stream) == hipSuccess);
     {
-        AdaptiveMixedRegistry registry(width, width, experts, 8 << 20,
+        size_t payload = 0;
+        for (const auto &expert : initial)
+            for (const auto &projection : expert)
+                payload += projection.payload.size();
+        AdaptiveMixedRegistry registry(width, intermediate, experts, std::max(size_t(8 << 20), payload * 4),
             [](int, int, auto &) -> std::shared_ptr<PinnedExpertStorage> { throw std::runtime_error("no native promotion in fixture"); },
             0, false, true);
         // Baseline pointers are valid until first replacement and retained by this scope.
@@ -158,7 +167,7 @@ static void check(ggml_backend_t backend, const Candidates & initial, const Cand
         ggml_backend_tensor_set(formats, codec.data(), 0, codec.size());
         registry.bind_layer(0, static_cast<uint64_t *>(pointers->data), static_cast<uint8_t *>(formats->data), table);
         std::vector<float> previous_output;
-        for (int generation = 0; generation < 2; ++generation) {
+        for (int generation = 0; generation < (persisted ? 1 : 2); ++generation) {
             const auto & candidates = generation ? refined : initial;
             for (int e = 0; e < experts; ++e) {
                 auto owner = store(candidates[e]);
@@ -205,7 +214,61 @@ static void check(ggml_backend_t backend, const Candidates & initial, const Cand
     ggml_free(ctx);
 }
 
-int main() {
+static Candidates load_persisted(const std::filesystem::path &directory) {
+    if (std::filesystem::file_size(directory / "manifest.json") > (1u << 20))
+        throw std::invalid_argument("persisted candidate manifest exceeds fixture bound");
+    std::ifstream manifest(directory / "manifest.json");
+    nlohmann::json metadata;
+    manifest >> metadata;
+    const auto &saved = metadata.at("provenance");
+    quant::Provenance source;
+    source.layer = saved.at("layer");
+    source.expert = saved.at("expert");
+    source.generation = saved.at("generation");
+    source.source_identity = saved.at("source_identity");
+    source.official_component_hashes = saved.at("official_components").get<std::array<std::string, 6>>();
+    source.incumbent_component_hashes = saved.at("incumbent_components").get<std::array<std::string, 3>>();
+    source.calibration_hash = saved.at("calibration");
+    source.current_hash = saved.at("current_heldout");
+    source.older_hash = saved.at("older_heldout");
+    Candidates result;
+    for (auto &expert : result) {
+        auto candidate = quant::load_candidate(directory.parent_path(), directory.filename().string(),
+                                               source, [] { return true; });
+        assert(!candidate.accepted); // Historical approval is never restored by this layout test.
+        expert = std::move(candidate.weights);
+    }
+    const auto &weights = result[0];
+    if (weights[0].cols > 8192 || weights[0].rows > 8192)
+        throw std::invalid_argument("persisted candidate exceeds fixture geometry bound");
+    width = int(weights[0].cols);
+    intermediate = int(weights[0].rows);
+    if (width <= 0 || intermediate <= 0 || width > 8192 || intermediate > 8192 ||
+        width % 256 || intermediate % 256 || weights[0].type != GGML_TYPE_IQ2_XXS ||
+        weights[1].type != GGML_TYPE_IQ2_XXS || weights[2].type != GGML_TYPE_Q2_K ||
+        weights[1].rows != size_t(intermediate) || weights[1].cols != size_t(width) ||
+        weights[2].rows != size_t(width) || weights[2].cols != size_t(intermediate))
+        throw std::invalid_argument("unsupported persisted candidate geometry/codecs");
+    std::cout << "persisted_candidate=" << directory.filename().string()
+              << " source=" << source.source_identity << " layer=" << source.layer
+              << " expert=" << source.expert << " width=" << width
+              << " intermediate=" << intermediate << " quality_approval=not_assessed" << std::endl;
+    return result;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        std::cerr << "usage: " << argv[0] << " [persisted-candidate-directory]\n";
+        return 2;
+    }
+    if (argc == 2) {
+        const auto candidate = load_persisted(std::filesystem::canonical(argv[1]));
+        auto backend = ggml_backend_cuda_init(0);
+        assert(backend);
+        for (int tokens : {1, 3}) check(backend, candidate, candidate, tokens, true);
+        ggml_backend_free(backend);
+        return 0;
+    }
     const auto initial = encode_candidates(false), refined = encode_candidates(true);
     bool changed = false;
     for (int e = 0; e < experts; ++e) for (int p = 0; p < 3; ++p)
