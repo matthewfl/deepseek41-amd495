@@ -711,3 +711,26 @@ seconds. Evidence: `cpu-build.log` and `cpu-tests.log` in the same integration
 results directory. The normal `ds41-server` executable has been relinked against
 the corrected graph implementation; the prepared concurrent-pressure launch
 manifest records its new SHA-256. That launch has not yet run.
+
+
+## Public two-slot MTP sessions and restart evidence
+
+Commit `31448c4` adds a registered random-model test using the public DSpark
+session and real paged target transactions. Both that test and the existing
+dense-session regression pass under GDB in a normal ABI-matched native build.
+The six paged profiles compare accepted/rejected drafts, bounded outputs, q1
+fallback and cancellation against isolated references, including cache, feature
+and learning-record bytes. Provider detachment and zero final workspace-bank
+usage pass. The fix retires head graph allocators on their owning thread; normal
+server shutdown joins that thread before destroying the backend. Evidence:
+`session-lifecycle-build.log`, `ds41-gpu-dspark-session-lifecycle.log` and
+`ds41-gpu-paged-dspark-session-lifecycle.log` in the integration directory above.
+These tests do not qualify scheduler/HTTP MTP concurrency or full-model speed.
+
+Commit `036b5f2` strengthens learned-artifact restart qualification. Strict mode
+requires a previous run record and a verified local listening process with a
+different boot/PID/start-time identity. It authenticates artifacts across runs
+and requires the matching expert's resident artifact ID and generation to
+advance, alongside appended revalidation/queue evidence. Twelve CPU tests pass.
+The stronger qualifier is implemented; an actual full-model cold-process reuse
+run remains required.
