@@ -1,61 +1,68 @@
 # Current state
 
-2026-10-20. This is the authoritative status for the consolidated source.
+2026-10-20. This file distinguishes implemented code from integrated qualification.
+The intended behavior is defined in [design.md](design.md).
 
-## Implemented code now in this repository
+## Implementation
 
-- Native HTTP transport, scheduler, tokenization and streaming.
-- Lucebox-derived DS4.1 executor and GPU kernels, including the earlier fast path.
-- Compact resident expert fallback with ready-only asynchronous official FP4 upgrades.
-- Expert version leases, owner-boundary publication and usage tracking.
-- Actual activation sampling and CPU idle quantization/evaluation worker with
-  independent-data, artifact integrity and publication gates.
-- Native KV/cache management, Engram disk lookup, pinned resource owners and
-  memory/workspace admission.
-- Official checkpoint cataloguing/reading and quantization codecs.
+| Area | Current implementation | Remaining qualification or work |
+| --- | --- | --- |
+| Standalone server | One repository builds HTTP serving, native execution, GGML kernels and checkpoint conversion. | Current-build full-model acceptance. |
+| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Full official conversion is running; native startup from its output remains unverified. |
+| Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. |
+| Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. | Integrated pressure/recovery and request latency tests. |
+| Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Live GPU eviction fixtures and actual serving under pressure. MTP/paged full-roster freeze remains a limitation. |
+| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | Actual DS traffic producing and publishing learned replacements, with restart/rollback validation. |
+| HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
+| KV reuse | Serial continuation can retain one live KV alias without copying a full context snapshot; unrelated requests invalidate the alias. No sequence-level expert precision roster. | Actual DS continuation and paged multi-stream reuse. |
+| Engram | NVMe row lookup, read-ahead workers, parallel readers and io_uring batching remain in the native executor. | Current-build latency/overlap profile at 64K. |
+| MTP | Existing draft execution components and explicit reserve transition interfaces remain. | Official-checkpoint MTP preparation, supported launch integration and adaptive speculative transaction qualification. |
 
-These are implementation statements, not claims of integrated acceptance.
+The experimental adaptive prefill stager does not perform the earlier suffix/KV-only
+work reduction. Its recorded 65,553-token case schedules 2,622,120 FFN rows rather
+than 1,346,344. This is not a measurement of the default launch path. The default
+layer-major path's causal-tail reduction was observed in the current 1K run.
 
-## Incomplete requirements
+## Current measurements
 
-1. Server-owned initial quantization from an official checkpoint is not wired.
-   The native safetensors converter is included, but its output is not the same
-   codec mix expected by the current adaptive baseline. Do not use it as an
-   automatic substitute without that integration. Startup currently requires an
-   explicit prepared model and official expert source-index import.
-2. The experimental adaptive prefill stager does not perform the earlier
-   suffix/KV-only work reduction: its recorded 65,553-token case schedules
-   2,622,120 FFN rows rather than 1,346,344. This is not a measurement of the
-   default launcher path, whose model/layout gates need separate verification.
-3. Current 64K throughput, full adaptive HTTP concurrency, continued-request KV
-   reuse, pressure/recovery and safe shutdown still need integrated qualification.
-4. No real learned replacement has passed every gate in the latest live campaign.
-   Restart/revalidation/rollback and broad output quality remain incomplete.
-5. MTP integration and its mixed-version/KV transaction qualification are unfinished.
-6. Shared graph/scoring helpers and internal environment switches remain where
-   the current native implementation still references them; alternate serving
-   backend and launch implementations were removed. Public launch profiles, multi-model routing and unrelated factory
-   backends have been removed. The registry implementation is separated into worker, policy, publication,
-   memory, quality, maintenance and lifecycle files.
+The first current-source HTTP sample used an explicit existing IQ2/Q2 prepared
+import, single-stream strict decode, and no prefix reuse. At 1,024 uncached input
+tokens it measured 7.364 seconds prefill and 2.753 seconds for 32 committed output
+tokens: **139.1 prefill TPS and 11.6 decode TPS**. These are short-context results,
+not qualification of either 64K target.
+
+The subsequent 65,536-token request failed early in prefill with an uncaught
+`std::bad_alloc`; there is no valid 64K result. A separate small CPU reproducer
+then exposed a pinned-metadata allocator defect: retired allocations above the
+standard pool's size limit were never reclaimed by its monotonic upstream. That
+allocator now uses bounded coalescing free spans inside the same pinned mapping.
+The reproducer fails before the fix and passes afterward, including concurrent
+retirement. Whether it resolves the full-model failure still needs verification.
+
+Raw baseline output is local data under
+`~/.cache/ds41-runs/current-baseline/`; it is not tracked source. The measured
+binary predates subsequent checkpoint, KV, sampling and demand-loading changes.
 
 The earlier preserved configuration measured 513.51–520.29 prefill TPS and
-11.77–11.93 strict decode TPS after 65,553 uncached input tokens. This source was
-relocated/refactored and has not been benchmarked. Those historical measurements
-must not appear as current-build results.
+11.77–11.93 strict decode TPS after 65,553 uncached input tokens. Those historical
+measurements are comparison evidence, not current-build acceptance results.
 
-## Cleanup verification
+## Verification and immediate priorities
 
-- Root CPU build: 18/18 current CPU test targets passed after removing two retired reference-cache/codec targets. Native CLI/config checks also pass without loading a model, including the
-  native hot-tier admission limit and rejection of obsolete options.
-- Root AMD495 configuration: succeeded with pinned, repo-local headers and source.
-- Native HTTP binary: built successfully from this repository, including linked repo-local GGML and quantization library. No sibling build artifacts were used.
-- All 14 optional GPU fixtures and the retained operator benchmark built successfully. The server and GPU fixtures also rebuilt successfully after formatting. They were not executed.
-- Isolated source-only archive: native configuration and a clean CPU build plus all 18 CPU targets pass outside this checkout; no old project paths appear in the native cache.
-- Old DS4.1 native worktrees in home were archived and removed; this is the only active home project.
-- Fresh-cache configuration reproduces the same native/GPU arithmetic flags and compiler definitions as the verified configuration; the fixed build refactor introduced no differences in those settings.
-- No model, GPU fixture, benchmark, HTTP service or tuning campaign was run.
+- Latest completed integrated CPU run: 25/25 targets pass, including real
+  checkpoint-converter byte/resume checks and pinned arena retirement.
+- Native model-free HTTP/disk lifecycle and CLI checks pass against the
+  repository-built server sources. Tests cover streaming, continuation without
+  snapshot copies, malformed framing, 400/500/503 handling, cancellation, shutdown,
+  disk restart and corruption. These do not establish actual DS behavior.
+- The sampling handoff fixture passes through the real journal consumer, pinned
+  worker, expert quantizer and artifact store with improved held-out mismatch.
+- Demand-loading and updated capture GPU fixtures are being built; compilation
+  alone is not execution evidence.
+- The 64K failure must be localized and resolved before recording throughput.
+  Work remains decode-first: at least 10 decode TPS at 64K, then at least 500
+  uncached prefill TPS at 64K. No completion claim has been made.
 
-Implementation toward docs/design.md is now authorized. Work proceeds decode-first,
-with isolated worktrees for checkpoint preparation, memory adaptation and serving
-reliability. Current-build end-to-end measurements remain necessary; historical
-results do not establish the performance target.
+Full checkpoint conversion can take substantially longer than a benchmark. It is
+paused during GPU throughput measurements to prevent CPU and NVMe contention from
+contaminating results. Each benchmark has a maximum ten-minute deadline.
