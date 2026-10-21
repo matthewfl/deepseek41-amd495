@@ -33,14 +33,14 @@ class QualificationEvidenceTests(unittest.TestCase):
         self.assertTrue(evidence.local_rejection_observed)
         self.assertFalse(evidence.compact_publication_observed)
 
-    def test_restart_and_publication_are_separate_evidence(self):
+    def test_artifact_revalidation_and_publication_are_separate_evidence(self):
         candidate = "a" * 64
         evidence = MODULE.Evidence()
         log = (f"[ds41-requantize] restart={candidate} calibration=old new_current=new\n"
                f"[ds41-requantize] layer=0 expert=2 sidecar={candidate} queued=1\n")
         MODULE.update_evidence(evidence, {"owner": {"compact_published": 7}},
                                [{"backend": {"owner": {"compact_published": 7}}}], log)
-        self.assertTrue(evidence.restart_revalidation_observed)
+        self.assertTrue(evidence.artifact_revalidation_observed)
         self.assertFalse(evidence.compact_publication_observed)
         MODULE.update_evidence(evidence, {"owner": {"compact_published": 7}},
                                [{"backend": {"owner": {"compact_published": 8}}}], log)

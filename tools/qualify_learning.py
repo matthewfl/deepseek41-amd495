@@ -3,7 +3,8 @@
 
 No server restart, parameter changes, or synthetic activation injection. A rejected
 candidate is a completed evaluation, not a failed qualification run. Publication
-and restart reuse are reported separately from sampling/evaluation evidence.
+and persisted-artifact revalidation are reported separately from sampling/evaluation
+evidence. A process restart must be established separately from process identities.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ class Evidence:
     local_rejection_observed: bool = False
     candidate_queue_observed: bool = False
     compact_publication_observed: bool = False
-    restart_revalidation_observed: bool = False
+    artifact_revalidation_observed: bool = False
     persisted_candidate_ids: list[str] | None = None
 
 
@@ -81,14 +82,14 @@ def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], lo
             if "owner" not in initial:
                 initial["owner"] = dict(value["owner"])
             evidence.compact_publication_observed |= counter(value, "owner", "compact_published") > counter(initial, "owner", "compact_published")
-        evidence.restart_revalidation_observed |= outcome == "restart_revalidated"
+        evidence.artifact_revalidation_observed |= outcome == "restart_revalidated"
     evidence.local_acceptance_observed |= bool(re.search(r"\[ds41-requantize\].* accepted=1\b", log))
     evidence.local_rejection_observed |= bool(re.search(r"\[ds41-requantize\].* accepted=0\b", log))
     reused = set(re.findall(r"\[ds41-requantize\] restart=([0-9a-f]{64}) calibration=", log))
     queued = set(re.findall(r"\[ds41-requantize\].* sidecar=([0-9a-f]{64}) queued=1\b", log))
     evidence.candidate_queue_observed |= bool(queued)
     evidence.local_acceptance_observed |= evidence.candidate_queue_observed
-    evidence.restart_revalidation_observed |= bool(reused & queued)
+    evidence.artifact_revalidation_observed |= bool(reused & queued)
     # Generic idle_evaluated includes cohort waiting; it is NOT numerical proof.
     evidence.evaluation_observed = evidence.local_acceptance_observed or evidence.local_rejection_observed
 
