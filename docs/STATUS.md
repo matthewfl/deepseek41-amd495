@@ -8,7 +8,7 @@ The intended behavior is defined in [design.md](design.md).
 | Area | Current implementation | Remaining qualification or work |
 | --- | --- | --- |
 | Standalone server | One repository builds HTTP serving, native execution, GGML kernels and checkpoint conversion. | Current-build full-model acceptance. |
-| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Official conversion completed and atomically published its checkpoint-bound artifact; native startup from that output remains unverified. |
+| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Official conversion completed; native startup, a 1K smoke request and a complete cold 64K request pass. Official-artifact prefill remains below target (219.29 TPS). |
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. The normal prompt embedding and HC host payloads now use admitted page-owned pinned storage. | Integrated pressure/recovery and request latency tests. Partial baseline startup and automatic coverage recovery are implemented and tested with the actual catalog worker; real-model low-memory qualification remains. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
@@ -76,8 +76,9 @@ header journal; it preserves tensor descriptors and the 5,849,088-byte data offs
 The actual migration took 2.44 seconds, retained the model inode/size, preserved
 first/last payload sample hashes, and refreshed its completion receipt/manifest.
 Tests cover interrupted repair and rejection of changed artifacts. The normal
-checkpoint launcher then passed that metadata gate and began weight allocation;
-HTTP readiness and inference on this new artifact remain pending.
+checkpoint launcher then reached HTTP readiness and completed both smoke and
+64K inference. The throughput results below distinguish this artifact from the
+legacy import.
 
 The actual 79-tensor native MTP artifact has also been loaded and freed without
 loading the target model: three layers, width 5,120, 128 routed experts and block
@@ -87,11 +88,42 @@ This qualifies loader compatibility, not speculative execution or throughput.
 
 ## Current measurements
 
+The official-preserving prepared artifact was measured through the normal HTTP
+API using native source `4225988`, strict autoregressive decoding, one stream,
+73,728 maximum context and 8,192-token chunks. Preparation was not running.
+
+| Official artifact request | Uncached input | Prefill time | Prefill TPS | Committed outputs | Decode time | Decode TPS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Smoke | 1,024 | 10.3721 s | 98.73 | 32 | 2.6513 s | 12.070 |
+| Cold 64K | 65,536 | 298.8567 s | 219.29 | 256 | 22.6637 s | 11.296 |
+
+Both requests completed all requested output tokens and generated coherent text;
+this is a smoke observation, not a full-model quality evaluation. The actual 64K
+decode target passes, but the official artifact does **not** meet the prefill
+target. Evidence is under `~/.cache/ds41-runs/official-integrated/strict/` in
+`smoke-1k.json`, `cold-64k.json`, `build-evidence.json` and `server-gdb.log`.
+
+The same process then continued the actual generated conversation: 65,800 input
+tokens, 65,791 cached, only nine newly prefilled, and all 128 requested outputs
+at **10.634 decode TPS**. Client-observed TTFT was 1.568 seconds. This verifies
+continued-request reuse at 64K; it is not a cold-prefill measurement. Evidence:
+`continued-64k.json` in the same directory.
+
+Source inspection identifies an important representation-dependent difference:
+the official MXFP8 attention/shared-expert matrices bypass the optimized dense
+Q8 dispatch used by the legacy artifact. For batches above eight columns, the
+current path repeatedly decodes weights to temporary BF16 and uses generic
+BF16 BLAS with F32 output. There is no persistent decoded weight shadow. This
+is a candidate bottleneck, not yet an operator-level timing attribution; small
+shape-real precision comparisons are the next step before changing dispatch.
+
+### Legacy import comparison
+
 Two completed HTTP requests used 65,536 **uncached** input tokens, one stream,
 strict autoregressive decode, and the explicit existing
 `DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf` import. Resident experts use
 IQ2_XXS gate/up and Q2_K down; adaptive native FP4 promotions stayed enabled.
-The new official BF16/FP8 preparation pipeline is not the measured artifact.
+These two older measurements do not use the new official BF16/FP8 preparation pipeline.
 
 | Request | Prefill time | Prefill TPS | Committed outputs | Decode time | Decode TPS |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -228,11 +260,12 @@ decode TPS are historical comparison evidence, not current-build acceptance.
 - An official-checkpoint dtype audit found F32 HC matrices and BF16 Engram affine
   parameters that the legacy-import path did not support directly. Native HC
   support and explicit F32 Engram execution casts are implemented and component-tested; the new
-  prepared artifact is not yet qualified.
-- Both performance thresholds pass in two complete cold 64K requests. Remaining
-  acceptance includes startup from the newly prepared official artifact, actual
-  concurrent serving, MTP, memory-pressure recovery and learned compact expert
-  publication/revalidation. The overall implementation goal remains active.
+  prepared artifact now completes inference; broader numerical quality qualification remains.
+- Both performance thresholds pass for the legacy import in two complete cold
+  64K requests. The official-preserving artifact passes decode at 11.296 TPS but
+  needs substantially faster prefill (219.29 versus 500 TPS). Remaining acceptance
+  includes actual concurrent serving, MTP, memory-pressure recovery and learned
+  compact expert publication/revalidation. The overall goal remains active.
 
 Full checkpoint conversion can take substantially longer than a benchmark. It is
 paused during GPU throughput measurements to prevent CPU and NVMe contention from
