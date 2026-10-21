@@ -4856,36 +4856,52 @@ int DeepSeek4Backend::do_prefill(const std::vector<int32_t> & tokens,
             env_flag_enabled("LUCE_DS41_MERGE_SMALL_TAIL") ? 512 : 0);
         if (bands.empty()) return -1;
         if (io.is_cancelled()) return pos;
-        const auto whole_embed_t0=Clock::now();
+        const auto whole_embed_t0 = Clock::now();
         std::vector<float> embed;
         std::unique_ptr<AdmittedHostPayload> pinned_embed;
-        float *embedding=nullptr;
-        if(w_.adaptive_runtime) {
-            const size_t bytes=size_t(w_.n_embd)*size_t(n_total)*sizeof(float);
-            auto ticket=ggml_backend_cuda_reserve_workspace(backend_,AdmittedHostPayload::page_charge(bytes),ggml_cuda_workspace_kind::HostPhysical);
-            if(!ticket)throw std::runtime_error("prompt embeddings lack mandatory physical admission");
-            pinned_embed=std::make_unique<AdmittedHostPayload>(w_.adaptive_runtime->owner_metadata_pool(),bytes,std::move(ticket),
-                [this]{ggml_backend_synchronize(backend_);});
-            embedding=static_cast<float*>(pinned_embed->data());
-        } else {embed.resize(size_t(w_.n_embd)*size_t(n_total));embedding=embed.data();}
-        if (!w_.embedder.embed(tokens.data(), n_total, embedding)) return -1;
-        const auto whole_embed_us=elapsed_us(whole_embed_t0,Clock::now());
+        float *embedding = nullptr;
+        if (w_.adaptive_runtime) {
+            const size_t bytes = size_t(w_.n_embd) * size_t(n_total) * sizeof(float);
+            auto ticket = ggml_backend_cuda_reserve_workspace(
+                backend_, AdmittedHostPayload::page_charge(bytes),
+                ggml_cuda_workspace_kind::HostPhysical);
+            if (!ticket)
+                throw std::runtime_error("prompt embeddings lack mandatory physical admission");
+            pinned_embed = std::make_unique<AdmittedHostPayload>(
+                w_.adaptive_runtime->owner_metadata_pool(), bytes, std::move(ticket),
+                [this] { ggml_backend_synchronize(backend_); });
+            embedding = static_cast<float *>(pinned_embed->data());
+        } else {
+            embed.resize(size_t(w_.n_embd) * size_t(n_total));
+            embedding = embed.data();
+        }
+        if (!w_.embedder.embed(tokens.data(), n_total, embedding))
+            return -1;
+        const auto whole_embed_us = elapsed_us(whole_embed_t0, Clock::now());
         DeepSeek4StepTelemetry step_tel;
         std::vector<float> logits;
-        if (!deepseek4_prefill_layer_major(backend_, cfg_.device.gpu, w_, cache_,
-                embedding,tokens.data(),0,bands,timing?&step_tel:nullptr,
-                nullptr,nullptr,nullptr,-1,nullptr,&logits,pinned_embed?nullptr:&embed,
-                pinned_embed?std::function<void()>([&]{pinned_embed->release();}):std::function<void()>{})) return -1;
+        if (!deepseek4_prefill_layer_major(
+                backend_, cfg_.device.gpu, w_, cache_, embedding, tokens.data(), 0, bands,
+                timing ? &step_tel : nullptr, nullptr, nullptr, nullptr, -1, nullptr, &logits,
+                pinned_embed ? nullptr : &embed,
+                pinned_embed ? std::function<void()>([&] { pinned_embed->release(); })
+                             : std::function<void()>{}))
+            return -1;
         last_logits_ = std::move(logits);
         last_logits_pos_ = cache_.cur_pos;
-        if (timing) { step_tel.embed_us+=whole_embed_us; add_step_tel(tel_acc, step_tel); steps += (int)bands.size(); }
+        if (timing) {
+            step_tel.embed_us += whole_embed_us;
+            add_step_tel(tel_acc, step_tel);
+            steps += (int)bands.size();
+        }
         pos += n_total;
         whole_prompt_rows = n_total;
-        std::fprintf(stderr, "[deepseek4] monolithic whole prompt: %d rows in %zu bands\n",
-                     n_total, bands.size());
+        std::fprintf(stderr, "[deepseek4] monolithic whole prompt: %d rows in %zu bands\n", n_total,
+                     bands.size());
     }
     for (int i = whole_prompt_rows; i < n_total;) {
-        if (io.is_cancelled()) return pos;
+        if (io.is_cancelled())
+            return pos;
 
         if (layer_major_prompt) {
             std::vector<int> bands;
@@ -5474,6 +5490,32 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         {"stopping", snapshot.stopping}, {"poisoned", snapshot.poisoned},
         {"severe_cancel", snapshot.severe_cancel},
         {"foreground", handle->state->foreground.load(std::memory_order_acquire)}};
+    const auto &memory = snapshot.memory_sample;
+    const auto &pressure = snapshot.memory_decision;
+    out["memory"] = {
+        {"sample_valid", snapshot.memory_sample_valid},
+        {"sample_age_ms", snapshot.memory_sample_age_ms},
+        {"available_bytes", memory.available},
+        {"cgroup_headroom_bytes", memory.cgroup_headroom},
+        {"effective_headroom_bytes", std::min(memory.available, memory.cgroup_headroom)},
+        {"workspace_bound", snapshot.workspace_bound},
+        {"workspace_capacity_bytes", snapshot.workspace_capacity},
+        {"workspace_physical_bytes", snapshot.workspace_physical},
+        {"workspace_unallocated_bytes", snapshot.workspace_unallocated},
+        {"future_mtp_reserved_bytes", snapshot.future_mtp_reserved},
+        {"host_reserved_bytes", snapshot.host_reserved},
+        {"required_unallocated_bytes",
+         snapshot.host_reserved + snapshot.future_mtp_reserved + snapshot.workspace_unallocated},
+        {"sample_additional_reserve_bytes", memory.additional_reserve},
+        {"maintenance_paused", snapshot.maintenance_paused},
+        {"pause_promotions", pressure.pause_promotions},
+        {"severe", pressure.severe},
+        {"reason", luce::common::pressure_reason_name(pressure.reason)},
+        {"optional_headroom_bytes", pressure.optional_headroom},
+        {"reclaim_bytes", pressure.reclaim_bytes},
+        {"some_avg10", memory.some_avg10},
+        {"full_avg10", memory.full_avg10},
+        {"process_swap_bytes", memory.process_swap}};
     const auto &quality = snapshot.quality;
     out["sequence_quality"] = {
         {"enabled", snapshot.sequence_quality_enabled},

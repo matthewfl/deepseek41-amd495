@@ -9,6 +9,20 @@ using namespace luce::common;
 constexpr uint64_t GiB = 1ull << 30;
 
 int main() {
+    // Materializing an already promised workspace lowers MemAvailable and its
+    // unallocated reserve equally: never count the same physical bytes twice.
+    assert(unallocated_workspace_bytes(16*GiB,5*GiB)==11*GiB);
+    assert(unallocated_workspace_bytes(16*GiB,17*GiB)==0);
+    LinuxPressurePolicy ledger(8*GiB,std::chrono::seconds(0));
+    LinuxPressureSample ledger_sample;ledger_sample.available=20*GiB;
+    ledger_sample.additional_reserve=unallocated_workspace_bytes(16*GiB,5*GiB);
+    const auto before=ledger.decide(ledger_sample);
+    ledger_sample.available-=GiB;
+    ledger_sample.additional_reserve=unallocated_workspace_bytes(16*GiB,6*GiB);
+    const auto after=ledger.decide(ledger_sample);
+    assert(!before.pause_promotions&&!after.pause_promotions&&before.optional_headroom==after.optional_headroom);
+    assert(std::string(pressure_reason_name(after.reason))=="quiet");
+
     LinuxPressurePolicy policy(8*GiB, std::chrono::seconds(30));
     LinuxPressureSample sample;
     sample.available = 64*GiB;

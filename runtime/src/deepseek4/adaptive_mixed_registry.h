@@ -96,6 +96,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         bool sequence_quality_enabled = false, sequence_baseline_ready = false;
         uint64_t sequence_pending_id = 0, sequence_confirmed = 0, sequence_rolled_back = 0;
         size_t sequence_retained_bytes = 0;
+        common::LinuxPressureSample memory_sample{};
+        common::LinuxPressureDecision memory_decision{};
+        bool memory_sample_valid=false,workspace_bound=false,maintenance_paused=true;
+        uint64_t memory_sample_age_ms=0,workspace_capacity=0,workspace_physical=0,
+                 workspace_unallocated=16ull<<30,future_mtp_reserved=0,host_reserved=8ull<<30;
     };
 
   private:
@@ -244,7 +249,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         }
     };
     std::pmr::map<int, std::unique_ptr<Layer, LayerDelete>> layers_;
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     std::condition_variable wake_;
     std::pmr::deque<Key> requests_;
     std::pmr::deque<Ready> ready_;
@@ -260,6 +265,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::shared_ptr<common::MandatoryWorkspaceBank> mandatory_workspace_bank_;
     std::atomic<bool> failed_{false};
     common::LinuxPressureDecision pressure_{};
+    common::LinuxPressureSample pressure_sample_{};
+    bool pressure_sample_valid_=false;
+    std::chrono::steady_clock::time_point pressure_sample_at_{};
     bool pressure_pending_ = false;
     uint64_t capacity_deferrals_ = 0;
     uint64_t failures_ = 0, published_ = 0, demoted_ = 0, sequence_ = 0, loaded_bytes_ = 0,
@@ -382,7 +390,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                             if (!current.severe)
                                 current.reason = common::PressureReason::moderate;
                         }
-                        notify_pressure(current);
+                        notify_pressure(current,&monitor_sample_);
                         if (auto loans = std::atomic_load(&optional_workspace_))
                             loans->publish(monitor_sample_, current);
                         if (auto loans = std::atomic_load(&quality_workspace_))
@@ -597,7 +605,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // Pressure callback and attachment share registry->bank lock order; the bank
     // never calls back into this registry and this path performs no IO/GPU wait.
     void bind_mandatory_workspace(std::shared_ptr<common::MandatoryWorkspaceBank> bank);
-    void notify_pressure(const common::LinuxPressureDecision &decision);
+    void notify_pressure(const common::LinuxPressureDecision &decision,
+                         const common::LinuxPressureSample *sample=nullptr);
     void request_demotion(int layer, int expert) {
         if (owner_ != std::this_thread::get_id())
             throw std::logic_error("demotion requires owner boundary");

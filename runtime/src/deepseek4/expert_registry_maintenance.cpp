@@ -9,6 +9,30 @@ AdaptiveMixedRegistry::MaintenanceSnapshot AdaptiveMixedRegistry::maintenance_sn
         std::lock_guard<std::mutex> lock(metrics_mutex_);
         result = metrics_;
     }
+    // Copy the already sampled monitor state; /metrics never performs proc IO.
+    std::shared_ptr<common::MandatoryWorkspaceBank> bank;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        bank = mandatory_workspace_bank_;
+        result.memory_sample = pressure_sample_;
+        result.memory_sample_valid = pressure_sample_valid_;
+        result.memory_decision = pressure_;
+        if (pressure_sample_valid_)
+            result.memory_sample_age_ms =
+                uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(
+                             std::chrono::steady_clock::now() - pressure_sample_at_)
+                             .count());
+        result.future_mtp_reserved = future_mtp_bytes_.load();
+    }
+    result.maintenance_paused = maintenance_state_->pressure.load();
+    if (bank) {
+        const auto state = bank->snapshot();
+        result.workspace_bound = true;
+        result.workspace_capacity = state.capacity;
+        result.workspace_physical = state.physical;
+        result.workspace_unallocated =
+            common::unallocated_workspace_bytes(state.capacity, state.physical);
+    }
     result.stopping = maintenance_state_->stopping.load();
     result.poisoned = failed_.load();
     result.severe_cancel = severe_cancel_.load();

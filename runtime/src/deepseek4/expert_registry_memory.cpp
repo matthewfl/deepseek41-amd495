@@ -140,7 +140,7 @@ uint64_t AdaptiveMixedRegistry::unallocated_execution_reserve() {
     if (!bank)
         return 16ull << 30; // Conservative until the admitted bank is bound.
     const auto snapshot = bank->snapshot();
-    return snapshot.capacity > snapshot.physical ? snapshot.capacity-snapshot.physical : 0;
+    return common::unallocated_workspace_bytes(snapshot.capacity,snapshot.physical);
 }
 
 void AdaptiveMixedRegistry::bind_baseline_catalog(
@@ -372,7 +372,8 @@ void AdaptiveMixedRegistry::bind_mandatory_workspace(
     mandatory_workspace_bank_->pause(stopping_ || failed_.load() || metadata_failed_.load());
 }
 
-void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision &decision) {
+void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision &decision,
+                                             const common::LinuxPressureSample *sample) {
     auto catalog = std::atomic_load(&baseline_catalog_);
     // Reclaim optional upgrades first. Baseline holes interrupt serving and
     // are justified only after optional owners have actually retired and a
@@ -388,6 +389,11 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
     {
         std::lock_guard<std::mutex> lock(mutex_);
         pressure_ = decision;
+        if(sample) {
+            pressure_sample_=*sample;
+            pressure_sample_valid_=true;
+            pressure_sample_at_=std::chrono::steady_clock::now();
+        }
         pressure_pending_ = true;
         maintenance_state_->pressure.store(decision.pause_promotions || decision.severe ||
                                                mtp_transition_.load(),

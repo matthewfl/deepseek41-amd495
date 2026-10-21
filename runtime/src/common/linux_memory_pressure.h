@@ -117,6 +117,24 @@ public:
     }
 };
 
+inline uint64_t unallocated_workspace_bytes(uint64_t capacity, uint64_t physical) noexcept {
+    return capacity > physical ? capacity - physical : 0;
+}
+inline const char *pressure_reason_name(PressureReason reason) noexcept {
+    switch (reason) {
+    case PressureReason::quiet:
+        return "quiet";
+    case PressureReason::moderate:
+        return "moderate";
+    case PressureReason::severe:
+        return "severe";
+    case PressureReason::recovery:
+        return "recovery";
+    case PressureReason::unavailable:
+        return "unavailable";
+    }
+    return "unknown";
+}
 class LinuxPressurePolicy {
     uint64_t reserve_, future_reserve_ = 0, last_high_ = 0, last_oom_ = 0;
     bool initialized_ = false;
