@@ -129,8 +129,10 @@ At 114.66 seconds after the continuation finished, a saved idle snapshot showed
 24 completed evaluator calls and `waiting_older_validation`. The worker consumed
 84 accepted samples, with no idle errors or poisoning. The memory decision was
 reserve-only moderate, with maintenance permitted, zero PSI and zero process
-swap. This demonstrates an operating idle evaluator under that policy, not
-candidate acceptance or publication: only two validation request transitions and
+swap. This demonstrates completed idle evaluation and current reserve-only
+maintenance eligibility; the snapshot does not timestamp each call against a
+pressure transition. It does not establish candidate acceptance or publication:
+only two validation request transitions and
 no training transitions had been observed. Shutdown then exited normally without
 the earlier workspace-detach error. See `idle-later-metrics.json` and its timed
 observation alongside the benchmark evidence.
