@@ -8523,6 +8523,8 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         const auto &base = descriptors.verification_inputs();
         const size_t context = cache.plan.max_ctx, layers = size_t(w.n_layer);
         if (!buft || !context || context > 73728 || cache.plan.slots != 2 ||
+            !cache.plan.physical_blocks ||
+            uint64_t(cache.plan.physical_blocks) > 2 * ((uint64_t(context) + 127) / 128) ||
             !base.adaptive || !base.backend_capabilities || w.fused_verify_f16_kv ||
             !w.n_indexer_top_k || w.n_indexer_top_k > 1024 ||
             (base.engram_key_floats && (base.engram_layer_ids.size() != 2 ||

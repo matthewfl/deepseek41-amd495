@@ -186,6 +186,11 @@ int main(int argc, char **argv) {
         assert(estimate.all_temporaries_bytes >= estimate.arena_bytes);
         const auto unsupported = size_paged_verifier_working_set(*owner, ggml_backend_cpu_buffer_type());
         assert(!unsupported.supported && unsupported.mandatory_bytes == 0 && !unsupported.reason.empty());
+        const auto blocks = owner->cache().plan.physical_blocks;
+        owner->cache().plan.physical_blocks = UINT32_MAX;
+        const auto oversized = size_paged_verifier_working_set(*owner, ggml_backend_cpu_buffer_type());
+        assert(!oversized.supported && oversized.reason == "unsupported normal paged verifier geometry");
+        owner->cache().plan.physical_blocks = blocks;
     }
     auto fails = [&] {
         bool failed = false;
