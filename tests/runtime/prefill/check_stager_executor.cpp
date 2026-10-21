@@ -38,6 +38,15 @@ w.n_hc=4;w.n_hc_sinkhorn_iter=20;w.compress_ratios={uint32_t(ratio),uint32_t(rat
  for(int t=0;t<N;++t){tokens[t]=t%64;for(int d=0;d<5120;++d)embed[t*5120+d]=ggml_fp16_to_fp32(ggml_fp32_to_fp16(std::sin(float(t*5120+d)*.013f)*.1f));}
  auto signal=[&](const char*name,const std::vector<float>&v){double sum=0,max=0;for(float f:v){need(std::isfinite(f),"finitesignal");sum+=double(f)*f;max=std::max(max,double(std::abs(f)));}printf("SIGNAL %s size%zu l2sq%.12g max%.12g\n",name,v.size(),sum,max);};signal("input",embed);
  DeepSeek4LayerMajorTail tail;tail.rows=N;std::vector<float>baseline_logits;
+ // The server's causal-tail profile deliberately omits final-layer prefix
+ // residuals. This fixture requests those residuals as its reference, so first
+ // verify the incompatible call is rejected, then select full canonical work.
+ if(ds4_env_flag("LUCE_DS41_CAUSAL_DECODER_TAIL")){
+  need(!deepseek4_prefill_layer_major(backend,0,w,a,embed.data(),tokens.data(),0,{N},nullptr,nullptr,nullptr,nullptr,0,&tail,nullptr),"causaltailrejectsfullresidualreference");
+  printf("PASS causal-tail profile rejects full-HC-tail reference before allocation\n");
+ }
+ setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","0",1);
+ printf("PROFILE fullcanonicalreference causal_tail0 (complete HC residual comparison)\n");
  need(deepseek4_prefill_layer_major(backend,0,w,a,embed.data(),tokens.data(),0,{N},nullptr,nullptr,nullptr,nullptr,0,&tail,nullptr),"qualifiedwholepass");signal("baselineHCtail",tail.residual);signal("baselinePRE",tail.pre);
  std::vector<float>headinput(5120);ds4_hc_collapse(headinput.data(),tail.residual.data()+size_t(N-1)*20480,tail.pre.data()+size_t(N-1)*4,5120,4);
  DeepSeek4CachedDecodeOutputGraph head;need(build_cached_decode_output_graph(head,backend,w,1),"referencehead");ggml_backend_tensor_set(head.sg.hidden_input,headinput.data(),0,headinput.size()*4);need(ggml_backend_graph_compute(backend,head.sg.gf)==GGML_STATUS_SUCCESS,"referenceheadcompute");baseline_logits.resize(64);ggml_backend_tensor_get(head.sg.logits,baseline_logits.data(),0,64*4);head.free();signal("baselineLogits",baseline_logits);
