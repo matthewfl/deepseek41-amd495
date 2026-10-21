@@ -1,0 +1,190 @@
+# Qualifying automatic memory adaptation on the real model
+
+The next test should establish that actual kernel memory-controller signals
+reach the running server, retire optional versions before baseline experts,
+and allow ordinary HTTP inference to recover. It is a lifecycle test, not a
+throughput benchmark or a quantization-quality evaluation. Run it after the
+idle-learning qualification, with one GPU owner and no simultaneous benchmarks.
+The existing checkpoint converter and Codex must stay in their existing cgroups.
+
+## Launch an isolated, manually started server
+
+This machine has systemd 262. Its installed `systemd.resource-control(5)`
+documents `Delegate=memory` and `DelegateSubgroup=` (introduced in 254).
+The current Codex process belongs to another user's tmux scope, whose memory
+controller files are root-owned. Do not alter that shared scope or its limits.
+A process cannot generally move itself from there into an unrelated delegated
+unit without permission on their common ancestor. The launch below starts a
+new process directly in its own unit instead.
+
+After stopping the existing server, the following is the one root command
+needed. It uses the existing concurrent-run TOML and the normal launcher,
+including its environment construction, checkpoint preparation and GPU lock.
+It installs no persistent service and enables no boot startup.
+
+```sh
+sudo systemd-run --unit=ds41-pressure-test --service-type=exec \
+  --uid=llm-server --gid=llm-server \
+  --property=Delegate=memory --property=DelegateSubgroup=supervisor \
+  --property=WorkingDirectory=/home/llm-server/ds41-adaptive-runtime \
+  --property=LimitMEMLOCK=infinity --property=LimitNOFILE=1048576 \
+  /usr/bin/python3 /home/llm-server/ds41-adaptive-runtime/tools/run_pressure_cgroup.py \
+  --config /home/llm-server/.cache/ds41-runs/concurrent-current/server.toml
+```
+
+`run_pressure_cgroup.py` discovers its own membership, verifies the delegated
+root has no processes, enables its delegated memory controller, and creates a
+`server` child as `llm-server`. That makes the child's `memory.high` writable
+by this user. It moves only its own PID into that child and then execs
+`tools/server.py --config ...`; the native server inherits the membership.
+It refuses incompatible delegation rather than changing ownership or moving
+other processes. Any startup preparation finishes before pressure is applied;
+the already-running external conversion process is never moved.
+
+The expected leaf is
+`/sys/fs/cgroup/system.slice/ds41-pressure-test.service/server`.
+Check the unit's startup log with `journalctl -u ds41-pressure-test`, wait for
+HTTP readiness, and verify the printed cgroup path, server PID membership,
+`memory.high` writability, and `memory.max` equal to `max` before proceeding.
+If an ancestor imposes a smaller limit, record it and reassess the test rather
+than attempting to override that ancestor. The helper does not set a limit.
+
+## Bounded first experiment
+
+Use `memory.high`, never lower `memory.max`. Setting a soft limit above the
+current charge supplies a real cgroup headroom constraint without deliberately
+allocating a competing 15–20 GiB workload or forcing global memory pressure.
+The runtime currently includes both `memory.high` and `memory.max` in its
+headroom calculation. This tests that constraint response; zero PSI is possible
+and must not be reported as a PSI-pressure test.
+
+First save the build commit, launch config, full server log, and baseline
+`/metrics`. Verify `backend.memory.sample_valid`, a fresh sample, zero process
+swap, no poisoned backend, and no active requests. A useful first sequence is:
+
+1. Run a normal 1K prompt with 32 output tokens (deadline 120 seconds). Save the
+   ordinary benchmark JSON. This establishes functioning inference before limits.
+2. For 15 seconds, set `memory.high` to `memory.current` plus
+   `backend.memory.required_unallocated_bytes` minus 512 MiB, but never less
+   than `memory.current` plus 9 GiB. This should create a reserve-only moderate
+   decision when enough future workspace remains. Poll once per second. Expect
+   promotions to pause and optional owners to retire; do not demand an exact
+   amount of reclamation or an instantaneous RSS drop.
+3. Restore `memory.high` to `max` and allow up to 45 seconds for the 30-second
+   recovery hold. Record quiet/recovery transitions and any remaining expert
+   holes. Repeat the short request if no inference fault occurred.
+4. Only after the preceding stage passes, hold `memory.high` at the current
+   charge plus 6 GiB for **at most ten seconds**, while idle. The runtime's
+   8 GiB host reserve makes this a severe headroom decision. Optional retirement
+   must happen first. Baseline holes are evidence only if optional bytes reach
+   zero and `baseline.missing_groups` subsequently increases. Do not keep
+   tightening the limit if it does not happen within this bounded window.
+5. Restore `max` unconditionally, then submit a different short request with a
+   120-second deadline. Record whether baseline groups reload, the request
+   finishes, and subsequent requests remain usable. A request pending during
+   pressure must not turn a recoverable hole into HTTP 503 or a process crash.
+   Cancellation and queue latency are separate observations from successful
+   completion. Do not require the same generated text after precision changes.
+
+The controlled portion should take under five minutes. No request benchmark
+may exceed ten minutes. Do not run the full 64K workload under the severe cap
+in this first experiment: its extra working set confounds the lifecycle check.
+Keep a separate terminal ready to restore the soft limit. This self-restoring
+command is an example for the ten-second severe stage; it records the real
+kernel charge and limit and cannot leave the lower limit installed after a
+normal Python exception or keyboard interrupt:
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+import signal
+import time
+from urllib.request import urlopen
+
+leaf = Path('/sys/fs/cgroup/system.slice/ds41-pressure-test.service/server')
+limit = leaf / 'memory.high'
+assert limit.read_text().strip() == 'max'
+assert (leaf / 'memory.max').read_text().strip() == 'max'
+output = Path.home() / 'ds41-results/memory-pressure-severe.jsonl'
+output.parent.mkdir(parents=True, exist_ok=True)
+def expired(_signum, _frame):
+    raise TimeoutError('ten-second pressure window ended')
+signal.signal(signal.SIGALRM, expired)
+try:
+    current = int((leaf / 'memory.current').read_text())
+    limit.write_text(str(current + (6 << 30)))
+    signal.alarm(10)
+    with output.open('w') as log:
+        for _ in range(10):
+            with urlopen('http://127.0.0.1:8142/metrics', timeout=2) as response:
+                metrics = json.load(response)
+            record = {'time': time.time(), 'metrics': metrics,
+                      'memory_current': (leaf / 'memory.current').read_text().strip(),
+                      'memory_high': limit.read_text().strip(),
+                      'memory_events': (leaf / 'memory.events').read_text()}
+            log.write(json.dumps(record) + '\n')
+            log.flush()
+            time.sleep(1)
+except TimeoutError:
+    pass
+finally:
+    signal.alarm(0)
+    limit.write_text('max')
+PY
+```
+
+Terminate this stage immediately if the server is poisoned, swap appears,
+`memory.events` reports OOM, or HTTP metrics stop responding; always restore
+`max`. A hard kill or power loss cannot execute Python's `finally`, so the
+separate recovery command is:
+
+```sh
+printf 'max\n' > /sys/fs/cgroup/system.slice/ds41-pressure-test.service/server/memory.high
+```
+
+At the end, stop the transient unit explicitly:
+
+```sh
+sudo systemctl stop ds41-pressure-test
+```
+
+## Evidence and limits
+
+Save the full metrics objects, not just a success label. In particular:
+
+| Observation | Metrics / kernel evidence |
+| --- | --- |
+| Actual sampled constraint | `backend.memory`: sample age, effective/cgroup headroom, required reserve, reason, severe, reserve-only, PSI, swap; `memory.current/high/events` |
+| Optional-first retirement | `backend.owner.hot_bytes`, hot versions, maintenance pause, then baseline missing/reclaimed bytes |
+| Admitted workspace remains available | Workspace capacity/physical/unallocated, no mandatory-bank failure, successful HTTP completion |
+| Missing expert recovery | Baseline missing, reclaimed and reloaded bytes before/during/after the request |
+| Request and cache behavior | Complete HTTP/SSE response, usage, latency, cached-prefix counts if a real continuation is used |
+| Recovery | Restored kernel limit, decisions progressing through recovery to quiet, another successful request |
+
+A missing owner snapshot or a telemetry sample older than the stage is
+inconclusive. A useful optional-first test needs optional owners present; zero
+optional bytes at baseline cannot demonstrate optional eviction. Likewise,
+zero baseline holes does not demonstrate demand restoration. Background broad
+recovery may reload groups before a request starts; label that as broad
+recovery, not routed-only demand. Proving demand-only behavior under a sustained
+cap needs a later, carefully sized test with enough physical headroom for
+replacement groups and actual observed missing groups. Do not hold a request
+indefinitely when the kernel has insufficient space to restore its experts.
+
+Current fixtures cover smaller, specific parts of this chain:
+
+| Fixture | What is established | What it does not establish |
+| --- | --- | --- |
+| `memory_pressure` | Kernel text parsing, ancestor cgroup constraints, decision thresholds, recovery and reserve accounting | A real kernel signal causing model reclamation |
+| `idle_workspace` / `execution_admission` | Bank-admitted idle scratch, retirement before foreground wake, nested admission/cancellation races | Real HTTP wait/cancel behavior during a full-model pressure event |
+| GPU `registry_coverage` | Injected severe decision, foreground drain, leased-group retention, asynchronous recovery | Kernel-driven full-model reclaim or all HTTP lifecycle paths |
+| GPU `expert_demand_catalog` / `expert_demand_graph` | Bounded restore, duplicate/active leases, source failure/cancel wakeup, real GGML generic/typed expert reads after eviction | Full checkpoint routing diversity, disk latency, or concurrent request recovery |
+| GPU `graph_host_mapping` | Admitted, locked host mapping capabilities survive production wrappers; real kernel reads/writes and budget refunds | Entire 64K request memory lifetime under external pressure |
+| Full-model 64K benchmarks | Successful mapped workspace, pinned payload path, useful throughput in the tested quiet setup | Pressure-response correctness or learned compact publication |
+
+No new unsafe runtime defect was established by this review. The material gap
+is integration evidence: the existing synthetic tests inject pressure decisions
+or explicitly grant reclamation, rather than proving the complete real-kernel
+signal to full-model HTTP recovery path. This procedure closes that gap in
+stages without presenting a synthetic fixture as a full-model qualification.
