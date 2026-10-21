@@ -1,3 +1,4 @@
+#include <functional>
 #include "ggml-cuda.h"
 #include "ggml-cuda-workspace.h"
 #include "ggml-cuda-ds41-prefill.h"
@@ -820,6 +821,10 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     std::multimap<size_t, void *,std::less<size_t>,ggml_cuda_workspace_allocator<FreeValue>> free_buffers;
     size_t pool_size = 0;
     ggml_cuda_workspace_records workspace_records;
+    std::shared_ptr<ggml_cuda_eager_pool_budget> eager_budget;
+    std::function<void(bool)> eager_guard;
+    size_t eager_physical = 0, eager_active = 0, eager_peak = 0, eager_evicted = 0,
+           eager_oversized = 0;
 
     explicit ggml_cuda_pool_leg(int device) :
         device(device), accounting(&ggml_cuda_device_scratch[device]),
@@ -838,17 +843,58 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         GGML_ASSERT(pool_size == 0);
     }
 
-    void * alloc(size_t size, size_t * actual_size) override {
+    void *alloc(size_t size, size_t *actual_size) override {
+        size_t bounded_lookahead = 0, request_charge = 0;
+        if (eager_budget) {
+            eager_guard(false);
+            // Use the exact checked rounding consumed by graph sizing.
+            if (!size)
+                throw std::bad_alloc();
+            bounded_lookahead = ggml_cuda_pool_cold_bytes(size);
+            request_charge = ggml_cuda_workspace_page_charge(bounded_lookahead);
+        }
         auto it = free_buffers.lower_bound(size);
+        if (eager_budget && it != free_buffers.end() &&
+            ggml_cuda_workspace_page_charge(it->first) > request_charge) {
+            // An oversized cache hit would invalidate a bound derived from
+            // rounded simultaneous requests. Leave it cached until eviction.
+            ++eager_oversized;
+            it = free_buffers.end();
+        }
         if (it != free_buffers.end()) {
-            void * ptr = it->second;
+            void *ptr = it->second;
             *actual_size = it->first;
             free_buffers.erase(it);
-            if(accounting)accounting->acquire(*actual_size);
+            if (accounting)
+                accounting->acquire(*actual_size);
+            if (eager_budget)
+                eager_active += ggml_cuda_workspace_page_charge(*actual_size);
             return ptr;
         }
-        void * ptr;
-        const size_t look_ahead_size = ggml_cuda_pool_cold_bytes(size);
+        void *ptr;
+        size_t look_ahead_size = ggml_cuda_pool_cold_bytes(size);
+        if (eager_budget) {
+            look_ahead_size = bounded_lookahead;
+            const size_t limit = eager_budget->bytes();
+            if (request_charge > limit || eager_active > limit - request_charge)
+                throw std::bad_alloc(); // Active owners are never candidates.
+            if (eager_physical > limit - request_charge) {
+                eager_guard(true); // Fence readers before physical cache free.
+                while (eager_physical > limit - request_charge && !free_buffers.empty()) {
+                    auto victim = std::prev(free_buffers.end());
+                    const size_t bytes = victim->first;
+                    ggml_cuda_pool_release_physical(workspace_records, victim->second);
+                    const size_t charge = ggml_cuda_workspace_page_charge(bytes);
+                    eager_physical -= charge;
+                    eager_evicted += charge;
+                    pool_size -= bytes;
+                    if (accounting)
+                        accounting->release(bytes);
+                    free_buffers.erase(victim);
+                }
+                GGML_ASSERT(eager_physical <= limit - request_charge);
+            }
+        }
         ggml_cuda_set_device(device);
         auto record=ggml_cuda_workspace_prepare_record(device,look_ahead_size,ggml_cuda_workspace_kind::PoolPhysical);
         if(accounting)accounting->reserve(look_ahead_size);
@@ -873,11 +919,21 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         ggml_cuda_workspace_commit_record(workspace_records, ptr, std::move(record), locked_host);
         *actual_size = look_ahead_size;
         pool_size += look_ahead_size;
+        if (eager_budget) {
+            eager_physical += request_charge;
+            eager_active += request_charge;
+            eager_peak = std::max(eager_peak, eager_physical);
+        }
         if(accounting)accounting->acquire(look_ahead_size);
         return ptr;
     }
 
     void free(void * ptr, size_t size) override {
+        if (eager_budget) {
+            const size_t charge = ggml_cuda_workspace_page_charge(size);
+            GGML_ASSERT(eager_active >= charge);
+            eager_active -= charge;
+        }
         if(accounting)accounting->retire(size);
         if ((int) free_buffers.size() < MAX_BUFFERS) {
             try{free_buffers.emplace(size, ptr);return;}
@@ -889,8 +945,13 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         GGML_LOG_DEBUG(GGML_CUDA_NAME " buffer pool full, increase MAX_CUDA_BUFFERS\n");
         ggml_cuda_set_device(device);
         ggml_cuda_pool_release_physical(workspace_records,ptr);
+        if(eager_budget)eager_physical-=ggml_cuda_workspace_page_charge(size);
         pool_size -= size;
         if(accounting)accounting->release(size);
+    }
+
+    bool local_stream0_only() const override {
+        return bool(eager_budget);
     }
 
     bool is_legacy() const override {
@@ -903,6 +964,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         for (auto & entry : free_buffers) {
             ggml_cuda_pool_release_physical(workspace_records,entry.second);
             freed += entry.first;
+            if(eager_budget)eager_physical-=ggml_cuda_workspace_page_charge(entry.first);
             pool_size -= entry.first;
             if(accounting)accounting->release(entry.first);
         }
@@ -7423,6 +7485,83 @@ bool ggml_backend_cuda_size_graph_pool(ggml_backend_buffer_type_t type,
         result->complete = false;
         return false;
     }
+}
+
+bool ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
+                                             std::shared_ptr<ggml_cuda_eager_pool_budget> budget) {
+#if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+    if (!backend || !ggml_backend_is_cuda(backend))
+        return false;
+    auto *ctx = static_cast<ggml_backend_cuda_context *>(backend->context);
+    if (ctx->curr_stream_no != 0 ||
+        ggml_cuda_info().devices[ctx->device].cc != GGML_CUDA_CC_OFFSET_AMD + 0x1151)
+        return false;
+    if (budget &&
+        ggml_cuda_workspace_devices[ctx->device].provider_snapshot() != budget->provider())
+        return false;
+    for (int device = 0; device < GGML_CUDA_MAX_DEVICES; ++device)
+        for (int stream = 0; stream < GGML_CUDA_MAX_STREAMS; ++stream)
+            if ((device != ctx->device || stream != 0) && ctx->pools[device][stream])
+                return false;
+    cudaStreamCaptureStatus capture_status;
+    CUDA_CHECK(cudaStreamIsCapturing(ctx->stream(), &capture_status));
+    if (capture_status != cudaStreamCaptureStatusNone)
+        return false;
+    std::function<void(bool)> next_guard;
+    if (budget) {
+        const auto expected = budget->provider();
+        next_guard = [ctx, expected](bool fence) {
+            if (!ggml_cuda_graphs_disabled_override || ctx->curr_stream_no != 0 ||
+                ggml_cuda_workspace_devices[ctx->device].provider_snapshot() != expected)
+                throw std::logic_error("bounded pool outside admitted eager profile");
+            cudaStreamCaptureStatus status;
+            CUDA_CHECK(cudaStreamIsCapturing(ctx->stream(), &status));
+            if (status != cudaStreamCaptureStatusNone)
+                throw std::logic_error("bounded pool cannot retire capture-owned addresses");
+            if (fence)
+                CUDA_CHECK(cudaStreamSynchronize(ctx->stream()));
+        };
+    }
+    auto &base = ctx->pool();
+    if (!base.is_legacy())
+        return false;
+    auto &pool = static_cast<ggml_cuda_pool_leg &>(base);
+    size_t cached_bytes = 0;
+    for (const auto &entry : pool.free_buffers)
+        cached_bytes += entry.first;
+    // Reject live owners before any cache/memo retirement. A smaller budget
+    // must not change their lifetime, even when the caller violates idle scope.
+    if (cached_bytes != pool.pool_size || pool.eager_active)
+        return false;
+    ggml_backend_cuda_trim_pool(backend);
+    GGML_ASSERT(!pool.pool_size);
+    pool.eager_budget = std::move(budget);
+    pool.eager_physical = pool.eager_active = pool.eager_peak = pool.eager_evicted =
+        pool.eager_oversized = 0;
+    // Both shared_ptr and std::function move assignments are noexcept. Build
+    // the potentially allocating callback before changing installed policy.
+    pool.eager_guard = std::move(next_guard);
+    return true;
+#else
+    GGML_UNUSED(backend);
+    GGML_UNUSED(budget);
+    return false;
+#endif
+}
+bool ggml_backend_cuda_get_eager_pool_stats(ggml_backend_t backend,
+                                            ggml_cuda_eager_pool_stats *stats) {
+    if (!backend || !stats || !ggml_backend_is_cuda(backend))
+        return false;
+    auto *ctx = static_cast<ggml_backend_cuda_context *>(backend->context);
+    auto &base = ctx->pool();
+    if (!base.is_legacy())
+        return false;
+    auto &pool = static_cast<ggml_cuda_pool_leg &>(base);
+    if (!pool.eager_budget)
+        return false;
+    *stats = {pool.eager_budget->bytes(), pool.eager_physical, pool.eager_active, pool.eager_peak,
+              pool.eager_evicted,         pool.eager_oversized};
+    return true;
 }
 
 static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, ggml_cgraph * cgraph) {

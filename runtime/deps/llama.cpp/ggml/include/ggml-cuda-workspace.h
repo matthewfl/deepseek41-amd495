@@ -5,6 +5,8 @@
 #include <memory_resource>
 #include <cstddef>
 #include <new>
+#include <stdexcept>
+#include <utility>
 // Additive C++ integration seam; deliberately not included by common.cuh.
 // Tickets represent preallocation admission, not a logical tensor arena lease.
 // The provider must retain its bank/root prepaid lease in every reservation.
@@ -70,8 +72,39 @@ struct ggml_cuda_graph_pool_estimate {
 };
 GGML_BACKEND_API bool ggml_backend_cuda_size_graph_pool(
     ggml_backend_buffer_type_t, ggml_cgraph *, ggml_cuda_graph_pool_estimate *);
-GGML_BACKEND_API std::unique_ptr<ggml_cuda_workspace_reservation> ggml_backend_cuda_reserve_workspace(
-    ggml_backend_t backend,size_t bytes,ggml_cuda_workspace_kind kind);
+// Internal production-plan capability, not a user-selected memory knob.
+// The owner is the already-bound bank provider; its startup plan must include
+// every backend ceiling plus graph/persistent/platform owners. Physical allocations
+// still obtain ordinary PoolPhysical tickets; this does not double-reserve.
+class ggml_cuda_eager_pool_budget {
+    std::shared_ptr<ggml_cuda_workspace_provider> provider_;
+    size_t bytes_;
+
+  public:
+    ggml_cuda_eager_pool_budget(std::shared_ptr<ggml_cuda_workspace_provider> provider,
+                                size_t bytes)
+        : provider_(std::move(provider)), bytes_(bytes) {
+        if (!provider_ || !bytes_ || bytes_ % 4096)
+            throw std::invalid_argument("eager pool budget");
+    }
+    const std::shared_ptr<ggml_cuda_workspace_provider> &provider() const { return provider_; }
+    size_t bytes() const { return bytes_; }
+};
+struct ggml_cuda_eager_pool_stats {
+    size_t limit, physical_charge, active_charge, peak_charge, evicted_charge, oversized_skipped;
+};
+// Owner-idle transition only. Supported: integrated gfx1151, legacy pool,
+// stream0, no HIP graph support/capture. Every allocation additionally checks
+// the calling-thread eager override and provider identity. nullptr disables.
+GGML_BACKEND_API bool
+ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
+                                        std::shared_ptr<ggml_cuda_eager_pool_budget> budget);
+// Snapshot on the same execution owner thread, not a concurrent metrics API.
+GGML_BACKEND_API bool ggml_backend_cuda_get_eager_pool_stats(ggml_backend_t backend,
+                                                             ggml_cuda_eager_pool_stats *stats);
+GGML_BACKEND_API std::unique_ptr<ggml_cuda_workspace_reservation>
+ggml_backend_cuda_reserve_workspace(ggml_backend_t backend, size_t bytes,
+                                    ggml_cuda_workspace_kind kind);
 // Device-wide binding, including every context's pool on that device. Install
 // after separately admitted model weights but BEFORE KV/workspace allocation.
 // Replacement/detach requires all scoped tickets and pooled capacities gone.

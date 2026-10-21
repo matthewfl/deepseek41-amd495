@@ -10,6 +10,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 
 #if defined(GGML_USE_HIP)
 #define GGML_COMMON_DECL_HIP
@@ -1216,6 +1217,7 @@ struct ggml_cuda_pool {
     virtual void free(void * ptr, size_t size) = 0;
     virtual bool is_legacy() const = 0;
     virtual size_t trim() = 0;
+    virtual bool local_stream0_only() const { return false; }
 };
 
 template<typename T>
@@ -1671,6 +1673,9 @@ struct ggml_backend_cuda_context {
     static std::unique_ptr<ggml_cuda_pool> new_pool_for_device(int device, int stream_no);
 
     ggml_cuda_pool & pool(int device) {
+        if (pools[this->device][0] && pools[this->device][0]->local_stream0_only() &&
+            (device != this->device || curr_stream_no != 0))
+            throw std::logic_error("bounded eager pool requires local stream0");
         if (pools[device][curr_stream_no] == nullptr) {
             pools[device][curr_stream_no] = new_pool_for_device(device, curr_stream_no);
         }
