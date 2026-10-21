@@ -175,3 +175,33 @@ separately from a witnessed two-decoder interval; use an explicit output budget
 or the short cached continuation phase to establish the latter. Do not extend
 the ten-minute cap silently or infer parallel model execution merely from
 overlapping HTTP request lifetimes.
+
+## First extraction checkpoint
+
+The serial implementation now uses internal `DSparkRequestProgress` to own its
+CPU request progress: absolute position and pending seed, emitted-token and
+acceptance counters, width controller/history, and bounded captured-feature
+window. The existing numerical round runs through `advance_round()` exactly
+once per call. The outer serial function still repeats those calls until its
+request ends. Cancellation without a completed step does not invent progress;
+EOS, failure and output caps make the state terminal. Feature-window arithmetic
+and numerical draft/verify/rollback operations retain their existing order.
+
+This internal boundary is deliberately synchronous. It is **not** an externally
+resumable numerical-session API: its callback borrows the serial function's
+cache, target adapter, rollback scratch, sampler/budget linkage and workspace
+leases. None of those owners may be destroyed or lent to another request while
+the callback is active. The production translation unit compiles, and a
+model-free CPU fixture exercises the extracted state with interleaved requests,
+feature-tail replacement, pending-versus-committed accounting, zero acceptance,
+q1, output limits, explicit stop, cancellation, exceptions and reentry. Numerical
+serial-equivalence GPU qualification remains required before calling the
+extraction fully qualified.
+
+The next ownership change is concrete: make the target/rollback/drafter scratch
+and borrowed workspace phase an explicit serial execution owner, separate from
+request CPU state. It must release or fence round-local transactions and any
+shared graph overrides before another request can execute. That owner also
+needs an explicit lifetime contract for the sampler/RNG, budget and callbacks.
+Only after those dependencies survive across calls safely should a resumable
+numerical session be exposed or connected to paged slots.

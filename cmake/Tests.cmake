@@ -27,6 +27,7 @@ ds41_cpu_test(ds41-canonical-expert-file tests/runtime/check_canonical_expert_fi
 ds41_cpu_test(ds41-reserve-only-replacement tests/runtime/check_reserve_only_replacement.cpp)
 ds41_cpu_test(ds41-baseline-startup-admission tests/runtime/check_baseline_startup_admission.cpp)
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
+ds41_cpu_test(ds41-dspark-request-progress tests/runtime/check_dspark_request_progress.cpp)
 
 ds41_cpu_test(ds41-paged-prefix-state tests/runtime/check_paged_prefix_state.cpp)
 target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp

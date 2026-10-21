@@ -22,6 +22,7 @@
 // LUCE_DS4_FULL_SNAP=1 for A/B validation.
 
 #include "deepseek4_dspark.h"
+#include "dspark_request_progress.h"
 #include "thinking_budget.h"
 #include "deepseek4_internal.h"
 #include "cluster/cluster_decision_hooks.h"
@@ -1240,8 +1241,9 @@ bool run_deepseek4_dspark_spec_decode(
         q_cap = DS4_CONSERVATIVE_VERIFY_MAX_TOKENS;
     }
     // See kDs4AdaptiveMinWidth / kDs4VerifyWidthCostMs for the policy.
-    AdaptiveSpecWidth width_controller(
-        q_cap, kDs4AdaptiveMinWidth, adaptive_width && !seq_verify_mode);
+    DSparkRequestProgress request_state(committed, last_tok, n_gen, q_cap,
+                                      kDs4AdaptiveMinWidth, adaptive_width && !seq_verify_mode);
+    auto & width_controller = request_state.width_controller;
     std::vector<float> width_cost_ms((size_t) q_cap + 1, 0.0f);
     for (int width = kDs4AdaptiveMinWidth;
          width <= std::min(q_cap, DS4_Q5_VERIFY_TOKENS); ++width) {
@@ -1331,52 +1333,20 @@ bool run_deepseek4_dspark_spec_decode(
     DeepSeek4StepTelemetry tel{};
     if (timing) target.set_telemetry(&tel);
 
-    // Host feature window ring [feat_row, n_swa] of absolute positions
-    // [committed-N .. committed-1]. Seed from the prefill window.
-    std::vector<float> feat_win((size_t) feat_row * n_swa, 0.0f);
-    int win_have = win_len > n_swa ? n_swa : win_len;
-    if (prompt_feature_window && win_have > 0) {
-        // copy the last win_have columns of the prefill window
-        const int src_off = (win_len - win_have);
-        std::memcpy(feat_win.data(),
-                    prompt_feature_window + (size_t) src_off * feat_row,
-                    sizeof(float) * (size_t) feat_row * win_have);
-    }
-    int feat_count = win_have;   // number of valid feature columns ending at committed-1
-
-    auto push_features = [&](const float * cols, int count) {
-        if (!cols || count <= 0) return;
-        if (count >= n_swa) {
-            std::memcpy(
-                feat_win.data(), cols + (size_t) (count - n_swa) * feat_row,
-                sizeof(float) * (size_t) feat_row * n_swa);
-            feat_count = n_swa;
-            return;
-        }
-
-        // Shift at most once per accepted speculative block. The old
-        // per-column loop moved the full ~7.5 MiB window up to four times per
-        // q4 step even though only the final contiguous suffix was observable.
-        const int keep = std::min(feat_count, n_swa - count);
-        const int drop = feat_count - keep;
-        if (drop > 0 && keep > 0) {
-            std::memmove(
-                feat_win.data(), feat_win.data() + (size_t) drop * feat_row,
-                sizeof(float) * (size_t) feat_row * keep);
-        }
-        std::memcpy(
-            feat_win.data() + (size_t) keep * feat_row, cols,
-            sizeof(float) * (size_t) feat_row * count);
-        feat_count = keep + count;
-    };
-
-    int lt = last_tok;
-    int pos = committed;      // absolute position of the seed (block slot 0)
-    int n_generated = 0;
-    long accept_sum = 0, offered_sum = 0, steps = 0;
-    std::vector<long> width_steps((size_t) q_cap + 1, 0);
-    bool ok = true;
-    bool stop_requested = false;
+    // CPU request state is separate from this call's numerical/workspace
+    // owners. The latter still must outlive every synchronous round below.
+    request_state.seed_features(prompt_feature_window, win_len, feat_row, n_swa);
+    auto & feat_win = request_state.features;
+    auto & feat_count = request_state.feature_count;
+    auto & lt = request_state.pending_token;
+    auto & pos = request_state.position;
+    auto & n_generated = request_state.generated;
+    auto & accept_sum = request_state.accepted;
+    auto & offered_sum = request_state.offered;
+    auto & steps = request_state.steps;
+    auto & width_steps = request_state.width_steps;
+    auto & ok = request_state.ok;
+    auto & stop_requested = request_state.stop_requested;
 
     std::vector<float> noise_embed((size_t) n_embd * block);
     std::vector<int32_t> noise_ids(block);
@@ -1475,7 +1445,11 @@ bool run_deepseek4_dspark_spec_decode(
         return ran;
     };
 
-    while (n_generated < n_gen) {
+    // Retain the existing round's lexical ownership and control flow. The
+    // single-iteration block turns its early exits into one bounded call;
+    // nested acceptance/replay loops keep their existing break semantics.
+    const auto numerical_round = [&] {
+      do {
         if (is_cancelled && is_cancelled()) break;
         const SpecClock::time_point step_t0 = SpecClock::now();
         const int ctx_len = feat_count < n_swa ? feat_count : n_swa;
@@ -2071,7 +2045,7 @@ bool run_deepseek4_dspark_spec_decode(
         t0 = SpecClock::now();
         const std::vector<float> & feats = target.last_features();
         const int fN = full_snap ? target.last_verify_n() : accept;
-        push_features(feats.data(), fN);
+        request_state.push_features(feats.data(), fN);
         tm_feat += spec_ms_since(t0);
         // Forced steps and the step the hook cut short say nothing about the
         // drafter: keep both out of the width controller and the statistics.
@@ -2115,6 +2089,7 @@ bool run_deepseek4_dspark_spec_decode(
                 tm_probe_wait / steps, tm_apply / steps, tm_feat / steps);
         }
         if (hit_eos || stop_requested) {
+            request_state.finish();
             // Head-local stop while the workers would keep going: send the
             // empty end marker for the step they are about to ask for. When
             // the loop ends on every rank anyway (EOS, or the token budget is
@@ -2157,13 +2132,15 @@ bool run_deepseek4_dspark_spec_decode(
             }
             break;
         }
+      } while (false);
+    };
+    while (request_state.can_advance()) {
+        request_state.advance_round(numerical_round);
     }
 
     const double total_ms = spec_ms_since(run_t0);
     if (accept_rate_out) {
-        *accept_rate_out = offered_sum > 0
-            ? (float) accept_sum / (float) offered_sum
-            : 0.0f;
+        *accept_rate_out = request_state.acceptance_rate();
     }
     std::fprintf(stderr,
                  "[ds4-spec] gen=%d steps=%ld mean_accept=%.2f/%.2f "
