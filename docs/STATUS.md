@@ -218,8 +218,8 @@ regression fails on the old implementation and passes on the fix, including
 low/high acceptance, stale calibration and context-bucket isolation. With the
 measured 173/212 ms q2/q3 costs and modeled 68% independent acceptance, utility
 improved 3.44% and reached 99.18% of the expected best rate. This is policy
-correctness evidence, not an observed server speedup; the loaded diagnostic
-binary predates this change.
+correctness evidence, not an isolated measurement of server speedup. The
+accepted-prefix benchmark includes this policy change.
 
 Single-slot adaptive MTP now uses one multirow expert FFN per layer instead of
 one per proposed token (`72c08a5`). All 24 actual-dimension native/compact/mixed
@@ -228,9 +228,9 @@ route counters and retained sample identities. Compact/mixed q3–5 operator
 speedups were approximately 1.19–1.32×; this is not an end-to-end TPS claim.
 A separate diagnostic branch (`fb7d77c`) reduces execution-cache capacity from
 16 to 12 GiB with the same hard pool bounds and 8 GiB host reserve. Startup
-admits full baseline plus MTP on this machine. Its full-model run now demonstrates full residency and 518.41 prefill TPS,
-but only 7.810 decode TPS; the smaller allowance is not a production default
-or a universal shape bound.
+admits full baseline plus MTP on this machine. Its older result was 518.41
+prefill / 7.810 decode TPS, superseded by the accepted-prefix measurement above.
+The smaller allowance is not a production default or a universal shape bound.
 
 ## Implemented system
 
