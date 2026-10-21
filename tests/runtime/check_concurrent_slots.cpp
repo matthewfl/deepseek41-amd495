@@ -19,6 +19,9 @@ int main() {
         output.spec_accepted = 1; output.spec_proposed = 2;
         result.decode.push_back(output);
         assert(validate_step_result(plan, result, 1).empty());
+        result.decode[0].committed_tokens.clear();
+        assert(!validate_step_result(plan, result, 1).empty());
+        result.decode[0].committed_tokens = {8};
         plan.decode[0].max_new_tokens = 1;
         assert(!validate_step_result(plan, result, 1).empty());
         plan.decode[0].max_new_tokens = 3;

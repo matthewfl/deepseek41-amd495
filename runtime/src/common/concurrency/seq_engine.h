@@ -433,7 +433,8 @@ inline std::string validate_step_result(
                 return "successful decode has invalid payload";
             if (output.committed_tokens.size() >= size_t(output_budgets[size_t(output.slot)]))
                 return "decode output burst exceeds remaining output budget";
-            if (output.spec_accepted > output.spec_proposed ||
+            if (output.spec_accepted > output.committed_tokens.size() ||
+                output.spec_accepted > output.spec_proposed ||
                 output.spec_proposed >= uint64_t(output_budgets[size_t(output.slot)]))
                 return "decode output has invalid speculation accounting";
             if (!speculation_allowed[(size_t)output.slot] &&
