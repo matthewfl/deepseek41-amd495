@@ -14636,7 +14636,10 @@ static bool dspark_update_context_kv_cache(
         // the valid span only grows until it fills, so the rows ahead of it
         // stay zero in both buffers.
         if (!W.win_buf || W.backend != backend || W.drafter != (const void *) &d) {
-            if (W.win_buf) ggml_backend_buffer_free(W.win_buf);
+            if (W.win_buf) {
+                if (W.backend) ggml_backend_synchronize(W.backend);
+                ggml_backend_buffer_free(W.win_buf);
+            }
             if (W.win_ctx) ggml_free(W.win_ctx);
             W.win_buf = nullptr; W.win_ctx = nullptr; W.win[0] = W.win[1] = nullptr;
             ggml_init_params ip{};
