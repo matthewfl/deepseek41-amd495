@@ -78,8 +78,10 @@ class ServerConfigTests(unittest.TestCase):
         self.assertEqual(command[:2], [str(binary), str(config.prepared_model)])
         self.assertNotIn("--profile", command)
 
-    def test_serial_alias_and_concurrent_paged_prefix_reuse_are_enabled(self):
-        for concurrency, slots in ((1, "1"), (2, "2"), (4, "4")):
+    def test_paged_checkpoint_retention_uses_admitted_capacity_not_decoder_count(self):
+        # Two decoders need spare capture slots while their original prefix
+        # checkpoints are still held; the native startup plan reserves four.
+        for concurrency, slots in ((1, "1"), (2, "4"), (3, "4"), (4, "4")):
             config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\n'
                                f'[server]\nconcurrency={concurrency}\n')
             command = config.command(ROOT / "build/server/ds41-server")
