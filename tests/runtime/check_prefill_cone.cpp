@@ -1,5 +1,6 @@
 #include "deepseek4/deepseek4_prefill_plan.h"
 #include <cassert>
+#include "prefill/cone_error_budget.h"
 #include <cstdint>
 using namespace luce::common;
 int main() {
@@ -39,5 +40,15 @@ int main() {
             if(il>1)assert(task.count<segment.count);
         }
     }
+
+    assert(cone_error_metrics({1.f,-1.f},{1.001f,-1.001f}).within_q8_budget());
+    assert(!cone_error_metrics({1.f,-1.f},{1.015f,-1.015f}).within_q8_budget()); // NMSE
+    std::vector<float> reference(1000,1.f), changed=reference;
+    changed[0]+=0.021f;
+    assert(!cone_error_metrics(reference,changed).within_q8_budget()); // peak error
+    assert(!cone_error_metrics({0.f},{0.0001f}).within_q8_budget());
+    assert(cone_error_metrics({0.f},{0.f}).within_q8_budget());
+    assert(!cone_error_metrics({1.f},{NAN}).within_q8_budget());
+    assert(!cone_error_metrics({1.f},{1.f,2.f}).within_q8_budget());
 
 }

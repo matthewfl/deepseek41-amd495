@@ -21,31 +21,46 @@ Validation checks each interval, request identity, publication epoch and sampled
 position before any committed journal changes. The existing full-chunk commit
 API remains available unchanged.
 
-The synthetic GPU regression runs four layers over two 512-token chunks using
-shared immutable random weights. With dense-flash attention and the generic Q8
-GEMM path, it compares against canonical dense-flash
-prefill and verifies 2,688 committed FFN rows instead of 4,096, byte-identical
-retained raw/compressed/index/compressor state, matching counters and Engram
-history, and exact continued-token logits. A second run stops at token 512,
-checks its bounded state against a separate canonical reference, then resumes
-the same cache to token 1,024 and checks the final state. The existing two-layer
-executor regression also passes, including cancellation, import, page ownership
-and checkpoint resume. Separate GPU journal tests accept suffix and zero-row
-manifests and reject false counts or out-of-chunk intervals.
+The synthetic GPU regression uses shared immutable random weights. Its small
+geometry runs four layers over two 512-token chunks and verifies 2,688
+committed FFN rows instead of 4,096. Source raw rings, every compressed/indexer
+and compressor payload, counters and Engram history must remain byte-identical.
+The fixture also checks an interior checkpoint and resumes the same cache to
+the final boundary.
 
-Under the full normal launch defaults, integrated qualification currently fails
-byte equality in the late raw KV rings. The source KV, compressed, indexer and
-compressor checks still pass. The difference isolates to the existing dense-Q8
-GEMM dispatch boundary: 512-row tasks use Q8 weights with F16 activations, while
-cropped 384/256-row tasks use a different activation-quantization path. Turning
-off dense-Q8 for diagnosis makes the comparison exact, but the production
-dispatch remains unchanged. Error quantification and a reference that accounts
-for these precision boundaries are pending; normal-profile cone qualification
-is incomplete.
+The normal dense-Q8 GEMM dispatch changes activation representation at 512
+rows: larger tasks use F16 activations, while cropped 384/256-row tasks use the
+existing integer-activation path. Exact equality across that boundary is not a
+valid arithmetic invariant. Only the small geometry's late raw rings and
+continued logits receive a component error budget: NMSE at most `2e-4`
+(relative RMS error about 1.4%) **and** maximum absolute error at most 2% of the
+reference peak magnitude. Nonfinite values, shape changes and errors against
+an all-zero reference fail. Both limits apply; a low average error cannot hide
+an excessive peak. This is an explicit Q8 activation-error budget for the
+bounded probe, consistent with the existing quantized-operator checks; it is
+not a full-model quality threshold or a guarantee over arbitrary inputs.
+
+An independent large geometry uses 2,048 tokens and a 256-token raw window.
+Its cropped tasks retain at least 512 rows, preserving the same activation
+representation. All bounded state and continued logits must remain exact in
+that case, including checkpoint-and-resume. The test therefore separates cone
+and ownership correctness from the known activation-precision boundary without
+changing production dispatch or requiring a slower kernel for bitwise results.
+
+The observed small probe had late raw-ring NMSE `2.878e-5` and `6.558e-5`, with
+maximum errors 0.0234 and 0.0382 against reference peaks 4.39 and 4.02.
+Continued-logit NMSE was `7.174e-5`, with maximum error 0.02485 against a peak of
+2.708. The large matching-precision geometry passed exact comparison. These
+are random-weight component measurements, not model-quality scores.
+
+The existing two-layer executor regression covers cancellation, import, page
+ownership and checkpoint resume. Separate GPU journal tests accept suffix and
+zero-row manifests and reject false counts or out-of-chunk intervals.
 
 These tests do not measure full-model throughput or compare discarded late
 prefix HC values. The pruning fixture checks populated Engram token history;
 it does not load an Engram table. Engram-bearing layers before the dependency
 cutoff execute unchanged, and later Engram sources are explicitly rejected by
-the existing causal-cone eligibility rule. Full-model concurrent performance
-and continued-request acceptance still require measurement.
+the existing causal-cone eligibility rule. Quality of the full 40-layer model,
+concurrent performance and continued-request acceptance require separate
+measurement; passing this component budget does not establish those results.

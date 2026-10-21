@@ -1,3 +1,4 @@
+#include "cone_error_budget.h"
 // Component fixture: shared immutable random weights, real production stager,
 // multiple chunks, skipped/cropped layers, real tentative journal publication.
 static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
@@ -16,11 +17,10 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  };
  auto error_stats=[&](const char*label,const std::vector<float>&gold,const std::vector<float>&actual){
   need(gold.size()==actual.size()&&!gold.empty(),"conediagnosticshape");
-  double signal=0,error=0,maxabs=0,maxgold=0;
-  for(size_t i=0;i<gold.size();i++){need(std::isfinite(gold[i])&&std::isfinite(actual[i]),"conediagnosticfinite");
-   const double delta=double(actual[i])-gold[i];error+=delta*delta;signal+=double(gold[i])*gold[i];maxabs=std::max(maxabs,std::abs(delta));maxgold=std::max(maxgold,std::abs(double(gold[i])));}
-  printf("CONE error %s values%zu NMSE%.12g maxabs%.12g refmax%.12g exact%d\n",label,gold.size(),signal?error/signal:error,maxabs,maxgold,int(gold==actual));
+  const auto metric=cone_error_metrics(gold,actual);need(metric.valid,"conediagnosticfinite");
+  printf("CONE error %s values%zu NMSE%.12g maxabs%.12g refmax%.12g exact%d\n",label,gold.size(),metric.nmse,metric.maxabs,metric.refmax,int(metric.exact));
   dump((std::string(label)+"-gold").c_str(),gold);dump((std::string(label)+"-actual").c_str(),actual);
+  return metric;
  };
  setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH","1",1);
  const auto shared_layer=w.layers[0];w.layers.assign(layers,shared_layer);w.n_layer=layers;
@@ -84,28 +84,30 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
   return state;
  };
  const auto final_state=bounded_state(canonical);
- const auto actual_state=bounded_state(*actual);
- for(size_t i=0;i<final_state.size();++i)if(final_state[i]!=actual_state[i]) {
-  size_t first=0;while(first<std::min(final_state[i].size(),actual_state[i].size())&&final_state[i][first]==actual_state[i][first])++first;
-  fprintf(stderr,"CONE bounded mismatch section%zu layer%zu field%zu bytes%zu/%zu first%zu\n",i,i/8,i%8,final_state[i].size(),actual_state[i].size(),first);
- }
- for(int il=0;il<layers;il++){
-  const auto &gold=final_state[size_t(il)*8],&value=actual_state[size_t(il)*8];
-  need(gold.size()==value.size()&&gold.size()%2==0,"conerawdiagnosticshape");
-  std::vector<float>a(gold.size()/2),b(a.size());
-  for(size_t i=0;i<a.size();i++){ggml_fp16_t x,y;memcpy(&x,gold.data()+2*i,2);memcpy(&y,value.data()+2*i,2);a[i]=ggml_fp16_to_fp32(x);b[i]=ggml_fp16_to_fp32(y);}
-  error_stats(("raw-layer"+std::to_string(il)).c_str(),a,b);
- }
- // Keep strict acceptance, but first report continued-logit error as well.
- const bool bounded_exact=final_state==actual_state;
+ auto compare_bounded=[&](const auto&gold_state,const auto&actual_state,const char*phase){
+  need(gold_state.size()==actual_state.size(),"coneboundedshapematch");
+  for(size_t section=0;section<gold_state.size();section++){
+   // ONLY the late raw rings cross the known activation-codec boundary.
+   // Source rings, all compressed/indexer/compressor payloads, counters and
+   // Engram history remain byte-exact, including every large-geometry field.
+   const bool mixed_raw=!large && section/8>=2 && section/8<layers && section%8==0;
+   if(!mixed_raw){need(gold_state[section]==actual_state[section],"coneexactboundedstate");continue;}
+   const auto&a=gold_state[section],&b=actual_state[section];
+   need(a.size()==b.size()&&a.size()%2==0,"conerawdiagnosticshape");
+   std::vector<float>x(a.size()/2),y(x.size());
+   for(size_t i=0;i<x.size();i++){ggml_fp16_t u,v;memcpy(&u,a.data()+2*i,2);memcpy(&v,b.data()+2*i,2);x[i]=ggml_fp16_to_fp32(u);y[i]=ggml_fp16_to_fp32(v);}
+   const auto metric=error_stats((std::string(phase)+"-raw-layer"+std::to_string(section/8)).c_str(),x,y);
+   need(metric.within_q8_budget(),"conemixedactivationrawerrorbudget");
+  }
+ };
+ compare_bounded(final_state,bounded_state(*actual),"final");
  // Continued q1 reads the retained KV/compressor state after the cold prefix.
  std::vector<float>hc,gold_next,actual_next;
  need(deepseek4_step_layer_range(backend,0,w,canonical,hc,embed.data(),1,N,0,layers,&gold_next,tokens.data()),"conegoldcontinuedq1");
  need(deepseek4_step_layer_range(backend,0,w,*actual,hc,embed.data(),1,N,0,layers,&actual_next,tokens.data()),"coneactualcontinuedq1");
- error_stats("continued-logits",gold_next,actual_next);
- need(bounded_exact,"coneallboundedstatesandEngramhistoryexact");
- need(gold_next==actual_next&&!gold_next.empty(),"conecontinuedlogitsexact");
- printf("PASS realstagercone: %llu FFNrows versus%d; %s/4layers; retainedKV/compressor bytes + continuedlogits exact\n",(unsigned long long)expected_total,N*layers,large?"large-cropped-tasks>=512":"2chunks");
+ const auto logit_error=error_stats("continued-logits",gold_next,actual_next);
+ need(large ? logit_error.exact : logit_error.within_q8_budget(),"conecontinuedlogitsacceptance");
+ printf("PASS realstagercone: %llu FFNrows versus%d; %s/4layers; retainedstate+continuedlogits %s\n",(unsigned long long)expected_total,N*layers,large?"large-cropped-tasks>=512":"2chunks",large?"exact":"Q8-budget-late-raw/logits; otherstate exact");
  // Stop at a real interior checkpoint, retain its exact bounded state, then
  // resume the SAME executor/cache to the final prompt boundary.
  executor->reset();
@@ -118,11 +120,12 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  need(executor->begin(783,tokens.data(),N,decoders,error,N/2),error.c_str());
  bool checkpoint_seen=false;steps=0;
  for(;;){auto p=executor->step(decoders,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);need(++steps<32,"conecheckpointboundedsteps");
-  if(p==AdaptivePrefillStager::Progress::Checkpoint){need(!checkpoint_seen&&executor->completed_tokens()==N/2,"coneexactcheckpointboundary");checkpoint_seen=true;need(bounded_state(*executor->checkpoint_cache())==checkpoint_state,"conecheckpointboundedstateexact");}
+  if(p==AdaptivePrefillStager::Progress::Checkpoint){need(!checkpoint_seen&&executor->completed_tokens()==N/2,"coneexactcheckpointboundary");checkpoint_seen=true;compare_bounded(checkpoint_state,bounded_state(*executor->checkpoint_cache()),"checkpoint");}
   if(p==AdaptivePrefillStager::Progress::Complete)break;
  }
- need(checkpoint_seen&&bounded_state(*executor->completed_cache())==final_state,"coneresumedfinalstateexact");
- printf("PASS realstagercone checkpoint%d resume%d: raw/comp/index/compressor counters + Engramhistory exact at both boundaries\n",N/2,N);
+ need(checkpoint_seen,"conecheckpointseen");
+ compare_bounded(final_state,bounded_state(*executor->completed_cache()),"resumed");
+ printf("PASS realstagercone checkpoint%d resume%d: raw/comp/index/compressor counters + Engramhistory exact; late-raw %s at both boundaries\n",N/2,N,large?"exact":"Q8-budget");
  free_deepseek4_cache(checkpoint_gold);
  executor->reset();executor.reset();w.adaptive_runtime.reset();registry.reset();
  free_deepseek4_cache(canonical);ggml_backend_buffer_free(jbuf);ggml_free(jctx);
