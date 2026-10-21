@@ -24,6 +24,7 @@
 #include "deepseek4_image_admission.h"
 #include "deepseek4_seq_engine.h"
 #include "../common/optional_workspace_loans.h"
+#include "../common/execution_admission.h"
 
 #include "ggml.h"
 #include "ggml-backend.h"
@@ -187,6 +188,7 @@ private:
     void invalidate_live_session();
     bool adaptive_admission_ready() const noexcept;
     std::shared_ptr<void> acquire_execution_activity();
+    ExecutionAdmission execution_admission_;
     struct ForegroundHandle;
     std::shared_ptr<ForegroundHandle> foreground_handle_;
     void publish_foreground_handle();

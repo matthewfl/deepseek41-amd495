@@ -5514,14 +5514,12 @@ std::shared_ptr<void> DeepSeek4Backend::acquire_execution_activity() {
     auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
     if (handle && handle->state) {
         auto weak = handle->registry;
-        for (;;) {
-            auto registry = weak.lock();
-            if (!registry) return {};
-            registry->wait_for_execution_ready(); // No foreground/GPU lease while waiting.
-            auto activity = acquire_foreground_activity();
-            if (registry->execution_ready()) return activity;
-            // A pressure drain raced admission. Drop this guard before retrying.
-        }
+        auto registry = weak.lock();
+        if (!registry) return {};
+        return execution_admission_.acquire(
+            [&] { registry->wait_for_execution_ready(); },
+            [&] { return acquire_foreground_activity(); },
+            [&] { return registry->execution_ready(); });
     }
 #endif
     return {};
@@ -6339,7 +6337,7 @@ bool DeepSeek4Backend::snapshot_restore(int slot) {
 
 GenerateResult DeepSeek4Backend::restore_and_generate_impl(
         int slot, const GenerateRequest & req, const DaemonIO & io) {
-    auto foreground_activity = acquire_foreground_activity();
+    auto foreground_activity = acquire_execution_activity();
     GenerateResult result;
     if (!adaptive_admission_ready()) {
         result.fail(GenerateErrorCode::ResourceExhausted,
