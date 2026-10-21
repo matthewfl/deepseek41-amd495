@@ -936,7 +936,8 @@ static bool ds4_build_fused_verify_graph(
             // Indexed paged decode reads canonical F16 history through a
             // logical-to-physical map. Only the small raw/current span is staged.
             const bool direct_paged = w.shared_index_topk && w.head_dim == 512 &&
-                ratio > 0 && std::all_of(paged_rows->at((size_t) il).begin(),
+                w.n_rot == 64 && w.n_head % 4 == 0 &&
+                w.n_indexer_top_k > 0 && w.n_indexer_top_k <= 1024 && ratio > 0 && std::all_of(paged_rows->at((size_t) il).begin(),
                     paged_rows->at((size_t) il).end(), [&](const auto & row) {
                         return row.compressed_history.size() > size_t(w.n_indexer_top_k);
                     });
