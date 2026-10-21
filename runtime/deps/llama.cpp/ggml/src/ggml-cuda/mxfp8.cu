@@ -30,7 +30,15 @@ static __global__ void __launch_bounds__(32*MXFP8_MMV_WARPS) mul_mat_vec_mxfp8(
     for (int j = 0; j < ncols; ++j) {
         acc[j] = 0.0f;
     }
+// gfx1151's two-block unroll schedules the four-column specialization
+// poorly (less dual-FMA issue), despite no register spills. One-block
+// scheduling preserves each column's FMA order and improves the measured
+// q4 projections; production q5 benefits through its existing 4+1 split.
+#if defined(__gfx1151__)
+#pragma unroll (ncols == 4 ? 1 : 2)
+#else
 #pragma unroll 2
+#endif
     for (int ib = 0; ib < nblocks; ++ib) {
         const uint2 q = ((const uint2 *) x[ib].qs)[lane];
         const float d = mxfp8_scale(x[ib].e[lane/4]);
