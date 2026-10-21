@@ -51,12 +51,11 @@ inline PagedMtpMemoryPlan plan_paged_mtp_memory(const PagedMtpMemoryGeometry &g)
         mtp_geometry_pages(luce::common::dspark_projected_context_bytes(g.projected));
     p.slot_host_context = mtp_geometry_pages(luce::common::dspark_context_host_bytes(g.projected));
     p.slot_request_scratch = mtp_geometry_pages(luce::common::DSparkHostScratchGeometry{
-        size_t(g.embedding), size_t(g.draft_block), size_t(g.capture_layers), size_t(g.vocabulary)}.bytes());
-    // Sampling has at most five simultaneous rows plus the persistent request
-    // history. Reserve its control storage even for requests that stay greedy.
-    p.slot_sampling_metadata = mtp_geometry_pages(mtp_geometry_add(
-        mtp_geometry_mul(mtp_geometry_mul(g.verify_rows, g.vocabulary), sizeof(std::pair<float, int>)),
-        mtp_geometry_mul(mtp_geometry_mul(g.verify_rows + 1, mtp_geometry_add(g.max_context, 5)), sizeof(int32_t))));
+        size_t(g.embedding), size_t(g.draft_block), size_t(g.capture_layers), size_t(g.vocabulary),
+        size_t(g.max_context), true}.bytes());
+    // Payload arrays (including five concurrent sampler workspaces) live in
+    // slot_request_scratch. Small fixed row/controller containers are metadata.
+    p.slot_sampling_metadata = mtp_geometry_pages(mtp_geometry_add(4096, mtp_geometry_mul(g.draft_block,128)));
     p.slot_persistent = mtp_geometry_add(
         p.slot_features, mtp_geometry_add(p.slot_projected_context,
             mtp_geometry_add(p.slot_host_context, mtp_geometry_add(p.slot_request_scratch, p.slot_sampling_metadata))));

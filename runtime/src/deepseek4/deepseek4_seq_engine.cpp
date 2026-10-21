@@ -72,16 +72,20 @@ SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
         if (slot.sampler.needs_logit_processing()) {
             state->sampler.emplace();
             state->sampler->cfg = slot.sampler;
-            state->sampler->history = slot.sample_history;
-            state->sampler->history.push_back(input.token);
             state->sampler->rng = &slot.rng;
         }
         const DSparkHostScratchGeometry scratch_geometry{size_t(b_.w_.n_embd),
                                                        size_t(b_.spec_drafter_->block_size),
-                                                       capture.layer_ids.size(), size_t(b_.w_.n_vocab)};
+                                                       capture.layer_ids.size(), size_t(b_.w_.n_vocab),
+                                                       size_t(slots_.max_context()), bool(state->sampler)};
         auto scratch_owner = allocate_paged_feature_owner(b_.backend_,
             b_.w_.adaptive_runtime->owner_metadata_pool(), scratch_geometry.bytes());
         auto host_scratch = scratch_geometry.bind(scratch_owner->data(), scratch_owner->size(), scratch_owner);
+        if (state->sampler) {
+            state->sampler->bind_history(host_scratch.history,
+                {slot.sample_history.data(),slot.sample_history.size()});
+            state->sampler->append_history(input.token);
+        }
         state->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
             b_.backend_, b_.cfg_.device.gpu, b_.w_, *b_.spec_drafter_, state->target,
             slot.cur_pos, input.token, input.max_new_tokens, state->budget,

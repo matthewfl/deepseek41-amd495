@@ -30,8 +30,8 @@ namespace {
 // cut. Each level's cost is proportional to its (shrinking) range, so total
 // work is O(cand.size()), not O(cand.size() log cand.size()) like a full sort,
 // regardless of where the cutoff lands.
-template <typename Mass, typename MassFn>
-size_t nucleus_cutoff(std::vector<std::pair<Mass, int>> & cand, double target, MassFn mass_of) {
+template <typename Candidates, typename MassFn>
+size_t nucleus_cutoff(Candidates & cand, double target, MassFn mass_of) {
     constexpr size_t kBaseCase = 64;
     size_t lo = 0, hi = cand.size();
     while (hi - lo > kBaseCase) {
@@ -108,12 +108,30 @@ int sample_from_gpu_probs(std::vector<float> & probs, double top_p, double r_uni
 // the logit `logit_at(token)` refers to. sample_logits and
 // sampler_distribution both use it, so the speculative verifier's rows see
 // exactly the logits the AR draw does.
-template <typename LogitAt>
-void apply_sampler_penalties(const SamplerCfg & cfg, const std::vector<int32_t> & history,
-                             int vocab, LogitAt logit_at) {
+template <typename History, typename LogitAt>
+void apply_sampler_penalties(const SamplerCfg & cfg, const History & history,
+                             int vocab, LogitAt logit_at, BufferView<int32_t> counts = {}) {
     if (history.empty()) return;
     const int win  = std::min((int)history.size(), cfg.rep_window);
     const int from = (int)history.size() - win;
+    if (!counts.empty()) {
+        if (counts.size() < size_t(vocab)) throw std::length_error("sampler count workspace");
+        std::fill_n(counts.data(), vocab, 0);
+        for (int i=from; i<int(history.size()); ++i) {
+            const auto token=history[size_t(i)];
+            if (token>=0 && token<vocab) ++counts[size_t(token)];
+        }
+        for (int token=0; token<vocab; ++token) {
+            if (!counts[size_t(token)]) continue;
+            float &value=logit_at(token);
+            if (cfg.rep_pen>1.f) value=value>0.f ? value/cfg.rep_pen : value*cfg.rep_pen;
+            if (cfg.freq_pen!=0.f || cfg.pres_pen!=0.f) {
+                value -= cfg.freq_pen * counts[size_t(token)];
+                value -= cfg.pres_pen;
+            }
+        }
+        return;
+    }
     // Multiplicative repetition penalty (HuggingFace-style).
     if (cfg.rep_pen > 1.0f) {
         std::unordered_set<int> seen;
@@ -288,22 +306,19 @@ int sample_logits(const float * logits_in,
     return sample_logits_chain(masked.data(), vocab, cfg, history, rng);
 }
 
-void sampler_distribution(const float * logits_in,
-                          int vocab,
-                          const SamplerCfg & cfg,
-                          const std::vector<int32_t> & history,
-                          std::vector<std::pair<float, int>> & cand) {
+template<class History, class Candidates, class Floats, class Doubles, class DoubleCandidates>
+void sampler_distribution_impl(const float *logits_in, int vocab, const SamplerCfg &cfg,
+    const History &history, Candidates &cand, Floats &z, Doubles &zd,
+    DoubleCandidates &cd, Floats &probs, BufferView<int32_t> counts = {}) {
     // Same chain as sample_logits (penalties, top_k, temperature, top_p). The
     // no-top_k path computes each exponential once in double, as
     // sample_logits' cutoff does, keeps only the tokens at or above a mass
     // bound tau that the nucleus cannot extend below, and sorts those
     // (nucleus_cutoff when more than 4096 survive): the verifier builds this
     // for up to five rows per speculative step over the full vocabulary.
-    thread_local std::vector<float> z;
-    thread_local std::vector<double> zd;
     z.assign(logits_in, logits_in + vocab);
     if (cfg.constraint && cfg.constraint->engaged()) cfg.constraint->mask(z.data(), vocab);
-    apply_sampler_penalties(cfg, history, vocab, [&](int t) -> float & { return z[(size_t) t]; });
+    apply_sampler_penalties(cfg, history, vocab, [&](int t) -> float & { return z[(size_t) t]; }, counts);
     if (cfg.temp <= 0.0f) {
         const int best = (int) (std::max_element(z.begin(), z.end()) - z.begin());
         cand.assign(1, {1.0f, best});
@@ -340,7 +355,6 @@ void sampler_distribution(const float * logits_in,
         // tokens at or above tau already reach the target mass and the cut
         // falls among them. Only those need sorting.
         const double tau = (1.0 - (double) cfg.top_p) * Z / vocab;
-        thread_local std::vector<std::pair<double, int>> cd;
         cd.clear();
         for (int i = 0; i < vocab; i++) {
             if (zd[(size_t) i] >= tau) cd.push_back({zd[(size_t) i], i});
@@ -366,7 +380,7 @@ void sampler_distribution(const float * logits_in,
     }
     // top_k path: softmax over the kept candidates, then top_p within them.
     const float maxv = cand.front().first * inv_t;
-    std::vector<float> probs(cand.size());
+    probs.resize(cand.size());
     double Z = 0.0;
     for (size_t i = 0; i < cand.size(); i++) {
         probs[i] = std::exp(cand[i].first * inv_t - maxv);
@@ -388,7 +402,34 @@ void sampler_distribution(const float * logits_in,
     for (size_t i = 0; i < cand.size(); i++) cand[i].first = probs[i];
 }
 
-int sampler_draw(const std::vector<std::pair<float, int>> & cand, double r_uniform) {
+void sampler_distribution(const float *logits, int vocabulary, const SamplerCfg &cfg,
+        const std::vector<int32_t> &history, std::vector<std::pair<float,int>> &output) {
+    thread_local std::vector<float> z, probabilities;
+    thread_local std::vector<double> masses;
+    thread_local std::vector<std::pair<double,int>> candidates;
+    sampler_distribution_impl(logits, vocabulary, cfg, history, output,
+                              z, masses, candidates, probabilities);
+}
+void sampler_distribution_bounded(const float *logits, int vocabulary, const SamplerCfg &cfg,
+        BufferView<const int32_t> history, BoundedHostBuffer<std::pair<float,int>> &output,
+        SamplerDistributionWorkspace &workspace) {
+    if (vocabulary<1 || !output.bounded() || !workspace.logits.bounded() ||
+        !workspace.probabilities.bounded() || !workspace.masses.bounded() ||
+        !workspace.candidates.bounded() || !workspace.counts.bounded())
+        throw std::invalid_argument("sampler requires admitted bounded workspace");
+    workspace.logits.resize(size_t(vocabulary));
+    workspace.probabilities.resize(size_t(vocabulary));
+    workspace.masses.resize(size_t(vocabulary));
+    workspace.candidates.reserve(size_t(vocabulary));
+    workspace.counts.resize(size_t(vocabulary));
+    output.reserve(size_t(vocabulary));
+    sampler_distribution_impl(logits, vocabulary, cfg, history, output,
+        workspace.logits, workspace.masses, workspace.candidates, workspace.probabilities,
+        workspace.counts.span());
+}
+
+template<class Candidates>
+int sampler_draw_impl(const Candidates & cand, double r_uniform) {
     // Same inverse-CDF walk as draw_from_weights, but zero-weight entries are
     // never returned: speculative sampling zeroes a rejected candidate in place
     // and a uniform of exactly 0 would otherwise select it when it leads.
@@ -405,6 +446,13 @@ int sampler_draw(const std::vector<std::pair<float, int>> & cand, double r_unifo
     }
     return last >= 0 ? last : cand.back().second;
 }
+int sampler_draw(const std::vector<std::pair<float,int>> &cand, double uniform) {
+    return sampler_draw_impl(cand, uniform);
+}
+int sampler_draw(BufferView<const std::pair<float,int>> cand, double uniform) {
+    return sampler_draw_impl(cand, uniform);
+}
+
 
 bool parse_sampler_token(std::string & line, SamplerCfg & out) {
     auto pos = line.find(" samp=");

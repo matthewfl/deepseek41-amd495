@@ -1,4 +1,9 @@
 #pragma once
+#include "common/bounded_host_buffer.h"
+#include "common/sampler.h"
+#include <array>
+#include <new>
+#include <type_traits>
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -8,20 +13,7 @@
 #include <vector>
 
 namespace luce::common {
-template<class T> class DSparkSpan {
-    T *data_ = nullptr;
-    size_t size_ = 0;
-public:
-    DSparkSpan() = default;
-    DSparkSpan(T *data, size_t size) : data_(data), size_(size) {}
-    T *data() const { return data_; }
-    size_t size() const { return size_; }
-    bool empty() const { return size() == 0; }
-    DSparkSpan subspan(size_t offset, size_t count) const {
-        if (offset > size_ || count > size_ - offset) throw std::out_of_range("DSpark span");
-        return {data_ + offset, count};
-    }
-};
+template<class T> using DSparkSpan = BufferView<T>;
 // A vector compatibility sink or a bounded admitted output. Capacity is checked
 // before a graph/readback writes; the bounded form never allocates a fallback.
 class DSparkFloatOutput {
@@ -39,69 +31,80 @@ public:
     float * data() const { return vector_ ? vector_->data() : bounded_.data(); }
     size_t capacity() const { return vector_ ? SIZE_MAX : bounded_.size(); }
 };
-class DSparkFloatBuffer {
-    std::vector<float> legacy_;
-    DSparkSpan<float> bounded_;
-    size_t size_ = 0;
-public:
-    void bind(DSparkSpan<float> values) {
-        if (!legacy_.empty() || size_) throw std::logic_error("DSpark buffer already initialized");
-        if (!values.data() || !values.size()) throw std::invalid_argument("empty admitted DSpark buffer");
-        bounded_ = values;
-    }
-    void resize(size_t count) {
-        if (bounded_.data()) {
-            if (count > bounded_.size()) throw std::length_error("DSpark scratch capacity exceeded");
-        } else legacy_.resize(count);
-        size_ = count;
-    }
-    void clear() { resize(0); }
-    bool bounded() const { return bounded_.data() != nullptr; }
-    std::vector<float> &legacy() {
-        if (bounded()) throw std::logic_error("admitted DSpark buffer cannot allocate legacy storage");
-        return legacy_;
-    }
-    void assign(size_t count, float value) { resize(count); std::fill_n(data(), count, value); }
-    size_t size() const { return bounded_.data() ? size_ : legacy_.size(); }
-    bool empty() const { return size() == 0; }
-    float * data() { return bounded_.data() ? bounded_.data() : legacy_.data(); }
-    const float * data() const { return bounded_.data() ? bounded_.data() : legacy_.data(); }
-    float * begin() { return data(); }
-    float * end() { return data() + size(); }
-    DSparkSpan<float> span() { return {data(), size()}; }
+using DSparkFloatBuffer = BoundedHostBuffer<float>;
+struct DSparkSamplingRowScratch {
+    BufferView<float> logits, probabilities;
+    BufferView<double> masses;
+    BufferView<std::pair<double,int>> candidates;
+    BufferView<std::pair<float,int>> distribution;
+    BufferView<int32_t> counts, history;
 };
 struct DSparkHostScratch {
     std::shared_ptr<void> owner;
     DSparkSpan<float> noise, hidden, confidence, padded, padded_confidence, verify_features, verify_logits;
+    std::array<DSparkSamplingRowScratch,5> sampling;
+    BufferView<int32_t> history;
+};
+struct DSparkScratchCursor {
+    unsigned char *base;
+    size_t capacity, offset=0;
+    template<class T> BufferView<T> take(size_t count) {
+        if (offset>SIZE_MAX-(alignof(T)-1)) throw std::overflow_error("DSpark scratch alignment");
+        offset=(offset+alignof(T)-1)/alignof(T)*alignof(T);
+        if (count>(SIZE_MAX-offset)/sizeof(T)) throw std::overflow_error("DSpark scratch geometry");
+        const auto end=offset+count*sizeof(T);
+        if (end>capacity) throw std::length_error("DSpark scratch capacity");
+        auto result=base ? BufferView<T>{reinterpret_cast<T*>(base+offset),count} : BufferView<T>{};
+        if constexpr (!std::is_trivially_default_constructible_v<T>) {
+            static_assert(std::is_trivially_destructible_v<T>);
+            if (base) for (size_t i=0;i<count;++i) ::new (result.data()+i) T{};
+        }
+        offset=end;
+        return result;
+    }
 };
 struct DSparkHostScratchGeometry {
-    size_t embedding, block, capture_layers = 0, vocabulary = 0;
-    static constexpr size_t verify_rows = 5;
-    size_t values() const {
-        if (!embedding || !block || !capture_layers || !vocabulary || block > (SIZE_MAX - 2) / 5 ||
-            5 * block + 2 > SIZE_MAX / embedding)
-            throw std::overflow_error("DSpark host scratch geometry overflow");
-        const size_t count = embedding * (5 * block + 2);
-        if (count > SIZE_MAX / sizeof(float)) throw std::overflow_error("DSpark host scratch byte overflow");
-        if (capture_layers > SIZE_MAX / embedding / verify_rows || vocabulary > SIZE_MAX / verify_rows)
-            throw std::overflow_error("DSpark verification geometry overflow");
-        const size_t features = embedding * capture_layers * verify_rows;
-        const size_t logits = vocabulary * verify_rows;
-        if (features > SIZE_MAX - count || logits > SIZE_MAX - count - features ||
-            count + features + logits > SIZE_MAX / sizeof(float))
-            throw std::overflow_error("DSpark verification byte overflow");
-        return count + features + logits;
+    size_t embedding, block, capture_layers=0, vocabulary=0, max_context=0;
+    bool sampled=false;
+    static constexpr size_t verify_rows=5;
+    DSparkHostScratch layout(DSparkScratchCursor &cursor) const {
+        if (!embedding || !block || !capture_layers || !vocabulary || block>SIZE_MAX-1 ||
+            (sampled && (!max_context || max_context>SIZE_MAX-5)))
+            throw std::overflow_error("DSpark host scratch geometry");
+        auto multiply=[](size_t a,size_t b) {
+            if (b && a>SIZE_MAX/b) throw std::overflow_error("DSpark scratch product");
+            return a*b;
+        };
+        const auto hidden=multiply(embedding,block), padded=multiply(embedding,block+1);
+        DSparkHostScratch result;
+        result.noise=cursor.take<float>(hidden);
+        result.hidden=cursor.take<float>(hidden);
+        result.confidence=cursor.take<float>(hidden);
+        result.padded=cursor.take<float>(padded);
+        result.padded_confidence=cursor.take<float>(padded);
+        result.verify_features=cursor.take<float>(multiply(multiply(embedding,capture_layers),verify_rows));
+        result.verify_logits=cursor.take<float>(multiply(vocabulary,verify_rows));
+        if (sampled) {
+            result.history=cursor.take<int32_t>(max_context+1);
+            for (auto &row:result.sampling) {
+                row.logits=cursor.take<float>(vocabulary);
+                row.probabilities=cursor.take<float>(vocabulary);
+                row.masses=cursor.take<double>(vocabulary);
+                row.candidates=cursor.take<std::pair<double,int>>(vocabulary);
+                row.distribution=cursor.take<std::pair<float,int>>(vocabulary);
+                row.counts=cursor.take<int32_t>(vocabulary);
+                row.history=cursor.take<int32_t>(max_context+5);
+            }
+        }
+        return result;
     }
-    size_t bytes() const { return values() * sizeof(float); }
-    DSparkHostScratch bind(void *data, size_t bytes, std::shared_ptr<void> owner) const {
-        if (!data || !owner || bytes < this->bytes() || uintptr_t(data) % alignof(float))
-            throw std::invalid_argument("DSpark admitted host scratch shape/capacity");
-        auto all = DSparkSpan<float>(static_cast<float *>(data), values());
-        size_t offset = 0;
-        auto take = [&](size_t n) { auto result = all.subspan(offset, n); offset += n; return result; };
-        return {std::move(owner), take(embedding * block), take(embedding * block),
-                take(embedding * block), take(embedding * (block + 1)), take(embedding * (block + 1)),
-                take(embedding * capture_layers * verify_rows), take(vocabulary * verify_rows)};
+    size_t bytes() const { DSparkScratchCursor cursor{nullptr,SIZE_MAX}; (void)layout(cursor);return cursor.offset; }
+    size_t values() const { const auto n=bytes();return n/sizeof(float)+(n%sizeof(float)!=0); }
+    DSparkHostScratch bind(void *data,size_t capacity,std::shared_ptr<void> owner) const {
+        if (!data || !owner || uintptr_t(data)%alignof(std::max_align_t))
+            throw std::invalid_argument("DSpark admitted scratch mapping");
+        DSparkScratchCursor cursor{static_cast<unsigned char*>(data),capacity};
+        auto result=layout(cursor); result.owner=std::move(owner); return result;
     }
 };
 } // namespace luce::common

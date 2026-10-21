@@ -1270,8 +1270,9 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     std::vector<int32_t> noise_ids, draft_tok, tgt_am, round_tokens;
     std::vector<float> draft_confidence, step_confidence;
     DSparkFloatBuffer spec_logits;
-    std::vector<std::vector<std::pair<float,int>>> spec_rows;
-    std::vector<std::vector<int32_t>> spec_hist;
+    std::vector<BoundedHostBuffer<std::pair<float,int>>> spec_rows;
+    std::array<SamplerDistributionWorkspace,5> sampling_workspace;
+    std::vector<BoundedHostBuffer<int32_t>> spec_hist;
     std::unique_ptr<DSparkRowPool> row_pool;
     double tm_draft=0, tm_head=0, tm_save=0, tm_verify=0, tm_apply=0, tm_feat=0;
     double tm_probe_submit=0, tm_probe_wait=0, tm_sample=0;
@@ -1285,6 +1286,12 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     bool initialize(const float * prompt_feature_window, int win_len);
     bool run_split_head(const float * hidden, bool read, std::vector<int32_t> & toks,
                         std::vector<float> * conf, const float * conf_hidden);
+    void build_distribution(const float *logits,size_t row) {
+        if (host_scratch.owner) sampler_distribution_bounded(logits,target_w.n_vocab,sampling->cfg,
+            spec_hist[row].view(),spec_rows[row],sampling_workspace[row]);
+        else sampler_distribution(logits,target_w.n_vocab,sampling->cfg,
+            spec_hist[row].legacy(),spec_rows[row].legacy());
+    }
     void numerical_round();
     bool finish(float * accept_rate_out, DSparkEndState * end_state);
 };
@@ -1555,6 +1562,24 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
     padded_confidence_hidden.assign((size_t) n_embd * (block + 1), 0.0f);
     draft_tok.reserve((size_t) q_cap);
 
+    if (sampling && host_scratch.owner) {
+        if (host_scratch.history.empty()) throw std::invalid_argument("DSpark sampled request lacks admitted history");
+        if (!sampling->admitted_history.bounded()) sampling->bind_history(host_scratch.history);
+        else if (sampling->admitted_history.data()!=host_scratch.history.data() ||
+                 sampling->history_limit!=host_scratch.history.size())
+            throw std::invalid_argument("DSpark sampler history owner mismatch");
+        sampling->history_owner=host_scratch.owner;
+        spec_rows.resize(5);spec_hist.resize(5);
+        for (size_t i=0;i<5;++i) {
+            const auto &source=host_scratch.sampling[i];
+            spec_rows[i].bind(source.distribution);
+            spec_hist[i].bind(source.history);
+            auto &workspace=sampling_workspace[i];
+            workspace.logits.bind(source.logits); workspace.probabilities.bind(source.probabilities);
+            workspace.masses.bind(source.masses); workspace.candidates.bind(source.candidates);
+            workspace.counts.bind(source.counts);
+        }
+    }
     if (sampling) target.set_keep_logits(true);   // verify returns every row's logits
     run_t0 = SpecClock::now();
 
@@ -2058,10 +2083,9 @@ void DSparkSerialSession::Impl::numerical_round() {
                 }
                 if (spec_rows.empty()) spec_rows.resize(1);
                 if (spec_hist.empty()) spec_hist.resize(1);
-                dspark_row_history(sampling->cfg, sampling->history, draft_tok.data(), q - 1,
+                dspark_row_history(sampling->cfg, sampling->history_view(), draft_tok.data(), q - 1,
                                    spec_hist[0]);
-                sampler_distribution(spec_logits.data() + (size_t) (q - 1) * target_w.n_vocab,
-                                     target_w.n_vocab, sampling->cfg, spec_hist[0], spec_rows[0]);
+                build_distribution(spec_logits.data() + size_t(q-1)*target_w.n_vocab,0);
                 std::uniform_real_distribution<double> unif(0.0, 1.0);
                 bonus = sampler_draw(spec_rows[0], unif(*sampling->rng));
                 tm_sample += spec_ms_since(t0);
@@ -2084,11 +2108,9 @@ void DSparkSerialSession::Impl::numerical_round() {
             if (spec_rows.size() < (size_t) q) spec_rows.resize((size_t) q);
             if (spec_hist.size() < (size_t) q) spec_hist.resize((size_t) q);
             const std::function<void(int)> build_row = [&](int i) {
-                dspark_row_history(sampling->cfg, sampling->history, draft_tok.data(), i,
+                dspark_row_history(sampling->cfg, sampling->history_view(), draft_tok.data(), i,
                                    spec_hist[(size_t) i]);
-                sampler_distribution(spec_logits.data() + (size_t) i * target_w.n_vocab,
-                                     target_w.n_vocab, sampling->cfg, spec_hist[(size_t) i],
-                                     spec_rows[(size_t) i]);
+                build_distribution(spec_logits.data() + size_t(i)*target_w.n_vocab,size_t(i));
             };
             if (!row_pool) row_pool = std::make_unique<DSparkRowPool>(std::max(0, q_cap - 1));
             row_pool->run(q, build_row);
@@ -2160,7 +2182,7 @@ void DSparkSerialSession::Impl::numerical_round() {
                              i == accept ? " bonus" : "");
             }
             round_tokens.push_back(t);
-            if (sampling) sampling->history.push_back(t);
+            if (sampling) sampling->append_history(t);
             n_generated++;
             if (on_token && !on_token(t)) stop_requested = true;
             hit_eos = target.is_eos(t);

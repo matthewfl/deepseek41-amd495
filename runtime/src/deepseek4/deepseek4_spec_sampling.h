@@ -31,19 +31,45 @@ struct DSparkSpecSampling {
     SamplerCfg cfg;
     std::vector<int32_t> history;
     std::mt19937_64 * rng = nullptr;
+    std::shared_ptr<void> history_owner;
+    BoundedHostBuffer<int32_t> admitted_history;
+    size_t history_limit=SIZE_MAX;
+    BufferView<const int32_t> history_view() const {
+        return admitted_history.bounded() ? admitted_history.view() : BufferView<const int32_t>{history.data(),history.size()};
+    }
+    void bind_history(BufferView<int32_t> storage, BufferView<const int32_t> source) {
+        if (source.size()>storage.size()) throw std::length_error("DSpark history admission");
+        admitted_history.bind(storage);
+        admitted_history.assign(source.begin(),source.end());
+        history_limit=storage.size();
+        std::vector<int32_t>().swap(history);
+    }
+    void bind_history(BufferView<int32_t> storage) {
+        bind_history(storage,{history.data(),history.size()});
+    }
+    void append_history(int32_t token) {
+        if (history_view().size()>=history_limit) throw std::length_error("DSpark history context bound");
+        if (admitted_history.bounded()) admitted_history.push_back(token);
+        else history.push_back(token);
+    }
 };
 
 // History a verify row's sampler reads: the tail of `history` that the
 // penalties can see (rep_window tokens) followed by draft[1..i]. Empty when no
 // penalty is active, since the chain then ignores history.
-inline void dspark_row_history(const SamplerCfg & cfg, const std::vector<int32_t> & history,
-                               const int32_t * draft, int i, std::vector<int32_t> & out) {
+template<class History, class Output>
+inline void dspark_row_history(const SamplerCfg & cfg, const History & history,
+                               const int32_t * draft, int i, Output & out) {
     out.clear();
     if (!(cfg.rep_pen > 1.0f || cfg.freq_pen != 0.0f || cfg.pres_pen != 0.0f)) return;
     const size_t keep = (size_t) std::max(0, cfg.rep_window);
     const size_t from = history.size() > keep ? history.size() - keep : 0;
     out.assign(history.begin() + (std::ptrdiff_t) from, history.end());
     for (int k = 1; k <= i; k++) out.push_back(draft[k]);
+}
+
+inline int sampler_draw(const BoundedHostBuffer<std::pair<float,int>> &values,double uniform) {
+    return sampler_draw(values.view(),uniform);
 }
 
 // Persistent workers for building verify rows in parallel. One pool lives for
@@ -138,8 +164,9 @@ struct DSparkSampleStep {
 // rows can be built up front. Rows are modified (a rejected candidate's
 // weight is zeroed). Uniforms are drawn in walk order: one per candidate
 // test, one for the final draw.
+template<class Rows>
 inline DSparkSampleStep dspark_spec_sample_accept(
-        std::vector<std::vector<std::pair<float, int>>> & rows,
+        Rows & rows,
         const int32_t * draft, int q, std::mt19937_64 & rng) {
     std::uniform_real_distribution<double> unif(0.0, 1.0);
     DSparkSampleStep step;

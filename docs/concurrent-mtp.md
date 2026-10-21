@@ -570,10 +570,8 @@ reusable, so unstreamed speculative suffixes cannot become prefix hits.
 This is scheduler wiring, not completed launch qualification. The concurrent-MTP
 launch guards remain. The public two-slot session/target numerical fixture and
 the CPU HTTP scheduler fixture cover their respective boundaries; an integrated
-DeepSeek4 sequence-engine test and full-model run remain required. The next
-admission change must also account for the bounded proposal/verification/hidden
-host buffers and request sampler history; these must not be mistaken for pinned
-feature storage merely because the main feature window is admitted.
+DeepSeek4 sequence-engine test and full-model run remain required. The per-slot request scratch described below separately accounts for working
+payloads and sampler history; feature-window admission alone is insufficient.
 
 The sequence engine also allocates a separate admitted pinned request-scratch
 slab for noise embeddings, draft/confidence hidden outputs, padded head inputs,
@@ -581,6 +579,16 @@ and current target feature/logit transfer buffers. Bounded output interfaces
 check capacity before graph execution or copies; dense compatibility callers
 retain their vector wrappers. Current verification features remain stable across
 target commit/replay, and logit consumption shares the same bounded storage.
-The workspace planner includes this per-slot slab. Sampled MTP still requires
-bounded sampler distributions/history and their internal working arrays; its
-existing unsupported-path guards remain until that followup is qualified.
+The workspace planner includes this per-slot slab. The sampled workspaces below extend this same ownership contract. Existing
+unsupported-path guards remain until integrated qualification.
+
+Sampled request scratch now also contains five independent bounded sampler
+workspaces and an admitted token history limited to context plus the pending
+output token. The distribution algorithm is shared with the compatibility
+sampler; penalties use a bounded vocabulary-count array instead of heap hash
+tables. Per-row probabilities, double masses and nucleus candidates live in the
+request slab, so parallel row workers do not share mutable buffers. CPU tests
+compare distributions and draws exactly with the existing sampler across
+temperature, top-k, nucleus and penalty settings, while forbidding heap
+allocation during bounded distribution construction. Native engine numerical
+qualification and existing launch guards remain separate acceptance gates.

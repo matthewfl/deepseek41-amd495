@@ -10,6 +10,7 @@
 // sampling behaviour identical across arches.
 
 #pragma once
+#include "bounded_host_buffer.h"
 
 #include <cstdint>
 #include <memory>
@@ -70,6 +71,17 @@ void sampler_distribution(const float * logits_in,
                           const SamplerCfg & cfg,
                           const std::vector<int32_t> & history,
                           std::vector<std::pair<float, int>> & out);
+
+struct SamplerDistributionWorkspace {
+    BoundedHostBuffer<float> logits, probabilities;
+    BoundedHostBuffer<double> masses;
+    BoundedHostBuffer<std::pair<double, int>> candidates;
+    BoundedHostBuffer<int32_t> counts;
+};
+void sampler_distribution_bounded(const float *logits, int vocabulary, const SamplerCfg &cfg,
+    BufferView<const int32_t> history, BoundedHostBuffer<std::pair<float,int>> &output,
+    SamplerDistributionWorkspace &workspace);
+int sampler_draw(BufferView<const std::pair<float,int>> candidates, double uniform);
 
 // Inverse-CDF draw over (weight, token) pairs; weights need not be normalized.
 int sampler_draw(const std::vector<std::pair<float, int>> & cand, double r_uniform);

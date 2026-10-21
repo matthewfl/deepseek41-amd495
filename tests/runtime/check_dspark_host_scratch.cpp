@@ -4,8 +4,8 @@
 using namespace luce::common;
 int main() {
     DSparkHostScratchGeometry geometry{16, 5, 3, 97};
-    auto storage = std::make_shared<std::vector<float>>(geometry.values() + 2, -7.f);
-    auto scratch = geometry.bind(storage->data() + 1, geometry.bytes(), storage);
+    auto storage = std::make_shared<std::vector<float>>(geometry.values() + 8, -7.f);
+    auto scratch = geometry.bind(storage->data() + 4, geometry.bytes(), storage);
     DSparkFloatBuffer hidden;
     hidden.bind(scratch.hidden);
     hidden.resize(80);
@@ -18,7 +18,7 @@ int main() {
     assert(failed && storage->front() == -7.f && storage->back() == -7.f);
     failed = false;
     try { geometry.bind(storage->data(), geometry.bytes() - 1, storage); }
-    catch (const std::invalid_argument &) { failed = true; }
+    catch (const std::length_error &) { failed = true; }
     assert(failed);
     failed = false;
     try { DSparkHostScratchGeometry{SIZE_MAX, 5, 3, 97}.bytes(); }
