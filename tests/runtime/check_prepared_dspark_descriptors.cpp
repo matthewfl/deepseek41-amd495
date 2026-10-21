@@ -26,6 +26,9 @@ struct DraftMetadata {
     DraftMetadata() {
         ds41_fixture::initialize_random_target_metadata(draft.core, 0);
         auto &w = draft.core;
+        // The shared metadata fixture defines only layer zero tensors.
+        w.n_layer = 1;
+        w.layers.resize(1);
         auto tensor = [&](ggml_type type, int64_t a, int64_t b = 1) {
             return ggml_new_tensor_2d(w.ctx, type, a, b);
         };
