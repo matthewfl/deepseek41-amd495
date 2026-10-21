@@ -124,3 +124,5 @@ Sizing must sum retained graph owners even though their execution is serialized.
 The estimators expose these pieces separately and do not claim a complete MTP
 working bound. Persistent projected windows are already a different admission
 bucket; head/Markov graphs and kernel scratch still need their own coverage.
+
+`PreparedDSparkDescriptors` supplies the corresponding MTP input from the prepared draft GGUF and the same catalog identity. Physical and metadata-only loading share the draft metadata parser, tensor binder and shape/contract validator. The resolved backend class explicitly selects serving's HIP flash-attention policy; a null metadata backend cannot silently select another graph. All immutable draft tensors remain in `core.ctx` with null payloads. Draft weight bytes, draft/projection graph pools and persistent projected windows remain separate owners; constructing these descriptors reserves none of them.

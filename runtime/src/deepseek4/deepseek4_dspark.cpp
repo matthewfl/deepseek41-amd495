@@ -7,6 +7,10 @@
 // DSpark-specific tensors (dflash.fc / hidden_norm / dspark.*) bind separately.
 
 #include "deepseek4_dspark.h"
+#include "prepared_dspark_descriptors.h"
+#include "ds41/catalog_identity.hpp"
+#include <filesystem>
+#include <stdexcept>
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
 #include "common/dspark_head.h"
@@ -139,49 +143,16 @@ bool tensor_shape_is(const ggml_tensor * tensor,
 
 const char * deepseek4_dspark_last_error() { return g_dspark_err.c_str(); }
 
-bool load_deepseek4_dspark_drafter(const std::string & path,
-                                   ggml_backend_t backend,
-                                   DSparkDrafter & out,
-                                   const DSparkLoadSplit * split,
-                                   int diagnostic_max_context,
-                                   uint64_t unallocated_workspace_bytes,
-                                   uint64_t admitted_workspace_bytes) {
-    g_dspark_err.clear();
-    uint64_t future_workspace_bytes = 0;
-    try {future_workspace_bytes=luce::deepseek4::diagnostic_workspace_bytes(diagnostic_max_context);}
-    catch(const std::exception &e){set_err(e.what());return false;}
-    try {future_workspace_bytes=luce::deepseek4::mtp_remaining_workspace(
-        future_workspace_bytes,admitted_workspace_bytes,unallocated_workspace_bytes);}
-    catch(const std::exception &error){set_err(error.what());return false;}
-    const char*mapped_option=std::getenv("LUCE_DS41_MTP_HOST_MAPPED");
-    const bool mapped_weights=mapped_option&&std::strcmp(mapped_option,"1")==0;
-    if(mapped_weights){
-#if defined(__linux__) && defined(LUCE_BACKEND_HIP)
-        const char*swap=std::getenv("LUCE_DS4_DRAFT_SWAP");
-        if(split||!ggml_backend_is_cuda(backend)||(swap&&std::strcmp(swap,"0")!=0)){
-            set_err("single-copy mapped MTP requires native unsplit HIP and DRAFT_SWAP disabled");return false;
-        }
-#else
-        set_err("single-copy mapped MTP requires Linux HIP");return false;
-#endif
-    }
-
-    ggml_context * meta = nullptr;
-    gguf_init_params gip{};
-    gip.no_alloc = true;
-    gip.ctx = &meta;
-    gguf_context * g = gguf_init_from_file(path.c_str(), gip);
-    if (!g) { set_err("gguf_init failed: " + path); return false; }
-
+static bool read_dspark_metadata(gguf_context *g, DSparkDrafter &out) {
     // ── Arch check ──────────────────────────────────────────────────────
     std::string arch;
     {
         const int64_t aid = gguf_find_key(g, "general.architecture");
-        if (aid < 0) { set_err("missing general.architecture"); gguf_free(g); if (meta) ggml_free(meta); return false; }
+        if (aid < 0 || gguf_get_kv_type(g, aid) != GGUF_TYPE_STRING) { set_err("missing general.architecture"); return false; }
         arch = gguf_get_val_str(g, aid);
         if (arch != ARCH && arch != ARCH_V41) {
             set_err("unexpected arch: " + arch + " (expected " + ARCH + " or " + ARCH_V41 + ")");
-            gguf_free(g); if (meta) ggml_free(meta); return false;
+            return false;
         }
     }
     const bool is_v41 = arch == ARCH_V41;
@@ -276,13 +247,300 @@ bool load_deepseek4_dspark_drafter(const std::string & path,
         out.vocab_size == w.n_vocab;
     if (!valid_arch) {
         set_err("invalid DSpark architecture metadata");
+        return false;
+    }
+
+    w.layers.resize(n_layer);
+    return true;
+}
+
+static void bind_dspark_tensors(gguf_context *g, ggml_context *meta, DSparkDrafter &out) {
+    auto &w = out.core;
+    // ── Bind pointers by name ───────────────────────────────────────────
+    for (int64_t ti = 0; ti < gguf_get_n_tensors(g); ti++) {
+        const char * name = gguf_get_tensor_name(g, ti);
+        ggml_tensor * t = ggml_get_tensor(meta, name);
+
+        if (std::strcmp(name, "output_norm.weight") == 0)     { w.out_norm = t; continue; }
+        if (std::strcmp(name, "output_hc_base.weight") == 0)  { w.output_hc_base = t; continue; }
+        if (std::strcmp(name, "output_hc_fn.weight") == 0)    { w.output_hc_fn = t; continue; }
+        if (std::strcmp(name, "output_hc_scale.weight") == 0) { w.output_hc_scale = t; continue; }
+        if (std::strcmp(name, "dflash.fc.weight") == 0)          { out.main_proj = t; continue; }
+        if (std::strcmp(name, "dflash.hidden_norm.weight") == 0) { out.main_norm = t; continue; }
+        if (std::strcmp(name, "dflash.dspark.markov.w1") == 0)   { out.markov_w1 = t; continue; }
+        if (std::strcmp(name, "dflash.dspark.markov.w2") == 0)   { out.markov_w2 = t; continue; }
+        if (std::strcmp(name, "dflash.dspark.confidence.weight") == 0) { out.confidence_w = t; continue; }
+        if (std::strcmp(name, "dflash.dspark.confidence.bias") == 0)   { out.confidence_b = t; continue; }
+
+        int il = -1; std::string suffix;
+        if (!block_suffix(name, il, suffix) || il < 0 || il >= w.n_layer) continue;
+        DeepSeek4Layer & L = w.layers[il];
+
+        if      (suffix == "attn_norm.weight")       L.attn_norm       = t;
+        else if (suffix == "attn_q_a.weight")        L.attn_q_a        = t;
+        else if (suffix == "attn_q_a_norm.weight")   L.attn_q_a_norm   = t;
+        else if (suffix == "attn_q_b.weight")        L.attn_q_b        = t;
+        else if (suffix == "attn_kv.weight")         L.attn_kv         = t;
+        else if (suffix == "attn_kv_a_norm.weight")  L.attn_kv_a_norm  = t;
+        else if (suffix == "attn_sinks.weight")      L.attn_sinks      = t;
+        else if (suffix == "attn_output_a.weight")   L.attn_output_a   = t;
+        else if (suffix == "attn_output_b.weight")   L.attn_output_b   = t;
+        else if (suffix == "hc_attn_fn.weight")      L.hc_attn_fn      = t;
+        else if (suffix == "hc_attn_scale.weight")   L.hc_attn_scale   = t;
+        else if (suffix == "hc_attn_base.weight")    L.hc_attn_base    = t;
+        else if (suffix == "ffn_norm.weight")        L.ffn_norm        = t;
+        else if (suffix == "ffn_gate_inp.weight")    L.ffn_gate_inp    = t;
+        else if (suffix == "exp_probs_b.bias")       L.ffn_exp_probs_b = t;
+        else if (suffix == "ffn_gate_exps.weight")   L.ffn_gate_exps   = t;
+        else if (suffix == "ffn_up_exps.weight")     L.ffn_up_exps     = t;
+        else if (suffix == "ffn_down_exps.weight")   L.ffn_down_exps   = t;
+        else if (suffix == "ffn_gate_shexp.weight")  L.ffn_gate_shexp  = t;
+        else if (suffix == "ffn_up_shexp.weight")    L.ffn_up_shexp    = t;
+        else if (suffix == "ffn_down_shexp.weight")  L.ffn_down_shexp  = t;
+        else if (suffix == "hc_ffn_fn.weight")       L.hc_ffn_fn       = t;
+        else if (suffix == "hc_ffn_scale.weight")    L.hc_ffn_scale    = t;
+        else if (suffix == "hc_ffn_base.weight")     L.hc_ffn_base     = t;
+    }
+
+}
+
+static bool validate_dspark_tensors(const DSparkDrafter &out, int64_t n_expert_local) {
+    const auto &w = out.core;
+    // Reject incomplete artifacts here, before production code can build a
+    // graph that dereferences a missing tensor. The original smoke test
+    // checked these bindings only after load_deepseek4_dspark_drafter had
+    // already returned success.
+    std::vector<std::string> missing;
+    auto need = [&](const void * ptr, const std::string & name) {
+        if (!ptr) missing.push_back(name);
+    };
+    need(out.main_proj, "dflash.fc.weight");
+    need(out.main_norm, "dflash.hidden_norm.weight");
+    need(out.markov_w1, "dflash.dspark.markov.w1");
+    need(out.markov_w2, "dflash.dspark.markov.w2");
+    need(w.out_norm, "output_norm.weight");
+    if (!w.hc_staggered_pre) {
+        need(w.output_hc_fn, "output_hc_fn.weight");
+        need(w.output_hc_scale, "output_hc_scale.weight");
+        need(w.output_hc_base, "output_hc_base.weight");
+    }
+    for (int il = 0; il < w.n_layer; ++il) {
+        const DeepSeek4Layer & L = w.layers[(size_t) il];
+        const std::string p = "blk." + std::to_string(il) + ".";
+        need(L.attn_norm, p + "attn_norm.weight");
+        need(L.attn_q_a, p + "attn_q_a.weight");
+        need(L.attn_q_a_norm, p + "attn_q_a_norm.weight");
+        need(L.attn_q_b, p + "attn_q_b.weight");
+        need(L.attn_kv, p + "attn_kv.weight");
+        need(L.attn_kv_a_norm, p + "attn_kv_a_norm.weight");
+        need(L.attn_output_a, p + "attn_output_a.weight");
+        need(L.attn_output_b, p + "attn_output_b.weight");
+        need(L.hc_attn_fn, p + "hc_attn_fn.weight");
+        need(L.hc_attn_scale, p + "hc_attn_scale.weight");
+        need(L.hc_attn_base, p + "hc_attn_base.weight");
+        need(L.ffn_norm, p + "ffn_norm.weight");
+        need(L.ffn_gate_inp, p + "ffn_gate_inp.weight");
+        need(L.ffn_gate_exps, p + "ffn_gate_exps.weight");
+        need(L.ffn_up_exps, p + "ffn_up_exps.weight");
+        need(L.ffn_down_exps, p + "ffn_down_exps.weight");
+        need(L.ffn_gate_shexp, p + "ffn_gate_shexp.weight");
+        need(L.ffn_up_shexp, p + "ffn_up_shexp.weight");
+        need(L.ffn_down_shexp, p + "ffn_down_shexp.weight");
+        need(L.hc_ffn_fn, p + "hc_ffn_fn.weight");
+        need(L.hc_ffn_scale, p + "hc_ffn_scale.weight");
+        need(L.hc_ffn_base, p + "hc_ffn_base.weight");
+    }
+
+    std::string shape_error;
+    auto expect_shape = [&](const ggml_tensor * tensor, const std::string & name,
+                            std::initializer_list<int64_t> dims) {
+        if (tensor && shape_error.empty() && !tensor_shape_is(tensor, dims)) {
+            shape_error = name + " has a shape incompatible with DSpark metadata";
+        }
+    };
+    const int64_t n_embd = w.n_embd;
+    const int64_t hc_dim = n_embd * w.n_hc;
+    const int64_t mix_dim = 2LL * w.n_hc + (int64_t) w.n_hc * w.n_hc;
+    const int64_t q_dim = (int64_t) w.n_head * w.head_dim;
+    const int64_t group_dim = (int64_t) w.head_dim * (w.n_head / w.n_out_group);
+    const int64_t out_low_dim = (int64_t) w.n_lora_o * w.n_out_group;
+
+    expect_shape(out.main_proj, "dflash.fc.weight",
+                 {(int64_t) out.n_target_layers * n_embd, n_embd});
+    expect_shape(out.main_norm, "dflash.hidden_norm.weight", {n_embd});
+    expect_shape(out.markov_w1, "dflash.dspark.markov.w1",
+                 {out.markov_rank, out.vocab_size});
+    expect_shape(out.markov_w2, "dflash.dspark.markov.w2",
+                 {out.markov_rank, out.vocab_size});
+    expect_shape(w.out_norm, "output_norm.weight", {n_embd});
+    if (!w.hc_staggered_pre) {
+        expect_shape(w.output_hc_fn, "output_hc_fn.weight", {hc_dim, w.n_hc});
+        expect_shape(w.output_hc_scale, "output_hc_scale.weight", {1});
+        expect_shape(w.output_hc_base, "output_hc_base.weight", {w.n_hc});
+    }
+    if (out.confidence_w && out.confidence_dim > 0) {
+        expect_shape(out.confidence_w, "dflash.dspark.confidence.weight",
+                     {out.confidence_dim, 1});
+        expect_shape(out.confidence_b, "dflash.dspark.confidence.bias", {1});
+    }
+    for (int il = 0; il < w.n_layer; ++il) {
+        const DeepSeek4Layer & L = w.layers[(size_t) il];
+        const std::string p = "blk." + std::to_string(il) + ".";
+        expect_shape(L.attn_norm, p + "attn_norm.weight", {n_embd});
+        expect_shape(L.attn_q_a, p + "attn_q_a.weight", {n_embd, w.n_lora_q});
+        expect_shape(L.attn_q_a_norm, p + "attn_q_a_norm.weight", {w.n_lora_q});
+        expect_shape(L.attn_q_b, p + "attn_q_b.weight", {w.n_lora_q, q_dim});
+        expect_shape(L.attn_kv, p + "attn_kv.weight", {n_embd, w.head_dim});
+        expect_shape(L.attn_kv_a_norm, p + "attn_kv_a_norm.weight", {w.head_dim});
+        if (L.attn_sinks) expect_shape(L.attn_sinks, p + "attn_sinks.weight", {w.n_head});
+        expect_shape(L.attn_output_a, p + "attn_output_a.weight",
+                     {group_dim, out_low_dim});
+        expect_shape(L.attn_output_b, p + "attn_output_b.weight",
+                     {out_low_dim, n_embd});
+        expect_shape(L.hc_attn_fn, p + "hc_attn_fn.weight", {hc_dim, mix_dim});
+        expect_shape(L.hc_attn_scale, p + "hc_attn_scale.weight", {3});
+        expect_shape(L.hc_attn_base, p + "hc_attn_base.weight", {mix_dim});
+        expect_shape(L.ffn_norm, p + "ffn_norm.weight", {n_embd});
+        expect_shape(L.ffn_gate_inp, p + "ffn_gate_inp.weight", {n_embd, w.n_expert});
+        if (L.ffn_exp_probs_b) {
+            expect_shape(L.ffn_exp_probs_b, p + "exp_probs_b.bias", {w.n_expert});
+        }
+        expect_shape(L.ffn_gate_exps, p + "ffn_gate_exps.weight",
+                     {n_embd, w.n_ff_exp, n_expert_local});
+        expect_shape(L.ffn_up_exps, p + "ffn_up_exps.weight",
+                     {n_embd, w.n_ff_exp, n_expert_local});
+        expect_shape(L.ffn_down_exps, p + "ffn_down_exps.weight",
+                     {w.n_ff_exp, n_embd, n_expert_local});
+        expect_shape(L.ffn_gate_shexp, p + "ffn_gate_shexp.weight", {n_embd, w.n_ff_exp});
+        expect_shape(L.ffn_up_shexp, p + "ffn_up_shexp.weight", {n_embd, w.n_ff_exp});
+        expect_shape(L.ffn_down_shexp, p + "ffn_down_shexp.weight", {w.n_ff_exp, n_embd});
+        expect_shape(L.hc_ffn_fn, p + "hc_ffn_fn.weight", {hc_dim, mix_dim});
+        expect_shape(L.hc_ffn_scale, p + "hc_ffn_scale.weight", {3});
+        expect_shape(L.hc_ffn_base, p + "hc_ffn_base.weight", {mix_dim});
+    }
+
+    std::string contract_error;
+    if (!out.dspark_enabled) {
+        contract_error = "dflash.dspark.enabled is false";
+    } else if ((int) out.capture_layer_ids.size() != out.n_target_layers) {
+        contract_error = "capture_layer_ids count does not match dflash.n_target_layers";
+    } else if ((out.confidence_w == nullptr) != (out.confidence_b == nullptr)) {
+        contract_error = "incomplete DSpark confidence tensor pair";
+    } else if (out.confidence_w && out.confidence_dim <= 0) {
+        contract_error = "DSpark confidence metadata is invalid";
+    } else if (!shape_error.empty()) {
+        contract_error = shape_error;
+    }
+    if (!missing.empty() || !contract_error.empty()) {
+        std::string message = "invalid DSpark drafter GGUF";
+        if (!contract_error.empty()) message += ": " + contract_error;
+        if (!missing.empty()) {
+            message += "; missing ";
+            for (size_t i = 0; i < missing.size(); ++i) {
+                if (i != 0) message += ", ";
+                message += missing[i];
+            }
+        }
+        set_err(message);
+        return false;
+    }
+
+    return true;
+}
+
+struct PreparedDSparkDescriptors::Impl {
+    DSparkDrafter draft;
+    std::string identity;
+    ~Impl() {
+        // Metadata ownership is deliberately independent of serving's graph
+        // cache teardown, which may synchronize a real backend.
+        if (draft.core.ctx) ggml_free(draft.core.ctx);
+    }
+};
+
+PreparedDSparkDescriptors::PreparedDSparkDescriptors(std::unique_ptr<Impl> impl)
+    : impl_(std::move(impl)) {}
+PreparedDSparkDescriptors::~PreparedDSparkDescriptors() = default;
+const DSparkDrafter &PreparedDSparkDescriptors::drafter() const { return impl_->draft; }
+const std::string &PreparedDSparkDescriptors::source_identity() const { return impl_->identity; }
+
+std::unique_ptr<PreparedDSparkDescriptors> PreparedDSparkDescriptors::load(
+        const std::string &path, const std::string &catalog, PlacementBackend resolved_backend) {
+    if (resolved_backend == PlacementBackend::Auto)
+        throw std::invalid_argument("prepared DSpark descriptors require a resolved backend class");
+    auto impl = std::make_unique<Impl>();
+    impl->identity = ds41::catalog_source_identity(catalog);
+    ggml_context *metadata = nullptr;
+    auto *raw = gguf_init_from_file(path.c_str(), {true, &metadata});
+    impl->draft.core.ctx = metadata;
+    if (!raw) throw std::runtime_error("cannot read prepared DSpark header");
+    std::unique_ptr<gguf_context, decltype(&gguf_free)> gguf(raw, gguf_free);
+    const int64_t identity = gguf_find_key(raw, "general.source.identity");
+    if (identity < 0 || gguf_get_kv_type(raw, identity) != GGUF_TYPE_STRING ||
+        impl->identity != gguf_get_val_str(raw, identity))
+        throw std::runtime_error("prepared DSpark source identity differs from official catalog");
+    if (!read_dspark_metadata(raw, impl->draft))
+        throw std::runtime_error(deepseek4_dspark_last_error());
+    if (impl->draft.core.arch != ARCH_V41)
+        throw std::invalid_argument("official DSpark descriptors require deepseek41 draft");
+    const uint64_t file_bytes = std::filesystem::file_size(path);
+    for (int64_t i = 0; i < gguf_get_n_tensors(raw); ++i) {
+        const char *name = gguf_get_tensor_name(raw, i);
+        if (!recognized_dspark_tensor(name, impl->draft.core.n_layer) ||
+            !gguf_tensor_in_file(gguf_get_data_offset(raw), gguf_get_tensor_offset(raw, i),
+                                gguf_get_tensor_size(raw, i), file_bytes))
+            throw std::runtime_error(std::string("invalid prepared DSpark tensor range/name: ") + name);
+    }
+    // Match serving's post-load backend policy without constructing a backend.
+    impl->draft.flash_attention = resolved_backend == PlacementBackend::Hip;
+    bind_dspark_tensors(raw, metadata, impl->draft);
+    if (!validate_dspark_tensors(impl->draft, impl->draft.core.n_expert))
+        throw std::runtime_error(deepseek4_dspark_last_error());
+    return std::unique_ptr<PreparedDSparkDescriptors>(new PreparedDSparkDescriptors(std::move(impl)));
+}
+
+bool load_deepseek4_dspark_drafter(const std::string & path,
+                                   ggml_backend_t backend,
+                                   DSparkDrafter & out,
+                                   const DSparkLoadSplit * split,
+                                   int diagnostic_max_context,
+                                   uint64_t unallocated_workspace_bytes,
+                                   uint64_t admitted_workspace_bytes) {
+    g_dspark_err.clear();
+    uint64_t future_workspace_bytes = 0;
+    try {future_workspace_bytes=luce::deepseek4::diagnostic_workspace_bytes(diagnostic_max_context);}
+    catch(const std::exception &e){set_err(e.what());return false;}
+    try {future_workspace_bytes=luce::deepseek4::mtp_remaining_workspace(
+        future_workspace_bytes,admitted_workspace_bytes,unallocated_workspace_bytes);}
+    catch(const std::exception &error){set_err(error.what());return false;}
+    const char*mapped_option=std::getenv("LUCE_DS41_MTP_HOST_MAPPED");
+    const bool mapped_weights=mapped_option&&std::strcmp(mapped_option,"1")==0;
+    if(mapped_weights){
+#if defined(__linux__) && defined(LUCE_BACKEND_HIP)
+        const char*swap=std::getenv("LUCE_DS4_DRAFT_SWAP");
+        if(split||!ggml_backend_is_cuda(backend)||(swap&&std::strcmp(swap,"0")!=0)){
+            set_err("single-copy mapped MTP requires native unsplit HIP and DRAFT_SWAP disabled");return false;
+        }
+#else
+        set_err("single-copy mapped MTP requires Linux HIP");return false;
+#endif
+    }
+
+    ggml_context * meta = nullptr;
+    gguf_init_params gip{};
+    gip.no_alloc = true;
+    gip.ctx = &meta;
+    gguf_context * g = gguf_init_from_file(path.c_str(), gip);
+    if (!g) { set_err("gguf_init failed: " + path); return false; }
+
+    if (!read_dspark_metadata(g, out)) {
         gguf_free(g);
         if (meta) ggml_free(meta);
         out = DSparkDrafter{};
         return false;
     }
-
-    w.layers.resize(n_layer);
+    auto &w = out.core;
+    const auto &arch = w.arch;
     w.backend = backend;
 
     // A cluster split keeps only this rank's routed experts: a contiguous
@@ -430,188 +688,9 @@ bool load_deepseek4_dspark_drafter(const std::string & path,
         return false;
     }
 
-    // ── Bind pointers by name ───────────────────────────────────────────
-    for (int64_t ti = 0; ti < n_tensors; ti++) {
-        const char * name = gguf_get_tensor_name(g, ti);
-        ggml_tensor * t = ggml_get_tensor(meta, name);
+    bind_dspark_tensors(g, meta, out);
 
-        if (std::strcmp(name, "output_norm.weight") == 0)     { w.out_norm = t; continue; }
-        if (std::strcmp(name, "output_hc_base.weight") == 0)  { w.output_hc_base = t; continue; }
-        if (std::strcmp(name, "output_hc_fn.weight") == 0)    { w.output_hc_fn = t; continue; }
-        if (std::strcmp(name, "output_hc_scale.weight") == 0) { w.output_hc_scale = t; continue; }
-        if (std::strcmp(name, "dflash.fc.weight") == 0)          { out.main_proj = t; continue; }
-        if (std::strcmp(name, "dflash.hidden_norm.weight") == 0) { out.main_norm = t; continue; }
-        if (std::strcmp(name, "dflash.dspark.markov.w1") == 0)   { out.markov_w1 = t; continue; }
-        if (std::strcmp(name, "dflash.dspark.markov.w2") == 0)   { out.markov_w2 = t; continue; }
-        if (std::strcmp(name, "dflash.dspark.confidence.weight") == 0) { out.confidence_w = t; continue; }
-        if (std::strcmp(name, "dflash.dspark.confidence.bias") == 0)   { out.confidence_b = t; continue; }
-
-        int il = -1; std::string suffix;
-        if (!block_suffix(name, il, suffix) || il < 0 || il >= (int)n_layer) continue;
-        DeepSeek4Layer & L = w.layers[il];
-
-        if      (suffix == "attn_norm.weight")       L.attn_norm       = t;
-        else if (suffix == "attn_q_a.weight")        L.attn_q_a        = t;
-        else if (suffix == "attn_q_a_norm.weight")   L.attn_q_a_norm   = t;
-        else if (suffix == "attn_q_b.weight")        L.attn_q_b        = t;
-        else if (suffix == "attn_kv.weight")         L.attn_kv         = t;
-        else if (suffix == "attn_kv_a_norm.weight")  L.attn_kv_a_norm  = t;
-        else if (suffix == "attn_sinks.weight")      L.attn_sinks      = t;
-        else if (suffix == "attn_output_a.weight")   L.attn_output_a   = t;
-        else if (suffix == "attn_output_b.weight")   L.attn_output_b   = t;
-        else if (suffix == "hc_attn_fn.weight")      L.hc_attn_fn      = t;
-        else if (suffix == "hc_attn_scale.weight")   L.hc_attn_scale   = t;
-        else if (suffix == "hc_attn_base.weight")    L.hc_attn_base    = t;
-        else if (suffix == "ffn_norm.weight")        L.ffn_norm        = t;
-        else if (suffix == "ffn_gate_inp.weight")    L.ffn_gate_inp    = t;
-        else if (suffix == "exp_probs_b.bias")       L.ffn_exp_probs_b = t;
-        else if (suffix == "ffn_gate_exps.weight")   L.ffn_gate_exps   = t;
-        else if (suffix == "ffn_up_exps.weight")     L.ffn_up_exps     = t;
-        else if (suffix == "ffn_down_exps.weight")   L.ffn_down_exps   = t;
-        else if (suffix == "ffn_gate_shexp.weight")  L.ffn_gate_shexp  = t;
-        else if (suffix == "ffn_up_shexp.weight")    L.ffn_up_shexp    = t;
-        else if (suffix == "ffn_down_shexp.weight")  L.ffn_down_shexp  = t;
-        else if (suffix == "hc_ffn_fn.weight")       L.hc_ffn_fn       = t;
-        else if (suffix == "hc_ffn_scale.weight")    L.hc_ffn_scale    = t;
-        else if (suffix == "hc_ffn_base.weight")     L.hc_ffn_base     = t;
-    }
-
-    // Reject incomplete artifacts here, before production code can build a
-    // graph that dereferences a missing tensor. The original smoke test
-    // checked these bindings only after load_deepseek4_dspark_drafter had
-    // already returned success.
-    std::vector<std::string> missing;
-    auto need = [&](const void * ptr, const std::string & name) {
-        if (!ptr) missing.push_back(name);
-    };
-    need(out.main_proj, "dflash.fc.weight");
-    need(out.main_norm, "dflash.hidden_norm.weight");
-    need(out.markov_w1, "dflash.dspark.markov.w1");
-    need(out.markov_w2, "dflash.dspark.markov.w2");
-    need(w.out_norm, "output_norm.weight");
-    if (!w.hc_staggered_pre) {
-        need(w.output_hc_fn, "output_hc_fn.weight");
-        need(w.output_hc_scale, "output_hc_scale.weight");
-        need(w.output_hc_base, "output_hc_base.weight");
-    }
-    for (int il = 0; il < w.n_layer; ++il) {
-        const DeepSeek4Layer & L = w.layers[(size_t) il];
-        const std::string p = "blk." + std::to_string(il) + ".";
-        need(L.attn_norm, p + "attn_norm.weight");
-        need(L.attn_q_a, p + "attn_q_a.weight");
-        need(L.attn_q_a_norm, p + "attn_q_a_norm.weight");
-        need(L.attn_q_b, p + "attn_q_b.weight");
-        need(L.attn_kv, p + "attn_kv.weight");
-        need(L.attn_kv_a_norm, p + "attn_kv_a_norm.weight");
-        need(L.attn_output_a, p + "attn_output_a.weight");
-        need(L.attn_output_b, p + "attn_output_b.weight");
-        need(L.hc_attn_fn, p + "hc_attn_fn.weight");
-        need(L.hc_attn_scale, p + "hc_attn_scale.weight");
-        need(L.hc_attn_base, p + "hc_attn_base.weight");
-        need(L.ffn_norm, p + "ffn_norm.weight");
-        need(L.ffn_gate_inp, p + "ffn_gate_inp.weight");
-        need(L.ffn_gate_exps, p + "ffn_gate_exps.weight");
-        need(L.ffn_up_exps, p + "ffn_up_exps.weight");
-        need(L.ffn_down_exps, p + "ffn_down_exps.weight");
-        need(L.ffn_gate_shexp, p + "ffn_gate_shexp.weight");
-        need(L.ffn_up_shexp, p + "ffn_up_shexp.weight");
-        need(L.ffn_down_shexp, p + "ffn_down_shexp.weight");
-        need(L.hc_ffn_fn, p + "hc_ffn_fn.weight");
-        need(L.hc_ffn_scale, p + "hc_ffn_scale.weight");
-        need(L.hc_ffn_base, p + "hc_ffn_base.weight");
-    }
-
-    std::string shape_error;
-    auto expect_shape = [&](const ggml_tensor * tensor, const std::string & name,
-                            std::initializer_list<int64_t> dims) {
-        if (tensor && shape_error.empty() && !tensor_shape_is(tensor, dims)) {
-            shape_error = name + " has a shape incompatible with DSpark metadata";
-        }
-    };
-    const int64_t n_embd = w.n_embd;
-    const int64_t hc_dim = n_embd * w.n_hc;
-    const int64_t mix_dim = 2LL * w.n_hc + (int64_t) w.n_hc * w.n_hc;
-    const int64_t q_dim = (int64_t) w.n_head * w.head_dim;
-    const int64_t group_dim = (int64_t) w.head_dim * (w.n_head / w.n_out_group);
-    const int64_t out_low_dim = (int64_t) w.n_lora_o * w.n_out_group;
-
-    expect_shape(out.main_proj, "dflash.fc.weight",
-                 {(int64_t) out.n_target_layers * n_embd, n_embd});
-    expect_shape(out.main_norm, "dflash.hidden_norm.weight", {n_embd});
-    expect_shape(out.markov_w1, "dflash.dspark.markov.w1",
-                 {out.markov_rank, out.vocab_size});
-    expect_shape(out.markov_w2, "dflash.dspark.markov.w2",
-                 {out.markov_rank, out.vocab_size});
-    expect_shape(w.out_norm, "output_norm.weight", {n_embd});
-    if (!w.hc_staggered_pre) {
-        expect_shape(w.output_hc_fn, "output_hc_fn.weight", {hc_dim, w.n_hc});
-        expect_shape(w.output_hc_scale, "output_hc_scale.weight", {1});
-        expect_shape(w.output_hc_base, "output_hc_base.weight", {w.n_hc});
-    }
-    if (out.confidence_w && out.confidence_dim > 0) {
-        expect_shape(out.confidence_w, "dflash.dspark.confidence.weight",
-                     {out.confidence_dim, 1});
-        expect_shape(out.confidence_b, "dflash.dspark.confidence.bias", {1});
-    }
-    for (int il = 0; il < w.n_layer; ++il) {
-        const DeepSeek4Layer & L = w.layers[(size_t) il];
-        const std::string p = "blk." + std::to_string(il) + ".";
-        expect_shape(L.attn_norm, p + "attn_norm.weight", {n_embd});
-        expect_shape(L.attn_q_a, p + "attn_q_a.weight", {n_embd, w.n_lora_q});
-        expect_shape(L.attn_q_a_norm, p + "attn_q_a_norm.weight", {w.n_lora_q});
-        expect_shape(L.attn_q_b, p + "attn_q_b.weight", {w.n_lora_q, q_dim});
-        expect_shape(L.attn_kv, p + "attn_kv.weight", {n_embd, w.head_dim});
-        expect_shape(L.attn_kv_a_norm, p + "attn_kv_a_norm.weight", {w.head_dim});
-        if (L.attn_sinks) expect_shape(L.attn_sinks, p + "attn_sinks.weight", {w.n_head});
-        expect_shape(L.attn_output_a, p + "attn_output_a.weight",
-                     {group_dim, out_low_dim});
-        expect_shape(L.attn_output_b, p + "attn_output_b.weight",
-                     {out_low_dim, n_embd});
-        expect_shape(L.hc_attn_fn, p + "hc_attn_fn.weight", {hc_dim, mix_dim});
-        expect_shape(L.hc_attn_scale, p + "hc_attn_scale.weight", {3});
-        expect_shape(L.hc_attn_base, p + "hc_attn_base.weight", {mix_dim});
-        expect_shape(L.ffn_norm, p + "ffn_norm.weight", {n_embd});
-        expect_shape(L.ffn_gate_inp, p + "ffn_gate_inp.weight", {n_embd, w.n_expert});
-        if (L.ffn_exp_probs_b) {
-            expect_shape(L.ffn_exp_probs_b, p + "exp_probs_b.bias", {w.n_expert});
-        }
-        expect_shape(L.ffn_gate_exps, p + "ffn_gate_exps.weight",
-                     {n_embd, w.n_ff_exp, n_expert_local});
-        expect_shape(L.ffn_up_exps, p + "ffn_up_exps.weight",
-                     {n_embd, w.n_ff_exp, n_expert_local});
-        expect_shape(L.ffn_down_exps, p + "ffn_down_exps.weight",
-                     {w.n_ff_exp, n_embd, n_expert_local});
-        expect_shape(L.ffn_gate_shexp, p + "ffn_gate_shexp.weight", {n_embd, w.n_ff_exp});
-        expect_shape(L.ffn_up_shexp, p + "ffn_up_shexp.weight", {n_embd, w.n_ff_exp});
-        expect_shape(L.ffn_down_shexp, p + "ffn_down_shexp.weight", {w.n_ff_exp, n_embd});
-        expect_shape(L.hc_ffn_fn, p + "hc_ffn_fn.weight", {hc_dim, mix_dim});
-        expect_shape(L.hc_ffn_scale, p + "hc_ffn_scale.weight", {3});
-        expect_shape(L.hc_ffn_base, p + "hc_ffn_base.weight", {mix_dim});
-    }
-
-    std::string contract_error;
-    if (!out.dspark_enabled) {
-        contract_error = "dflash.dspark.enabled is false";
-    } else if ((int) out.capture_layer_ids.size() != out.n_target_layers) {
-        contract_error = "capture_layer_ids count does not match dflash.n_target_layers";
-    } else if ((out.confidence_w == nullptr) != (out.confidence_b == nullptr)) {
-        contract_error = "incomplete DSpark confidence tensor pair";
-    } else if (out.confidence_w && out.confidence_dim <= 0) {
-        contract_error = "DSpark confidence metadata is invalid";
-    } else if (!shape_error.empty()) {
-        contract_error = shape_error;
-    }
-    if (!missing.empty() || !contract_error.empty()) {
-        std::string message = "invalid DSpark drafter GGUF";
-        if (!contract_error.empty()) message += ": " + contract_error;
-        if (!missing.empty()) {
-            message += "; missing ";
-            for (size_t i = 0; i < missing.size(); ++i) {
-                if (i != 0) message += ", ";
-                message += missing[i];
-            }
-        }
-        set_err(message);
+    if (!validate_dspark_tensors(out, n_expert_local)) {
         ggml_backend_buffer_free(buf);
         gguf_free(g);
         ggml_free(meta);

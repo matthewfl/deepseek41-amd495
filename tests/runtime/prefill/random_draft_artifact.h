@@ -8,13 +8,17 @@ namespace ds41_fixture {
 // Write independent CPU copies of the complete synthetic draft. Reloading this
 // artifact exercises the production GGUF reader, not a retained tensor alias.
 inline void write_random_draft_artifact(const luce::common::DSparkDrafter &draft,
-                                       const std::filesystem::path &path) {
+                                       const std::filesystem::path &path,
+                                       bool metadata_only = false,
+                                       const std::string &source_identity = {}) {
     const auto &w = draft.core;
     auto *metadata = gguf_init_empty();
     auto *context = ggml_init({128 * ggml_tensor_overhead(), nullptr, true});
     if (!metadata || !context) throw std::runtime_error("draft export metadata");
     const std::string prefix = "deepseek41-dflash-draft.";
     gguf_set_val_str(metadata, "general.architecture", "deepseek41-dflash-draft");
+    if (!source_identity.empty())
+        gguf_set_val_str(metadata, "general.source.identity", source_identity.c_str());
     const auto number = [&](const char *key, int value) {
         gguf_set_val_u32(metadata, (prefix + key).c_str(), uint32_t(value));
     };
@@ -59,9 +63,11 @@ inline void write_random_draft_artifact(const luce::common::DSparkDrafter &draft
         if (!source) return;
         auto *copy = ggml_dup_tensor(context, source);
         ggml_set_name(copy, name.c_str());
-        payloads.emplace_back(ggml_nbytes(source));
-        ggml_backend_tensor_get(source, payloads.back().data(), 0, payloads.back().size());
-        copy->data = payloads.back().data();
+        if (!metadata_only) {
+            payloads.emplace_back(ggml_nbytes(source));
+            ggml_backend_tensor_get(source, payloads.back().data(), 0, payloads.back().size());
+            copy->data = payloads.back().data();
+        }
         gguf_add_tensor(metadata, copy);
     };
     tensor(w.out_norm, "output_norm.weight");
@@ -101,7 +107,12 @@ inline void write_random_draft_artifact(const luce::common::DSparkDrafter &draft
         EXPORT(hc_ffn_base, "hc_ffn_base.weight");
 #undef EXPORT
     }
-    const bool written = gguf_write_to_file(metadata, path.c_str(), false);
+    const bool written = gguf_write_to_file(metadata, path.c_str(), metadata_only);
+    if (written && metadata_only) {
+        const auto last = gguf_get_n_tensors(metadata) - 1;
+        std::filesystem::resize_file(path, gguf_get_meta_size(metadata) +
+            gguf_get_tensor_offset(metadata, last) + gguf_get_tensor_size(metadata, last));
+    }
     gguf_free(metadata);
     ggml_free(context);
     if (!written) throw std::runtime_error("draft export failed");
