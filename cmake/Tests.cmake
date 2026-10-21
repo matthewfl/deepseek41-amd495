@@ -38,6 +38,9 @@ endforeach()
 add_test(NAME server-config COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_server_config.py -v)
 set_tests_properties(server-config PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+add_test(NAME http-benchmark COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_benchmark.py -v)
+set_tests_properties(http-benchmark PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
 
 add_library(ds41_engram_test_support STATIC
     runtime/src/deepseek4/deepseek4_engram.cpp
