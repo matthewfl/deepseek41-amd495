@@ -1,0 +1,59 @@
+#pragma once
+#include "deepseek4_prefill_sizing.h"
+#include "deepseek4_paged_target_features.h"
+#include <vector>
+
+namespace luce::common {
+struct DeepSeek4PrefillOwnerRequest {
+    int max_context = 0, prefix_tokens = 0, checkpoint = 0;
+    bool decoders_present = false;
+    std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
+    std::optional<DeepSeek4PagedTargetCapturePlan> capture;
+};
+struct DeepSeek4PrefillOwnerInterval {
+    int chunk_first = 0, chunk_rows = 0, layer = 0;
+    int first = 0, rows = 0;
+    bool kv_only = false;
+    DeepSeek4PrefillArenaEstimate phases;
+};
+struct DeepSeek4PrefillChunkOwners {
+    int first = 0, rows = 0;
+    size_t native_transport_bytes = 0, pinned_transport_bytes = 0;
+    size_t pinned_tensor_metadata_bytes = 0;
+    size_t engram_keys_bytes = 0, engram_read_scratch_bytes = 0;
+    size_t engram_reader_stack_bytes = 0;
+    size_t shared_attention_ffn_bytes = 0, retained_ffn_bytes = 0;
+    size_t hc_pre_bytes = 0, hc_post_bytes = 0, engram_apply_bytes = 0;
+    size_t phase_native_bytes = 0, phase_metadata_bytes = 0;
+    size_t phase_all_temporaries_bound = 0, attention_host_staging_bytes = 0;
+};
+// A checked concrete stager schedule, NOT a universal envelope for every
+// possible prefix/checkpoint/decoder schedule at max_context. All bytes derive
+// from producer tensor/layout helpers and the defined interval topologies.
+struct DeepSeek4PrefillOwnerPlan {
+    size_t cache_native_bytes = 0, cache_metadata_bytes = 0;
+    size_t selection_native_bytes = 0, selection_metadata_bytes = 0;
+    size_t prompt_tokens_bytes = 0;
+    size_t feature_window_bytes = 0, feature_hc_scratch_bytes = 0;
+    // Shared per model/backend, not a duplicate charge for each stager/cache.
+    size_t shared_hc_native_bytes = 0, shared_hc_metadata_bytes = 0;
+    size_t shared_hc_host_bytes = 0;
+    size_t cache_hash_host_bytes = 0;
+    // Conservative sums of maximum simultaneously retained owner classes;
+    // not measurements of an executed high-water mark.
+    size_t peak_stager_native_bytes = 0, peak_stager_host_bytes = 0;
+    size_t peak_stager_metadata_bytes = 0;
+    size_t peak_native_all_temporaries_bound = 0;
+    // Production begins with a fence/peer-arena retirement. Active request,
+    // draft, feature/KV and target/MTP caches rebuilt between yields still
+    // coexist; caller must combine their separately derived owner plans.
+    bool requires_reproducible_peer_retirement = true;
+    bool external_active_execution_overlap = true;
+    bool attention_host_staging_is_pageable = true;
+    std::vector<DeepSeek4PrefillChunkOwners> chunks;
+    std::vector<DeepSeek4PrefillOwnerInterval> intervals;
+};
+DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t,
+    const DeepSeek4PrefillOwnerRequest &);
+} // namespace luce::common

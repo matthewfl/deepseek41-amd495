@@ -2,6 +2,7 @@
 #include "paged_target_feature_storage.h"
 #include "adaptive_prefill_handoff.h"
 #include "adaptive_prefill_policy.h"
+#include "adaptive_prefill_layout.h"
 #include "deepseek4_prefill_plan.h"
 #include "common/pinned_ggml_context.h"
 #include "ggml-cuda.h"
@@ -211,15 +212,15 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
 bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
     try {
         rows_=ds41_stager_chunk_rows(position_,prefix_,checkpoint_,decoders);
-        stride_ = size_t(2 * w_.n_expert) + sizeof(ds41_sample_tail) / 8;
-        const size_t embedding_bytes = size_t(rows_) * w_.n_embd * 4;
-        const size_t hc_bytes = size_t(rows_) * 28 * 4;
-        const size_t journal_bytes = size_t(w_.n_layer) * stride_ * 8;
-        const size_t epoch_bytes = size_t(w_.n_layer) * 8;
-        const size_t range_bytes = size_t(w_.n_layer) * 16;
+        const auto layout = adaptive_prefill_chunk_layout(w_, rows_);
+        stride_ = layout.journal_stride_words;
+        const size_t embedding_bytes = layout.embedding_bytes;
+        const size_t hc_bytes = layout.hc_bytes;
+        const size_t journal_bytes = layout.journal_bytes;
+        const size_t epoch_bytes = layout.epoch_bytes;
+        const size_t range_bytes = layout.range_bytes;
         cpu_ = AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_,
-                                                    embedding_bytes + hc_bytes + journal_bytes +
-                                                        epoch_bytes + range_bytes + 16);
+                                                    layout.cpu_payload_bytes);
         auto *raw = static_cast<unsigned char *>(cpu_->data());
         embedding_ = reinterpret_cast<float *>(raw);
         auto *hc = reinterpret_cast<float *>(raw + embedding_bytes);
@@ -230,20 +231,20 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         cpu_status_ = reinterpret_cast<int *>(reinterpret_cast<unsigned char *>(cpu_ranges_) + range_bytes);
         // Header memory is private pinned payload, not an untracked ggml arena.
         tensor_meta_ = AdaptivePrefillPinnedStorage::create(
-            metadata_, bank_, permit_, size_t(w_.n_layer + 12) * ggml_tensor_overhead() + 4096);
+            metadata_, bank_, permit_, layout.tensor_metadata_bytes);
         ctx_ = pinned_ggml_init({tensor_meta_->charged_bytes(), tensor_meta_->data(), true},
                                 metadata_, tensor_meta_);
         if (!ctx_)
             throw std::bad_alloc();
-        residual_ = ggml_new_tensor_2d(ctx_, GGML_TYPE_F32, w_.n_embd * w_.n_hc, rows_);
-        journal_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I64, int64_t(stride_) * w_.n_layer);
-        epochs_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I64, w_.n_layer);
-        ranges_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I64, w_.n_layer * 2);
-        status_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I32, 1);
-        for (int il = 0; il < w_.n_layer; il++)
-            layer_journals_[il] = ggml_view_1d(ctx_, journal_, stride_, size_t(il) * stride_ * 8);
-        auto *initial_input = ggml_new_tensor_3d(ctx_, GGML_TYPE_F32, w_.n_embd, 1, rows_);
-        auto *initial_residual = ggml_reshape_3d(ctx_, residual_, w_.n_embd, w_.n_hc, rows_);
+        const auto tensors = define_adaptive_prefill_chunk_tensors(ctx_, w_, rows_, layout);
+        residual_ = tensors.residual;
+        journal_ = tensors.journal;
+        epochs_ = tensors.epochs;
+        ranges_ = tensors.ranges;
+        status_ = tensors.status;
+        std::copy(tensors.layer_journals.begin(), tensors.layer_journals.end(), layer_journals_);
+        auto *initial_input = tensors.initial_input;
+        auto *initial_residual = tensors.initial_residual;
         // All native physical allocations go through the SAME backend provider.
         buffer_ = ggml_backend_alloc_ctx_tensors(ctx_, backend_);
         if (!buffer_)
@@ -379,7 +380,7 @@ void AdaptivePrefillStager::start_engram_read(int first_layer) {
         }
         const bool configured =
             pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED) == 0 &&
-            pthread_attr_setstacksize(&attributes, 1u << 20) == 0;
+            pthread_attr_setstacksize(&attributes, adaptive_prefill_reader_stack_size) == 0;
         pthread_t thread{};
         const int rc =
             configured

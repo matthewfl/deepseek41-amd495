@@ -67,3 +67,47 @@ allocation matched the metadata estimate, and the allocated HC/FFN phases also
 matched independently. Evidence is in
 `~/.cache/ds41-runs/prefill-sizing/{cpu-gdb.log,hip-gdb.log,results.json,provenance.json}`.
 This proves phase allocation/topology, not a complete bank or full-model run.
+
+## Concrete stager owner plans
+
+`deepseek4_size_prefill_owners` walks a **concrete** prefix, optional checkpoint
+and decoder-presence schedule using the actual stager chunk policy and causal
+cone. Every interval retains its original absolute position and selection
+column offset. Compressor counters advance through the same helper used after
+production layer execution. This is not an all-request/context envelope.
+
+The physical stager and planner now share chunk transport tensor definitions
+and pinned embedding/HC/journal layout. The plan includes contiguous cache,
+initial maximum-context selection store, copied prompt tokens, optional feature
+owners, chunk residual/input/journal buffers, whole-band Engram keys, the real
+64-token reader scratch layout and configured reader stack plus default guard.
+HC CPU/device mirrors are separately identified shared model owners; per-cache
+hash tables are separate host owners. Metadata-pool control objects and global
+runtime/driver/thread-cache owners remain external rather than receiving an
+invented per-stager payload allowance.
+
+Phase peaks are exact gallocr results for their individual topologies. Aggregate
+owner-class maxima are conservatively summed: shared attention/FFN uses a max,
+HC and Engram keep separate owners, and per-layer small-tail FFN graphs are
+summed. The initial large selection-store allowance remains in later chunks'
+aggregate even when chunk retirement recreates a smaller store. This is a bound
+on named owners, not an executed high-water measurement. A second deliberately
+loose bound sums all aligned non-view, non-external temporary tensor allocation
+sizes for each defined topology. Neither bound claims coverage of unenumerated
+prefix, checkpoint, compressor-phase or chunk-policy classes.
+
+Stager begin fences and retires reproducible peer graph arenas. Other streams'
+request/draft/KV/feature owners and graphs rebuilt between yielded layers still
+coexist; the final capacity solver must add their separately derived plans.
+Cancelled asynchronous reads retain their payload tickets and prevent another
+stager from admission until retired, so the planner does not assume two stagers
+can overlap. Attention host value vectors are currently pageable and explicitly
+identified as such; accounting them does not claim that they have been pinned.
+
+The official-header 65536-row schedule at context 73728, with normal defaults,
+produced eight chunks and 187 executed intervals in 0.13s using CPU sizing.
+Named stager bounds were 8,582,646,112 bytes native, 1,091,745,792 bytes host and
+331,550,720 bytes metadata; shared HC owners were separately 157,286,400 bytes
+native and 157,941,760 bytes host. The all-temporary native bound was
+14,177,533,792 bytes. These exclude active target/MTP overlap and backend kernel
+scratch. Evidence: `~/.cache/ds41-runs/workspace-sizing/prefill-owner-official.log`.

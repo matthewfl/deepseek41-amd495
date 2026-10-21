@@ -20,6 +20,9 @@ struct DeepSeek4PrefillPhaseEstimate {
     size_t metadata_bytes = 0;
     size_t metadata_used_bytes = 0;
     size_t graph_nodes = 0;
+    // Conservative for this defined topology: all non-view, non-external
+    // temporary tensors, independently aligned to the backend buffer type.
+    size_t all_temporaries_bytes = 0;
     // Host input staging retained alongside graph arena during execution.
     size_t host_input_bytes = 0;
 };

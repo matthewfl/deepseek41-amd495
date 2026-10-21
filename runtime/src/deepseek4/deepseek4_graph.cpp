@@ -1,6 +1,9 @@
 #include "dspark_graph_sizing.h"
 #include "deepseek4_verification_sizing.h"
 #include "deepseek4_prefill_sizing.h"
+#include "adaptive_prefill_layout.h"
+#include "adaptive_prefill_policy.h"
+#include "deepseek4_prefill_owners.h"
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
@@ -11584,6 +11587,18 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         phase.metadata_bytes = metadata;
         phase.metadata_used_bytes = ggml_used_mem(ctx);
         phase.graph_nodes = ggml_graph_n_nodes(graph);
+        const size_t alignment = ggml_backend_buft_get_alignment(buft);
+        if (!alignment) throw std::invalid_argument("invalid prefill backend alignment");
+        for (auto *tensor = ggml_get_first_tensor(ctx); tensor;
+             tensor = ggml_get_next_tensor(ctx, tensor)) {
+            if (tensor->view_src || std::find(owners.begin(), owners.end(), tensor) != owners.end())
+                continue;
+            const size_t bytes = ggml_backend_buft_get_alloc_size(buft, tensor);
+            const size_t aligned = prefill_owner_sum(bytes, alignment - 1) / alignment * alignment;
+            phase.all_temporaries_bytes = prefill_owner_sum(phase.all_temporaries_bytes, aligned);
+        }
+        if (phase.arena_bytes > phase.all_temporaries_bytes)
+            throw std::runtime_error("prefill arena exceeds all-temporary topology bound");
         return phase;
     };
     const auto make_context = [](size_t bytes) {
@@ -11682,6 +11697,202 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
     result.reusable_attention_ffn_bytes = result.attention_ffn_share_arena
         ? std::max(result.attention.arena_bytes, result.ffn.arena_bytes) : 0;
     return result;
+}
+
+DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
+        const DeepSeek4PrefillOwnerRequest &request) {
+    if (!buft || !request.backend_capabilities || request.max_context < 6 ||
+        request.prefix_tokens < 6 || request.prefix_tokens > request.max_context ||
+        (request.checkpoint && (request.checkpoint < 6 ||
+                               request.checkpoint > request.prefix_tokens - 6)) ||
+        !w.hc_staggered_pre || w.moe_hybrid || w.n_layer < 1 || w.n_layer > 128 ||
+        w.layers.size() != size_t(w.n_layer))
+        throw std::invalid_argument("unsupported prefill owner request");
+    const long page_query = ::sysconf(_SC_PAGESIZE);
+    if (page_query <= 0) throw std::runtime_error("unknown prefill owner page size");
+    const size_t page = size_t(page_query);
+    const auto pinned = [page](size_t n) {
+        return n ? prefill_owner_sum(n, page - 1) / page * page : 0;
+    };
+    const auto sum = [](std::initializer_list<size_t> values) {
+        size_t n = 0;
+        for (size_t value : values) n = prefill_owner_sum(n, value);
+        return n;
+    };
+    struct CacheOwner {
+        DeepSeek4Cache cache;
+        ~CacheOwner() { if (cache.ctx) quality_ggml_free(cache.ctx); }
+    } cache_owner;
+    auto &cache = cache_owner.cache;
+    if (!deepseek4_define_cache(w, request.max_context, cache)) throw std::bad_alloc();
+    DeepSeek4PrefillOwnerPlan plan;
+    plan.cache_native_bytes = ggml_backend_alloc_ctx_tensors_from_buft_size(cache.ctx, buft);
+    plan.cache_metadata_bytes = pinned(ggml_get_mem_size(cache.ctx));
+    plan.prompt_tokens_bytes = pinned(paged_feature_product(size_t(request.prefix_tokens), 4));
+    if (request.capture) {
+        const auto layout = paged_target_feature_layout(*request.capture, w.n_layer,
+            w.n_embd, w.n_hc, w.n_swa);
+        plan.feature_window_bytes = pinned(layout.window_bytes);
+        plan.feature_hc_scratch_bytes = pinned(layout.hc_scratch_bytes);
+    }
+    const size_t descriptor_bytes = ggml_tensor_overhead() * size_t(2 * w.n_layer + 16) + 4096;
+    std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> descriptors(
+        quality_ggml_init({descriptor_bytes, nullptr, true}), &quality_ggml_free);
+    if (!descriptors) throw std::bad_alloc();
+    if (w.shared_index_topk) {
+        Ds4IndexSelectionStore store;
+        const int rows = w.n_indexer_top_k +
+            (w.candidate_source_layer >= 0 ? w.candidate_topk_blocks : 0);
+        store.rows = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_I32, rows,
+            std::max(request.max_context, DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS));
+        plan.selection_native_bytes = ggml_backend_alloc_ctx_tensors_from_buft_size(descriptors.get(), buft);
+        plan.selection_metadata_bytes = pinned(ggml_tensor_overhead());
+    }
+    // Immutable HC CPU mirrors are keyed by the complete source triple.
+    std::vector<std::array<ggml_tensor *, 3>> seen_hc;
+    std::vector<ggml_tensor *> mirror_descriptors;
+    for (int layer = 0; layer < w.n_layer; ++layer) {
+        const auto &L = w.layers[size_t(layer)];
+        for (auto triple : {std::array<ggml_tensor *, 3>{L.hc_attn_fn, L.hc_attn_scale, L.hc_attn_base},
+                            std::array<ggml_tensor *, 3>{L.hc_ffn_fn, L.hc_ffn_scale, L.hc_ffn_base}}) {
+            if (!triple[0] || !triple[1] || !triple[2] ||
+                (triple[0]->type != GGML_TYPE_F16 && triple[0]->type != GGML_TYPE_F32) ||
+                triple[1]->type != GGML_TYPE_F32 || triple[2]->type != GGML_TYPE_F32)
+                throw std::invalid_argument("unsupported prefill HC owner codec");
+            if (std::find(seen_hc.begin(), seen_hc.end(), triple) == seen_hc.end()) {
+                seen_hc.push_back(triple);
+                for (auto *t : triple)
+                    plan.shared_hc_host_bytes = prefill_owner_sum(plan.shared_hc_host_bytes,
+                                                                 pinned(ggml_nbytes(t)));
+            }
+            mirror_descriptors.push_back(ggml_new_tensor_2d(descriptors.get(), triple[0]->type,
+                int64_t(w.n_embd) * w.n_hc, int64_t(w.n_hc) * (w.n_hc + 2)));
+        }
+        if (layer < w.n_hash_layer && L.ffn_gate_tid2eid) {
+            if (L.ffn_gate_tid2eid->type != GGML_TYPE_I32)
+                throw std::invalid_argument("unsupported prefill hash owner codec");
+            plan.cache_hash_host_bytes = prefill_owner_sum(plan.cache_hash_host_bytes,
+                pinned(ggml_nbytes(L.ffn_gate_tid2eid)));
+        }
+    }
+    const size_t all_descriptors = ggml_backend_alloc_ctx_tensors_from_buft_size(descriptors.get(), buft);
+    plan.shared_hc_native_bytes = all_descriptors - plan.selection_native_bytes;
+    plan.shared_hc_metadata_bytes = pinned(
+        ggml_tensor_overhead() * size_t(2 * w.n_layer + 4) + 4096);
+    size_t key_floats = 0, read_scratch = 0;
+    if (w.engram.present()) {
+        DeepSeek4EngramHasher hasher;
+        std::string error;
+        if (!hasher.init(w, &error)) throw std::invalid_argument(error);
+        key_floats = paged_feature_product(size_t(hasher.cols()), DeepSeek4EngramTable::kDim);
+        read_scratch = pinned(DeepSeek4EngramReadScratch::required_bytes(
+            64, w.engram.layer_ids.size(), size_t(hasher.cols())));
+    }
+    const bool causal = ds4_env_flag("LUCE_DS41_CAUSAL_DECODER_TAIL");
+    const bool kv_only_enabled = ds4_env_flag("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
+    int decoder_cutoff = -1;
+    if (causal) {
+        for (int layer = 0; layer < w.n_layer; ++layer)
+            decoder_cutoff = std::max(decoder_cutoff, deepseek4_kv_source_layer(w, layer));
+        if (w.n_swa < 2 || decoder_cutoff < 0 || decoder_cutoff + 1 >= w.n_layer)
+            throw std::invalid_argument("unsupported prefill owner dependency cone");
+        for (int layer = decoder_cutoff + 1; layer < w.n_layer; ++layer)
+            if (deepseek4_is_kv_source(w, layer) || w.layers[size_t(layer)].engram_q)
+                throw std::invalid_argument("late prefill KV/Engram source");
+    }
+    for (int position = 0; position < request.prefix_tokens;) {
+        DeepSeek4PrefillChunkOwners chunk;
+        chunk.first = position;
+        chunk.rows = ds41_stager_chunk_rows(position, request.prefix_tokens,
+                                            request.checkpoint, request.decoders_present);
+        const auto layout = adaptive_prefill_chunk_layout(w, chunk.rows);
+        chunk.pinned_transport_bytes = pinned(layout.cpu_payload_bytes);
+        chunk.pinned_tensor_metadata_bytes = pinned(layout.tensor_metadata_bytes);
+        std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> transport(
+            quality_ggml_init({chunk.pinned_tensor_metadata_bytes, nullptr, true}), &quality_ggml_free);
+        if (!transport) throw std::bad_alloc();
+        define_adaptive_prefill_chunk_tensors(transport.get(), w, chunk.rows, layout);
+        chunk.native_transport_bytes = ggml_backend_alloc_ctx_tensors_from_buft_size(transport.get(), buft);
+        chunk.engram_keys_bytes = pinned(paged_feature_product(
+            paged_feature_product(size_t(chunk.rows), key_floats), 4));
+        chunk.engram_read_scratch_bytes = read_scratch;
+        chunk.engram_reader_stack_bytes = key_floats ? adaptive_prefill_reader_stack_charge() : 0;
+        size_t shared_bound = 0, retained_bound = 0;
+        size_t pre_bound = 0, post_bound = 0, engram_bound = 0;
+        size_t phase_metadata = 0, retained_metadata = 0;
+        size_t pre_metadata = 0, post_metadata = 0, engram_metadata = 0;
+        const int endpoint = request.checkpoint > position ? request.checkpoint : request.prefix_tokens;
+        for (int layer = 0; layer < w.n_layer; ++layer) {
+            const auto cone = ds4_prefill_layer_rows(endpoint, w.n_layer, layer,
+                                                     decoder_cutoff, w.n_swa, causal);
+            const auto slice = ds4_prefill_suffix_slice(position, chunk.rows, cone.first);
+            if (!slice.count) continue;
+            const auto &L = w.layers[size_t(layer)];
+            const bool kv_only = causal && layer == decoder_cutoff &&
+                w.compress_ratios[size_t(layer)] == 1 && !L.engram_q && kv_only_enabled &&
+                ds4_prefill_kv_only_band(layer, decoder_cutoff, position, chunk.rows, cone);
+            DeepSeek4PrefillSizingInputs inputs;
+            inputs.backend_capabilities = request.backend_capabilities;
+            inputs.adaptive = true;
+            inputs.hash_routing_loaded = layer < w.n_hash_layer && L.ffn_gate_tid2eid;
+            inputs.kv_only = kv_only;
+            inputs.selection_first = slice.first - position;
+            inputs.selection_columns = chunk.rows;
+            const int old_floor = cache.layers[size_t(layer)].swa_floor;
+            if (cone.first) cache.layers[size_t(layer)].swa_floor = cone.first;
+            const auto phases = deepseek4_size_prefill_layer(w, cache, layer,
+                slice.first, slice.count, buft, inputs);
+            cache.layers[size_t(layer)].swa_floor = old_floor;
+            plan.intervals.push_back({position, chunk.rows, layer, slice.first,
+                                      slice.count, kv_only, phases});
+            chunk.shared_attention_ffn_bytes = std::max(chunk.shared_attention_ffn_bytes,
+                phases.attention.arena_bytes);
+            shared_bound = std::max(shared_bound, phases.attention.all_temporaries_bytes);
+            phase_metadata = std::max(phase_metadata, pinned(phases.attention.metadata_bytes));
+            if (phases.ffn_retained_per_layer) {
+                chunk.retained_ffn_bytes = prefill_owner_sum(chunk.retained_ffn_bytes, phases.ffn.arena_bytes);
+                retained_bound = prefill_owner_sum(retained_bound, phases.ffn.all_temporaries_bytes);
+                retained_metadata = prefill_owner_sum(retained_metadata, pinned(phases.ffn.metadata_bytes));
+            } else {
+                chunk.shared_attention_ffn_bytes = std::max(chunk.shared_attention_ffn_bytes, phases.ffn.arena_bytes);
+                shared_bound = std::max(shared_bound, phases.ffn.all_temporaries_bytes);
+                phase_metadata = std::max(phase_metadata, pinned(phases.ffn.metadata_bytes));
+            }
+            chunk.hc_pre_bytes = std::max(chunk.hc_pre_bytes, phases.hc_pre.arena_bytes);
+            chunk.hc_post_bytes = std::max(chunk.hc_post_bytes, phases.hc_post.arena_bytes);
+            chunk.engram_apply_bytes = std::max(chunk.engram_apply_bytes, phases.engram.arena_bytes);
+            pre_bound = std::max(pre_bound, phases.hc_pre.all_temporaries_bytes);
+            post_bound = std::max(post_bound, phases.hc_post.all_temporaries_bytes);
+            engram_bound = std::max(engram_bound, phases.engram.all_temporaries_bytes);
+            pre_metadata = std::max(pre_metadata, pinned(phases.hc_pre.metadata_bytes));
+            post_metadata = std::max(post_metadata, pinned(phases.hc_post.metadata_bytes));
+            engram_metadata = std::max(engram_metadata, pinned(phases.engram.metadata_bytes));
+            chunk.attention_host_staging_bytes = std::max(chunk.attention_host_staging_bytes,
+                                                          phases.attention.host_input_bytes);
+            ds4_advance_comp_counters(w, cache, layer, slice.first + slice.count);
+        }
+        chunk.phase_native_bytes = sum({chunk.shared_attention_ffn_bytes, chunk.retained_ffn_bytes,
+            chunk.hc_pre_bytes, chunk.hc_post_bytes, chunk.engram_apply_bytes});
+        chunk.phase_all_temporaries_bound = sum({shared_bound, retained_bound, pre_bound, post_bound, engram_bound});
+        chunk.phase_metadata_bytes = sum({phase_metadata, retained_metadata, pre_metadata, post_metadata, engram_metadata});
+        const size_t persistent_native = sum({plan.cache_native_bytes, plan.selection_native_bytes});
+        plan.peak_stager_native_bytes = std::max(plan.peak_stager_native_bytes,
+            sum({persistent_native, chunk.native_transport_bytes, chunk.phase_native_bytes}));
+        plan.peak_native_all_temporaries_bound = std::max(plan.peak_native_all_temporaries_bound,
+            sum({persistent_native, chunk.native_transport_bytes, chunk.phase_all_temporaries_bound}));
+        plan.peak_stager_host_bytes = std::max(plan.peak_stager_host_bytes,
+            sum({plan.prompt_tokens_bytes, plan.feature_window_bytes, plan.feature_hc_scratch_bytes,
+                 plan.cache_hash_host_bytes, chunk.pinned_transport_bytes, chunk.engram_keys_bytes,
+                 chunk.engram_read_scratch_bytes, chunk.engram_reader_stack_bytes,
+                 chunk.attention_host_staging_bytes}));
+        plan.peak_stager_metadata_bytes = std::max(plan.peak_stager_metadata_bytes,
+            sum({plan.cache_metadata_bytes, plan.selection_metadata_bytes,
+                 chunk.pinned_tensor_metadata_bytes, chunk.phase_metadata_bytes}));
+        plan.chunks.push_back(chunk);
+        position += chunk.rows;
+    }
+    return plan;
 }
 
 bool deepseek4_step_layer_range(

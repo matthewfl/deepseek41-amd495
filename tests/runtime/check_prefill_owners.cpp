@@ -1,0 +1,100 @@
+// Header/topology-only owner accounting; never allocates checkpoint payloads.
+#include "deepseek4/deepseek4_graph.cpp"
+#include "deepseek4/prepared_model_descriptors.h"
+#include "prefill/random_target_fixture.h"
+#include "ggml-cpu.h"
+#include <cassert>
+#include <cstdio>
+using namespace luce::common;
+
+static void report(const DeepSeek4PrefillOwnerPlan &p) {
+    std::printf("prefill owners cache_native=%zu cache_metadata=%zu selection_native=%zu "
+        "prompt=%zu feature_window=%zu feature_hc=%zu shared_hc_native=%zu "
+        "shared_hc_host=%zu shared_hc_metadata=%zu hash_host=%zu "
+        "peak_native=%zu peak_host=%zu peak_metadata=%zu all_temporary_native_bound=%zu "
+        "chunks=%zu intervals=%zu\n", p.cache_native_bytes, p.cache_metadata_bytes,
+        p.selection_native_bytes, p.prompt_tokens_bytes, p.feature_window_bytes,
+        p.feature_hc_scratch_bytes, p.shared_hc_native_bytes, p.shared_hc_host_bytes,
+        p.shared_hc_metadata_bytes, p.cache_hash_host_bytes, p.peak_stager_native_bytes,
+        p.peak_stager_host_bytes, p.peak_stager_metadata_bytes,
+        p.peak_native_all_temporaries_bound, p.chunks.size(), p.intervals.size());
+    for (const auto &c : p.chunks)
+        std::printf("chunk first=%d rows=%d native_transport=%zu pinned_transport=%zu "
+            "keys=%zu read_scratch=%zu reader_stack=%zu shared_graph=%zu retained_ffn=%zu hc_pre=%zu "
+            "hc_post=%zu engram_apply=%zu phase_metadata=%zu host_inputs=%zu "
+            "phase_sum_bound=%zu\n", c.first, c.rows, c.native_transport_bytes,
+            c.pinned_transport_bytes, c.engram_keys_bytes, c.engram_read_scratch_bytes,
+            c.engram_reader_stack_bytes, c.shared_attention_ffn_bytes, c.retained_ffn_bytes, c.hc_pre_bytes,
+            c.hc_post_bytes, c.engram_apply_bytes, c.phase_metadata_bytes,
+            c.attention_host_staging_bytes, c.phase_all_temporaries_bound);
+}
+int main(int argc, char **argv) {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH", "1", 1);
+    setenv("LUCE_DS41_PREFILL_SHARED_ARENA", "1", 1);
+    setenv("LUCE_DS41_HC_PRE_BORROW_INPUT", "1", 1);
+    setenv("LUCE_DS41_HC_POST_BORROW_BOUNDARY", "1", 1);
+    setenv("LUCE_DS41_HC_POST_INPLACE", "1", 1);
+    if (argc == 3) {
+        PreparedModelDescriptorRequest descriptors;
+        descriptors.slots = 2;
+        descriptors.max_context = 73728;
+        descriptors.physical_blocks = 1152;
+        descriptors.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
+        descriptors.capture_layers = {36, 37, 38};
+        auto owner = PreparedModelDescriptors::load(argv[1], argv[2], descriptors);
+        DeepSeek4PrefillOwnerRequest request;
+        request.max_context = descriptors.max_context;
+        request.prefix_tokens = 65536;
+        request.backend_capabilities = descriptors.backend_capabilities;
+        request.capture = DeepSeek4PagedTargetCapturePlan{descriptors.capture_layers,
+                                                         size_t(owner->weights().n_swa)};
+        auto plan = deepseek4_size_prefill_owners(owner->weights(),
+            ggml_backend_cpu_buffer_type(), request);
+        report(plan);
+        return 0;
+    }
+    setenv("LUCE_DS41_CAUSAL_DECODER_TAIL", "0", 1);
+    for (int ratio : {1, 2, 128}) {
+        DeepSeek4Weights w;
+        ds41_fixture::initialize_random_target_metadata(w, ratio);
+        w.layers[1] = w.layers[0];
+        for (int prefix : {6, 8, 129, 8193}) {
+            DeepSeek4PrefillOwnerRequest request;
+            request.max_context = 16384;
+            request.prefix_tokens = prefix;
+            request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
+            request.capture = DeepSeek4PagedTargetCapturePlan{{0, 1}, 128};
+            std::printf("checking ratio=%d prefix=%d\n", ratio, prefix);
+            auto plan = deepseek4_size_prefill_owners(w, ggml_backend_cpu_buffer_type(), request);
+            assert(plan.peak_native_all_temporaries_bound >= plan.peak_stager_native_bytes);
+            assert(plan.cache_native_bytes && plan.selection_native_bytes && plan.shared_hc_native_bytes);
+            assert(plan.peak_stager_host_bytes && plan.peak_stager_metadata_bytes);
+            int next = 0;
+            for (const auto &c : plan.chunks) {
+                assert(c.first == next && c.rows >= 6 && c.rows <= 8192);
+                next += c.rows;
+                assert(c.phase_all_temporaries_bound >= c.phase_native_bytes);
+                assert(bool(c.retained_ffn_bytes) == (c.rows <= 8));
+                auto layout = adaptive_prefill_chunk_layout(w, c.rows);
+                auto *ctx = ggml_init({layout.tensor_metadata_bytes + 4096, nullptr, true});
+                assert(ctx);
+                auto tensors = define_adaptive_prefill_chunk_tensors(ctx, w, c.rows, layout);
+                assert(ggml_nbytes(tensors.initial_input) == layout.embedding_bytes);
+                assert(ggml_nbytes(tensors.journal) == layout.journal_bytes);
+                auto *backend = ggml_backend_cpu_init();
+                auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
+                assert(buffer);
+                assert(ggml_backend_buffer_get_size(buffer) == c.native_transport_bytes);
+                ggml_backend_buffer_free(buffer);
+                ggml_backend_free(backend);
+                ggml_free(ctx);
+            }
+            assert(next == prefix);
+            for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
+                assert(!t->data && !t->buffer);
+        }
+        ggml_free(w.ctx);
+    }
+    std::puts("PASS concrete stager owner schedules and real CPU chunk allocation");
+}
