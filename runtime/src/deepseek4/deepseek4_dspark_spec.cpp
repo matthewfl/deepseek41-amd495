@@ -47,6 +47,7 @@
 #include "ggml-cpu.h"
 
 #include <algorithm>
+#include <optional>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -1118,34 +1119,82 @@ bool deepseek4_dspark_verify_forward(ggml_backend_t backend,
     return true;
 }
 
-bool run_deepseek4_dspark_spec_decode(
-        ggml_backend_t backend,
-        int device,
-        const DeepSeek4Weights & target_w,
-        DeepSeek4Cache & target_cache,
-        const DSparkDrafter & drafter,
-        int committed,
-        int last_tok,
-        int n_gen,
-        ThinkingBudget & budget,
-        const float * prompt_feature_window,
-        int win_len,
-        std::vector<int32_t> & out_tokens,
-        float * accept_rate_out,
-        const std::function<bool(int32_t)> & on_token,
-        MoeHybridStorage * moe_hybrid,
-        MoeExpertComputeRuntime * expert_runtime,
-        MoeHybridRoutingStats * routing_stats,
-        DSparkSpecSampling * sampling,
-        const std::function<bool()> & is_cancelled,
-        luce::cluster::Ds4ClusterHooks * cluster_hooks,
-        DSparkEndState * end_state) {
-    if (end_state) *end_state = {};
-    const int n_embd = target_w.n_embd;
+namespace {
+struct DSparkSessionBindings {
+    ggml_backend_t backend;
+    int device;
+    const DeepSeek4Weights & target_w;
+    DeepSeek4Cache & target_cache;
+    const DSparkDrafter & drafter;
+    int committed, last_tok, n_gen;
+    ThinkingBudget & budget;
+    std::function<bool(int32_t)> on_token;
+    MoeHybridStorage * moe_hybrid;
+    MoeExpertComputeRuntime * expert_runtime;
+    MoeHybridRoutingStats * routing_stats;
+    DSparkSpecSampling * sampling;
+    std::function<bool()> is_cancelled;
+    luce::cluster::Ds4ClusterHooks * cluster_hooks;
+};
+
+// Backend-internal owning numerical session. Model/cache and request authority
+// are explicit whole-call borrows for compatibility. Until round workspace
+// leasing is qualified, callers must not interleave sessions between steps.
+class DSparkSerialSession {
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+public:
+    explicit DSparkSerialSession(DSparkSessionBindings bindings);
+    ~DSparkSerialSession();
+    bool initialize(const float * features, int count);
+    bool can_step() const;
+    DSparkRoundProgress step();
+    const std::vector<int32_t> & last_emitted_tokens() const;
+    bool finish(float * accept_rate_out, DSparkEndState * end_state);
+};
+
+struct DSparkSerialSession::Impl : DSparkSessionBindings {
+    int n_embd=0, n_tgt=0, block=0, n_swa=0, feat_row=0, q_cap=0;
+    bool cluster_spec=false, cluster_spec_head=false, draft_split=false, worker_skips_draft=false;
+    uint64_t cluster_req=0;
+    bool debug=false, timing=false, reference_exact=false, full_snap=false, seq_verify_mode=false;
+    InferencePhase roctx_phase=InferencePhase::Unspecified;
+    std::optional<DeepSeek4RoctxRange> roctx_range;
+    bool async_rollback=false, pinned_rollback=false, boundary_checkpoint_enabled=false, token_trace=false;
+    bool q5_verify=false, wide_verify=false, draft_overlap_probe=false, draft_overlap_reuse_context=false;
+    ggml_backend_t drafter_backend=nullptr;
+    bool draft_overlap_probe_enabled=false, adaptive_width=false, use_confidence_width=false, tokenwise_verify=false;
+    std::unique_ptr<DSparkRequestProgress> request_state;
+    std::unique_ptr<DSparkSerialExecutionOwner> execution;
+    std::vector<float> noise_embed, local_hidden, confidence_hidden, padded_hidden, padded_confidence_hidden;
+    std::vector<int32_t> noise_ids, draft_tok, tgt_am, round_tokens;
+    std::vector<float> draft_confidence, step_confidence, spec_logits;
+    std::vector<std::vector<std::pair<float,int>>> spec_rows;
+    std::vector<std::vector<int32_t>> spec_hist;
+    std::unique_ptr<DSparkRowPool> row_pool;
+    double tm_draft=0, tm_head=0, tm_save=0, tm_verify=0, tm_apply=0, tm_feat=0;
+    double tm_probe_submit=0, tm_probe_wait=0, tm_sample=0;
+    SpecClock::time_point run_t0;
+    Ds4ClusterRuntime * split_rt=nullptr;
+    bool draft_vocab_split=false, initialized=false, finished=false;
+    DsparkVocabSplit vocab_split;
+    struct WidthCosts { std::mutex mutex; SpecWidthCostMemory memory; };
+    static WidthCosts & width_cost_memory() { static WidthCosts costs; return costs; }
+    explicit Impl(DSparkSessionBindings bindings) : DSparkSessionBindings(std::move(bindings)) {}
+    bool initialize(const float * prompt_feature_window, int win_len);
+    bool run_split_head(const float * hidden, bool read, std::vector<int32_t> & toks,
+                        std::vector<float> * conf, const float * conf_hidden);
+    void numerical_round();
+    bool finish(float * accept_rate_out, DSparkEndState * end_state);
+};
+
+bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, int win_len) {
+    if (initialized) throw std::logic_error("DSpark session already initialized");
+    n_embd = target_w.n_embd;
     // Cluster lockstep. Only a real
     // head/worker hook changes behaviour.
-    const bool cluster_spec = cluster_hooks && cluster_hooks->is_cluster();
-    const bool cluster_spec_head = cluster_spec && cluster_hooks->is_head();
+    cluster_spec = cluster_hooks && cluster_hooks->is_cluster();
+    cluster_spec_head = cluster_spec && cluster_hooks->is_head();
     // Workers verify the head's draft block, never their own, so with
     // LUCE_CLUSTER_WORKER_SKIP_DRAFT=1 they skip the drafter forward and the
     // head. The drafter can then sit off the worker's dGPU (--draft-device),
@@ -1153,10 +1202,10 @@ bool run_deepseek4_dspark_spec_decode(
     // LUCE_CLUSTER_DRAFT_SPLIT: the drafter itself is split across the ranks
     // (half the heads and experts each, all-reduces in its graph), so every
     // rank runs it every step, in the same place in the collective order.
-    const bool draft_split = cluster_spec && drafter.split_size > 1;
-    const bool worker_skips_draft = cluster_spec && !cluster_spec_head && !draft_split &&
+    draft_split = cluster_spec && drafter.split_size > 1;
+    worker_skips_draft = cluster_spec && !cluster_spec_head && !draft_split &&
         spec_env_flag("LUCE_CLUSTER_WORKER_SKIP_DRAFT");
-    const uint64_t cluster_req = cluster_hooks ? cluster_hooks->current_request() : 0;
+    cluster_req = cluster_hooks ? cluster_hooks->current_request() : 0;
     // A cluster request that drafts carries no thinking budget (the head
     // decodes budgeted requests AR) and the head alone stops early (an empty
     // draft block tells the workers): every rank must keep the same tokens.
@@ -1165,54 +1214,53 @@ bool run_deepseek4_dspark_spec_decode(
                      "local cancel check; refusing\n");
         return false;
     }
-    const int n_tgt = drafter.n_target_layers;
-    const int block = drafter.block_size;
-    const int n_swa = target_w.n_swa;
-    const int feat_row = n_tgt * n_embd;
+    n_tgt = drafter.n_target_layers;
+    block = drafter.block_size;
+    n_swa = target_w.n_swa;
+    feat_row = n_tgt * n_embd;
 
-    const bool debug = spec_env_flag("LUCE_DS4_DSPARK_DEBUG");
-    const bool timing = spec_env_flag("LUCE_DS4_TIMING");
-    const bool reference_exact =
+    debug = spec_env_flag("LUCE_DS4_DSPARK_DEBUG");
+    timing = spec_env_flag("LUCE_DS4_TIMING");
+    reference_exact =
         spec_env_flag("LUCE_DS4_SPEC_REFERENCE_EXACT");
-    const bool full_snap = reference_exact ||
+    full_snap = reference_exact ||
         spec_env_flag("LUCE_DS4_FULL_SNAP");
-    const bool seq_verify_mode = reference_exact ||
+    seq_verify_mode = reference_exact ||
         spec_env_flag("LUCE_DS4_SEQ_VERIFY");
-    const InferencePhase roctx_phase = reference_exact
+    roctx_phase = reference_exact
         ? InferencePhase::ReferenceExact
         : (seq_verify_mode ? InferencePhase::Sequential : InferencePhase::Batched);
-    const DeepSeek4RoctxRange roctx_range(
-        "ds4.spec_decode",
-        {roctx_phase, n_gen, 0, target_w.n_layer, device});
-    const bool async_rollback = spec_env_flag("LUCE_DS4_ASYNC_ROLLBACK");
-    const bool pinned_rollback = spec_env_flag("LUCE_DS4_PINNED_ROLLBACK");
+    roctx_range.emplace("ds4.spec_decode",
+        DeepSeek4RoctxMetadata{roctx_phase, n_gen, 0, target_w.n_layer, device});
+    async_rollback = spec_env_flag("LUCE_DS4_ASYNC_ROLLBACK");
+    pinned_rollback = spec_env_flag("LUCE_DS4_PINNED_ROLLBACK");
     // Kill switch for the q5 two-boundary checkpoint restore (falls back to
     // restore-and-replay) and the per-token diagnostic trace.
-    const bool boundary_checkpoint_enabled =
+    boundary_checkpoint_enabled =
         !spec_env_flag("LUCE_DS4_DISABLE_BOUNDARY_CHECKPOINT");
-    const bool token_trace = spec_env_flag("LUCE_DS4_TOKEN_TRACE");
+    token_trace = spec_env_flag("LUCE_DS4_TOKEN_TRACE");
     if (spec_env_flag("LUCE_DS4_Q6_VERIFY")) {
         std::fprintf(stderr,
             "[ds4-spec] q=6 verification is unsupported; use q=5\n");
         return false;
     }
-    const bool q5_verify =
+    q5_verify =
         spec_env_flag("LUCE_DS4_Q5_VERIFY") && block >= 4;
-    const bool wide_verify = q5_verify;
-    const bool draft_overlap_probe =
+    wide_verify = q5_verify;
+    draft_overlap_probe =
         spec_env_flag("LUCE_DS4_DRAFT_OVERLAP_PROBE");
-    const bool draft_overlap_reuse_context =
+    draft_overlap_reuse_context =
         spec_env_flag("LUCE_DS4_DRAFT_OVERLAP_REUSE_CONTEXT");
     if (reference_exact) {
         std::fprintf(stderr,
             "[ds4-spec] reference-exact verifier: sequential target replay "
             "with full rollback snapshots\n");
     }
-    ggml_backend_t drafter_backend =
+    drafter_backend =
         drafter.core.backend ? drafter.core.backend : backend;
     const bool draft_overlap_probe_active =
         draft_overlap_probe && drafter_backend != backend;
-    bool draft_overlap_probe_enabled = draft_overlap_probe_active;
+    draft_overlap_probe_enabled = draft_overlap_probe_active;
     if (draft_overlap_probe && !draft_overlap_probe_active) {
         std::fprintf(stderr,
             "[ds4-spec] draft overlap probe requested without an independent "
@@ -1220,7 +1268,7 @@ bool run_deepseek4_dspark_spec_decode(
     }
     // Shared adaptive verify width is opt-in. The DS4-specific setting wins
     // over the global setting so one backend can be qualified in isolation.
-    bool adaptive_width = adaptive_spec_width_globally_enabled();
+    adaptive_width = adaptive_spec_width_globally_enabled();
     if (const char * raw = std::getenv("LUCE_DS4_ADAPTIVE_WIDTH")) {
         adaptive_width = raw[0] && std::strcmp(raw, "0") != 0;
     }
@@ -1232,7 +1280,7 @@ bool run_deepseek4_dspark_spec_decode(
     // (kDs4ConfidenceDepths bounds the depths taken from the head).
     // LUCE_DS4_CONFIDENCE_WIDTH=0 is the kill switch back to the learned
     // acceptance policy for A/B runs and drafters with a miscalibrated head.
-    const bool use_confidence_width = adaptive_width && !seq_verify_mode &&
+    use_confidence_width = adaptive_width && !seq_verify_mode &&
         spec_env_default_on("LUCE_DS4_CONFIDENCE_WIDTH") &&
         drafter.confidence_w != nullptr && drafter.confidence_b != nullptr &&
         (drafter.confidence_dim == n_embd ||
@@ -1246,13 +1294,13 @@ bool run_deepseek4_dspark_spec_decode(
     // boundary limits its width, only the rollback staging does
     // (LUCE_DS4_SPEC_Q up to six); the default width measured best on the
     // R9700 + Strix Halo hybrid tier.
-    const bool tokenwise_verify = target_w.hc_staggered_pre;
+    tokenwise_verify = target_w.hc_staggered_pre;
     const int fast_cap = tokenwise_verify
         ? std::min(block + 1, kRollbackMaxTokens)
         : std::min(block + 1,
                    q5_verify ? DS4_Q5_VERIFY_TOKENS
                              : DS4_CONSERVATIVE_VERIFY_MAX_TOKENS);
-    int q_cap = full_snap ? block + 1
+    q_cap = full_snap ? block + 1
               : tokenwise_verify ? std::min(fast_cap, kDs4TokenwiseVerifyDefaultWidth)
               : fast_cap;
     if (const char * qs = std::getenv("LUCE_DS4_SPEC_Q")) {
@@ -1272,9 +1320,9 @@ bool run_deepseek4_dspark_spec_decode(
         q_cap = DS4_CONSERVATIVE_VERIFY_MAX_TOKENS;
     }
     // See kDs4AdaptiveMinWidth / kDs4VerifyWidthCostMs for the policy.
-    DSparkRequestProgress request_state(committed, last_tok, n_gen, q_cap,
+    request_state = std::make_unique<DSparkRequestProgress>(committed, last_tok, n_gen, q_cap,
                                       kDs4AdaptiveMinWidth, adaptive_width && !seq_verify_mode);
-    auto & width_controller = request_state.width_controller;
+    auto & width_controller = request_state->width_controller;
     std::vector<float> width_cost_ms((size_t) q_cap + 1, 0.0f);
     for (int width = kDs4AdaptiveMinWidth;
          width <= std::min(q_cap, DS4_Q5_VERIFY_TOKENS); ++width) {
@@ -1286,11 +1334,10 @@ bool run_deepseek4_dspark_spec_decode(
     // Step costs belong to the machine and the context length, not to the
     // text: every request starts from the costs earlier ones measured at a
     // similar context (their warmup hold re-arms).
-    static std::mutex width_costs_mu;
-    static SpecWidthCostMemory width_costs;
+    auto & costs = width_cost_memory();
     {
-        std::lock_guard<std::mutex> lock(width_costs_mu);
-        width_costs.load(width_controller, committed);
+        std::lock_guard<std::mutex> lock(costs.mutex);
+        costs.memory.load(width_controller, committed);
     }
     if (timing && width_controller.enabled()) {
         std::fprintf(stderr,
@@ -1353,53 +1400,28 @@ bool run_deepseek4_dspark_spec_decode(
     // Snapshot backend for the legacy full-snapshot rollback path.
     SnapshotBackendLease snapshot_backend(ggml_backend_cpu_init(), ggml_backend_free);
     if (!snapshot_backend) { std::fprintf(stderr, "[ds4-spec] no CPU snapshot backend\n"); return false; }
-    DSparkSerialExecutionOwner execution(target_w, target_cache, backend, device, drafter,
+    execution = std::make_unique<DSparkSerialExecutionOwner>(target_w, target_cache, backend, device, drafter,
         std::move(snapshot_backend), std::move(adaptive_snapshot_allocator),
         std::move(adaptive_workspace_phase), moe_hybrid, expert_runtime, routing_stats);
-    auto & target = execution.target;
-    auto & dw = execution.draft;
-    auto & rollback = execution.rollback;
-    auto & tel = execution.telemetry;
+    auto & target = execution->target;
+    auto & dw = execution->draft;
+    auto & rollback = execution->rollback;
+    auto & tel = execution->telemetry;
     if (target_w.adaptive_runtime && !full_snap)
         rollback.pinned_allocator=drafter.adaptive_short_rollback_allocator;
     if (timing) target.set_telemetry(&tel);
 
     // CPU request state is separate from this call's numerical/workspace
     // owners. The latter still must outlive every synchronous round below.
-    request_state.seed_features(prompt_feature_window, win_len, feat_row, n_swa);
-    auto & feat_win = request_state.features;
-    auto & feat_count = request_state.feature_count;
-    auto & lt = request_state.pending_token;
-    auto & pos = request_state.position;
-    auto & n_generated = request_state.generated;
-    auto & accept_sum = request_state.accepted;
-    auto & offered_sum = request_state.offered;
-    auto & steps = request_state.steps;
-    auto & width_steps = request_state.width_steps;
-    auto & ok = request_state.ok;
-    auto & stop_requested = request_state.stop_requested;
-
-    std::vector<float> noise_embed((size_t) n_embd * block);
-    std::vector<int32_t> noise_ids(block);
-    std::vector<float> local_hidden, confidence_hidden;
-    std::vector<float> padded_hidden((size_t) n_embd * (block + 1), 0.0f);
-    std::vector<float> padded_confidence_hidden((size_t) n_embd * (block + 1), 0.0f);
-    std::vector<int32_t> draft_tok, tgt_am;
+    request_state->seed_features(prompt_feature_window, win_len, feat_row, n_swa);
+    noise_embed.resize((size_t) n_embd * block);
+    noise_ids.resize(block);
+    padded_hidden.assign((size_t) n_embd * (block + 1), 0.0f);
+    padded_confidence_hidden.assign((size_t) n_embd * (block + 1), 0.0f);
     draft_tok.reserve((size_t) q_cap);
-    out_tokens.reserve(out_tokens.size() + (size_t) std::max(0, n_gen));
-    std::vector<float> draft_confidence;
-    std::vector<float> step_confidence;
 
-    // Cumulative phase timings (ms).
-    double tm_draft = 0, tm_head = 0, tm_save = 0, tm_verify = 0, tm_apply = 0, tm_feat = 0;
-    double tm_probe_submit = 0, tm_probe_wait = 0;
-    double tm_sample = 0;
-    std::vector<float> spec_logits;
-    std::vector<std::vector<std::pair<float, int>>> spec_rows;
-    std::vector<std::vector<int32_t>> spec_hist;   // per-row sampler history
-    std::unique_ptr<DSparkRowPool> row_pool;       // created on the first sampled step
     if (sampling) target.set_keep_logits(true);   // verify returns every row's logits
-    const SpecClock::time_point run_t0 = SpecClock::now();
+    run_t0 = SpecClock::now();
 
     // LUCE_CLUSTER_DRAFT_VOCAB_SPLIT=1 (two ranks): the draft head reads the
     // target's whole lm_head every step on the head's dGPU while the worker's
@@ -1409,11 +1431,10 @@ bool run_deepseek4_dspark_spec_decode(
     // worker exactly, and the ranks agree on every depth's token in the graph.
     // Same tokens as the unsplit head. Both ranks run it once per step, the
     // worker right before it waits for the head's block.
-    Ds4ClusterRuntime * split_rt = target_cache.cluster_rt;
-    const bool draft_vocab_split = cluster_spec && split_rt && split_rt->size() == 2 &&
+    split_rt = target_cache.cluster_rt;
+    draft_vocab_split = cluster_spec && split_rt && split_rt->size() == 2 &&
         split_rt->fast && split_rt->fast->ok() && q_cap >= 2 &&
         spec_env_flag("LUCE_CLUSTER_DRAFT_VOCAB_SPLIT");
-    DsparkVocabSplit vocab_split;
     if (draft_vocab_split) {
         const int split_rank = split_rt->rank();
         ggml_tensor * head = target.lm_head_tensor();
@@ -1439,11 +1460,11 @@ bool run_deepseek4_dspark_spec_decode(
         if (draft_split) {
             vocab_split.share = [](ggml_context *, ggml_tensor * t) { return t; };
         } else {
-            vocab_split.share = [split_rt](ggml_context * ctx, ggml_tensor * t) {
+            vocab_split.share = [split_rt = split_rt](ggml_context * ctx, ggml_tensor * t) {
                 return ds4_cluster_broadcast_exact_node(ctx, t, *split_rt);
             };
         }
-        vocab_split.pick = [split_rt, r0, split_rank](ggml_context * ctx, ggml_tensor * logits) -> ggml_tensor * {
+        vocab_split.pick = [split_rt = split_rt, r0, split_rank](ggml_context * ctx, ggml_tensor * logits) -> ggml_tensor * {
             ggml_tensor * pair = ggml_ds4_argmax_pair(ctx, logits, (int) r0, split_rank, 2);
             pair = ds4_cluster_allreduce_node(ctx, pair, *split_rt, /*inplace=*/true);
             return pair ? ggml_ds4_argmax_pick(ctx, pair, 2) : nullptr;
@@ -1457,30 +1478,49 @@ bool run_deepseek4_dspark_spec_decode(
                          vocab_split.markov_w1 == dw.dspark.markov_w1 ? "drafter's" : "copied");
         }
     }
-    // One split head per step on every rank, in the same place in the
-    // collective order: the head's own, or one whose tokens nobody reads.
-    const auto run_split_head = [&](const float * hidden, bool read, std::vector<int32_t> & toks,
-                                    std::vector<float> * conf, const float * conf_hidden) {
-        const ScopedCudaGraphOverrides head_products(
-            /*disable_graphs=*/false, /*mmvq_max_ncols=*/0,
-            /*skip_property_check=*/false, /*ds4_mix_mmv_max_tokens=*/0,
-            /*mmvq_batch_invariant=*/true);
-        split_rt->node_error.clear();
-        const bool ran = dspark_markov_chain_vocab_split(
-            dw, backend, target.lm_head_tensor(), vocab_split, hidden, q_cap - 1, lt, read,
-            toks, conf, conf_hidden);
-        if (ran && read && !split_rt->node_error.empty()) {
-            std::fprintf(stderr, "[ds4-spec] draft vocab split: %s\n", split_rt->node_error.c_str());
-            return false;
-        }
-        return ran;
-    };
+    round_tokens.reserve(size_t(q_cap));
+    initialized = true;
+    return true;
+}
 
-    // Retain the existing round's lexical ownership and control flow. The
-    // single-iteration block turns its early exits into one bounded call;
-    // nested acceptance/replay loops keep their existing break semantics.
-    const auto numerical_round = [&] {
-      do {
+bool DSparkSerialSession::Impl::run_split_head(const float * hidden, bool read,
+        std::vector<int32_t> & toks, std::vector<float> * conf, const float * conf_hidden) {
+    auto & target = execution->target;
+    auto & dw = execution->draft;
+    const int lt = request_state->pending_token;
+    const ScopedCudaGraphOverrides head_products(
+        /*disable_graphs=*/false, /*mmvq_max_ncols=*/0,
+        /*skip_property_check=*/false, /*ds4_mix_mmv_max_tokens=*/0,
+        /*mmvq_batch_invariant=*/true);
+    split_rt->node_error.clear();
+    const bool ran = dspark_markov_chain_vocab_split(
+        dw, backend, target.lm_head_tensor(), vocab_split, hidden, q_cap - 1, lt, read,
+        toks, conf, conf_hidden);
+    if (ran && read && !split_rt->node_error.empty()) {
+        std::fprintf(stderr, "[ds4-spec] draft vocab split: %s\n", split_rt->node_error.c_str());
+        return false;
+    }
+    return ran;
+
+}
+
+void DSparkSerialSession::Impl::numerical_round() {
+    auto & target = execution->target;
+    auto & dw = execution->draft;
+    auto & rollback = execution->rollback;
+    auto & feat_win = request_state->features;
+    auto & feat_count = request_state->feature_count;
+    auto & lt = request_state->pending_token;
+    auto & pos = request_state->position;
+    auto & n_generated = request_state->generated;
+    auto & accept_sum = request_state->accepted;
+    auto & offered_sum = request_state->offered;
+    auto & steps = request_state->steps;
+    auto & width_steps = request_state->width_steps;
+    auto & ok = request_state->ok;
+    auto & stop_requested = request_state->stop_requested;
+    auto & width_controller = request_state->width_controller;
+    do {
         if (is_cancelled && is_cancelled()) break;
         const SpecClock::time_point step_t0 = SpecClock::now();
         const int ctx_len = feat_count < n_swa ? feat_count : n_swa;
@@ -1946,7 +1986,7 @@ bool run_deepseek4_dspark_spec_decode(
                              n_generated, steps, i, t,
                              i == accept ? " bonus" : "");
             }
-            out_tokens.push_back(t);
+            round_tokens.push_back(t);
             if (sampling) sampling->history.push_back(t);
             n_generated++;
             if (on_token && !on_token(t)) stop_requested = true;
@@ -2076,7 +2116,7 @@ bool run_deepseek4_dspark_spec_decode(
         t0 = SpecClock::now();
         const std::vector<float> & feats = target.last_features();
         const int fN = full_snap ? target.last_verify_n() : accept;
-        request_state.push_features(feats.data(), fN);
+        request_state->push_features(feats.data(), fN);
         tm_feat += spec_ms_since(t0);
         // Forced steps and the step the hook cut short say nothing about the
         // drafter: keep both out of the width controller and the statistics.
@@ -2120,7 +2160,7 @@ bool run_deepseek4_dspark_spec_decode(
                 tm_probe_wait / steps, tm_apply / steps, tm_feat / steps);
         }
         if (hit_eos || stop_requested) {
-            request_state.finish();
+            request_state->finish();
             // Head-local stop while the workers would keep going: send the
             // empty end marker for the step they are about to ask for. When
             // the loop ends on every rank anyway (EOS, or the token budget is
@@ -2163,12 +2203,22 @@ bool run_deepseek4_dspark_spec_decode(
             }
             break;
         }
-      } while (false);
-    };
-    while (request_state.can_advance()) {
-        request_state.advance_round(numerical_round);
-    }
+    } while (false);
+}
 
+bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState * end_state) {
+    if (!initialized || finished) throw std::logic_error("DSpark session cannot finish");
+    if (end_state) *end_state = {};
+    finished = true;
+    auto & target = execution->target;
+    auto & n_generated = request_state->generated;
+    auto & accept_sum = request_state->accepted;
+    auto & offered_sum = request_state->offered;
+    auto & steps = request_state->steps;
+    auto & width_steps = request_state->width_steps;
+    auto & ok = request_state->ok;
+    auto & width_controller = request_state->width_controller;
+    auto & tel = execution->telemetry;
     if (end_state && !cluster_spec && ok) {
         const auto cancelled = [&] { return is_cancelled && is_cancelled(); };
         const auto consume_pending = [&](int32_t token, int position,
@@ -2197,7 +2247,7 @@ bool run_deepseek4_dspark_spec_decode(
 #endif
             return true;
         };
-        const auto status = request_state.finish_pending(target_w.n_vocab, *end_state,
+        const auto status = request_state->finish_pending(target_w.n_vocab, *end_state,
                                                          consume_pending, cancelled);
         if (status == DSparkEndStateStatus::failed) {
             std::fprintf(stderr, "[ds4-spec] final pending-token handoff failed\n");
@@ -2207,7 +2257,7 @@ bool run_deepseek4_dspark_spec_decode(
 
     const double total_ms = spec_ms_since(run_t0);
     if (accept_rate_out) {
-        *accept_rate_out = request_state.acceptance_rate();
+        *accept_rate_out = request_state->acceptance_rate();
     }
     std::fprintf(stderr,
                  "[ds4-spec] gen=%d steps=%ld mean_accept=%.2f/%.2f "
@@ -2226,8 +2276,9 @@ bool run_deepseek4_dspark_spec_decode(
             q_cap >= 4 ? width_steps[4] : 0,
             q_cap >= 5 ? width_steps[5] : 0);
         {
-            std::lock_guard<std::mutex> lock(width_costs_mu);
-            width_costs.store(width_controller, committed);
+            auto & costs = width_cost_memory();
+            std::lock_guard<std::mutex> lock(costs.mutex);
+            costs.memory.store(width_controller, committed);
         }
         std::string costs = "[ds4-spec] measured step ms";
         for (int w = kDs4AdaptiveMinWidth; w <= q_cap; ++w) {
@@ -2287,6 +2338,60 @@ bool run_deepseek4_dspark_spec_decode(
     // execution retires snapshots/rollback before the CPU backend and returns
     // any workspace credit last, on normal return and every exception path.
     return ok;
+}
+
+DSparkSerialSession::DSparkSerialSession(DSparkSessionBindings bindings)
+    : impl_(std::make_unique<Impl>(std::move(bindings))) {}
+DSparkSerialSession::~DSparkSerialSession() = default;
+bool DSparkSerialSession::initialize(const float * features, int count) { return impl_->initialize(features, count); }
+bool DSparkSerialSession::can_step() const {
+    return impl_->initialized && !impl_->finished && impl_->request_state->can_advance();
+}
+DSparkRoundProgress DSparkSerialSession::step() {
+    if (!impl_->initialized || impl_->finished) throw std::logic_error("DSpark session cannot step");
+    impl_->round_tokens.clear();
+    return impl_->request_state->advance_round([this] { impl_->numerical_round(); });
+}
+const std::vector<int32_t> & DSparkSerialSession::last_emitted_tokens() const { return impl_->round_tokens; }
+bool DSparkSerialSession::finish(float * rate, DSparkEndState * state) { return impl_->finish(rate, state); }
+} // namespace
+
+bool run_deepseek4_dspark_spec_decode(
+        ggml_backend_t backend,
+        int device,
+        const DeepSeek4Weights & target_w,
+        DeepSeek4Cache & target_cache,
+        const DSparkDrafter & drafter,
+        int committed,
+        int last_tok,
+        int n_gen,
+        ThinkingBudget & budget,
+        const float * prompt_feature_window,
+        int win_len,
+        std::vector<int32_t> & out_tokens,
+        float * accept_rate_out,
+        const std::function<bool(int32_t)> & on_token,
+        MoeHybridStorage * moe_hybrid,
+        MoeExpertComputeRuntime * expert_runtime,
+        MoeHybridRoutingStats * routing_stats,
+        DSparkSpecSampling * sampling,
+        const std::function<bool()> & is_cancelled,
+        luce::cluster::Ds4ClusterHooks * cluster_hooks,
+        DSparkEndState * end_state) {
+    if (end_state) *end_state = {};
+    // Compatibility binding preserves append-before-callback behavior. The
+    // numerical session itself retains no caller-owned output-vector pointer.
+    auto emit = [&](int32_t token) {
+        out_tokens.push_back(token);
+        return !on_token || on_token(token);
+    };
+    DSparkSerialSession session({backend, device, target_w, target_cache, drafter,
+        committed, last_tok, n_gen, budget, emit, moe_hybrid, expert_runtime,
+        routing_stats, sampling, is_cancelled, cluster_hooks});
+    if (!session.initialize(prompt_feature_window, win_len)) return false;
+    out_tokens.reserve(out_tokens.size() + size_t(std::max(0, n_gen)));
+    while (session.can_step()) session.step();
+    return session.finish(accept_rate_out, end_state);
 }
 
 }  // namespace luce::common

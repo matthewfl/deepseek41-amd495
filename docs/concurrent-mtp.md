@@ -187,11 +187,10 @@ request ends. Cancellation without a completed step does not invent progress;
 EOS, failure and output caps make the state terminal. Feature-window arithmetic
 and numerical draft/verify/rollback operations retain their existing order.
 
-This internal boundary is deliberately synchronous. It is **not** an externally
-resumable numerical-session API: its callback borrows the serial function's
-cache, target adapter, rollback scratch, sampler/budget linkage and workspace
-leases. None of those owners may be destroyed or lent to another request while
-the callback is active. The production translation unit compiles, and a
+This initial internal boundary was deliberately synchronous. The subsequent
+owning-session extraction below replaces its stack numerical closure with a
+member round, while retaining explicit whole-call request/model borrows and
+workspace exclusion. It is still **not** qualified for interleaving sessions. The production translation unit compiles, and a
 model-free CPU fixture exercises the extracted state with interleaved requests,
 feature-tail replacement, pending-versus-committed accounting, zero acceptance,
 q1, output limits, explicit stop, cancellation, exceptions and reentry. Numerical
@@ -230,8 +229,10 @@ unqualified final collective. The CPU fixture checks pending-token position
 after a rejected wider verify, EOS and output-cap endings, unchanged emitted
 and proposal counts, valid feature/logit handoff, cancellation before/during
 consumption, duplicate finalization and failure. Production backend and DSpark
-translation units compile independently; actual GPU state equivalence and
-short/long HTTP continuation reuse still require integrated qualification.
+translation units compile independently. The random target-q1 fixture also
+checks exact logits/features/retained state and rejected learning-journal
+publication. Full speculative-loop and long HTTP qualification are distinct
+from that component evidence.
 
 ## Numerical owner checkpoint
 
@@ -244,18 +245,50 @@ exception path in which a return through unwinding could bypass the manual
 real GGML buffers to verify their free order on both normal return and an
 injected exception; it does not substitute a second ownership implementation.
 
-This checkpoint changes no numerical operation or launch capability. Scratch
-vectors, sampling row pool, latched policy and optional cluster closures still
-belong to the outer serial function. Cache/model/drafter and sampler/budget/
-callback bindings are still borrowed there. The whole-generation wrapper and
+This checkpoint changes no numerical operation or launch capability. The
+subsequent owning-session extraction below moves scratch vectors, sampling
+row pool, latched policy and optional cluster closures out of the outer serial
+function. Cache/model/drafter and sampler/budget/callback bindings remain
+explicit whole-call borrows. The whole-generation wrapper and
 final q1 continuation handoff remain in place.
 
-The next split should move scratch and latched configuration into the execution
-owner, then make the existing numerical body a member operation using explicit
-request bindings instead of its reference-capturing closure. Only then can a
-backend-owned session retain that owner between calls. Its lifecycle must keep
-the model/cache and request bindings alive until session retirement. Scoped
-journal transactions, graph overrides and draft probes must finish before a
-round yields. A reference-exact workspace loan also needs round-scoped release
-or an explicit exclusion of prefill while held. Keeping those obligations
-visible is preferable to exposing a resumable API around stack references.
+The following extraction completes the scratch/config/member-round split.
+Request bindings must still outlive their session, and round-level resources
+must be released before a different request can use them.
+
+## Owning-session extraction, before interleaving
+
+The private `DSparkSerialSession::Impl` now owns latched configuration, request
+progress, numerical resources, scratch vectors, sampling row pool, timings and
+optional cluster split state. `initialize()` constructs that state;
+`numerical_round()` is the original draft/verify/accept/rollback member body;
+`step()` runs exactly one such round; `finish()` preserves terminal metrics and
+the final q1 continuation handoff. The original public function is a looping
+compatibility wrapper. It appends output before invoking the original caller's
+token callback, and the session owns its own bounded last-round token buffer.
+It retains no caller output-vector pointer.
+
+A normalized source comparison confirms the numerical round is unchanged apart
+from member dereference and output-storage ownership names. Production source
+compiles, and the actual-session CPU test covers independent instances,
+cancellation before execution, wrapper behavior, lifecycle guards and exceptions.
+This is not numerical equivalence evidence: existing random fixtures construct
+target weights, not a complete DSpark drafter. A synthetic drafter must supply
+its decoder core, feature projection/norm and Markov-head tensors before a
+random full-step/wrapper numerical differential test can exercise proposal and
+rejection paths. The existing real target-q1 handoff fixture covers a different,
+smaller contract.
+
+The next change is **round-scoped shared-resource leasing**, not another owner
+wrapper. Default MTP's single `PinnedMtpRollback` view is still held by the
+execution owner between steps; its `leased_` flag prevents another session
+borrowing it. Release that view after stream completion at each yield while
+retaining the physically pinned arena itself. Journal transactions and graph
+overrides must also be retired, and any launched asynchronous draft probe must
+be waited even when admission/snapshot setup fails. The optional incremental
+drafter context-KV cache additionally needs request-generation identity or
+per-session ownership; its current drafter/backend/position key cannot safely
+identify interleaved conversations. Until these changes and interleaved
+numerical tests pass, the internal member-step API must not be used to bypass
+the serial-only MTP guard. Reference-exact whole-call workspace-loan policy is
+unchanged by this extraction.

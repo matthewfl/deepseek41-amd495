@@ -5,6 +5,7 @@
 #include <array>
 #include <cassert>
 #include <iostream>
+#include <string_view>
 
 namespace {
 struct TrackedBuffer {
@@ -90,9 +91,72 @@ void check(bool unwind) {
     ggml_free(cache.ctx);
     ggml_backend_free(model_backend);
 }
+// Exercise the real session facade and compatibility wrapper without a model
+// forward. Numerical equivalence requires the separate random draft fixture.
+void session_lifecycle() {
+    using namespace luce::common;
+    auto backend = ggml_backend_cpu_init();
+    assert(backend);
+    DeepSeek4Weights weights;
+    weights.n_embd = 8;
+    weights.n_swa = 4;
+    DeepSeek4Cache cache;
+    cache.max_ctx = 16;
+    DSparkDrafter drafter;
+    drafter.n_target_layers = 1;
+    drafter.block_size = 1;
+    std::vector<float> features(8, .125f);
+    { // Sessions retire before their borrowed model/backend bindings.
+        ThinkingBudget first_budget, second_budget;
+        auto cancelled = [] { return true; };
+        DSparkSerialSession first({backend, 0, weights, cache, drafter, 4, 7, 2,
+            first_budget, {}, nullptr, nullptr, nullptr, nullptr, cancelled, nullptr});
+        DSparkSerialSession second({backend, 0, weights, cache, drafter, 9, 11, 3,
+            second_budget, {}, nullptr, nullptr, nullptr, nullptr, cancelled, nullptr});
+        bool caught = false;
+        try { first.step(); } catch (const std::logic_error &) { caught = true; }
+        assert(caught);
+        assert(first.initialize(features.data(), 1));
+        assert(second.initialize(features.data(), 1));
+        assert(first.can_step() && second.can_step());
+        const auto stopped = first.step();
+        assert(stopped.terminal && stopped.ok && !stopped.emitted && !stopped.committed);
+        assert(!first.can_step() && second.can_step());
+        assert(first.last_emitted_tokens().empty());
+        assert(second.step().terminal && !second.can_step());
+        float rate = -1;
+        DSparkEndState end_state;
+        assert(first.finish(&rate, &end_state) && rate == 0 && !end_state.ready());
+        caught = false;
+        try { first.finish(&rate, &end_state); } catch (const std::logic_error &) { caught = true; }
+        assert(caught);
+        assert(second.finish(nullptr, nullptr));
+
+        std::vector<int32_t> output{-7};
+        ThinkingBudget wrapper_budget;
+        assert(run_deepseek4_dspark_spec_decode(backend, 0, weights, cache, drafter,
+            4, 7, 2, wrapper_budget, features.data(), 1, output, &rate,
+            {}, nullptr, nullptr, nullptr, nullptr, cancelled, nullptr, &end_state));
+        assert((output == std::vector<int32_t>{-7}) && rate == 0 && !end_state.ready());
+
+        ThinkingBudget failing_budget;
+        DSparkSerialSession failing({backend, 0, weights, cache, drafter, 4, 7, 2,
+            failing_budget, {}, nullptr, nullptr, nullptr, nullptr,
+            []() -> bool { throw std::runtime_error("cancel hook failure"); }, nullptr});
+        assert(failing.initialize(features.data(), 1));
+        caught = false;
+        try { failing.step(); } catch (const std::runtime_error &) { caught = true; }
+        assert(caught && !failing.can_step());
+        end_state.position = 99;
+        end_state.logits = {1.f};
+        assert(!failing.finish(nullptr, &end_state) && !end_state.ready());
+    }
+    ggml_backend_free(backend);
+}
 } // namespace
 int main() {
     check(false);
     check(true);
+    session_lifecycle();
     std::cout << "PASS actual serial MTP owner: rollback/snapshot/backend/workspace retirement on return and exception\n";
 }
