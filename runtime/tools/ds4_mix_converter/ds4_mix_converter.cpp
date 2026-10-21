@@ -4,6 +4,7 @@
 #include "rocmfpx.h"
 
 #include <nlohmann/json.hpp>
+#include <openssl/sha.h>
 
 #include <algorithm>
 #include <array>
@@ -1523,6 +1524,12 @@ void verify_artifact(const fs::path & output,
         const int64_t id = gguf_find_tensor(ctx, spec.name.c_str());
         if (id < 0) fail("output is missing tensor " + spec.name);
         if (gguf_get_tensor_type(ctx, id) != spec.type) fail("output qtype mismatch for " + spec.name);
+        const ggml_tensor * actual = ggml_get_tensor(meta, spec.name.c_str());
+        if (!actual) fail("verified tensor descriptor missing: " + spec.name);
+        for (int dimension = 0; dimension < GGML_MAX_DIMS; ++dimension) {
+            const int64_t expected = dimension < static_cast<int>(spec.ne.size()) ? spec.ne[dimension] : 1;
+            if (actual->ne[dimension] != expected) fail("output shape mismatch for " + spec.name);
+        }
         const uint64_t offset = data_offset + gguf_get_tensor_offset(ctx, id);
         const uint64_t size = gguf_get_tensor_size(ctx, id);
         if (offset > file_size || size > file_size - offset) fail("output tensor is out of file bounds: " + spec.name);
@@ -1566,6 +1573,40 @@ void apply_prepared_metadata(gguf_context * ctx, const fs::path & metadata_path)
             }
         } else fail("unsupported preparation metadata type: " + item.key());
     }
+}
+
+void publish_completion_receipt(const fs::path & output, const fs::path & temporary,
+                                const std::string & source_identity) {
+    FileDescriptor input(temporary);
+    struct stat info{};
+    if (::fstat(input.fd, &info)) fail("cannot stat completed conversion");
+    std::vector<uint8_t> prefix(std::min<uint64_t>(info.st_size, 4u * 1024u * 1024u));
+    pread_exact(input.fd, prefix.data(), prefix.size(), 0, "completed artifact prefix");
+    unsigned char digest[SHA256_DIGEST_LENGTH];
+    SHA256(prefix.data(), prefix.size(), digest);
+    std::string hash;
+    const char hex[] = "0123456789abcdef";
+    for (auto byte : digest) { hash += hex[byte >> 4]; hash += hex[byte & 15]; }
+    json record{{"schema", 1}, {"source_identity", source_identity}, {"artifact", {
+        {"bytes", info.st_size}, {"mtime_ns", uint64_t(info.st_mtim.tv_sec) * 1000000000 + info.st_mtim.tv_nsec},
+        {"device", info.st_dev}, {"inode", info.st_ino}, {"prefix_sha256", hash}}}};
+    const fs::path receipt = output.string() + ".completed.json";
+    const fs::path pending = receipt.string() + ".partial";
+    FILE * file = std::fopen(pending.c_str(), "wb");
+    if (!file) fail("cannot create completion receipt");
+    const std::string bytes = record.dump();
+    const bool write_failed = std::fwrite(bytes.data(), 1, bytes.size(), file) != bytes.size();
+    const bool flush_failed = std::fflush(file) != 0;
+    const bool sync_failed = ::fsync(::fileno(file)) != 0;
+    const bool close_failed = std::fclose(file) != 0;
+    if (write_failed || flush_failed || sync_failed || close_failed) fail("completion receipt write failed");
+    fs::rename(pending, receipt);
+    const fs::path parent = output.parent_path().empty() ? fs::path(".") : output.parent_path();
+    const int directory = ::open(parent.c_str(), O_RDONLY | O_DIRECTORY);
+    if (directory < 0) fail("cannot open preparation directory");
+    const int synced = ::fsync(directory);
+    ::close(directory);
+    if (synced) fail("cannot sync completion receipt directory");
 }
 
 void write_gguf(const Options & options, const SafeTensorSet & source,
@@ -1687,10 +1728,14 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
     if (flush_failed || sync_failed || close_failed) {
         fail("failed finalizing " + temporary.string());
     }
+    std::string source_identity;
+    const int64_t source_key = gguf_find_key(ctx, "general.source.identity");
+    if (source_key >= 0) source_identity = gguf_get_val_str(ctx, source_key);
     gguf_free(ctx);
 
     if (options.force && fs::exists(options.output)) fs::remove(options.output);
     verify_artifact(temporary, plan, p4, gumix);
+    publish_completion_receipt(options.output, temporary, source_identity);
     fs::rename(temporary, options.output);
     fs::remove(progress);
 }

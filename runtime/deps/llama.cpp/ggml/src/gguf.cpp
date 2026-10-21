@@ -1108,6 +1108,17 @@ void gguf_set_val_u32(struct gguf_context * ctx, const char * key, uint32_t val)
     gguf_check_reserved_keys(key, val);
     gguf_remove_key(ctx, key);
     ctx->kv.emplace_back(key, val);
+    if (std::strcmp(key, GGUF_KEY_GENERAL_ALIGNMENT) == 0) {
+        GGML_ASSERT(val != 0 && (val & (val - 1)) == 0);
+        ctx->alignment = val;
+        // Metadata and the writer's tensor offsets must describe the same
+        // layout, including when alignment changes after tensors were added.
+        uint64_t offset = 0;
+        for (auto & tensor : ctx->info) {
+            tensor.offset = offset;
+            offset += GGML_PAD(ggml_nbytes(&tensor.t), ctx->alignment);
+        }
+    }
 }
 
 void gguf_set_val_i32(struct gguf_context * ctx, const char * key, int32_t val) {

@@ -46,7 +46,7 @@ set_target_properties(ds41-checkpoint-converter PROPERTIES CXX_STANDARD 17)
 target_include_directories(ds41-checkpoint-converter PRIVATE
     runtime/deps/llama.cpp/ggml/include runtime/deps/llama.cpp/ggml/rocmfpx
     runtime/deps/llama.cpp/ggml/rocmfp4)
-target_link_libraries(ds41-checkpoint-converter PRIVATE ggml-base ds41_json m)
+target_link_libraries(ds41-checkpoint-converter PRIVATE ggml-base ds41_json OpenSSL::Crypto m)
 
 add_library(ds41_quantization STATIC
     runtime/src/deepseek4/expert_quantizer.cpp

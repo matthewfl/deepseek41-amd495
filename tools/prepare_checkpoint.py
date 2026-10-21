@@ -118,9 +118,16 @@ def prepare(checkpoint: Path, state: Path, converter: Path, threads: int = 8) ->
                 return model, index
             raise ValueError(f"cached artifact changed; refusing silent reuse: {model}")
         if model.exists():
-            # A completed file without its publication manifest could be an
-            # interrupted transaction; never trust it as an implicit import.
-            raise ValueError(f"uncommitted prepared artifact: {model}; remove it to rebuild")
+            receipt_path = Path(str(model) + ".completed.json")
+            if not receipt_path.is_file():
+                raise ValueError(f"prepared artifact has no completion receipt: {model}")
+            receipt = json.loads(receipt_path.read_text())
+            if (receipt.get("schema") != 1 or receipt.get("source_identity") != identity
+                    or receipt.get("artifact") != artifact_record(model)):
+                raise ValueError(f"prepared artifact completion receipt does not match: {model}")
+            atomic_json(manifest, dict(receipt, recipe=RECIPE))
+            print("[prepare] recovered interrupted final artifact publication", flush=True)
+            return model, index
         metadata_path = target / "metadata.json"
         print("[prepare] constructing official tokenizer and Engram metadata", flush=True)
         atomic_json(metadata_path, build_metadata(checkpoint, identity))

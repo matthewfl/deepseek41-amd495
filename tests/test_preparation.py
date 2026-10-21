@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from prepare_checkpoint import official_index, prepare
+from prepare_checkpoint import artifact_record, atomic_json, official_index, prepare
 from build_catalog import build_catalog
 from catalog_fixture import make_checkpoint
 
@@ -44,6 +44,14 @@ class PreparationTests(unittest.TestCase):
                 model, index = prepare(checkpoint, state, Path(sys.executable))
                 self.assertTrue(index.is_file())
                 self.assertEqual(prepare(checkpoint, state, Path(sys.executable)), (model, index))
+                self.assertEqual(run.call_count, 1)
+                manifest = model.parent / "manifest.json"
+                receipt = json.loads(manifest.read_text())
+                receipt.pop("recipe")
+                atomic_json(Path(str(model) + ".completed.json"), receipt)
+                manifest.unlink()
+                self.assertEqual(prepare(checkpoint, state, Path(sys.executable)), (model, index))
+                self.assertTrue(manifest.is_file())
                 self.assertEqual(run.call_count, 1)
                 model.write_bytes(b"GGUF" + bytes(65))
                 with self.assertRaisesRegex(ValueError, "cached artifact changed"):
@@ -83,12 +91,14 @@ class PreparationTests(unittest.TestCase):
             (root / "config.json").write_text(json.dumps({"text_config": {"num_hidden_layers": 1, "n_routed_experts": 1}}))
             (root / "tokenizer.json").write_text("{}")
             metadata = root / "metadata.json"
-            metadata.write_text(json.dumps({"general.architecture": "deepseek41", "general.alignment": 32}))
+            metadata.write_text(json.dumps({"general.architecture": "deepseek41", "general.alignment": 16384}))
             output = root / "out.gguf"
             command = [os.environ["DS41_CONVERTER"], "--input", str(root), "--output", str(output),
                        "--metadata", str(metadata), "--adaptive-baseline", "--absmax-only", "--threads", "2"]
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+            receipt = json.loads(Path(str(output) + ".completed.json").read_text())
+            self.assertEqual(receipt["artifact"], artifact_record(output))
             expected = output.read_bytes()
             # These source bytes must stay intact: BF16 embedding, row264
             # Engram FP8+scales, and exact native FP8 head codes/scales.

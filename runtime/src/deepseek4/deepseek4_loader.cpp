@@ -2942,6 +2942,19 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         if (suffix == "hc_ffn_base.weight")        { L.hc_ffn_base = a.tensor; continue; }
     }
 
+    // Server-prepared models bind promotions to their validated official source.
+    // Older explicit imports predate this metadata and retain their original ID.
+    std::string official_source_identity =
+        "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6";
+    const int64_t source_identity_key = gguf_find_key(gctx, "general.source.identity");
+    if (source_identity_key >= 0) {
+        if (gguf_get_kv_type(gctx, source_identity_key) != GGUF_TYPE_STRING)
+            return fail("general.source.identity must be a string");
+        official_source_identity = gguf_get_val_str(gctx, source_identity_key);
+        if (official_source_identity.size() != 64 ||
+            official_source_identity.find_first_not_of("0123456789abcdef") != std::string::npos)
+            return fail("general.source.identity must be a SHA-256 checkpoint identity");
+    }
     out.ctx = meta_ctx;
     out.buf = buf;
     out.dense_split_buf = split_buf;
@@ -3017,7 +3030,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         if(const char * index_path=std::getenv("LUCE_DS41_NATIVE_HOT_INDEX"))if(*index_path){
             try{
                 auto index=std::make_shared<ds41_official::Index>(index_path,
-                    "0ad87da003e8cce38b28875ab46e2b0a4ebdc8faf521efcf2cda550360474ef6",out.n_embd,out.n_ff_exp);
+                    official_source_identity,out.n_embd,out.n_ff_exp);
                 maintenance_index=index;
                 if(index->size()!=out.layers.size()*size_t(out.n_expert))throw std::runtime_error("complete main expert source index required");
                 auto loader=[index](int layer,int expert,PinnedExpertBudget&budget){
