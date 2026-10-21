@@ -1,6 +1,9 @@
 #include "deepseek4/prepared_model_descriptors.h"
 #include "deepseek4/deepseek4_internal.h"
 #include "ggml-cpu.h"
+#include "ggml-cuda.h"
+#include "deepseek4/paged_verifier_working_set.h"
+#include <cstdio>
 #include "gguf.h"
 #include <sqlite3.h>
 #include <cassert>
@@ -123,12 +126,35 @@ int main(int argc, char **argv) {
     request.physical_blocks = 8;
     request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
     request.capture_layers = {0};
-    if (argc == 3) {
+    if (argc == 3 || argc == 4) {
         request.max_context = 73728;
         request.physical_blocks = 1152;
         request.capture_layers = {36, 37, 38};
         auto owner = PreparedModelDescriptors::load(argv[1], argv[2], request);
         assert(owner->weights().n_layer == 40);
+        if (argc == 4) {
+            assert(std::string(argv[3]) == "--hip-working-set");
+            auto backend = ggml_backend_cuda_init(0);
+            assert(backend);
+            const auto estimate = size_paged_verifier_working_set(
+                *owner, ggml_backend_get_default_buffer_type(backend));
+            std::printf("supported=%d reason=%s families=%zu temporary=%zu metadata=%zu upload=%zu overlap=%zu history=%zu control=%zu malloc=%zu pool=%zu mandatory=%zu optional_upload=%zu\n",
+                estimate.supported, estimate.reason.c_str(), estimate.topology_families,
+                estimate.graph_temporaries, estimate.metadata, estimate.upload,
+                estimate.upload_replacement_overlap, estimate.local_history_capacity,
+                estimate.control_capacity, estimate.malloc_rounding,
+                estimate.kernel_scratch.total_charge, estimate.mandatory_bytes,
+                estimate.optional_upload_cache);
+            assert(estimate.supported && estimate.kernel_scratch.complete);
+            assert(estimate.mandatory_bytes && estimate.optional_upload_cache == 23 * estimate.upload);
+            assert(estimate.upload_replacement_overlap == estimate.upload);
+            assert(estimate.topology_families > 14);
+            assert(estimate.mandatory_bytes >= estimate.graph_temporaries + estimate.metadata +
+                estimate.upload + estimate.upload_replacement_overlap + estimate.local_history_capacity +
+                estimate.control_capacity + estimate.malloc_rounding + estimate.kernel_scratch.total_charge);
+            assert(estimate.malloc_rounding == 4096 * estimate.malloc_allocation_count);
+            ggml_backend_free(backend);
+        }
         return 0;
     }
     char temp[] = "/tmp/ds41-descriptors-XXXXXX";
@@ -157,6 +183,9 @@ int main(int argc, char **argv) {
         const auto estimate = deepseek4_size_paged_verification(
             w, owner->cache(), rows, ggml_backend_cpu_buffer_type(), owner->verification_inputs());
         assert(estimate.arena_bytes > 0 && estimate.adaptive_ffn_nodes == 1);
+        assert(estimate.all_temporaries_bytes >= estimate.arena_bytes);
+        const auto unsupported = size_paged_verifier_working_set(*owner, ggml_backend_cpu_buffer_type());
+        assert(!unsupported.supported && unsupported.mandatory_bytes == 0 && !unsupported.reason.empty());
     }
     auto fails = [&] {
         bool failed = false;

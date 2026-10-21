@@ -1,3 +1,7 @@
+#include "paged_mtp_target_memory.h"
+#include "paged_verifier_working_set.h"
+#include "prepared_model_descriptors.h"
+#include "mtp_kernel_scratch_accumulator.h"
 #include "dspark_graph_sizing.h"
 #include "deepseek4_verification_sizing.h"
 #include "deepseek4_prefill_sizing.h"
@@ -8505,6 +8509,156 @@ deepseek4_size_paged_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache
                                   ggml_backend_buffer_type_t buft,
                                   const DeepSeek4VerificationSizingInputs &inputs) {
     return ds4_build_metadata_verification(w, cache, rows, buft, inputs)->sizing.result;
+}
+
+PagedVerifierWorkingSet size_paged_verifier_working_set(
+        PreparedModelDescriptors &descriptors, ggml_backend_buffer_type_t buft) {
+    PagedVerifierWorkingSet result;
+    try {
+#if !defined(__GLIBCXX__) || !defined(__GLIBC__) || _GLIBCXX_RELEASE != 16 || __GLIBC__ != 2 || __GLIBC_MINOR__ != 44
+        throw std::invalid_argument("verifier host capacity sizing requires qualified libstdc++16/glibc2.44");
+#endif
+        const auto &w = descriptors.weights();
+        auto &cache = descriptors.cache();
+        const auto &base = descriptors.verification_inputs();
+        const size_t context = cache.plan.max_ctx, layers = size_t(w.n_layer);
+        if (!buft || !context || context > 73728 || cache.plan.slots != 2 ||
+            !base.adaptive || !base.backend_capabilities || w.fused_verify_f16_kv ||
+            !w.n_indexer_top_k || w.n_indexer_top_k > 1024 ||
+            (base.engram_key_floats && (base.engram_layer_ids.size() != 2 ||
+                w.engram.n_heads != 8 || w.engram.key_len != 256 || w.engram.max_ngram != 4)))
+            throw std::invalid_argument("unsupported normal paged verifier geometry");
+        for (auto ratio : w.compress_ratios)
+            if (ratio > 2) throw std::invalid_argument("verifier envelope supports ratios 0/1/2");
+        const auto add = [](size_t a, size_t b) { return paged_mtp_add(a, b); };
+        const auto mul = [](size_t a, size_t b) { return paged_mtp_multiply(a, b); };
+        const auto page = [&](size_t n) { return add(n, 4095) / 4096 * 4096; };
+        NumericUploadLayout uploads;
+        std::vector<uint32_t> ratios = w.compress_ratios;
+        std::sort(ratios.begin(), ratios.end());
+        ratios.erase(std::unique(ratios.begin(), ratios.end()), ratios.end());
+        size_t layer_history = 0, ratio_history = 0, max_nodes = 0;
+        for (auto ratio : w.compress_ratios) {
+            const size_t compressed = ratio ? size_t(ds4_padded_comp_rows(
+                int((context - 1) / ratio), int(cache.plan.physical_blocks * (128 / ratio)))) : 0;
+            layer_history = add(layer_history, add(127, compressed));
+        }
+        for (auto ratio : ratios)
+            ratio_history = add(ratio_history, add(127, ratio ? (context - 1) / ratio : 0));
+        result.local_history_capacity = mul(8 * 5, add(mul(2, layer_history), ratio_history));
+        // prepare() reserves exact histories; copied per-layer vectors can
+        // double once on padded resize. The 5-row maximum also covers decode.
+        for (int concurrent = 0; concurrent != 2; ++concurrent)
+            for (int q = 1; q <= (concurrent ? 2 : 5); ++q) {
+                if (context < size_t(q)) continue;
+                std::vector<size_t> starts;
+                const auto include = [&](int64_t p) {
+                    if (p >= 0 && uint64_t(p) + q <= context) starts.push_back(size_t(p));
+                };
+                for (int p : {0, 1, 2, 126, 127, 128, 129}) include(p);
+                for (auto ratio : ratios) if (ratio)
+                    for (size_t threshold : {size_t(w.n_indexer_top_k), size_t(2 * w.n_indexer_top_k),
+                        size_t(std::max(w.candidate_topk_blocks, 0)) * size_t(std::max(w.candidate_block_size, 0))})
+                        for (int edge : {0, q - 1})
+                            for (int delta : {-1, 0, 1})
+                                include(int64_t(threshold * ratio) - edge + delta);
+                include(int64_t(context) - q);
+                include(int64_t(context) - q - 1);
+                std::sort(starts.begin(), starts.end());
+                starts.erase(std::unique(starts.begin(), starts.end()), starts.end());
+                for (size_t start : starts)
+                    for (int max_history = 0; max_history != 2; ++max_history) {
+                        auto inputs = base;
+                        inputs.bucket_history = false;
+                        if (concurrent) inputs.capture_layers.clear();
+                        std::vector<int32_t> slots(size_t(q), 0);
+                        std::vector<int64_t> positions(static_cast<size_t>(q), static_cast<int64_t>(start));
+                        std::vector<int32_t> tables(size_t(q) * cache.plan.max_blocks_per_sequence);
+                        for (int t = 0; t < q; ++t) {
+                            if (concurrent) slots[size_t(t)] = t;
+                            else positions[size_t(t)] += t;
+                            for (uint32_t p = 0; p < cache.plan.max_blocks_per_sequence; ++p)
+                                tables[size_t(t) * cache.plan.max_blocks_per_sequence + p] =
+                                    int32_t(p + slots[size_t(t)] * cache.plan.max_blocks_per_sequence);
+                        }
+                        std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows(layers);
+                        for (size_t il = 0; il < layers; ++il) {
+                            const uint32_t ratio = w.compress_ratios[il];
+                            if (!prepare_deepseek4_gathered_lane_rows(slots.data(), positions.data(), q,
+                                    tables.data(), cache.plan.max_blocks_per_sequence,
+                                    cache.plan.physical_blocks, ratio, rows[il]))
+                                throw std::runtime_error("verifier sizing rows rejected");
+                            for (size_t t = 0; t < rows[il].size(); ++t) {
+                                auto &row = rows[il][t];
+                                if (max_history) {
+                                    size_t late = context - (concurrent ? 1 : size_t(q));
+                                    if ((late & 1) != (start & 1) && late) --late;
+                                    row.position = int64_t(late + (concurrent ? 0 : t));
+                                }
+                                if (!ratio) continue;
+                                const int history = max_history ? int((context - 1) / ratio)
+                                                               : int(row.compressed_history_valid);
+                                // Geometry-only independent history/query envelope;
+                                // logical map values are never dereferenced or uploaded.
+                                row.compressed_history_valid = uint32_t(history);
+                                row.compressed_history.resize(size_t(ds4_padded_comp_rows(history,
+                                    ds4_comp_cache(cache, w, int(il)).physical_rows)), 0);
+                            }
+                        }
+                        DeepSeek4PagedPrefixSnapshots snapshots;
+                        if (!concurrent && q > 1) {
+                            snapshots.state_bytes = deepseek4_paged_prefix_state_bytes(cache);
+                            snapshots.stride = paged_mtp_snapshot_align(snapshots.state_bytes);
+                            snapshots.prefixes = uint32_t(q - 1);
+                            snapshots.bytes = mul(q - 1, snapshots.stride);
+                            snapshots.journal_layers = layers;
+                            snapshots.journal_prefixes = 4;
+                            snapshots.journal_layer_bytes = add(mul(16, w.n_expert), sizeof(ds41_sample_tail));
+                            inputs.prefix_snapshots = &snapshots;
+                        }
+                        auto e = deepseek4_size_paged_verification(w, cache, rows, buft, inputs);
+                        ++result.topology_families;
+                        if (!e.kernel_scratch.complete)
+                            throw std::runtime_error("verifier kernel scratch: " + e.kernel_scratch.reason);
+                        merge_mtp_evaluation_scratch(result.kernel_scratch, e.kernel_scratch, "verifier");
+                        result.graph_temporaries = std::max(result.graph_temporaries, e.all_temporaries_bytes);
+                        result.metadata = std::max(result.metadata, e.metadata_bytes);
+                        max_nodes = std::max(max_nodes, e.graph_nodes);
+                        uploads.keys = std::max(uploads.keys, e.upload_keys);
+                        uploads.i32 = std::max(uploads.i32, e.upload_i32);
+                        uploads.i64 = std::max(uploads.i64, e.upload_i64);
+                        uploads.gather = std::max(uploads.gather, e.upload_gather);
+                    }
+            }
+        // Identity/selected-index concatenation coexistence is not maximized
+        // by a single full-score graph. Bound both I32[topk,q] operands/layer.
+        result.graph_temporaries = add(result.graph_temporaries,
+            mul(2 * sizeof(int32_t) * 5, mul(layers, w.n_indexer_top_k)));
+        uploads.gather = add(uploads.gather, 262143) / 262144 * 262144;
+        uploads.reader_bytes = uploads.keys ? DeepSeek4EngramReadScratch::required_bytes(1, 2, 24) : 0;
+        result.upload = page(uploads.bytes());
+        result.upload_replacement_overlap = result.upload;
+        result.optional_upload_cache = mul(23, result.upload);
+        // The normal profile has at most two physical-owner arrays, two lane
+        // position arrays, one key and per-layer/per-lane binding vectors.
+        // Reserve 2*nodes pointer/control entries and 16 entries per layer/lane;
+        // a page per potential allocation separately covers glibc rounding.
+        const size_t controls = add(mul(2, max_nodes), add(mul(16 * 5, layers), 128));
+        result.control_capacity = add(mul(controls, 64), mul(12, cache.plan.physical_blocks));
+        result.malloc_allocation_count = controls;
+        result.malloc_rounding = mul(4096, result.malloc_allocation_count);
+        for (size_t bytes : {result.graph_temporaries, result.metadata, result.upload,
+                            result.upload_replacement_overlap, result.local_history_capacity,
+                            result.control_capacity, result.malloc_rounding,
+                            result.kernel_scratch.total_charge})
+            result.mandatory_bytes = add(result.mandatory_bytes, page(bytes));
+        result.supported = true;
+    } catch (const std::exception &e) {
+        result.supported = false;
+        result.reason = e.what();
+        result.mandatory_bytes = 0;
+    }
+    return result;
 }
 
 // Returns 1 on success (out_logits filled), 0 to fall back to the per-layer

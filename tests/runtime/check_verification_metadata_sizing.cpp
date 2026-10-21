@@ -71,6 +71,7 @@ int main() {
                 auto estimate = topology->sizing.result;
                 assert(!estimate.kernel_scratch.complete); // CPU is explicitly unqualified.
                 assert(!estimate.kernel_scratch.reason.empty());
+                assert(estimate.all_temporaries_bytes >= estimate.arena_bytes);
                 assert(estimate.arena_bytes > 0 &&
                        estimate.metadata_bytes >= estimate.metadata_used_bytes);
                 assert(estimate.adaptive_ffn_nodes == size_t(profile ? q + 1 : w.n_layer));

@@ -26,6 +26,8 @@ struct DeepSeek4VerificationSizingInputs {
 struct DeepSeek4VerificationArenaEstimate {
     GraphKernelScratchEstimate kernel_scratch;
     size_t arena_bytes = 0;
+    size_t all_temporaries_bytes = 0; // Independently aligned non-view, non-external tensors.
+    size_t upload_keys = 0, upload_i32 = 0, upload_i64 = 0, upload_gather = 0;
     size_t metadata_bytes = 0; // Reserved backing, not merely used tensor metadata.
     size_t metadata_used_bytes = 0;
     size_t graph_nodes = 0;

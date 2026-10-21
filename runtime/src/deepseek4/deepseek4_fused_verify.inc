@@ -1988,6 +1988,22 @@ static bool ds4_build_fused_verify_graph(
         ggml_gallocr_reserve_n_size_external(alloc, gf, nullptr, nullptr,
             sizing->external.data(), sizing->external.size(), &sizing->result.arena_bytes);
         ggml_gallocr_free(alloc);
+        const size_t alignment = ggml_backend_buft_get_alignment(sizing->buft);
+        if (!alignment) throw std::invalid_argument("invalid verifier backend alignment");
+        for (auto *tensor = ggml_get_first_tensor(ctx); tensor;
+             tensor = ggml_get_next_tensor(ctx, tensor)) {
+            if (tensor->view_src || std::find(sizing->external.begin(), sizing->external.end(), tensor) != sizing->external.end())
+                continue;
+            const size_t bytes = ggml_backend_buft_get_alloc_size(sizing->buft, tensor);
+            const size_t aligned = paged_mtp_add(bytes, alignment - 1) / alignment * alignment;
+            sizing->result.all_temporaries_bytes = paged_mtp_add(sizing->result.all_temporaries_bytes, aligned);
+        }
+        if (sizing->result.arena_bytes > sizing->result.all_temporaries_bytes)
+            throw std::runtime_error("verifier arena exceeds all-temporary topology bound");
+        sizing->result.upload_keys = ex.engram_keys ? size_t(ggml_nelements(ex.engram_keys)) : 0;
+        sizing->result.upload_i32 = size_t(ex.paged_i32_n);
+        sizing->result.upload_i64 = size_t(ex.paged_i64_n);
+        sizing->result.upload_gather = size_t(ex.paged_gather_n);
         sizing->result.metadata_bytes = fg.sg.meta_arena.size();
         sizing->result.metadata_used_bytes = ggml_used_mem(ctx);
         sizing->result.graph_nodes = ggml_graph_n_nodes(gf);
