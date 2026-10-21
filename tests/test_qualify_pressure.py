@@ -42,11 +42,12 @@ class PressureTest(unittest.TestCase):
         self.saved = []
         self.identity = {'pid': 1234, 'start_ticks': 100}
 
-    def run_sample(self, phase='severe', seconds=2, recovery=2, fetch=metrics, identity=None):
+    def run_sample(self, phase='severe', seconds=2, recovery=2, fetch=metrics, identity=None, request=None, request_seconds=60):
         return pressure.sample(self.leaf, phase, seconds, recovery, metrics=fetch,
             identity=identity or (lambda: self.identity.copy()),
             save=lambda value: self.saved.append(copy.deepcopy(value)),
-            clock=lambda: self.now, sleep=self.sleep, phase_guard=lambda _seconds: nullcontext())
+            clock=lambda: self.now, sleep=self.sleep, phase_guard=lambda _seconds: nullcontext(),
+            request_phase=request, request_seconds=request_seconds)
 
     def sleep(self, seconds):
         self.now += seconds
@@ -71,6 +72,51 @@ class PressureTest(unittest.TestCase):
         self.now = 0
         result = self.run_sample('recovery')
         self.assertTrue(all(row['kernel']['memory.high'] == 'max' for row in result['records']))
+
+    def test_request_only_after_restore_and_holes_reload_evidence_is_conservative(self):
+        completed = False
+        def fetch():
+            value = metrics()
+            if self.now >= 1:
+                value['backend']['baseline']['missing_groups'] = 2
+            if completed:
+                value['backend']['baseline']['missing_groups'] = 1
+                value['backend']['baseline']['reloaded_bytes'] = 4096
+            return value
+        def request(timeout):
+            nonlocal completed
+            self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+            self.assertEqual(self.now, 2)  # Severe phase ended; recovery not started.
+            self.assertEqual(timeout, .5)
+            completed = True
+            return {'usage': {'completion_tokens': 2}, 'wall_s': .1}
+        result = self.run_sample(fetch=fetch, request=request, request_seconds=.5)
+        evidence = result['evidence']
+        self.assertEqual(evidence['http_request_completion'], 'completed')
+        self.assertTrue(evidence['request_with_holes_and_reload_completed'])
+        self.assertEqual(evidence['routed_demand_restore'], 'not_established_by_aggregate_metrics')
+        self.assertEqual([row['phase'] for row in result['records']][3:5],
+                         ['request_before', 'request_after'])
+        self.assertTrue(result['restored'])
+
+    def test_request_error_is_saved_not_retried_and_limit_stays_restored(self):
+        calls = 0
+        def request(_timeout):
+            nonlocal calls
+            calls += 1
+            raise RuntimeError('server SSE error or incomplete stream')
+        with self.assertRaises(RuntimeError): self.run_sample(request=request)
+        self.assertEqual(calls, 1)
+        self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+        self.assertTrue(self.saved[-1]['request_phase']['attempted'])
+        self.assertFalse(self.saved[-1]['request_phase']['completed'])
+        self.assertIn('SSE', self.saved[-1]['error'])
+
+    def test_completed_request_without_holes_does_not_prove_restore(self):
+        result = self.run_sample(request=lambda _: {'usage': {'completion_tokens': 1}})
+        self.assertEqual(result['evidence']['http_request_completion'], 'completed')
+        self.assertFalse(result['evidence']['request_with_holes_and_reload_completed'])
+        with self.assertRaises(ValueError): self.run_sample(request=lambda _: {}, request_seconds=601)
 
     def test_failure_and_keyboard_interrupt_restore_max(self):
         for error in [OSError('HTTP disappeared'), TimeoutError('early network timeout'), KeyboardInterrupt()]:

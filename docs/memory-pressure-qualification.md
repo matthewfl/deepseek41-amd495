@@ -52,8 +52,8 @@ than attempting to override that ancestor. The helper does not set a limit.
 
 ## Use the bounded sampler
 
-The manual `tools/qualify_pressure.py` client automates only limit sampling and
-restoration. It sends no inference traffic and invokes no root commands.
+The manual `tools/qualify_pressure.py` client defaults to limit sampling and
+restoration, with no inference traffic. It invokes no root commands.
 After the isolated server is ready, run from the repository as `llm-server`:
 
 ```sh
@@ -83,9 +83,28 @@ The summary distinguishes an observed soft limit from the server actually
 reporting a reserve-only or severe decision. Optional charge reduction,
 baseline holes and reload counters are separate observations. It does not
 claim physical retirement order from aggregate snapshots, routed demand
-restoration, or successful request completion: those require the separately
-controlled HTTP observations described below. Fake-filesystem CPU tests verify
+restoration. Request completion is untested unless the optional request phase
+below is enabled or the separately controlled HTTP observations are captured. Fake-filesystem CPU tests verify
 the client, not the full-model pressure lifecycle.
+
+To send one explicit recovery request, prepare a normal chat JSON file with
+`messages` and `max_tokens` (1–128). Add `--request-json request.json
+--request-seconds 120` to the sampler command. The tool fixes only streaming
+transport (`stream` and usage reporting), preserving generation parameters.
+It sends the request once, immediately **after** `memory.high=max` is restored,
+before idle recovery sampling. It never extends the severe constraint or
+retries an ambiguous failed request. The request has its own wall cap of at
+most 600 seconds; the default remains no request.
+
+The artifact includes request usage/timing/content, before/after kernel and
+metrics snapshots, and any client/server error. A complete SSE response needs
+final usage and `[DONE]`, with positive generated tokens. Holes immediately
+before the request, increased reload bytes during it, healthy zero-swap
+completion, and subsequent quiet recovery are separate evidence fields. Even
+when all occur, aggregate reload counters cannot distinguish routed on-demand
+loading from background broad recovery. This phase proves post-limit request
+recovery; it does not prove waiting under a sustained cap or exact route-level
+attribution. A rejected or incomplete stream fails the tool with evidence saved.
 
 ## Bounded first experiment
 

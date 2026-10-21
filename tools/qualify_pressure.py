@@ -2,7 +2,8 @@
 """Bounded manual memory-pressure sampler for one isolated DS41 server.
 
 Changes only the explicit server leaf's memory.high, then restores max. Sends
-no inference requests. Never changes memory.max or starts competing workloads.
+an optional explicit request only after restoring memory.high. Never changes
+memory.max or starts competing workloads.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
-from benchmark import deadline
+from benchmark import deadline, post, read_stream
 
 GiB = 1 << 30
 
@@ -124,25 +125,46 @@ def classify(records: list[dict]) -> dict:
         reserve_only |= record['phase'] != 'baseline' and backend['memory'].get('reserve_only', False)
         severe |= record['phase'] != 'baseline' and backend['memory'].get('severe', False)
         constraint_observed |= record['kernel']['memory.high'] != 'max'
+    before_request = next((r for r in records if r['phase'] == 'request_before'), None)
+    after_request = next((r for r in records if r['phase'] == 'request_after'), None)
+    request_completed = after_request is not None
+    holes_before = bool(before_request and before_request['metrics']['backend']['baseline']['missing_groups'])
+    reload_during = bool(before_request and after_request and
+        after_request['metrics']['backend']['baseline']['reloaded_bytes'] >
+        before_request['metrics']['backend']['baseline']['reloaded_bytes'])
+    healthy_after = False
+    if after_request:
+        try:
+            check_metrics(after_request['metrics'])
+            healthy_after = after_request['kernel']['memory.high'] == 'max'
+        except (KeyError, ValueError):
+            pass
     return {'optional_charge_reduction_observed': hot_reduction,
             'baseline_holes_observed': holes, 'baseline_reload_observed': reloads,
             'soft_limit_observed': constraint_observed,
             'reserve_only_decision_observed': reserve_only, 'severe_decision_observed': severe,
             'quiet_after_restore_observed': quiet,
-            'routed_demand_restore': 'not_tested',
-            'http_request_completion': 'not_tested',
+            'routed_demand_restore': ('not_established_by_aggregate_metrics' if before_request else 'not_tested'),
+            'http_request_completion': ('completed' if request_completed else
+                                        'not_completed' if before_request else 'not_tested'),
+            'baseline_holes_immediately_before_request': holes_before,
+            'baseline_reload_during_request_observed': reload_during,
+            'request_with_holes_and_reload_completed': request_completed and holes_before and reload_during and healthy_after,
+            'healthy_after_request_observed': healthy_after,
             'optional_before_baseline_order': 'not_established_by_aggregate_snapshots',
-            'scope': 'kernel constraint and lifecycle counters; no PSI induction or inference proof'}
+            'scope': 'kernel constraint and lifecycle counters; optional real request recovery, no route-level attribution or induced PSI claim'}
 
 
 def sample(leaf: Path, phase: str, seconds: float, recovery: float, *, metrics,
            identity, save, clock=time.monotonic, sleep=time.sleep,
-           phase_guard=deadline) -> dict:
+           phase_guard=deadline, request_phase=None, request_seconds: float = 60) -> dict:
     if phase not in ('moderate', 'severe', 'recovery'):
         raise ValueError('unknown phase')
     maximum = {'moderate': 30, 'severe': 10, 'recovery': 60}[phase]
     if not 1 <= seconds <= maximum or not 0 <= recovery <= 60:
         raise ValueError('phase duration exceeds its finite bound')
+    if request_phase is not None and not 0 < request_seconds <= 600:
+        raise ValueError('request duration must be(0,600] seconds')
     original = identity()
     initial_kernel = kernel_snapshot(leaf)
     if initial_kernel['memory.max'] != 'max' or initial_kernel['memory.high'] != 'max':
@@ -201,6 +223,30 @@ def sample(leaf: Path, phase: str, seconds: float, recovery: float, *, metrics,
             raise
         finally:
             save(result)
+    if request_phase is not None:
+        # The severe constraint's timer/finally has ended before any request.
+        # Never retry: a client error may still leave accepted server work.
+        try:
+            if (leaf / 'memory.high').read_text().strip() != 'max':
+                raise ValueError('request phase requires restored memory.high=max')
+            record('request_before')
+            result['request_phase'] = {'attempted': True, 'completed': False,
+                                       'deadline_s': request_seconds}
+            save(result)
+            request_end = clock() + request_seconds
+            with phase_guard(request_seconds):
+                measured = request_phase(request_seconds)
+            if clock() > request_end:
+                raise TimeoutError('post-restore request exceeded its wall deadline')
+            usage = measured.get('usage', {})
+            if int(usage.get('completion_tokens', 0)) <= 0:
+                raise ValueError('request returned no generated tokens')
+            result['request_phase'].update(completed=True, measurement=measured)
+            record('request_after')
+        except BaseException as error:
+            result['error'] = f'{type(error).__name__}: {error}'
+            save(result)
+            raise
     if phase != 'recovery' and recovery:
         try:
             with phase_guard(recovery):
@@ -230,11 +276,35 @@ def main() -> None:
     parser.add_argument('--phase', choices=('moderate', 'severe', 'recovery'), required=True)
     parser.add_argument('--seconds', type=float, default=None)
     parser.add_argument('--recovery-seconds', type=float, default=45)
+    parser.add_argument('--request-json', type=Path,
+                        help='optional explicit chat request; sent once only after memory.high=max')
+    parser.add_argument('--request-seconds', type=float, default=60,
+                        help='separate post-restore request wall cap, at most600 seconds')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if os.getuid() == 0:
         parser.error('run as the limited server user, not root')
     seconds = args.seconds if args.seconds is not None else {'moderate': 15, 'severe': 10, 'recovery': 45}[args.phase]
+    request_body = None
+    if args.request_json:
+        if not 0 < args.request_seconds <= 600:
+            parser.error('request-seconds must be(0,600]')
+        try:
+            if args.request_json.stat().st_size > 1 << 20:
+                parser.error('request JSON must be at most1MiB')
+            request_body = json.loads(args.request_json.read_text())
+        except (OSError, ValueError) as error:
+            parser.error(f'cannot read request JSON: {error}')
+        if (not isinstance(request_body, dict) or not isinstance(request_body.get('messages'), list)
+                or not request_body['messages'] or type(request_body.get('max_tokens')) is not int
+                or not 1 <= request_body['max_tokens'] <= 128):
+            parser.error('request JSON needs explicit messages and max_tokens1..128')
+        request_body = {**request_body, 'stream': True, 'stream_options': {'include_usage': True}}
+    def send_request(timeout):
+        started = time.monotonic()
+        with post(args.url.rstrip('/') + '/v1/chat/completions', request_body, timeout) as response:
+            measured = read_stream(response, started)
+        return {**measured, 'request': request_body}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     def save(result):
         temporary = args.output.with_suffix(args.output.suffix + '.tmp')
@@ -244,11 +314,13 @@ def main() -> None:
         with urlopen(args.url.rstrip('/') + '/metrics', timeout=2) as response:
             return json.load(response)
     try:
-        with termination_signals(), deadline(180):
+        with termination_signals(), deadline(180 + (args.request_seconds if request_body else 0)):
             result = sample(args.leaf, args.phase, seconds, args.recovery_seconds,
-                            metrics=metrics, identity=lambda: process_identity(args.pid, args.leaf, args.url), save=save)
+                            metrics=metrics, identity=lambda: process_identity(args.pid, args.leaf, args.url), save=save,
+                            request_phase=send_request if request_body else None,
+                            request_seconds=args.request_seconds)
         print(json.dumps(result['evidence'], indent=2))
-    except (OSError, ValueError, KeyError, TimeoutError) as error:
+    except (OSError, ValueError, KeyError, TimeoutError, RuntimeError) as error:
         parser.exit(2, f'pressure qualification failed: {error}\n')
 
 
