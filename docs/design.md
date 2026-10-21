@@ -9,8 +9,8 @@ most to the current workload, and improve those choices over time.
 
 This document describes the intended system, including features that are not yet
 finished. [STATUS.md](STATUS.md) records what is implemented and what has actually
-been verified. In particular, automatic initialization from the official
-checkpoint, integrated MTP, and the full adaptive serving lifecycle are unfinished.
+been verified. In particular, official-checkpoint startup, integrated MTP, and the full adaptive
+serving lifecycle still require end-to-end qualification.
 This is a design for review, not a claim that the current server meets it.
 
 ## What the server should deliver
@@ -96,9 +96,9 @@ The intended workflow is therefore:
 **Official checkpoint → validated catalog → initial representations → admitted
 resident coverage where memory permits → HTTP serving → observation and background refinement.**
 
-Today the reader and quantization components exist, but this startup workflow is
-not connected end to end. The explicit prepared-model import is a temporary
-compatibility path, not the final user interface.
+The launcher connects this preparation workflow to native startup. Full-model
+qualification of its newly prepared output is still required. The explicit
+prepared-model import remains a compatibility path, not the final user interface.
 
 ## Precision is a policy, not a global conversion
 
@@ -295,8 +295,9 @@ measured against strict decode. Rejected proposals must not leave committed KV,
 stream output or learning samples. Each invocation still selects the best ready
 resident expert, with allocation lifetime protected only until its GPU work
 finishes. Speculation must not introduce a requirement to retain expert versions
-per sequence. MTP is not yet integrated; allocating its weights alone would not
-implement speculation.
+per sequence. MTP preparation and serial execution are connected, but full-model speculative
+acceptance and performance are not yet qualified. Allocating draft weights alone
+does not establish useful speculation.
 
 ## Reliability and implementation boundaries
 
