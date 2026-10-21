@@ -20,6 +20,7 @@ struct Case {
     ggml_cgraph *serial = ggml_new_graph_custom(ctx, 128, false);
     ggml_tensor *x, *ids, *weights, *shared, *pointers, *formats, *wide, *reference = nullptr;
     ggml_tensor *wide_journal, *serial_journal, *rows;
+    ggml_tensor *prefix_images, *serial_images, *offset_images;
     ggml_backend_buffer_t buffer;
     Case(ggml_backend_t backend, int tokens) {
         x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, dim, tokens);
@@ -31,10 +32,14 @@ struct Case {
         const size_t journal_words = 2 * experts + sizeof(ds41_sample_tail) / 8;
         wide_journal = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, journal_words);
         serial_journal = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, journal_words);
+        prefix_images = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, journal_words, tokens - 1);
+        serial_images = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, journal_words, tokens - 1);
+        offset_images = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, journal_words, tokens - 1);
         rows = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, 4, tokens);
         wide = ggml_ds41_adaptive_ffn(ctx, x, ids, weights, pointers, formats, shared, hidden, 10.f);
         ggml_ds41_adaptive_ffn_set_journal(wide, wide_journal);
         wide->src[8] = rows;
+        ggml_ds41_adaptive_ffn_set_prefix_journals(wide, prefix_images, 0);
         for (int token = 0; token < tokens; ++token) {
             auto column = [&](ggml_tensor *v) {
                 return ggml_cont(ctx, ggml_view_2d(ctx, v, v->ne[0], 1, v->nb[1], size_t(token) * v->nb[1]));
@@ -43,6 +48,16 @@ struct Case {
                                                pointers, formats, column(shared), hidden, 10.f);
             ggml_ds41_adaptive_ffn_set_journal(one, serial_journal);
             one->src[8] = column(rows);
+            ggml_ds41_adaptive_ffn_set_prefix_journals(one, offset_images, token);
+            // The reference records the actual cumulative journal AFTER each
+            // chronological q1 operator, independently of the prefix API.
+            ggml_build_forward_expand(serial, one);
+            if (token < tokens - 1) {
+                auto *snapshot = ggml_view_1d(ctx, serial_images, journal_words,
+                    size_t(token) * journal_words * sizeof(uint64_t));
+                ggml_build_forward_expand(serial,
+                    ggml_cpy(ctx, serial_journal, snapshot));
+            }
             reference = reference ? ggml_concat(ctx, reference, one, 1) : one;
         }
         ggml_build_forward_expand(batched, wide);
@@ -177,9 +192,59 @@ void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec
             assert(std::memcmp(record.routing, route.data() + token * routes, routes * sizeof(float)) == 0);
             for (int i = 0; i < routes; ++i) assert(record.formats[i] == formats[size_t(record.ids[i])]);
         }
-        // Capture is deliberately bounded to two records per journal. A q-wide
-        // invocation may retain different rows than q serial publications.
+        // Prefix capture must preserve chronological q1 sampling, including
+        // the two-record overwrite boundary.
         assert(records == std::min(tokens, DS41_SAMPLE_SLOTS));
+    }
+    // Full-byte equality includes route/native-hit counters, sample counter,
+    // overwritten records, identity, epoch, activation and route payloads.
+    // Rejected suffix rows must never alter an earlier cumulative image.
+    const size_t image_words = empty.size() * size_t(tokens - 1);
+    std::vector<uint64_t> prefix(image_words), oracle(image_words), offset(image_words);
+    const struct { uint64_t counter, cadence, position; } scenarios[]{
+        {0, 1, 65536}, {31, 32, 65565}, {32, 3, 65535}, {127, 1, 65536}};
+    for (const auto scenario : scenarios) {
+        std::fill(empty.begin(), empty.end(), 0);
+        header = reinterpret_cast<ds41_sample_tail *>(empty.data() + 2 * experts);
+        header->magic = DS41_SAMPLE_MAGIC;
+        header->enabled = 1;
+        header->counter = scenario.counter;
+        header->cadence = scenario.cadence;
+        header->epoch = 17;
+        // Nonempty original state exercises replacement of old records and
+        // preservation of preexisting counters, rather than zero-only sinks.
+        for (int expert = 0; expert < experts; ++expert) {
+            empty[size_t(expert)] = uint64_t(expert + 10);
+            empty[size_t(experts + expert)] = uint64_t(expert + 2);
+        }
+        if (scenario.counter >= 2) {
+            for (int slot = 0; slot < DS41_SAMPLE_SLOTS; ++slot) {
+                auto &record = header->records[slot];
+                record.sequence = scenario.counter - 1 + uint64_t(slot);
+                record.request_hash = 117;
+                record.position = 42 + uint64_t(slot);
+                record.precision_epoch = 16;
+                std::fill_n(record.values, dim, float(slot + 1));
+            }
+        }
+        for (int token = 0; token < tokens; ++token)
+            controls[size_t(token)].position = scenario.position + uint64_t(token);
+        ggml_backend_tensor_set(test.rows, controls.data(), 0,
+                                controls.size() * sizeof(controls[0]));
+        ggml_backend_tensor_set(test.serial_journal, empty.data(), 0, empty.size() * 8);
+        ggml_backend_tensor_set(test.wide_journal, empty.data(), 0, empty.size() * 8);
+        ggml_backend_tensor_memset(test.prefix_images, 0xa5, 0, image_words * 8);
+        ggml_backend_tensor_memset(test.serial_images, 0x5a, 0, image_words * 8);
+        assert(ggml_backend_graph_compute(backend, test.serial) == GGML_STATUS_SUCCESS);
+        assert(ggml_backend_graph_compute(backend, test.batched) == GGML_STATUS_SUCCESS);
+        ggml_backend_tensor_get(test.serial_images, oracle.data(), 0, image_words * 8);
+        ggml_backend_tensor_get(test.prefix_images, prefix.data(), 0, image_words * 8);
+        assert(prefix == oracle);
+        ggml_backend_tensor_get(test.offset_images, offset.data(), 0, image_words * 8);
+        assert(offset == oracle);
+        ggml_backend_tensor_get(test.serial_journal, one_journal.data(), 0, empty.size() * 8);
+        ggml_backend_tensor_get(test.wide_journal, batch_journal.data(), 0, empty.size() * 8);
+        assert(one_journal == batch_journal);
     }
     const double serial_ms = elapsed(backend, test.serial), wide_ms = elapsed(backend, test.batched);
     std::fprintf(stderr, "adaptive_ffn q=%d codec=%d seed=%u nmse=%.12g maxabs=%.12g peak=%.12g q1_ms=%.6f batched_ms=%.6f speedup=%.3f\n",
