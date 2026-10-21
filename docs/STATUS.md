@@ -14,7 +14,7 @@ The intended behavior is defined in [design.md](design.md).
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
 | Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. Actual DS traffic producing and publishing learned replacements, with restart/rollback validation, remains required. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
-| Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. Actual two-stream DS numerical/KV-isolation and performance qualification is still required; removing experimental opt-in flags does not establish that qualification. |
+| Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
 | Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
 | MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. Full-model MTP acceptance, rollback and throughput remain unverified. |
@@ -28,14 +28,42 @@ Restored prefixes currently prefill their uncached suffix through the gathered
 engine; accelerating very long restored suffixes remains future work.
 
 
-The adaptive prefill stager does not perform the earlier suffix/KV-only
-work reduction. Its recorded 65,553-token case schedules 2,622,120 FFN rows rather
-than 1,346,344. This is the normal concurrent cold-prefill path, distinct from the default
-single-stream layer-major executor. A source audit confirms the concurrent
-stager still executes 40N FFN rows while the serial dependency-cone planner
-reduces that work. The exact planner is now shared and CPU-tested; stager
-integration and numerical qualification are pending. The extraction alone
-does not improve concurrent throughput.
+The concurrent cold-prefill stager now applies the shared serial dependency-cone
+planner, including eligible KV-only source-prefix work. It retains bounded
+chunk residual storage, crops retained layer suffixes with matching HC offsets,
+and records actual per-layer FFN intervals in the learning journal. This
+replaces the earlier full-40N schedule; its historical 65,553-token result
+(2,622,120 FFN rows versus the serial path's 1,346,344) describes the old
+implementation, not the current schedule or a current throughput result.
+
+A component run with dense-flash attention and the generic Q8 GEMM path used
+four synthetic layers over two 512-token chunks: 2,688 FFN rows instead of 4,096, byte-identical retained KV, compressed,
+indexer and compressor state/counters, matching Engram token history, and exact
+continued-token logits against canonical dense-flash prefill. An interior
+checkpoint at token 512 resumes the same cache to token 1,024 with exact bounded
+state at both endpoints. Journal tests accept truthful cropped/zero-row
+intervals and reject invalid manifests; existing executor lifecycle/import
+regressions also pass. Under the complete normal launch defaults, however, the
+integrated cone fixture fails exact equality in the late raw KV rings. Source
+KV/compressed/index/compressor checks pass. Isolation identifies the existing
+dense-Q8 dispatch threshold: full 512-row tasks use F16 activations, while
+cropped 384/256-row tasks select a different activation-quantization path.
+Disabling that kernel only for diagnosis restores exact equality; production
+dispatch has not been changed. Numerical error and a suitable reference for
+these legitimate precision boundaries remain to be quantified. The cone is
+implemented, but its normal-profile component qualification is incomplete.
+These tests use random weights and no Engram table;
+they do not compare discarded prefix HC or establish full-model performance.
+See [paged-prefill-cone.md](paged-prefill-cone.md) for implementation and test
+scope. Actual 64K concurrent throughput and continued-request qualification on
+the integrated pruned runtime remain pending.
+
+Latest integrated checks: the dedicated CPU build passed 38/38 tests in 20.53
+seconds. Native HTTP lifecycle passed in 0.92 seconds; native MTP operator,
+rollback and speculative-FFN fixtures passed 3/3 in 3.30 seconds. The existing
+stager and journal GPU fixtures pass; the integrated cone result is the failure
+described above. A partial native CPU build lacks three test binaries, so it is
+not evidence of a complete native CPU-suite pass.
 
 ## Current measurements
 
