@@ -118,6 +118,16 @@ in Git. Component correctness and full-model qualification are distinguished bel
   including exact baseline/wide/WMMA engine controls, MTP session ownership,
   idle reclamation and the new expert-batching oracle.
 
+The confidence width controller now periodically probes one wider supported
+width (`21dd3d7`). Previously an early bad depth estimate could suppress that
+width indefinitely because it never received new outcomes. A deterministic CPU
+regression fails on the old implementation and passes on the fix, including
+low/high acceptance, stale calibration and context-bucket isolation. With the
+measured 173/212 ms q2/q3 costs and modeled 68% independent acceptance, utility
+improved 3.44% and reached 99.18% of the expected best rate. This is policy
+correctness evidence, not an observed server speedup; the loaded diagnostic
+binary predates this change.
+
 Single-slot adaptive MTP now uses one multirow expert FFN per layer instead of
 one per proposed token (`72c08a5`). All 24 actual-dimension native/compact/mixed
 operator cases were bit-identical to independent q1 evaluation, with correct
