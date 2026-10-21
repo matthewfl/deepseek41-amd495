@@ -324,3 +324,18 @@ GGML_BACKEND_API size_t ggml_backend_cuda_host_spill_bytes(int device);
 #ifdef  __cplusplus
 }
 #endif
+
+#ifdef __cplusplus
+#include <memory>
+// Model-owned demand service. The fully-resident path returns an empty lease
+// without a route readback. A nonempty lease pins demanded weights through GPU
+// completion; this backend fences only that exceptional operation before release.
+class ggml_cuda_expert_demand_provider {
+public:
+    virtual ~ggml_cuda_expert_demand_provider() = default;
+    virtual std::shared_ptr<void> acquire(const void *weights, const ggml_tensor *ids,
+                                         void *stream) = 0;
+};
+GGML_BACKEND_API bool ggml_backend_cuda_set_expert_demand_provider(
+    ggml_backend_t backend, std::shared_ptr<ggml_cuda_expert_demand_provider> provider);
+#endif

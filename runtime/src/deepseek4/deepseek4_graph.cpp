@@ -126,7 +126,7 @@ ggml_tensor * deepseek4_indexed_attention_rows(
 namespace {
 static bool ds4_severe_pressure_cancel(const DeepSeek4Weights &weights) {
 #if defined(LUCE_BACKEND_HIP)
-    return weights.adaptive_runtime && weights.adaptive_runtime->severe_request_cancel();
+    return weights.adaptive_runtime && weights.adaptive_runtime->inference_poisoned();
 #else
     (void)weights;return false;
 #endif

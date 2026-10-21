@@ -6074,6 +6074,26 @@ static int ggml_cuda_try_batch_copies(ggml_cgraph * cgraph, int i, int device, c
     return last;
 }
 
+// Scope includes direct dispatch and optimizer fusions. Miss-path leases
+// remain live until GPU completion; fully resident operations never fence.
+struct ggml_cuda_demand_scope {
+    cudaStream_t stream;
+    std::shared_ptr<void> lease;
+    ggml_cuda_demand_scope(ggml_backend_cuda_context &ctx, const ggml_tensor *node)
+        : stream(ctx.stream()) {
+        if (!ctx.expert_demand) return;
+        if (node->op == GGML_OP_MUL_MAT_ID)
+            lease = ctx.expert_demand->acquire(node->src[0]->data,
+                node->src[2], reinterpret_cast<void *>(stream));
+        else if (node->op == GGML_OP_DS41_ADAPTIVE_FFN)
+            lease = ctx.expert_demand->acquire(node->src[3]->data,
+                node->src[1], reinterpret_cast<void *>(stream));
+    }
+    ~ggml_cuda_demand_scope() {
+        if (lease) CUDA_CHECK(cudaStreamSynchronize(stream));
+    }
+};
+
 static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, const bool use_cuda_graph, const bool cuda_graph_update_required, const void * graph_key) {
     bool graph_evaluated_or_captured = false;
 
@@ -6211,6 +6231,8 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                 }
 #endif
                 prev_i = i;
+
+                ggml_cuda_demand_scope demand_scope(*cuda_ctx, node);
 
                 // Same predicate the copy-run gather uses to step over nodes.
                 if (ggml_cuda_node_is_noop(node)) {
@@ -6946,6 +6968,15 @@ std::unique_ptr<ggml_cuda_workspace_reservation> ggml_backend_cuda_reserve_works
     return ggml_cuda_workspace_devices[ctx->device].reserve(ggml_cuda_workspace_page_charge(bytes),kind);
 }
 
+bool ggml_backend_cuda_set_expert_demand_provider(ggml_backend_t backend,
+        std::shared_ptr<ggml_cuda_expert_demand_provider> provider) {
+    if (!backend || !ggml_backend_is_cuda(backend)) return false;
+    auto *ctx = static_cast<ggml_backend_cuda_context *>(backend->context);
+    ggml_backend_synchronize(backend);
+    ctx->expert_demand = std::move(provider);
+    return true;
+}
+
 bool ggml_backend_cuda_set_workspace_provider(ggml_backend_t backend,
         std::shared_ptr<ggml_cuda_workspace_provider> provider) {
     if(!backend || !ggml_backend_is_cuda(backend))return false;
@@ -7221,7 +7252,7 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
         graph->replay_streak = 0;
         graph->warmup_complete = false;
     }
-    if (!ggml_cuda_graphs_disabled_override &&
+    if (!cuda_ctx->expert_demand && !ggml_cuda_graphs_disabled_override &&
         !ggml_cuda_graphs_disabled_for_device(cuda_ctx->device) &&
         graph->is_enabled()) {
         static const bool log_graph_warmup =

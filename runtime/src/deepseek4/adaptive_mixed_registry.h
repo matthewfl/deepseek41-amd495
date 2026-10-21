@@ -11,6 +11,7 @@
 #include "../common/pinned_shared_owner.h"
 #include "../common/vmm_baseline_catalog.h"
 #include "adaptive_hot_policy.h"
+#include "ggml-cuda.h"
 #include "sequence_evidence_identity.h"
 #include "adaptive_compact_capacity.h"
 #include "expert_maintenance.h"
@@ -103,6 +104,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     uint64_t capture_request_ = 0, capture_generation_ = 0, compact_published_ = 0;
     std::shared_ptr<maintenance::SampleWorker> sample_worker_;
     std::shared_ptr<common::VmmBaselineCatalog> baseline_catalog_;
+    std::atomic<bool> demand_bound_{false};
     std::shared_ptr<common::OptionalWorkspaceLoans> optional_workspace_;
     std::shared_ptr<common::OptionalWorkspaceLoans> quality_workspace_;
     std::shared_ptr<common::OptionalWorkspaceLoans> mtp_decode_workspace_;
@@ -475,15 +477,21 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             throw CapacityDeferred(
                 "baseline readiness degraded by host memory pressure; recovery is asynchronous");
     }
+    bool execution_ready() const noexcept;
+    void wait_for_execution_ready(const std::function<bool()> &cancelled = {}) const;
+    std::shared_ptr<void> acquire_expert_routes(const void *weights, const ggml_tensor *ids,
+                                              hipStream_t stream);
+    void bind_demand_backend(ggml_backend_t backend);
+    void require_execution_ready() const;
     void prepare_model_admission(hipStream_t stream) {
-        require_baseline_ready();
+        require_execution_ready();
         before_graph(stream, false, -1); // ready-only owner publication before prefill too
         const auto status = hipStreamSynchronize(stream);
         if (status != hipSuccess) {
             failed_ = true;
             check(status);
         }
-        require_baseline_ready();
+        require_execution_ready();
     }
     struct PrefillLayerSnapshot {
         std::shared_ptr<const void> lease;
@@ -494,7 +502,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // owner freeze: current READY preferred compact versions are used as-is.
     PrefillLayerSnapshot prefill_layer_snapshot(int layer_id, hipStream_t stream) {
         owner(stream);
-        require_baseline_ready();
+        require_execution_ready();
         if (maintenance_state_->foreground.load(std::memory_order_acquire) == 0)
             throw std::logic_error("prefill snapshot requires foreground activity");
         if (owner_freeze_)
@@ -512,13 +520,14 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             if (version.storage)
                 state->leases.emplace_back(version.storage);
         }
-        if (auto catalog = std::atomic_load(&baseline_catalog_))
-            for (size_t first = 0; first < size_t(experts_); first += baseline_group_experts_) {
-                auto group = catalog->group_lease(layer_id, first / baseline_group_experts_);
-                if (!group)
-                    throw CapacityDeferred("preferred prefill baseline group unavailable");
+        if (auto catalog = std::atomic_load(&baseline_catalog_)) {
+            std::vector<std::pair<int, size_t>> groups;
+            for (size_t first = 0; first < size_t(experts_); first += baseline_group_experts_)
+                groups.emplace_back(layer_id, first / baseline_group_experts_);
+            for (auto &group : catalog->acquire_groups(groups, [this] {
+                     return maintenance_state_->stopping.load() || inference_poisoned(); }))
                 state->leases.emplace_back(std::move(group));
-            }
+        }
         return {std::static_pointer_cast<const void>(state), layer.prefill_epoch};
     }
     void bind_baseline_catalog(std::shared_ptr<common::VmmBaselineCatalog> catalog,
@@ -796,7 +805,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     template <class Merge>
     bool commit_prefill_chunk(hipStream_t stream, uint64_t rows, Merge &&merge) {
         owner(stream);
-        require_baseline_ready();
+        require_execution_ready();
         if (owner_freeze_ || !paged_journal_mode_ || !journal_ || rows < 6 || rows > 16384 ||
             layers_.empty() || maintenance_state_->foreground.load(std::memory_order_acquire) == 0)
             throw std::logic_error("invalid adaptive prefill commit boundary");

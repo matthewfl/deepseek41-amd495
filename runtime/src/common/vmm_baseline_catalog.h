@@ -52,6 +52,7 @@ private:
   std::condition_variable wake_;
   std::thread worker_;
   Status status_;
+  std::atomic<bool> missing_{false};
   size_t requested_ = 0;
   bool drained_ = false, recovery_ = false, stop_ = false, fatal_ = false;
   size_t next_demand_locked() const {
@@ -99,6 +100,7 @@ private:
               continue;
             owner = std::move(entries_[i].owner);
             ++status_.missing_groups;
+            missing_.store(true, std::memory_order_release);
             status_.ready = false;
           }
           const size_t bytes = owner->charged_bytes();
@@ -162,6 +164,7 @@ private:
           std::lock_guard<std::mutex> lock(mutex_);
           entries_[i].owner = std::move(owner);
           --status_.missing_groups;
+          missing_.store(status_.missing_groups != 0, std::memory_order_release);
           status_.reloaded_bytes += entries_[i].owner->charged_bytes();
           ++status_.generation;
           wake_.notify_all();
@@ -276,6 +279,7 @@ public:
     });
   }
   bool ready() const { return poll_status().ready; }
+  bool has_missing_groups() const noexcept { return missing_.load(std::memory_order_acquire); }
   std::shared_ptr<void> snapshot() {
     std::lock_guard<std::mutex> lock(mutex_);
     return status_.ready ? shared_from_this() : std::shared_ptr<void>{};

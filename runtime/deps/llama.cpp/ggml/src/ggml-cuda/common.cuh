@@ -1473,6 +1473,7 @@ struct ggml_cuda_stream_context {
 
 struct ggml_backend_cuda_context {
     int device;
+    std::shared_ptr<ggml_cuda_expert_demand_provider> expert_demand;
     std::string name;
     cudaEvent_t copy_event = nullptr;
     // Side-stream peer copies (ggml_backend_cuda_copy_tensor_async_side): a

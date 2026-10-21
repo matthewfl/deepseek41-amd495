@@ -3,6 +3,124 @@
 
 namespace luce::deepseek4 {
 
+namespace {
+class ExpertDemandProvider final : public ggml_cuda_expert_demand_provider {
+    std::shared_ptr<AdaptiveMixedRegistry> registry_;
+    std::shared_ptr<common::VmmBaselineCatalog> catalog_;
+public:
+    ExpertDemandProvider(std::shared_ptr<AdaptiveMixedRegistry> registry,
+                         std::shared_ptr<common::VmmBaselineCatalog> catalog)
+        : registry_(std::move(registry)), catalog_(std::move(catalog)) {}
+    std::shared_ptr<void> acquire(const void *weights, const ggml_tensor *ids,
+                                 void *stream) override {
+        if (!catalog_->has_missing_groups())
+            return {}; // No mutex, route readback, allocation or GPU fence.
+        return registry_->acquire_expert_routes(weights, ids,
+                                                reinterpret_cast<hipStream_t>(stream));
+    }
+};
+}
+
+void AdaptiveMixedRegistry::bind_demand_backend(ggml_backend_t backend) {
+    auto catalog = std::atomic_load(&baseline_catalog_);
+    if (!catalog)
+        return;
+    auto provider = common::pinned_shared_owner<ExpertDemandProvider>(
+        owner_pool_, shared_from_this(), catalog);
+    if (!ggml_backend_cuda_set_expert_demand_provider(backend, std::move(provider)))
+        throw std::runtime_error("cannot bind expert demand service to backend");
+    demand_bound_.store(true, std::memory_order_release);
+}
+
+bool AdaptiveMixedRegistry::execution_ready() const noexcept {
+    if (inference_poisoned() || maintenance_state_->stopping.load() || mtp_transition_.load())
+        return false;
+    auto catalog = std::atomic_load(&baseline_catalog_);
+    if (!catalog)
+        return true;
+    const auto status = catalog->poll_status();
+    using Reason = common::VmmBaselineCatalog::Reason;
+    if (status.reason == Reason::pressure_drain || status.reason == Reason::source_failure ||
+        status.reason == Reason::metadata_failure || status.reason == Reason::stopped)
+        return false;
+    return demand_bound_.load(std::memory_order_acquire) || status.ready;
+}
+
+void AdaptiveMixedRegistry::wait_for_execution_ready(const std::function<bool()> &cancelled) const {
+    while (!execution_ready()) {
+        if (inference_poisoned() || maintenance_state_->stopping.load())
+            throw std::runtime_error("expert execution stopped or failed");
+        if (cancelled && cancelled())
+            throw std::runtime_error("expert admission cancelled");
+        if (auto catalog = std::atomic_load(&baseline_catalog_)) {
+            const auto reason = catalog->poll_status().reason;
+            using Reason = common::VmmBaselineCatalog::Reason;
+            if (reason == Reason::source_failure || reason == Reason::metadata_failure ||
+                reason == Reason::stopped)
+                throw std::runtime_error("expert checkpoint source failed or stopped");
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+}
+
+void AdaptiveMixedRegistry::require_execution_ready() const {
+    if (execution_ready()) return;
+    // An admitted request keeps its foreground lease through completion. A new
+    // pressure signal must not cancel it; physical reclamation waits for that
+    // lease to drain. New admissions perform wait + guard + recheck instead.
+    if (demand_bound_.load() && !inference_poisoned() && !mtp_transition_.load() &&
+        !maintenance_state_->stopping.load() && maintenance_state_->foreground.load() != 0)
+        if (auto catalog = std::atomic_load(&baseline_catalog_))
+            if (catalog->poll_status().reason == common::VmmBaselineCatalog::Reason::pressure_drain)
+                return;
+    throw CapacityDeferred("expert execution admission is draining or stopped");
+}
+
+std::shared_ptr<void> AdaptiveMixedRegistry::acquire_expert_routes(
+    const void *weights, const ggml_tensor *ids, hipStream_t stream) {
+    auto catalog = std::atomic_load(&baseline_catalog_);
+    if (!catalog || !catalog->has_missing_groups())
+        return {};
+    int layer_id = -1;
+    for (const auto &entry : layers_) {
+        const auto &layer = *entry.second;
+        bool matches = layer.pointers == weights;
+        for (int slot = 0; slot < 3; ++slot)
+            matches = matches || reinterpret_cast<const void *>(layer.baseline[0].pointers[slot]) == weights;
+        if (matches) { layer_id = entry.first; break; }
+    }
+    if (layer_id < 0)
+        return {}; // Nonexpert/group-independent matrices need no baseline lease.
+    if (!ids || ids->type != GGML_TYPE_I32 || ggml_nbytes(ids) > (4u << 20))
+        throw std::invalid_argument("invalid bounded expert routing tensor");
+    std::pmr::vector<unsigned char> routing(owner_pool_->resource());
+    routing.resize(ggml_nbytes(ids));
+    check(hipMemcpyAsync(routing.data(), ids->data, routing.size(), hipMemcpyDeviceToHost, stream));
+    check(hipStreamSynchronize(stream)); // IDs are produced on this exact stream.
+    std::array<bool,4096> seen{};
+    std::vector<std::pair<int,size_t>> groups;
+    for (int64_t i3=0; i3<ids->ne[3]; ++i3)
+      for (int64_t i2=0; i2<ids->ne[2]; ++i2)
+       for (int64_t i1=0; i1<ids->ne[1]; ++i1)
+        for (int64_t i0=0; i0<ids->ne[0]; ++i0) {
+            int32_t expert;
+            std::memcpy(&expert, routing.data()+i0*ids->nb[0]+i1*ids->nb[1]+
+                                i2*ids->nb[2]+i3*ids->nb[3], sizeof(expert));
+            if (expert < 0 || expert >= experts_)
+                continue; // Padded/zero-weight route IDs are ignored by kernels.
+            const size_t group = size_t(expert)/baseline_group_experts_;
+            if (!seen[group]) { seen[group]=true; groups.emplace_back(layer_id,group); }
+        }
+    if (groups.empty())
+        return {};
+    auto state = common::pinned_shared_owner<PrefillLeaseState>(
+        owner_pool_, shared_from_this(), owner_pool_->resource());
+    for (auto &lease : catalog->acquire_groups(groups, [this] {
+             return maintenance_state_->stopping.load() || inference_poisoned(); }))
+        state->leases.emplace_back(std::move(lease));
+    return state;
+}
+
 uint64_t AdaptiveMixedRegistry::unallocated_execution_reserve() {
     std::shared_ptr<common::MandatoryWorkspaceBank> bank;
     {

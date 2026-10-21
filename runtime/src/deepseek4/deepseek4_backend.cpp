@@ -1474,6 +1474,7 @@ bool DeepSeek4Backend::configure_mandatory_workspace() {
             (MandatoryWorkspaceBank::ReceiptLoans|MandatoryWorkspaceBank::OpaquePlatform);
         bank->set_coverage(MandatoryWorkspaceBank::PoolPhysical|MandatoryWorkspaceBank::GraphPhysical|scoped);
         w_.adaptive_runtime->bind_mandatory_workspace(bank);
+        w_.adaptive_runtime->bind_demand_backend(backend_);
         std::fprintf(stderr,"[ds41-workspace] mandatory bank=%zuB opaque_reserved=1GiB INSIDE bank; coverage=%u/63; Stager/Decode audit pending; quality_parent=%d (default separate), session/MTP permanent buckets separate\n",capacity,bank->snapshot().coverage,int(w_.admitted_quality_inside_mandatory_bank));
         return true;
     }catch(const std::exception&e){std::fprintf(stderr,"[ds41-workspace] configuration failed closed: %s\n",e.what());return false;}
@@ -5419,8 +5420,9 @@ ModelBackend::ServingReadiness DeepSeek4Backend::serving_readiness() const {
         if (!registry) return {false, "stopping"};
         if(handle->workspace&&handle->workspace->bank()->snapshot().poisoned)
             return {false,"mandatory_workspace_failed"};
-        if (registry->severe_request_cancel()) return {false, "host_memory_pressure"};
-        if (!registry->baseline_ready()) return {false, "recovering_expert_coverage"};
+        if (registry->inference_poisoned()) return {false, "expert_execution_failed"};
+        // Recoverable expert holes are demand-loaded by the execution owner.
+        // Pressure drain is queued admission, not an HTTP rejection.
     }
 #endif
     return {true, "ready"};
@@ -5495,8 +5497,6 @@ bool DeepSeek4Backend::adaptive_admission_ready() const noexcept {
 
 std::shared_ptr<void> DeepSeek4Backend::acquire_foreground_activity() {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    // Never read w_.adaptive_runtime from HTTP/client threads while park/load
-    // mutates the weights. The atomically published handle is immutable.
     auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
     if (handle && handle->state) {
         auto weak = handle->registry;
@@ -5509,6 +5509,24 @@ std::shared_ptr<void> DeepSeek4Backend::acquire_foreground_activity() {
     return {};
 }
 
+std::shared_ptr<void> DeepSeek4Backend::acquire_execution_activity() {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
+    if (handle && handle->state) {
+        auto weak = handle->registry;
+        for (;;) {
+            auto registry = weak.lock();
+            if (!registry) return {};
+            registry->wait_for_execution_ready(); // No foreground/GPU lease while waiting.
+            auto activity = acquire_foreground_activity();
+            if (registry->execution_ready()) return activity;
+            // A pressure drain raced admission. Drop this guard before retrying.
+        }
+    }
+#endif
+    return {};
+}
+
 GenerateResult DeepSeek4Backend::generate_impl(const GenerateRequest & req,
                                                 const DaemonIO & io) {
     return generate_from_state(req, io, 0);
@@ -5516,7 +5534,7 @@ GenerateResult DeepSeek4Backend::generate_impl(const GenerateRequest & req,
 
 GenerateResult DeepSeek4Backend::generate_from_state(
         const GenerateRequest & req, const DaemonIO & io, int kv_offset) {
-    auto foreground_activity = acquire_foreground_activity();
+    auto foreground_activity = acquire_execution_activity();
     // Increment foreground BEFORE checking readiness: reclaim closes admission
     // first and drains all admitted users before unmapping baseline storage.
     if (!adaptive_admission_ready()) {
@@ -5576,7 +5594,7 @@ GenerateResult DeepSeek4Backend::generate_from_state(
     if (auto registry = w_.adaptive_runtime) {
         auto client_cancel = out_io.should_cancel;
         out_io.should_cancel = [registry, client_cancel] {
-            return registry->severe_request_cancel() ||
+            return registry->inference_poisoned() ||
                    (client_cancel && client_cancel());
         };
     }

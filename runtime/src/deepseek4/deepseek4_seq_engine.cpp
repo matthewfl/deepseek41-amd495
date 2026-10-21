@@ -218,7 +218,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         refused.error="experimental adaptive bulk profile requires GPU-argmax sampling without penalties or constraints";
         return refused;
     }
-    if(adaptive_paged_)adaptive_activity_.ensure([this]{return b_.acquire_foreground_activity();});
+    if(adaptive_paged_)adaptive_activity_.ensure([this]{return b_.acquire_execution_activity();});
     // Covers rejected/throwing first admissions too; a successful slot keeps
     // the ONE cohort guard until the final retirement has completed on GPU.
     struct AdmissionScope {
@@ -226,7 +226,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         ~AdmissionScope(){engine.release_adaptive_activity_if_idle();}
     } admission_scope{*this};
 #if defined(GGML_USE_HIP)
-    if(adaptive_paged_ && !b_.w_.adaptive_runtime->baseline_ready()) {
+    if(adaptive_paged_ && !b_.w_.adaptive_runtime->execution_ready()) {
         AdmitResult refused;refused.status=AdmitStatus::failed;
         refused.error="adaptive baseline coverage unavailable under host memory pressure";
         return refused;

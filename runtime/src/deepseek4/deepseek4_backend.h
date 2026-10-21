@@ -186,6 +186,7 @@ private:
     bool generating_ = false;
     void invalidate_live_session();
     bool adaptive_admission_ready() const noexcept;
+    std::shared_ptr<void> acquire_execution_activity();
     struct ForegroundHandle;
     std::shared_ptr<ForegroundHandle> foreground_handle_;
     void publish_foreground_handle();
