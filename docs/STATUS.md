@@ -17,7 +17,7 @@ The intended behavior is defined in [design.md](design.md).
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
 | Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
-| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. Full-model MTP acceptance, rollback and throughput remain unverified. |
+| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. This does not generate tokens; full-model MTP acceptance, rollback and throughput remain unverified. |
 
 Cold bulk prefill can stop at an exact checkpoint boundary, import only newly
 completed compressed groups, save bounded rolling state, and resume the same
@@ -60,12 +60,30 @@ See [paged-prefill-cone.md](paged-prefill-cone.md) for implementation and test
 scope. Actual 64K concurrent throughput and continued-request qualification on
 the integrated pruned runtime remain pending.
 
-Latest integrated checks: the rebuilt CPU suite passes 41/41 in 14.08 seconds.
+Latest integrated checks: the rebuilt CPU suite passes 42/42 in 14.98 seconds.
 The focused native batch passes 10/10 in 7.91 seconds, including HTTP lifecycle,
 both cone geometries, the journal, compact publication/idle metrics, baseline
 coverage, MTP rollback and shutdown. The new weights-shutdown test runs three
 real Engram allocation/free cycles and verifies pinned ticket retirement before
 workspace detach. These remain component checks rather than full-model acceptance.
+
+The first startup from the new official artifact rejected compression metadata
+before allocating weights: the source config lists 40 main layers plus three
+predictor layers, while the prepared main GGUF incorrectly retained all 43 array
+entries. Main metadata generation now separates that tail. Locked preparation
+can repair this known completed-artifact defect using a crash-recoverable bounded
+header journal; it preserves tensor descriptors and the 5,849,088-byte data offset.
+The actual migration took 2.44 seconds, retained the model inode/size, preserved
+first/last payload sample hashes, and refreshed its completion receipt/manifest.
+Tests cover interrupted repair and rejection of changed artifacts. The normal
+checkpoint launcher then passed that metadata gate and began weight allocation;
+HTTP readiness and inference on this new artifact remain pending.
+
+The actual 79-tensor native MTP artifact has also been loaded and freed without
+loading the target model: three layers, width 5,120, 128 routed experts and block
+size five. Single-copy pinning and zero swap were observed. The small probe and
+log are under `~/.cache/ds41-runs/official-integrated/mtp-loader-probe.*`.
+This qualifies loader compatibility, not speculative execution or throughput.
 
 ## Current measurements
 
@@ -193,7 +211,7 @@ decode TPS are historical comparison evidence, not current-build acceptance.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 41/41 targets pass, including real
+- Latest completed integrated CPU run: 42/42 targets pass, including real
   checkpoint-converter byte/resume checks, pinned payload ownership/retirement
   and both HTTP acceptance clients. The native CLI parser fixture also passes
   in the server build. The canonical-file reader also verifies that maintenance
