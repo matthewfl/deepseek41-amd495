@@ -289,6 +289,48 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size(),
         exact_reference ? "q1reference cache/features/samples exact" : "nondegenerate sampled lifecycle smoke");
 }
+// Derived gathered graphs may be retired between execution phases. Canonical
+// KV, pool ownership and request feature tails must survive that retirement.
+void check_gathered_retirement(DeepSeek4Backend & backend,
+                              ds41_fixture::AdaptiveFixture & adaptive, ggml_backend_t gpu) {
+    const auto ref_a = reference(backend, adaptive, gpu, 0, 7, 0);
+    const auto ref_b = reference(backend, adaptive, gpu, 1, 7, 0);
+    Domain domain(backend, adaptive, gpu);
+    auto &a = domain.add(0, false, true);
+    auto &b = domain.add(1);
+    while (a.outcome.tokens.size() < 2) domain.advance(false, false);
+    assert(domain.cache.gathered_runtime);
+    const auto sequence_a = domain.sequence(a), sequence_b = domain.sequence(b);
+    const auto kv_a = domain.snapshot(a), kv_b = domain.snapshot(b);
+    auto features = [&](const Request &request) {
+        const auto tail = domain.engine->target_feature_tail(request.slot);
+        assert(tail.owner && tail.data && tail.rows && tail.columns);
+        return std::vector<float>(tail.data, tail.data + tail.rows * tail.columns);
+    };
+    const auto features_a = features(a), features_b = features(b);
+    ggml_backend_synchronize(gpu);
+    const auto before = adaptive.bank->snapshot();
+    deepseek4_release_paged_gathered_runtime(domain.cache);
+    const auto after = adaptive.bank->snapshot();
+    assert(!domain.cache.gathered_runtime);
+    assert(after.used < before.used && after.physical < before.physical);
+    assert(domain.snapshot(a) == kv_a && domain.snapshot(b) == kv_b);
+    assert(features(a) == features_a && features(b) == features_b);
+    for (const auto pair : {std::make_pair(&a, &sequence_a), std::make_pair(&b, &sequence_b)}) {
+        const auto current = domain.sequence(*pair.first);
+        assert(current.kv_seq_len == pair.second->kv_seq_len);
+        assert(current.block_table == pair.second->block_table);
+    }
+    domain.advance(false, false);
+    assert(domain.cache.gathered_runtime); // The real next q1 step rebuilt it.
+    while (a.outcome.tokens.size() < 7) domain.advance(false, false);
+    domain.retire(a); domain.retire(b);
+    compare(ref_a, a.outcome); compare(ref_b, b.outcome);
+    std::fprintf(stderr,
+        "PASS gathered retirement used %zu->%zu physical %zu->%zu; "
+        "both slots KV/features/pool preserved, rebuilt q1 reference exact\n",
+        before.used, after.used, before.physical, after.physical);
+}
 } // namespace
 int main() {
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
@@ -311,6 +353,7 @@ int main() {
         for (bool reject : {false, true}) {
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
+            if (!reject) check_gathered_retirement(backend, adaptive, gpu);
             for (bool fallback : {false, true}) check(backend, adaptive, gpu, reject, fallback, false);
             check(backend, adaptive, gpu, reject, true, true);
             check(backend, adaptive, gpu, reject, false, false, 1);
