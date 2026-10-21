@@ -3404,6 +3404,11 @@ void free_deepseek4_weights(DeepSeek4Weights & w) {
     if(w.adaptive_runtime)w.adaptive_runtime->shutdown_maintenance(); // explicit even when an observer temporarily retains registry
 #endif
     w.adaptive_runtime.reset(); // retire descriptor generations before their model buffers
+    // The runtime's immutable hash constants own a tracked HostGraphBuffer
+    // ticket. Retire it while the workspace provider is still attached, after
+    // all graph/read-ahead users and maintenance workers have been joined.
+    // Keeping it until the weights object's C++ destructor prevents detach.
+    w.engram_runtime.reset();
     // Drop expert registry entries before their GPU buffers. Otherwise reloads can
     // resolve a reused device address to stale decode tables.
     for (auto & L : w.layers) {
