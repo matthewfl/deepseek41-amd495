@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import signal
 import tempfile
+import threading
 import unittest
 
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'
@@ -42,15 +43,144 @@ class PressureTest(unittest.TestCase):
         self.saved = []
         self.identity = {'pid': 1234, 'start_ticks': 100}
 
-    def run_sample(self, phase='severe', seconds=2, recovery=2, fetch=metrics, identity=None, request=None, request_seconds=60):
+    def run_sample(self, phase='severe', seconds=2, recovery=2, fetch=metrics, identity=None, request=None, request_seconds=60, active=False, worker=None):
         return pressure.sample(self.leaf, phase, seconds, recovery, metrics=fetch,
             identity=identity or (lambda: self.identity.copy()),
             save=lambda value: self.saved.append(copy.deepcopy(value)),
             clock=lambda: self.now, sleep=self.sleep, phase_guard=lambda _seconds: nullcontext(),
-            request_phase=request, request_seconds=request_seconds)
+            request_phase=request, request_seconds=request_seconds, active_request=active,
+            **({'request_worker': worker} if worker else {}))
 
     def sleep(self, seconds):
         self.now += seconds
+
+    def test_active_request_witness_precedes_limit_and_request_completes_after_restore(self):
+        started, release, finished = threading.Event(), threading.Event(), threading.Event()
+        workers = []
+        self.addCleanup(release.set)
+        def request(_timeout):
+            started.set()
+            try:
+                if not release.wait(2):
+                    raise RuntimeError('test worker was not released')
+                return {'usage': {'completion_tokens': 8}}
+            finally:
+                finished.set()
+        def start(fn, seconds, clock):
+            worker = pressure._ActiveRequest(fn, seconds, clock)
+            workers.append(worker)
+            self.assertTrue(started.wait(1))
+            return worker
+        def fetch():
+            value = metrics()
+            value['backend']['owner_snapshot_valid'] = True
+            if started.is_set() and not finished.is_set():
+                value['server']['active_requests'] = 1
+                value['backend']['maintenance']['foreground'] = 1
+            if (self.leaf/'memory.high').read_text() != 'max':
+                value['backend']['owner']['hot_bytes'] = 0
+                value['backend']['memory']['reason'] = 'moderate'
+            return value
+        def advance(seconds):
+            self.now += seconds
+            if self.now >= 2 and (self.leaf/'memory.high').read_text() == 'max':
+                release.set()
+                self.assertTrue(workers[0].done.wait(1))
+        self.sleep = advance
+        result = self.run_sample('moderate', recovery=0, fetch=fetch, request=request,
+                                 request_seconds=10, active=True, worker=start)
+        phases = [r['phase'] for r in result['records']]
+        self.assertLess(phases.index('active_witness'), phases.index('moderate'))
+        witness = next(r for r in result['records'] if r['phase'] == 'active_witness')
+        self.assertEqual(witness['kernel']['memory.high'], 'max')
+        self.assertTrue(result['restored'])
+        self.assertEqual(result['evidence']['active_optional_retirement_scope'], 'observed')
+        self.assertEqual(result['evidence']['optional_before_baseline_order'],
+                         'not_established_by_aggregate_snapshots')
+
+    def test_active_requires_physical_optional_and_rejects_fast_completed_request(self):
+        def fetch():
+            value = metrics()
+            value['backend']['owner_snapshot_valid'] = True
+            value['backend']['owner']['hot_bytes'] = 0
+            return value
+        with self.assertRaisesRegex(ValueError, 'resident physical'):
+            self.run_sample('moderate', fetch=fetch, request=lambda _: None, active=True)
+        self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+        class Finished:
+            done = threading.Event()
+            done.set()
+            def result(self): return {'usage': {'completion_tokens': 8}}
+        def positive():
+            value = metrics()
+            value['backend']['owner_snapshot_valid'] = True
+            return value
+        with self.assertRaisesRegex(ValueError, 'completed before'):
+            self.run_sample('moderate', fetch=positive, request=lambda _: None,
+                            active=True, worker=lambda *_: Finished())
+        self.assertFalse(any(r['kernel']['memory.high'] != 'max'
+                             for r in self.saved[-1]['records']))
+
+    def active_setup(self, *, holes=False):
+        class Pending:
+            done = threading.Event()
+            def result(self): raise RuntimeError('HTTP request failed')
+        pending = Pending()
+        def fetch():
+            value = metrics()
+            value['backend']['owner_snapshot_valid'] = True
+            if self.saved:  # The initial baseline is genuinely idle.
+                value['server']['active_requests'] = 1
+                value['backend']['maintenance']['foreground'] = 1
+            if holes and (self.leaf/'memory.high').read_text() != 'max':
+                value['backend']['baseline']['missing_groups'] = 1
+            return value
+        return pending, fetch
+
+    def test_active_signal_and_http_error_restore_limit(self):
+        pending, fetch = self.active_setup()
+        def interrupt(_seconds): signal.raise_signal(signal.SIGTERM)
+        self.sleep = interrupt
+        with pressure.termination_signals(), self.assertRaises(KeyboardInterrupt):
+            self.run_sample('moderate', fetch=fetch, request=lambda _: None,
+                            active=True, worker=lambda *_: pending)
+        self.assertTrue(self.saved[-1]['restored'])
+        self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+        self.sleep = lambda seconds: (setattr(self, 'now', self.now + seconds), pending.done.set())
+        self.saved.clear()
+        with self.assertRaisesRegex(RuntimeError, 'HTTP request failed'):
+            self.run_sample('moderate', fetch=fetch, request=lambda _: None,
+                            active=True, worker=lambda *_: pending)
+        self.assertTrue(self.saved[-1]['restored'])
+
+    def test_active_baseline_holes_fail_and_restore(self):
+        pending, fetch = self.active_setup(holes=True)
+        with self.assertRaisesRegex(ValueError, 'baseline holes increased'):
+            self.run_sample('moderate', fetch=fetch, request=lambda _: None,
+                            active=True, worker=lambda *_: pending)
+        self.assertTrue(self.saved[-1]['restored'])
+
+    def test_active_entire_request_deadline_is_bounded_after_restore(self):
+        pending, fetch = self.active_setup()
+        with self.assertRaisesRegex(TimeoutError, 'entire wall deadline'):
+            self.run_sample('moderate', recovery=0, fetch=fetch, request=lambda _: None,
+                            request_seconds=4, active=True, worker=lambda *_: pending)
+        self.assertLessEqual(self.now, 4.01)
+        self.assertTrue(self.saved[-1]['restored'])
+        self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+
+    def test_active_witness_timeout_applies_no_limit(self):
+        pending, _ = self.active_setup()
+        def idle():
+            value = metrics()
+            value['backend']['owner_snapshot_valid'] = True
+            return value
+        with self.assertRaisesRegex(TimeoutError, 'not witnessed active'):
+            self.run_sample('moderate', fetch=idle, request=lambda _: None,
+                            active=True, worker=lambda *_: pending)
+        self.assertLessEqual(self.now, 10.1)
+        self.assertTrue(self.saved[-1]['restored'])
+        self.assertTrue(all(r['kernel']['memory.high'] == 'max' for r in self.saved[-1]['records']))
 
     def test_moderate_then_recovery_preserves_full_snapshots(self):
         result = self.run_sample('moderate')

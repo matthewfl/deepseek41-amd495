@@ -110,6 +110,32 @@ loading from background broad recovery. This phase proves post-limit request
 recovery; it does not prove waiting under a sustained cap or exact route-level
 attribution. A rejected or incomplete stream fails the tool with evidence saved.
 
+## Witness pressure onset during an active request
+
+The optional `--active-request` mode requires `--phase moderate`, explicit
+`--request-json`, and an isolated native-only leaf as above. For example, add
+`--active-request --request-json request.json --request-seconds 120` to a
+moderate invocation. The initial baseline must still be idle, healthy and fresh,
+with `owner_snapshot_valid=true` and positive physical `owner.hot_bytes`.
+The tool submits exactly one request in a worker, waits at most ten seconds
+for positive HTTP active-request and inference-foreground counters, and requires
+optional bytes to remain resident. It applies the limit only after that witness
+and requires another active snapshot with the limit present. A request that
+finishes too quickly fails this qualification without an automatic retry.
+
+The request's entire deadline includes the witness, pressure interval and
+completion wait. The moderate interval remains at most thirty seconds; the
+limit is restored in `finally` before waiting for completion. The artifact saves
+request completion timing, health and physical optional-byte changes. New
+baseline holes during this moderate test fail the tool. Optional retirement
+under the limit with no new holes and a healthy completed request is reported
+as an observed scope; reserve-only policy may legitimately retain the optional
+owners, in which case retirement is **not established**. Completion may occur
+before restoration; it is checked again afterward. Aggregate snapshots still
+cannot prove exact physical retirement order, nor does this mode induce or
+claim PSI pressure. The default idle sampler and post-restore request behavior
+are unchanged.
+
 ## Bounded first experiment
 
 Use `memory.high`, never lower `memory.max`. Setting a soft limit above the
