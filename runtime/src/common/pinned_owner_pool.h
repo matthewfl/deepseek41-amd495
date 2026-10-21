@@ -43,8 +43,8 @@ class PinnedOwnerPool {
                 size_t room = block->bytes - sizeof(Allocation);
                 if (!std::align(alignment, bytes, payload, room))
                     continue;
-                const size_t end = size_t(static_cast<char *>(payload) -
-                                          reinterpret_cast<char *>(block)) + bytes;
+                const size_t end =
+                    size_t(static_cast<char *>(payload) - reinterpret_cast<char *>(block)) + bytes;
                 size_t charged = (end + alignof(Block) - 1) & ~(alignof(Block) - 1);
                 const size_t remaining = block->bytes - charged;
                 Block *next = block->next;
@@ -58,16 +58,17 @@ class PinnedOwnerPool {
                 used_ += charged;
                 return payload;
             }
-            std::fprintf(stderr, "[ds41-pinned-metadata] allocation denied: requested=%zu "
-                                 "alignment=%zu held=%zu capacity=%zu\n",
+            std::fprintf(stderr,
+                         "[ds41-pinned-metadata] allocation denied: requested=%zu "
+                         "alignment=%zu held=%zu capacity=%zu\n",
                          bytes, alignment, used_, size_);
             throw std::bad_alloc();
         }
         void do_deallocate(void *payload, size_t, size_t) override {
             if (!payload)
                 return;
-            const auto allocation = *reinterpret_cast<Allocation *>(
-                static_cast<char *>(payload) - sizeof(Allocation));
+            const auto allocation =
+                *reinterpret_cast<Allocation *>(static_cast<char *>(payload) - sizeof(Allocation));
             std::lock_guard<std::mutex> lock(mutex_);
             Block **link = &free_;
             Block *previous = nullptr;
@@ -95,8 +96,7 @@ class PinnedOwnerPool {
         }
 
       public:
-        Upstream(char *base, size_t size)
-            : free_(new (base) Block{size, nullptr}), size_(size) {}
+        Upstream(char *base, size_t size) : free_(new (base) Block{size, nullptr}), size_(size) {}
         size_t used() {
             std::lock_guard<std::mutex> lock(mutex_);
             return used_;

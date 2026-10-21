@@ -29,7 +29,8 @@ int main() {
     }
     // Different large sizes exercise splitting and adjacent-span coalescing.
     std::array<void *, 3> blocks{};
-    for (auto &p : blocks) p = resource->allocate(3u << 20, 64);
+    for (auto &p : blocks)
+        p = resource->allocate(3u << 20, 64);
     resource->deallocate(blocks[1], 3u << 20, 64);
     resource->deallocate(blocks[0], 3u << 20, 64);
     void *joined = resource->allocate(5u << 20, 64);
@@ -38,18 +39,24 @@ int main() {
     resource->deallocate(blocks[2], 3u << 20, 64);
     // Bounded exhaustion must not fall back to ordinary pageable allocation.
     bool exhausted = false;
-    try { (void)resource->allocate(pool->capacity(), 64); }
-    catch (const std::bad_alloc &) { exhausted = true; }
+    try {
+        (void)resource->allocate(pool->capacity(), 64);
+    } catch (const std::bad_alloc &) {
+        exhausted = true;
+    }
     assert(exhausted);
     std::vector<std::thread> workers;
-    for (int i = 0; i < 3; ++i) workers.emplace_back([resource] {
-        for (int j = 0; j < 24; ++j) {
-            constexpr size_t bytes = 2u << 20;
-            void *p = resource->allocate(bytes, 256);
-            std::memset(p, j, bytes);
-            resource->deallocate(p, bytes, 256);
-        }
-    });
-    for (auto &worker : workers) worker.join();
-    std::puts("PASS bounded pinned metadata reuse, alignment, coalescing and concurrent retirement");
+    for (int i = 0; i < 3; ++i)
+        workers.emplace_back([resource] {
+            for (int j = 0; j < 24; ++j) {
+                constexpr size_t bytes = 2u << 20;
+                void *p = resource->allocate(bytes, 256);
+                std::memset(p, j, bytes);
+                resource->deallocate(p, bytes, 256);
+            }
+        });
+    for (auto &worker : workers)
+        worker.join();
+    std::puts(
+        "PASS bounded pinned metadata reuse, alignment, coalescing and concurrent retirement");
 }
