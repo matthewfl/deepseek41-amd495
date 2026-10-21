@@ -76,14 +76,20 @@ class ServerConfigTests(unittest.TestCase):
             command = config.command(ROOT / "build/server/ds41-server")
             self.assertEqual(command[command.index("--prefix-cache-slots") + 1], slots)
 
-    def test_mtp_is_explicit_strict_and_serial(self):
+    def test_mtp_is_explicit_and_supports_bounded_concurrency(self):
         base='[model]\ncheckpoint="weights"\n'
         self.assertFalse(self.load(base).mtp)
         for value in ('1', '"true"', '[]'):
             with self.assertRaisesRegex(ValueError, "boolean"):
                 self.load(base+'mtp='+value+'\n')
-        with self.assertRaisesRegex(ValueError, "concurrency=1"):
-            self.load(base+'mtp=true\n[server]\nconcurrency=2\n')
+        for concurrency in (1,2,3,4):
+            config=self.load(base+f'mtp=true\n[server]\nconcurrency={concurrency}\n')
+            self.assertTrue(config.mtp)
+            self.assertEqual(config.concurrency,concurrency)
+            prepared=replace(config,prepared_model=Path('/prepared/main.gguf'),draft_model=Path('/prepared/draft.gguf'))
+            command=prepared.command(Path('/server'))
+            self.assertEqual(command[command.index('--max-concurrency')+1],str(concurrency))
+            self.assertEqual(command[-2:],['--draft','/prepared/draft.gguf'])
 
     def test_mtp_prepares_official_draft_even_with_main_import(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')

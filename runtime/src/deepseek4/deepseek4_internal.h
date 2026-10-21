@@ -253,6 +253,7 @@ struct DeepSeek4Weights {
     size_t admitted_quality_teacher_bytes = 0, admitted_quality_workspace_bytes = 0;
     bool admitted_quality_inside_mandatory_bank = false;
     int admitted_diagnostic_max_context = 0;
+    uint64_t admitted_paged_mtp_workspace = 0; // Set only by complete draft/target startup planning.
     uint64_t admitted_workspace_capacity = 0; // One startup reservation, including paged coexistence.
 
     // Global tensors

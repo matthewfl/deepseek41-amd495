@@ -86,8 +86,6 @@ class ServerConfig:
         )
         if config.chunk > config.context:
             raise ValueError("chunk must not exceed context")
-        if config.mtp and config.concurrency != 1:
-            raise ValueError("MTP currently supports only concurrency=1")
         return config
 
     def prepared(self, converter: Path) -> ServerConfig:
@@ -106,8 +104,8 @@ class ServerConfig:
             raise ValueError(
                 "Checkpoint preparation must finish before constructing the executor command."
             )
-        if self.mtp and (self.concurrency != 1 or self.draft_model is None):
-            raise ValueError("MTP requires completed draft preparation and concurrency=1")
+        if self.mtp and self.draft_model is None:
+            raise ValueError("MTP requires completed draft preparation")
         return [
             str(binary), str(self.prepared_model),
             "--host", self.host, "--port", str(self.port),

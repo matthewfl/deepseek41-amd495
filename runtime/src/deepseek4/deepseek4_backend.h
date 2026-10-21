@@ -10,6 +10,7 @@
 #include "common/cluster_participant.h"
 #include "common/moe_expert_compute.h"
 #include "common/sampler.h"
+#include "common/qualified_workspace_profile.h"
 #include "../common/moe_hybrid_expert_cache.h"
 #include "../common/moe_hybrid_placement.h"
 #include "../common/moe_hybrid_routing_stats.h"
@@ -179,6 +180,7 @@ private:
     bool mandatory_workspace_bound_ = false;
     bool mandatory_no_receipt_profile_ = false;
     bool mandatory_profile_gfx1151_ = false;
+    QualifiedWorkspaceProfile qualified_workspace_profile() const;
     uint32_t qualified_workspace_profile_bits() const;
     bool configure_mandatory_workspace();
     bool detach_mandatory_workspace();

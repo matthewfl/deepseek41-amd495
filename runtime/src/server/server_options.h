@@ -98,10 +98,6 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         std::fprintf(stderr, "[server] serial prefix reuse supports at most one live entry\n");
         return 2;
     }
-    if (backend.paged_attention && backend.draft_path) {
-        std::fprintf(stderr, "[server] MTP draft requires serial serving\n");
-        return 2;
-    }
     server.agent_turn_cache = !backend.paged_attention && server.prefix_cache_cap > 0;
     return 0;
 }

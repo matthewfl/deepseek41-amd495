@@ -1418,22 +1418,26 @@ bool DeepSeek4Backend::cluster_agree_prefill_chunk() {
     return true;
 }
 
-uint32_t DeepSeek4Backend::qualified_workspace_profile_bits()const {
+QualifiedWorkspaceProfile DeepSeek4Backend::qualified_workspace_profile()const {
     static_assert(MandatoryWorkspaceBank::ReceiptLoans==16u&&MandatoryWorkspaceBank::OpaquePlatform==32u,"profile coverage ABI");
-    if(!mandatory_workspace_provider_||!w_.adaptive_runtime)return 0;
+    if(!mandatory_workspace_provider_||!w_.adaptive_runtime)return {};
     QualifiedWorkspaceProfileInput input;
     input.native_hip_bound=mandatory_workspace_bound_&&backend_&&mandatory_profile_gfx1151_;
     input.adaptive_ds41=w_.engram_runtime&&w_.engram_runtime->present()&&w_.shared_index_topk&&
         w_.n_layer==40&&w_.n_embd==5120&&w_.n_hc==4&&w_.head_dim==512&&w_.n_expert==384&&w_.n_vocab==129280;
     input.monolithic_text=!moe_hybrid_&&!expert_backend_&&!cluster_&&!cfg_.cluster.enabled()&&cfg_.mmproj_path.empty()&&!image_capable_;
     input.mtp_requested=spec_requested_;
+    input.admitted_paged_mtp_workspace=cfg_.paged_attention ? w_.admitted_paged_mtp_workspace : 0;
     input.mtp_live=spec_enabled_||bool(spec_drafter_)||spec_backend_||spec_drafter_parked_||draft_swap_.host;
     input.pflash_live=pflash_drafter_loaded_;
     if(auto loans=w_.adaptive_runtime->optional_workspace_loans())input.optional_released_workspace=loans->requires_workspace_drain();
     if(auto loans=w_.adaptive_runtime->quality_workspace_loans())input.optional_released_workspace|=loans->requires_workspace_drain();
     if(auto loans=w_.adaptive_runtime->mtp_decode_workspace_loans())input.mtp_workspace_booked=loans->outstanding_bytes();
     input.opaque_reserved=mandatory_workspace_provider_->bank()->snapshot().opaque;
-    return qualify_workspace_profile(input).coverage;
+    return qualify_workspace_profile(input);
+}
+uint32_t DeepSeek4Backend::qualified_workspace_profile_bits() const {
+    return qualified_workspace_profile().coverage;
 }
 
 std::shared_ptr<MandatoryWorkspaceBank> DeepSeek4Backend::mandatory_workspace_bank() const {
@@ -1473,9 +1477,9 @@ bool DeepSeek4Backend::configure_mandatory_workspace() {
             w_.engram_runtime->bind_immutable_storage(owner,owner->data(),owner->size());
         }
         mandatory_profile_gfx1151_=is_gfx_device(cfg_.device.gpu,"gfx1151");
-        const uint32_t scoped=qualified_workspace_profile_bits();
-        mandatory_no_receipt_profile_=(scoped&(MandatoryWorkspaceBank::ReceiptLoans|MandatoryWorkspaceBank::OpaquePlatform))==
-            (MandatoryWorkspaceBank::ReceiptLoans|MandatoryWorkspaceBank::OpaquePlatform);
+        const auto profile=qualified_workspace_profile();
+        const uint32_t scoped=profile.coverage;
+        mandatory_no_receipt_profile_=profile.no_receipt_profile;
         bank->set_coverage(MandatoryWorkspaceBank::PoolPhysical|MandatoryWorkspaceBank::GraphPhysical|scoped);
         w_.adaptive_runtime->bind_mandatory_workspace(bank);
         w_.adaptive_runtime->bind_demand_backend(backend_);
@@ -2681,8 +2685,8 @@ bool DeepSeek4Backend::load_spec_drafter() {
     if(spec_drafter_){
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
         if(w_.adaptive_runtime && !w_.adaptive_runtime->resident_mtp_bytes()){
-            if(cfg_.paged_attention || cluster_ || moe_hybrid_)
-                throw std::runtime_error("retained adaptive MTP requires native monolithic execution");
+            if(cluster_ || moe_hybrid_ || (seq_engine_ && seq_engine_->has_active_requests()))
+                throw std::runtime_error("retained adaptive MTP requires a quiescent local execution owner");
             if(backend_)ggml_backend_synchronize(backend_);
             if(spec_backend_)ggml_backend_synchronize(spec_backend_);
             AdaptiveMtpControl retained(w_.adaptive_runtime);
@@ -2749,8 +2753,11 @@ bool DeepSeek4Backend::load_spec_drafter() {
         return false;
     }
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    if(w_.adaptive_runtime && (cfg_.paged_attention || cluster_ || moe_hybrid_))
-        throw std::runtime_error("adaptive MTP transaction requires serialized native monolithic execution");
+    if(w_.adaptive_runtime && (cluster_ || moe_hybrid_))
+        throw std::runtime_error("adaptive MTP transaction requires a local native execution owner");
+    if(cfg_.paged_attention && (draft_backend!=backend_ ||
+        (seq_engine_ && seq_engine_->has_active_requests())))
+        throw std::runtime_error("paged MTP load requires the same backend and no live sequence owners");
     if(backend_)ggml_backend_synchronize(backend_);
     if(expert_backend_)ggml_backend_synchronize(expert_backend_);
     if(spec_backend_)ggml_backend_synchronize(spec_backend_);
@@ -3048,8 +3055,9 @@ void DeepSeek4Backend::draft_swap_release() {
 void DeepSeek4Backend::release_spec_drafter(bool mark_parked) {
     try {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    if(w_.adaptive_runtime && (cfg_.paged_attention || cluster_ || moe_hybrid_))
-        throw std::runtime_error("adaptive MTP unload requires serialized native monolithic execution");
+    if(w_.adaptive_runtime && (cluster_ || moe_hybrid_ ||
+        (seq_engine_ && seq_engine_->has_active_requests())))
+        throw std::runtime_error("adaptive MTP unload requires a quiescent local execution owner");
     if(backend_)ggml_backend_synchronize(backend_);
     if(expert_backend_)ggml_backend_synchronize(expert_backend_);
     if(spec_backend_)ggml_backend_synchronize(spec_backend_);
@@ -3144,26 +3152,34 @@ bool DeepSeek4Backend::supports_batched_spec_feature_capture(
 }
 
 bool DeepSeek4Backend::init() {
-    // Concurrent adaptive execution uses the same invocation-local expert table
-    // and demand-loading hooks as serial serving. MTP, vision and distributed
-    // execution have separate cache/ownership contracts and remain unsupported.
+    // Local paged DS41 uses per-slot target/draft state and bounded shared
+    // execution scratch. Vision and distributed owners remain separate paths.
     const char * adaptive_mixed = std::getenv("LUCE_DS41_ADAPTIVE_MIXED_FFN");
     const bool adaptive_paged=cfg_.paged_attention && adaptive_mixed && std::strcmp(adaptive_mixed,"1")==0;
     if(adaptive_paged && (cfg_.max_concurrency<1 || cfg_.max_concurrency>4 ||
-        !cfg_.draft_path.empty() || env_flag_enabled("LUCE_DS4_SPEC") ||
         cfg_.cluster.enabled() || !cfg_.mmproj_path.empty())) {
-        std::fprintf(stderr,"[deepseek4] adaptive concurrent serving supports local text-only AR, 1..4 slots; MTP, vision and distributed execution are not supported\n");
+        std::fprintf(stderr,"[deepseek4] adaptive concurrent serving supports local text-only AR/MTP, 1..4 slots; vision and distributed execution are unsupported\n");
         return false;
     }
     if (cfg_.cluster.enabled() && !set_cluster(&cfg_.cluster, nullptr)) return false;
     // --draft selects DSpark directly; LUCE_DS4_SPEC + LUCE_DS4_DRAFT remain
     // the environment spelling of the same request.
     spec_requested_ = !cfg_.draft_path.empty() || env_flag_enabled("LUCE_DS4_SPEC");
+    if (cfg_.paged_attention && spec_requested_ &&
+        (cfg_.device.is_tensor_parallel() || !cfg_.expert_placement_path.empty() ||
+         env_flag_enabled("LUCE_DS4_FULL_SNAP") || env_flag_enabled("LUCE_DS4_SPEC_REFERENCE_EXACT"))) {
+        std::fprintf(stderr,"[deepseek4] paged MTP requires bounded local target rounds; full snapshots and distributed placement are unsupported\n");
+        return false;
+    }
     if (cfg_.paged_attention) {
         const PlacementBackend target_backend =
             cfg_.device.backend == PlacementBackend::Auto
                 ? compiled_placement_backend() : cfg_.device.backend;
         const Ds4MoeTpConfig tp = ds4_moe_tp_config(cfg_.device.gpu);
+        if (spec_requested_ && tp.requested) {
+            std::fprintf(stderr,"[deepseek4] paged MTP does not support expert-parallel devices\n");
+            return false;
+        }
         if (target_backend != PlacementBackend::Hip) {
             std::fprintf(stderr,
                 "[deepseek4] paged concurrency requires a local HIP target\n");
@@ -3218,10 +3234,10 @@ bool DeepSeek4Backend::init() {
          !ds41_paged_prefill_allowed(cfg_.prefill_mode,adaptive_paged) ||
          cfg_.fused_decode || cfg_.fused_verify_f16_kv ||
          env_flag_enabled("LUCE_DS4_FUSED_DECODE") ||
-         spec_requested_)) {
+         (spec_requested_ && !adaptive_paged))) {
         std::fprintf(stderr,
             "[deepseek4] paged serving requires 1..%d local slots, exact/sparse "
-            "or adaptive dense prefill, and autoregressive non-fused decode\n",
+            "or adaptive dense prefill, and local non-fused decode\n",
             DEEPSEEK4_MAX_PAGED_SEQUENCES);
         return false;
     }
@@ -3380,7 +3396,11 @@ bool DeepSeek4Backend::init() {
                  prefill_attention_mode_name(cfg_.prefill_mode),
                  moe_hybrid_ ? " [hybrid]" : "");
 
-    if (!cfg_.paged_attention && !cfg_.draft_path.empty()) {
+    if (cfg_.paged_attention && spec_requested_ && w_.arch!="deepseek41") {
+        std::fprintf(stderr,"[deepseek4] paged MTP supports DeepSeek V4.1 only\n");
+        return false;
+    }
+    if (!cfg_.draft_path.empty()) {
         // An explicit --draft is part of the launch contract: fail rather
         // than silently serving without the requested drafter.
         spec_draft_path_ = cfg_.draft_path;
@@ -3389,7 +3409,7 @@ bool DeepSeek4Backend::init() {
                                  "DSpark drafter\n", cfg_.draft_path.c_str());
             return false;
         }
-    } else if (!cfg_.paged_attention && spec_requested_) {
+    } else if (spec_requested_) {
         const char * dp = std::getenv("LUCE_DS4_DRAFT");
         if (dp && *dp) {
             spec_draft_path_ = dp;
@@ -3397,9 +3417,11 @@ bool DeepSeek4Backend::init() {
                 std::fprintf(stderr,
                              "[deepseek4] DSpark drafter load failed; "
                              "continuing with autoregressive decode\n");
+                if (cfg_.paged_attention) return false;
             }
         } else {
             std::fprintf(stderr, "[deepseek4] LUCE_DS4_SPEC set but LUCE_DS4_DRAFT gguf missing\n");
+            if (cfg_.paged_attention) return false;
         }
     }
     if (!init_streamed_expert_tier() || !check_device_headroom()) return false;
@@ -6538,8 +6560,8 @@ std::vector<ModelBackend::CompressResult> DeepSeek4Backend::compress_batch(
     auto foreground_activity = acquire_foreground_activity();
     std::vector<CompressResult> results(requests.size());
     if (!adaptive_admission_ready()) return results;
-    if(mandatory_no_receipt_profile_){
-        std::fprintf(stderr,"[ds41-workspace] compression/PFlash rejected by latched no-receipt workspace profile\n");
+    if(mandatory_no_receipt_profile_ || w_.admitted_paged_mtp_workspace){
+        std::fprintf(stderr,"[ds41-workspace] compression/PFlash is outside the qualified workspace profile\n");
         return results;
     }
     if (requests.empty()) return results;
@@ -6730,6 +6752,7 @@ void DeepSeek4Backend::shutdown() {
     if (cluster_) cluster_->free_scratch();   // device scratch belongs to backend_
     release_vision();
     maybe_save_routing_stats();
+    seq_engine_.reset(); // Retire sessions before their drafter and observation owner.
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if(w_.adaptive_runtime)w_.adaptive_runtime->shutdown_maintenance();
 #endif
@@ -6739,7 +6762,6 @@ void DeepSeek4Backend::shutdown() {
     }
     session_snapshot_quota_.reset();
     session_snapshot_admitted_bytes_ = 0;
-    seq_engine_.reset();
     free_deepseek4_paged_cache(paged_cache_);
     for (auto & cache : image_staging_caches_) free_deepseek4_cache(*cache);
     image_staging_caches_.clear();

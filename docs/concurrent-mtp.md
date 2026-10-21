@@ -1,21 +1,29 @@
 # Concurrent MTP implementation plan
 
-The runtime should eventually serve several independent conversations with MTP
-speculative decoding enabled. Today it supports two separate configurations:
-serial MTP and concurrent autoregressive serving. These are useful working
-configurations, but they do not complete that combined design requirement.
+Normal manual launches now accept `model.mtp=true` with `server.concurrency=2..4`
+for the native local HIP DeepSeek V4.1 path. The same prepared drafter is shared;
+request state, target pages and mutable feature history remain independent.
+Vision, distributed/remote execution, separate draft devices, fused target
+modes and request-scoped draft residency remain unsupported. Full-model
+throughput and HTTP lifecycle qualification remain separate from the passing
+numerical component and sequence-engine fixtures.
 
-This plan preserves the existing guards until the missing state and execution
-contracts are implemented and qualified. It proposes no new user flags and no
-changes to expert precision policy.
+The following plan records the original gaps and the implementation milestones.
+Its older guard statements describe those milestones; the normal launch path
+and typed workspace profile described at the end supersede them.
 
-## What exists, and what does not
+## Original implementation gap
 
-`tools/server.py` rejects MTP with concurrency above one, and
-`runtime/src/server/server_options.h` enforces the same restriction for direct
-native launches. `DeepSeek4Backend::init()` independently rejects adaptive paged
-MTP. Its drafter loading and startup reservation paths currently assume
-monolithic execution.
+At plan creation the runtime supported separate serial MTP and concurrent
+autoregressive configurations. The implementation below preserves the numerical
+loop and expert precision policy while joining their request ownership contracts.
+
+### Initial boundary
+
+`tools/server.py` originally rejected MTP with concurrency above one, and
+`runtime/src/server/server_options.h` enforced the same restriction for direct
+native launches. `DeepSeek4Backend::init()` independently rejected adaptive paged
+MTP. Its drafter loading and startup reservation paths assumed monolithic execution.
 
 Those checks protect an architectural boundary. The serial
 `run_deepseek4_dspark_spec_decode()` function takes one `DeepSeek4Cache` and runs
@@ -612,3 +620,31 @@ does not also allocate the dense executor's short-snapshot owners. Serial
 compatibility keeps those owners. Remaining workspace is checked against the
 complete admitted bank, including paged state, rather than against the smaller
 dense diagnostic allowance. Launch qualification remains required.
+
+### Normal launch and workspace domain
+
+A completed paged-MTP startup plan stores its workspace byte count on the target
+weights. This is a loader-produced fact from draft metadata and the target cache
+producer, not a configuration switch. A distinct qualified workspace profile
+requires that fact, the existing native HIP/fixed-model checks, no released
+workspace borrowers, and the existing physical 1 GiB opaque platform reservation.
+Unplanned MTP, PFlash, vision and distributed modes do not inherit this profile.
+Its decision enables the bulk stager while keeping the AR-only late-attachment
+latch separate; compression/PFlash remains blocked in both qualified profiles.
+
+The ownership audit covers each additional mutable domain: target rollback and
+readback share the admitted target arena; noise, hidden outputs, verification
+payloads and sampler arrays use bounded request slabs; feature windows transfer
+admitted owners; projected draft context and graph/pool allocations use the same
+mandatory provider. Drafter weights are separately reserved from artifact
+metadata. The injected target never creates the dense rollback receipt borrower,
+and paged loading skips the dense snapshot/journal owners. Same-backend placement
+keeps platform handles and streams within the existing opaque domain. Any
+released-workspace borrower or missing opaque reservation removes qualification.
+
+A drafter load/unload control refuses active sequence owners. Shutdown first
+retires the sequence engine, including abandoned sessions, before stopping the
+registry or freeing drafter weights. Drained prefix snapshots contain independent
+target state and feature mappings; they do not borrow drafter tensor addresses.
+Actual full-model startup, cold bulk prefill, continuation and HTTP control
+qualification still need to be recorded separately from these source contracts.

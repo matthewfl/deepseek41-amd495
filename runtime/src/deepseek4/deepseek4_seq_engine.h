@@ -47,6 +47,10 @@ public:
                        int max_ctx, uint32_t table_stride);
     ~DeepSeek4SeqEngine() override;
 
+    bool has_active_requests() const {
+        for (int slot=0;slot<slots_.slot_count();++slot) if (slots_.is_active(slot)) return true;
+        return false;
+    }
     int slot_count() const override { return slots_.slot_count(); }
     int max_context() const override { return slots_.max_context(); }
     AdmitResult admit(uint64_t request_id, const std::vector<int32_t> & prompt,

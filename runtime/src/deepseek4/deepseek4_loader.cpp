@@ -2536,6 +2536,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                 out.n_vocab, out.n_embd, sizeof(DeepSeek4EngramTokens),
                 mtp_geometry ? &*mtp_geometry : nullptr);
             out.admitted_workspace_capacity = workspace.capacity;
+            out.admitted_paged_mtp_workspace = workspace.mtp_workspace;
             std::fprintf(stderr,
                          "[ds41-workspace-plan] execution=%llu paged=%llu checkpoints=%llu "
                          "transport=%llu mtp_workspace=%llu mtp_weights=%llu capacity=%llu\n",

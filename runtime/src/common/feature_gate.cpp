@@ -219,6 +219,22 @@ std::string check_feature_compatibility(
         args.device.gpu == args.draft_device.gpu &&
         args.fa_window == 0;
 
+    const bool concurrent_ds41_mtp = arch == "deepseek41" && args.paged_attention &&
+        args.draft_path.has_value() && target_backend == PlacementBackend::Hip &&
+        draft_backend == target_backend &&
+        (args.draft_device.backend == PlacementBackend::Auto || args.draft_device.gpu == args.device.gpu) &&
+        !args.remote_draft.enabled() && !args.remote_target_shard.enabled() &&
+        !args.device.is_layer_split() && !args.device.is_tensor_parallel() &&
+        !args.cluster.enabled() && !args.mmproj_path && args.expert_placement.empty() &&
+        !admission.pflash_enabled &&
+        args.max_concurrency >= 1 && args.max_concurrency <= 4 &&
+        args.draft_block_size == 0;
+    if (arch == "deepseek41" && args.paged_attention && args.draft_path &&
+        (!concurrent_ds41_mtp || admission.draft_residency == DraftResidencyPolicy::RequestScoped)) {
+        return "DeepSeek V4.1 paged MTP requires retained, same-device local HIP text serving "
+               "with 1..4 slots; distributed, remote, vision and request-scoped draft modes are unsupported";
+    }
+
     if (concurrent_local_chain &&
         admission.draft_residency == DraftResidencyPolicy::RequestScoped) {
         return "concurrent DFlash2 does not support "
@@ -244,9 +260,9 @@ std::string check_feature_compatibility(
             return "--paged-attention requires one local target device";
         }
         if ((args.draft_path.has_value() || args.remote_draft.enabled()) &&
-            !concurrent_local_chain) {
+            !concurrent_local_chain && !concurrent_ds41_mtp) {
             return "--paged-attention requires autoregressive decode without a "
-                   "draft, or concurrent local same-device DFlash2 chains";
+                   "draft, local DeepSeek V4.1 MTP, or concurrent same-device DFlash2 chains";
         }
         if (args.ddtree_mode) {
             return "--paged-attention does not support DDTree";
@@ -280,7 +296,7 @@ std::string check_feature_compatibility(
             }
             if (args.ds4_fused_decode || args.ds4_fused_verify_f16_kv) {
                 return "DeepSeek4 paged attention requires non-fused "
-                       "autoregressive decode";
+                       "decode";
             }
         }
         // The pool rounds max_ctx up to a whole number of blocks, so the top
