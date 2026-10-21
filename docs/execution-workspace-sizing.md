@@ -6,7 +6,7 @@ The execution bank should reserve enough memory to run every admitted request sh
 
 The normal authenticated, two-slot HIP/MTP startup now consumes the combined
 header-only execution estimate before loading weights. Its internal prefill
-ceiling is 4,096 rows. The estimate includes the prefill owner envelope, shared
+ceiling is 3,072 rows. The estimate includes the prefill owner envelope, shared
 HC mirrors once, the active verifier and replacement overlap, retained MTP
 graphs, Engram hash storage, one serialized kernel-pool bound and the unchanged
 1 GiB reserved platform allowance. Canonical paged KV, checkpoints, MTP request
@@ -14,9 +14,14 @@ state and immutable weights remain their separate existing startup buckets.
 An inside-bank quality workspace adds its exact private quota to the working
 floor; it cannot consume the ordinary inference floor.
 
-Admission preserves the complete compact expert baseline whenever it fits with
-that floor, then admits optional execution caching up to the previous preferred
-capacity. Under tighter memory it preserves the minimum runnable expert working
+Admission requests the derived floor during startup instead of committing all
+remaining memory to optional execution caching. The first implementation granted
+that surplus before physical MTP materialization; its actual startup subsequently
+evicted baseline experts and the smoke test spent most of its time on demand I/O.
+The preferred capacity remains metadata, not a second memory promise. Ordinary
+graph caching still uses unused space inside the admitted bank. Admission
+preserves the complete compact expert baseline whenever it fits with the floor.
+Under tighter memory it preserves the minimum runnable expert working
 set and existing demand-loading behavior. The 8 GiB host margin is unchanged.
 Unsupported profiles retain their original allowance; an attempted normal
 profile with incomplete sizing fails before loading weights.
@@ -26,8 +31,10 @@ provider. Cached pool blocks can be physically retired after a stream fence;
 active operands cannot. Normal paged MTP uses the same backend as its target.
 Graph-only peer retirement before resumed prefill preserves canonical KV and HC
 mirrors while removing reproducible decoder owners that could obstruct a new
-prefill allocation. These source changes still require coherent-build regression
-checks and an actual normal-launch 64K benchmark. The reserved platform residual
+prefill allocation. The original 4,096-row composition passed 14 coherent-build
+checks but failed actual residency after MTP startup. The smaller qualified
+family and floor-only policy require their own integrated checks and normal-launch
+64K benchmark. The reserved platform residual
 is a qualification assumption, not a measured zero or spare cache allowance.
 
 ## Next implementation slice

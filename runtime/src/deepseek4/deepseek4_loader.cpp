@@ -2950,7 +2950,10 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 }
                 const uint64_t fixed_nonworkspace = required - baseline_vmm_bytes - workspace_and_io;
                 const auto admission = luce::deepseek4::admit_startup_workspace(
-                    workspace, available, fixed_nonworkspace, baseline_vmm_bytes, minimum_layer);
+                    workspace, available, fixed_nonworkspace, baseline_vmm_bytes, minimum_layer,
+                    workspace.derived_execution_complete
+                        ? luce::deepseek4::StartupWorkspacePreference::floor_only
+                        : luce::deepseek4::StartupWorkspacePreference::preferred);
                 workspace = admission.workspace;
                 workspace_and_io = workspace.capacity;
                 out.admitted_workspace_capacity = workspace.capacity;

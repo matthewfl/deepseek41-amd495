@@ -37,7 +37,10 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
             throw std::invalid_argument("invalid startup draft feature window");
         DeepSeek4PrefillOwnerRequest request;
         request.max_context = int(target.cache().plan.max_ctx);
-        request.maximum_chunk_rows = 4096;
+        // Keep startup's real working set small enough to leave physical
+        // materialization headroom. This selects a qualified topology family,
+        // not a smaller guessed execution-memory allowance.
+        request.maximum_chunk_rows = 3072;
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
