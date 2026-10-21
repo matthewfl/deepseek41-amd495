@@ -5,6 +5,8 @@
 #include "dspark_startup_metadata.h"
 #include "paged_mtp_target_memory.h"
 #include "startup_workspace_plan.h"
+#include "startup_execution_working_set.h"
+#include "prepared_dspark_descriptors.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
 #include "sequence_quality_admission.h"
@@ -2789,7 +2791,10 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         // A requested startup draft competes with compact baseline coverage now,
         // before either is allocated. AR has no permanent unloaded MTP promise.
         uint64_t &mtp_reserve = startup_mtp_bytes;
+        luce::deepseek4::StartupWorkspacePlan workspace;
+        luce::deepseek4::SequenceQualityAdmission quality;
         try {
+            quality = luce::deepseek4::sequence_quality_admission();
             luce::common::DeepSeek4PagedCachePlan paged_workspace;
             auto workspace_layers = deepseek4_layer_geometries(out);
             if (plan.ds41_paged_workspace) {
@@ -2809,8 +2814,10 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 }
             }
             std::optional<luce::deepseek4::PagedMtpMemoryGeometry> mtp_geometry;
+            std::vector<int> mtp_capture_layers;
             if (plan.ds41_paged_workspace && plan.ds41_startup_mtp) {
                 const auto draft=inspect_dspark_startup_metadata(plan.ds41_startup_draft_path,buft);
+                mtp_capture_layers = draft.capture_layers;
                 if (draft.embedding!=uint32_t(out.n_embd) || draft.vocabulary!=uint32_t(out.n_vocab) ||
                     draft.window>uint32_t(out.n_swa))
                     throw std::invalid_argument("startup MTP is incompatible with target geometry");
@@ -2834,11 +2841,52 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 mtp.shared_target_rollback_bytes=target.embeddings;
                 startup_mtp_bytes=luce::deepseek4::plan_paged_mtp_memory(mtp).shared_weights;
             }
-            const auto workspace = luce::deepseek4::startup_workspace_plan(
+            workspace = luce::deepseek4::startup_workspace_plan(
                 out.admitted_diagnostic_max_context,
                 plan.ds41_paged_workspace ? &paged_workspace : nullptr, workspace_layers,
                 out.n_vocab, out.n_embd, sizeof(DeepSeek4EngramTokens),
                 mtp_geometry ? &*mtp_geometry : nullptr);
+            // Only the authenticated, fully sized normal HIP profile may
+            // exchange optional graph caching for complete expert residency.
+            // Other profiles retain their existing execution allowance.
+            const auto capabilities = luce::deepseek4::graph_backend_capabilities(
+                ggml_backend_name(backend));
+            if (!plan.ds41_checkpoint_catalog.empty() && mtp_geometry &&
+                capabilities.hip_backend && paged_workspace.slots == 2 &&
+                paged_workspace.max_ctx >= 4096 && paged_workspace.max_ctx <= 73728) {
+                auto draft = PreparedDSparkDescriptors::load(plan.ds41_startup_draft_path,
+                    plan.ds41_checkpoint_catalog, PlacementBackend::Hip);
+                PreparedModelDescriptorRequest request;
+                request.slots = paged_workspace.slots;
+                request.max_context = paged_workspace.max_ctx;
+                request.physical_blocks = paged_workspace.physical_blocks;
+                request.backend_capabilities = capabilities;
+                request.capture_layers = mtp_capture_layers;
+                auto target = PreparedModelDescriptors::load(path,
+                    plan.ds41_checkpoint_catalog, request);
+                const auto execution = size_startup_execution_working_set(*target, *draft, buft);
+                if (!execution.complete)
+                    throw std::runtime_error("normal execution sizing incomplete: " + execution.reason);
+                workspace = luce::deepseek4::with_derived_execution_workspace(
+                    workspace, {true, luce::deepseek4::workspace_add(execution.execution_floor,
+                        quality.inside_mandatory_bank ? quality.workspace_bytes : 0)});
+                out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
+                out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+                std::fprintf(stderr,
+                    "[ds41-execution-plan] floor=%llu pool=%llu prefill_rows=%d "
+                    "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
+                    "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu\n",
+                    (unsigned long long)execution.execution_floor,
+                    (unsigned long long)execution.kernel_pool_bytes, execution.maximum_prefill_rows,
+                    (unsigned long long)execution.prefill_native,
+                    (unsigned long long)execution.prefill_host,
+                    (unsigned long long)execution.prefill_metadata,
+                    (unsigned long long)execution.shared_hc,
+                    (unsigned long long)execution.verifier,
+                    (unsigned long long)execution.mtp,
+                    (unsigned long long)execution.engram_immutable,
+                    (unsigned long long)execution.opaque_platform);
+            }
             out.admitted_workspace_capacity = workspace.capacity;
             out.admitted_paged_mtp_workspace = workspace.mtp_workspace;
             std::fprintf(stderr,
@@ -2858,7 +2906,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 ggml_free(meta_ctx);
             return false;
         }
-        const uint64_t workspace_and_io = out.admitted_workspace_capacity;
+        uint64_t workspace_and_io = out.admitted_workspace_capacity;
         const uint64_t host_reserve = 8ull << 30;
         const uint64_t cpu_embedding = tok_embd_alloc_idx != SIZE_MAX && !allocs[tok_embd_alloc_idx].upload_to_backend
             ? uint64_t(allocs[tok_embd_alloc_idx].file_size)+8192 : 0; // page rounding
@@ -2874,7 +2922,6 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             const auto available=std::min(sample.available,sample.cgroup_headroom);
             const uint64_t session_quota=session_snapshot_quota_bytes();
             out.admitted_session_snapshot_bytes=size_t(session_quota);
-            const auto quality=luce::deepseek4::sequence_quality_admission();
             out.admitted_quality_teacher_bytes=size_t(quality.teacher_bytes);
             out.admitted_quality_workspace_bytes=size_t(quality.workspace_bytes);
             out.admitted_quality_inside_mandatory_bank=quality.inside_mandatory_bank;
@@ -2885,9 +2932,12 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 throw std::runtime_error("quality mandatory parent requires adaptive mixed FFN");
             if(quality.workspace_bytes>workspace_and_io)throw std::runtime_error("quality private ceiling exceeds mandatory workspace");
             uint64_t admitted_weights = weights;
-            uint64_t required=weights+mtp_reserve+workspace_and_io+host_reserve+session_quota+quality.teacher_bytes+quality.additional_workspace_bytes();
+            uint64_t required = 0;
+            for (uint64_t bytes : {weights, mtp_reserve, workspace_and_io, host_reserve,
+                                  session_quota, uint64_t(quality.teacher_bytes),
+                                  uint64_t(quality.additional_workspace_bytes())})
+                required = luce::deepseek4::workspace_add(required, bytes);
             if (baseline_vmm_enabled) {
-                const uint64_t mandatory = required - baseline_vmm_bytes;
                 // A routed bulk operation may need all experts of one layer.
                 // Keep that minimum serviceable even with partial coverage.
                 uint64_t minimum_layer = 0;
@@ -2898,19 +2948,35 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                             layer_bytes += a.file_size;
                     minimum_layer = std::max(minimum_layer, layer_bytes);
                 }
-                const auto admission = luce::common::admit_baseline_startup(
-                    available, mandatory, baseline_vmm_bytes, minimum_layer);
-                baseline_resident_limit = size_t(admission.resident_limit);
-                required = mandatory + admission.resident_limit;
-                admitted_weights = weights - baseline_vmm_bytes + admission.resident_limit;
+                const uint64_t fixed_nonworkspace = required - baseline_vmm_bytes - workspace_and_io;
+                const auto admission = luce::deepseek4::admit_startup_workspace(
+                    workspace, available, fixed_nonworkspace, baseline_vmm_bytes, minimum_layer);
+                workspace = admission.workspace;
+                workspace_and_io = workspace.capacity;
+                out.admitted_workspace_capacity = workspace.capacity;
+                baseline_resident_limit = size_t(admission.baseline.resident_limit);
+                const uint64_t mandatory = luce::deepseek4::workspace_add(
+                    fixed_nonworkspace, workspace_and_io);
+                required = luce::deepseek4::workspace_add(mandatory, admission.baseline.resident_limit);
+                admitted_weights = weights - baseline_vmm_bytes + admission.baseline.resident_limit;
                 std::fprintf(
                     stderr,
                     "[ds41-baseline-admission] full_payload=%.3fGiB resident_limit=%.3fGiB "
                     "mandatory=%.3fGiB minimum_layer=%.3fGiB partial=%d "
                     "missing_groups_demand_loaded=1\n",
-                    baseline_vmm_bytes / 1073741824., admission.resident_limit / 1073741824.,
-                    mandatory / 1073741824., minimum_layer / 1073741824., int(admission.partial));
+                    baseline_vmm_bytes / 1073741824., admission.baseline.resident_limit / 1073741824.,
+                    mandatory / 1073741824., minimum_layer / 1073741824., int(admission.baseline.partial));
+                std::fprintf(stderr,
+                    "[ds41-workspace-admission] execution=%llu floor=%llu preferred=%llu "
+                    "derived=%d capacity=%llu\n",
+                    (unsigned long long)workspace.execution,
+                    (unsigned long long)workspace.execution_floor,
+                    (unsigned long long)workspace.preferred_execution,
+                    int(workspace.derived_execution_complete),
+                    (unsigned long long)workspace.capacity);
             }
+            if (quality.workspace_bytes > workspace_and_io)
+                throw std::runtime_error("quality private ceiling exceeds selected mandatory workspace");
             std::fprintf(
                 stderr,
                 "[ds41-adaptive-admission] sequence_quality_teacher=%.1fMiB workspace=%.1fMiB "

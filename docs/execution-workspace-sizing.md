@@ -2,6 +2,34 @@
 
 The execution bank should reserve enough memory to run every admitted request shape, while using surplus memory for reproducible graph caches. A smaller cache allowance can keep the complete expert baseline and MTP weights resident, avoiding expert reads during inference. The 12 GiB experiment demonstrates this tradeoff for one configuration; it does not establish a general working minimum.
 
+## Production admission
+
+The normal authenticated, two-slot HIP/MTP startup now consumes the combined
+header-only execution estimate before loading weights. Its internal prefill
+ceiling is 4,096 rows. The estimate includes the prefill owner envelope, shared
+HC mirrors once, the active verifier and replacement overlap, retained MTP
+graphs, Engram hash storage, one serialized kernel-pool bound and the unchanged
+1 GiB reserved platform allowance. Canonical paged KV, checkpoints, MTP request
+state and immutable weights remain their separate existing startup buckets.
+An inside-bank quality workspace adds its exact private quota to the working
+floor; it cannot consume the ordinary inference floor.
+
+Admission preserves the complete compact expert baseline whenever it fits with
+that floor, then admits optional execution caching up to the previous preferred
+capacity. Under tighter memory it preserves the minimum runnable expert working
+set and existing demand-loading behavior. The 8 GiB host margin is unchanged.
+Unsupported profiles retain their original allowance; an attempted normal
+profile with incomplete sizing fails before loading weights.
+
+The derived kernel ceiling is installed only after binding its owning workspace
+provider. Cached pool blocks can be physically retired after a stream fence;
+active operands cannot. Normal paged MTP uses the same backend as its target.
+Graph-only peer retirement before resumed prefill preserves canonical KV and HC
+mirrors while removing reproducible decoder owners that could obstruct a new
+prefill allocation. These source changes still require coherent-build regression
+checks and an actual normal-launch 64K benchmark. The reserved platform residual
+is a qualification assumption, not a measured zero or spare cache allowance.
+
 ## Next implementation slice
 
 Separate topology construction from allocation at two existing production boundaries:
