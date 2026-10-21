@@ -6,39 +6,42 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-- **Revised production startup and actual 64K measurement:** `bb2ddcc` uses the
-  qualified 3,072-row family and admits only its derived execution floor,
-  **12,334,473,216 bytes**, rather than filling available memory with optional
-  execution capacity. Canonical paged/MTP terms and the host margin are unchanged.
-  Individual prefill metadata owners now round before aggregation. The small
-  admission, pool, attention, descriptor and engine checks pass. The official
-  combined query also passes after correcting its stale 4,096-row expected
-  value; the first failed assertion and corrected rerun are both retained.
-  Evidence: `~/.cache/ds41-runs/workspace-sizing/production-floor/`, including
-  `corrected-profile-oracle/`. The normal launch completed all four requests
-  with **all 7,680 baseline groups resident, zero demand loads/waits, zero swap
-  and no maintenance errors**. MTP startup no longer reclaims baseline experts.
-  Single active request, concurrency 2 configured, context limit 73,728,
-  32 threads, internal chunk ceiling 3,072:
+- **Current normal 64K result:** native product `d0f303e` includes q2/q3
+  attention batching and the four-checkpoint paged retention fix. Its coherent
+  build passes the seven focused controls described below. Normal two-slot HIP/MTP
+  admission retains the derived **12,334,473,216-byte** floor, the 3,072-row
+  internal prefill ceiling and unchanged host margin. One active request,
+  concurrency 2 configured, context limit 73,728, 32 threads:
 
   | Request | Prompt tokens | Computed / cached | Outputs | Prefill seconds | Decode TPS |
   | --- | ---: | ---: | ---: | ---: | ---: |
-  | Short smoke | 1,024 | 1,024 / 0 | 32 | 5.581 | 12.301 |
-  | Cold 64K | 65,536 | 65,536 / 0 | 256 | 144.725 | 9.649 |
-  | Continuation | 65,800 | 9 / 65,791 | 128 | 1.047 | 9.360 |
-  | Fresh short | 112 | 112 / 0 | 40 | 2.150 | 14.439 |
+  | Short smoke | 1,024 | 1,024 / 0 | 32 | 5.573 | 13.476 |
+  | Cold 64K | 65,536 | 65,536 / 0 | 256 | 144.556 | 10.066 |
+  | Continuation | 65,800 | 9 / 65,791 | 128 | 1.197 | 9.309 |
+  | Fresh short | 112 | 112 / 0 | 40 | 2.169 | 11.242 |
 
-  Cold prefill is **452.832 TPS**; cold/continued MTP acceptance is
-  0.70879 / 0.68478. **The production configuration still misses both targets.**
-  During the cold run normal adaptation loaded 43 official native-FP4 upgrades
-  (846,028,800 bytes); none were resident in the earlier 510/10.368 diagnostic
-  run. Thus different chunk geometry, expert versions and acceptance prevent
-  attributing the throughput change to one kernel or setting. There is no
-  timing overlay or diagnostic execution-memory override in this run.
-  Evidence: `~/.cache/ds41-runs/paged-wmma/production-floor/` (all request JSON,
-  matching metrics, build manifest and GDB log). Decode remains the next
-  performance priority. The bounded learning/restart qualifier has finished;
-  its result and the subsequent short concurrency checks are recorded below.
+  Cold prefill is **453.360 TPS**. Cold decode narrowly clears 10 TPS, but
+  **continuation and prefill remain below target**. Decode remains the priority.
+  All four requests retained all **7,680 baseline groups**, with zero expert
+  demand loads/waits/reclaims and zero swap. Cold/continued MTP acceptance was
+  0.63452 / 0.59551. The owner reported 38 native-FP4 publications and
+  714,424,320 booked optional bytes at cold completion; booked bytes are not an
+  independent measurement of physical payload residency.
+
+  The prior `bb2ddcc` normal run measured 452.832 prefill / 9.649 cold decode /
+  9.360 continued decode TPS, with higher acceptance (0.70879 / 0.68478) and
+  different optional versions. Thus the new whole-model result does not isolate
+  attention speedup from adaptive precision, routing and acceptance changes.
+  The short smoke has matching 0.85 acceptance and improved from 12.301 to
+  13.476 decode TPS. Output was coherent engineering prose; this is a narrow
+  behavioral observation, not whole-model quality proof.
+
+  Evidence: `~/.cache/ds41-runs/paged-attention-batch/integrated/` contains the
+  clean-build manifest, exact PID/start identity, config, all four request JSON
+  and matching metrics, GDB log and seven-check results. There is no timing
+  overlay or diagnostic execution-memory override. The same server is being
+  reused for bounded lifecycle checks; later source-only diagnostic commits
+  have not been relinked into this running binary.
 - **Subsequent bounded lifecycle checks:** The normal run completed a 32-request
   learning cohort plus its owner probe. It published and saved an improved compact
   candidate for layer 0/expert 237: current held-out NMSE improved from
@@ -80,8 +83,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
   official combined sizing. The 12,334,473,216-byte floor is unchanged. The
   backend's existing gfx1151 streaming-top-k default is now explicit in the
   private AMD launch policy so execution and metadata select the same graph.
-  A normal full-model launch is loading; throughput remains unmeasured for this
-  build. Evidence: `paged-attention-batch/{oracle-gdb.log,results.json,integrated/}`.
+  The normal full-model measurements are recorded above. Evidence: `paged-attention-batch/{oracle-gdb.log,results.json,integrated/}`.
 - **Production workspace admission implemented:** `d537c45` derives a complete
   supported-profile execution floor from authenticated target/draft descriptors.
   The official header-only query reports **14,116,667,392 bytes** of execution
