@@ -748,14 +748,23 @@ unchanged retry or throughput claim was made.
 
 ## Current integration boundary
 
-At `ad000e9`, the native server, admitted greedy DSpark buffers, demand-wait
-telemetry and real-engine test all compile in one normal build. Six focused CPU
-tests pass. The new real-engine GPU fixture fails during construction with
-`adaptive paged foreground activity unavailable`; its construction must supply
-the normal foreground/workspace lifecycle before it can qualify execution.
-This failure is preserved in
-`~/.cache/ds41-runs/integrated-native-ad000e9/ds41-gpu-paged-mtp-engine.log`.
-The launch guard remains in place.
+The native server, admitted greedy and sampled DSpark buffers, demand-wait
+telemetry and real-engine fixture compile together. Six focused CPU tests pass;
+the bounded sampler also passes its exact distribution/draw oracle with heap
+allocation forbidden during bounded construction. Dense and public two-slot
+session GPU regressions pass.
+
+The real-engine fixture first exposed a missing foreground publisher in test
+construction, then a production session-limit bug: a two-token iteration cap
+was incorrectly treated as the session's lifetime. Commit `f3c8c41` fixes the
+latter without replaying KV. The unchanged six-profile engine fixture now passes
+under GDB, comparing real admissions, varying burst caps, q1 fallback,
+cancellation, slot reuse, restored prompt prefixes, KV/features and learning
+records against isolated q1 execution. Evidence:
+`~/.cache/ds41-runs/integrated-native-lifetime/engine.log` and `result.json`.
+This uses short random-model prompts and greedy sampling; it does not qualify
+full-model concurrent MTP, sampled engine behavior or startup admission.
+Launch guards remain until those boundaries are verified.
 
 The metadata-fixed model retry is preserved under
 `~/.cache/ds41-runs/official-integrated/concurrent-admitted/pool-retention-fixed/`.

@@ -569,8 +569,13 @@ reusable, so unstreamed speculative suffixes cannot become prefix hits.
 
 This is scheduler wiring, not completed launch qualification. The concurrent-MTP
 launch guards remain. The public two-slot session/target numerical fixture and
-the CPU HTTP scheduler fixture cover their respective boundaries; an integrated
-DeepSeek4 sequence-engine test and full-model run remain required. The per-slot request scratch described below separately accounts for working
+the CPU HTTP scheduler fixture cover their respective boundaries. The integrated
+DeepSeek4 sequence-engine GPU fixture now also passes its six greedy profiles:
+changing burst limits, q1 fallback, cancellation, slot reuse and prefix restore
+match isolated q1 KV/features and learning records. It exposed and verifies the
+fix for confusing a per-iteration output cap with the session lifetime. Sampled
+engine behavior, startup ownership admission and full-model runs remain
+separate gates. The per-slot request scratch described below accounts for working
 payloads and sampler history; feature-window admission alone is insufficient.
 
 The sequence engine also allocates a separate admitted pinned request-scratch
