@@ -16,8 +16,8 @@ The intended behavior is defined in [design.md](design.md).
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. Actual two-stream DS numerical/KV-isolation and performance qualification is still required; removing experimental opt-in flags does not establish that qualification. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual DS continued-request and concurrent GPU numerical/performance qualification remains required. |
-| Engram | NVMe row lookup, read-ahead workers, parallel readers and io_uring batching remain in the native executor. | Current-build latency/overlap profile at 64K. |
-| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | Preparation supports the separate official MTP artifact; full artifact conversion, supported launch integration and adaptive speculative transaction qualification remain. |
+| Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
+| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. Full-model MTP acceptance, rollback and throughput remain unverified. |
 
 Cold bulk prefill can stop at an exact checkpoint boundary, import only newly
 completed compressed groups, save bounded rolling state, and resume the same
@@ -52,7 +52,7 @@ was not a conversation continuation and did not reuse KV. The second request too
 a legacy pageable-host residual path after a native-heap preflight rejected the
 GPU-addressable path. It also lost device-only HC and layer-scoped Engram release.
 Adaptive residual allocation now always reaches the admitted native-or-pinned
-allocator; combined-build and repeated-64K qualification are pending.
+allocator; the combined build passes focused checks and repeated-64K qualification is loading.
 
 The first successful request needed a 2,280 MiB graph buffer while the 160 GiB
 native heap had insufficient safe headroom. Admitted graph buffers can now use
@@ -80,7 +80,7 @@ decode TPS are historical comparison evidence, not current-build acceptance.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 30/30 targets pass, including real
+- Latest completed integrated CPU run: 33/33 targets pass, including real
   checkpoint-converter byte/resume checks and pinned arena retirement.
 - Native model-free HTTP/disk lifecycle and CLI checks pass against the
   repository-built server sources. Tests cover streaming, continuation without
