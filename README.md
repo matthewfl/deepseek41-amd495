@@ -107,3 +107,10 @@ interruption, and atomically publishes a checkpoint-identified artifact manifest
 Subsequent starts reuse compatible artifacts. This path has synthetic CPU coverage
 and real-checkpoint metadata/layout validation; full-model startup and its memory
 headroom still need integrated qualification.
+
+The same preparation component also builds an independent native MTP artifact
+from the checkpoint's `mtp.*` tensors. It retains official expert FP4 values and
+scales through an exact MXFP4 layout repack, preserves FP8/BF16/F32 elsewhere,
+and ties the main token embedding and output head at execution time. Preparing
+this artifact does not itself enable speculation or prove an MTP speedup; runtime
+admission and speculative verification require separate qualification.

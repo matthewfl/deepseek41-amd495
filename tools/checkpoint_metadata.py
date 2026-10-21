@@ -110,3 +110,53 @@ def build_metadata(root: Path, identity: str) -> dict:
             "compress_ratios", "kv_source_layer_ids", "index_source_layer_ids"):
             metadata[prefix + key] = value
     return metadata
+
+
+def build_draft_metadata(root: Path, identity: str) -> dict:
+    """Describe the official DSpark predictor without copying the main model."""
+    config = json.loads((root / "config.json").read_text())
+    if config.get("model_type") != "deepseek_v41":
+        raise ValueError("expected official DeepSeek V4.1 checkpoint")
+    text = config["text_config"]
+    arch = "deepseek41-dflash-draft"
+    metadata = {"general.architecture": arch, "general.name": "DeepSeek V4.1 official MTP",
+                "general.alignment": 16384, "general.source.identity": identity}
+    integer_fields = {
+        "block_count": "num_nextn_predict_layers", "embedding_length": "hidden_size",
+        "vocab_size": "vocab_size", "attention.head_count": "num_attention_heads",
+        "attention.head_count_kv": "num_key_value_heads", "attention.key_length": "head_dim",
+        "rope.dimension_count": "qk_rope_head_dim", "attention.q_lora_rank": "q_lora_rank",
+        "attention.output_lora_rank": "o_lora_rank", "attention.output_group_count": "o_groups",
+        "attention.sliding_window": "sliding_window", "expert_count": "dspark_n_routed_experts",
+        "expert_used_count": "dspark_num_experts_per_tok", "expert_shared_count": "n_shared_experts",
+        "expert_feed_forward_length": "moe_intermediate_size", "hyper_connection.count": "hc_mult",
+        "hyper_connection.sinkhorn_iterations": "hc_sinkhorn_iters",
+        "dflash.block_size": "dspark_block_size", "dflash.mask_token_id": "dspark_noise_token_id",
+        "dflash.dspark.markov_rank": "dspark_markov_rank", "dflash.dspark.vocab_size": "vocab_size",
+    }
+    float_fields = {
+        "rope.freq_base": "rope_theta", "attention.layer_norm_rms_epsilon": "rms_norm_eps",
+        "expert_weights_scale": "routed_scaling_factor", "swiglu_clamp_exp": "swiglu_limit",
+        "hyper_connection.epsilon": "hc_eps",
+    }
+    for target, source in integer_fields.items():
+        metadata[arch + "." + target] = int(text[source])
+    for target, source in float_fields.items():
+        metadata[arch + "." + target] = float(text[source])
+    for target, source in {"factor": "factor", "yarn_beta_fast": "beta_fast",
+                           "yarn_beta_slow": "beta_slow"}.items():
+        metadata[arch + ".rope.scaling." + target] = float(text["rope_scaling"][source])
+    targets = [int(layer) for layer in text["dspark_target_layer_ids"]]
+    if not targets or any(layer < 1 or layer >= text["num_hidden_layers"] for layer in targets):
+        raise ValueError("invalid MTP target capture layers")
+    metadata.update({
+        arch + ".hash_layer_count": 0,
+        arch + ".dflash.n_target_layers": len(targets),
+        arch + ".dflash.target_layer_ids": targets,
+        arch + ".dflash.capture_layer_ids": [layer - 1 for layer in targets],
+        arch + ".dflash.head_hc_enabled": 0,
+        arch + ".dflash.dspark.enabled": 1,
+        arch + ".dflash.dspark.confidence.enabled": 1,
+        arch + ".dflash.dspark.confidence_dim": text["hidden_size"] + text["dspark_markov_rank"],
+    })
+    return metadata

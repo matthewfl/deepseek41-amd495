@@ -43,6 +43,7 @@
 
 using json = nlohmann::json;
 static bool adaptive_baseline = false;
+static bool draft_preparation = false;
 namespace fs = std::filesystem;
 
 namespace {
@@ -440,7 +441,7 @@ std::set<int> parse_layer_set(const std::string & text) {
 }
 
 std::string source_expert_name(int layer, int expert, const ExpertRecipe & recipe, const char * suffix) {
-    return "layers." + std::to_string(layer) + ".ffn.experts." + std::to_string(expert) +
+    return std::string(draft_preparation ? "mtp." : "layers.") + std::to_string(layer) + ".ffn.experts." + std::to_string(expert) +
            "." + recipe.source_leaf + "." + suffix;
 }
 std::string target_expert_name(int layer, const ExpertRecipe & recipe) {
@@ -678,7 +679,7 @@ struct Options {
 
 void usage(const char * argv0) {
     std::cerr << "Usage: " << argv0 << " --input DIR --output FILE (--imatrix FILE | --absmax-only)\n"
-              << "       [--adaptive-baseline] [--layer-count N] [--expert-limit N] [--experts-only] [--validate-input-only] [--force] [--threads N]\n"
+              << "       [--adaptive-baseline | --draft] [--layer-count N] [--expert-limit N] [--experts-only] [--validate-input-only] [--force] [--threads N]\n"
               << "       [--down-fp2-layers LIST]   fp2 instead of fp3 for the down experts of these layers (default "
               << kDefaultDownFp2Layers << ")\n";
 }
@@ -704,6 +705,7 @@ Options parse_options(int argc, char ** argv) {
         if (arg == "--input") out.input = value();
         else if (arg == "--output") out.output = value();
         else if (arg == "--imatrix") out.imatrix = fs::path(value());
+        else if (arg == "--draft") { draft_preparation = true; adaptive_baseline = true; }
         else if (arg == "--metadata") out.metadata = value();
         else if (arg == "--adaptive-baseline") adaptive_baseline = true;
         else if (arg == "--absmax-only") out.absmax_only = true;
@@ -828,7 +830,7 @@ std::vector<uint8_t> make_gumix_blob(const std::vector<LayerCalibration> & layer
     return out;
 }
 
-enum class Producer { Raw, Dense, Int64ToInt32, Expert, Engram, NativeFP8 };
+enum class Producer { Raw, Dense, Int64ToInt32, Expert, Engram, NativeFP8, Zero };
 
 struct TensorSpec {
     std::string name;
@@ -970,9 +972,80 @@ TensorSpec mapped_source_spec(const std::string & target, const StEntry & source
     return spec;
 }
 
+std::vector<TensorSpec> make_draft_plan(const SafeTensorSet & source,
+        const std::vector<LayerCalibration> & layers, uint32_t experts) {
+    std::vector<TensorSpec> plan;
+    for (const auto & layer : layers) {
+        const std::string prefix = "mtp." + std::to_string(layer.layer) + ".";
+        const std::string target = "blk." + std::to_string(layer.layer) + ".";
+        for (const char * required : {
+                "attn_norm.weight", "attn.attn_sink", "attn.wq_a.weight", "attn.q_norm.weight",
+                "attn.wq_b.weight", "attn.wkv.weight", "attn.kv_norm.weight", "attn.wo_a.weight",
+                "attn.wo_b.weight", "hc_attn_fn", "hc_attn_scale", "hc_attn_base",
+                "ffn_norm.weight", "ffn.gate.weight", "ffn.gate.bias",
+                "ffn.shared_experts.w1.weight", "ffn.shared_experts.w2.weight",
+                "ffn.shared_experts.w3.weight", "hc_ffn_fn", "hc_ffn_scale", "hc_ffn_base"}) {
+            source.at(prefix + required);
+        }
+        for (const auto & mapping : kLayerNameMap) {
+            const std::string name = prefix + mapping.first;
+            if (source.contains(name)) plan.push_back(mapped_source_spec(target + mapping.second, source.at(name), source));
+        }
+        for (const auto * recipe : layer_recipes(layer.layer)) {
+            const auto shape = recipe->books == BookSource::GateUpJoint ? layer.gate_up_shape : layer.down_shape;
+            TensorSpec spec;
+            spec.name = target_expert_name(layer.layer, *recipe);
+            spec.type = GGML_TYPE_MXFP4;
+            spec.ne = {shape.in, shape.out, static_cast<int64_t>(experts), 1};
+            spec.producer = Producer::Expert;
+            spec.layer = layer.layer;
+            spec.recipe = recipe;
+            plan.push_back(std::move(spec));
+        }
+    }
+    const std::string last = "mtp." + std::to_string(layers.size() - 1) + ".";
+    for (const auto & mapping : std::vector<std::pair<std::string, std::string>>{
+            {"mtp.0.main_proj.weight", "dflash.fc.weight"},
+            {"mtp.0.main_norm.weight", "dflash.hidden_norm.weight"},
+            {last + "norm.weight", "output_norm.weight"},
+            {last + "markov_head.embed.weight", "dflash.dspark.markov.w1"},
+            {last + "markov_head.head.weight", "dflash.dspark.markov.w2"},
+            {last + "confidence_head.proj.weight", "dflash.dspark.confidence.weight"}}) {
+        plan.push_back(mapped_source_spec(mapping.second, source.at(mapping.first), source));
+    }
+    const std::string bias_name = last + "confidence_head.proj.bias";
+    if (source.contains(bias_name)) {
+        plan.push_back(mapped_source_spec("dflash.dspark.confidence.bias", source.at(bias_name), source));
+    } else {
+        TensorSpec zero;
+        zero.name = "dflash.dspark.confidence.bias";
+        zero.type = GGML_TYPE_F32;
+        zero.ne = {1};
+        zero.producer = Producer::Zero;
+        plan.push_back(std::move(zero));
+    }
+    std::set<std::string> consumed;
+    for (const auto & spec : plan) {
+        if (spec.source) consumed.insert(spec.source->name);
+        if (spec.scale) consumed.insert(spec.scale->name);
+    }
+    for (const auto & layer : layers) for (uint32_t expert = 0; expert < experts; ++expert)
+        for (const auto * recipe : layer_recipes(layer.layer)) for (const char * kind : {"weight", "scale"})
+            consumed.insert(source_expert_name(layer.layer, expert, *recipe, kind));
+    for (const auto & entry : source.entries()) {
+        if (!starts_with(entry.first, "mtp.") || consumed.count(entry.first)) continue;
+        // The released bias_vl is for image routing; this HTTP engine's MTP
+        // path serves text and uses the ordinary gate bias above.
+        if (ends_with(entry.first, ".ffn.gate.bias_vl")) continue;
+        fail("unsupported MTP source tensor " + entry.first);
+    }
+    return plan;
+}
+
 std::vector<TensorSpec> make_plan(
         const SafeTensorSet & source, const std::vector<LayerCalibration> & layers,
         uint32_t experts, bool experts_only) {
+    if (draft_preparation) return make_draft_plan(source, layers, experts);
     std::vector<TensorSpec> plan;
     std::set<std::string> names;
     auto add = [&](TensorSpec spec) {
@@ -1354,7 +1427,20 @@ void write_expert_tensor(FILE * out, const SafeTensorSet & source,
         for (uint32_t row = 0; row < shape.out; ++row) {
             decode_expert_row(input, row, shape.in, packed, scales, values);
             const uint8_t * encoded = nullptr;
-            if (adaptive_baseline) {
+            if (draft_preparation) {
+                // Official bytes pack adjacent values; MXFP4 places positions
+                // j and j+16 in one byte after the unchanged per-32 scale.
+                for (size_t block = 0; block < shape.in / 32; ++block) {
+                    compact[block * 17] = scales[block];
+                    for (size_t j = 0; j < 16; ++j) {
+                        const size_t low = block * 32 + j, high = low + 16;
+                        const uint8_t a = (packed[low / 2] >> (4 * (low & 1))) & 15;
+                        const uint8_t b = (packed[high / 2] >> (4 * (high & 1))) & 15;
+                        compact[block * 17 + 1 + j] = a | (b << 4);
+                    }
+                }
+                encoded = compact.data();
+            } else if (adaptive_baseline) {
                 if (ggml_quantize_chunk(recipe.qtype, values.data(), compact.data(), 0, 1, shape.in,
                                         importance ? importance : uniform.data()) != row_bytes)
                     fail("adaptive baseline encoder byte count mismatch");
@@ -1698,6 +1784,9 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
             copy_raw(out, *spec.source);
         } else if (spec.producer == Producer::Dense) {
             write_dense(out, spec);
+        } else if (spec.producer == Producer::Zero) {
+            const float zero = 0;
+            fwrite_exact(out, &zero, sizeof(zero), spec.name);
         } else if (spec.producer == Producer::NativeFP8) {
             write_native_fp8(out, spec);
         } else if (spec.producer == Producer::Engram) {
@@ -1752,12 +1841,14 @@ int main(int argc, char ** argv) {
             kExpertRecipes[0].qtype = GGML_TYPE_IQ2_XXS;
             kExpertRecipes[1].qtype = GGML_TYPE_IQ2_XXS;
             kExpertRecipes[2].qtype = GGML_TYPE_Q2_K;
+            if (draft_preparation)
+                for (auto & recipe : kExpertRecipes) recipe.qtype = GGML_TYPE_MXFP4;
         }
         g_threads = options.threads > 0 ? static_cast<unsigned>(options.threads)
                                         : std::max(1u, std::thread::hardware_concurrency());
         SafeTensorSet source(options.input);
-        const uint32_t source_layers = config_u32(source.config(), "num_hidden_layers");
-        const uint32_t source_experts = config_u32(source.config(), "n_routed_experts");
+        const uint32_t source_layers = config_u32(source.config(), draft_preparation ? "num_nextn_predict_layers" : "num_hidden_layers");
+        const uint32_t source_experts = config_u32(source.config(), draft_preparation ? "dspark_n_routed_experts" : "n_routed_experts");
         const uint32_t layers = options.layer_count < 0 ? source_layers : static_cast<uint32_t>(options.layer_count);
         const uint32_t experts = options.expert_limit < 0 ? source_experts : static_cast<uint32_t>(options.expert_limit);
         if (layers == 0 || layers > source_layers || experts == 0 || experts > source_experts) {
@@ -1790,7 +1881,7 @@ int main(int argc, char ** argv) {
         std::cerr << "[plan] CPU-only conversion layers=0.." << (layers - 1)
                   << " experts=0.." << (experts - 1)
                   << (options.experts_only ? " experts-only smoke artifact" : " complete text+vision artifact") << "\n";
-        if (adaptive_baseline) ggml_quantize_init(GGML_TYPE_IQ2_XXS);
+        if (adaptive_baseline && !draft_preparation) ggml_quantize_init(GGML_TYPE_IQ2_XXS);
         const auto calibration = adaptive_baseline ? validate_input_layout(source, layers, experts)
                                                    : calibrate(source, layers, experts, imatrix);
         write_gguf(options, source, calibration, layers, experts, imatrix);

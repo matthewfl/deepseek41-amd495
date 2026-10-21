@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 from build_catalog import build_catalog
-from checkpoint_metadata import build_metadata
+from checkpoint_metadata import build_draft_metadata, build_metadata
 
 RECIPE = "ds41-iq2-iq2-q2k-native-row264-v1"
 COMPONENTS = ["w1.weight", "w3.weight", "w2.weight", "w1.scale", "w3.scale", "w2.scale"]
@@ -93,55 +93,73 @@ def artifact_record(path: Path) -> dict:
                 inode=stat.st_ino, prefix_sha256=hashlib.sha256(header).hexdigest())
 
 
+def _catalog(checkpoint: Path, state: Path) -> tuple[Path, str, str]:
+    catalog = state / "checkpoint.sqlite"
+    revision = hashlib.sha256((checkpoint / "model.safetensors.index.json").read_bytes()).hexdigest()
+    summary = build_catalog(checkpoint, catalog, revision, replace=True)
+    return catalog, revision, summary["source_identity"]
+
+
+def _prepare_artifact(checkpoint: Path, state: Path, converter: Path, threads: int,
+                      identity: str, revision: str, recipe: str, selector: str,
+                      metadata_builder) -> Path:
+    target = state / "prepared" / identity / recipe
+    target.mkdir(parents=True, exist_ok=True)
+    model, manifest = target / "model.gguf", target / "manifest.json"
+    if manifest.exists() and model.exists():
+        recorded = json.loads(manifest.read_text())
+        if (recorded.get("recipe") == recipe and recorded.get("source_identity") == identity
+                and recorded.get("artifact") == artifact_record(model)):
+            print(f"[prepare] reusing validated {recipe} artifacts", flush=True)
+            return model
+        raise ValueError(f"cached artifact changed; refusing silent reuse: {model}")
+    if not model.exists():
+        metadata_path = target / "metadata.json"
+        print(f"[prepare] constructing {recipe} metadata", flush=True)
+        atomic_json(metadata_path, metadata_builder(checkpoint, identity))
+        if not converter.is_file() or not os.access(converter, os.X_OK):
+            raise ValueError(f"build the checkpoint converter first: {converter}")
+        print(f"[prepare] creating {recipe}; progress is reported per expert", flush=True)
+        subprocess.run([str(converter), "--input", str(checkpoint), "--output", str(model),
+                        "--metadata", str(metadata_path), selector, "--absmax-only",
+                        "--threads", str(min(32, max(1, threads)))], check=True)
+        after = build_catalog(checkpoint, state / "checkpoint.sqlite", revision, replace=True)
+        if after["source_identity"] != identity:
+            raise ValueError("official checkpoint changed during conversion")
+    # The receipt is durable before model.gguf's atomic rename. It proves a
+    # converter completed validation even if startup died before its manifest.
+    receipt_path = Path(str(model) + ".completed.json")
+    if not receipt_path.is_file():
+        raise ValueError(f"prepared artifact has no completion receipt: {model}")
+    receipt = json.loads(receipt_path.read_text())
+    if (receipt.get("schema") != 1 or receipt.get("source_identity") != identity
+            or receipt.get("artifact") != artifact_record(model)):
+        raise ValueError(f"prepared artifact completion receipt does not match: {model}")
+    atomic_json(manifest, dict(receipt, recipe=recipe))
+    return model
+
+
 def prepare(checkpoint: Path, state: Path, converter: Path, threads: int = 8) -> tuple[Path, Path]:
     checkpoint, state = checkpoint.resolve(), state.resolve()
     state.mkdir(parents=True, exist_ok=True)
     with (state / "preparation.lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        catalog = state / "checkpoint.sqlite"
-        revision = hashlib.sha256((checkpoint / "model.safetensors.index.json").read_bytes()).hexdigest()
-        summary = build_catalog(checkpoint, catalog, revision, replace=True)
-        identity = summary["source_identity"]
+        catalog, revision, identity = _catalog(checkpoint, state)
         target = state / "prepared" / identity / RECIPE
-        target.mkdir(parents=True, exist_ok=True)
-        model, index = target / "model.gguf", target / "official-experts.json"
-        manifest = target / "manifest.json"
-        source_index = official_index(catalog, checkpoint)
-        # Always refresh descriptor identity: copied/moved immutable sources can
-        # retain contents while changing device/inode.
-        atomic_json(index, source_index)
-        if manifest.exists() and model.exists():
-            recorded = json.loads(manifest.read_text())
-            if (recorded.get("recipe") == RECIPE and recorded.get("source_identity") == identity
-                    and recorded.get("artifact") == artifact_record(model)):
-                print("[prepare] reusing validated checkpoint artifacts", flush=True)
-                return model, index
-            raise ValueError(f"cached artifact changed; refusing silent reuse: {model}")
-        if model.exists():
-            receipt_path = Path(str(model) + ".completed.json")
-            if not receipt_path.is_file():
-                raise ValueError(f"prepared artifact has no completion receipt: {model}")
-            receipt = json.loads(receipt_path.read_text())
-            if (receipt.get("schema") != 1 or receipt.get("source_identity") != identity
-                    or receipt.get("artifact") != artifact_record(model)):
-                raise ValueError(f"prepared artifact completion receipt does not match: {model}")
-            atomic_json(manifest, dict(receipt, recipe=RECIPE))
-            print("[prepare] recovered interrupted final artifact publication", flush=True)
-            return model, index
-        metadata_path = target / "metadata.json"
-        print("[prepare] constructing official tokenizer and Engram metadata", flush=True)
-        atomic_json(metadata_path, build_metadata(checkpoint, identity))
-        if not converter.is_file() or not os.access(converter, os.X_OK):
-            raise ValueError(f"build the checkpoint converter first: {converter}")
-        print("[prepare] quantizing initial expert coverage; progress is reported per expert", flush=True)
-        subprocess.run([str(converter), "--input", str(checkpoint), "--output", str(model),
-                        "--metadata", str(metadata_path), "--adaptive-baseline", "--absmax-only",
-                        "--threads", str(min(32, max(1, threads)))], check=True)
-        # Re-read source headers/stat identity after conversion to reject a
-        # source checkpoint modified while workers were reading it.
-        after = build_catalog(checkpoint, catalog, revision, replace=True)
-        if after["source_identity"] != identity:
-            raise ValueError("official checkpoint changed during conversion")
-        atomic_json(manifest, dict(schema=1, recipe=RECIPE, source_identity=identity,
-                                  artifact=artifact_record(model)))
+        index = target / "official-experts.json"
+        # Refresh descriptor identity: moving immutable sources can change inode.
+        atomic_json(index, official_index(catalog, checkpoint))
+        model = _prepare_artifact(checkpoint, state, converter, threads, identity, revision,
+                                  RECIPE, "--adaptive-baseline", build_metadata)
         return model, index
+
+
+def prepare_draft(checkpoint: Path, state: Path, converter: Path, threads: int = 8) -> Path:
+    """Prepare the official MTP predictor independently of the main artifact."""
+    checkpoint, state = checkpoint.resolve(), state.resolve()
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "preparation.lock").open("a+b") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _, revision, identity = _catalog(checkpoint, state)
+        return _prepare_artifact(checkpoint, state, converter, threads, identity, revision,
+                                 "ds41-mtp-native-v1", "--draft", build_draft_metadata)
