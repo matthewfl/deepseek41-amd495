@@ -58,8 +58,8 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillOwnerRequest &);
 
-// Finite chronological cold-prefill topology family; separate from a concrete
-// schedule. This is not the complete execution bank (active requests, MTP,
+// Finite chronological cold-prefill families for chunk ceilings 2048/3072/4096;
+// separate from a concrete schedule. This is not the complete execution bank (active requests, MTP,
 // paged KV and shared HC owners remain separately admitted).
 struct DeepSeek4PrefillOwnerEnvelope {
     int maximum_context = 0, maximum_chunk_rows = 0;

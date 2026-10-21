@@ -12098,7 +12098,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
         const DeepSeek4PrefillOwnerRequest &request) {
     // The two-row compressor period and chronological indexed-mask proof are
     // audited here; larger/overlapping compressors require another family.
-    if (request.maximum_chunk_rows != 4096 || request.max_context < 4096 ||
+    const int cap = request.maximum_chunk_rows;
+    if ((cap != 2048 && cap != 3072 && cap != 4096) || request.max_context < cap ||
         request.max_context > 73728 || request.checkpoint || request.decoders_present ||
         w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
         !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
@@ -12142,7 +12143,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // query width: tensor dimensions are products/sums, compressor ceil/floor
     // counts and monotone padding. Both parity endpoints cover ratio 1/2;
     // thresholds change retention/HC/F16-transport topology, not just sizes.
-    for (int rows : {7, 8, 62, 63, 127, 128, 4095, 4096}) {
+    for (int rows : {7, 8, 62, 63, 127, 128, cap - 1, cap}) {
         std::set<int> positions{0, 1, request.max_context, request.max_context + 1};
         // Indexer identity/score and candidate-block branches depend on both
         // query start and end. Include either side, including mixed prefixes.

@@ -112,13 +112,14 @@ native and 157,941,760 bytes host. The all-temporary native bound was
 14,177,533,792 bytes. These exclude active target/MTP overlap and backend kernel
 scratch. Evidence: `~/.cache/ds41-runs/workspace-sizing/prefill-owner-official.log`.
 
-### Bounded 4,096-row cold-prefill family
+### Bounded cold-prefill families
 
 `deepseek4_size_prefill_owner_envelope` reports an execution-owner envelope,
 separately from the concrete schedule report. It currently accepts chronological
 text-only adaptive prefill with 128-row SWA, shared compressed/index selections,
 512 selected rows, compressor ratios 0/1/2, the normal F16 prefill transport
-policy, a 4,096-row maximum chunk, and context capacities from 4,096 to 73,728.
+policy, a maximum chunk of 2,048, 3,072 or 4,096 rows, and context capacities
+from that chunk ceiling to 73,728.
 Other profiles are rejected. This function does not select a chunk ceiling or
 change the running engine.
 
@@ -130,7 +131,7 @@ Absolute positions and cropped raw-window floors remain explicit. No checkpoint
 payload, graph arena, tensor upload, or inference is performed by this pass.
 
 The finite family splits query widths at the production retention/HC/transport
-boundaries: 6–8, 9–63, 64–128, and 129–4,096. Both parity endpoints are defined
+boundaries: 6–8, 9–63, 64–128, and 129–`maximum_chunk_rows`. Both parity endpoints are defined
 for every class. Within a class, aligned allocation sizes grow with query width:
 projection, residual, selection, and HC shapes are products of fixed dimensions
 and query rows; compressor output sizes are monotone floor/ceil counts with a
@@ -159,7 +160,7 @@ those separately. It is not a complete bank-capacity estimate or a measured
 performance guarantee.
 
 The official-header fixture reports both concrete chunk ceilings
-2,048/4,096/6,144/8,192 and this compact family envelope. CPU mode checks topology
+2,048/4,096/6,144/8,192 and compact envelopes for 2,048/3,072/4,096. CPU mode checks topology
 and owner arithmetic but intentionally cannot qualify HIP scratch. Setting the
 fixture-only `DS41_PREFILL_OWNERS_HIP=1` initializes the real backend for allocation
 sizes and scratch queries without allocating checkpoint or graph payloads.
@@ -172,6 +173,21 @@ At the official 73,728-token header geometry, the concrete schedule reports were
 | 4,096 | 5.441 GB | 8.755 GB | 211.6 MB | 197.3 MB |
 | 6,144 | 7.280 GB | 11.772 GB | 304.1 MB | 264.4 MB |
 | 8,192 | 9.120 GB | 14.790 GB | 396.6 MB | 331.6 MB |
+
+The complete finite-family candidate queries at that same context capacity are:
+
+| Chunk ceiling | Native owners | Host owners | Metadata | HIP kernel scratch |
+| --- | ---: | ---: | ---: | ---: |
+| 2,048 | 6,148,976,640 B | 154,899,968 B | 196,440,640 B | 466,829,312 B |
+| 3,072 | 7,834,722,304 B | 201,152,000 B | 229,995,072 B | 466,829,312 B |
+| 4,096 | 9,537,245,184 B | 247,404,032 B | 263,549,504 B | 466,829,312 B |
+
+Each candidate defines 16,320 topologies. CPU and HIP owner totals match, and
+all HIP scratch queries are complete. Shared HC and other executors remain
+separate; these rows are not whole-server memory or throughput results.
+The smaller caps retain the same compressor-period and branch proof. The only
+query-width endpoint changes are `cap - 1` and `cap`; physical page size and
+fixed graph-metadata overhead constants remain unchanged.
 
 These CPU allocation-size reports exclude kernel scratch and shared HC owners.
 The stronger 4,096-row family (including retained tiny FFNs and the independent
