@@ -3818,11 +3818,11 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
         constexpr int streaming_min_tokens = 64;
         const int active_row_upper_bound = raw_window + indexed_capacity;
         const int device_warp_size = device_info.warp_size;
-        // Paged q1 has 64 independent query heads sharing the same selected
+        // Each paged query has 64 independent heads sharing the same selected
         // latent rows. The existing WMMA kernel treats those heads as matrix
         // rows; it does not need a large token batch. Its qualified precision
         // is F16 Q/K/V and softmax weights, with F32 accumulation/output.
-        const bool paged_wmma = paged_kv && n_tokens == 1 && n_heads == 64 &&
+        const bool paged_wmma = paged_kv && n_tokens >= 1 && n_tokens <= 3 && n_heads == 64 &&
             ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") &&
             ds4_fa_wmma_device(device_info.cc);
         if (streaming_topk_enabled && indexed_mask && indexer_topk &&

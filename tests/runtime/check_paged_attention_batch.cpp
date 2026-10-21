@@ -1,0 +1,247 @@
+// Existing mapped WMMA: consecutive query batching, without model weights.
+// Each control contains all q attention nodes in one backend graph compute.
+// Event timings are warm ten-iteration means, including staged raw-row assembly;
+// they do not model cross-layer cold-L2 behavior or predict full-model throughput.
+// The union preserves absolute query RoPE positions and masks future rows. Raw
+// keys are already position-encoded; their position is not inferred from shape.
+#include "ggml.h"
+#include "ggml-backend.h"
+#include "ggml-alloc.h"
+#include "ggml-cuda.h"
+#include "ggml-impl.h"
+#include <hip/hip_runtime.h>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <numeric>
+#include <random>
+#include <vector>
+
+namespace {
+constexpr int dim = 512, heads = 64, window = 128, keep = 512;
+constexpr double maximum_nmse = 1e-6, maximum_absolute_error = 1e-5;
+void checked(hipError_t status) { assert(status == hipSuccess); }
+struct Context {
+    ggml_context *ctx = ggml_init({4 << 20, nullptr, true});
+    ~Context() { ggml_free(ctx); }
+};
+struct Buffer {
+    ggml_backend_buffer_t value = nullptr;
+    ~Buffer() { if (value) ggml_backend_buffer_free(value); }
+};
+template<class T> void write(ggml_tensor *tensor, const std::vector<T> &data) {
+    assert(ggml_nbytes(tensor) == data.size() * sizeof(T));
+    ggml_backend_tensor_set(tensor, data.data(), 0, data.size() * sizeof(T));
+}
+float random_value(size_t index, unsigned seed) {
+    uint32_t x = uint32_t(index) + seed * 0x9e3779b9u;
+    x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15;
+    return (float(x & 65535u) / 65535.f - .5f) * .4f;
+}
+struct Inputs {
+    Context context;
+    Buffer buffer;
+    int q, position, ratio, logical, union_rows;
+    ggml_tensor *query, *raw_bank, *current, *compressed, *map, *selected, *mask, *sinks;
+    ggml_tensor *union_indices, *union_current_rows, *cropped_current_row;
+    std::vector<ggml_tensor *> cropped_indices, cropped_masks;
+    std::vector<float> current_values;
+    std::vector<int32_t> physical_map;
+    Inputs(ggml_backend_t backend, int width, int tokens, int compression, int overlap,
+           unsigned seed, float scale)
+        : q(width), position(tokens + int(seed % 2)), ratio(compression),
+          logical((position + q) / ratio + 4), union_rows(window - 1 + q) {
+        auto *ctx = context.ctx;
+        const int page_rows = 128 / ratio;
+        const int pages = (logical + page_rows - 1) / page_rows + 1;
+        query = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, dim, q, heads);
+        raw_bank = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, dim, union_rows);
+        current = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, dim, q);
+        compressed = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, dim, pages * page_rows);
+        map = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, logical);
+        selected = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, keep, q);
+        mask = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, union_rows + logical, q);
+        sinks = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, heads);
+        union_indices = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, union_rows);
+        union_current_rows = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, q);
+        cropped_current_row = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, 1);
+        for (int t = 0; t < q; ++t) {
+            cropped_indices.push_back(ggml_new_tensor_1d(ctx, GGML_TYPE_I32, window));
+            cropped_masks.push_back(ggml_new_tensor_2d(ctx, GGML_TYPE_F16,
+                window + (position + t + 1) / ratio, 1));
+        }
+        buffer.value = ggml_backend_alloc_ctx_tensors(ctx, backend);
+        assert(buffer.value);
+        std::vector<float> queries(size_t(dim) * q * heads), sink_values(heads);
+        for (size_t i = 0; i < queries.size(); ++i) queries[i] = random_value(i, seed + 1) * scale;
+        for (int h = 0; h < heads; ++h) sink_values[size_t(h)] = random_value(h, seed + 2) * 8;
+        current_values.resize(size_t(dim) * q);
+        for (size_t i = 0; i < current_values.size(); ++i) current_values[i] = random_value(i, seed + 3);
+        std::vector<ggml_fp16_t> raw(size_t(dim) * union_rows), cache(size_t(dim) * pages * page_rows);
+        for (size_t i = 0; i < raw.size(); ++i) raw[i] = ggml_fp32_to_fp16(random_value(i, seed + 4));
+        for (int t = 0; t < q; ++t)
+            for (int d = 0; d < dim; ++d)
+                raw[size_t(window - 1 + t) * dim + d] = ggml_fp32_to_fp16(current_values[size_t(t) * dim + d]);
+        for (size_t i = 0; i < cache.size(); ++i) cache[i] = ggml_fp32_to_fp16(random_value(i, seed + 5));
+        std::vector<int> page_order(size_t(pages), 0);
+        std::iota(page_order.begin(), page_order.end(), 0);
+        std::mt19937 rng(seed + 6); std::shuffle(page_order.begin(), page_order.end(), rng);
+        physical_map.resize(size_t(logical));
+        for (int i = 0; i < logical; ++i) physical_map[size_t(i)] = page_order[size_t(i / page_rows)] * page_rows + i % page_rows;
+        std::vector<int32_t> choices(size_t(keep) * q), indices(size_t(union_rows), 0);
+        std::iota(indices.begin(), indices.end(), 0);
+        std::vector<int64_t> current_rows(size_t(q), 0);
+        const int common = keep * overlap / 100;
+        for (int t = 0; t < q; ++t) {
+            const int visible = (position + t + 1) / ratio;
+            current_rows[size_t(t)] = window - 1 + t;
+            for (int k = 0; k < keep; ++k)
+                choices[size_t(t) * keep + k] = k < common ? k : common + t * keep + k;
+            // Exercise just-emitted rows, then explicitly selected future rows.
+            choices[size_t(t) * keep + keep - 3] = (position + q) / ratio - 1;
+            choices[size_t(t) * keep + keep - 2] = logical - 2;
+            choices[size_t(t) * keep + keep - 1] = logical - 1;
+            std::shuffle(choices.begin() + size_t(t) * keep, choices.begin() + size_t(t + 1) * keep, rng);
+            std::vector<int32_t> crop_indices(window);
+            std::iota(crop_indices.begin(), crop_indices.end(), t);
+            write(cropped_indices[size_t(t)], crop_indices);
+            std::vector<ggml_fp16_t> crop_mask(size_t(window + visible), ggml_fp32_to_fp16(0));
+            write(cropped_masks[size_t(t)], crop_mask);
+        }
+        std::vector<ggml_fp16_t> masks(size_t(union_rows + logical) * q, ggml_fp32_to_fp16(-INFINITY));
+        for (int t = 0; t < q; ++t) {
+            const size_t start = size_t(t) * (union_rows + logical);
+            for (int i = t; i < t + window; ++i) masks[start + i] = ggml_fp32_to_fp16(0);
+            for (int i = 0; i < (position + t + 1) / ratio; ++i)
+                masks[start + union_rows + i] = ggml_fp32_to_fp16(0);
+        }
+        write(query, queries); write(raw_bank, raw); write(current, current_values);
+        write(compressed, cache); write(map, physical_map); write(selected, choices);
+        write(mask, masks); write(sinks, sink_values); write(union_indices, indices);
+        write(union_current_rows, current_rows); write(cropped_current_row, std::vector<int64_t>{window - 1});
+    }
+};
+struct Pipeline {
+    Context context;
+    ggml_cgraph *graph;
+    ggml_gallocr_t allocator;
+    std::vector<ggml_tensor *> outputs;
+    int assembly_end;
+    Pipeline(ggml_backend_t backend, Inputs &in, bool batch, bool cropped) {
+        auto *ctx = context.ctx;
+        graph = ggml_new_graph_custom(ctx, 1024, false);
+        std::vector<ggml_tensor *> raw;
+        if (cropped) {
+            for (int t = 0; t < in.q; ++t) {
+                auto *one = ggml_view_2d(ctx, in.current, dim, 1, in.current->nb[1], size_t(t) * in.current->nb[1]);
+                auto *staged = ggml_set_rows(ctx, ggml_get_rows(ctx, in.raw_bank, in.cropped_indices[size_t(t)]), one, in.cropped_current_row);
+                raw.push_back(staged); ggml_build_forward_expand(graph, staged);
+            }
+        } else {
+            auto *staged = ggml_set_rows(ctx, ggml_get_rows(ctx, in.raw_bank, in.union_indices), in.current, in.union_current_rows);
+            raw.push_back(staged); ggml_build_forward_expand(graph, staged);
+        }
+        assembly_end = ggml_graph_n_nodes(graph);
+        for (int t = 0; t < (batch ? 1 : in.q); ++t) {
+            const int count = batch ? in.q : 1;
+            auto *q = batch ? in.query : ggml_view_3d(ctx, in.query, dim, 1, heads,
+                in.query->nb[1], in.query->nb[2], size_t(t) * in.query->nb[1]);
+            auto *kv = cropped ? raw[size_t(t)] : raw[0];
+            auto *map = cropped ? ggml_view_1d(ctx, in.map, (in.position + t + 1) / in.ratio, 0) : in.map;
+            auto *mask = cropped ? in.cropped_masks[size_t(t)] : batch ? in.mask
+                : ggml_view_2d(ctx, in.mask, in.union_rows + in.logical, 1, in.mask->nb[1], size_t(t) * in.mask->nb[1]);
+            auto *topk = batch ? in.selected : ggml_view_2d(ctx, in.selected, keep, 1,
+                in.selected->nb[1], size_t(t) * in.selected->nb[1]);
+            auto *out = ggml_flash_attn_ext(ctx, q, kv, kv, mask, 1.f / std::sqrt(float(dim)), 0, 0);
+            ggml_flash_attn_ext_set_prec(out, GGML_PREC_F32);
+            ggml_flash_attn_ext_add_sinks(out, in.sinks);
+            ggml_flash_attn_ext_set_ds4_inverse_rope(out, in.position + t, 10000.f, 1.f / 16.f,
+                1.f, 1.f, 32.f, 1.f, 4096, true);
+            ggml_flash_attn_ext_set_ds4_sparse(out, cropped ? window : in.union_rows, window, -keep, 32);
+            ggml_flash_attn_ext_set_ds4_indexer_topk(out, topk);
+            ggml_flash_attn_ext_set_ds4_paged_kv(out, in.compressed, map);
+            ggml_set_output(out); ggml_build_forward_expand(graph, out); outputs.push_back(out);
+            assert(out->ne[2] == count);
+        }
+        allocator = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+        assert(allocator && ggml_gallocr_alloc_graph(allocator, graph));
+    }
+    ~Pipeline() { ggml_gallocr_free(allocator); }
+    std::vector<float> compute(ggml_backend_t backend) {
+        const auto before = ggml_backend_cuda_get_mla_stream_topk_launch_count();
+        assert(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
+        assert(ggml_backend_cuda_get_mla_stream_topk_launch_count() == before + outputs.size());
+        std::vector<float> result;
+        for (auto *out : outputs) {
+            const size_t offset = result.size(); result.resize(offset + ggml_nelements(out));
+            ggml_backend_tensor_get(out, result.data() + offset, 0, ggml_nbytes(out));
+        }
+        return result;
+    }
+    double time(ggml_backend_t backend, bool assembly_only) {
+        auto view = ggml_graph_view(graph, 0, assembly_only ? assembly_end : ggml_graph_n_nodes(graph));
+        const auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+        hipEvent_t first, last; checked(hipEventCreate(&first)); checked(hipEventCreate(&last));
+        checked(hipEventRecord(first, stream));
+        for (int i = 0; i < 10; ++i) assert(ggml_backend_graph_compute(backend, &view) == GGML_STATUS_SUCCESS);
+        checked(hipEventRecord(last, stream)); checked(hipEventSynchronize(last));
+        float ms = 0; checked(hipEventElapsedTime(&ms, first, last));
+        checked(hipEventDestroy(first)); checked(hipEventDestroy(last)); return ms / 10;
+    }
+};
+void compare(const std::vector<float> &gold, const std::vector<float> &actual, bool exact,
+             double &worst_nmse, double &worst_absolute) {
+    assert(gold.size() == actual.size());
+    double error = 0, norm = 0, absolute = 0;
+    for (size_t i = 0; i < gold.size(); ++i) {
+        assert(std::isfinite(gold[i]) && std::isfinite(actual[i]));
+        const double difference = double(gold[i]) - actual[i];
+        error += difference * difference; norm += double(gold[i]) * gold[i];
+        absolute = std::max(absolute, std::abs(difference));
+        if (exact) assert(gold[i] == actual[i]);
+    }
+    const double nmse = error / std::max(norm, 1e-30);
+    worst_nmse = std::max(worst_nmse, nmse); worst_absolute = std::max(worst_absolute, absolute);
+    assert(nmse <= maximum_nmse && absolute <= maximum_absolute_error);
+}
+void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsigned seed) {
+    const float scale = seed ? 512.f : 1.f;
+    Inputs in(backend, q, tokens, ratio, overlap, seed, scale);
+    Pipeline original(backend, in, false, true), same(backend, in, false, false), batch(backend, in, true, false);
+    const auto gold = original.compute(backend), same_output = same.compute(backend), output = batch.compute(backend);
+    double nmse = 0, absolute = 0;
+    compare(same_output, output, true, nmse, absolute);
+    compare(gold, output, false, nmse, absolute);
+    // Poison selected-but-masked future compressed rows and the last raw row.
+    // Earlier outputs must not observe either future value source.
+    std::vector<ggml_fp16_t> poison(dim, ggml_fp32_to_fp16(32.f));
+    for (int logical = in.logical - 2; logical < in.logical; ++logical)
+        ggml_backend_tensor_set(in.compressed, poison.data(), size_t(in.physical_map[size_t(logical)]) * dim * 2, dim * 2);
+    const auto no_future = batch.compute(backend);
+    compare(output, no_future, true, nmse, absolute);
+    std::vector<float> future(dim, 32.f);
+    ggml_backend_tensor_set(in.current, future.data(), size_t(q - 1) * dim * 4, dim * 4);
+    const auto no_raw_future = batch.compute(backend);
+    assert(std::equal(output.begin(), output.begin() + size_t(q - 1) * dim * heads, no_raw_future.begin()));
+    write(in.current, in.current_values);
+    const double original_ms = original.time(backend, false), same_ms = same.time(backend, false);
+    const double batch_ms = batch.time(backend, false), assembly_ms = batch.time(backend, true);
+    const double original_assembly_ms = original.time(backend, true);
+    std::printf("batch q=%d context=%d ratio=%d overlap=%d seed=%u scale=%.0f nmse=%.9g maxabs=%.9g "
+        "cropped_complete_ms=%.6f union_serial_complete_ms=%.6f batch_complete_ms=%.6f "
+        "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, ratio, overlap, seed, scale, nmse,
+        absolute, original_ms, same_ms, batch_ms, original_assembly_ms, assembly_ms, original_ms / batch_ms);
+}
+} // namespace
+int main() {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
+    setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
+    auto *backend = ggml_backend_cuda_init(0); assert(backend);
+    for (int tokens : {32768, 65536}) for (int q : {2, 3}) for (int ratio : {1, 2})
+        for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed);
+    ggml_backend_free(backend);
+    std::puts("PASS q2/q3 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
+}
