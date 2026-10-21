@@ -2506,31 +2506,40 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             if(quality.workspace_bytes>workspace_and_io)throw std::runtime_error("quality private ceiling exceeds mandatory workspace");
             uint64_t required=weights+mtp_reserve+workspace_and_io+host_reserve+session_quota+quality.teacher_bytes+quality.additional_workspace_bytes();
             if (baseline_vmm_enabled) {
-              const uint64_t mandatory = required - baseline_vmm_bytes;
-              // A routed bulk operation may need all experts of one layer.
-              // Keep that minimum serviceable even with partial coverage.
-              uint64_t minimum_layer = 0;
-              for (size_t layer = 0; layer < n_layer; ++layer) {
-                uint64_t layer_bytes = 0;
-                for (const auto &a : allocs)
-                  if (a.vmm_layer == int(layer))
-                    layer_bytes += a.file_size;
-                minimum_layer = std::max(minimum_layer, layer_bytes);
-              }
-              const auto admission = luce::common::admit_baseline_startup(
-                  available, mandatory, baseline_vmm_bytes, minimum_layer);
-              baseline_resident_limit = size_t(admission.resident_limit);
-              required = mandatory + admission.resident_limit;
-              std::fprintf(stderr,
-                           "[ds41-baseline-admission] full_payload=%.3fGiB resident_limit=%.3fGiB "
-                           "mandatory=%.3fGiB minimum_layer=%.3fGiB partial=%d "
-                           "missing_groups_demand_loaded=1\n",
-                           baseline_vmm_bytes / 1073741824., admission.resident_limit / 1073741824.,
-                           mandatory / 1073741824., minimum_layer / 1073741824.,
-                           int(admission.partial));
+                const uint64_t mandatory = required - baseline_vmm_bytes;
+                // A routed bulk operation may need all experts of one layer.
+                // Keep that minimum serviceable even with partial coverage.
+                uint64_t minimum_layer = 0;
+                for (size_t layer = 0; layer < n_layer; ++layer) {
+                    uint64_t layer_bytes = 0;
+                    for (const auto &a : allocs)
+                        if (a.vmm_layer == int(layer))
+                            layer_bytes += a.file_size;
+                    minimum_layer = std::max(minimum_layer, layer_bytes);
+                }
+                const auto admission = luce::common::admit_baseline_startup(
+                    available, mandatory, baseline_vmm_bytes, minimum_layer);
+                baseline_resident_limit = size_t(admission.resident_limit);
+                required = mandatory + admission.resident_limit;
+                std::fprintf(
+                    stderr,
+                    "[ds41-baseline-admission] full_payload=%.3fGiB resident_limit=%.3fGiB "
+                    "mandatory=%.3fGiB minimum_layer=%.3fGiB partial=%d "
+                    "missing_groups_demand_loaded=1\n",
+                    baseline_vmm_bytes / 1073741824., admission.resident_limit / 1073741824.,
+                    mandatory / 1073741824., minimum_layer / 1073741824., int(admission.partial));
             }
-            std::fprintf(stderr,"[ds41-adaptive-admission] sequence_quality_teacher=%.1fMiB workspace=%.1fMiB workspace_inside_mandatory=%d extra_workspace=%.1fMiB\n",quality.teacher_bytes/1048576.,quality.workspace_bytes/1048576.,int(quality.inside_mandatory_bank),quality.additional_workspace_bytes()/1048576.);
-            std::fprintf(stderr,"[ds41-adaptive-admission] persistent_session_snapshot_quota=%.3fGiB separately reserved; no workspace credit\n",session_quota/1073741824.);
+            std::fprintf(
+                stderr,
+                "[ds41-adaptive-admission] sequence_quality_teacher=%.1fMiB workspace=%.1fMiB "
+                "workspace_inside_mandatory=%d extra_workspace=%.1fMiB\n",
+                quality.teacher_bytes / 1048576., quality.workspace_bytes / 1048576.,
+                int(quality.inside_mandatory_bank),
+                quality.additional_workspace_bytes() / 1048576.);
+            std::fprintf(stderr,
+                         "[ds41-adaptive-admission] persistent_session_snapshot_quota=%.3fGiB "
+                         "separately reserved; no workspace credit\n",
+                         session_quota / 1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] weights=%.3fGiB mtp_reserved=%.3fGiB workspace_io=%.1fGiB diagnostic_max_context=%d host_reserve=8GiB available=%.3fGiB required=%.3fGiB\n",
                 weights/1073741824.,mtp_reserve/1073741824.,workspace_and_io/1073741824.,out.admitted_diagnostic_max_context,available/1073741824.,required/1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] cpu_embedding=%.3fGiB source_index_helpers=%.3fGiB pinned_owner_metadata=%.3fGiB included in weights ledger\n",cpu_embedding/1073741824.,helper_reserve/1073741824.,owner_metadata/1073741824.);

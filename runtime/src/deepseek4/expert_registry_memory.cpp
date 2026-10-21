@@ -392,11 +392,11 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
         catalog->request_severe_reclaim(decision.reclaim_bytes);
     }
     if (catalog) {
-      if (!decision.pause_promotions && !decision.severe)
-        catalog->recover_with_headroom(decision.optional_headroom);
-      catalog->set_recovery_allowed(!decision.pause_promotions && !decision.severe);
+        if (!decision.pause_promotions && !decision.severe)
+            catalog->recover_with_headroom(decision.optional_headroom);
+        catalog->set_recovery_allowed(!decision.pause_promotions && !decision.severe);
     } else if (!decision.pause_promotions && !decision.severe)
-      severe_cancel_ = false;
+        severe_cancel_ = false;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         pressure_ = decision;
