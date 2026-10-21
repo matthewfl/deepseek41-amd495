@@ -37,7 +37,9 @@ struct GraphOwner {
 }
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    auto *backend = ggml_backend_cpu_init();
+    const bool hip = std::getenv("DS41_DRAFT_SIZING_HIP") != nullptr;
+    auto *backend = hip ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init();
+    if (!backend && hip) return 77;
     assert(backend);
     auto *buffer_type = ggml_backend_get_default_buffer_type(backend);
     for (bool flash : {false, true}) {
@@ -96,6 +98,13 @@ int main() {
         bool rejected = false;
         try { deepseek4_size_dspark_draft_graph(descriptors.draft, 128, true, buffer_type); }
         catch (const std::invalid_argument &) { rejected = true; }
+        assert(rejected);
+        descriptors.draft.split_size = 1;
+        setenv("LUCE_DS4_DSPARK_DEBUG", "0", 1); // production uses presence, not value
+        rejected = false;
+        try { deepseek4_size_dspark_draft_graph(descriptors.draft, 128, true, buffer_type); }
+        catch (const std::invalid_argument &) { rejected = true; }
+        unsetenv("LUCE_DS4_DSPARK_DEBUG");
         assert(rejected);
     }
     ggml_backend_free(backend);

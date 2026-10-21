@@ -95,3 +95,10 @@ set_tests_properties(ds41-gpu-mtp-handoff PROPERTIES LABELS gpu TIMEOUT 600
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_MTP_HANDOFF_FIXTURE=1")
 
 ds41_gpu_fixture(ds41-gpu-verification-topology tests/runtime/check_verification_production_topology.cpp)
+
+# Same independent draft graph oracle, using real HIP buffers and size rules.
+add_dependencies(ds41-gpu-tests ds41-dspark-graph-sizing)
+add_test(NAME ds41-gpu-dspark-graph-sizing COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-graph-sizing>")
+set_tests_properties(ds41-gpu-dspark-graph-sizing PROPERTIES LABELS gpu TIMEOUT 60
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_DRAFT_SIZING_HIP=1")

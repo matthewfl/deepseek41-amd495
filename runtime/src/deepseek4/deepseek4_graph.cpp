@@ -15193,6 +15193,8 @@ DSparkGraphArenaEstimate deepseek4_size_dspark_draft_graph(
         d.block_size < 2 || d.block_size > 16 || context_rows < 0 || context_rows > w.n_swa ||
         d.split_size != 1 || d.cluster_rt || !d.main_proj || !d.main_norm)
         throw std::invalid_argument("unsupported draft graph sizing descriptors");
+    if (std::getenv("LUCE_DS4_DSPARK_DEBUG"))
+        throw std::invalid_argument("draft sizing does not qualify retained diagnostic taps");
     struct Owner {
         DsparkDraftCache graph;
         ~Owner() { if (graph.ctx) ggml_free(graph.ctx); }
