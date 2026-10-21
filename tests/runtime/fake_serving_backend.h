@@ -48,6 +48,42 @@ struct FakeServingBackend final : ModelBackend {
         foreground_count.fetch_add(1);
         return std::shared_ptr<void>(this, [this](void *) { foreground_count.fetch_sub(1); });
     }
+    std::atomic<bool> rollback_enabled{false};
+    std::atomic<int> rollback_failure{0};
+    std::atomic<bool> rollback_pending{false};
+    std::atomic<int> rollback_owner_runs{0};
+    deepseek4::RollbackStatus request_expert_rollback(int layer, int expert, uint64_t version) override {
+        if (!rollback_enabled) throw ExpertRollbackUnsupported();
+        if (layer != 1 || expert != 2) throw std::invalid_argument("invalid expert");
+        if (rollback_failure == 1) throw deepseek4::RollbackQueueFull();
+        if (rollback_failure == 2) throw std::logic_error("registry unavailable");
+        deepseek4::RollbackStatus status;
+        status.layer = layer; status.expert = expert; status.expected_version = version;
+        if (version != 7) { status.state = deepseek4::RollbackState::stale; return status; }
+        status.operation = 3;
+        rollback_pending = true;
+        return status;
+    }
+    std::optional<deepseek4::RollbackStatus> expert_rollback_status(uint64_t operation) const override {
+        if (!rollback_enabled) throw ExpertRollbackUnsupported();
+        if (operation != 3) return std::nullopt;
+        deepseek4::RollbackStatus status;
+        status.operation = 3; status.layer = 1; status.expert = 2; status.expected_version = 7;
+        status.state = rollback_owner_runs > 0 ? deepseek4::RollbackState::published : deepseek4::RollbackState::queued;
+        return status;
+    }
+    deepseek4::ExpertRollbackInfo expert_rollback_info(int layer, int expert) const override {
+        if (!rollback_enabled) throw ExpertRollbackUnsupported();
+        if (layer != 1 || expert != 2) throw std::invalid_argument("invalid expert");
+        return {7, true, "current", "previous"};
+    }
+    bool has_idle_maintenance() const override { return rollback_enabled; }
+    bool run_idle_maintenance(const std::function<bool()> & cancelled) override {
+        if (cancelled && cancelled()) return false;
+        if (!rollback_pending.exchange(false)) return false;
+        ++rollback_owner_runs;
+        return true;
+    }
     bool live_session_cache_only() const override { return live_cache; }
 
     void print_ready_banner() const override {}

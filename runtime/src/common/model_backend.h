@@ -11,6 +11,7 @@
 #pragma once
 
 #include "pflash_types.h"
+#include "deepseek4/expert_rollback.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -32,6 +33,10 @@
 #include "placement/draft_residency.h"
 
 namespace luce::common {
+
+struct ExpertRollbackUnsupported : std::runtime_error {
+    ExpertRollbackUnsupported() : std::runtime_error("expert rollback is unsupported by this backend") {}
+};
 
 // A snapshot payload taken out of a backend slot: owns its tensor context and
 // buffer and frees both when destroyed. Move-only. The disk cache writes it
@@ -663,6 +668,19 @@ struct ModelBackend {
     // retains only a validated token prefix, never makes a full KV copy or
     // replays a completed turn merely to preserve an optional cache entry.
     virtual bool live_session_cache_only() const { return false; }
+    // Thread-safe control plane. Requests enqueue bounded work; model IO and
+    // GPU publication belong to the existing serialized maintenance owner.
+    virtual deepseek4::RollbackStatus request_expert_rollback(int, int, uint64_t) {
+        throw ExpertRollbackUnsupported();
+    }
+    virtual std::optional<deepseek4::RollbackStatus> expert_rollback_status(uint64_t) const {
+        throw ExpertRollbackUnsupported();
+    }
+    virtual deepseek4::ExpertRollbackInfo expert_rollback_info(int, int) const {
+        throw ExpertRollbackUnsupported();
+    }
+
+
 };
 
 }  // namespace luce::common

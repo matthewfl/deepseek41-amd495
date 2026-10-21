@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <ifaddrs.h>
 #include <fstream>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -20,6 +21,7 @@ using namespace std::chrono_literals;
 
 namespace luce::common {
 struct HttpServerTestAccess {
+    static void serve(HttpServer & server, int fd) { server.handle_client(fd); }
     static bool has_pending(HttpServer & server) { return server.has_pending_jobs(); }
 };
 } // namespace luce::common
@@ -287,6 +289,76 @@ int main() {
     assert(ready);
     contains(request(config.port, "GET /health HTTP/1.1\r\nHost: local\r\n\r\n"), "200 OK");
     contains(request(config.port, "GET /metrics HTTP/1.1\r\n\r\n"), "200 OK");
+    // Rollback routes exercise the real parser, peer check and owner wakeup.
+    const auto rollback_wire = [](const std::string & body) {
+        return "POST /admin/experts/rollback HTTP/1.1\r\nContent-Length: " +
+            std::to_string(body.size()) + "\r\n\r\n" + body;
+    };
+    const std::string valid_rollback = R"({"layer":1,"expert":2,"expected_version":7})";
+    contains(request(config.port, rollback_wire(valid_rollback)), "501 Not Implemented");
+    observer->rollback_enabled = true;
+    contains(request(config.port, "GET /admin/experts/1/2 HTTP/1.1\r\n\r\n"), "\"version\":7");
+    contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":6})")), "409 Conflict");
+    contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":-1})")), "400 Bad Request");
+    contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":18446744073709551616})")), "400 Bad Request");
+    contains(request(config.port, rollback_wire(R"({"layer":1.5,"expert":2,"expected_version":7})")), "400 Bad Request");
+    contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":7,"path":"/tmp/x"})")), "400 Bad Request");
+    contains(request(config.port, rollback_wire(R"({"layer":1,"expert":9,"expected_version":7})")), "400 Bad Request");
+    observer->rollback_failure = 1;
+    contains(request(config.port, rollback_wire(valid_rollback)), "429 Too Many Requests");
+    observer->rollback_failure = 2;
+    contains(request(config.port, rollback_wire(valid_rollback)), "503 Service Unavailable");
+    observer->rollback_failure = 0;
+    contains(request(config.port, rollback_wire(valid_rollback)), "202 Accepted");
+    for (int i = 0; i < 500 && observer->rollback_owner_runs == 0; ++i) std::this_thread::sleep_for(2ms);
+    assert(observer->rollback_owner_runs == 1 && !observer->entered);
+    contains(request(config.port, "GET /admin/experts/rollback/3 HTTP/1.1\r\n\r\n"), "published");
+    contains(request(config.port, "GET /admin/experts/rollback/4 HTTP/1.1\r\n\r\n"), "404 Not Found");
+    contains(request(config.port, "GET /admin/experts/rollback/3junk HTTP/1.1\r\n\r\n"), "400 Bad Request");
+    // Use an actual nonloopback source address on this host, connecting to
+    // the loopback listener. No external network or remote host is required.
+    ifaddrs * interfaces = nullptr;
+    assert(getifaddrs(&interfaces) == 0);
+    bool remote_checked = false;
+    for (auto * entry = interfaces; entry && !remote_checked; entry = entry->ifa_next) {
+        if (!entry->ifa_addr || entry->ifa_addr->sa_family != AF_INET) continue;
+        auto source = *reinterpret_cast<sockaddr_in *>(entry->ifa_addr);
+        if ((ntohl(source.sin_addr.s_addr) >> 24) == 127) continue;
+        source.sin_port = 0;
+        const int fd = socket(AF_INET, SOCK_STREAM, 0);
+        assert(fd >= 0 && bind(fd, reinterpret_cast<sockaddr *>(&source), sizeof(source)) == 0);
+        sockaddr_in destination{};
+        destination.sin_family = AF_INET;
+        destination.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        destination.sin_port = htons(config.port);
+        assert(connect(fd, reinterpret_cast<sockaddr *>(&destination), sizeof(destination)) == 0);
+        const std::string forged = "GET /admin/experts/1/2 HTTP/1.1\r\nHost: localhost\r\nX-Forwarded-For: 127.0.0.1\r\n\r\n";
+        assert(send(fd, forged.data(), forged.size(), MSG_NOSIGNAL) == ssize_t(forged.size()));
+        shutdown(fd, SHUT_WR);
+        std::string response;
+        char bytes[1024];
+        for (ssize_t count; (count = recv(fd, bytes, sizeof(bytes), 0)) > 0;)
+            response.append(bytes, size_t(count));
+        contains(response, "403 Forbidden");
+        close(fd);
+        remote_checked = true;
+    }
+    freeifaddrs(interfaces);
+    if (!remote_checked) std::fprintf(stderr, "SKIP nonloopback TCP peer: no local IPv4 interface\n");
+    int admin_pair[2];
+    assert(socketpair(AF_UNIX, SOCK_STREAM, 0, admin_pair) == 0);
+    std::thread unknown_peer([&] { HttpServerTestAccess::serve(server, admin_pair[1]); });
+    const auto forged = std::string("GET /admin/experts/1/2 HTTP/1.1\r\nHost: localhost\r\nX-Forwarded-For: 127.0.0.1\r\n\r\n");
+    assert(send(admin_pair[0], forged.data(), forged.size(), MSG_NOSIGNAL) == ssize_t(forged.size()));
+    shutdown(admin_pair[0], SHUT_WR);
+    std::string denied;
+    char admin_bytes[1024];
+    for (ssize_t count; (count = recv(admin_pair[0], admin_bytes, sizeof(admin_bytes), 0)) > 0;)
+        denied.append(admin_bytes, size_t(count));
+    contains(denied, "403 Forbidden");
+    close(admin_pair[0]);
+    unknown_peer.join();
+    observer->rollback_enabled = false;
     for (const auto * fields : {"Content-Length: 1junk\r\n", "Content-Length: -1\r\n",
             "Content-Length: 1\r\nContent-Length: 1\r\n", "Transfer-Encoding: chunked\r\n"}) {
         const auto response = request(config.port, std::string("POST /v1/chat/completions HTTP/1.1\r\n") + fields + "\r\n");

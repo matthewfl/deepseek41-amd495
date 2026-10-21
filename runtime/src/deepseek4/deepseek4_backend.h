@@ -110,6 +110,9 @@ public:
     std::shared_ptr<void> acquire_foreground_activity() override;
     ServingReadiness serving_readiness() const override;
     std::string serving_metrics_json() const override;
+    luce::deepseek4::RollbackStatus request_expert_rollback(int, int, uint64_t) override;
+    std::optional<luce::deepseek4::RollbackStatus> expert_rollback_status(uint64_t) const override;
+    luce::deepseek4::ExpertRollbackInfo expert_rollback_info(int, int) const override;
 
     GenerateResult generate_impl(const GenerateRequest & req,
                                  const DaemonIO & io) override;

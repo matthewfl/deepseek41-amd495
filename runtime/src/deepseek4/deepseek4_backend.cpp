@@ -5478,6 +5478,39 @@ ModelBackend::ServingReadiness DeepSeek4Backend::serving_readiness() const {
     return {true, "ready"};
 }
 
+luce::deepseek4::RollbackStatus DeepSeek4Backend::request_expert_rollback(int layer, int expert, uint64_t version) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
+    auto registry = handle ? handle->registry.lock() : nullptr;
+    if (!registry) throw std::logic_error("adaptive expert registry is unavailable");
+    return registry->request_expert_rollback(layer, expert, version);
+#else
+    throw ExpertRollbackUnsupported();
+#endif
+}
+
+std::optional<luce::deepseek4::RollbackStatus> DeepSeek4Backend::expert_rollback_status(uint64_t operation) const {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
+    auto registry = handle ? handle->registry.lock() : nullptr;
+    if (!registry) throw std::logic_error("adaptive expert registry is unavailable");
+    return registry->expert_rollback_status(operation);
+#else
+    throw ExpertRollbackUnsupported();
+#endif
+}
+
+luce::deepseek4::ExpertRollbackInfo DeepSeek4Backend::expert_rollback_info(int layer, int expert) const {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
+    auto registry = handle ? handle->registry.lock() : nullptr;
+    if (!registry) throw std::logic_error("adaptive expert registry is unavailable");
+    return registry->expert_rollback_info(layer, expert);
+#else
+    throw ExpertRollbackUnsupported();
+#endif
+}
+
 std::string DeepSeek4Backend::serving_metrics_json() const {
     nlohmann::json out = nlohmann::json::object();
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)

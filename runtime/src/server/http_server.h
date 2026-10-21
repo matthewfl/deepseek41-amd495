@@ -985,6 +985,7 @@ private:
     void handle_client(SocketHandle fd);
 
     struct HttpRequest;
+    bool handle_expert_admin(SocketHandle fd, const HttpRequest & request);
     bool start_worker();
     bool route_model_request(SocketHandle fd, ParsedRequest & req, bool count_only);
     bool handle_model_request(SocketHandle fd, ParsedRequest & req, bool count_only,
@@ -1419,6 +1420,7 @@ private:
     ServerJob *                     queue_head_ = nullptr;
     ServerJob *                     queue_tail_ = nullptr;
     std::atomic<bool>               stopping_{false};
+    std::atomic<bool>               maintenance_requested_{false};
     // PFlash failure policy counters (D5), exposed under /props pflash.failures.
     mutable std::mutex              pflash_failure_mu_;
     uint64_t                        pflash_fallback_served_ = 0;

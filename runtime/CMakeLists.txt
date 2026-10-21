@@ -56,7 +56,7 @@ set_property(SOURCE src/deepseek4/expert_maintenance_bridge.cpp src/deepseek4/ex
     APPEND PROPERTY COMPILE_OPTIONS -std=c++20)
 
 add_executable(ds41-server
-    src/server/server_main.cpp src/server/http_server.cpp src/server/scheduler.cpp
+    src/server/server_main.cpp src/server/http_server.cpp src/server/expert_admin.cpp src/server/scheduler.cpp
     src/server/model_card.cpp src/server/prompt_normalize.cpp)
 set_target_properties(ds41-server PROPERTIES CXX_STANDARD 17 BUILD_RPATH "${DS41_HIP_LIBRARY_DIR}")
 target_include_directories(ds41-server PRIVATE ${DS41_RUNTIME_INCLUDES})

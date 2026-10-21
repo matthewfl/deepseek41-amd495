@@ -1732,6 +1732,9 @@ static constexpr char kServerName[] = "luce-dflash";
 // handlers in handle_client() and route_request().
 static const std::vector<std::string> kApiEndpoints = {
     "GET /health",
+    "POST /admin/experts/rollback",
+    "GET /admin/experts/rollback/{operation}",
+    "GET /admin/experts/{layer}/{expert}",
     "GET /props",
     "GET /status",
     "GET /status/events",
@@ -3300,6 +3303,11 @@ void HttpServer::handle_client(SocketHandle fd) {
     HttpRequest hr;
     if (!read_http_request(fd, hr)) {
         send_error(fd, 400, "bad HTTP request");
+        socket_close(fd);
+        return;
+    }
+
+    if (handle_expert_admin(fd, hr)) {
         socket_close(fd);
         return;
     }
@@ -10635,7 +10643,7 @@ bool HttpServer::has_pending_jobs() {
 ServerJob * HttpServer::dequeue() {
     std::unique_lock<std::mutex> lk(queue_mu_);
     // Use timed wait so the worker periodically wakes to send SSE heartbeats.
-    while (!queue_head_ && !stopping_.load()) {
+    while (!queue_head_ && !stopping_.load() && !maintenance_requested_.load()) {
         if (queue_cv_.wait_for(lk, std::chrono::seconds(30)) == std::cv_status::timeout) {
             // Send SSE heartbeat (comment line) to detect disconnected clients.
             lk.unlock();
@@ -10643,6 +10651,7 @@ ServerJob * HttpServer::dequeue() {
             lk.lock();
         }
     }
+    maintenance_requested_.store(false);
     if (!queue_head_) return nullptr;
     ServerJob * j = queue_head_;
     queue_head_ = j->next;
@@ -10667,9 +10676,10 @@ ServerJob * HttpServer::dequeue_for(
     if (!queue_head_ && !stopping_.load() &&
         timeout > std::chrono::steady_clock::duration::zero()) {
         queue_cv_.wait_for(lk, timeout, [&] {
-            return queue_head_ != nullptr || stopping_.load();
+            return queue_head_ != nullptr || stopping_.load() || maintenance_requested_.load();
         });
     }
+    maintenance_requested_.store(false);
     if (!queue_head_) return nullptr;
     ServerJob * job = queue_head_;
     queue_head_ = job->next;
@@ -10877,6 +10887,11 @@ std::string HttpServer::format_http_response(
     const char * reason = "OK";
     switch (status) {
         case 200: reason = "OK"; break;
+        case 202: reason = "Accepted"; break;
+        case 403: reason = "Forbidden"; break;
+        case 409: reason = "Conflict"; break;
+        case 429: reason = "Too Many Requests"; break;
+        case 501: reason = "Not Implemented"; break;
         case 204: reason = "No Content"; break;
         case 400: reason = "Bad Request"; break;
         case 404: reason = "Not Found"; break;
