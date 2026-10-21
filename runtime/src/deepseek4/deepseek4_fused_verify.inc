@@ -501,11 +501,14 @@ static bool ds4_build_fused_verify_graph(
             // with a fixed per-row K traversal, so a part's arithmetic does
             // not depend on how many tokens share the launch. The paged
             // compute scope keeps these eight-row parts on FP2/FP3 MMV;
-            // the default five-row cutoff would instead select MMQ. A
-            // single live sequence keeps one-row parts: its decode rounds use
-            // the single-token expert kernel, whose arithmetic differs from
-            // the multi-token kernel's.
-            moe_columns = active_slots.size() == 1
+            // the default five-row cutoff would instead select MMQ.
+            // Legacy single-sequence compatibility retains its q1 partition.
+            // The adaptive q2..5 operator already owns bounded mixed-codec
+            // activation and per-row journal semantics; use it once per burst
+            // instead of rebuilding the same FFN for each token. Differential
+            // native/compact/mixed tests preserve the same q1 numerical oracle.
+            const bool adaptive_verify = w.adaptive_runtime && active_rows <= 5;
+            moe_columns = active_slots.size() == 1 && !adaptive_verify
                 ? 1 : std::min(DEEPSEEK4_MAX_MOE_ROWS_PER_PART, active_rows);
         }
     }

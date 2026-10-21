@@ -1,0 +1,198 @@
+// Existing q2..5 adaptive FFN versus q independent q1 operators, same weights.
+#include "ggml.h"
+#include "ggml-backend.h"
+#include "ggml-cuda.h"
+#include "ggml-cuda/ds41-sample-layout.h"
+#include <hip/hip_runtime.h>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <random>
+#include <vector>
+namespace {
+constexpr int dim = 5120, hidden = 2304, experts = 6, routes = 6;
+struct Case {
+    ggml_context *ctx = ggml_init({256 * ggml_tensor_overhead() +
+                                  2 * ggml_graph_overhead_custom(128, false), nullptr, true});
+    ggml_cgraph *batched = ggml_new_graph_custom(ctx, 128, false);
+    ggml_cgraph *serial = ggml_new_graph_custom(ctx, 128, false);
+    ggml_tensor *x, *ids, *weights, *shared, *pointers, *formats, *wide, *reference = nullptr;
+    ggml_tensor *wide_journal, *serial_journal, *rows;
+    ggml_backend_buffer_t buffer;
+    Case(ggml_backend_t backend, int tokens) {
+        x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, dim, tokens);
+        ids = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, routes, tokens);
+        weights = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, routes, tokens);
+        shared = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, dim, tokens);
+        pointers = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, experts, 6);
+        formats = ggml_new_tensor_1d(ctx, GGML_TYPE_I8, experts);
+        const size_t journal_words = 2 * experts + sizeof(ds41_sample_tail) / 8;
+        wide_journal = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, journal_words);
+        serial_journal = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, journal_words);
+        rows = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, 4, tokens);
+        wide = ggml_ds41_adaptive_ffn(ctx, x, ids, weights, pointers, formats, shared, hidden, 10.f);
+        ggml_ds41_adaptive_ffn_set_journal(wide, wide_journal);
+        wide->src[8] = rows;
+        for (int token = 0; token < tokens; ++token) {
+            auto column = [&](ggml_tensor *v) {
+                return ggml_cont(ctx, ggml_view_2d(ctx, v, v->ne[0], 1, v->nb[1], size_t(token) * v->nb[1]));
+            };
+            auto *one = ggml_ds41_adaptive_ffn(ctx, column(x), column(ids), column(weights),
+                                               pointers, formats, column(shared), hidden, 10.f);
+            ggml_ds41_adaptive_ffn_set_journal(one, serial_journal);
+            one->src[8] = column(rows);
+            reference = reference ? ggml_concat(ctx, reference, one, 1) : one;
+        }
+        ggml_build_forward_expand(batched, wide);
+        ggml_build_forward_expand(serial, reference);
+        buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
+        assert(buffer);
+    }
+    ~Case() { ggml_backend_buffer_free(buffer); ggml_free(ctx); }
+};
+double elapsed(ggml_backend_t backend, ggml_cgraph *graph) {
+    hipEvent_t start, finish;
+    assert(hipEventCreate(&start) == hipSuccess);
+    assert(hipEventCreate(&finish) == hipSuccess);
+    auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+    assert(hipEventRecord(start, stream) == hipSuccess);
+    for (int repeat = 0; repeat < 10; ++repeat)
+        assert(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
+    assert(hipEventRecord(finish, stream) == hipSuccess);
+    assert(hipEventSynchronize(finish) == hipSuccess);
+    float milliseconds = 0;
+    assert(hipEventElapsedTime(&milliseconds, start, finish) == hipSuccess);
+    assert(hipEventDestroy(start) == hipSuccess);
+    assert(hipEventDestroy(finish) == hipSuccess);
+    return milliseconds / 10;
+}
+struct Weights {
+    std::vector<void *> allocations;
+    std::vector<uint64_t> native = std::vector<uint64_t>(6 * experts);
+    std::vector<uint64_t> compact = std::vector<uint64_t>(6 * experts);
+    Weights() {
+        std::mt19937 random(495);
+        auto upload = [&](const std::vector<unsigned char> &bytes) {
+            void *memory = nullptr;
+            assert(hipMalloc(&memory, bytes.size()) == hipSuccess);
+            assert(hipMemcpy(memory, bytes.data(), bytes.size(), hipMemcpyHostToDevice) == hipSuccess);
+            allocations.push_back(memory);
+            return uint64_t(reinterpret_cast<uintptr_t>(memory));
+        };
+        for (int expert = 0; expert < experts; ++expert) for (int matrix = 0; matrix < 3; ++matrix) {
+            std::vector<unsigned char> packed(size_t(dim) * hidden / 2), scales(size_t(dim) * hidden / 32, 121);
+            for (auto &value : packed) value = static_cast<unsigned char>(random());
+            native[size_t(matrix * experts + expert)] = upload(packed);
+            native[size_t((matrix + 3) * experts + expert)] = upload(scales);
+            auto type = matrix == 2 ? GGML_TYPE_Q2_K : GGML_TYPE_IQ2_XXS;
+            const int columns = matrix == 2 ? hidden : dim;
+            const int rows = matrix == 2 ? dim : hidden;
+            std::vector<unsigned char> bytes(ggml_row_size(type, columns) * rows);
+            for (auto &value : bytes) value = static_cast<unsigned char>(random());
+            const auto scale = ggml_fp32_to_fp16(.002f);
+            const size_t block = ggml_type_size(type);
+            for (size_t at = 0; at < bytes.size(); at += block) {
+                const size_t offset = matrix == 2 ? block - 4 : 0;
+                std::memcpy(bytes.data() + at + offset, &scale, sizeof(scale));
+                if (matrix == 2) std::memcpy(bytes.data() + at + block - 2, &scale, sizeof(scale));
+            }
+            compact[size_t(matrix * experts + expert)] = upload(bytes);
+        }
+    }
+    ~Weights() { for (auto memory : allocations) assert(hipFree(memory) == hipSuccess); }
+};
+void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec, unsigned seed) {
+    Case test(backend, tokens);
+    std::vector<uint64_t> pointers(6 * experts);
+    std::vector<uint8_t> formats(experts);
+    for (int expert = 0; expert < experts; ++expert) {
+        const bool native = codec == 0 || (codec == 2 && expert % 2 == 0);
+        formats[size_t(expert)] = native ? 4 : 16;
+        for (int matrix = 0; matrix < 6; ++matrix)
+            pointers[size_t(matrix * experts + expert)] =
+                (native ? storage.native : storage.compact)[size_t(matrix * experts + expert)];
+    }
+    ggml_backend_tensor_set(test.pointers, pointers.data(), 0, pointers.size() * 8);
+    ggml_backend_tensor_set(test.formats, formats.data(), 0, formats.size());
+    std::mt19937 random(seed);
+    std::normal_distribution<float> normal(0, .1f);
+    std::vector<float> input(size_t(dim) * tokens), shared(input.size());
+    for (auto &value : input) value = normal(random);
+    for (size_t i = 0; i < shared.size(); ++i) shared[i] = (int(i % 7) - 3) * .001f;
+    std::vector<int32_t> ids(size_t(routes) * tokens);
+    std::vector<float> route(ids.size());
+    const float weighting[]{.08f, .11f, .19f, .23f, .39f, 0.f};
+    for (int token = 0; token < tokens; ++token) for (int r = 0; r < routes; ++r) {
+        ids[size_t(token * routes + r)] = (token + (r == 5 ? 0 : r)) % experts;
+        route[size_t(token * routes + r)] = weighting[r];
+    }
+    ggml_backend_tensor_set(test.x, input.data(), 0, input.size() * 4);
+    ggml_backend_tensor_set(test.shared, shared.data(), 0, shared.size() * 4);
+    ggml_backend_tensor_set(test.ids, ids.data(), 0, ids.size() * 4);
+    ggml_backend_tensor_set(test.weights, route.data(), 0, route.size() * 4);
+    std::vector<uint64_t> empty(2 * experts + sizeof(ds41_sample_tail) / 8);
+    auto *header = reinterpret_cast<ds41_sample_tail *>(empty.data() + 2 * experts);
+    header->magic = DS41_SAMPLE_MAGIC; header->enabled = 1;
+    header->cadence = 1; header->epoch = 17;
+    ggml_backend_tensor_set(test.serial_journal, empty.data(), 0, empty.size() * 8);
+    ggml_backend_tensor_set(test.wide_journal, empty.data(), 0, empty.size() * 8);
+    std::vector<ds41_sample_row> controls(size_t(tokens), {991, 65536, 7, 1});
+    for (int token = 0; token < tokens; ++token) controls[size_t(token)].position += token;
+    ggml_backend_tensor_set(test.rows, controls.data(), 0, controls.size() * sizeof(controls[0]));
+    assert(ggml_backend_graph_compute(backend, test.serial) == GGML_STATUS_SUCCESS);
+    assert(ggml_backend_graph_compute(backend, test.batched) == GGML_STATUS_SUCCESS);
+    std::vector<float> expected(input.size()), actual(input.size());
+    ggml_backend_tensor_get(test.reference, expected.data(), 0, expected.size() * 4);
+    ggml_backend_tensor_get(test.wide, actual.data(), 0, actual.size() * 4);
+    double error = 0, energy = 0, maximum = 0, peak = 0;
+    for (size_t i = 0; i < actual.size(); ++i) {
+        assert(std::isfinite(actual[i]) && std::isfinite(expected[i]));
+        const double delta = double(actual[i]) - expected[i];
+        error += delta * delta; energy += double(expected[i]) * expected[i];
+        maximum = std::max(maximum, std::abs(delta)); peak = std::max(peak, std::abs(double(expected[i])));
+    }
+    const double nmse = error / std::max(energy, 1e-30);
+    // Same codecs/activation boundaries; allow only accumulation-order noise.
+    assert(nmse <= 1e-6 && maximum <= std::max(1e-5, .002 * peak));
+    std::vector<uint64_t> one_journal(empty.size()), batch_journal(empty.size());
+    ggml_backend_tensor_get(test.serial_journal, one_journal.data(), 0, one_journal.size() * 8);
+    ggml_backend_tensor_get(test.wide_journal, batch_journal.data(), 0, batch_journal.size() * 8);
+    for (int i = 0; i < 2 * experts; ++i) assert(one_journal[size_t(i)] == batch_journal[size_t(i)]);
+    uint64_t routed = 0;
+    for (int i = 0; i < experts; ++i) routed += batch_journal[size_t(i)];
+    assert(routed == uint64_t(tokens * 5));
+    for (const auto *words : {&one_journal, &batch_journal}) {
+        const auto *tail = reinterpret_cast<const ds41_sample_tail *>(words->data() + 2 * experts);
+        assert(tail->counter == uint64_t(tokens));
+        int records = 0;
+        for (const auto &record : tail->records) if (record.sequence) {
+            ++records;
+            assert(record.request_hash == 991 && record.precision_epoch == 17);
+            assert(record.position >= 65536 && record.position < uint64_t(65536 + tokens));
+            const size_t token = size_t(record.position - 65536);
+            assert(std::memcmp(record.values, input.data() + token * dim, dim * sizeof(float)) == 0);
+            assert(std::memcmp(record.ids, ids.data() + token * routes, routes * sizeof(int32_t)) == 0);
+            assert(std::memcmp(record.routing, route.data() + token * routes, routes * sizeof(float)) == 0);
+            for (int i = 0; i < routes; ++i) assert(record.formats[i] == formats[size_t(record.ids[i])]);
+        }
+        // Capture is deliberately bounded to two records per journal. A q-wide
+        // invocation may retain different rows than q serial publications.
+        assert(records == std::min(tokens, DS41_SAMPLE_SLOTS));
+    }
+    const double serial_ms = elapsed(backend, test.serial), wide_ms = elapsed(backend, test.batched);
+    std::fprintf(stderr, "adaptive_ffn q=%d codec=%d seed=%u nmse=%.12g maxabs=%.12g peak=%.12g q1_ms=%.6f batched_ms=%.6f speedup=%.3f\n",
+                 tokens, codec, seed, nmse, maximum, peak, serial_ms, wide_ms, serial_ms / wide_ms);
+}
+}
+int main() {
+    setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
+    auto backend = ggml_backend_cuda_init(0); assert(backend);
+    {
+        Weights storage;
+        for (int tokens : {2, 3, 4, 5}) for (int codec : {0, 1, 2})
+            for (unsigned seed : {495u, 733u}) check(backend, storage, tokens, codec, seed);
+    }
+    ggml_backend_free(backend);
+}
