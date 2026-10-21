@@ -6,7 +6,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-- **Revised production startup is under qualification:** `bb2ddcc` uses the
+- **Revised production startup and actual 64K measurement:** `bb2ddcc` uses the
   qualified 3,072-row family and admits only its derived execution floor,
   **12,334,473,216 bytes**, rather than filling available memory with optional
   execution capacity. Canonical paged/MTP terms and the host margin are unchanged.
@@ -15,11 +15,30 @@ in Git. Component correctness and full-model qualification are distinguished bel
   combined query also passes after correcting its stale 4,096-row expected
   value; the first failed assertion and corrected rerun are both retained.
   Evidence: `~/.cache/ds41-runs/workspace-sizing/production-floor/`, including
-  `corrected-profile-oracle/`. A fresh manual launch is loading under GDB with
-  low-memory symbol handling. Its queue requires zero missing baseline groups
-  before the smoke and again after every request; any expert demand load stops
-  the queue before a longer test. There is **no new verified 64K result yet**.
-  Live-run evidence: `~/.cache/ds41-runs/paged-wmma/production-floor/`.
+  `corrected-profile-oracle/`. The normal launch completed all four requests
+  with **all 7,680 baseline groups resident, zero demand loads/waits, zero swap
+  and no maintenance errors**. MTP startup no longer reclaims baseline experts.
+  Single active request, concurrency 2 configured, context limit 73,728,
+  32 threads, internal chunk ceiling 3,072:
+
+  | Request | Prompt tokens | Computed / cached | Outputs | Prefill seconds | Decode TPS |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | Short smoke | 1,024 | 1,024 / 0 | 32 | 5.581 | 12.301 |
+  | Cold 64K | 65,536 | 65,536 / 0 | 256 | 144.725 | 9.649 |
+  | Continuation | 65,800 | 9 / 65,791 | 128 | 1.047 | 9.360 |
+  | Fresh short | 112 | 112 / 0 | 40 | 2.150 | 14.439 |
+
+  Cold prefill is **452.832 TPS**; cold/continued MTP acceptance is
+  0.70879 / 0.68478. **The production configuration still misses both targets.**
+  During the cold run normal adaptation loaded 43 official native-FP4 upgrades
+  (846,028,800 bytes); none were resident in the earlier 510/10.368 diagnostic
+  run. Thus different chunk geometry, expert versions and acceptance prevent
+  attributing the throughput change to one kernel or setting. There is no
+  timing overlay or diagnostic execution-memory override in this run.
+  Evidence: `~/.cache/ds41-runs/paged-wmma/production-floor/` (all request JSON,
+  matching metrics, build manifest and GDB log). Decode remains the next
+  performance priority; a bounded same-process adaptation/restart qualifier
+  is running before further native relinks.
 - **Production workspace admission implemented:** `d537c45` derives a complete
   supported-profile execution floor from authenticated target/draft descriptors.
   The official header-only query reports **14,116,667,392 bytes** of execution
