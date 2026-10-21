@@ -4,6 +4,7 @@
 // severe pressure explicitly degrades readiness until background reload ends.
 #pragma once
 #include "vmm_expert_arena.h"
+#include "expert_demand_queue.h"
 #include <algorithm>
 #include <cmath>
 #include <condition_variable>
@@ -44,6 +45,7 @@ private:
   std::pmr::vector<Entry> entries_;
   std::pmr::map<std::pair<int, size_t>, size_t> index_;
   Loader loader_;
+  ExpertDemandQueue demands_;
   mutable std::mutex mutex_;
   std::mutex shutdown_mutex_;
   bool shutdown_done_ = false;
@@ -52,6 +54,9 @@ private:
   Status status_;
   size_t requested_ = 0;
   bool drained_ = false, recovery_ = false, stop_ = false, fatal_ = false;
+  size_t next_demand_locked() const {
+    return demands_.next([&](size_t i) { return !entries_[i].owner; });
+  }
   void run() {
     for (;;) {
       size_t target = 0;
@@ -59,10 +64,11 @@ private:
       {
         std::unique_lock<std::mutex> lock(mutex_);
         wake_.wait(lock, [&] {
-          return stop_ || (requested_ && drained_) ||
-                 (recovery_ && status_.missing_groups);
+          return stop_ || fatal_ || (requested_ && drained_) ||
+                 (recovery_ && status_.missing_groups) ||
+                 next_demand_locked() != entries_.size();
         });
-        if (stop_)
+        if (stop_ || fatal_)
           return;
         reclaim = requested_ && drained_;
         target = requested_;
@@ -88,7 +94,8 @@ private:
             std::lock_guard<std::mutex> lock(mutex_);
             if (stop_)
               return;
-            if (!entries_[i].owner || entries_[i].owner.use_count() != 1)
+            if (!entries_[i].owner || demands_.requested(i) ||
+                entries_[i].owner.use_count() != 1)
               continue;
             owner = std::move(entries_[i].owner);
             ++status_.missing_groups;
@@ -118,17 +125,22 @@ private:
           status_.reason = Reason::pressure_reclaimed;
         }
       }
-      for (size_t i = 0; i < entries_.size(); i++) {
+      for (;;) {
+        size_t i = 0;
         int layer = 0;
         size_t group = 0;
         {
           std::lock_guard<std::mutex> lock(mutex_);
           if (stop_)
             return;
-          if (!recovery_)
+          i = next_demand_locked();
+          if (i == entries_.size() && recovery_) {
+            i = 0;
+            while (i < entries_.size() && entries_[i].owner)
+              ++i;
+          }
+          if (i == entries_.size())
             break;
-          if (entries_[i].owner)
-            continue;
           layer = entries_[i].layer;
           group = entries_[i].group;
           status_.reason = Reason::reloading;
@@ -142,6 +154,8 @@ private:
           std::lock_guard<std::mutex> lock(mutex_);
           status_.reason = Reason::source_failure;
           recovery_ = false;
+          fatal_ = true;
+          wake_.notify_all();
           break;
         }
         {
@@ -150,6 +164,7 @@ private:
           --status_.missing_groups;
           status_.reloaded_bytes += entries_[i].owner->charged_bytes();
           ++status_.generation;
+          wake_.notify_all();
         }
       }
       {
@@ -191,7 +206,7 @@ public:
       : pool_(std::move(pool)),
         entries_(pool_ ? pool_->resource() : std::pmr::null_memory_resource()),
         index_(pool_ ? pool_->resource() : std::pmr::null_memory_resource()),
-        loader_(std::move(loader)) {
+        loader_(std::move(loader)), demands_(pool_ ? pool_->resource() : std::pmr::null_memory_resource()) {
     if (!pool_ || !loader_)
       throw std::invalid_argument(
           "baseline catalog requires pinned pool and loader");
@@ -244,6 +259,7 @@ public:
   void start() {
     if (stop_ || worker_.joinable() || entries_.empty())
       throw std::invalid_argument("baseline catalog startup");
+    demands_.initialize(entries_.size());
     status_.total_groups = entries_.size();
     status_.ready = true;
     status_.reason = Reason::ready;
@@ -255,6 +271,7 @@ public:
         fatal_ = true;
         status_.ready = false;
         status_.reason = Reason::metadata_failure;
+        wake_.notify_all();
       }
     });
   }
@@ -274,6 +291,60 @@ public:
     const auto it = index_.find({layer, group});
     return it == index_.end() ? std::shared_ptr<Group>{}
                               : entries_[it->second].owner;
+  }
+  // Exceptional route-miss path only. Normal resident kernels never call this.
+  // Loading stays on the catalog worker even when quiet recovery is paused.
+  // Returned leases must outlive all GPU reads (retain through stream/event
+  // completion); their shared ownership also prevents pressure eviction.
+  // The caller must NOT hold a GPU drain gate while waiting for pressure_drain.
+  std::vector<std::shared_ptr<Group>> acquire_groups(
+      const std::vector<std::pair<int, size_t>> &groups,
+      const std::function<bool()> &cancelled = {}) {
+    if (groups.empty() || groups.size() > 4096)
+      throw std::invalid_argument("invalid bounded expert demand");
+    std::vector<size_t> indices;
+    indices.reserve(groups.size());
+    std::vector<std::shared_ptr<Group>> result(groups.size());
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (!worker_.joinable() || stop_)
+      throw std::runtime_error("expert catalog is not serving");
+    for (const auto &group : groups) {
+      const auto it = index_.find(group);
+      if (it == index_.end())
+        throw std::out_of_range("unknown expert group demand");
+      indices.push_back(it->second);
+    }
+    size_t admitted = 0;
+    try {
+      for (size_t i : indices) {
+        demands_.request(i);
+        ++admitted;
+      }
+      wake_.notify_all();
+      for (;;) {
+        if (stop_ || fatal_)
+          throw std::runtime_error("expert catalog stopped or source failed");
+        // Cancellation may inspect request atomics, never catalog methods.
+        if (cancelled && cancelled())
+          throw std::runtime_error("expert demand cancelled");
+        bool complete = true;
+        for (size_t i = 0; i < indices.size(); ++i) {
+          result[i] = entries_[indices[i]].owner;
+          complete = complete && bool(result[i]);
+        }
+        if (complete)
+          break;
+        wake_.wait_for(lock, std::chrono::milliseconds(25));
+      }
+    } catch (...) {
+      for (size_t i = 0; i < admitted; ++i)
+        demands_.release(indices[i]);
+      wake_.notify_all();
+      throw;
+    }
+    for (size_t i : indices)
+      demands_.release(i);
+    return result;
   }
   // Batch at a pressure boundary, not a whole-roster loop per decode token.
   // Caller must finish this snapshot BEFORE granting the quiescent drain.
@@ -309,7 +380,7 @@ public:
       status_.reason = Reason::pressure_drain;
       recovery_ = false;
     }
-    wake_.notify_one();
+    wake_.notify_all();
   }
   // This is an explicit synchronization proof supplied by the inference owner,
   // never an inference-thread wait. Existing GPU uses and graph captures must
@@ -321,7 +392,7 @@ public:
         return;
       drained_ = true;
     }
-    wake_.notify_one();
+    wake_.notify_all();
   }
   void set_recovery_allowed(bool quiet) {
     {
@@ -332,7 +403,7 @@ public:
         status_.reason = Reason::ready;
       }
     }
-    wake_.notify_one();
+    wake_.notify_all();
   }
 };
 } // namespace luce::common
