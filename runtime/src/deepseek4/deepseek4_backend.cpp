@@ -5628,6 +5628,7 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         out["owner"] = {{"steps", owner.steps}, {"published", owner.published},
             {"compact_published", owner.compact_published},
             {"hot_bytes", owner.hot_bytes}, {"hot_versions", owner.hot_versions},
+            {"optional_physical_bytes", owner.optional_physical_bytes},
             {"load_failures", owner.load_failures},
             {"capacity_deferrals", owner.capacity_deferrals}};
     }

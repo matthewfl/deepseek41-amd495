@@ -71,6 +71,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         uint64_t compact_published = 0, samples_offered = 0, samples_dropped = 0,
                  idle_evaluated = 0;
         bool maintenance_failed = false;
+        // Materialized optional payload only; hot_bytes also includes booked admission.
+        size_t optional_physical_bytes = 0;
     };
 
     struct PendingGlobalQuality {

@@ -277,6 +277,7 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked()
                  sampler ? sampler->dropped() : 0,
                  sampler ? sampler->evaluated() : 0,
                  sampler ? sampler->failed() : false};
+    result.optional_physical_bytes = budget_.physical_bytes();
     {
         std::lock_guard<std::mutex> publish(metrics_mutex_);
         metrics_.owner = result;

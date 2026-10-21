@@ -118,6 +118,8 @@ def check_metrics(value: dict, *, baseline: bool = False) -> None:
 def classify(records: list[dict]) -> dict:
     first = records[0]['metrics']['backend']
     initial_hot = first.get('owner', {}).get('hot_bytes')
+    initial_physical = first.get('owner', {}).get('optional_physical_bytes')
+    physical_reduction = False
     initial_missing = first['baseline']['missing_groups']
     initial_reload = first['baseline']['reloaded_bytes']
     hot_reduction = holes = reloads = quiet = reserve_only = severe = False
@@ -126,6 +128,8 @@ def classify(records: list[dict]) -> dict:
         backend = record['metrics']['backend']
         hot = backend.get('owner', {}).get('hot_bytes')
         hot_reduction |= initial_hot is not None and hot is not None and hot < initial_hot
+        physical = backend.get('owner', {}).get('optional_physical_bytes')
+        physical_reduction |= initial_physical is not None and physical is not None and physical < initial_physical
         holes |= backend['baseline']['missing_groups'] > initial_missing
         reloads |= backend['baseline']['reloaded_bytes'] > initial_reload
         quiet |= record['phase'] == 'recovery' and backend['memory']['reason'] == 'quiet'
@@ -165,14 +169,15 @@ def classify(records: list[dict]) -> dict:
         constrained[0]['metrics']['backend']['maintenance']['foreground'] > 0)
     no_new_holes = all(r['metrics']['backend']['baseline']['missing_groups'] <= initial_missing for r in records)
     optional_retired = bool(active and any(
-        r['metrics']['backend'].get('owner', {}).get('hot_bytes', float('inf')) <
-        active['metrics']['backend']['owner']['hot_bytes'] for r in constrained))
+        r['metrics']['backend'].get('owner', {}).get('optional_physical_bytes', float('inf')) <
+        active['metrics']['backend']['owner']['optional_physical_bytes'] for r in constrained))
     return {'active_request_limit_onset_observed': active_at_limit,
             'optional_retirement_under_moderate_limit_observed': optional_retired,
             'no_new_baseline_holes_observed': no_new_holes,
             'active_optional_retirement_scope': ('observed' if active_at_limit and optional_retired and
                 no_new_holes and request_completed and healthy_after else 'not_established' if active else 'not_tested'),
             'optional_charge_reduction_observed': hot_reduction,
+            'optional_physical_reduction_observed': physical_reduction,
             'baseline_holes_observed': holes, 'baseline_reload_observed': reloads,
             'soft_limit_observed': constraint_observed,
             'reserve_only_decision_observed': reserve_only, 'severe_decision_observed': severe,
@@ -267,7 +272,7 @@ def sample(leaf: Path, phase: str, seconds: float, recovery: float, *, metrics,
         pressure_baseline = initial
         if active_request:
             if (not initial['backend'].get('owner_snapshot_valid') or
-                    initial['backend'].get('owner', {}).get('hot_bytes', 0) <= 0):
+                    initial['backend'].get('owner', {}).get('optional_physical_bytes', 0) <= 0):
                 raise ValueError('active pressure qualification requires resident physical optional owners')
             record('request_before', initial)
             result['request_phase'] = {'attempted': True, 'completed': False,
@@ -285,7 +290,7 @@ def sample(leaf: Path, phase: str, seconds: float, recovery: float, *, metrics,
                     if (pressure_baseline['server']['active_requests'] > 0 and
                             pressure_baseline['backend']['maintenance']['foreground'] > 0):
                         if (not pressure_baseline['backend'].get('owner_snapshot_valid') or
-                                pressure_baseline['backend'].get('owner', {}).get('hot_bytes', 0) <= 0):
+                                pressure_baseline['backend'].get('owner', {}).get('optional_physical_bytes', 0) <= 0):
                             raise ValueError('optional physical owners disappeared before pressure onset')
                         record('active_witness', pressure_baseline)
                         break

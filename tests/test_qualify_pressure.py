@@ -24,7 +24,7 @@ def metrics():
                         'maintenance': {'poisoned': False, 'sampler_failed': False,
                                         'stopping': False, 'foreground': 0},
                         'baseline': {'missing_groups': 0, 'reloaded_bytes': 0},
-                        'owner': {'hot_bytes': 64 << 20}}}
+                        'owner': {'hot_bytes': 64 << 20, 'optional_physical_bytes': 64 << 20}}}
 
 
 class PressureTest(unittest.TestCase):
@@ -78,7 +78,7 @@ class PressureTest(unittest.TestCase):
                 value['server']['active_requests'] = 1
                 value['backend']['maintenance']['foreground'] = 1
             if (self.leaf/'memory.high').read_text() != 'max':
-                value['backend']['owner']['hot_bytes'] = 0
+                value['backend']['owner']['optional_physical_bytes'] = 0
                 value['backend']['memory']['reason'] = 'moderate'
             return value
         def advance(seconds):
@@ -102,11 +102,20 @@ class PressureTest(unittest.TestCase):
         def fetch():
             value = metrics()
             value['backend']['owner_snapshot_valid'] = True
-            value['backend']['owner']['hot_bytes'] = 0
+            value['backend']['owner']['optional_physical_bytes'] = 0
             return value
         with self.assertRaisesRegex(ValueError, 'resident physical'):
             self.run_sample('moderate', fetch=fetch, request=lambda _: None, active=True)
         self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+        self.assertGreater(metrics()['backend']['owner']['hot_bytes'], 0)
+        # Positive booked bytes with zero physical bytes was rejected above.
+        def legacy():
+            value = metrics()
+            value['backend']['owner_snapshot_valid'] = True
+            del value['backend']['owner']['optional_physical_bytes']
+            return value
+        with self.assertRaisesRegex(ValueError, 'resident physical'):
+            self.run_sample('moderate', fetch=legacy, request=lambda _: None, active=True)
         class Finished:
             done = threading.Event()
             done.set()

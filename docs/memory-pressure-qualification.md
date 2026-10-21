@@ -116,12 +116,16 @@ The optional `--active-request` mode requires `--phase moderate`, explicit
 `--request-json`, and an isolated native-only leaf as above. For example, add
 `--active-request --request-json request.json --request-seconds 120` to a
 moderate invocation. The initial baseline must still be idle, healthy and fresh,
-with `owner_snapshot_valid=true` and positive physical `owner.hot_bytes`.
+with `owner_snapshot_valid=true` and positive `owner.optional_physical_bytes`.
 The tool submits exactly one request in a worker, waits at most ten seconds
 for positive HTTP active-request and inference-foreground counters, and requires
 optional bytes to remain resident. It applies the limit only after that witness
 and requires another active snapshot with the limit present. A request that
 finishes too quickly fails this qualification without an automatic retry.
+
+`owner.hot_bytes` is booked admission, including pending allocations; it is
+not proof of materialized residency. Active mode requires the separate physical
+ledger field and refuses older binaries that do not expose it.
 
 The request's entire deadline includes the witness, pressure interval and
 completion wait. The moderate interval remains at most thirty seconds; the
@@ -257,7 +261,7 @@ Save the full metrics objects, not just a success label. In particular:
 | Observation | Metrics / kernel evidence |
 | --- | --- |
 | Actual sampled constraint | `backend.memory`: sample age, effective/cgroup headroom, required reserve, reason, severe, reserve-only, PSI, swap; `memory.current/high/events` |
-| Optional-first retirement | `backend.owner.hot_bytes`, hot versions, maintenance pause, then baseline missing/reclaimed bytes |
+| Optional-first retirement | `backend.owner.optional_physical_bytes`, hot versions, maintenance pause, then baseline missing/reclaimed bytes |
 | Admitted workspace remains available | Workspace capacity/physical/unallocated, no mandatory-bank failure, successful HTTP completion |
 | Missing expert recovery | Baseline missing, reclaimed and reloaded bytes before/during/after the request |
 | Request and cache behavior | Complete HTTP/SSE response, usage, latency, cached-prefix counts if a real continuation is used |
