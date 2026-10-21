@@ -27,7 +27,7 @@ The upstream internal `luce::` namespaces remain to avoid an unrelated ABI rewri
 `expert_registry_quality.cpp` owns candidate verification/rollback;
 `expert_registry_maintenance.cpp` owns sampler/worker coordination and metrics;
 `expert_registry_lifecycle.cpp` owns orderly worker shutdown and teardown.
-The moved method bodies retain their original execution order. `adaptive_hot_policy.h` ranks active upgrades.
+`adaptive_hot_policy.h` ranks active upgrades.
 `expert_sample_worker.h` and `expert_maintenance_bridge.cpp` connect observed
 activations to the CPU worker. `expert_quantizer.cpp`, `expert_candidate_eval.cpp`,
 `expert_sample_candidate.cpp` and `expert_candidate_store.cpp` implement codecs,
@@ -43,20 +43,27 @@ Each expert codec defines its input quantization and output accumulation boundar
 KV representation is independently owned by attention. A change of expert codec
 does not require recoding KV or multiplying the number of FFN rows.
 
-## Checkpoint initialization gap
+## Checkpoint initialization
 
-`tools/build_catalog.py`, `runtime/src/checkpoint/expert_store.cpp` and the included native converter
-provide source reading/conversion components. Initial quantization is not yet a
-single server startup transaction. The converter's current representation and
-the adaptive executor's expected compact representation differ. Consolidation
-must not hide that gap by selecting an old prequantized model automatically.
+`tools/prepare_checkpoint.py` owns the preparation transaction: a validated catalog,
+official tokenizer/Engram metadata, native conversion, and checkpoint-identified
+artifact publication. The converter is built here as `ds41-checkpoint-converter`.
+It produces the compact expert encodings consumed by the executor, preserves
+BF16 and native FP8 projections, and leaves Engram payloads disk-backed. Completed
+tensors can be resumed; a durable completion receipt bridges final model rename
+and manifest publication. Existing artifacts require matching provenance and
+identity. Explicit legacy imports are never silently selected.
 
-The eventual initialization path is: validate official checkpoint → generate and
-validate initial expert artifacts within the same project → admit resident
-coverage → start serving → collect observed inputs → idle reevaluation and
-requantization. Existing artifacts may be reused only after identity/format
-validation. This is the architecture target; the initialization integration is
-still incomplete and no new quantization behavior was implemented by cleanup.
+`tools/build_catalog.py` and `runtime/src/checkpoint/expert_store.cpp` supply
+bounded source inspection/read components. `tools/checkpoint_metadata.py` implements
+the official tokenizer normalization and Engram hash layout without executing
+Python files from the model checkpoint. Preparation dependencies are pinned in
+`tools/preparation-requirements.txt`; the server's inference process does not need
+those Python packages.
+
+The first full conversion and integrated native startup from its output still
+need qualification. See STATUS.md rather than treating converter unit tests as
+proof that the complete model serves correctly.
 
 ## Memory and state
 
@@ -66,7 +73,22 @@ must release optional upgrades before baseline coverage. Severe-pressure baselin
 eviction and recovery require integrated verification. Reserving memory is not
 proof that a buffer is pinned, a feature is executing or a resource was freed.
 
-KV reuse and speculative transactions must retain compatible state and expert
-versions. Sampling is bounded and committed according to actual executed rows;
-rollback must discard provisional observations. These contracts apply to the
-stager as well as the preserved fast executor.
+The optional expert allowance follows kernel telemetry instead of a fixed public
+cache-size configuration. The bank accounts for promised execution workspace
+before it is materialized. Unused MTP memory is reserved during an explicit
+transition when the draft is requested, rather than permanently unavailable to
+the rest of the server.
+
+`VmmBaselineCatalog` supplies background demand restoration and temporary group
+leases. The GGML evaluator invokes the demand provider before expert operations;
+a fully resident roster takes the fast path without reading routing IDs back to
+the host. Exceptional demand waits for the needed groups. Leases outlive the GPU
+operation, and reclamation requires a drained execution boundary. Full integrated
+pressure recovery remains subject to verification.
+
+Serial continued requests can retain a logical alias of the live numerical KV
+state. An unrelated request invalidates the alias before overwriting the cache;
+no second full-context buffer is needed. Expert upgrades do not rewrite KV or
+create a per-sequence precision ledger. Speculative rollback must discard
+provisional KV/output/samples. Existing MTP/paged owner-freeze behavior still
+requires follow-up to match those intended semantics under partial residency.
