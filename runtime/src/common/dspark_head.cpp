@@ -1,4 +1,7 @@
 #include "dspark_head.h"
+#include "dspark_head_sizing.h"
+#include <stdexcept>
+#include <memory>
 #include "pinned_stage.h"
 
 #include "ggml-alloc.h"
@@ -44,39 +47,27 @@ ThreadHeadAllocator & topk_allocator() {
     return owner;
 }
 
-bool dspark_step(const DraftWeights & dw,
-                 ggml_backend_t backend,
-                 int32_t prev_token,
-                 const float * draft_hidden,
-                 const float * base_logits,
-                 int vocab,
-                 int32_t & out_token,
-                 float * confidence_out) {
-    const int hidden = dw.n_embd;
-    const int rank = dw.dspark.markov_rank;
-    if (hidden <= 0 || rank <= 0 || vocab <= 0) return false;
-    if (!dw.dspark.markov_w1 || !dw.dspark.markov_w2) return false;
-
-    const bool want_conf =
-        confidence_out != nullptr &&
-        dw.dspark.confidence_w != nullptr &&
-        dw.dspark.confidence_b != nullptr &&
-        dw.dspark.confidence_dim > 0;
-
-    const size_t arena_size =
-        ggml_tensor_overhead() * 256 + ggml_graph_overhead() + 2 * 1024 * 1024;
-    auto & owner = step_allocator();
-    auto galloc = owner.get(backend);
-    if (!galloc) return false;
-    auto & g_arena = owner.arena;
-    if (g_arena.size() < arena_size) g_arena.resize(arena_size);
-
+struct StepHeadGraph {
+    ggml_context *ctx = nullptr;
+    ggml_cgraph *graph = nullptr;
+    ggml_tensor *prev = nullptr, *base = nullptr, *hidden = nullptr;
+    ggml_tensor *token = nullptr, *confidence = nullptr;
+};
+static size_t step_head_metadata_bytes() {
+    return ggml_tensor_overhead() * 256 + ggml_graph_overhead() + 2 * 1024 * 1024;
+}
+static bool build_step_head_graph(const DraftWeights &dw, int vocab, bool want_conf,
+        std::vector<uint8_t> &arena, StepHeadGraph &out) {
+    const int hidden = dw.n_embd, rank = dw.dspark.markov_rank;
+    const size_t arena_size = step_head_metadata_bytes();
+    if (arena.size() < arena_size) arena.resize(arena_size);
     ggml_init_params ip{};
     ip.mem_size = arena_size;
-    ip.mem_buffer = g_arena.data();
+    ip.mem_buffer = arena.data();
     ip.no_alloc = true;
     ggml_context * ctx = ggml_init(ip);
     if (!ctx) return false;
+    out.ctx = ctx;
     ggml_cgraph * gf = ggml_new_graph_custom(ctx, 256, false);
 
     ggml_tensor * inp_prev = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, 1);
@@ -100,7 +91,6 @@ bool dspark_step(const DraftWeights & dw,
         if (dw.dspark.confidence_dim == hidden + rank) {
             conf_in = ggml_concat(ctx, inp_hidden, prev_emb, 0);
         } else if (dw.dspark.confidence_dim != hidden) {
-            ggml_free(ctx);
             return false;
         }
         conf = ggml_mul_mat(ctx, dw.dspark.confidence_w, conf_in);
@@ -109,6 +99,50 @@ bool dspark_step(const DraftWeights & dw,
         ggml_set_output(conf);
         ggml_build_forward_expand(gf, conf);
     }
+
+    out.graph = gf;
+    out.prev = inp_prev;
+    out.base = inp_base;
+    out.hidden = inp_hidden;
+    out.token = tok;
+    out.confidence = conf;
+    return true;
+}
+
+bool dspark_step(const DraftWeights & dw,
+                 ggml_backend_t backend,
+                 int32_t prev_token,
+                 const float * draft_hidden,
+                 const float * base_logits,
+                 int vocab,
+                 int32_t & out_token,
+                 float * confidence_out) {
+    const int hidden = dw.n_embd;
+    const int rank = dw.dspark.markov_rank;
+    if (hidden <= 0 || rank <= 0 || vocab <= 0) return false;
+    if (!dw.dspark.markov_w1 || !dw.dspark.markov_w2) return false;
+
+    const bool want_conf =
+        confidence_out != nullptr &&
+        dw.dspark.confidence_w != nullptr &&
+        dw.dspark.confidence_b != nullptr &&
+        dw.dspark.confidence_dim > 0;
+
+    auto &owner = step_allocator();
+    auto galloc = owner.get(backend);
+    if (!galloc) return false;
+    StepHeadGraph graph;
+    if (!build_step_head_graph(dw, vocab, want_conf, owner.arena, graph)) {
+        if (graph.ctx) ggml_free(graph.ctx);
+        return false;
+    }
+    auto *ctx = graph.ctx;
+    auto *gf = graph.graph;
+    auto *inp_prev = graph.prev;
+    auto *inp_base = graph.base;
+    auto *inp_hidden = graph.hidden;
+    auto *tok = graph.token;
+    auto *conf = graph.confidence;
 
     if (!ggml_gallocr_alloc_graph(galloc, gf)) {
         std::fprintf(stderr, "dspark_step: gallocr_alloc_graph failed\n");
@@ -440,6 +474,111 @@ bool build_markov_chain_graph(const DraftWeights & dw,
 
 }  // namespace
 
+static size_t markov_chain_transport_bytes(int hidden, int candidates) {
+    return 2 * sizeof(float) * size_t(hidden) * size_t(candidates) +
+           3 * sizeof(float) * size_t(candidates) + 4096;
+}
+
+DSparkHiddenLogitsGraph dspark_define_hidden_logits_graph(
+        ggml_context *ctx, ggml_tensor *lm_head, int hidden_size, int rows) {
+    DSparkHiddenLogitsGraph out;
+    out.graph = ggml_new_graph(ctx);
+    out.hidden = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, hidden_size, rows);
+    ggml_set_input(out.hidden);
+    out.logits = ggml_mul_mat(ctx, lm_head, out.hidden);
+    ggml_set_output(out.logits);
+    ggml_build_forward_expand(out.graph, out.logits);
+    return out;
+}
+
+static void size_head_arena(DSparkHeadGraphEstimate &result, ggml_context *ctx,
+        ggml_cgraph *graph, ggml_tensor *const *external, size_t count,
+        ggml_backend_buffer_type_t buffer_type) {
+    auto *allocator = ggml_gallocr_new(buffer_type);
+    if (!allocator) throw std::runtime_error("head sizing allocator");
+    const auto cleanup = std::unique_ptr<std::remove_pointer_t<ggml_gallocr_t>,
+        decltype(&ggml_gallocr_free)>(allocator, ggml_gallocr_free);
+    ggml_gallocr_reserve_n_size_external(allocator, graph, nullptr, nullptr,
+        external, count, &result.arena_bytes);
+    result.metadata_used_bytes = ggml_used_mem(ctx);
+    result.graph_nodes = size_t(ggml_graph_n_nodes(graph));
+}
+
+DSparkHeadGraphEstimate dspark_size_head_graph(const DraftWeights &dw,
+        ggml_tensor *head, int candidates, DSparkHeadGraphMode mode,
+        bool confidence, bool margin, ggml_backend_buffer_type_t buffer_type) {
+    if (!buffer_type || !head || candidates < 1 || candidates > 4 ||
+        dw.n_embd <= 0 || dw.n_embd > 32768 || head->ne[0] != dw.n_embd ||
+        head->ne[1] < 2 || head->ne[1] > (1 << 24) ||
+        !dw.dspark.enabled || dw.dspark.markov_rank < 1 || dw.dspark.markov_rank > 32768 ||
+        !dw.dspark.markov_w1 || !dw.dspark.markov_w2 ||
+        !ggml_is_matrix(head) ||
+        (dw.dspark.vocab_size > 0 && dw.dspark.vocab_size != head->ne[1]) ||
+        dw.dspark.markov_w1->ne[0] != dw.dspark.markov_rank ||
+        dw.dspark.markov_w1->ne[1] != head->ne[1] ||
+        dw.dspark.markov_w2->ne[0] != dw.dspark.markov_rank ||
+        dw.dspark.markov_w2->ne[1] != head->ne[1] ||
+        (confidence && (!dw.dspark.confidence_w || !dw.dspark.confidence_b ||
+          (dw.dspark.confidence_dim != dw.n_embd &&
+           dw.dspark.confidence_dim != dw.n_embd + dw.dspark.markov_rank))))
+        throw std::invalid_argument("unsupported head sizing descriptors");
+    if ((mode == DSparkHeadGraphMode::sampling_chain && (confidence || margin)) ||
+        (mode == DSparkHeadGraphMode::fallback_step && margin))
+        throw std::invalid_argument("unsupported head output mode");
+    struct Owner {
+        std::vector<uint8_t> arena;
+        ggml_context *ctx = nullptr;
+        ~Owner() { if (ctx) ggml_free(ctx); }
+    } owner;
+    DSparkHeadGraphEstimate result;
+    ggml_cgraph *graph = nullptr;
+    if (mode == DSparkHeadGraphMode::fallback_step) {
+        StepHeadGraph step;
+        const bool built = build_step_head_graph(dw, int(head->ne[1]), confidence, owner.arena, step);
+        owner.ctx = step.ctx;
+        if (!built) throw std::runtime_error("cannot define step head sizing graph");
+        graph = step.graph;
+    } else {
+        MarkovChainGraph chain;
+        const bool sampling = mode == DSparkHeadGraphMode::sampling_chain;
+        if (mode != DSparkHeadGraphMode::greedy_chain && !sampling)
+            throw std::invalid_argument("unsupported head graph mode");
+        const bool built = build_markov_chain_graph(dw, head,
+            candidates + (sampling ? 1 : 0), sampling ? 1 : 0,
+            sampling, confidence, margin, owner.arena, chain);
+        owner.ctx = chain.ctx;
+        if (!built) throw std::runtime_error("cannot define chain head sizing graph");
+        graph = chain.gf;
+        if (sampling)
+            result.host_logits_bytes = size_t(head->ne[1]) * size_t(candidates + 1) * sizeof(float);
+        else
+            result.pinned_stage_bytes = std::max(markov_chain_transport_bytes(dw.n_embd, candidates), size_t(1) << 20);
+    }
+    std::vector<ggml_tensor *> external;
+    for (auto *tensor : {head, dw.dspark.markov_w1, dw.dspark.markov_w2,
+                        dw.dspark.confidence_w, dw.dspark.confidence_b})
+        if (tensor) external.push_back(tensor);
+    size_head_arena(result, owner.ctx, graph, external.data(), external.size(), buffer_type);
+    result.metadata_bytes = owner.arena.size();
+    return result;
+}
+
+DSparkHeadGraphEstimate dspark_size_hidden_logits_graph(
+        ggml_tensor *head, int rows, ggml_backend_buffer_type_t buffer_type) {
+    if (!buffer_type || !head || rows < 1 || rows > 5 ||
+        head->ne[0] < 1 || head->ne[0] > 32768 || head->ne[1] < 2 || head->ne[1] > (1 << 24))
+        throw std::invalid_argument("unsupported hidden logits sizing descriptors");
+    auto *ctx = ggml_init({DSparkHiddenLogitsMetadataBytes, nullptr, true});
+    if (!ctx) throw std::runtime_error("hidden logits sizing context");
+    const auto cleanup = std::unique_ptr<ggml_context, decltype(&ggml_free)>(ctx, ggml_free);
+    const auto graph = dspark_define_hidden_logits_graph(ctx, head, int(head->ne[0]), rows);
+    DSparkHeadGraphEstimate result;
+    size_head_arena(result, ctx, graph.graph, &head, 1, buffer_type);
+    result.metadata_bytes = DSparkHiddenLogitsMetadataBytes;
+    result.host_logits_bytes = size_t(rows) * size_t(head->ne[1]) * sizeof(float);
+    return result;
+}
+
 bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
                                               ggml_backend_t backend,
                                               ggml_tensor * lm_head,
@@ -514,7 +653,7 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
     // wait for the graph and its outputs instead of a round trip per tensor.
     const size_t hidden_bytes = sizeof(float) * (size_t)hdim * (size_t)n_cand;
     PinnedStage & stage = cache.stage;
-    stage.reserve(backend, 2 * hidden_bytes + 3 * sizeof(float) * (size_t)n_cand + 4096);
+    stage.reserve(backend, markov_chain_transport_bytes(hdim, n_cand));
     stage.reset();
     stage.set(backend, g.inp_hidden, local_hidden + (size_t)hdim, 0, hidden_bytes);
     if (want_confidence && g.inp_confidence_hidden) {

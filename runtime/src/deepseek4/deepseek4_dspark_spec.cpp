@@ -35,6 +35,7 @@
 #include "internal.h"
 #include "common/adaptive_spec_width.h"
 #include "common/dspark_head.h"
+#include "common/dspark_head_sizing.h"
 #include "common/cuda_graph_overrides.h"
 #include "common/pinned_snapshot_buffer.h"
 #include "diagnostic_workspace_plan.h"
@@ -244,16 +245,14 @@ public:
                                   std::vector<float> & logits_out) override {
         if (n_tokens <= 0) return false;
         ggml_init_params ip{};
-        ip.mem_size = 32u * 1024 * 1024;
+        ip.mem_size = DSparkHiddenLogitsMetadataBytes;
         ip.no_alloc = true;
         ggml_context * ctx = ggml_init(ip);
         if (!ctx) return false;
-        ggml_cgraph * gf = ggml_new_graph(ctx);
-        ggml_tensor * h = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, w_.n_embd, n_tokens);
-        ggml_set_input(h);
-        ggml_tensor * logits = ggml_mul_mat(ctx, w_.output, h);   // [n_vocab, n_tokens]
-        ggml_set_output(logits);
-        ggml_build_forward_expand(gf, logits);
+        const auto graph = dspark_define_hidden_logits_graph(ctx, w_.output, w_.n_embd, n_tokens);
+        auto *gf = graph.graph;
+        auto *h = graph.hidden;
+        auto *logits = graph.logits;
         ggml_gallocr_t alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend_));
         if (!alloc || !ggml_gallocr_alloc_graph(alloc, gf)) {
             if (alloc) ggml_gallocr_free(alloc);
