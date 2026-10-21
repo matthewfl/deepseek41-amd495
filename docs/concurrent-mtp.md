@@ -1,0 +1,177 @@
+# Concurrent MTP implementation plan
+
+The runtime should eventually serve several independent conversations with MTP
+speculative decoding enabled. Today it supports two separate configurations:
+serial MTP and concurrent autoregressive serving. These are useful working
+configurations, but they do not complete that combined design requirement.
+
+This plan preserves the existing guards until the missing state and execution
+contracts are implemented and qualified. It proposes no new user flags and no
+changes to expert precision policy.
+
+## What exists, and what does not
+
+`tools/server.py` rejects MTP with concurrency above one, and
+`runtime/src/server/server_options.h` enforces the same restriction for direct
+native launches. `DeepSeek4Backend::init()` independently rejects adaptive paged
+MTP. Its drafter loading and startup reservation paths currently assume
+monolithic execution.
+
+Those checks protect an architectural boundary. The serial
+`run_deepseek4_dspark_spec_decode()` function takes one `DeepSeek4Cache` and runs
+an entire generation. It owns a feature-window ring, proposal/acceptance state,
+rollback state, a target adapter and temporary drafter tensors for that call.
+`DeepSeek4Backend` also holds single-session `last_logits_`,
+`spec_feat_window_`, sampler and RNG state. None of these are currently a
+concurrent slot's authoritative MTP state.
+
+`DeepSeek4SeqEngine` instead owns paged slots and runs one target decode token
+per slot. `reserve_decode()` reserves one token of growth for each decoder.
+The adaptive gathered transport admits at most five rows, including prompt
+work. It neither proposes drafts nor exposes target feature capture and
+speculative rollback through its public gathered-step interface.
+
+Several reusable pieces already exist:
+
+- The immutable `DSparkDrafter` weights can be shared across requests.
+- `SeqEngine::StepInput::allow_speculation` permits a caller to prohibit bursts.
+- `DecodeOutput::committed_tokens` plus its final pending `token` can carry a
+  burst. The scheduler already consumes and validates that contract.
+- Slot-local paged KV, compressor/indexer/HC state and Engram history already
+  exist, with prefix retention and bounded-state checkpoint machinery.
+- Serial MTP has bounded rollback, accepted-row routing/sample transactions,
+  and explicit physical-memory admission. These are the reference semantics
+  to reuse, rather than replace with full-context snapshots.
+
+Removing the launch checks would therefore not enable concurrent MTP. It would
+bypass ownership and memory assumptions or leave the concurrent engine running
+AR without the requested feature.
+
+## First slice: extract one bounded serial round
+
+The first implementation should preserve serial behavior before touching paged
+serving. Extract the current loop into a session and a bounded round operation.
+Keep the existing whole-generation function as a wrapper that repeatedly calls
+the round operation. Preserve the existing numerical graph, proposal widths,
+sampling rules and rollback behavior.
+
+The session should own durable request state: committed position, pending seed,
+feature-window contents and valid length, sampler/RNG linkage, budget state,
+acceptance counters and adaptive proposal-width history. It must make ownership
+and lifetimes explicit. Shared immutable weights and reusable execution scratch
+are separate from that state. A round returns accepted durable tokens, the next
+pending token, captured features, termination status and proposal counters.
+Scratch or transaction leases must not escape a completed round accidentally.
+
+Tests should compare the wrapper against repeated rounds on the same random
+small model, including q1 and wider proposals, rejection at compressor
+boundaries, zero acceptance, EOS, output caps, sampling and cancellation.
+Check emitted tokens, final cache position, bounded states, feature-window
+contents and aggregate counters. Interleave two independent session objects to
+prove that one session cannot overwrite the other's state. Model-free scripted
+proposal/acceptance tests should cover lifecycle and accounting without a GPU;
+existing numerical verifier fixtures should cover the unchanged GPU path.
+
+This is a useful, independently reviewable commit series. It does not enable
+concurrent MTP by itself and depends on no paged implementation.
+
+## Add the missing paged target contract
+
+After the round API is stable, add a target adapter that binds a speculative
+round to one paged slot. Preserve absolute token positions and the distinction
+between a committed token and the sampled token still pending execution.
+
+The adapter needs feature capture for the configured target layers, including
+a bounded tail from cold bulk prefill, ordinary decode and restored-prefix
+continuations. The prefill dependency planner must account explicitly for these
+capture consumers; it must not silently discard their required rows or restore
+the old full-prompt FFN work merely to collect a small tail. A prefix must either
+retain the required bounded feature tail or rebuild that tail correctly before
+MTP; missing features must not masquerade as a valid warm draft context.
+
+Before verification, reserve the slot's proposed page growth and save only the
+state that verification can overwrite: touched KV/ring tails, compressor and
+indexer state, HC state, Engram history and relevant counters. On rejection,
+restore precisely the uncommitted suffix and release surplus pages. Shared
+prefix pages must remain immutable; writing a partial shared page requires a
+private copy. No full 64K KV copy or export to a second dense cache is acceptable
+as the normal round operation.
+
+Use the existing accepted-row registry transaction semantics so rejected
+forwards do not become calibration samples. Expert ownership remains
+invocation-local; this introduces no per-sequence expert-version roster and
+does not rewrite historical KV when an expert changes precision.
+
+Qualify the adapter against a dense serial reference on small random models.
+Include acceptance/rejection at page and compressor boundaries, shared-prefix
+copy-on-write, continued q1 equivalence, cancellation, slot reuse and another
+slot remaining byte-for-byte unchanged. These tests are prerequisites for
+removing the paged MTP guard.
+
+## Integrate bounded rounds with the scheduler
+
+Start with one speculative burst per scheduler iteration, selected fairly
+among eligible decoders. Other active slots must still receive their ordinary
+decode work. Execute those graphs sequentially when necessary: a five-row
+speculative verify plus three ordinary decoders does not fit the existing
+five-row gathered transport. Batching several independent speculative bursts
+is a later optimization, not required for the first correct implementation.
+
+`reserve_decode()` must reserve each selected burst's maximum page growth.
+When it does not fit, the existing scheduler retry with
+`allow_speculation=false` must safely reduce that iteration to q1. A bounded
+round must respect the remaining output allowance and the scheduler's budget,
+constraint, stop and cancellation authority. Never commit extra user-visible
+children and then simply omit their accounting.
+
+Track proposals and accepted proposals per request in scheduler slot state.
+Populate terminal streaming/nonstream usage from what actually executed;
+`spec_decode_ran=true, accept_rate=0` is distinct from an AR fallback. A slot
+must clear all session state and leases on retirement, failure and reuse.
+
+Use one shared drafter weight allocation and one serialized, admitted scratch
+arena initially. Book persistent per-slot feature state and bounded rollback
+space explicitly. Extend the current MTP handoff and workspace-profile checks
+for this paged ownership model; the serial assumption that borrowed prefill
+scratch cannot overlap a fresh prefill must not be copied into concurrent
+serving unchanged. Finish and fence the borrowing phase before the next bulk
+prefill begins. Memory pressure must preserve request progress and must not
+leave a slot waiting for a lease that its own cohort prevents from retiring.
+
+## Review and qualification order
+
+1. Extract the serial session/round API and prove serial equivalence.
+2. Implement paged target capture and rollback with focused numerical/state
+   tests. Memory admission can be developed alongside this against the agreed
+   lifetime contract, without enabling launch paths yet.
+3. Add scheduler round selection, page-growth reservation, cancellation and
+   per-request telemetry. Use fake-engine tests for fairness and lifecycle.
+4. Combine the pieces and qualify two short real HTTP streams, then continued
+   requests with shared prefixes and deliberate rejection/cancellation.
+5. Run bounded long-context tests, including 64K, reporting per-stream and
+   aggregate decode rates, prefill cost, acceptance, memory and cache reuse.
+   Remove the serial-only checks only for the qualified combination.
+
+Each stage should land as a small coherent change with its own tests. No stage
+should claim simultaneous multi-stream MTP based only on separate serial-MTP
+and concurrent-AR measurements.
+
+## Risks in the pending concurrent AR qualification
+
+The next 64K concurrent test remains important independently of this plan.
+Component cone tests and earlier short HTTP tests do not prove full-model
+long-context paged execution or output quality. Use the normal clean launcher,
+AR configuration, and enough maximum context for the actual tokenized prompt,
+chat framing, generated output and continuation suffix. Setting the context
+limit to exactly 65,536 while asking the client for a 65,536-token body is not
+sufficient. The default paged pool scales with maximum context times slot
+count; retained prefix pages and private partial-page copies also need headroom.
+
+The qualifier distinguishes runtime accounting from marker recall/leakage.
+Markers and response IDs are useful behavioral checks, not proof that every KV
+row is correct. Its default 64 output tokens also need not keep the first cold
+decoder alive through the second long prefill. Report two admitted requests
+separately from a witnessed two-decoder interval; use an explicit output budget
+or the short cached continuation phase to establish the latter. Do not extend
+the ten-minute cap silently or infer parallel model execution merely from
+overlapping HTTP request lifetimes.
