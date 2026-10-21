@@ -11,6 +11,8 @@
 #include "prefill/adaptive_target_fixture.h"
 #include "ggml-cuda.h"
 #include <cassert>
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <set>
@@ -50,8 +52,10 @@ struct Domain {
     std::shared_ptr<PinnedGraphMetadata> scratch;
     std::vector<std::unique_ptr<Request>> requests;
     bool poisoned = false;
+    bool bounded_request_scratch = false;
     Domain(ggml_backend_t b, DeepSeek4Weights & w, DSparkDrafter & d,
-           ds41_fixture::AdaptiveFixture & a) : backend(b), weights(w), draft(d), adaptive(a) {
+           ds41_fixture::AdaptiveFixture & a, bool bounded = false)
+        : backend(b), weights(w), draft(d), adaptive(a), bounded_request_scratch(bounded) {
         assert(create_deepseek4_paged_cache(backend, weights, 2, 64, 2, cache));
         slots = std::make_unique<SeqSlotManager>(*cache.pool, 64);
         scratch = allocate_paged_feature_owner(backend, adaptive.registry->owner_metadata_pool(),
@@ -123,10 +127,17 @@ struct Domain {
         request->target = std::make_shared<DeepSeek4PagedDSparkTarget>(backend, 0, weights,
             cache, *slots, request->slot, draft.capture_layer_ids, scratch, [this] { poisoned = true; });
         adaptive.registry->begin_sample_request(identity, 4);
+        DSparkHostScratch host_scratch;
+        if (bounded_request_scratch) {
+            const DSparkHostScratchGeometry geometry{size_t(weights.n_embd),size_t(draft.block_size),
+                draft.capture_layer_ids.size(),size_t(weights.n_vocab)};
+            auto owner=allocate_paged_feature_owner(backend,adaptive.registry->owner_metadata_pool(),geometry.bytes());
+            host_scratch=geometry.bind(owner->data(),owner->size(),owner);
+        }
         Request * stable = request.get();
         request->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
             backend, 0, weights, draft, request->target, 4, 0, 8, request->budget,
-            request->window, nullptr, [stable] { return stable->cancelled; }});
+            request->window, nullptr, [stable] { return stable->cancelled; }, std::move(host_scratch)});
         const DeepSeek4PagedTargetFeatures prefix{0, 4, request->window.columns,
                                                   request->window.data, request->window.owner};
         assert(request->session->initialize(prefix));
@@ -187,8 +198,17 @@ struct Domain {
     Outcome finish(Request & request) {
         DSparkEndState state;
         const auto before = counters();
+        const int position_before=slots->slot(request.slot).cur_pos;
+        const size_t outputs_before=request.result.tokens.size();
         const bool ok = request.session->finish(&request.result.acceptance, &state);
         assert(ok);
+        assert(request.result.tokens.size()==outputs_before);
+        if (!request.cancelled) {
+            assert(state.position==position_before+1);
+            assert(state.logits.size()==size_t(weights.n_vocab));
+            assert(std::all_of(state.logits.begin(),state.logits.end(),[](float value){return std::isfinite(value);}));
+            assert(state.feature_view.first_position+int64_t(state.feature_view.rows)==state.position);
+        }
         collect(request, before);
         request.result.ready = state.ready();
         request.result.position = slots->slot(request.slot).cur_pos;
@@ -221,7 +241,7 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & d
            ds41_fixture::AdaptiveFixture & adaptive, bool reject, bool fallback, bool cancel) {
     const auto a_reference = isolated(backend, weights, draft, adaptive, 69, 0, fallback, cancel);
     const auto b_reference = isolated(backend, weights, draft, adaptive, 102, 8, fallback, false);
-    Domain domain(backend, weights, draft, adaptive);
+    Domain domain(backend, weights, draft, adaptive, true);
     auto & a = domain.add(69, 0);
     auto & b = domain.add(102, 8);
     assert(!std::equal(a.window.data, a.window.data + 4 * a.window.columns, b.window.data));
@@ -238,13 +258,19 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & d
             assert(std::equal(window.begin(), window.end(), pair.second->window.data));
         }
     }
-    const auto a_actual = domain.finish(a), b_actual = domain.finish(b);
+    const auto other_before=domain.snapshot(b.slot);
+    const int other_position=domain.slots->slot(b.slot).cur_pos;
+    const auto a_actual=domain.finish(a);
+    assert(domain.snapshot(b.slot)==other_before);
+    assert(domain.slots->slot(b.slot).cur_pos==other_position);
+    const auto b_actual=domain.finish(b);
+    assert(domain.snapshot(a.slot)==a_actual.cache);
     compare(a_reference, a_actual);
     compare(b_reference, b_actual);
     if (!reject && !cancel) assert(!a_actual.samples.empty() && !b_actual.samples.empty());
     assert(reject ? b_actual.acceptance == 0 : b_actual.acceptance > 0);
     std::fprintf(stderr,
-        "PASS two-slot public DSpark paged sessions reject%d q1fallback%d cancelA%d "
+        "PASS two-slot bounded public DSpark sessions/finish reject%d q1fallback%d cancelA%d "
         "tokens%zu/%zu proposals%llu/%llu samples%zu/%zu isolated exact; other slot unchanged\n",
         reject, fallback, cancel, a_actual.tokens.size(), b_actual.tokens.size(),
         static_cast<unsigned long long>(a_actual.proposed), static_cast<unsigned long long>(b_actual.proposed),

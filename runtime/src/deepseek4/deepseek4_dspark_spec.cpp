@@ -191,11 +191,17 @@ public:
     // verify rebuilds the buffer. A second read fails rather than return a
     // stale step.
     bool read_verify_logits(int n_tokens, std::vector<float> & out) override {
-        if (!keep_logits_ || verify_logits_.empty()) return false;
-        const size_t need = (size_t) n_tokens * w_.n_vocab;
+        if (!keep_logits_ || n_tokens < 1 || verify_logits_.empty()) return false;
+        const size_t need = size_t(n_tokens) * size_t(w_.n_vocab);
         if (verify_logits_.size() < need) return false;
-        out.swap(verify_logits_.legacy());
-        out.resize(need);
+        if (verify_logits_.bounded()) {
+            // An explicitly requested legacy EndState owns its result vector;
+            // ordinary paged inference keeps this payload in admitted storage.
+            out.assign(verify_logits_.data(), verify_logits_.data() + need);
+        } else {
+            out.swap(verify_logits_.legacy());
+            out.resize(need);
+        }
         verify_logits_.clear();
         return true;
     }
@@ -206,6 +212,7 @@ public:
         if (!keep_logits_ || verify_logits_.size() < values) return false;
         out.resize(values);
         std::memmove(out.data(), verify_logits_.data(), values * sizeof(float));
+        verify_logits_.clear(); // The separate output view retains its own size.
         return true;
     }
     bool snapshot_kv() override { return deepseek4_snapshot_save(*cache_, snap_backend_, snap_, nullptr, snapshot_allocator_); }
