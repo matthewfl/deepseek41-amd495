@@ -15,8 +15,11 @@ This is a design for review, not a claim that the current server meets it.
 
 ## What the server should deliver
 
-The user should be able to point one program at an official checkpoint, choose a
-memory budget, and start serving. The program should prepare its own quantized
+The user should be able to point one program at an official checkpoint and start
+serving. The server discovers usable memory and continually adjusts its footprint
+in cooperation with Linux memory-pressure signals. A startup estimate or optional
+initial hint can help it begin conservatively, but ongoing expert residency is
+automatic rather than a fixed user-configured memory allocation. The program should prepare its own quantized
 artifacts, retain reusable artifacts across restarts, and own the complete
 inference lifecycle. It must not depend on a second serving repository, an old
 experiment binary, or manually coordinated conversion scripts.
@@ -34,9 +37,10 @@ Whether 500 TPS must hold across the whole 64K prompt, the final chunk at 64K,
 or both should be confirmed; publish both measurements to avoid ambiguity.
 
 Good output quality matters more than reproducing exactly the same sampled text.
-The system must nevertheless measure the loss caused by its representations and
-reject changes that make inference unacceptably worse. Speed alone is not the
-acceptance criterion.
+The server measures expert approximation error on inputs observed in actual
+traffic and uses idle time to improve its compact representations. Progress means
+better measured expert outputs for that workload as well as useful throughput;
+it does not require exact token-stream reproduction.
 
 ## One project, with clear responsibilities
 
@@ -66,15 +70,18 @@ codec interfaces; residency policy should not be scattered through GPU kernels.
 
 On first startup the server validates the official checkpoint and builds a tensor
 catalog. It determines which tensors can retain their official representation,
-which expert representations are needed to fit the selected budget, and how much
+which expert representations suit currently available memory, and how much
 memory must be reserved for execution. Preparation is a visible startup phase;
-the server must not report itself ready before it has runnable expert coverage.
+the server reports readiness once it can execute requests, including a working
+demand-load path for any experts that cannot remain resident.
 
-Initial calibration must use an explicit representative dataset or another
-documented initialization method: served activations do not exist yet. The
-calibration dataset and minimum quality thresholds remain decisions for review.
-If no baseline both fits and passes those thresholds, startup must explain the
-shortfall rather than silently choose a worse tier.
+Initial quantization needs a deterministic bootstrap method that can operate
+before any served activations exist. It may use weight-based quantization or
+initial calibration samples; the exact method remains an implementation choice.
+Those initial versions are a starting point. The ongoing adaptation loop uses
+inputs observed by this server to improve them as its workload becomes known.
+If memory cannot hold every compact expert, startup can establish partial
+coverage and use demand loading, reporting the expected latency cost.
 
 The server then creates and validates its initial quantized artifacts. This can
 be substantial work, so preparation needs progress reporting, restartable output,
@@ -87,7 +94,7 @@ merely because its shape matches.
 The intended workflow is therefore:
 
 **Official checkpoint → validated catalog → initial representations → admitted
-resident coverage → HTTP serving → observation and background refinement.**
+resident coverage where memory permits → HTTP serving → observation and background refinement.**
 
 Today the reader and quantization components exist, but this startup workflow is
 not connected end to end. The explicit prepared-model import is a temporary
@@ -127,9 +134,14 @@ requirements; this design does not assume that official weight FP4 implies FP4 K
 ## Resident fallbacks and asynchronous upgrades
 
 Under normal conditions there should be a runnable resident version of **every**
-expert. The smallest acceptable versions establish baseline coverage. The
-remaining expert budget holds higher-quality versions selected by observed usage,
+expert. Compact versions establish baseline coverage where available memory permits. The
+remaining dynamically available memory holds higher-quality versions selected by observed usage,
 recency, measured approximation error, and loading cost.
+
+At each expert invocation, execution selects the best complete version currently
+resident in RAM. Selection is local to that invocation; a sequence does not retain
+an expert-precision history or a fixed set of expert versions. A lease protects
+the selected allocation only for as long as the in-flight operation needs it.
 
 For example, an expert can continue executing from its resident low-bit version
 while a worker reads and prepares its FP4 version. Only after the replacement is
@@ -143,23 +155,26 @@ promotion is an optimization of quality and placement, not a prerequisite for
 finishing the next token. Version leases and GPU completion tracking prevent
 reclamation while an operation still references a buffer.
 
-Routing statistics must be tracked per expert across the streams actually being
-served. A small number of streams may show useful locality, but this is a
-hypothesis to measure, not a guarantee. Policy should avoid repeatedly loading
-and evicting experts when the workload shifts. If the budget cannot hold any
-acceptable representation of every expert, the server must expose that condition
-rather than claim ordinary no-wait coverage.
+Usage and quality statistics belong to each expert, aggregated across the streams
+being served. Track frequency, recency, observed approximation error and promotion
+cost without storing per-sequence precision records. Relaxed atomic counters or
+similarly lightweight updates should keep this accounting off the critical path;
+policy workers can consume approximate snapshots rather than block inference.
+A small number of streams may show useful locality, but this is a hypothesis to
+measure. Promotion and eviction need hysteresis to avoid repeated disk transfers
+when routing changes.
 
 ## Memory belongs to the host as well as the model
 
-The budget must include non-expert weights, attention/KV state, the MTP model,
+The automatically managed memory allowance must include non-expert weights, attention/KV state, the MTP model,
 workspaces, background-worker scratch space, samples, and transient overlap during
 replacement. The remainder is available for experts. The planned MTP component
 adds roughly 7.4 GB before its execution overhead; it cannot be treated as free.
 The machine's advertised GPU-usable capacity is not a safe allocation target by
 itself. The OS and other applications need headroom.
 
-Before choosing a baseline, preparation must produce a capacity worksheet:
+At startup and as conditions change, the memory manager maintains a capacity
+accounting view rather than requiring the user to fill in a fixed budget:
 
 | Budget item | What must be measured or reserved |
 | --- | --- |
@@ -168,18 +183,23 @@ Before choosing a baseline, preparation must produce a capacity worksheet:
 | Attention state | KV and attention workspace at 64K, multiplied by admitted concurrency where needed. |
 | Speculation | MTP weights, its cache and verification workspace. |
 | Adaptive overhead | Samples, worker scratch, new/old version overlap and pending I/O buffers. |
-| Host reserve | OS and other programs, outside the server allocation ceiling. |
+| Host reserve | OS and other programs, protected by the automatic pressure policy. |
 | Optional upgrades | Only the capacity left after all mandatory reservations. |
 
-Actual tensor and cache sizes must fill this worksheet; 192 GB alone does not
-prove that baseline coverage plus 64K serving fits. This feasibility check is a
-prerequisite for committing to a codec mix or concurrency level.
+Actual tensor and cache sizes populate this view. The server uses spare capacity
+for better resident experts, grows when host conditions permit, and shrinks when
+other programs need memory. An initial configuration hint does not replace this
+feedback loop. Report when full baseline coverage is unavailable so slow demand
+loads are understandable.
 
 Inference-critical resident buffers should be pinned through explicit resource
 owners so they cannot silently migrate to swap. Pinning must be verified and
 accounted for; reserving an address range or mapping a file is not equivalent.
 The memory manager should use Linux pressure information and available-memory
-signals, with hysteresis, to reduce its footprint before the host becomes unstable.
+signals, including PSI and available-memory information and applicable cgroup
+limits/events, with hysteresis. There is no single kernel callback that chooses
+which expert to evict: the server interprets these signals and adjusts residency.
+It should respond promptly to pressure and grow back cautiously after recovery.
 
 Ordinary pressure first stops optional work, cancels pending upgrades, and releases
 higher-tier versions while retaining baseline coverage. Admission must reserve
@@ -190,17 +210,33 @@ GPU operation have released the old allocation.
 Under severe pressure, fully unloading an expert is an emergency option. Victims
 should be rarely used and not recently used, based on the actual workload. This
 explicitly gives up normal resident-coverage guarantees. If an unloaded expert
-is subsequently routed, the server must either restore it before executing that
-work or suspend/reject the affected work with a clear resource error. It must not
-silently skip the expert. Recovery and any resulting disk stalls must be visible.
+is subsequently routed, the server loads a runnable version from NVMe and lets
+the affected request wait. A missing resident expert is not a reason to reject
+the request or skip the computation; this exceptional request is simply slower.
+Demand loads take priority over optional promotions, and concurrent requests for
+the same missing expert should share the load. Recovery and disk stalls must be
+visible. Genuine I/O corruption or device failure still needs an explicit error
+path; low residency by itself is a latency condition.
 
 ## Engram access is a separate disk path
 
-The Engram lookup tables remain on NVMe rather than being fully resident. Their
-lookup path needs bounded buffers, batching and overlap where practical. This is
-a deliberate source of inference I/O, distinct from expert promotion. Avoiding
-blocking expert loads does not imply that every inference operation is disk-free.
-Engram latency and expert loading must therefore be reported separately.
+The Engram lookup tables remain on NVMe rather than being fully resident. Carry
+forward the Lucebox asynchronous loading approach: prepare known lookups ahead of
+use, batch and deduplicate reads, and overlap loading with compute where the
+execution schedule permits. Buffers and queued I/O remain bounded and included
+in memory accounting. Expert promotion must not starve foreground Engram reads.
+
+The current source retains graph read-ahead workers, parallel readers and Linux
+`io_uring` batching. The executor preset enables `io_uring`; the separate
+`madvise` prefetch hints are disabled. These are distinct mechanisms, and preserving
+asynchronous I/O does not mean enabling every prefetch switch. Which overlaps are
+actually exercised and how much latency they hide still require current-build
+profiling. This document commits to retaining the asynchronous approach, not to
+an unmeasured performance result.
+
+Engram is a deliberate source of inference I/O, distinct from expert promotion.
+Avoiding ordinary blocking expert loads does not make inference disk-free.
+Report Engram latency and expert demand-load stalls separately.
 
 ## Learning better quantization from served traffic
 
@@ -215,25 +251,25 @@ whether an expert's current approximation has become poor for the observed
 workload and can build a better compact version. Generation and evaluation use
 separate samples so a candidate cannot pass merely by fitting its training data.
 
-A candidate must pass numerical validity, error and regression checks before
-publication. Full-model checks remain necessary: low isolated expert error does
-not guarantee good language-model behavior. Quality reporting should include
-reference-token rank when top-1 differs, reference-token log probability or loss,
-and representative task behavior. A top-1 mismatch at rank two differs greatly
-from one at rank 500. Reference provenance matters; agreement against another
-quantized runtime is not agreement against the full official model.
+Evaluate the compact expert output against its higher-fidelity source on sampled
+inputs using an explicit mismatch metric, such as normalized squared output error.
+Compare the current and proposed versions on the same held-out samples; retain
+sample counts and error trends per expert so improvements over time are visible.
+Because the workload can change, distinguish improvement on a fixed comparison
+set from a change caused by newly observed inputs. The exact metric and candidate
+selection rule remain implementation choices, but must be recorded and consistent.
 
-Expert-local checks can read one higher-fidelity expert at a time and run within
-the maintenance budget. Full-model official-reference qualification is a separate,
-more expensive activity and may need an external reference run or offline
-reference outputs. The reference source, evaluation corpus, allowed quality loss
-and promotion/rollback thresholds still need agreement. The serving worker must
-not attempt an unbounded full-model reference run as ordinary idle maintenance.
+Publish candidates that improve the measured approximation while passing numerical
+validity and artifact-integrity checks. If a candidate is worse, keep the current
+version and continue serving. These are expert-local evaluations, not a requirement
+to run the full official model before serving or publishing every candidate. Background evaluation can load one reference expert
+at a time within its resource allowance.
 
 Accepted candidates are persisted atomically, can be rolled back, and are checked
 again on restart. Idle refinement is lower priority than serving. Its memory,
 CPU, disk and GPU use must be bounded, and it must yield to foreground demand.
-An idle GPU is not permission to allocate all remaining host memory.
+Maintenance shares the same pressure-driven memory policy as inference and
+expert upgrades; it must yield resources when foreground or host demand rises.
 
 ## Requests, KV reuse, and MTP
 
@@ -244,27 +280,46 @@ share weights and the expert registry, while each retains its own attention stat
 sampling state and cancellation lifecycle.
 
 Continued requests and compatible shared prefixes should reuse retained KV rather
-than repeat prefill. Reuse requires matching tokens, positions, model identity,
-attention/cache representation and the policy for adaptive version changes.
-Changes to expert weights can change hidden states, so exact cache equivalence
-cannot be assumed across arbitrary changes. The implementation needs an explicit
-policy for retaining sequence versions, invalidating affected reuse, or accepting
-measured approximation. That policy is unresolved; it must not be hidden behind
-a generic claim of prefix-cache correctness.
+than repeat prefill. Reuse checks tokens, positions, checkpoint identity and the
+attention/cache representation. KV is independent of expert residency policy:
+promoting or requantizing an expert does not rewrite, invalidate or recompute
+already produced KV. Subsequent computation simply uses the best version resident
+at the time. Small numerical changes from live expert updates are accepted by
+this design; exact reproduction of a fixed-precision sequence is not its goal.
+There is no per-sequence expert-precision ledger or version pinning for the life
+of a conversation.
 
 MTP is intended to improve decode by proposing tokens and verifying them with the
 main model. Its speedup depends on acceptance and verification cost, and must be
-measured against strict decode. Speculative work needs a transaction boundary:
-rejected tokens must not leave committed KV, stream output or learning samples.
-There is also an unresolved sequence-consistency choice outside speculation:
-whether active sequences retain fixed expert versions, adopt updates only at
-defined boundaries, or tolerate measured approximation from live updates. Fixed
-versions consume retention memory; live updates complicate reproducibility and
-cache semantics. The chosen policy must satisfy the memory budget and be explicit.
+measured against strict decode. Rejected proposals must not leave committed KV,
+stream output or learning samples. Each invocation still selects the best ready
+resident expert, with allocation lifetime protected only until its GPU work
+finishes. Speculation must not introduce a requirement to retain expert versions
+per sequence. MTP is not yet integrated; allocating its weights alone would not
+implement speculation.
 
-Expert-version selection must stay coherent through proposal, verification and
-commit. MTP is not yet integrated; allocating its weights alone would not implement
-speculation.
+## Reliability and implementation boundaries
+
+The second static review identifies implementation risks worth addressing within
+these responsibilities. Request handlers and worker threads need exception
+boundaries that complete or fail their own jobs deliberately rather than terminate
+the process or leave waiters stuck. Shutdown must join workers and release their
+resources safely. Checkpoint shards are immutable source data; their identity
+must be validated and their open descriptors bounded, without serializing slow
+verification under one global lock.
+
+HTTP framing, streaming, disconnects and error responses need normal client
+compatibility and focused tests with a fake backend. Scheduling, disk-cache
+lifetimes and shutdown also need tests beyond operator fixtures. Model geometry
+should come from validated metadata, with explicit guards for genuinely
+shape-specific kernels. Launch and native validation must agree. These are
+implementation obligations, not additional configuration modes.
+
+The review also clarifies that the recorded doubled FFN-row count belongs to the
+experimental adaptive prefill stager. It must not be described as a measured
+regression of the default launch path. Any schedule should avoid redundant work
+where its dependency structure allows, and current-build profiles must identify
+the path actually executed before attributing a bottleneck.
 
 ## Why this approach is worth pursuing
 
