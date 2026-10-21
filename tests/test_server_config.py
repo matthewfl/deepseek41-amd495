@@ -67,6 +67,13 @@ class ServerConfigTests(unittest.TestCase):
         self.assertEqual(command[:2], [str(binary), str(config.prepared_model)])
         self.assertNotIn("--profile", command)
 
+    def test_serial_live_prefix_reuse_is_enabled_without_copied_snapshots(self):
+        for concurrency, slots in ((1, "1"), (2, "0")):
+            config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\n'
+                               f'[server]\nconcurrency={concurrency}\n')
+            command = config.command(ROOT / "build/server/ds41-server")
+            self.assertEqual(command[command.index("--prefix-cache-slots") + 1], slots)
+
     def test_gpu_lock_excludes_other_launches_and_releases_on_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "gpu.lock"

@@ -17,6 +17,13 @@
 using namespace luce::common;
 using namespace std::chrono_literals;
 
+namespace luce::common {
+struct HttpServerTestAccess {
+    static bool has_pending(HttpServer & server) { return server.has_pending_jobs(); }
+};
+} // namespace luce::common
+
+
 namespace {
 int connect_to(int port) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -148,6 +155,7 @@ int main() {
     disk_lifecycle();
     auto backend = std::make_unique<test::FakeServingBackend>();
     auto * observer = backend.get();
+    observer->live_cache = true;
     luce::engine::LuceEngine engine(std::move(backend));
     Tokenizer tokenizer;
     // A tiny vocabulary exercises real token rendering without a model file.
@@ -156,9 +164,11 @@ int main() {
     assert(vocabulary_fd >= 0);
     close(vocabulary_fd);
     auto * metadata = gguf_init_empty();
-    const char * words[] = {"a", "b", "c", "<|endoftext|>"};
-    gguf_set_arr_str(metadata, "tokenizer.ggml.tokens", words, 4);
-    gguf_set_val_u32(metadata, "tokenizer.ggml.eos_token_id", 3);
+    const char * words[] = {"a", "b", "c", "<|im_start|>", "<|im_end|>"};
+    const int32_t types[] = {1, 1, 1, 3, 3};
+    gguf_set_arr_str(metadata, "tokenizer.ggml.tokens", words, 5);
+    gguf_set_arr_data(metadata, "tokenizer.ggml.token_type", GGUF_TYPE_INT32, types, 5);
+    gguf_set_val_u32(metadata, "tokenizer.ggml.eos_token_id", 4);
     assert(gguf_write_to_file(metadata, vocabulary, true));
     gguf_free(metadata);
     assert(tokenizer.load_from_gguf(vocabulary));
@@ -168,6 +178,8 @@ int main() {
     config.port = unused_port();
     config.model_name = "fixture";
     config.max_ctx = 1024;
+    config.prefix_cache_cap = 1;
+    config.agent_turn_cache = true;
     HttpServer server(engine, tokenizer, config);
     int exit_status = -1;
     std::thread listener([&] { exit_status = server.run(); });
@@ -199,6 +211,22 @@ int main() {
     contains(completion, "data: [DONE]");
     contains(completion, "\"content\":\"a\"");
     assert(observer->entered.load());
+
+    assert(observer->deferred_saves.load() == 1);
+    assert(observer->snapshot_copies.load() == 0);
+    const std::string continued_body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"},{"role":"assistant","content":"a"},{"role":"user","content":"bc"}],"max_tokens":1,"stream":true})";
+    const auto continued = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(continued_body.size()) + "\r\n\r\n" + continued_body);
+    contains(continued, "data: [DONE]");
+    assert(observer->restores.load() == 1);
+    assert(observer->deferred_saves.load() == 2);
+    assert(observer->snapshot_copies.load() == 0);
+
+    const std::string unrelated_body = R"({"model":"fixture","messages":[{"role":"user","content":"ccb"}],"max_tokens":1,"stream":true})";
+    contains(request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(unrelated_body.size()) + "\r\n\r\n" + unrelated_body), "data: [DONE]");
+    assert(observer->restores.load() == 1);
+    assert(observer->snapshot_copies.load() == 0);
 
     observer->resource_exhausted.store(true);
     const std::string failed_body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":1,"stream":false})";
@@ -236,9 +264,18 @@ int main() {
     assert(send(in_flight, wire.data(), wire.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(wire.size()));
     for (int i = 0; i < 500 && !observer->entered.load(); ++i) std::this_thread::sleep_for(2ms);
     assert(observer->entered.load());
+    assert(observer->foreground_count.load() == 1);
+    const int queued = connect_to(config.port);
+    assert(send(queued, wire.data(), wire.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(wire.size()));
+    for (int i = 0; i < 500 && !HttpServerTestAccess::has_pending(server); ++i) std::this_thread::sleep_for(2ms);
+    assert(HttpServerTestAccess::has_pending(server));
+    // The active backend owns one guard; a second queued request owns none.
+    assert(observer->foreground_count.load() == 1);
     server.request_stop();
     listener.join();
     assert(observer->cancelled.load());
+    assert(observer->foreground_count.load() == 0);
+    close(queued);
     close(in_flight);
     close(partial);
     assert(exit_status == 0);

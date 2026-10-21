@@ -115,6 +115,7 @@ public:
 
     bool has_idle_maintenance() const override;
     bool run_idle_maintenance(const std::function<bool()> &should_cancel) override;
+    bool live_session_cache_only() const override { return !cfg_.paged_attention; }
     bool snapshot_save(int slot) override;
     bool snapshot_save_deferred(int slot) override;
     void snapshot_flush_deferred() override;

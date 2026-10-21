@@ -658,6 +658,11 @@ struct ModelBackend {
     }
 
     virtual void shutdown() = 0;
+
+    // Single-owner cache aliases the existing live KV allocation. Transport
+    // retains only a validated token prefix, never makes a full KV copy or
+    // replays a completed turn merely to preserve an optional cache entry.
+    virtual bool live_session_cache_only() const { return false; }
 };
 
 }  // namespace luce::common

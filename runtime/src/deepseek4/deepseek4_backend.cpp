@@ -5541,11 +5541,8 @@ GenerateResult DeepSeek4Backend::generate_from_state(
         }
     }
 #endif
-    // Immediate continuation already consumed its live alias during restore.
-    // An unrelated request is about to replace the only live KV owner: first
-    // preserve its previous session through the admitted pinned snapshot quota.
-    // Denial is optional-cache failure, never a pageable fallback or inference
-    // failure. snapshot_flush_deferred invalidates/free-on-failure itself.
+    // Immediate continuation consumed its alias during restore. Otherwise
+    // invalidate the old alias before this request overwrites live KV.
     snapshot_flush_deferred();
     invalidate_live_session();
     struct GenerationScope {
@@ -5955,12 +5952,11 @@ void DeepSeek4Backend::invalidate_live_session() {
 }
 
 bool DeepSeek4Backend::snapshot_save_deferred(int slot) {
-    const char * enabled = std::getenv("LUCE_DS41_LIVE_SESSION_CACHE");
-    if (!enabled || std::strcmp(enabled, "1") != 0 || generating_ ||
+    if (generating_ ||
         cfg_.paged_attention || cache_has_images_ || slot < 0 ||
         slot >= PREFIX_SLOTS || cache_.cur_pos <= 0 ||
         last_logits_pos_ != cache_.cur_pos ||
-        last_logits_.size() != size_t(w_.n_vocab)) return snapshot_save(slot);
+        last_logits_.size() != size_t(w_.n_vocab)) return false;
     auto foreground_activity = acquire_foreground_activity();
     if (!adaptive_admission_ready()) return false;
     invalidate_live_session();
@@ -5973,23 +5969,11 @@ bool DeepSeek4Backend::snapshot_save_deferred(int slot) {
 }
 
 void DeepSeek4Backend::snapshot_flush_deferred() {
-    if (live_session_slot_ < 0) return;
-    const int slot = live_session_slot_;
-    const bool current = live_session_pos_ == cache_.cur_pos &&
-                         last_logits_pos_ == cache_.cur_pos;
+    // The serial session cache borrows the sole live KV allocation. A new
+    // unrelated request replaces it; preserving the old entry would copy an
+    // entire long-context cache and defeat the bounded-memory reuse policy.
+    // Immediate continuation consumes the alias in snapshot_restore first.
     invalidate_live_session();
-    // Materialization uses only the startup-admitted pinned quota. Immediate
-    // continuation consumes the alias before this path and still copies no KV.
-    if (current) {
-        try {
-            if (!snapshot_save(slot)) snapshot_free(slot);
-        } catch (const std::bad_alloc &) {
-            // Optional cache capacity/metadata failure must not break the new
-            // request or fall back to a pageable snapshot.
-            snapshot_free(slot);
-            std::fprintf(stderr, "[deepseek4] live session materialization denied; cold fallback slot=%d\n", slot);
-        }
-    }
 }
 
 bool DeepSeek4Backend::snapshot_save(int slot) {
@@ -6296,8 +6280,8 @@ bool DeepSeek4Backend::snapshot_restore(int slot) {
         return true;
     }
     if (!snapshot_used(slot)) return false;
-    // Switching to an existing saved session also overwrites live KV. Preserve
-    // another session's deferred alias before copying the target checkpoint.
+    // Switching to an independent snapshot overwrites the sole live KV owner;
+    // its previous alias must stop matching before the copy.
     snapshot_flush_deferred();
     invalidate_live_session();
 

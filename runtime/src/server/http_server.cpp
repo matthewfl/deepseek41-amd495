@@ -2686,7 +2686,8 @@ HttpServer::HttpServer(luce::engine::LuceEngine & engine,
     , config_(config)
     , chat_format_(ChatFormat::QWEN3)  // default, overridden by arch
     , prefix_cache_(config.prefix_cache_cap, tokenizer,
-          resolve_prefix_cache_budget(config, engine.backend()).bytes)
+          engine.backend().live_session_cache_only() ? 0 :
+              resolve_prefix_cache_budget(config, engine.backend()).bytes)
     , disk_cache_({config.disk_cache_dir,
                    config.disk_cache_budget_mb * (size_t)(1024 * 1024),
                    config.disk_cache_min_tokens,
@@ -8933,6 +8934,13 @@ HttpServer::GenerationCacheState HttpServer::prepare_generation_cache(
         cache.using_restore = true;
     }
 
+    if (backend_.live_session_cache_only()) {
+        // Retain the validated matching prefix, but allocate no independent KV
+        // checkpoints during prefill. Completion will replace the single alias.
+        generate_request.restore_points.clear();
+        return cache;
+    }
+
     // FlowKV may rewrite aged messages, so only its stable system prefix is
     // safe for scoped disk reuse. Whole-prompt PFlash requires Full scope.
     int system_end = 0;
@@ -9735,12 +9743,14 @@ bool HttpServer::save_generated_turn(
 
     // Keep this request's own checkpoints: they are the fallback when the
     // next request diverges inside the generated turn.
-    const int keep_slot = cache.snap_prepared ? cache.snap_slot
+    const bool live_only = backend_.live_session_cache_only();
+    const int keep_slot = live_only ? -1 : cache.snap_prepared ? cache.snap_slot
         : cache.using_restore && !cache.disk_hit ? cache.cache_slot : -1;
     auto reservation = prefix_cache_.reserve_inline_snap(
         canonical, prompt_len, false, matched, keep_slot,
         [this](int target_cut) {
-            return backend_.snapshot_bytes_estimate(target_cut);
+            return backend_.live_session_cache_only() ? 0 :
+                backend_.snapshot_bytes_estimate(target_cut);
         });
     if (!reservation.active() || reservation.target_cut() != matched) {
         return false;
@@ -9752,14 +9762,18 @@ bool HttpServer::save_generated_turn(
     // keep it live instead of copying it out.
     const bool saved = backend_.snapshot_save_deferred(slot);
     const int saved_pos = saved ? backend_.snapshot_cur_pos(slot) : 0;
-    if (saved_pos <= prompt_len || saved_pos > matched) {
+    // The final sampled token may not have been decoded into KV. A live
+    // prefix ending exactly at the prompt is still valuable and safe to reuse.
+    if (saved_pos < prompt_len || (!live_only && saved_pos == prompt_len) ||
+        saved_pos > matched) {
         backend_.snapshot_free(slot);
         reservation.abort();
         return false;
     }
     evict_extra_victims(reservation);
     reservation.commit_at(
-        canonical, saved_pos, backend_.snapshot_bytes_estimate(saved_pos));
+        canonical, saved_pos,
+        live_only ? 0 : backend_.snapshot_bytes_estimate(saved_pos));
     std::vector<bool> persist;
     const auto evicted = prefix_cache_.enforce_resident_budget(slot, &persist);
     for (size_t i = 0; i < evicted.size(); ++i) {
@@ -9858,7 +9872,8 @@ void HttpServer::remember_agent_turn(
                             cache)) {
         return;
     }
-    if (!config_.agent_turn_cache || has_pending_jobs()) return;
+    if (backend_.live_session_cache_only() ||
+        !config_.agent_turn_cache || has_pending_jobs()) return;
 
     // Reuse the deepest checkpoint ordinary prefix caching already produced.
     // Matching at the checkpoint, instead of at the prompt end, tolerates the

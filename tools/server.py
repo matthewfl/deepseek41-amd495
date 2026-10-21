@@ -99,7 +99,8 @@ class ServerConfig:
             "--target-device", "hip:0", "--max-ctx", str(self.context),
             "--ds4-prefill", "dense", "--chunk", str(self.chunk),
             "--max-concurrency", str(self.concurrency),
-            "--prefix-cache-slots", "0", "--disk-prefix-cache", "off",
+            "--prefix-cache-slots", "1" if self.concurrency == 1 else "0",
+            "--disk-prefix-cache", "off",
         ]
 
     def environment(self, inherited: dict[str, str]) -> dict[str, str]:

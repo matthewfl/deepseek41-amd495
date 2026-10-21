@@ -158,8 +158,9 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         } else if (key == "--ds4-prefill") {
             valid = value == "dense";
         } else if (key == "--prefix-cache-slots") {
-            // New paged reuse is not integrated. Do not expose an unqualified mode.
-            valid = value == "0";
+            // Serial serving retains one zero-copy live continuation. Paged
+            // requests keep ownership inside their sequence-engine slots.
+            valid = integer(value, server.prefix_cache_cap, 0, 1);
         } else if (key == "--disk-prefix-cache") {
             valid = value == "off";
             parse_disk_prefix_cache_policy("off", server.disk_cache_policy);
@@ -175,6 +176,11 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         return 2;
     }
     backend.paged_attention = backend.max_concurrency > 1;
+    if (backend.paged_attention && server.prefix_cache_cap != 0) {
+        std::fprintf(stderr, "[server] live prefix reuse requires serial serving\n");
+        return 2;
+    }
+    server.agent_turn_cache = server.prefix_cache_cap > 0;
     return 0;
 }
 
