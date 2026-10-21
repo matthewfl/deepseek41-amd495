@@ -56,3 +56,9 @@ target_compile_features(ds41-dense-precision-probe PRIVATE cxx_std_17)
 target_include_directories(ds41-dense-precision-probe PRIVATE
     runtime/deps/llama.cpp/ggml/src runtime/deps/llama.cpp/ggml/include)
 target_link_libraries(ds41-dense-precision-probe PRIVATE luce_common hip::host roc::hipblas)
+
+# Same random-model target, independently registered final-q1 continuation test.
+add_test(NAME ds41-gpu-mtp-handoff COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
+set_tests_properties(ds41-gpu-mtp-handoff PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_MTP_HANDOFF_FIXTURE=1")

@@ -11,6 +11,7 @@
 using namespace luce::common;
 static void need(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 #include "stager_cone_fixture.h"
+#include "mtp_handoff_fixture.h"
 static void check(int ratio,int hot){
  AdaptivePrefillProfile profile{true,true,ds4_env_flag("LUCE_DS41_MONOLITHIC_LAYER_MAJOR"),ds4_env_flag("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC"),ds4_env_flag("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL")};
  if(const char*error=ds41_stager_profile_error(profile))throw std::runtime_error(error);
@@ -123,6 +124,10 @@ w.n_hc=4;w.n_hc_sinkhorn_iter=20;w.compress_ratios={uint32_t(ratio),uint32_t(rat
  w.embedder.n_embd=5120;w.embedder.n_vocab=64;w.embedder.tok_embd_type=GGML_TYPE_F16;w.embedder.row_bytes=5120*2;
  w.embedder.tok_embd_owned.resize(embed.size()*2);for(size_t i=0;i<embed.size();i++){const auto v=ggml_fp32_to_fp16(embed[i]);memcpy(w.embedder.tok_embd_owned.data()+i*2,&v,2);}w.embedder.tok_embd_bytes=w.embedder.tok_embd_owned.data();
  std::vector<float>embedded_check(embed.size());need(w.embedder.embed(tokens.data(),N,embedded_check.data())&&embedded_check==embed,"fixtureembeddinglookupmatchesreference");
+ if(std::getenv("DS41_MTP_HANDOFF_FIXTURE")) {
+  check_mtp_handoff(w,backend,a,global);
+  ggml_backend_buffer_clear(jbuf,0); // Numerical subcase must not seed later executor assertions.
+ }
  auto meta=registry->owner_metadata_pool();auto bank=test_bank;
  auto executor=AdaptivePrefillStager::create(meta,bank,backend,0,w,128);std::string error;
  std::vector<uint8_t>journal_before(ggml_nbytes(global)),journal_after(journal_before.size());
