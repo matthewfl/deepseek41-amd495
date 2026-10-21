@@ -170,7 +170,7 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
         sconfig.prefill_cache_cap = 0;
     }
     // Every concurrent engine takes its prefix checkpoints from the scheduler:
-    // paged engines copy pages, qwen4exp copies full-cache snapshots. Both use
+    // adaptive paged engines share immutable pages; qwen4exp copies full-cache snapshots. Both use
     // the concurrent budget and no single-sequence superseded pruning.
     sconfig.concurrent_prefix_cache =
         backend_execution.max_concurrency > 1 && sconfig.prefix_cache_cap > 0;

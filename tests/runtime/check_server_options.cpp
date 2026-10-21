@@ -15,13 +15,18 @@ int main() {
                       "--ds4-prefill", "dense", "--prefix-cache-slots", std::to_string(slots)}, options) == 0);
         assert(options.bargs.paged_attention && options.bargs.max_concurrency == 2);
         assert(options.sconfig.prefix_cache_cap == slots);
-        assert(options.sconfig.agent_turn_cache == (slots > 0));
+        assert(!options.sconfig.agent_turn_cache);
     }
     ModelOptions serial;
     assert(parse({"server", "unused.gguf", "--prefix-cache-slots", "1"}, serial) == 0);
     assert(!serial.bargs.paged_attention && serial.sconfig.agent_turn_cache);
+    ModelOptions draft;
+    assert(parse({"server", "unused.gguf", "--draft", "prepared-mtp.gguf"}, draft) == 0);
+    assert(draft.bargs.draft_path && *draft.bargs.draft_path == "prepared-mtp.gguf");
     for (const auto &args : std::vector<std::vector<std::string>>{
              {"server", "unused.gguf", "--prefix-cache-slots", "2"},
+             {"server", "unused.gguf", "--draft", ""},
+             {"server", "unused.gguf", "--draft", "prepared-mtp.gguf", "--max-concurrency", "2"},
              {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "5"},
              {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "-1"}}) {
         ModelOptions invalid;

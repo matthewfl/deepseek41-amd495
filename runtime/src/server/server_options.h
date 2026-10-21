@@ -14,6 +14,8 @@ static void print_usage(const char *prog) {
                  "  --max-ctx N        Context capacity\n"
                  "  --chunk N          Prefill chunk size (6..8192)\n"
                  "  --max-concurrency N  Active sequences (1..4; qualification pending)\n"
+                 "  --draft PATH       Prepared MTP checkpoint (serial only)\n"
+                 "  --prefix-cache-slots N  Live prefixes (serial 0..1; paged 0..4)\n"
                  "Use scripts/serve.sh with config/local.toml for the supported launch.\n",
                  prog);
 }
@@ -70,6 +72,9 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
             valid = value == "hip:0";
         } else if (key == "--ds4-prefill") {
             valid = value == "dense";
+        } else if (key == "--draft") {
+            valid = !value.empty();
+            if (valid) backend.draft_path = value;
         } else if (key == "--prefix-cache-slots") {
             // Serial uses one live alias; paged serving retains bounded shared-page prefixes.
             valid = integer(value, server.prefix_cache_cap, 0, 4);
@@ -92,7 +97,11 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         std::fprintf(stderr, "[server] serial prefix reuse supports at most one live entry\n");
         return 2;
     }
-    server.agent_turn_cache = server.prefix_cache_cap > 0;
+    if (backend.paged_attention && backend.draft_path) {
+        std::fprintf(stderr, "[server] MTP draft requires serial serving\n");
+        return 2;
+    }
+    server.agent_turn_cache = !backend.paged_attention && server.prefix_cache_cap > 0;
     return 0;
 }
 
