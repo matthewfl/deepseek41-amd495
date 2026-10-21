@@ -9,10 +9,11 @@ most to the current workload, and improve those choices over time.
 
 This document describes the intended system, including features that are not yet
 finished. [STATUS.md](STATUS.md) records what is implemented and what has actually
-been verified. Official-checkpoint startup and the single-stream 64K throughput
-targets have passed end-to-end qualification. Concurrent serving, continued MTP,
-memory-pressure recovery and the complete adaptive lifecycle still need their
-own qualification; those results cannot be inferred from the single-stream run.
+been verified. An earlier single-stream implementation met the 64K throughput targets using
+prepared official-checkpoint artifacts. That result does not qualify the current
+paged runtime: its performance and lifecycle results are recorded in STATUS.md.
+Concurrent serving, continued MTP, memory-pressure recovery and the complete
+adaptive lifecycle require their own qualification.
 This is a design for review, not a claim that the current server meets it.
 
 ## What the server should deliver
