@@ -14,7 +14,7 @@ static void check(int tokens,bool positioned) {
     constexpr int dim=5120,inter=2304;
     constexpr int experts=6,routes=6;
     auto backend=ggml_backend_cuda_init(0);assert(backend);
-    ggml_init_params params{};params.mem_size=128*ggml_tensor_overhead()+ggml_graph_overhead_custom(128,false);params.no_alloc=true;
+    ggml_init_params params{};params.mem_size=256*ggml_tensor_overhead()+ggml_graph_overhead_custom(256,false);params.no_alloc=true;
     auto ctx=ggml_init(params);assert(ctx);
     auto gate=ggml_new_tensor_3d(ctx,GGML_TYPE_IQ2_XXS,dim,inter,experts);
     auto up=ggml_new_tensor_3d(ctx,GGML_TYPE_IQ2_XXS,dim,inter,experts);
@@ -30,14 +30,31 @@ static void check(int tokens,bool positioned) {
     auto hidden=ggml_swiglu_ds4_split(ctx,g,u,10.f);
     auto result=ggml_mul_mat_id(ctx,down,hidden,ids);
     auto reference=ggml_ds4_moe_fused_combine_shared(ctx,result,weights,shared);
+    // A q5 canonical MMID may cross RDNA3 IQ2_XXS's q4 MMVQ ceiling
+    // and change activation rounding. Independent q1 graphs define the typed
+    // verifier's intended arithmetic without forcing backend dispatch settings.
+    ggml_tensor *single_reference=nullptr;
+    for(int t=0;t<tokens;++t) {
+        auto column=[&](ggml_tensor *v) {
+            return ggml_view_2d(ctx,v,v->ne[0],1,v->nb[1],size_t(t)*v->nb[1]);
+        };
+        auto xt=ggml_reshape_3d(ctx,column(x),dim,1,1);
+        auto it=column(ids);
+        auto gt=ggml_mul_mat_id(ctx,gate,xt,it);
+        auto ut=ggml_mul_mat_id(ctx,up,xt,it);
+        auto ht=ggml_swiglu_ds4_split(ctx,gt,ut,10.f);
+        auto dt=ggml_mul_mat_id(ctx,down,ht,it);
+        auto rt=ggml_ds4_moe_fused_combine_shared(ctx,dt,column(weights),column(shared));
+        single_reference=single_reference?ggml_concat(ctx,single_reference,rt,1):rt;
+    }
     auto mixed=ggml_ds41_adaptive_ffn(ctx,x,ids,weights,pointers,formats,shared,inter,10.f);
     auto journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*experts+sizeof(ds41_sample_tail)/8);
     auto rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,tokens);
     ggml_ds41_adaptive_ffn_set_journal(mixed,journal);
     if(positioned)mixed->src[8]=rows;
     assert(ggml_backend_supports_op(backend,mixed));
-    auto graph=ggml_new_graph_custom(ctx,128,false);
-    ggml_build_forward_expand(graph,reference);ggml_build_forward_expand(graph,mixed);
+    auto graph=ggml_new_graph_custom(ctx,256,false);
+    ggml_build_forward_expand(graph,reference);ggml_build_forward_expand(graph,single_reference);ggml_build_forward_expand(graph,mixed);
     auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);assert(buffer);
     std::mt19937 rng(4951017);
     for(auto tensor:{gate,up,down}){
@@ -73,13 +90,16 @@ static void check(int tokens,bool positioned) {
     ggml_backend_tensor_set(rows,controls.data(),0,controls.size()*sizeof(ds41_sample_row));
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);ggml_backend_tensor_set(weights,route.data(),0,route.size()*4);
     assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
-    std::vector<float> expected(dim*tokens),actual(dim*tokens);
-    ggml_backend_tensor_get(reference,expected.data(),0,dim*tokens*4);ggml_backend_tensor_get(mixed,actual.data(),0,dim*tokens*4);
+    std::vector<float> expected(dim*tokens),actual(dim*tokens),batched(dim*tokens);
+    ggml_backend_tensor_get(reference,batched.data(),0,dim*tokens*4);ggml_backend_tensor_get(single_reference,expected.data(),0,dim*tokens*4);ggml_backend_tensor_get(mixed,actual.data(),0,dim*tokens*4);
     double squared=0,denominator=0,max_abs=0;
     for(int i=0;i<dim*tokens;++i){assert(std::isfinite(actual[i])&&std::isfinite(expected[i]));double delta=double(actual[i])-expected[i];squared+=delta*delta;denominator+=double(expected[i])*expected[i];max_abs=std::max(max_abs,std::abs(delta));}
     const double nmse=squared/std::max(denominator,1e-30);
     std::cout<<"mixed GGML all-cold vs canonical FFN dim="<<dim<<" inter="<<inter<<" tokens="<<tokens<<" positioned="<<positioned<<" NMSE="<<nmse<<" max_abs="<<max_abs<<std::endl;
     assert(nmse<1e-6);
+    double batched_squared=0;
+    for(size_t i=0;i<expected.size();++i){double delta=double(batched[i])-expected[i];batched_squared+=delta*delta;}
+    std::cout<<"canonical batched vs independent q1 NMSE="<<batched_squared/std::max(denominator,1e-30)<<std::endl;
     std::vector<uint64_t> observed(empty.size());
     ggml_backend_tensor_get(journal,observed.data(),0,observed.size()*8);
     auto *captured=reinterpret_cast<const ds41_sample_tail *>(observed.data()+2*experts);
