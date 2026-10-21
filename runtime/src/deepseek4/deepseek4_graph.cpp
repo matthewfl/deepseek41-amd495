@@ -14449,6 +14449,37 @@ static void ds4_read_f32(ggml_tensor * t, float * dst, int k) {
 // re-planning gallocr each call used to cost more than the 3-layer compute
 // itself (~63 ms/step). Cache the built graph keyed by (ctx_len, block,
 // drafter instance) and re-set only the inputs per call.
+struct DSparkContextKvState {
+    uint64_t request_identity = 0;
+    const void *drafter = nullptr;
+    ggml_backend_t backend = nullptr;
+    int end_pos = -1, valid = 0, win_cur = 0;
+    ggml_context *win_ctx = nullptr;
+    ggml_backend_buffer_t win_buf = nullptr;
+    ggml_tensor *win[2] = {nullptr, nullptr};
+    std::vector<float> host_kv;
+    ~DSparkContextKvState() {
+        // Session finish/destruction owns the final reference. Every queued
+        // projection/copy must retire before these persistent windows are freed.
+        if (backend && win_buf) ggml_backend_synchronize(backend);
+        if (win_buf) ggml_backend_buffer_free(win_buf);
+        if (win_ctx) ggml_free(win_ctx);
+    }
+};
+
+size_t deepseek4_dspark_context_bytes(const DSparkDrafter &draft) {
+    size_t bytes = 2 * sizeof(float);
+    for (int value : {draft.core.head_dim, draft.core.n_swa, draft.core.n_layer}) {
+        if (value <= 0 || size_t(value) > SIZE_MAX / bytes)
+            throw std::invalid_argument("invalid DSpark projected-window geometry");
+        bytes *= size_t(value);
+    }
+    return bytes;
+}
+std::shared_ptr<DSparkContextKvState> create_deepseek4_dspark_context_state() {
+    return std::make_shared<DSparkContextKvState>();
+}
+
 namespace {
 
 // Cache DSpark context KV projections across speculative steps. Only newly
@@ -14471,7 +14502,6 @@ struct DsparkContextKvGraph {
 };
 
 struct DsparkContextKvProjector {
-    uint64_t request_identity = 0;
     const void * drafter = nullptr;
     ggml_backend_t backend = nullptr;
     // A step projects accepted + 1 new columns, so the count changes from step
@@ -14481,23 +14511,14 @@ struct DsparkContextKvProjector {
     static constexpr int kGraphSlots = 8;
     DsparkContextKvGraph graphs[kGraphSlots];
 
-    int end_pos = -1;
-    int valid = 0;
-    std::vector<float> host_kv;   // the all-zero window before any context
-    PinnedStage stage;   // inputs of one projection
-
-    // The window stays on the draft device,
-    // [head_dim, n_swa, n_layer] F32 with the valid rows end-aligned (the
-    // layout the draft graph reads), double-buffered so each step's shift and
-    // append is one batched copy from one buffer into the other.
-    ggml_context * win_ctx = nullptr;
-    ggml_backend_buffer_t win_buf = nullptr;
-    ggml_tensor * win[2] = {nullptr, nullptr};
-    int win_cur = 0;
+    // Graphs/staging are shared by the serialized execution domain. Persistent
+    // projected history belongs to the request instead of being rebuilt with a
+    // different GEMM shape whenever the scheduler selects another session.
+    PinnedStage stage; // Serialized projection input staging, not request history.
+    std::weak_ptr<DSparkContextKvState> active;
+    std::shared_ptr<DSparkContextKvState> fallback;
     void release() {
         for (DsparkContextKvGraph & g : graphs) g.release();
-        if (win_buf) ggml_backend_buffer_free(win_buf);
-        if (win_ctx) ggml_free(win_ctx);
         *this = DsparkContextKvProjector{};
     }
 };
@@ -14603,37 +14624,48 @@ static bool dspark_update_context_kv_cache(
     const int head_dim = w.head_dim;
     const int fc_in = d.n_target_layers * w.n_embd;
     DsparkContextKvProjector & P = g_dspark_ctx_kv;
+    auto state = P.active.lock();
+    if (!state) {
+        if (!P.fallback) P.fallback = create_deepseek4_dspark_context_state();
+        state = P.fallback;
+    }
+    auto &W = *state;
     if (ctx_len > 0) {
         if (!ctx_features || ctx_len > n_swa) return false;
         // Two device windows, valid rows end-aligned. Zeroed when (re)made;
         // the valid span only grows until it fills, so the rows ahead of it
         // stay zero in both buffers.
-        if (!P.win_buf || P.backend != backend || P.drafter != (const void *) &d) {
-            if (P.win_buf) ggml_backend_buffer_free(P.win_buf);
-            if (P.win_ctx) ggml_free(P.win_ctx);
-            P.win_buf = nullptr; P.win_ctx = nullptr; P.win[0] = P.win[1] = nullptr;
+        if (!W.win_buf || W.backend != backend || W.drafter != (const void *) &d) {
+            if (W.win_buf) ggml_backend_buffer_free(W.win_buf);
+            if (W.win_ctx) ggml_free(W.win_ctx);
+            W.win_buf = nullptr; W.win_ctx = nullptr; W.win[0] = W.win[1] = nullptr;
             ggml_init_params ip{};
             ip.mem_size = ggml_tensor_overhead() * 4;
             ip.mem_buffer = nullptr;
             ip.no_alloc = true;
-            P.win_ctx = ggml_init(ip);
-            if (!P.win_ctx) return false;
+            W.win_ctx = ggml_init(ip);
+            if (!W.win_ctx) return false;
             for (int b = 0; b < 2; ++b) {
-                P.win[b] = ggml_new_tensor_3d(P.win_ctx, GGML_TYPE_F32, head_dim, n_swa, w.n_layer);
+                W.win[b] = ggml_new_tensor_3d(W.win_ctx, GGML_TYPE_F32, head_dim, n_swa, w.n_layer);
             }
-            P.win_buf = ggml_backend_alloc_ctx_tensors(P.win_ctx, backend);
-            if (!P.win_buf) return false;
-            P.end_pos = -1;   // force the full projection below
+            W.win_buf = ggml_backend_alloc_ctx_tensors(W.win_ctx, backend);
+            if (!W.win_buf) return false;
+            W.backend = backend;
+            W.drafter = (const void *)&d;
+            const auto expected = deepseek4_dspark_context_bytes(d);
+            if (ggml_backend_buffer_get_size(W.win_buf) != expected)
+                throw std::runtime_error("projected DSpark windows differ from declared admission size");
+            W.end_pos = -1;   // force the full projection below
         }
-        int n_new = committed - P.end_pos;
+        int n_new = committed - W.end_pos;
         const bool rebuild =
-            P.drafter != (const void *) &d || P.backend != backend ||
-            P.end_pos < 0 || n_new <= 0 || n_new > ctx_len ||
-            std::min(n_swa, P.valid + n_new) != ctx_len;
+            W.drafter != (const void *) &d || W.backend != backend ||
+            W.end_pos < 0 || n_new <= 0 || n_new > ctx_len ||
+            std::min(n_swa, W.valid + n_new) != ctx_len;
         if (rebuild) {
-            ggml_backend_buffer_clear(P.win_buf, 0);
-            P.win_cur = 0;
-            P.valid = 0;
+            ggml_backend_buffer_clear(W.win_buf, 0);
+            W.win_cur = 0;
+            W.valid = 0;
             n_new = ctx_len;
         }
         const int first_new_pos = committed - n_new;
@@ -14643,11 +14675,11 @@ static bool dspark_update_context_kv_cache(
                                             &projected) || !projected) {
             return false;
         }
-        const int keep = std::max(0, std::min(P.valid, n_swa - n_new));
+        const int keep = std::max(0, std::min(W.valid, n_swa - n_new));
         const int valid_next = keep + n_new;
         const size_t row = sizeof(float) * (size_t) head_dim;
-        const uint8_t * src = (const uint8_t *) P.win[P.win_cur]->data;
-        uint8_t * dst = (uint8_t *) P.win[1 - P.win_cur]->data;
+        const uint8_t * src = (const uint8_t *) W.win[W.win_cur]->data;
+        uint8_t * dst = (uint8_t *) W.win[1 - W.win_cur]->data;
         const uint8_t * fresh = (const uint8_t *) projected->data;
         std::vector<ggml_cuda_copy_desc> copies;
         copies.reserve((size_t) w.n_layer * 2);
@@ -14663,20 +14695,20 @@ static bool dspark_update_context_kv_cache(
                               (size_t) n_new * row});
         }
         ggml_backend_cuda_copy_batch_async(backend, copies.data(), (int) copies.size());
-        P.win_cur = 1 - P.win_cur;
-        P.valid = valid_next;
-        P.end_pos = committed;
-        P.drafter = (const void *) &d;
-        if (P.valid != ctx_len) return false;
-        *out_dev_kv = P.win[P.win_cur];
+        W.win_cur = 1 - W.win_cur;
+        W.valid = valid_next;
+        W.end_pos = committed;
+        W.drafter = (const void *) &d;
+        if (W.valid != ctx_len) return false;
+        *out_dev_kv = W.win[W.win_cur];
         *out_host_kv = nullptr;
         return true;
     }
     // No committed context yet: an all-zero window, which the mask hides.
-    P.end_pos = committed;
-    P.valid = 0;
-    P.host_kv.assign((size_t) w.n_layer * n_swa * head_dim, 0.0f);
-    *out_host_kv = &P.host_kv;
+    W.end_pos = committed;
+    W.valid = 0;
+    W.host_kv.assign((size_t) w.n_layer * n_swa * head_dim, 0.0f);
+    *out_host_kv = &W.host_kv;
     return true;
 }
 
@@ -14718,13 +14750,24 @@ thread_local DsparkDraftCache g_dspark_draft_cache;
 
 }  // namespace
 
-void deepseek4_dspark_bind_request(uint64_t request_identity) {
+void deepseek4_dspark_bind_request(uint64_t request_identity,
+        const std::shared_ptr<DSparkContextKvState> &state) {
     if (!request_identity) throw std::invalid_argument("DSpark request identity must be nonzero");
-    auto & projector = g_dspark_ctx_kv;
-    if (projector.request_identity != request_identity) {
-        projector.end_pos = -1;
-        projector.valid = 0;
-        projector.request_identity = request_identity;
+    auto &projector = g_dspark_ctx_kv;
+    if (state) {
+        if (state->request_identity && state->request_identity != request_identity)
+            throw std::logic_error("projected DSpark history belongs to a different session");
+        state->request_identity = request_identity;
+        projector.active = state;
+    } else {
+        if (!projector.fallback) projector.fallback = create_deepseek4_dspark_context_state();
+        auto &fallback = *projector.fallback;
+        if (fallback.request_identity != request_identity) {
+            fallback.end_pos = -1;
+            fallback.valid = 0;
+            fallback.request_identity = request_identity;
+        }
+        projector.active = projector.fallback;
     }
 }
 

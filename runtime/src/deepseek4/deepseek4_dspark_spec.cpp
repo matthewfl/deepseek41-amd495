@@ -1213,6 +1213,7 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     static std::mutex & execution_domain() { static std::mutex mutex; return mutex; }
     std::unique_ptr<DSparkRequestProgress> request_state;
     std::unique_ptr<DSparkSerialExecutionOwner> execution;
+    std::shared_ptr<DSparkContextKvState> projected_context;
     std::vector<float> noise_embed, local_hidden, confidence_hidden, padded_hidden, padded_confidence_hidden;
     std::vector<int32_t> noise_ids, draft_tok, tgt_am, round_tokens;
     std::vector<float> draft_confidence, step_confidence, spec_logits;
@@ -1537,6 +1538,12 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
     } while (!next_identity.compare_exchange_weak(request_identity, request_identity + 1,
                                                   std::memory_order_relaxed));
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (spec_env_flag("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE")) {
+        projected_context = create_deepseek4_dspark_context_state();
+        std::fprintf(stderr, "[ds4-spec] projected_context=%zuB per-session; allocation=%s\n",
+                     deepseek4_dspark_context_bytes(drafter),
+                     target_w.adaptive_runtime ? "mandatory-bank" : "standalone-backend");
+    }
     if (target_w.adaptive_runtime) observation_identity = target_w.adaptive_runtime->sample_request_identity();
 #endif
     round_tokens.reserve(size_t(q_cap));
@@ -1546,7 +1553,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
 }
 
 void DSparkSerialSession::Impl::bind_request() {
-    deepseek4_dspark_bind_request(request_identity);
+    deepseek4_dspark_bind_request(request_identity, projected_context);
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if (target_w.adaptive_runtime) {
         target_w.adaptive_runtime->begin_sample_request(observation_identity[0], observation_identity[1]);
@@ -2426,6 +2433,7 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
     // Retire whole-call resources before releasing their exclusion domain.
     // Normal local rounds have already returned each rollback view at yield.
     execution.reset();
+    projected_context.reset();
     flush_observations();
     if (whole_call_lease.owns_lock()) whole_call_lease.unlock();
     return ok;

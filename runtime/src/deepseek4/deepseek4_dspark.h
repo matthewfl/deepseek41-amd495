@@ -133,7 +133,14 @@ void free_deepseek4_dspark_drafter(DSparkDrafter & d);
 // Drop thread-local graph/allocation state that retains drafter tensor and
 // backend references. Called before releasing the drafter weights.
 // Invalidate incremental context contents when switching requests, retaining graph allocations.
-void deepseek4_dspark_bind_request(uint64_t request_identity);
+// Optional projected K/V is persistent per live session. The current serial
+// allowance contains one window; a paged scheduler must add this declared size
+// per additional admitted slot. Physical buffers also retain normal bank tickets.
+struct DSparkContextKvState;
+size_t deepseek4_dspark_context_bytes(const DSparkDrafter &draft);
+std::shared_ptr<DSparkContextKvState> create_deepseek4_dspark_context_state();
+void deepseek4_dspark_bind_request(uint64_t request_identity,
+    const std::shared_ptr<DSparkContextKvState> &state = {});
 void reset_deepseek4_dspark_runtime_cache();
 
 const char * deepseek4_dspark_last_error();

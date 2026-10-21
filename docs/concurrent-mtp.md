@@ -304,15 +304,37 @@ report that they cannot yield. Profiling ranges also end within the call.
 A session captures the registry's request sampling identity when initialized,
 restores it on every round and final handoff, and flushes accepted observations
 before yielding using the existing bounded journal readback. No expert-version
-roster is attached to a sequence. The incremental drafter context cache now
-invalidates its contents when the session identity changes while retaining its
-graph allocations; matching positions from different conversations cannot
-reuse each other's context.
+roster is attached to a sequence. Incremental projected K/V windows belong to
+their session; projection graphs and input staging remain shared under the
+execution domain. Switching sessions preserves each window and its append
+geometry. Previously, switching forced a full projection with a different GEMM
+shape from an isolated append, measurably changing draft hidden states.
 
 The actual-owner CPU fixture verifies locked-arena reuse after normal and
 exceptional retirement, probe cleanup, cancellation, and exclusion of another
 round while a full-snapshot session is alive. These lifecycle checks do not
-qualify concurrent serving: independent complete-model wrapper/step and
-interleaved numerical tests, followed by paged target verification integration,
-remain required before the launch guard can change. The borrowed model, cache,
+qualify concurrent serving. The synthetic numerical fixture now also checks
+isolated versus alternating sessions; paged target verification and scheduler
+integration remain required before the launch guard can change. The borrowed model, cache,
 backend, request budget and callback bindings must outlive their session.
+
+
+`ds41-gpu-dspark-session` uses the shared synthetic target and a complete small
+drafter. It checks acceptance and rejection, optional incremental context both
+off and on, exact per-round draft hidden states, target cache/features/logits,
+committed tokens, valid activation records with distinct request identities,
+and reborrowing the shared pinned rollback arena after every yield. Controlled
+vocabulary/Markov heads force the two acceptance cases; the attention, FFN,
+hyperconnection and captured-feature computations remain nontrivial. This is a
+correctness fixture, not a checkpoint quality or throughput result. Full-snapshot
+and cluster interleaving are excluded.
+
+Each optional projected context owns two F32 windows. The declared persistent
+payload is `2 * head_dim * sliding_window * draft_layers * sizeof(float)`:
+512 KiB per synthetic session and 1.5 MiB per official three-layer session.
+The current serial allowance contains one such window. Future paged startup
+planning must reserve this size for every additional simultaneously live slot;
+a serial reusable workspace promise cannot be credited to all slots. Actual
+backend buffers retain separate mandatory-bank physical tickets, are fenced
+before free, and are released on session completion. The numerical fixture
+checks distinct buffers and ownership retirement for both sessions.
