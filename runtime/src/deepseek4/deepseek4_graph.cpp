@@ -1,3 +1,4 @@
+#include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
 #include "dspark_context_geometry.h"
@@ -5401,12 +5402,11 @@ static ggml_tensor * build_moe_ffn(
         Ds4MoeRouting routing = build_moe_routing(ctx, cur, w, L, n_tokens, selection_bias);
         n_used = (int) routing.selected->ne[0];
         if (n_tokens<=5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
-            auto * adaptive=ggml_ds41_adaptive_ffn(ctx,cur,routing.selected,routing.weights,
-                L.adaptive_expert_pointers,L.adaptive_expert_formats,shared_out,
-                n_ff_exp,w.swiglu_clamp_exp);
-            if(L.adaptive_expert_usage)ggml_ds41_adaptive_ffn_set_journal(adaptive,L.adaptive_expert_usage);
-            if(adaptive_rows)adaptive->src[8]=ggml_cont(ctx,adaptive_rows);
-            return adaptive;
+            return luce::deepseek4::AdaptiveFfnGraphBindings{
+                L.adaptive_expert_pointers, L.adaptive_expert_formats,
+                L.adaptive_expert_usage, adaptive_rows}.build(
+                    ctx, cur, routing.selected, routing.weights, shared_out,
+                    n_ff_exp, w.swiglu_clamp_exp);
         }
         if (n_tokens > 5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
             return captured(ggml_ds41_bulk_ffn(ctx, cur, routing.selected, routing.weights,
@@ -7708,12 +7708,11 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
     if (routing_out) *routing_out = weights;
 
     if (n_tokens<=5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
-        auto * adaptive=ggml_ds41_adaptive_ffn(ctx,ffn_normed,hash_ids,weights,
-            L.adaptive_expert_pointers,L.adaptive_expert_formats,shared_out,
-            n_ff_exp,w.swiglu_clamp_exp);
-        if(L.adaptive_expert_usage)ggml_ds41_adaptive_ffn_set_journal(adaptive,L.adaptive_expert_usage);
-        if(adaptive_rows)adaptive->src[8]=ggml_cont(ctx,adaptive_rows);
-        return adaptive;
+        return luce::deepseek4::AdaptiveFfnGraphBindings{
+            L.adaptive_expert_pointers, L.adaptive_expert_formats,
+            L.adaptive_expert_usage, adaptive_rows}.build(
+                ctx, ffn_normed, hash_ids, weights, shared_out,
+                n_ff_exp, w.swiglu_clamp_exp);
     }
 
     if (n_tokens > 5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {

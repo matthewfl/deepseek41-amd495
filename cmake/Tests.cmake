@@ -223,3 +223,5 @@ ds41_cpu_test(ds41-baseline-demand-metrics tests/runtime/check_baseline_demand_m
 
 ds41_cpu_test(ds41-allocator-external-sizing tests/runtime/check_allocator_external_sizing.cpp)
 target_link_libraries(ds41-allocator-external-sizing PRIVATE ggml-cpu)
+ds41_cpu_test(ds41-adaptive-ffn-graph-sizing tests/runtime/check_adaptive_ffn_graph_sizing.cpp)
+target_link_libraries(ds41-adaptive-ffn-graph-sizing PRIVATE ggml-cpu)
