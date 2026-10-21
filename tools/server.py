@@ -130,6 +130,8 @@ class ServerConfig:
             env["LUCE_DS4_DRAFT_SWAP"] = "0"
         env["OMP_NUM_THREADS"] = str(self.threads)
         env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
+        # Server-owned provenance for payload-free startup planning.
+        env["LUCE_DS41_CHECKPOINT_CATALOG"] = str(self.state / "checkpoint.sqlite")
         if self.hot_index is not None:
             env["LUCE_DS41_NATIVE_HOT_INDEX"] = str(self.hot_index)
         return env

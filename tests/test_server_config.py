@@ -58,6 +58,14 @@ class ServerConfigTests(unittest.TestCase):
         self.assertNotIn("LD_LIBRARY_PATH", env)
         self.assertEqual(inherited["LUCE_DS41_CAPTURE_SAMPLES"], "0")
 
+    def test_checkpoint_catalog_is_derived_from_server_state(self):
+        config = self.load('[model]\ncheckpoint="weights"\n[adaptive]\nstate="owned-state"\n')
+        inherited = {"LUCE_DS41_CHECKPOINT_CATALOG": "/tmp/untrusted.sqlite"}
+        expected = str(config.state / "checkpoint.sqlite")
+        self.assertEqual(config.environment({})["LUCE_DS41_CHECKPOINT_CATALOG"], expected)
+        self.assertEqual(config.environment(inherited)["LUCE_DS41_CHECKPOINT_CATALOG"], expected)
+        self.assertEqual(inherited["LUCE_DS41_CHECKPOINT_CATALOG"], "/tmp/untrusted.sqlite")
+
     def test_incomplete_bootstrap_does_not_silently_select_an_old_checkpoint(self):
         config = self.load('[model]\ncheckpoint="weights"\n')
         with self.assertRaisesRegex(ValueError, "preparation must finish"):

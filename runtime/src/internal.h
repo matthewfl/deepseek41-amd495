@@ -279,6 +279,7 @@ struct TargetLoadPlan {
     bool ds41_startup_mtp = false; // Reserve only an explicitly planned startup draft.
     bool ds41_paged_workspace = false;
     std::string ds41_startup_draft_path;
+    std::string ds41_checkpoint_catalog; // Empty for legacy direct executor loads.
     int ds41_workspace_context = 0, ds41_workspace_slots = 1;
     uint64_t ds41_workspace_pool_tokens = 0;
     int ds41_diagnostic_max_context = 0; // explicit short-context admission profile only

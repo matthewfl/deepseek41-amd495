@@ -2526,6 +2526,8 @@ bool DeepSeek4Backend::load_model() {
                      cfg_.fused_verify_f16_kv ? "on" : "off",
                      prefill_attention_mode_name(cfg_.prefill_mode));
         TargetLoadPlan full_plan;
+        if (const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG"))
+            full_plan.ds41_checkpoint_catalog = catalog;
         full_plan.load_ds4_image_bias = !cfg_.mmproj_path.empty();
         full_plan.ds41_paged_workspace = cfg_.paged_attention;
         full_plan.ds41_workspace_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
