@@ -1,3 +1,4 @@
+#include "paged_gather_upload.h"
 #include "dspark_context_geometry.h"
 #include "deepseek4_paged_observation.h"
 #include "common/admitted_host_payload.h"
@@ -10999,10 +11000,8 @@ bool deepseek4_paged_gathered_step(
             if (px.raw_off < 0 ||
                 px.raw_off + px.raw_n > ex->paged_gather_n ||
                 (int64_t) row.raw_history.size() > px.raw_n) return false;
-            for (size_t i = 0; i < row.raw_history.size(); ++i) {
-                bundle_gather[(size_t) px.raw_off + i] =
-                    (int32_t) row.raw_history[i];
-            }
+            if (!fill_paged_gather_indices(
+                    {bundle_gather.data() + px.raw_off, size_t(px.raw_n)}, row.raw_history)) return false;
             for (int i = 0; i < 4; ++i) bundle_i64[(size_t) px.i64_base + 3 + i] = i;
             bundle_i64[(size_t) (7 * w.n_layer * lanes + il * lanes + lane)] =
                 px.raw_off - ex->paged[(size_t) il * lanes].raw_off + row.raw_history.size();
@@ -11013,13 +11012,14 @@ bool deepseek4_paged_gathered_step(
                     (int64_t) row.compressed_history.size() > px.comp_n) {
                     return false;
                 }
-                for (size_t i = 0; i < row.compressed_history.size(); ++i) {
-                    const int32_t value =
-                        (int32_t) row.compressed_history[i];
-                    bundle_gather[(size_t) px.comp_off + i] = value;
-                    if (px.index_off >= 0) {
-                        bundle_gather[(size_t) px.index_off + i] = value;
-                    }
+                if (!fill_paged_gather_indices(
+                        {bundle_gather.data() + px.comp_off, size_t(px.comp_n)},
+                        row.compressed_history)) return false;
+                if (px.index_off >= 0) {
+                    if (px.index_off + px.comp_n > ex->paged_gather_n ||
+                        !fill_paged_gather_indices(
+                            {bundle_gather.data() + px.index_off, size_t(px.comp_n)},
+                            row.compressed_history)) return false;
                 }
                 const int64_t cw = std::max<int64_t>(row.compressed_scatter, 0);
                 const int32_t ape = pos % ratio;
