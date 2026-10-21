@@ -4,12 +4,9 @@ import fcntl
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
 @contextmanager
 def exclusive_gpu(*, inherit=False, path=None):
-    lock = Path(path or os.environ.get("DS41_GPU_LOCK", ROOT / "build/gpu-tests.lock"))
+    lock = Path(path or os.environ.get("DS41_GPU_LOCK", Path.home() / ".cache" / "ds41-gpu.lock"))
     lock.parent.mkdir(parents=True, exist_ok=True)
     with lock.open("a") as stream:
         try:

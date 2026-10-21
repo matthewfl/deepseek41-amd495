@@ -77,8 +77,9 @@ Historical throughput measurements do not qualify the newly consolidated build.
 GPU fixtures are separate from CPU tests and default off. To compile them without
 running them, configure `DS41_BUILD_GPU_TESTS=ON` and build `ds41-gpu-tests`.
 They are registered with the `gpu` CTest label. When explicitly run, the runner
-shares an exclusive `build/gpu-tests.lock` with the manual server launcher; set `DS41_GPU_LOCK` to a common lock
-file when sharing the GPU with other jobs. Busy-lock skips are reported as skips.
+shares an exclusive `~/.cache/ds41-gpu.lock` with the manual server launcher
+and other worktrees. `DS41_GPU_LOCK` can override that path when coordinating
+with other jobs. Busy-lock skips are reported as skips.
 The optional `ds41-bench-mixed-ffn` target is an operator benchmark, not a model
 quality or end-to-end throughput test.
 

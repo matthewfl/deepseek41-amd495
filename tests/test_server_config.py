@@ -1,4 +1,5 @@
 import os
+import importlib.util
 from pathlib import Path
 import sys
 import tempfile
@@ -148,6 +149,24 @@ class ServerConfigTests(unittest.TestCase):
                         self.fail("second GPU owner was admitted")
             with exclusive_gpu(path=path) as lock:
                 self.assertFalse(os.get_inheritable(lock.fileno()))
+
+    def test_default_gpu_lock_is_shared_across_checkouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / "other-checkout" / "tools"
+            checkout.mkdir(parents=True)
+            copy = checkout / "gpu_lock.py"
+            copy.write_text((ROOT / "tools" / "gpu_lock.py").read_text())
+            spec = importlib.util.spec_from_file_location("other_gpu_lock", copy)
+            other = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(other)
+            with patch.dict(os.environ), patch("gpu_lock.Path.home", return_value=Path(tmp)):
+                os.environ.pop("DS41_GPU_LOCK", None)
+                with exclusive_gpu():
+                    with self.assertRaises(BlockingIOError):
+                        with other.exclusive_gpu():
+                            self.fail("another checkout bypassed the GPU owner")
+                with other.exclusive_gpu():
+                    pass
 
     def test_memory_allowance_is_automatic(self):
         with self.assertRaisesRegex(ValueError, "adaptive"):
