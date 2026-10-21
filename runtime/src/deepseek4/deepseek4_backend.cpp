@@ -1462,6 +1462,25 @@ bool DeepSeek4Backend::configure_mandatory_workspace() {
                 throw std::runtime_error("mandatory workspace requires zero preexisting pools and a clean provider boundary");
             mandatory_workspace_bound_=true;
         }
+        if (w_.admitted_kernel_pool_bytes) {
+            if (w_.admitted_kernel_pool_bytes > SIZE_MAX ||
+                w_.admitted_kernel_pool_bytes > capacity)
+                throw std::runtime_error("admitted kernel pool exceeds mandatory workspace");
+            const size_t pool_bytes = size_t(w_.admitted_kernel_pool_bytes);
+            ggml_cuda_eager_pool_stats existing{};
+            if (ggml_backend_cuda_get_eager_pool_stats(backend_, &existing)) {
+                // Reconfiguration can occur with retained live graphs. Never
+                // reinstall policy or retire owners merely to repeat binding.
+                if (existing.limit != pool_bytes)
+                    throw std::runtime_error("admitted kernel pool changed across lifecycle");
+            } else {
+                auto budget = std::make_shared<ggml_cuda_eager_pool_budget>(
+                    mandatory_workspace_provider_, pool_bytes);
+                if (!ggml_backend_cuda_set_eager_pool_budget(backend_, std::move(budget)))
+                    throw std::runtime_error(
+                        "admitted kernel pool requires the bound provider and qualified eager stream0");
+            }
+        }
         if(w_.engram_runtime&&!w_.engram_runtime->immutable_storage_pinned()){
             const size_t bytes=w_.engram_runtime->immutable_storage_bytes();
             auto ticket=ggml_backend_cuda_reserve_workspace(backend_,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
