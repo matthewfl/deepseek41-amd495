@@ -51,6 +51,7 @@
 #include "../common/pinned_stage.h"
 #include "../common/host_stream_flag.h"
 
+#include "prefill_initial_hc.h"
 #include "ggml.h"
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
@@ -13790,6 +13791,15 @@ bool deepseek4_prefill_layer_major(
         (!boundary_override || ds4_env_flag("LUCE_DS4_HYBRID_PREFILL_GPU_HC")) &&
         (!w.engram_runtime || ds4_engram_on_device()) &&
         ds4_env_flag("LUCE_DS41_DEVICE_ONLY_BOUNDARY");
+    if (band.device_only_boundary) {
+        const auto metadata=w.adaptive_runtime?w.adaptive_runtime->owner_metadata_pool():nullptr;
+        if (!initialize_prefill_hc(backend,embed,device_residual,n_embd,n_hc,n_tokens,metadata)) {
+            std::fprintf(stderr,"[ds41-boundary] bounded initial device HC replication failed\n");
+            return false;
+        }
+        band.device_initial_hc_valid=true;
+        std::fprintf(stderr,"[ds41-boundary] initial HC ready on device rows=%d host_hc_replication=0\n",n_tokens);
+    }
     unsigned pipeline_step = 0;
     // Engram rows depend only on a band's tokens: read once, ahead of the
     // pass, and reused by the band's second Engram layer.
