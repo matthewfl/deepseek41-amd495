@@ -534,6 +534,11 @@ int main() {
         weights.kv_source_flags = weights.index_source_flags = {1, 0};
         weights.kv_source_layer_ids = weights.index_source_layer_ids = {0};
     }
+    if (transition_only) {
+        // Long request: 128..148 compressed rows use indexed paged attention.
+        // Fresh short request: 56..76 stay entirely on the legacy gather path.
+        Access::weights(backend).n_indexer_top_k = 96;
+    }
     if (!lru_only) {
         ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30, transition_only ? size_t(8) << 30 : size_t(4) << 30);
         const auto &layer = Access::weights(backend).layers[0];
