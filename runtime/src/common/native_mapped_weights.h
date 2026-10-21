@@ -108,7 +108,14 @@ allocate_native_mapped_weights(ggml_context *ctx, ggml_backend_t backend,
         std::min(sample.available, sample.cgroup_headroom);
     if (available < required)
       return fail(
-          "mapped draft physical/cgroup admission failed before allocation");
+          "mapped draft physical/cgroup admission failed before allocation: available=" +
+          std::to_string(available) + " required=" + std::to_string(required) +
+          " deficit=" + std::to_string(required - available) +
+          " payload=" + std::to_string(total) + " owner=" + std::to_string(page) +
+          " future_workspace=" + std::to_string(policy.future_workspace_bytes) +
+          " host_guard=" + std::to_string(policy.host_reserve_bytes) +
+          " mem_available=" + std::to_string(sample.available) +
+          " cgroup_headroom=" + std::to_string(sample.cgroup_headroom));
     void *metadata = mmap(nullptr, page, PROT_READ | PROT_WRITE,
                           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (metadata == MAP_FAILED)

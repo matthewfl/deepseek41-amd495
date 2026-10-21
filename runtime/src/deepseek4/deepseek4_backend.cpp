@@ -2773,7 +2773,13 @@ bool DeepSeek4Backend::load_spec_drafter() {
     const auto mtp_future_workspace = [this]() -> uint64_t {
         if (mandatory_workspace_provider_) {
             const auto s=mandatory_workspace_provider_->bank()->snapshot();
-            return luce::deepseek4::mtp_unallocated_workspace(s.capacity,s.physical);
+            const uint64_t remaining = luce::deepseek4::mtp_unallocated_workspace(s.capacity,s.physical);
+            std::fprintf(stderr,
+                "[ds41-mtp-admission] bank_capacity=%zu bank_physical=%zu bank_used=%zu "
+                "bank_pending=%zu bank_prepaid=%zu bank_opaque=%zu future_workspace=%llu host_guard=%llu\n",
+                s.capacity, s.physical, s.used, s.pending, s.prepaid, s.opaque,
+                static_cast<unsigned long long>(remaining), 8ull << 30);
+            return remaining;
         }
         return luce::deepseek4::diagnostic_workspace_bytes(w_.admitted_diagnostic_max_context);
     };
