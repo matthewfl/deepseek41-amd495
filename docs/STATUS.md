@@ -516,3 +516,18 @@ GPU fixture compares exact logits, captured features, retained state and a
 continued q1 against canonical execution, including rejected learning-journal
 restoration; it passes in 1.08 seconds. Actual HTTP continuation reuse remains
 unqualified. The CPU suite passes 44/44 in 14.53 seconds.
+
+The sample-retention correction is implemented in `653624a`. Popularity and
+protection now depend on distinct recently observed request identities rather
+than global record volume. A bounded 64-identity ring handles interleaved
+streams; recent support uses eight identities. Rare underfilled/mature banks
+can rotate after two/four unseen identities, and continuously active banks have
+a finite 32-request collection tenure before equally supported challengers may
+rotate in. Sample capacities and quality thresholds are unchanged.
+
+The integrated policy and real-worker regressions pass (2/2, 4.32 seconds).
+The worker test retains a stable expert's 18 rows, 13 training and four distinct
+validation requests across 17 requests with 65 records each, while preserving
+bounded rare-expert turnover. This closes the demonstrated record-volume
+retention defect; actual new-process saved-candidate revalidation still needs
+qualification after the change.
