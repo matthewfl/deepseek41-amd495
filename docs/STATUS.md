@@ -569,3 +569,26 @@ with one compact publication before normal SIGTERM shutdown.
 Its actual saved payload also passes native decode and six-token bulk comparison
 with the CPU reference: NMSE 2.41404e-8 and 8.55446e-8 respectively. Evidence is
 in `official-integrated/candidate-native/96e4a3be...log`.
+
+The geometry-derived admission correction is implemented in `0e98640`. For
+two 73,728-token slots it reserves 17,697,382,400 bytes: the unchanged 16 GiB
+serial execution allowance plus 482,394,112 bytes of paged payload, 32,415,744
+bytes of bounded checkpoint state and 2,703,360 bytes of transport. One admitted
+capacity now feeds initial coverage/optional decisions, the actual bank, pressure
+accounting and MTP reserve calculations. Its CPU geometry/overflow/observed-peak
+regression passes; full-model confirmation is pending.
+
+The owning serial DSpark session (`c13f20f`) has a real bounded step method.
+Its complete synthetic target/drafter fixture compares the old compatibility
+wrapper with direct session steps in all-accept and forced-rejection cases: all
+eight tokens, acceptance, final logits/features and retained cache match exactly.
+The integrated session and final-q1 GPU fixtures pass 2/2 in 2.62 seconds; the
+actual-owner CPU fixture passes in 0.03 seconds after correcting its HIP SDK
+build dependencies. Safe multi-session yielding and paged MTP remain incomplete.
+
+The next machine-local run configuration is
+`official-integrated/concurrent-admitted/server.toml`. A root-created temporary
+delegated cgroup has been requested so the same loaded process can qualify
+concurrent requests, preexisting-candidate revalidation and controlled pressure
+without changing Codex's shared cgroup. No pressure or new full-model launch is
+claimed until that unit actually starts.
