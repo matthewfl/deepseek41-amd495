@@ -9,8 +9,10 @@ most to the current workload, and improve those choices over time.
 
 This document describes the intended system, including features that are not yet
 finished. [STATUS.md](STATUS.md) records what is implemented and what has actually
-been verified. In particular, official-checkpoint startup, integrated MTP, and the full adaptive
-serving lifecycle still require end-to-end qualification.
+been verified. Official-checkpoint startup and the single-stream 64K throughput
+targets have passed end-to-end qualification. Concurrent serving, continued MTP,
+memory-pressure recovery and the complete adaptive lifecycle still need their
+own qualification; those results cannot be inferred from the single-stream run.
 This is a design for review, not a claim that the current server meets it.
 
 ## What the server should deliver
@@ -33,8 +35,8 @@ For review, the proposed acceptance workload is one active sequence first, with
 concurrency reported separately. Decode counts committed output tokens, never
 rejected speculative proposals. Report end-to-end prefill including Engram I/O
 and scheduling, alongside executor-only timing and client-observed latency.
-Whether 500 TPS must hold across the whole 64K prompt, the final chunk at 64K,
-or both should be confirmed; publish both measurements to avoid ambiguity.
+The 500 TPS target applies to the complete cold 64K prompt. A final-chunk rate at
+64K is a separate diagnostic and cannot substitute for whole-prompt throughput.
 
 Good output quality matters more than reproducing exactly the same sampled text.
 The server measures expert approximation error on inputs observed in actual
@@ -96,8 +98,10 @@ The intended workflow is therefore:
 **Official checkpoint → validated catalog → initial representations → admitted
 resident coverage where memory permits → HTTP serving → observation and background refinement.**
 
-The launcher connects this preparation workflow to native startup. Full-model
-qualification of its newly prepared output is still required. The explicit
+The launcher connects this preparation workflow to native startup. Its prepared
+official-checkpoint output has completed a cold 64K request and a serial
+continuation; current-build and other lifecycle qualifications are recorded
+separately in [STATUS.md](STATUS.md). The explicit
 prepared-model import remains a compatibility path, not the final user interface.
 
 ## Precision is a policy, not a global conversion
