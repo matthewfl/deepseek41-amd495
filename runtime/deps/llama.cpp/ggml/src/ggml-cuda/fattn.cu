@@ -7,6 +7,7 @@
 #include "fattn-chunked.cuh"
 #include "fattn.cuh"
 #include "ds4-env.cuh"
+#include "pool-sizing.h"
 #include "ds4-causal.h"
 #include "qsa.cuh"
 
@@ -3136,6 +3137,19 @@ static bool ds4_fa_wmma_device(const int cc) {
     return ds4_fa_is_gfx1151(cc) || GGML_CUDA_CC_IS_RDNA4(cc);
 }
 
+// Exact raw element products shared by all DS4 pool allocations and their
+// non-executing bound. Every RAII buffer is charged independently by the pool.
+static size_t ds4_attention_pool_elements(size_t a, size_t b = 1,
+        size_t c = 1, size_t d = 1) {
+    return ggml_cuda_pool_checked_mul(ggml_cuda_pool_checked_mul(a, b),
+        ggml_cuda_pool_checked_mul(c, d));
+}
+static int ds4_attention_split_count() {
+    const char *value = getenv("GGML_CUDA_MLA_SPLIT_KV_COUNT");
+    const int count = value && *value ? atoi(value) : 4;
+    return count >= 16 ? 16 : count >= 8 ? 8 : 4;
+}
+
 static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst) {
     if (!ggml_flash_attn_ext_is_ds4(dst)) {
         return false;
@@ -3476,7 +3490,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     float * inverse_rope_coefficients = nullptr;
     if (inverse_rope.enabled) {
         inverse_rope_coefficients = inverse_rope_coefficients_alloc.alloc(
-            (size_t) n_tokens * 32 * 2);
+            ds4_attention_pool_elements(size_t(n_tokens), 32, 2));
         const int coefficient_count = n_tokens * 32;
         ds4_inverse_rope_coefficients_kernel<<<
             (coefficient_count + 255) / 256, 256, 0, stream>>>(
@@ -3486,7 +3500,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     float * forward_rope_coefficients = nullptr;
     if (inverse_rope.forward_q_enabled) {
         forward_rope_coefficients = forward_rope_coefficients_alloc.alloc(
-            (size_t) n_tokens * 32 * 2);
+            ds4_attention_pool_elements(size_t(n_tokens), 32, 2));
         const int coefficient_count = n_tokens * 32;
         ds4_forward_rope_coefficients_kernel<<<
             (coefficient_count + 255) / 256, 256, 0, stream>>>(
@@ -3495,7 +3509,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     ggml_cuda_pool_alloc<float> mean_k_alloc(ctx.pool());
     float * mean_k = nullptr;
     if (sparse) {
-        mean_k = mean_k_alloc.alloc((size_t) n_comp_blocks * 512);
+        mean_k = mean_k_alloc.alloc(ds4_attention_pool_elements(size_t(n_comp_blocks), 512));
         if (kv_f16) {
             ds4_fa_mean_comp_blocks_kernel<half>
                 <<<n_comp_blocks, 256, 0, stream>>>(
@@ -3530,7 +3544,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     if (bypass_sparse_selector) {
         ggml_cuda_pool_alloc<int> visibility_bounds_alloc(ctx.pool());
         int * visibility_bounds = visibility_bounds_alloc.alloc(
-            (size_t) n_tokens * 4);
+            ds4_attention_pool_elements(size_t(n_tokens), 4));
         ds4_fa_contiguous_causal_bounds_kernel<<<
             (n_tokens + 255) / 256, 256, 0, stream>>>(
                 visibility_bounds, n_tokens, n_kv, raw_rows, raw_window,
@@ -3602,7 +3616,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     if (compact_group4) {
         ggml_cuda_pool_alloc<int> visibility_bounds_alloc(ctx.pool());
         int * visibility_bounds = visibility_bounds_alloc.alloc(
-            (size_t) n_tokens * 4);
+            ds4_attention_pool_elements(size_t(n_tokens), 4));
         ggml_cuda_pool_alloc<int> indexed_rows_alloc(ctx.pool());
         ggml_cuda_pool_alloc<int> indexed_counts_alloc(ctx.pool());
         ggml_cuda_pool_alloc<int> indexed_owner_offsets_alloc(ctx.pool());
@@ -3614,12 +3628,12 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
         bool bounds_with_rows = false;
         if (indexed_mask) {
             indexed_rows = indexed_rows_alloc.alloc(
-                (size_t) n_tokens * indexed_capacity);
-            indexed_counts = indexed_counts_alloc.alloc((size_t) n_tokens);
+                ds4_attention_pool_elements(size_t(n_tokens), size_t(indexed_capacity)));
+            indexed_counts = indexed_counts_alloc.alloc(ds4_attention_pool_elements(size_t(n_tokens)));
             indexed_owner_offsets = indexed_owner_offsets_alloc.alloc(
-                (size_t) n_tokens * 257);
+                ds4_attention_pool_elements(size_t(n_tokens), 257));
             indexed_owner_ranks = indexed_owner_ranks_alloc.alloc(
-                (size_t) n_tokens * indexed_capacity);
+                ds4_attention_pool_elements(size_t(n_tokens), size_t(indexed_capacity)));
             const bool parallel_index_scan = n_comp_rows > 512 &&
                 getenv("GGML_DS4_FA_SERIAL_INDEX_SCAN") == nullptr;
             if (ratio4_causal) {
@@ -3989,11 +4003,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
             n_tokens <= split_kv_max_decode_tokens &&
             (segmented_kv || paged_kv || ds4_mla_split_kv_enabled(split_kv_default))) {
             // Read per launch like the other GGML_CUDA_MLA_* switches.
-            const int split_count_rt = [] {
-                const char * v = getenv("GGML_CUDA_MLA_SPLIT_KV_COUNT");
-                const int n = v && *v ? atoi(v) : 4;
-                return n >= 16 ? 16 : n >= 8 ? 8 : 4;
-            }();
+            const int split_count_rt = ds4_attention_split_count();
             const auto run_split = [&](auto split_tag) -> bool {
                 constexpr int split_count = decltype(split_tag)::value;
                 const int split_stride =
@@ -4001,7 +4011,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                     split_count;
                 ggml_cuda_pool_alloc<float> partial_alloc(ctx.pool());
                 float * partial = partial_alloc.alloc(
-                    (size_t) n_tokens * n_heads * split_count * (512 + 2));
+                    ds4_attention_pool_elements(size_t(n_tokens), size_t(n_heads), split_count, 512 + 2));
                 if (kv_f16 && mask->type == GGML_TYPE_F16) {
                     ds4_launch_flash_attn_d512_indexed_split<
                         half, half, split_count>(
@@ -4220,6 +4230,75 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
 }
 
 #endif // defined(GGML_USE_HIP)
+
+ggml_cuda_pool_fragment ggml_cuda_size_flash_attn_pool(const ggml_tensor *op, int device) {
+    ggml_cuda_pool_fragment result;
+    result.reason = "generic flash-attention scratch is not qualified";
+#if defined(GGML_USE_HIP)
+    if (!op || op->op != GGML_OP_FLASH_ATTN_EXT || !ggml_flash_attn_ext_is_ds4(op) ||
+        device < 0 || device >= ggml_cuda_info().device_count || !op->src[0] ||
+        !op->src[1] || !op->src[2]) return result;
+    const auto *query = op->src[0];
+    const auto *key = op->src[1];
+    const auto *map = op->src[9] && op->src[9]->type == GGML_TYPE_I32 ? op->src[9] : nullptr;
+    const bool segmented = op->src[7] && op->src[8];
+    // Validate casts/sums before calling production's int-based shape guard.
+    if (query->ne[1] < 1 || query->ne[1] > 8192 || query->ne[2] < 1 ||
+        query->ne[2] > 512 || key->ne[1] < 1 || key->ne[1] > INT_MAX / 4)
+        return result;
+    int64_t kv_rows = key->ne[1];
+    if (map) {
+        if (map->ne[0] < 1 || map->ne[0] > INT_MAX / 4) return result;
+        kv_rows += map->ne[0];
+    } else if (segmented) {
+        for (int input : {7, 8}) {
+            if (op->src[input]->ne[1] < 1 || op->src[input]->ne[1] > INT_MAX / 4) return result;
+            kv_rows += op->src[input]->ne[1];
+        }
+    }
+    if (kv_rows < 1 || kv_rows > INT_MAX / 2 ||
+        !ggml_cuda_ds4_flash_attn_d512_f32_supported(op)) return result;
+    try {
+        const size_t tokens = size_t(query->ne[1]), heads = size_t(query->ne[2]);
+        const int raw = ggml_get_op_params_i32(op, 4);
+        const int keep = ggml_get_op_params_i32(op, 5);
+        const auto layout = uint32_t(ggml_get_op_params_i32(op, 6));
+        const int block = (layout & 0xffffu) ? int(layout & 0xffffu) : 32;
+        const size_t compressed = size_t(kv_rows - raw);
+        const size_t blocks = (compressed + size_t(block) - 1) / size_t(block);
+        const auto flags = uint32_t(ggml_get_op_params_i32(op, 7));
+        if (flags & 1u) result.add(ds4_attention_pool_elements(tokens, 32, 2, sizeof(float)));
+        if (flags & 2u) result.add(ds4_attention_pool_elements(tokens, 32, 2, sizeof(float)));
+        if (keep > 0 && size_t(keep) < compressed && blocks)
+            result.add(ds4_attention_pool_elements(blocks, 512, sizeof(float)));
+        // Conservative union of visibility/compact branches: an early WMMA or
+        // streaming return may need fewer buffers. None survive this operator.
+        result.add(ds4_attention_pool_elements(tokens, 4, sizeof(int)));
+        if (keep < 0 && compressed) {
+            const size_t capacity = size_t(-keep);
+            result.add(ds4_attention_pool_elements(tokens, capacity, sizeof(int)));
+            result.add(ds4_attention_pool_elements(tokens, sizeof(int)));
+            result.add(ds4_attention_pool_elements(tokens, 257, sizeof(int)));
+            result.add(ds4_attention_pool_elements(tokens, capacity, sizeof(int)));
+            const bool ratio_causal = op->src[5] && !op->src[3];
+            const bool split_default = ds4_fa_is_gfx1151(ggml_cuda_info().devices[device].cc);
+            if (!ratio_causal && tokens <= 8 &&
+                (segmented || map || ds4_mla_split_kv_enabled(split_default)))
+                result.add(ds4_attention_pool_elements(tokens, heads,
+                    size_t(ds4_attention_split_count()), (512 + 2) * sizeof(float)));
+        }
+        result.supported = true;
+        result.reason = nullptr;
+    } catch (const std::bad_alloc &) {
+        result.reason = "DS4 attention scratch request overflow";
+    }
+#else
+    GGML_UNUSED(op);
+    GGML_UNUSED(device);
+#endif
+    return result;
+}
+
 
 template <int DKQ, int DV, int ncols2>
 static void ggml_cuda_flash_attn_ext_mma_f16_switch_ncols1(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {

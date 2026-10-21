@@ -1,6 +1,7 @@
 #include "argsort.cuh"
 #include "ds4-env.cuh"
 #include "top-k.cuh"
+#include "pool-sizing.h"
 
 #ifdef GGML_CUDA_USE_CUB
 #    include <cub/cub.cuh>
@@ -13,6 +14,23 @@ using namespace cub;
 #ifdef GGML_CUDA_USE_HIPCUB
 #    include <hipcub/hipcub.hpp>
 #endif
+
+// The allocation sites and non-executing query share these exact raw sizes.
+static size_t topk_elements(size_t rows, size_t columns) {
+    return ggml_cuda_pool_checked_mul(rows, columns);
+}
+static size_t topk_hierarchical_elements(size_t rows, size_t columns, size_t k) {
+    const size_t lists = ggml_cuda_pool_checked_add(columns, 4095) / 4096;
+    return topk_elements(topk_elements(rows, lists), k);
+}
+struct topk_tiled_requests { size_t level_a, level_b; };
+static topk_tiled_requests topk_tiled_elements(size_t rows, size_t columns, size_t k) {
+    const size_t lists = ggml_cuda_pool_checked_add(columns, 4095) / 4096;
+    const size_t per_group = 4096 / k;
+    return {ggml_cuda_pool_checked_mul(topk_elements(rows, lists), k),
+        ggml_cuda_pool_checked_mul(topk_elements(rows,
+            ggml_cuda_pool_checked_add(lists, per_group - 1) / per_group), k)};
+}
 
 #ifdef CUB_TOP_K_AVAILABLE
 
@@ -1447,7 +1465,7 @@ static void topk_hierarchical_block_radix_cuda(
     GGML_ASSERT(k == 512);
     GGML_ASSERT(ntiles >= 2 && ntiles <= 8);
     ggml_cuda_pool_alloc<int> candidates_alloc(
-        pool, (size_t) nrows * ncandidates);
+        pool, topk_hierarchical_elements(size_t(nrows), size_t(ncols), size_t(k)));
     int * candidates = candidates_alloc.get();
 
     const dim3 tile_blocks((unsigned) (nrows * ntiles), 1, 1);
@@ -1550,8 +1568,9 @@ static void topk_tiled_block_radix_cuda(
     GGML_ASSERT(k > 0 && k <= TILE_COLS / 2 && (k & (k - 1)) == 0);
     int nlists = (ncols + TILE_COLS - 1) / TILE_COLS;
     const int per_group = TILE_COLS / k;
-    ggml_cuda_pool_alloc<int> level_a(pool, (size_t) nrows * nlists * k);
-    ggml_cuda_pool_alloc<int> level_b(pool, (size_t) nrows * ((nlists + per_group - 1) / per_group) * k);
+    const auto requests = topk_tiled_elements(size_t(nrows), size_t(ncols), size_t(k));
+    ggml_cuda_pool_alloc<int> level_a(pool, requests.level_a);
+    ggml_cuda_pool_alloc<int> level_b(pool, requests.level_b);
     int * cur = nlists == 1 ? dst : level_a.get();
     k_topk_block_radix_tiles_f32_i32<16><<<(unsigned) (nrows * nlists), threads, 0, stream>>>(
         x, cur, ncols, nlists, k);
@@ -1581,10 +1600,17 @@ static int topk_block_radix_override() {
 }
 #endif
 
+#ifdef GGML_CUDA_USE_HIPCUB
+static bool topk_generic_block_radix(int device) {
+    return topk_block_radix_override() >= 0 ? topk_block_radix_override() == 1 :
+        GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[device].cc);
+}
+#endif
+
 // QSA's padded selection takes the block radix top-k -- one launch for all rows instead of a device-wide
 // sort per row -- by default on RDNA3.5 (as every k = 512 top-k there) and RDNA4. Both are stable
 // radix selections, so a row's 512 ids and their order do not change. GGML_DS4_TOPK_BLOCK_RADIX overrides.
-static bool topk_qsa_block_radix(int64_t ncols) {
+static bool topk_qsa_block_radix(int64_t ncols, int device) {
 #ifdef GGML_CUDA_USE_HIPCUB
     if (ncols <= 1024 || ncols > 32768) {
         return false;
@@ -1592,7 +1618,7 @@ static bool topk_qsa_block_radix(int64_t ncols) {
     if (topk_block_radix_override() >= 0) {
         return topk_block_radix_override() == 1;
     }
-    const int cc = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
+    const int cc = ggml_cuda_info().devices[device].cc;
     return GGML_CUDA_CC_IS_RDNA3_5(cc) || GGML_CUDA_CC_IS_RDNA4(cc);
 #else
     GGML_UNUSED(ncols);
@@ -1603,8 +1629,8 @@ static bool topk_qsa_block_radix(int64_t ncols) {
 // Whether the padded QSA route sorts several rows in one call with each row's
 // one-row result: the block radix and tiled top-k work row by row, while the
 // device-wide argsort sorts rows as segments (on CUDA, an unstable sort).
-static bool topk_qsa_rows_in_one_call(int64_t ncols) {
-    if (ncols <= 1024 || topk_qsa_block_radix(ncols)) {
+static bool topk_qsa_rows_in_one_call(int64_t ncols, int device) {
+    if (ncols <= 1024 || topk_qsa_block_radix(ncols, device)) {
         return true;   // no padded route (the runtime-count network runs per row), or the block radix top-k
     }
 #ifdef GGML_CUDA_USE_HIPCUB
@@ -1633,6 +1659,75 @@ bool ggml_cuda_top_k_qsa_supported(const ggml_tensor * op) {
 #endif
 }
 
+ggml_cuda_pool_fragment ggml_cuda_size_top_k_pool(const ggml_tensor *op, int device) {
+    ggml_cuda_pool_fragment result;
+    result.reason = "unsupported top-k layout/device";
+    if (!op || op->op != GGML_OP_TOP_K || !op->src[0] || device < 0 ||
+        device >= ggml_cuda_info().device_count || op->src[0]->type != GGML_TYPE_F32 ||
+        op->type != GGML_TYPE_I32 || !ggml_is_contiguous(op->src[0])) return result;
+    const auto *source = op->src[0];
+    const int64_t columns = source->ne[0], k = op->ne[0];
+    if (columns < 1 || columns > 65536 || k < 1 || k > columns) return result;
+    try {
+        size_t rows = 1;
+        for (int axis = 1; axis < GGML_MAX_DIMS; ++axis) {
+            if (source->ne[axis] < 1) return result;
+            rows = topk_elements(rows, size_t(source->ne[axis]));
+        }
+        if (rows > 8192) { result.reason = "top-k row count outside qualified chunk bound"; return result; }
+#ifdef CUB_TOP_K_AVAILABLE
+        result.reason = "device-wide CUB top-k temporary size is not qualified";
+        return result;
+#else
+        if (op->src[1]) {
+            if (!ggml_cuda_top_k_qsa_supported(op)) return result;
+            if (columns <= 1024) { result.supported = true; result.reason = nullptr; return result; }
+#ifdef GGML_CUDA_USE_HIPCUB
+            // QSA batches only the block/tiled radix routes. Every other
+            // large route recurses into a generic CUB sort, rejected below.
+            if (!topk_qsa_rows_in_one_call(columns, device)) {
+                result.reason = "QSA device-wide sort temporary size is not qualified";
+                return result;
+            }
+            if (topk_qsa_block_radix(columns, device)) {
+                if (columns > 5120) {
+                    result.add(topk_elements(topk_hierarchical_elements(rows, size_t(columns), size_t(k)), sizeof(int)));
+                }
+                result.supported = true; result.reason = nullptr; return result;
+            }
+#endif
+        }
+#ifdef GGML_CUDA_USE_HIPCUB
+        if (topk_generic_block_radix(device) && k == 512 && columns > 1024 && columns <= 32768) {
+            if (columns > 5120) {
+                result.add(topk_elements(topk_hierarchical_elements(rows, size_t(columns), size_t(k)), sizeof(int)));
+            }
+            result.supported = true; result.reason = nullptr; return result;
+        }
+        if (topk_block_radix_override() != 0 && columns > 4096 &&
+            ((k == 512 && columns > 32768) || k == 2048)) {
+            const auto requests = topk_tiled_elements(rows, size_t(columns), size_t(k));
+            result.add(topk_elements(requests.level_a, sizeof(int)));
+            result.add(topk_elements(requests.level_b, sizeof(int)));
+            result.supported = true; result.reason = nullptr; return result;
+        }
+#endif
+        if (columns > 1024) { result.reason = "generic CUB/argsort scratch is not qualified"; return result; }
+#if defined(GGML_CUDA_USE_CUB) || defined(GGML_CUDA_USE_HIPCUB)
+        const size_t shared = size_t(next_power_of_2(columns)) * sizeof(int);
+        if (shared > ggml_cuda_info().devices[device].smpb) {
+            result.reason = "CUB sort selected by shared-memory limit"; return result;
+        }
+        result.add(topk_elements(topk_elements(rows, size_t(columns)), sizeof(int)));
+#endif
+        result.supported = true; result.reason = nullptr; return result;
+#endif
+    } catch (const std::bad_alloc &) {
+        result.reason = "top-k scratch request overflow";
+        return result;
+    }
+}
+
 void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     const ggml_tensor * src0   = dst->src[0];
     const float *       src0_d = (const float *) src0->data;
@@ -1648,7 +1743,7 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
             const int64_t i0 = r % valid_t->ne[0], i1 = r / valid_t->ne[0];
             return (const int *) ((const char *) valid_t->data + i0*valid_t->nb[0] + i1*valid_t->nb[1]);
         };
-        if (nrows > 1 && !topk_qsa_rows_in_one_call(src0->ne[0])) {
+        if (nrows > 1 && !topk_qsa_rows_in_one_call(src0->ne[0], ctx.device)) {
             for (int64_t r = 0; r < nrows; ++r) {
                 ggml_tensor src_r = *src0, valid_r = *valid_t, dst_r = *dst;
                 src_r.data = (char *) src0->data + r*src0->nb[1];
@@ -1670,7 +1765,7 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
         // The <=1024 network is NOT padding-invariant: use its runtime count.
         if (src0->ne[0] > 1024) {
 #ifdef GGML_CUDA_USE_HIPCUB
-            if (topk_qsa_block_radix(src0->ne[0])) {
+            if (topk_qsa_block_radix(src0->ne[0], ctx.device)) {
                 const int ncols = (int) src0->ne[0];
                 if (ncols <= 5120) {
                     topk_block_radix_cuda(src0_d, dst_d, ncols, (int) nrows, 512, stream);
@@ -1723,9 +1818,7 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     }
 #elif defined(GGML_CUDA_USE_CUB) || defined(GGML_CUDA_USE_HIPCUB)  // CUB_TOP_K_AVAILABLE
 #ifdef GGML_CUDA_USE_HIPCUB
-    const bool block_radix_enabled = topk_block_radix_override() >= 0
-        ? topk_block_radix_override() == 1
-        : GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[ggml_cuda_get_device()].cc);
+    const bool block_radix_enabled = topk_generic_block_radix(ctx.device);
     if (block_radix_enabled &&
         k == 512 && ncols > 1024 && ncols <= 32768) {
         if (ncols <= 5120) {
@@ -1752,7 +1845,7 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     const size_t shared_mem     = ncols_pad * sizeof(int);
     const size_t max_shared_mem = ggml_cuda_info().devices[ggml_cuda_get_device()].smpb;
 
-    ggml_cuda_pool_alloc<int> temp_dst_alloc(pool, ncols * nrows);
+    ggml_cuda_pool_alloc<int> temp_dst_alloc(pool, topk_elements(size_t(nrows), size_t(ncols)));
     int *                     tmp_dst = temp_dst_alloc.get();
 
     if (shared_mem > max_shared_mem || ncols > 1024) {
@@ -1769,7 +1862,7 @@ void ggml_cuda_op_top_k(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
     // top-k for ncols <= 1024 (the common decode/verify case).
     if (ncols > 1024) {
 #ifdef GGML_CUDA_USE_HIPCUB
-        ggml_cuda_pool_alloc<int> temp_dst_alloc(pool, ncols * nrows);
+        ggml_cuda_pool_alloc<int> temp_dst_alloc(pool, topk_elements(size_t(nrows), size_t(ncols)));
         int *                     tmp_dst = temp_dst_alloc.get();
         argsort_f32_i32_cuda_cub(pool, src0_d, tmp_dst, ncols, nrows, GGML_SORT_ORDER_DESC, stream);
         CUDA_CHECK(cudaMemcpy2DAsync(dst_d, k * sizeof(int), tmp_dst, ncols * sizeof(int), k * sizeof(int), nrows,
