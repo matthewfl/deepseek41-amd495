@@ -47,6 +47,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
   `1e3448fb22822b1e22ba3e15ffbbb0a75208630a5727b85da30c9421075893ed`.
   The bounded run did **not** establish fresh validation/publication of an artifact
   present before process startup; this restart requirement remains inconclusive.
+  Its predecessor was deliberately excluded by the durable rollback quarantine;
+  the new candidate is not quarantined and is eligible for the next process.
   These are expert-local approximation measurements, not full-model quality.
   The server was stopped after recording final metrics; the qualifier is no
   longer running. Evidence: `paged-wmma/production-floor/learning-cold-reuse.json`.
@@ -70,8 +72,16 @@ in Git. Component correctness and full-model qualification are distinguished bel
   improved by median **1.93× for q2 / 2.87× for q3**. Controls contain all q1 nodes
   in one graph; this is not a comparison against separate backend calls.
   These results do **not** establish cold-cache or whole-model gains. Production
-  graph batching is being checked separately before integration and model loading.
-  Evidence: `paged-attention-batch/{oracle-gdb.log,results.json}`.
+  graph batching is integrated in `d0f303e`. It snapshots the raw union before
+  ring writes, captures each query/indexer selection chronologically, and defers
+  only attention. A coherent root build passed seven checks: 64K target prefix
+  acceptance/cancellation, its disabled-policy reference, production/metadata
+  topology agreement, the operator matrix, wide verification, WMMA engine, and
+  official combined sizing. The 12,334,473,216-byte floor is unchanged. The
+  backend's existing gfx1151 streaming-top-k default is now explicit in the
+  private AMD launch policy so execution and metadata select the same graph.
+  A normal full-model launch is loading; throughput remains unmeasured for this
+  build. Evidence: `paged-attention-batch/{oracle-gdb.log,results.json,integrated/}`.
 - **Production workspace admission implemented:** `d537c45` derives a complete
   supported-profile execution floor from authenticated target/draft descriptors.
   The official header-only query reports **14,116,667,392 bytes** of execution
