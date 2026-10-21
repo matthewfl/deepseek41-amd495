@@ -17,7 +17,7 @@ The intended behavior is defined in [design.md](design.md).
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
 | Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
-| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. The first combined target/draft startup failed the mapped-draft physical admission check before draft allocation. Cache allocations are already tracked by the mandatory ledger; the failure did not log the actual available/required breakdown, so its cause remains under investigation. Full-model MTP acceptance, rollback and throughput remain unverified. |
+| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. The first combined startup failed admission. A subsequent quiescent baseline-retirement handoff resampled actual headroom and successfully admitted the draft without weakening the host guard. Actual integrated MTP generated 32 tokens at 1K context, with native acceptance rate 0.85 and 8.966 decode TPS. The strict HTTP benchmark correctly failed because streaming usage omitted speculation metadata; repairing that serialization is required before 64K MTP qualification. Full-model long-context MTP throughput and rollback remain unverified. |
 
 ## Reading idle-learning evidence
 
@@ -380,3 +380,21 @@ decode TPS are historical comparison evidence, not current-build acceptance.
 Full checkpoint conversion can take substantially longer than a benchmark. It is
 paused during GPU throughput measurements to prevent CPU and NVMe contention from
 contaminating results. Each benchmark has a maximum ten-minute deadline.
+
+## Integrated MTP handoff evidence
+
+The `official-integrated/mtp-handoff/` run reached HTTP readiness with the
+main and draft artifacts loaded together. The handoff measured an initial
+1,326,686,208-byte deficit, retired baseline storage and resampled available
+memory from 32,036,048,896 to 33,389,367,296 bytes before admitting the draft.
+The draft and rollback/journal payload totalled 8,019,181,568 bytes; the
+8 GiB host guard was retained. This establishes actual startup, rather than
+merely an isolated loader or reservation test.
+
+The 1,024-token prompt completed all 32 requested output tokens. Native logs
+report speculative execution, acceptance 0.85, prefill 8.8539 seconds and decode
+3.5692 seconds. The HTTP result did not expose `usage.spec_decode_ran` or
+`usage.accept_rate`, so `--require-speculation` rejected it and stopped the
+pipeline before the 64K run. Its `performance_sample_complete=false` is
+intentional: native execution evidence does not repair an incomplete serving
+contract. The short-context 8.966 TPS does not establish an MTP speedup.
