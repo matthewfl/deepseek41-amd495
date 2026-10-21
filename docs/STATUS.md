@@ -48,9 +48,15 @@ in Git. Component correctness and full-model qualification are distinguished bel
   requests leaves fixed-length concurrent decode throughput unqualified.
   Evidence: `paged-wmma/initialized-gathers/pair-64k`,
   `pair-64k-continued`, `post-pair-short.json`, `post-lifecycle-metrics.json`.
-- **MTP:** normal local 2..4-stream launch is now implemented and enabled after
-  component tests. Current-build full-model MTP, continued MTP and speed remain
-  unqualified. Earlier serial full-model MTP was slower than AR.
+- **MTP:** normal two-stream startup, short requests and continued MTP now
+  pass after `658a2b3` stopped legacy defaults from enabling a kernel which
+  paged validation correctly rejects. The 1K/32 smoke completed with 85%
+  acceptance but only 23.74 prefill / 5.934 decode TPS. Its demand path loaded
+  25.3 GB and waited 39.8 seconds, mainly during prefill. Both 1K marker
+  requests and both continuations passed actual speculation, isolation and
+  prefix-reuse checks; early EOS does not qualify fixed-length decode.
+  The two-stream cold phase loaded about 114 GB cumulatively. No current
+  64K MTP speed claim is made from this memory-thrashing setup.
 - **Learning:** the fixed build completed a 32-request observed-input cohort
   plus one owner-publication probe. Expert 0/237 improved current held-out NMSE
   0.128595→0.115883 and older held-out NMSE 0.100342→0.084892; candidate
@@ -61,7 +67,14 @@ in Git. Component correctness and full-model qualification are distinguished bel
 - **Rollback:** full-model HTTP rollback of expert 0/237 completed durably in
   1.02 seconds, restoring the recorded baseline target and advancing owner
   version 1→2. The drained server then shut down normally (GDB exit 0).
-- **Pressure:** controlled host pressure and recovery remain unqualified.
+- **Pressure:** real delegated user-service tests observed moderate reserve-only
+  and severe decisions, restored `memory.high=max`, and completed a post-restore
+  request with baseline holes: 19 groups / 378 MB demand-loaded, 16 waits
+  totaling 0.575 seconds, healthy output and zero swap. Aggregate holes did not
+  increase, and extra optional retirement was not observed during idle pressure.
+  Source review identified an idle-owner guard that blocks reclamation when
+  baseline coverage is incomplete; this liveness gap is not yet fixed.
+  Quiet recovery was not established in the bounded 20-second observation.
 - The standard CPU workflow currently passes **56/56** registered tests.
 
 ## Implemented system
