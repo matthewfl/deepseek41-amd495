@@ -18,9 +18,14 @@ void DeepSeek4PagedObservationTransaction::adopt(
     rows_ = rows;
 }
 bool DeepSeek4PagedObservationTransaction::commit() {
+    return commit_prefix(rows_);
+}
+bool DeepSeek4PagedObservationTransaction::commit_prefix(uint32_t retained) {
     if (!active()) return true;
+    if (retained > rows_) throw std::invalid_argument("paged observation prefix");
+    if (!retained) { discard(); return true; }
     auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
-    if (!runtime_->commit_paged_batch(stream, rows_)) return false;
+    if (!runtime_->commit_paged_batch(stream, retained)) return false;
     discard();
     return true;
 }

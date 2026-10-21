@@ -50,6 +50,7 @@ struct DeepSeek4PagedTargetRound::Impl {
     Layout layout;
     std::unique_ptr<SeqSlotManager::TargetRound> reservation;
     DeepSeek4PagedMtpRollback rollback;
+    DeepSeek4PagedPrefixSnapshots snapshots;
     DeepSeek4PagedObservationTransaction observations;
     std::array<int32_t, max_rows> tokens{}, lane_slots{};
     std::array<int64_t, max_rows> positions{};
@@ -91,7 +92,8 @@ struct DeepSeek4PagedTargetRound::Impl {
             nullptr, nullptr, nullptr, weights.adaptive_runtime ? rows() : nullptr,
             logits(), size_t(max_rows) * weights.n_vocab, &capture, features(),
             size_t(max_rows) * capture.size() * weights.n_embd,
-            defer ? &observations : nullptr);
+            defer ? &observations : nullptr,
+            n > 1 ? &snapshots : nullptr);
     }
     bool cancel() noexcept {
         if (complete) return !failed;
@@ -155,6 +157,22 @@ bool DeepSeek4PagedTargetRound::verify(
         p.rollback.save(*p.cache, uint32_t(p.slot), p.position, count, blocks.data(), blocks.size(),
                          p.bytes(), p.layout.embeddings);
         p.saved = true;
+        p.snapshots = p.rollback.snapshots(*p.cache, max_rows, p.scratch);
+        if (count > 1) {
+            auto *mapped = static_cast<unsigned char *>(p.scratch->mapped_device_data());
+            p.snapshots.device_data = mapped + (p.snapshots.data-p.bytes());
+        }
+        // Engram lookup history is a CPU ring; snapshot only its accepted
+        // prefix here. Tensor state images are produced in chronological graph
+        // order during the single verification pass.
+        DeepSeek4EngramTokens history;
+        std::memcpy(&history,p.bytes(),sizeof(history));
+        for (uint32_t t=0;t+1<count;++t) {
+            if (p.weights.engram_runtime && p.weights.engram_runtime->n_layers() > 0)
+                history.put(p.position+int(t),input[t]);
+            std::memcpy(p.snapshots.data+size_t(t)*p.snapshots.stride,
+                        &history,sizeof(history));
+        }
         if (!p.weights.embedder.embed(input, int(count), p.embeddings()) || !p.run(count, true)) {
             p.cancel();
             return false;
@@ -169,9 +187,9 @@ bool DeepSeek4PagedTargetRound::commit(uint32_t retained) {
         if (retained == p.count) {
             if (!p.observations.commit()) { p.cancel(); return false; }
         } else {
-            p.observations.discard();
-            p.rollback.restore(*p.cache);
-            if (retained && !p.run(retained, false)) { p.cancel(); return false; }
+            ggml_backend_synchronize(p.backend);
+            p.rollback.retain_prefix(*p.cache,retained,p.snapshots);
+            if (!p.observations.commit_prefix(retained)) { p.cancel(); return false; }
         }
         ggml_backend_synchronize(p.backend);
         if (!p.reservation->commit(int(retained))) {

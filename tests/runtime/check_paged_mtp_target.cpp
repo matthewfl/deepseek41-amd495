@@ -159,7 +159,7 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, int accepted) {
     free_deepseek4_cache(dense);
 }
 void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
-                   ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel, bool invalid_rows = false) {
+                   ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel, bool invalid_rows = false, uint32_t verify_rows = 3) {
     DeepSeek4Cache dense;
     assert(create_deepseek4_cache(backend, weights, 256, dense));
     DeepSeek4PagedCache cache;
@@ -195,7 +195,7 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     const auto rollback_bytes = deepseek4_paged_mtp_rollback_bytes(cache, 5);
     std::vector<unsigned char> saved(rollback_bytes);
     DeepSeek4PagedMtpRollback reference_rollback;
-    reference_rollback.save(cache, admission.slot, 4, 3, blocks.data(), 2,
+    reference_rollback.save(cache, admission.slot, 4, verify_rows, blocks.data(), 2,
                             saved.data(), saved.size());
     const size_t bytes = DeepSeek4PagedTargetRound::scratch_bytes(weights, cache, 2);
     auto ticket = ggml_backend_cuda_reserve_workspace(backend, bytes,
@@ -204,15 +204,16 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
                                                std::move(ticket));
     bool poisoned = false;
     std::vector<float> target_logits;
-    const int32_t fed[]{4, 5, 6};
-    ds41_sample_row rows[3]{};
-    for (int i = 0; i < 3; ++i)
+    std::vector<float> accepted_features;
+    const int32_t fed[]{4, 5, 6, 7, 8};
+    ds41_sample_row rows[5]{};
+    for (uint32_t i = 0; i < verify_rows; ++i)
         rows[i] = {69, uint64_t(4 + i), manager.slot(admission.slot).handle.generation, 1};
     if (invalid_rows) rows[0].position = 500;
     {
         DeepSeek4PagedTargetRound round(backend, 0, weights, cache, manager,
             admission.slot, {0, 1}, scratch, [&] { poisoned = true; });
-        const bool verified = round.verify(fed, 3, reinterpret_cast<const uint64_t *>(rows));
+        const bool verified = round.verify(fed, verify_rows, reinterpret_cast<const uint64_t *>(rows));
         assert(verified != invalid_rows);
         assert(round.features().rows == 0); // no tentative tail publication
         if (invalid_rows) {
@@ -227,12 +228,21 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
             const auto features = round.features();
             assert(features.first_position == 4 && features.rows == size_t(retained));
             assert(features.columns == size_t(weights.n_embd) * 2 && features.owner);
+            accepted_features.assign(features.data,features.data+features.rows*features.columns);
             target_logits.assign(round.logits(), round.logits() + size_t(retained) * weights.n_vocab);
         }
     }
     const int committed = cancel || invalid_rows ? 0 : retained;
     assert(!poisoned && manager.slot(admission.slot).cur_pos == 4 + committed);
     assert(manager.slot(admission.slot).staged_tokens.empty());
+    std::vector<unsigned char> committed_state(deepseek4_paged_prefix_state_bytes(cache));
+    deepseek4_paged_prefix_save(cache,admission.slot,committed_state.data(),committed_state.size());
+    std::vector<std::vector<unsigned char>> committed_planes;
+    for (auto &layer:cache.layers)
+        for (auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+            committed_planes.emplace_back(plane?ggml_nbytes(plane):0);
+            if(plane) ggml_backend_tensor_get(plane,committed_planes.back().data(),0,committed_planes.back().size());
+        }
     const auto after = journal();
     for (int layer = 0; layer < 2; ++layer) {
         uint64_t added = 0;
@@ -258,16 +268,32 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         const uint8_t want = 1;
         std::vector<float> unused;
         std::vector<int32_t> argmax;
+        const std::vector<int> captures{0,1};
+        std::vector<float> reference_features(size_t(weights.n_embd)*captures.size());
         assert(deepseek4_paged_gathered_step(backend, 0, weights, cache, embedding.data(),
             fed + i, &position, &slot, 1, blocks.data(), 2, false, &want, unused, argmax,
             nullptr, nullptr, nullptr, reinterpret_cast<const uint64_t *>(rows + i),
-            reinterpret_cast<float *>(scratch->data()), size_t(weights.n_vocab)));
+            reinterpret_cast<float *>(scratch->data()), size_t(weights.n_vocab),
+            &captures,reference_features.data(),reference_features.size()));
+        std::vector<float> actual_features(accepted_features.begin()+size_t(i)*reference_features.size(),
+            accepted_features.begin()+size_t(i+1)*reference_features.size());
+        compare(actual_features,reference_features,"retained feature rows exact q1");
         std::vector<float> one(static_cast<float *>(scratch->data()),
                                 static_cast<float *>(scratch->data()) + weights.n_vocab);
         std::vector<float> observed(target_logits.begin() + size_t(i) * weights.n_vocab,
                                     target_logits.begin() + size_t(i + 1) * weights.n_vocab);
         compare(observed, one, "adapter retained logits vs actual q1 registry target");
     }
+    std::vector<unsigned char> reference_state(committed_state.size());
+    deepseek4_paged_prefix_save(cache,admission.slot,reference_state.data(),reference_state.size());
+    assert(reference_state==committed_state);
+    size_t plane_index=0;
+    for(auto &layer:cache.layers)
+        for(auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+            std::vector<unsigned char> reference(plane?ggml_nbytes(plane):0);
+            if(plane) ggml_backend_tensor_get(plane,reference.data(),0,reference.size());
+            assert(reference==committed_planes[plane_index++]);
+        }
     std::fprintf(stderr, "PASS admitted paged adapter retained%d cancel%d journal exact accepted routes\n",
                  retained, cancel || invalid_rows);
     scratch.reset();
@@ -303,7 +329,9 @@ int main() {
             for (int retained : {0, 1, 3}) check_long_adapter(backend, weights, adaptive, retained, false);
             check_long_adapter(backend, weights, adaptive, 0, true);
         } else {
-            for (int retained : {0, 1, 3}) check_adapter(backend, weights, adaptive, retained, false);
+            for (uint32_t q : {2U,3U,4U,5U})
+                for (uint32_t retained=0;retained<=q;++retained)
+                    check_adapter(backend,weights,adaptive,int(retained),false,false,q);
             check_adapter(backend, weights, adaptive, 0, true);
             check_adapter(backend, weights, adaptive, 0, false, true);
         }

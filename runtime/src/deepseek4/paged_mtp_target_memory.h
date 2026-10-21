@@ -14,6 +14,7 @@ inline size_t paged_mtp_multiply(size_t a, size_t b) {
     return a * b;
 }
 inline size_t paged_mtp_align(size_t n) { return paged_mtp_add(n, 63) / 64 * 64; }
+inline size_t paged_mtp_snapshot_align(size_t n) { return paged_mtp_add(n, 127) / 128 * 128; }
 // This is the same payload geometry the paged cache producer allocates: the
 // slot's raw/compressor tensors, Engram tokens, then at most ceil(rows/ratio)
 // overwritten compressed/index rows from each source layer.
@@ -38,7 +39,11 @@ inline size_t plan_paged_mtp_rollback(const DeepSeek4PagedCachePlan &cache,
             paged_mtp_add(size_t(layer.head_dim), layer.has_index ? size_t(layer.index_dim) : 0);
         bytes = paged_mtp_add(bytes, paged_mtp_multiply(paged_mtp_multiply(emitted, width), 2));
     }
-    return bytes;
+    const size_t state = paged_mtp_add(engram_bytes,
+        paged_mtp_add(size_t(cache.raw_bytes / cache.slots),
+                      size_t(cache.state_bytes / cache.slots)));
+    return paged_mtp_add(paged_mtp_snapshot_align(bytes),
+        paged_mtp_multiply(rows - 1, paged_mtp_snapshot_align(state)));
 }
 struct PagedMtpTargetMemoryLayout {
     size_t rollback = 0, embeddings, logits, features, tables, rows, total;

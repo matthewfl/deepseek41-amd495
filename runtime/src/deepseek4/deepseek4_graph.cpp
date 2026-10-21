@@ -1,3 +1,4 @@
+#include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
 #include "dspark_context_geometry.h"
 #include "deepseek4_paged_observation.h"
@@ -7261,6 +7262,8 @@ struct Ds4FusedVerifyCache {
             }
             return nullptr;
         }
+        std::shared_ptr<void> prefix_snapshot_owner;
+        std::shared_ptr<ggml_backend_buffer> prefix_snapshot_buffer;
         ggml_tensor * capture = nullptr;  // f32 [n_embd*ncap,q], token-major
         ggml_tensor * argmax = nullptr;   // i32 [q], optional greedy output
         bool vocab_split = false;         // built with the cluster vocabulary split head
@@ -10662,8 +10665,14 @@ bool deepseek4_paged_gathered_step(
         float * pinned_logits, size_t pinned_logits_capacity,
         const std::vector<int> * capture_layers,
         float * captured_features, size_t captured_features_capacity,
-        DeepSeek4PagedObservationTransaction * deferred_observations) {
+        DeepSeek4PagedObservationTransaction * deferred_observations,
+        const DeepSeek4PagedPrefixSnapshots * prefix_snapshots) {
     const auto step_t0 = Ds4TimingClock::now();
+    if (prefix_snapshots) {
+        if (!slots || !positions || lanes < 2) return false;
+        for (uint32_t t=0;t<lanes;++t)
+            if (slots[t] != slots[0] || positions[t] != positions[0]+t) return false;
+    }
     if (deferred_observations && deferred_observations->active()) return false;
     const std::vector<int> no_capture;
     const auto & capture_ids = capture_layers ? *capture_layers : no_capture;
@@ -10837,6 +10846,9 @@ bool deepseek4_paged_gathered_step(
     }
     if (!ds4_fused_ensure_fn_mirrors(mc, backend, w,
             rt->model.hc_layer_weights, rt->model.hc_output_weights)) return false;
+    key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->data)) : 0);
+    key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->stride) : 0);
+    key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->device_data)) : 0);
     vc.counter++;
     DeepSeek4FusedDecodeGraph * fg = nullptr;
     Ds4FusedVerifyCache::Extra * ex = nullptr;
@@ -10872,7 +10884,7 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hc_layer_weights, rt->model.hc_output_weights,
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
-                &cache, &prepared, bucket_history, admit_workspace)) {
+                &cache, &prepared, bucket_history, admit_workspace, prefix_snapshots)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);

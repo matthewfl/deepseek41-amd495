@@ -42,6 +42,7 @@
 #include "common/concurrency/paged_kv_pool.h"
 #include "deepseek4_paged_cache.h"
 #include "deepseek4_engram.h"
+#include "deepseek4_paged_prefix_snapshots.h"
 
 namespace luce::deepseek4 { class AdaptiveMixedRegistry; }
 
@@ -837,7 +838,8 @@ bool deepseek4_paged_gathered_step(
         float * pinned_logits = nullptr, size_t pinned_logits_capacity = 0,
     const std::vector<int> * capture_layers = nullptr,
     float * captured_features = nullptr, size_t captured_features_capacity = 0,
-    DeepSeek4PagedObservationTransaction * deferred_observations = nullptr);
+    DeepSeek4PagedObservationTransaction * deferred_observations = nullptr,
+    const DeepSeek4PagedPrefixSnapshots * prefix_snapshots = nullptr);
 void log_deepseek4_step_telemetry(
     const char * phase, int tokens, int steps, double wall_s,
     const DeepSeek4StepTelemetry & telemetry);

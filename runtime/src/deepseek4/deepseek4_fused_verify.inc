@@ -462,11 +462,31 @@ static bool ds4_build_fused_verify_graph(
         DeepSeek4PagedCache * paged_cache = nullptr,
         const std::vector<std::vector<DeepSeek4GatheredLaneRows>> * paged_rows = nullptr,
         bool paged_history_buckets = false,
-        const std::function<void(size_t)> &before_workspace_allocate = {}) {
+        const std::function<void(size_t)> &before_workspace_allocate = {},
+        const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
     const bool paged_mode = paged_cache && paged_rows;
+    if (prefix_snapshots) {
+        if (!paged_mode || !prefix_snapshots->owner || !prefix_snapshots->data ||
+            !prefix_snapshots->device_data || !prefix_snapshots->stride ||
+            prefix_snapshots->stride < prefix_snapshots->state_bytes ||
+            prefix_snapshots->state_bytes != deepseek4_paged_prefix_state_bytes(*paged_cache) ||
+            prefix_snapshots->prefixes != uint32_t(q-1) ||
+            prefix_snapshots->bytes / prefix_snapshots->stride < size_t(q-1))
+            return false;
+        ex.prefix_snapshot_owner = prefix_snapshots->owner;
+        auto *owner = new std::shared_ptr<void>(prefix_snapshots->owner);
+        auto buffer = ggml_backend_cuda_buffer_from_device_ptr(
+            ggml_backend_cuda_get_device_id(backend), prefix_snapshots->device_data,
+            prefix_snapshots->bytes, owner,
+            [](void *p){ delete static_cast<std::shared_ptr<void> *>(p); });
+        if (!buffer) { delete owner; return false; }
+        ex.prefix_snapshot_buffer = std::shared_ptr<ggml_backend_buffer>(buffer,
+            [](ggml_backend_buffer_t p){ggml_backend_buffer_free(p);});
+    }
+
     if (!paged_mode && !cache) return false;
     if (paged_mode) {
         if (q < 1 || q > 16 ||
@@ -1083,6 +1103,37 @@ static bool ds4_build_fused_verify_graph(
                     ctx, contexts, w.head_dim * w.n_head, 1, contexts->nb[1],
                     (size_t) t * contexts->nb[1]);
                 ggml_build_forward_expand(gf, ggml_cpy(ctx, lane_context, destination));
+                if (prefix_snapshots && t < q-1) {
+                    // These ordered graph nodes sit after every state write/rotation
+                    // for this lane and before the next lane mutates the slot.
+                    // Destinations are external admitted mappings, never allocator
+                    // scratch, so graph reuse cannot overwrite retained images.
+                    size_t offset = sizeof(DeepSeek4EngramTokens);
+                    for (int previous = 0; previous < il; ++previous)
+                        for (auto *plane : {paged_cache->layers[previous].raw_kv,
+                             paged_cache->layers[previous].attn_compressor.state_kv,
+                             paged_cache->layers[previous].attn_compressor.state_score,
+                             paged_cache->layers[previous].indexer_compressor.state_kv,
+                             paged_cache->layers[previous].indexer_compressor.state_score})
+                            if (plane) offset += plane->nb[2];
+                    for (auto *plane : {plc.raw_kv, plc.attn_compressor.state_kv,
+                         plc.attn_compressor.state_score, plc.indexer_compressor.state_kv,
+                         plc.indexer_compressor.state_score}) {
+                        if (!plane) continue;
+                        auto *source = ggml_view_2d(ctx,plane,plane->ne[0],plane->ne[1],
+                            plane->nb[1],size_t(rows.slot)*plane->nb[2]);
+                        auto *image = ggml_new_tensor_2d(ctx,plane->type,plane->ne[0],plane->ne[1]);
+                        if (offset > prefix_snapshots->state_bytes ||
+                            plane->nb[2] > prefix_snapshots->state_bytes-offset)
+                            return false;
+                        auto *address = prefix_snapshots->device_data + size_t(t)*prefix_snapshots->stride + offset;
+                        if (ggml_backend_tensor_alloc(ex.prefix_snapshot_buffer.get(),image,address) != GGML_STATUS_SUCCESS)
+                            return false;
+                        ggml_set_output(image);
+                        ggml_build_forward_expand(gf,ggml_cpy(ctx,source,image));
+                        offset += plane->nb[2];
+                    }
+                }
             }
             const auto rope = ds4_rope_params(w, ratio);
             attn_out = build_tail_rope_3d(

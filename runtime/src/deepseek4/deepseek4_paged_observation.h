@@ -16,6 +16,7 @@ public:
     void adopt(std::shared_ptr<luce::deepseek4::AdaptiveMixedRegistry> runtime,
                ggml_backend * backend, std::shared_ptr<void> lease, uint32_t rows);
     bool commit();
+    bool commit_prefix(uint32_t retained);
     void discard();
 private:
     std::shared_ptr<luce::deepseek4::AdaptiveMixedRegistry> runtime_;

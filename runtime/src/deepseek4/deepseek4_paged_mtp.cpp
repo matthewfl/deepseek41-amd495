@@ -2,6 +2,7 @@
 #include "deepseek4_internal.h"
 #include "deepseek4_paged_prefix.h"
 #include "deepseek4_page_layout.h"
+#include "paged_mtp_target_memory.h"
 
 #include <limits>
 #include <stdexcept>
@@ -36,7 +37,9 @@ size_t DeepSeek4PagedMtpRollback::required_bytes(
                 bytes = checked_add(bytes, plane->nb[1]);
         }
     }
-    return bytes;
+    return paged_mtp_add(paged_mtp_snapshot_align(bytes),
+        paged_mtp_multiply(max_rows - 1,
+                           paged_mtp_snapshot_align(deepseek4_paged_prefix_state_bytes(cache))));
 }
 
 void DeepSeek4PagedMtpRollback::save(
@@ -74,7 +77,7 @@ void DeepSeek4PagedMtpRollback::save(
                 const size_t offset = row * plane->nb[1];
                 if (offset > ggml_nbytes(plane) || plane->nb[1] > ggml_nbytes(plane) - offset)
                     throw std::invalid_argument("paged MTP compressed row bounds");
-                rows_.push_back({il, index, offset, plane->nb[1], used});
+                rows_.push_back({il, index, offset, plane->nb[1], used, t});
                 used = checked_add(used, plane->nb[1]);
             }
         }
@@ -88,6 +91,7 @@ void DeepSeek4PagedMtpRollback::save(
         ggml_backend_tensor_get(plane, static_cast<unsigned char *>(admitted_storage) + row.saved,
                                 row.offset, row.bytes);
     }
+    count_ = rows;
     cache_ = &cache;
     slot_ = slot;
     storage_ = admitted_storage;
@@ -104,10 +108,40 @@ void DeepSeek4PagedMtpRollback::restore(DeepSeek4PagedCache & cache) const {
                                 row.offset, row.bytes);
     }
 }
+DeepSeek4PagedPrefixSnapshots DeepSeek4PagedMtpRollback::snapshots(
+        const DeepSeek4PagedCache &cache, uint32_t max_rows,
+        std::shared_ptr<void> owner) const {
+    if (cache_ != &cache || !storage_ || max_rows < count_ || max_rows > 5 || !owner)
+        throw std::invalid_argument("paged prefix snapshot ownership");
+    const size_t stride = paged_mtp_snapshot_align(state_bytes_);
+    const size_t bytes = paged_mtp_multiply(max_rows - 1, stride);
+    auto *data = static_cast<unsigned char *>(storage_) + required_bytes(cache,max_rows) - bytes;
+    return {data, nullptr, bytes, stride, state_bytes_, count_ - 1, std::move(owner)};
+}
+void DeepSeek4PagedMtpRollback::retain_prefix(
+        DeepSeek4PagedCache &cache, uint32_t retained,
+        const DeepSeek4PagedPrefixSnapshots &snapshots) const {
+    if (cache_ != &cache || !storage_ || retained >= count_)
+        throw std::invalid_argument("paged retained prefix bounds");
+    if (!retained) { restore(cache); return; }
+    if (!snapshots.owner || !snapshots.data || retained > snapshots.prefixes ||
+        snapshots.stride < state_bytes_ || snapshots.state_bytes != state_bytes_ || snapshots.bytes / snapshots.stride < retained)
+        throw std::invalid_argument("paged retained prefix snapshot missing");
+    deepseek4_paged_prefix_restore(cache, slot_,
+        snapshots.data + size_t(retained-1)*snapshots.stride, state_bytes_);
+    for (const auto &row : rows_) {
+        if (row.token < retained) continue;
+        auto *plane = row.index ? cache.layers[row.layer].index_comp_kv
+                                : cache.layers[row.layer].comp_kv;
+        ggml_backend_tensor_set(plane, static_cast<unsigned char *>(storage_)+row.saved,
+                                row.offset,row.bytes);
+    }
+}
 void DeepSeek4PagedMtpRollback::clear() noexcept {
     cache_ = nullptr;
     storage_ = nullptr;
     state_bytes_ = 0;
+    count_ = 0;
     rows_.clear();
 }
 } // namespace luce::common

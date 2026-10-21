@@ -1,5 +1,6 @@
 #include "deepseek4/deepseek4_internal.h"
 #include "deepseek4/deepseek4_paged_mtp.h"
+#include "deepseek4/deepseek4_paged_prefix.h"
 #include "deepseek4/paged_mtp_target_memory.h"
 #include "ggml-cpu.h"
 #include <cassert>
@@ -70,6 +71,47 @@ int main() {
                 ggml_backend_tensor_get(plane, actual.data(), 0, actual.size());
                 for (auto byte : actual) assert(byte == 0x37);
             }
+        if (count > 1) {
+            // The graph producer writes this same serialized image after each
+            // lane. Emulate one accepted prefix with distinct live tensor data,
+            // then verify that rejected emissions alone get their preimages.
+            rollback.save(cache,0,127,count,blocks,4,arena.data(),arena.size());
+            auto snapshots = rollback.snapshots(cache,count,std::make_shared<int>(1));
+            for (auto &layer : cache.layers)
+                for (auto *plane : {layer.raw_kv,layer.attn_compressor.state_kv,
+                                     layer.attn_compressor.state_score})
+                    ggml_backend_tensor_memset(plane,0x55,0,plane->nb[2]);
+            cache.engram_tokens[0].put(127,91);
+            deepseek4_paged_prefix_save(cache,0,snapshots.data,snapshots.stride);
+            for (auto &layer : cache.layers) {
+                ggml_backend_tensor_memset(layer.raw_kv,0xAA,0,layer.raw_kv->nb[2]);
+                for (uint32_t t=0;t<count;++t) {
+                    const uint32_t position=127+t;
+                    if ((position+1)%2) continue;
+                    const size_t row=blocks[position/128]*64+(position%128)/2;
+                    for (auto *plane:{layer.comp_kv,layer.index_comp_kv})
+                        ggml_backend_tensor_memset(plane,0xAA,row*plane->nb[1],plane->nb[1]);
+                }
+            }
+            rollback.retain_prefix(cache,1,snapshots);
+            assert(cache.engram_tokens[0].at(127)==91);
+            for (auto &layer:cache.layers) {
+                std::vector<unsigned char> raw(layer.raw_kv->nb[2]);
+                ggml_backend_tensor_get(layer.raw_kv,raw.data(),0,raw.size());
+                for (auto b:raw) assert(b==0x55);
+                for (uint32_t t=0;t<count;++t) {
+                    const uint32_t position=127+t;
+                    if ((position+1)%2) continue;
+                    const size_t row=blocks[position/128]*64+(position%128)/2;
+                    for (auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+                        std::vector<unsigned char> value(plane->nb[1]);
+                        ggml_backend_tensor_get(plane,value.data(),row*plane->nb[1],value.size());
+                        for(auto b:value) assert(b==(t==0?0xAA:0x37));
+                    }
+                }
+            }
+            rollback.restore(cache);
+        }
         bool rejected = false;
         try { rollback.save(cache, 0, 127, count, blocks, 1, arena.data(), arena.size()); }
         catch (const std::invalid_argument &) { rejected = true; }
