@@ -158,6 +158,13 @@ if(DS41_BUILD_SERVER AND UNIX)
     target_link_libraries(ds41-mtp-execution-lifetime PRIVATE luce_common hip::host Threads::Threads)
     add_test(NAME ds41-mtp-execution-lifetime COMMAND ds41-mtp-execution-lifetime)
     set_tests_properties(ds41-mtp-execution-lifetime PROPERTIES LABELS cpu TIMEOUT 30)
+    add_executable(ds41-sse-incremental tests/runtime/check_sse_incremental.cpp)
+    target_compile_features(ds41-sse-incremental PRIVATE cxx_std_17)
+    target_compile_options(ds41-sse-incremental PRIVATE -UNDEBUG)
+    target_include_directories(ds41-sse-incremental PRIVATE runtime/src runtime/src/common)
+    target_link_libraries(ds41-sse-incremental PRIVATE luce_common Threads::Threads)
+    add_test(NAME ds41-sse-incremental COMMAND ds41-sse-incremental)
+    set_tests_properties(ds41-sse-incremental PROPERTIES LABELS cpu TIMEOUT 30)
     add_executable(ds41-http-lifecycle tests/runtime/check_http_lifecycle.cpp
         runtime/src/server/http_server.cpp runtime/src/server/expert_admin.cpp runtime/src/server/scheduler.cpp
         runtime/src/server/model_card.cpp runtime/src/server/prompt_normalize.cpp)

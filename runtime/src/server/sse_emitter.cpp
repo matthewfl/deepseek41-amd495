@@ -28,6 +28,27 @@ static bool starts_with_potential_bare_json_tool(const std::string & text,
     return first != std::string::npos && text[first] == '{';
 }
 
+// With no tools, retain only a suffix that could become a control delimiter.
+// A fixed tool-parser window delays short ordinary answers until finish.
+static size_t plain_text_holdback(const std::string &text,
+                                  const std::vector<std::string> &stops) {
+    size_t retained = 0;
+    const auto consider = [&](const std::string &delimiter) {
+        if (delimiter.empty()) return;
+        const size_t maximum = std::min(text.size(), delimiter.size() - 1);
+        for (size_t length = maximum; length > retained; --length) {
+            if (text.compare(text.size() - length, length, delimiter, 0, length) == 0) {
+                retained = length;
+                break;
+            }
+        }
+    };
+    consider(THINK_OPEN);
+    consider(THINK_CLOSE);
+    for (const auto &stop : stops) consider(stop);
+    return retained;
+}
+
 static std::string gen_item_id() {
     static std::atomic<uint64_t> ctr{0};
     char buf[32];
@@ -444,7 +465,9 @@ std::vector<std::string> SseEmitter::emit_token(const std::string & raw_piece) {
                 continue;
             }
             // No close tag yet — emit safe prefix if window is large enough
-            const size_t holdback = std::max(tool_syntax_holdback(tools_), stop_holdback_);
+            const size_t holdback = has_request_tools(tools_)
+                ? std::max(tool_syntax_holdback(tools_), stop_holdback_)
+                : plain_text_holdback(window_, stop_sequences_);
             if (window_.size() > holdback) {
                 size_t cut = utf8_safe_len(window_, window_.size() - holdback);
                 if (cut == 0) break;  // not enough complete chars yet
@@ -520,8 +543,9 @@ std::vector<std::string> SseEmitter::emit_token(const std::string & raw_piece) {
         }
 
         // No tags found — emit safe prefix
-        const size_t holdback = std::max(tool_syntax_holdback(tools_),
-                                         stop_holdback_);
+        const size_t holdback = has_request_tools(tools_)
+            ? std::max(tool_syntax_holdback(tools_), stop_holdback_)
+            : plain_text_holdback(window_, stop_sequences_);
         if (window_.size() > holdback) {
             size_t cut = utf8_safe_len(window_, window_.size() - holdback);
             // When tools are declared, a trailing identifier run may be a
