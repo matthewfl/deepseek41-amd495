@@ -53,9 +53,9 @@ private:
 
 public:
   VmmBaselineSource(const std::string &path, std::vector<LayerSpec> specs,
-                    size_t group_experts, int device)
+                    size_t group_experts, int device, size_t resident_limit=SIZE_MAX)
       : device_(device), pool_(PinnedOwnerPool::create(metadata_bytes)),
-        physical_(total(specs)) {
+        physical_(std::min(total(specs),resident_limit)) {
     fd_ = open(path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd_ < 0)
       throw std::runtime_error("baseline source open failed");
@@ -185,14 +185,19 @@ public:
   // Blocking startup bootstrap only. Once serving, the catalog does all reload
   // work asynchronously and exposes degraded readiness until coverage is full.
   static std::shared_ptr<VmmBaselineCatalog>
-  bootstrap(const std::shared_ptr<VmmBaselineSource> &source) {
+  bootstrap(const std::shared_ptr<VmmBaselineSource> &source, size_t resident_limit=SIZE_MAX) {
     auto catalog = VmmBaselineCatalog::create_pinned(
         source->pool_, [source](int layer, size_t group) {
           return source->load(layer, group);
         });
+    catalog->set_resident_limit(resident_limit);
+    size_t used=0;
     for (auto &l : source->layers_)
-      for (size_t g = 0; g < l.arena->group_count(); g++)
-        catalog->adopt(l.spec.layer, g, source->load(l.spec.layer, g));
+      for (size_t g = 0; g < l.arena->group_count(); g++) {
+        const size_t bytes=l.arena->group_bytes();
+        if(bytes<=resident_limit-used){catalog->adopt(l.spec.layer,g,source->load(l.spec.layer,g));used+=bytes;}
+        else catalog->adopt_missing(l.spec.layer,g,bytes);
+      }
     catalog->start();
     return catalog;
   }

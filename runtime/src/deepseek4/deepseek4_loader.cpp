@@ -2373,6 +2373,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
 
     const bool baseline_vmm_enabled = std::getenv("LUCE_DS41_BASELINE_VMM") &&
         std::strcmp(std::getenv("LUCE_DS41_BASELINE_VMM"),"1")==0;
+    size_t baseline_resident_limit=SIZE_MAX;
     size_t baseline_vmm_bytes=0,baseline_vmm_guards=0,baseline_group_experts=2,baseline_vmm_granularity=4096;
 #if defined(__linux__) && defined(LUCE_BACKEND_HIP)
     std::shared_ptr<luce::common::VmmBaselineSource> baseline_source;
@@ -2503,7 +2504,22 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             if(quality.inside_mandatory_bank&&!adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN"))
                 throw std::runtime_error("quality mandatory parent requires adaptive mixed FFN");
             if(quality.workspace_bytes>workspace_and_io)throw std::runtime_error("quality private ceiling exceeds mandatory workspace");
-            const uint64_t required=weights+mtp_reserve+workspace_and_io+host_reserve+session_quota+quality.teacher_bytes+quality.additional_workspace_bytes();
+            uint64_t required=weights+mtp_reserve+workspace_and_io+host_reserve+session_quota+quality.teacher_bytes+quality.additional_workspace_bytes();
+            if(baseline_vmm_enabled) {
+                const uint64_t mandatory=required-baseline_vmm_bytes;
+                // A routed bulk operation may need all experts of one layer.
+                // Keep that minimum serviceable even with partial coverage.
+                uint64_t minimum_layer=0;
+                for(size_t layer=0;layer<n_layer;++layer){
+                    uint64_t layer_bytes=0;
+                    for(const auto&a:allocs)if(a.vmm_layer==int(layer))layer_bytes+=a.file_size;
+                    minimum_layer=std::max(minimum_layer,layer_bytes);
+                }
+                const auto admission=luce::common::admit_baseline_startup(available,mandatory,baseline_vmm_bytes,minimum_layer);
+                baseline_resident_limit=size_t(admission.resident_limit);
+                required=mandatory+admission.resident_limit;
+                std::fprintf(stderr,"[ds41-baseline-admission] full_payload=%.3fGiB resident_limit=%.3fGiB mandatory=%.3fGiB minimum_layer=%.3fGiB partial=%d missing_groups_demand_loaded=1\n",baseline_vmm_bytes/1073741824.,admission.resident_limit/1073741824.,mandatory/1073741824.,minimum_layer/1073741824.,int(admission.partial));
+            }
             std::fprintf(stderr,"[ds41-adaptive-admission] sequence_quality_teacher=%.1fMiB workspace=%.1fMiB workspace_inside_mandatory=%d extra_workspace=%.1fMiB\n",quality.teacher_bytes/1048576.,quality.workspace_bytes/1048576.,int(quality.inside_mandatory_bank),quality.additional_workspace_bytes()/1048576.);
             std::fprintf(stderr,"[ds41-adaptive-admission] persistent_session_snapshot_quota=%.3fGiB separately reserved; no workspace credit\n",session_quota/1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] weights=%.3fGiB mtp_reserved=%.3fGiB workspace_io=%.1fGiB diagnostic_max_context=%d host_reserve=8GiB available=%.3fGiB required=%.3fGiB\n",
@@ -2605,8 +2621,8 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             }
             for(auto&coverage:seen)for(bool present:coverage)if(!present)throw std::runtime_error("incomplete baseline projection roster");
             int device=0;if(hipGetDevice(&device)!=hipSuccess)throw std::runtime_error("baseline device lookup failed");
-            baseline_source=std::make_shared<Source>(path,std::move(specs),baseline_group_experts,device);
-            baseline_catalog=Source::bootstrap(baseline_source);
+            baseline_source=std::make_shared<Source>(path,std::move(specs),baseline_group_experts,device,baseline_resident_limit);
+            baseline_catalog=Source::bootstrap(baseline_source,baseline_resident_limit);
             for(size_t layer=0;layer<n_layer;layer++)for(size_t slot=0;slot<3;slot++){
                 auto arena=baseline_source->arena(int(layer));
                 auto*owner=new std::shared_ptr<luce::common::VmmBaselineCatalog>(baseline_catalog);
@@ -2620,7 +2636,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             auto combined=ggml_backend_multi_buffer_alloc_buffer(all.data(),all.size());
             if(!combined)throw std::runtime_error("baseline aggregate buffer failed");
             buf=combined;extras.clear();
-            std::fprintf(stderr,"[ds41-baseline-vmm] resident_bytes=%zu metadata=8MiB staging=8MiB group_experts=%zu ready=1 original_tensor_strides=1\n",baseline_source->charged_baseline_bytes(),baseline_group_experts);
+            std::fprintf(stderr,"[ds41-baseline-vmm] resident_bytes=%zu metadata=8MiB staging=8MiB group_experts=%zu ready=%d original_tensor_strides=1\n",baseline_source->charged_baseline_bytes(),baseline_group_experts,int(baseline_catalog->ready()));
         }catch(const std::exception&error){
             for(auto part:extras)ggml_backend_buffer_free(part);
             if(split_buf)ggml_backend_buffer_free(split_buf);
