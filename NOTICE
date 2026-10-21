@@ -4,3 +4,6 @@ Lucebox license: third_party/licenses/Lucebox-Apache-2.0.txt.
 GGML source provenance and license: runtime/deps/llama.cpp/VENDOR.md and LICENSE.
 Additional third-party notices remain with their respective vendored source.
 rocWMMA and nlohmann/json versions and licenses are under third_party/.
+Checkpoint Engram/tokenizer metadata construction is adapted from kyuz0/ds4
+(gguf-tools/deepseek41_metadata.py), which follows DeepSeek inference/engram.py.
+Its MIT license is retained at third_party/licenses/ds4-MIT.txt.

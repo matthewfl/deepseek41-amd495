@@ -1,0 +1,140 @@
+"""Server-owned, locked and restartable official-checkpoint preparation."""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+
+from build_catalog import build_catalog
+from checkpoint_metadata import build_metadata
+
+RECIPE = "ds41-iq2-iq2-q2k-native-row264-v1"
+COMPONENTS = ["w1.weight", "w3.weight", "w2.weight", "w1.scale", "w3.scale", "w2.scale"]
+
+
+def atomic_json(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as stream:
+            json.dump(value, stream, sort_keys=True, separators=(",", ":"))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def official_index(catalog: Path, checkpoint: Path) -> dict:
+    """Translate the validated range catalog into the native registry interface."""
+    with sqlite3.connect(catalog) as db:
+        metadata = dict(db.execute("SELECT key,value FROM metadata"))
+        config = json.loads((checkpoint / "config.json").read_text())["text_config"]
+        shards = {}
+        for name, size, mtime, start, digest in db.execute(
+                "SELECT name,bytes,mtime_ns,data_start,header_sha256 FROM shards"):
+            path = checkpoint / name
+            stat = path.stat()
+            if (stat.st_size, stat.st_mtime_ns) != (size, mtime):
+                raise ValueError(f"source shard changed while preparing: {name}")
+            shards[name] = dict(path=str(path), file_bytes=size, file_mtime_ns=mtime,
+                                file_device=stat.st_dev, file_inode=stat.st_ino,
+                                data_start=start, header_sha256=digest)
+        grouped = {}
+        query = """SELECT e.layer,e.expert,e.projection,e.kind,t.name,t.shard,t.offset,t.bytes,t.dtype,t.shape
+                   FROM expert_parts e JOIN tensors t ON t.name=e.tensor WHERE e.family='main'
+                   ORDER BY e.layer,e.expert"""
+        for layer, expert, projection, kind, name, shard, offset, size, dtype, shape in db.execute(query):
+            slot = COMPONENTS.index(projection + "." + kind)
+            part = dict(shards[shard], slot=slot, tensor=name, offset=offset,
+                        bytes=size, dtype=dtype, shape=json.loads(shape))
+            grouped.setdefault((layer, expert), {})[slot] = part
+    experts = []
+    for (layer, expert), parts in sorted(grouped.items()):
+        if sorted(parts) != list(range(6)):
+            raise ValueError("incomplete expert source index")
+        ordered = [parts[i] for i in range(6)]
+        experts.append(dict(layer=layer, expert=expert, family="main", format=4,
+                            parts=ordered, total_bytes=sum(p["bytes"] for p in ordered)))
+    return dict(schema="ds41-official-fp4-ranges-v1", format=4, payload_read=False,
+                payload_hashes_verified=False, component_order=COMPONENTS,
+                source_root=str(checkpoint), source_identity=metadata["source_identity"],
+                source_revision=metadata["source_revision"], config_sha256=metadata["config_sha256"],
+                index_sha256=metadata["index_sha256"], dim=config["hidden_size"],
+                inter=config["moe_intermediate_size"], experts=experts)
+
+
+def artifact_record(path: Path) -> dict:
+    """Bounded integrity check plus identity of the immutable completed artifact.
+
+    Payloads are verified by the converter before publication. Reuse checks the
+    header and the recorded file identity, rather than rereading hundreds of GB.
+    """
+    with path.open("rb") as stream:
+        prefix = stream.read(24)
+        if len(prefix) != 24 or prefix[:4] != b"GGUF":
+            raise ValueError("prepared artifact is not a GGUF")
+        # The bounded prefix hash detects header edits; stat identity detects
+        # replacement/truncation and ordinary in-place changes elsewhere.
+        stream.seek(0)
+        header = stream.read(4 * 1024 * 1024)
+        stat = os.fstat(stream.fileno())
+    return dict(bytes=stat.st_size, mtime_ns=stat.st_mtime_ns, device=stat.st_dev,
+                inode=stat.st_ino, prefix_sha256=hashlib.sha256(header).hexdigest())
+
+
+def prepare(checkpoint: Path, state: Path, converter: Path, threads: int = 8) -> tuple[Path, Path]:
+    checkpoint, state = checkpoint.resolve(), state.resolve()
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "preparation.lock").open("a+b") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        catalog = state / "checkpoint.sqlite"
+        revision = hashlib.sha256((checkpoint / "model.safetensors.index.json").read_bytes()).hexdigest()
+        summary = build_catalog(checkpoint, catalog, revision, replace=True)
+        identity = summary["source_identity"]
+        target = state / "prepared" / identity / RECIPE
+        target.mkdir(parents=True, exist_ok=True)
+        model, index = target / "model.gguf", target / "official-experts.json"
+        manifest = target / "manifest.json"
+        source_index = official_index(catalog, checkpoint)
+        # Always refresh descriptor identity: copied/moved immutable sources can
+        # retain contents while changing device/inode.
+        atomic_json(index, source_index)
+        if manifest.exists() and model.exists():
+            recorded = json.loads(manifest.read_text())
+            if (recorded.get("recipe") == RECIPE and recorded.get("source_identity") == identity
+                    and recorded.get("artifact") == artifact_record(model)):
+                print("[prepare] reusing validated checkpoint artifacts", flush=True)
+                return model, index
+            raise ValueError(f"cached artifact changed; refusing silent reuse: {model}")
+        if model.exists():
+            # A completed file without its publication manifest could be an
+            # interrupted transaction; never trust it as an implicit import.
+            raise ValueError(f"uncommitted prepared artifact: {model}; remove it to rebuild")
+        metadata_path = target / "metadata.json"
+        print("[prepare] constructing official tokenizer and Engram metadata", flush=True)
+        atomic_json(metadata_path, build_metadata(checkpoint, identity))
+        if not converter.is_file() or not os.access(converter, os.X_OK):
+            raise ValueError(f"build the checkpoint converter first: {converter}")
+        print("[prepare] quantizing initial expert coverage; progress is reported per expert", flush=True)
+        subprocess.run([str(converter), "--input", str(checkpoint), "--output", str(model),
+                        "--metadata", str(metadata_path), "--adaptive-baseline", "--absmax-only",
+                        "--threads", str(min(32, max(1, threads)))], check=True)
+        # Re-read source headers/stat identity after conversion to reject a
+        # source checkpoint modified while workers were reading it.
+        after = build_catalog(checkpoint, catalog, revision, replace=True)
+        if after["source_identity"] != identity:
+            raise ValueError("official checkpoint changed during conversion")
+        atomic_json(manifest, dict(schema=1, recipe=RECIPE, source_identity=identity,
+                                  artifact=artifact_record(model)))
+        return model, index

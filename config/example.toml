@@ -1,8 +1,8 @@
 # Copy to local.toml. Paths resolve relative to this file.
 [model]
 checkpoint = "/path/to/DeepSeek-V4.1-Flash-1017"
-# Temporary explicit imports until server-owned initial quantization is wired.
-# No downloaded/quantized checkpoint is silently selected.
+# Leave empty for server-owned preparation from the official checkpoint.
+# Explicit imports remain available for previously prepared artifacts.
 prepared_model = ""
 hot_index = ""
 

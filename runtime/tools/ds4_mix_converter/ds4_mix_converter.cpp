@@ -41,6 +41,7 @@
 #include <vector>
 
 using json = nlohmann::json;
+static bool adaptive_baseline = false;
 namespace fs = std::filesystem;
 
 namespace {
@@ -218,6 +219,12 @@ public:
     explicit SafeTensorSet(fs::path root) : root_(std::move(root)) {
         if (!fs::is_directory(root_)) fail("input is not a directory: " + root_.string());
         config_ = read_json(root_ / "config.json");
+        if (config_.contains("text_config")) {
+            json text = config_["text_config"];
+            for (const char * key : {"bos_token_id", "eos_token_id", "pad_token_id"})
+                if (config_.contains(key)) text[key] = config_[key];
+            config_ = std::move(text);
+        }
         tokenizer_ = read_json(root_ / "tokenizer.json");
         const json index = read_json(root_ / "model.safetensors.index.json");
         if (!index.contains("weight_map") || !index["weight_map"].is_object()) {
@@ -394,7 +401,7 @@ struct ExpertRecipe {
     uint32_t levels;
 };
 
-constexpr std::array<ExpertRecipe, 3> kExpertRecipes{{
+std::array<ExpertRecipe, 3> kExpertRecipes{{
     {"w1", "ffn_gate_exps.weight", Surface::Gate, GGML_TYPE_Q2_1_ROCMFP2_MIX, BookSource::GateUpJoint, kGuLevels},
     {"w3", "ffn_up_exps.weight",   Surface::Up,   GGML_TYPE_Q2_1_ROCMFP2_MIX, BookSource::GateUpJoint, kGuLevels},
     {"w2", "ffn_down_exps.weight", Surface::Down, GGML_TYPE_Q3_1_ROCMFP3_MIX, BookSource::DownOnly,   kP4Levels},
@@ -408,7 +415,7 @@ constexpr const char * kDefaultDownFp2Layers = "0,2-4,6,10,11,17-20,39-42";
 std::set<int> g_fp2_down_layers;
 
 const ExpertRecipe & down_recipe(int layer) {
-    return g_fp2_down_layers.count(layer) ? kDownFp2 : kExpertRecipes[2];
+    return !adaptive_baseline && g_fp2_down_layers.count(layer) ? kDownFp2 : kExpertRecipes[2];
 }
 
 std::array<const ExpertRecipe *, 3> layer_recipes(int layer) {
@@ -656,6 +663,7 @@ struct LayerCalibration {
 struct Options {
     fs::path input;
     fs::path output;
+    fs::path metadata;
     std::optional<fs::path> imatrix;
     bool absmax_only = false;
     bool experts_only = false;
@@ -669,7 +677,7 @@ struct Options {
 
 void usage(const char * argv0) {
     std::cerr << "Usage: " << argv0 << " --input DIR --output FILE (--imatrix FILE | --absmax-only)\n"
-              << "       [--layer-count N] [--expert-limit N] [--experts-only] [--validate-input-only] [--force] [--threads N]\n"
+              << "       [--adaptive-baseline] [--layer-count N] [--expert-limit N] [--experts-only] [--validate-input-only] [--force] [--threads N]\n"
               << "       [--down-fp2-layers LIST]   fp2 instead of fp3 for the down experts of these layers (default "
               << kDefaultDownFp2Layers << ")\n";
 }
@@ -695,6 +703,8 @@ Options parse_options(int argc, char ** argv) {
         if (arg == "--input") out.input = value();
         else if (arg == "--output") out.output = value();
         else if (arg == "--imatrix") out.imatrix = fs::path(value());
+        else if (arg == "--metadata") out.metadata = value();
+        else if (arg == "--adaptive-baseline") adaptive_baseline = true;
         else if (arg == "--absmax-only") out.absmax_only = true;
         else if (arg == "--experts-only") out.experts_only = true;
         else if (arg == "--force") out.force = true;
@@ -817,7 +827,7 @@ std::vector<uint8_t> make_gumix_blob(const std::vector<LayerCalibration> & layer
     return out;
 }
 
-enum class Producer { Raw, Dense, Int64ToInt32, Expert };
+enum class Producer { Raw, Dense, Int64ToInt32, Expert, Engram, NativeFP8 };
 
 struct TensorSpec {
     std::string name;
@@ -845,6 +855,12 @@ ggml_type direct_ggml_type(const std::string & dtype) {
 }
 
 const std::unordered_map<std::string, std::string> kLayerNameMap = {
+    {"engram.embed.weight", "engram_embd.weight"},
+    {"engram.q_weight", "engram_q_norm.weight"},
+    {"engram.k_weight", "engram_k_norm.weight"},
+    {"engram.wkv.weight", "engram_kv.weight"},
+    {"attn.indexer.wk.weight", "indexer.attn_k.weight"},
+    {"attn.indexer.k_norm.weight", "indexer.k_norm.weight"},
     {"attn.attn_sink", "attn_sinks.weight"},
     {"attn.kv_norm.weight", "attn_kv_a_norm.weight"},
     {"attn.q_norm.weight", "attn_q_a_norm.weight"},
@@ -923,13 +939,13 @@ TensorSpec mapped_source_spec(const std::string & target, const StEntry & source
             fail("unsupported FP8 tensor/scale pair " + source.name);
         }
         const std::vector<int64_t> expected = {
-            (source.shape[0] + 127)/128, (source.shape[1] + 127)/128,
+            source.name.find(".engram.embed.") != std::string::npos ? source.shape[0] : (source.shape[0] + 31)/32, (source.shape[1] + 31)/32,
         };
         if (scale.shape != expected) fail("FP8 scale shape mismatch for " + source.name);
-        spec.type = GGML_TYPE_Q4_0_ROCMFP4_FAST;
-        spec.producer = Producer::Dense;
+        spec.type = adaptive_baseline ? GGML_TYPE_MXFP8 : GGML_TYPE_Q4_0_ROCMFP4_FAST;
+        spec.producer = adaptive_baseline ? Producer::NativeFP8 : Producer::Dense;
         spec.scale = &scale;
-    } else if (source.dtype == "BF16" && source.shape.size() == 2 &&
+    } else if (!adaptive_baseline && source.dtype == "BF16" && source.shape.size() == 2 &&
                (target == "token_embd.weight" || target == "output.weight")) {
         spec.type = target == "token_embd.weight" ? GGML_TYPE_Q6_K : GGML_TYPE_Q4_0_ROCMFP4_FAST;
         spec.producer = Producer::Dense;
@@ -944,6 +960,11 @@ TensorSpec mapped_source_spec(const std::string & target, const StEntry & source
         }
     }
     spec.ne = reverse_shape(source);
+    if (adaptive_baseline && source.name.find(".engram.embed.") != std::string::npos) {
+        spec.type = GGML_TYPE_I8;
+        spec.producer = Producer::Engram;
+        spec.ne = {source.shape[1] + spec.scale->shape[1], source.shape[0]};
+    }
     if (spec.name.size() >= GGML_MAX_NAME) fail("GGUF tensor name too long: " + spec.name);
     return spec;
 }
@@ -960,6 +981,7 @@ std::vector<TensorSpec> make_plan(
 
     if (!experts_only) {
         for (const auto & mapping : kGlobalNameMap) {
+            if (!source.contains(mapping.first) && starts_with(mapping.first, "hc_head")) continue;
             add(mapped_source_spec(mapping.second, source.at(mapping.first), source));
         }
     }
@@ -1006,7 +1028,8 @@ std::vector<TensorSpec> make_plan(
                 dropped_mtp = true;
                 continue;
             }
-            if (kGlobalNameMap.count(name)) continue;
+            if (kGlobalNameMap.count(name) || (ends_with(name, ".scale") &&
+                kGlobalNameMap.count(name.substr(0, name.size() - 5) + "weight"))) continue;
             const auto parsed = parse_layer_name(name);
             if (!parsed) fail("unsupported top-level tensor " + name);
             const int layer = parsed->first;
@@ -1158,7 +1181,7 @@ void set_model_metadata(gguf_context * ctx, const SafeTensorSet & source,
         gguf_set_arr_data(ctx, "deepseek4.p4mix.sidecar", GGUF_TYPE_UINT8,
                           p4_blob.data(), p4_blob.size());
     }
-    gguf_set_arr_data(ctx, "deepseek4.gumix.sidecar", GGUF_TYPE_UINT8,
+    if (!gumix_blob.empty()) gguf_set_arr_data(ctx, "deepseek4.gumix.sidecar", GGUF_TYPE_UINT8,
                       gumix_blob.data(), gumix_blob.size());
 }
 
@@ -1238,7 +1261,7 @@ void write_dense(FILE * out, const TensorSpec & spec) {
         for (uint32_t col = 0; col < cols; ++col) {
             float decoded;
             if (spec.scale) {
-                decoded = fp8_e4m3fn(input[col])*fp8_e8m0(scales[(row/128)*scale_cols + col/128]);
+                decoded = fp8_e4m3fn(input[col])*fp8_e8m0(scales[(weight.name.find(".engram.embed.") != std::string::npos ? row : row/32)*scale_cols + col/32]);
             } else {
                 decoded = bf16_to_float(static_cast<uint16_t>(input[2*col] | (input[2*col + 1] << 8)));
             }
@@ -1262,6 +1285,42 @@ const LayerCalibration & find_calibration(const std::vector<LayerCalibration> & 
     return *it;
 }
 
+void write_native_fp8(FILE * out, const TensorSpec & spec) {
+    FileDescriptor weights(spec.source->path), scales(spec.scale->path);
+    const size_t cols = spec.source->shape[1], scale_cols = spec.scale->shape[1];
+    std::vector<uint8_t> row(cols), scale_row(scale_cols), packed(ggml_row_size(spec.type, cols));
+    for (size_t i = 0; i < static_cast<size_t>(spec.source->shape[0]); ++i) {
+        pread_exact(weights.fd, row.data(), row.size(), spec.source->offset + i * cols, spec.name);
+        pread_exact(scales.fd, scale_row.data(), scale_row.size(), spec.scale->offset + (i / 32) * scale_cols, spec.name);
+        for (size_t block = 0; block < cols / 256; ++block) {
+            for (size_t j = 0; j < 8; ++j)
+                if (scale_row[block * 8 + j] == 255) fail("nonfinite native FP8 scale");
+            for (size_t j = 0; j < 256; ++j)
+                if ((row[block * 256 + j] & 127) == 127) fail("nonfinite native FP8 code");
+            std::memcpy(packed.data() + block * 264, scale_row.data() + block * 8, 8);
+            std::memcpy(packed.data() + block * 264 + 8, row.data() + block * 256, 256);
+        }
+        fwrite_exact(out, packed.data(), packed.size(), spec.name);
+    }
+}
+
+void write_engram(FILE * out, const TensorSpec & spec) {
+    FileDescriptor weights(spec.source->path), scales(spec.scale->path);
+    const size_t cols = spec.source->shape[1], scale_cols = spec.scale->shape[1];
+    constexpr size_t batch = 4096;
+    std::vector<uint8_t> w(batch * cols), q(batch * scale_cols), packed(batch * (cols + scale_cols));
+    for (size_t row = 0; row < static_cast<size_t>(spec.source->shape[0]); row += batch) {
+        const size_t count = std::min(batch, static_cast<size_t>(spec.source->shape[0]) - row);
+        pread_exact(weights.fd, w.data(), count * cols, spec.source->offset + row * cols, spec.name);
+        pread_exact(scales.fd, q.data(), count * scale_cols, spec.scale->offset + row * scale_cols, spec.name);
+        for (size_t i = 0; i < count; ++i) {
+            std::memcpy(packed.data() + i * (cols + scale_cols), w.data() + i * cols, cols);
+            std::memcpy(packed.data() + i * (cols + scale_cols) + cols, q.data() + i * scale_cols, scale_cols);
+        }
+        fwrite_exact(out, packed.data(), count * (cols + scale_cols), spec.name);
+    }
+}
+
 void write_expert_tensor(FILE * out, const SafeTensorSet & source,
                          const LayerCalibration & calibration, uint32_t experts,
                          const ExpertRecipe & recipe, const std::optional<Imatrix> & imatrix) {
@@ -1270,7 +1329,7 @@ void write_expert_tensor(FILE * out, const SafeTensorSet & source,
     const CodebookRegistry & registry = recipe.books == BookSource::GateUpJoint
         ? calibration.gate_up : calibration.down;
     const std::string target = target_expert_name(calibration.layer, recipe);
-    if (recipe.qtype != GGML_TYPE_Q2_1_ROCMFP2_MIX && recipe.qtype != GGML_TYPE_Q3_1_ROCMFP3_MIX) {
+    if (!adaptive_baseline && recipe.qtype != GGML_TYPE_Q2_1_ROCMFP2_MIX && recipe.qtype != GGML_TYPE_Q3_1_ROCMFP3_MIX) {
         fail("recipe table contains unsupported qtype");
     }
     const std::function<std::vector<uint8_t>(uint32_t)> encode_expert = [&](uint32_t expert) {
@@ -1279,20 +1338,27 @@ void write_expert_tensor(FILE * out, const SafeTensorSet & source,
         const StEntry & w = source.at(source_expert_name(calibration.layer, expert, recipe, "weight"));
         const StEntry & s = source.at(source_expert_name(calibration.layer, expert, recipe, "scale"));
         OpenTensorPair input(w, s);
-        const auto & books = registry.experts.at(expert);
+        const std::vector<uint16_t> empty_books;
+        const auto & books = adaptive_baseline ? empty_books : registry.experts.at(expert);
         const float * importance = require_imatrix(imatrix, target, expected.in, expert, experts);
         std::vector<uint8_t> packed, scales;
         std::vector<float> values;
         std::vector<block_rocmfp2> q2(expected.in/kBlock);
         std::vector<block_rocmfp3> q3(expected.in/kBlock);
-        const size_t row_bytes = recipe.qtype == GGML_TYPE_Q2_1_ROCMFP2_MIX
-            ? q2.size()*sizeof(q2[0]) : q3.size()*sizeof(q3[0]);
+        const size_t row_bytes = ggml_row_size(recipe.qtype, expected.in);
+        std::vector<uint8_t> compact(row_bytes);
+        std::vector<float> uniform(expected.in, 1.0f);
         std::vector<uint8_t> bytes;
         bytes.reserve(static_cast<size_t>(shape.out) * row_bytes);
         for (uint32_t row = 0; row < shape.out; ++row) {
             decode_expert_row(input, row, shape.in, packed, scales, values);
             const uint8_t * encoded = nullptr;
-            if (recipe.qtype == GGML_TYPE_Q2_1_ROCMFP2_MIX) {
+            if (adaptive_baseline) {
+                if (ggml_quantize_chunk(recipe.qtype, values.data(), compact.data(), 0, 1, shape.in,
+                                        importance ? importance : uniform.data()) != row_bytes)
+                    fail("adaptive baseline encoder byte count mismatch");
+                encoded = compact.data();
+            } else if (recipe.qtype == GGML_TYPE_Q2_1_ROCMFP2_MIX) {
                 if (!rocmfpx_quantize_row_fp2_mix_ref(values.data(), q2.data(), shape.in,
                                                        books.data(), importance)) {
                     fail("qtype-106 reference encoder rejected " + w.name);
@@ -1445,7 +1511,7 @@ void verify_artifact(const fs::path & output,
         fail("embedded deepseek4.p4mix.sidecar verification failed");
     }
     const int64_t gu_key = gguf_find_key(ctx, "deepseek4.gumix.sidecar");
-    if (gu_key < 0 || gguf_get_kv_type(ctx, gu_key) != GGUF_TYPE_ARRAY ||
+    if (expected_gumix.empty() ? gu_key >= 0 : gu_key < 0 || gguf_get_kv_type(ctx, gu_key) != GGUF_TYPE_ARRAY ||
         gguf_get_arr_type(ctx, gu_key) != GGUF_TYPE_UINT8 ||
         gguf_get_arr_n(ctx, gu_key) != expected_gumix.size() ||
         std::memcmp(gguf_get_arr_data(ctx, gu_key), expected_gumix.data(), expected_gumix.size()) != 0) {
@@ -1468,6 +1534,40 @@ void verify_artifact(const fs::path & output,
     std::cerr << "[verify] parsed GGUF, checked qtypes/bounds, exact sidecars, and raw pass-through bytes\n";
 }
 
+void apply_prepared_metadata(gguf_context * ctx, const fs::path & metadata_path) {
+    std::ifstream input(metadata_path);
+    if (!input) fail("adaptive complete conversion requires --metadata JSON");
+    json metadata; input >> metadata;
+    for (const auto & item : metadata.items()) {
+        const auto & value = item.value();
+        if (value.is_string()) gguf_set_val_str(ctx, item.key().c_str(), value.get<std::string>().c_str());
+        else if (value.is_boolean()) gguf_set_val_bool(ctx, item.key().c_str(), value.get<bool>());
+        else if (value.is_number_float()) gguf_set_val_f32(ctx, item.key().c_str(), value.get<float>());
+        else if (value.is_number_integer()) {
+            if (value.get<int64_t>() < 0) gguf_set_val_i32(ctx, item.key().c_str(), value.get<int32_t>());
+            else if (value.get<uint64_t>() <= UINT32_MAX) gguf_set_val_u32(ctx, item.key().c_str(), value.get<uint32_t>());
+            else gguf_set_val_u64(ctx, item.key().c_str(), value.get<uint64_t>());
+        } else if (value.is_array() && !value.empty() && value[0].is_string()) {
+            auto strings = value.get<std::vector<std::string>>();
+            std::vector<const char *> pointers;
+            for (const auto & text : strings) pointers.push_back(text.c_str());
+            gguf_set_arr_str(ctx, item.key().c_str(), pointers.data(), pointers.size());
+        } else if (value.is_array()) {
+            auto integers = value.get<std::vector<uint64_t>>();
+            if (item.key().find("multipliers") != std::string::npos)
+                gguf_set_arr_data(ctx, item.key().c_str(), GGUF_TYPE_UINT64, integers.data(), integers.size());
+            else {
+                std::vector<uint32_t> small;
+                for (auto number : integers) {
+                    if (number > UINT32_MAX) fail("metadata array exceeds u32: " + item.key());
+                    small.push_back(static_cast<uint32_t>(number));
+                }
+                gguf_set_arr_data(ctx, item.key().c_str(), GGUF_TYPE_UINT32, small.data(), small.size());
+            }
+        } else fail("unsupported preparation metadata type: " + item.key());
+    }
+}
+
 void write_gguf(const Options & options, const SafeTensorSet & source,
                 const std::vector<LayerCalibration> & calibration,
                 uint32_t layers, uint32_t experts, const std::optional<Imatrix> & imatrix) {
@@ -1478,36 +1578,65 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
     if (fs::exists(stale_gumix)) fs::remove(stale_gumix);
     if (!options.output.parent_path().empty()) fs::create_directories(options.output.parent_path());
     const fs::path temporary = options.output.string() + ".partial";
-    if (fs::exists(temporary)) fs::remove(temporary);
+    if (options.force && fs::exists(temporary)) fs::remove(temporary);
 
-    const std::vector<uint8_t> p4 = make_p4_blob(calibration, experts);
-    const std::vector<uint8_t> gumix = make_gumix_blob(calibration, experts);
+    const std::vector<uint8_t> p4 = adaptive_baseline ? std::vector<uint8_t>{} : make_p4_blob(calibration, experts);
+    const std::vector<uint8_t> gumix = adaptive_baseline ? std::vector<uint8_t>{} : make_gumix_blob(calibration, experts);
     const std::vector<TensorSpec> plan = make_plan(source, calibration, experts, options.experts_only);
 
     gguf_context * ctx = gguf_init_empty();
     if (!ctx) fail("gguf_init_empty failed");
     const std::string calibration_note = options.imatrix
         ? "importance-matrix weighted: " + options.imatrix->filename().string() : std::string();
-    set_model_metadata(ctx, source, layers, experts, options.absmax_only,
-                       options.experts_only, p4, gumix, calibration_note);
-    std::vector<const char *> repair_stamps;
-    for (const auto & layer : calibration)
-        for (const auto & stamp : layer.repairs) repair_stamps.push_back(stamp.c_str());
-    gguf_set_val_str(ctx, "deepseek4.mix.codebook_repair", "bf16-epsilon-v1");
-    gguf_set_arr_str(ctx, "deepseek4.mix.codebook_repairs", repair_stamps.data(), repair_stamps.size());
+    if (adaptive_baseline) {
+        apply_prepared_metadata(ctx, options.metadata);
+    } else {
+        set_model_metadata(ctx, source, layers, experts, options.absmax_only,
+                           options.experts_only, p4, gumix, calibration_note);
+    }
+    if (!adaptive_baseline) {
+        std::vector<const char *> repair_stamps;
+        for (const auto & layer : calibration)
+            for (const auto & stamp : layer.repairs) repair_stamps.push_back(stamp.c_str());
+        gguf_set_val_str(ctx, "deepseek4.mix.codebook_repair", "bf16-epsilon-v1");
+        gguf_set_arr_str(ctx, "deepseek4.mix.codebook_repairs", repair_stamps.data(), repair_stamps.size());
+    }
     std::vector<std::unique_ptr<ggml_tensor>> descriptors;
     descriptors.reserve(plan.size());
     for (const TensorSpec & spec : plan) {
         descriptors.push_back(make_tensor_descriptor(spec));
         gguf_add_tensor(ctx, descriptors.back().get());
     }
-    if (!gguf_write_to_file(ctx, temporary.c_str(), true)) fail("failed writing GGUF metadata");
-    FILE * out = std::fopen(temporary.c_str(), "ab");
-    if (!out) fail("cannot append tensor data to " + temporary.string());
-    const off_t initial_position = ::ftello(out);
-    if (initial_position < 0) fail("cannot determine GGUF data offset");
-    const uint64_t data_offset = static_cast<uint64_t>(initial_position);
+    const fs::path progress = temporary.string() + ".progress";
+    const size_t data_offset = gguf_get_meta_size(ctx);
+    size_t completed = 0;
+    uint64_t committed_offset = data_offset;
+    if (fs::exists(temporary) && fs::exists(progress) && !options.force) {
+        std::ifstream saved(progress);
+        json state; saved >> state;
+        completed = state.at("completed").get<size_t>();
+        if (completed > plan.size()) fail("invalid conversion progress count");
+        std::vector<uint8_t> actual(data_offset), expected(data_offset);
+        gguf_get_meta_data(ctx, expected.data());
+        FileDescriptor partial(temporary);
+        pread_exact(partial.fd, actual.data(), actual.size(), 0, "resume metadata");
+        if (actual != expected) fail("partial conversion metadata does not match this checkpoint/recipe");
+        if (completed) {
+            const int64_t id = gguf_find_tensor(ctx, plan[completed - 1].name.c_str());
+            committed_offset += gguf_get_tensor_offset(ctx, id) + gguf_get_tensor_size(ctx, id);
+        }
+        if (fs::file_size(temporary) < committed_offset) fail("partial conversion shorter than committed progress");
+        std::cerr << "[resume] reusing " << completed << "/" << plan.size() << " completed tensors\n";
+    } else {
+        if (!gguf_write_to_file(ctx, temporary.c_str(), true)) fail("failed writing GGUF metadata");
+    }
+    FILE * out = std::fopen(temporary.c_str(), "r+b");
+    if (!out) fail("cannot open tensor output " + temporary.string());
+    if (::ftruncate(::fileno(out), committed_offset) || ::fseeko(out, committed_offset, SEEK_SET))
+        fail("cannot restore committed tensor boundary");
+    size_t tensor_index = 0;
     for (const TensorSpec & spec : plan) {
+        if (tensor_index++ < completed) continue;
         const int64_t id = gguf_find_tensor(ctx, spec.name.c_str());
         if (id < 0) fail("internal GGUF tensor lookup failed for " + spec.name);
         const uint64_t expected = data_offset + gguf_get_tensor_offset(ctx, id);
@@ -1528,6 +1657,10 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
             copy_raw(out, *spec.source);
         } else if (spec.producer == Producer::Dense) {
             write_dense(out, spec);
+        } else if (spec.producer == Producer::NativeFP8) {
+            write_native_fp8(out, spec);
+        } else if (spec.producer == Producer::Engram) {
+            write_engram(out, spec);
         } else if (spec.producer == Producer::Int64ToInt32) {
             write_int64_to_int32(out, *spec.source);
         } else {
@@ -1538,6 +1671,15 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
         if (before < 0 || after < before || static_cast<uint64_t>(after - before) != gguf_get_tensor_size(ctx, id)) {
             fail("producer wrote wrong byte count for " + spec.name);
         }
+        if (std::fflush(out) || ::fsync(::fileno(out))) fail("failed syncing completed tensor");
+        const fs::path progress_temp = progress.string() + ".tmp";
+        {
+            std::ofstream state(progress_temp);
+            state << json{{"completed", tensor_index}};
+            state.flush();
+            if (!state) fail("failed writing conversion progress");
+        }
+        fs::rename(progress_temp, progress);
     }
     const bool flush_failed = std::fflush(out) != 0;
     const bool sync_failed = !flush_failed && ::fsync(::fileno(out)) != 0;
@@ -1548,8 +1690,9 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
     gguf_free(ctx);
 
     if (options.force && fs::exists(options.output)) fs::remove(options.output);
+    verify_artifact(temporary, plan, p4, gumix);
     fs::rename(temporary, options.output);
-    verify_artifact(options.output, plan, p4, gumix);
+    fs::remove(progress);
 }
 
 } // namespace
@@ -1560,6 +1703,11 @@ int main(int argc, char ** argv) {
         static_assert(static_cast<int>(GGML_TYPE_Q2_1_ROCMFP2_MIX) == static_cast<int>(kQtypeGuMix));
         const Options options = parse_options(argc, argv);
         g_fp2_down_layers = parse_layer_set(options.down_fp2_layers);
+        if (adaptive_baseline) {
+            kExpertRecipes[0].qtype = GGML_TYPE_IQ2_XXS;
+            kExpertRecipes[1].qtype = GGML_TYPE_IQ2_XXS;
+            kExpertRecipes[2].qtype = GGML_TYPE_Q2_K;
+        }
         g_threads = options.threads > 0 ? static_cast<unsigned>(options.threads)
                                         : std::max(1u, std::thread::hardware_concurrency());
         SafeTensorSet source(options.input);
@@ -1576,6 +1724,14 @@ int main(int argc, char ** argv) {
         if (options.validate_input_only) {
             const auto layout = validate_input_layout(source, layers, experts);
             const auto plan = make_plan(source, layout, experts, options.experts_only);
+            uint64_t total_bytes = 0, resident_bytes = 0;
+            for (const auto & tensor : plan) {
+                auto desc = make_tensor_descriptor(tensor);
+                const uint64_t bytes = ggml_nbytes(desc.get());
+                total_bytes += bytes;
+                if (tensor.producer != Producer::Engram) resident_bytes += bytes;
+            }
+            std::cerr << "[validate-input] planned-bytes=" << total_bytes << " resident-weight-bytes=" << resident_bytes << "\n";
             std::cerr << "[validate-input] PASS: " << plan.size()
                       << " loader and pass-through tensors; all expert sources/dtypes/shapes validated\n";
             return 0;
@@ -1589,7 +1745,9 @@ int main(int argc, char ** argv) {
         std::cerr << "[plan] CPU-only conversion layers=0.." << (layers - 1)
                   << " experts=0.." << (experts - 1)
                   << (options.experts_only ? " experts-only smoke artifact" : " complete text+vision artifact") << "\n";
-        const auto calibration = calibrate(source, layers, experts, imatrix);
+        if (adaptive_baseline) ggml_quantize_init(GGML_TYPE_IQ2_XXS);
+        const auto calibration = adaptive_baseline ? validate_input_layout(source, layers, experts)
+                                                   : calibrate(source, layers, experts, imatrix);
         write_gguf(options, source, calibration, layers, experts, imatrix);
         std::cerr << "[done] " << options.output << "\n";
         return 0;

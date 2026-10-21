@@ -6,10 +6,9 @@ The native code incorporates the existing Lucebox/GGML work directly; building o
 launching does not use another checkout or a preserved experiment binary.
 
 **Implementation is incomplete.** The existing fast executor and adaptive worker
-are consolidated here, but automatic initial quantization of the official
-checkpoint is not yet connected to server startup. Existing prepared IQ2/Q2 model
-imports remain an explicit temporary compatibility path. They are not the final
-checkpoint-to-serving workflow. See [current status](docs/STATUS.md).
+are consolidated here. Official-checkpoint preparation is connected to startup,
+but full-model preparation and serving still need integrated qualification. Existing
+prepared IQ2/Q2 imports remain an explicit compatibility path. See [current status](docs/STATUS.md).
 
 ## Build and check
 
@@ -32,7 +31,9 @@ The supported CMake switches are `DS41_BUILD_SERVER`, `DS41_BUILD_TESTS` and
 
 ```sh
 cp config/example.toml config/local.toml
-# Set the official checkpoint location and, temporarily, explicit prepared imports.
+# Set the official checkpoint location. Leave prepared imports empty.
+python3 -m venv .venv
+.venv/bin/pip install -r tools/preparation-requirements.txt
 scripts/serve.sh --check
 scripts/serve.sh
 ```
@@ -94,3 +95,15 @@ latency. Its whole-run deadline is at most ten minutes. A cached prompt, truncat
 stream or early EOS does not qualify as a complete target sample. The default
 corpus is a repeated synthetic engineering paragraph; use `--prompt-file` for a
 representative corpus. This is a throughput check, not a model-quality evaluation.
+## Checkpoint preparation
+
+Initial preparation validates a bounded safetensors catalog, constructs the official
+Engram hash/tokenizer metadata, and creates IQ2_XXS gate/up plus Q2_K down expert
+baselines. Non-expert BF16 tensors remain BF16; FP8 projections retain their original
+E4M3 codes and E8M0 scales in the existing MXFP8 execution layout.
+Engram remains FP8 plus its original scales, interleaved into disk-backed rows.
+Preparation reports progress, resumes at completed tensor boundaries after
+interruption, and atomically publishes a checkpoint-identified artifact manifest.
+Subsequent starts reuse compatible artifacts. This path has synthetic CPU coverage
+and real-checkpoint metadata/layout validation; full-model startup and its memory
+headroom still need integrated qualification.

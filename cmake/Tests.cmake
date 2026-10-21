@@ -82,3 +82,9 @@ if(DS41_BUILD_SERVER)
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30
         ENVIRONMENT "DS41_SERVER=$<TARGET_FILE:ds41-server>")
 endif()
+
+add_test(NAME checkpoint-preparation COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_preparation.py -v)
+set_tests_properties(checkpoint-preparation PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30
+    ENVIRONMENT "DS41_CONVERTER=$<TARGET_FILE:ds41-checkpoint-converter>")

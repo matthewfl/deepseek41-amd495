@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import os
+import subprocess
 from pathlib import Path
 import tomllib
 
@@ -80,11 +81,17 @@ class ServerConfig:
             raise ValueError("chunk must not exceed context")
         return config
 
+    def prepared(self, converter: Path) -> ServerConfig:
+        if self.prepared_model is not None:
+            return self
+        from prepare_checkpoint import prepare
+        model, index = prepare(self.checkpoint, self.state, converter, self.threads)
+        return replace(self, prepared_model=model, hot_index=index)
+
     def command(self, binary: Path) -> list[str]:
         if self.prepared_model is None:
             raise ValueError(
-                "Official-checkpoint startup quantization is not integrated yet. "
-                "model.prepared_model is an explicit temporary import, not an automatic fallback."
+                "Checkpoint preparation must finish before constructing the executor command."
             )
         return [
             str(binary), str(self.prepared_model),
@@ -128,16 +135,19 @@ def main() -> None:
         config = ServerConfig.read(args.config)
         if args.check:
             print(json.dumps({"configuration": "valid", "checkpoint": str(config.checkpoint),
-                              "startup_quantization": "not-integrated",
+                              "startup_quantization": "server-owned",
                               "prepared_model_import": config.prepared_model is not None,
                               "scope": "schema only; model files and inference not checked"}, indent=2))
             return
         binary = ROOT / "build/server/ds41-server"
+        if not binary.is_file() or not os.access(binary, os.X_OK):
+            raise ValueError(f"build the in-repository server first: {binary}")
+        config = config.prepared(binary.parent / "ds41-checkpoint-converter")
         config.check_inputs(binary)
         (config.state / "experts").mkdir(parents=True, exist_ok=True)
         with exclusive_gpu(inherit=True):
             os.execve(binary, config.command(binary), config.environment(dict(os.environ)))
-    except (ValueError, OSError, tomllib.TOMLDecodeError) as exc:
+    except (ValueError, OSError, ImportError, subprocess.CalledProcessError, tomllib.TOMLDecodeError) as exc:
         parser.exit(2, f"ds41: {exc}\n")
 
 

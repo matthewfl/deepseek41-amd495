@@ -57,7 +57,7 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_incomplete_bootstrap_does_not_silently_select_an_old_checkpoint(self):
         config = self.load('[model]\ncheckpoint="weights"\n')
-        with self.assertRaisesRegex(ValueError, "not integrated"):
+        with self.assertRaisesRegex(ValueError, "preparation must finish"):
             config.command(ROOT / "build/server/ds41-server")
 
     def test_explicit_import_uses_only_given_repository_binary(self):

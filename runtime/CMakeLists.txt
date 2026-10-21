@@ -73,10 +73,3 @@ add_custom_command(TARGET ds41-server POST_BUILD
         "$<TARGET_FILE_DIR:ds41-server>/share/status.html"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/share/deepseek41"
         "$<TARGET_FILE_DIR:ds41-server>/share/deepseek41")
-
-# Existing converter component; server-owned initialization is not yet wired.
-add_executable(ds41-checkpoint-converter tools/ds4_mix_converter/ds4_mix_converter.cpp)
-set_target_properties(ds41-checkpoint-converter PROPERTIES CXX_STANDARD 17)
-target_include_directories(ds41-checkpoint-converter PRIVATE
-    deps/llama.cpp/ggml/include deps/llama.cpp/ggml/rocmfpx deps/llama.cpp/ggml/rocmfp4)
-target_link_libraries(ds41-checkpoint-converter PRIVATE ggml-base ds41_json m)

@@ -40,6 +40,14 @@ else()
     add_subdirectory(runtime/deps/llama.cpp/ggml EXCLUDE_FROM_ALL)
 endif()
 
+# Checkpoint preparation is CPU-only, including on hosts without a GPU build.
+add_executable(ds41-checkpoint-converter runtime/tools/ds4_mix_converter/ds4_mix_converter.cpp)
+set_target_properties(ds41-checkpoint-converter PROPERTIES CXX_STANDARD 17)
+target_include_directories(ds41-checkpoint-converter PRIVATE
+    runtime/deps/llama.cpp/ggml/include runtime/deps/llama.cpp/ggml/rocmfpx
+    runtime/deps/llama.cpp/ggml/rocmfp4)
+target_link_libraries(ds41-checkpoint-converter PRIVATE ggml-base ds41_json m)
+
 add_library(ds41_quantization STATIC
     runtime/src/deepseek4/expert_quantizer.cpp
     runtime/src/deepseek4/expert_candidate_eval.cpp
