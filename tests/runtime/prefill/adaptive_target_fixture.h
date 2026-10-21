@@ -29,14 +29,14 @@ struct AdaptiveFixture {
     std::map<std::tuple<uint64_t, uint64_t, int>, std::vector<uint8_t>> reference_samples;
     bool recording_reference = false;
 
-    AdaptiveFixture(ggml_backend_t b, DeepSeek4Weights &w, const std::vector<uint64_t> &pointers, size_t opaque_bytes = 256u << 20)
+    AdaptiveFixture(ggml_backend_t b, DeepSeek4Weights &w, const std::vector<uint64_t> &pointers, size_t opaque_bytes = 256u << 20, size_t capacity = size_t(4) << 30)
         : backend(b), weights(w) {
         registry = luce::deepseek4::AdaptiveMixedRegistry::create_pinned(
             5120, 2304, 6, 1u << 20,
             [](int, int, auto &) -> std::shared_ptr<PinnedExpertStorage> { return {}; }, 0, false,
             false);
         const auto pool = registry->owner_metadata_pool();
-        bank = MandatoryWorkspaceBank::create_pinned(pool, 4ull << 30);
+        bank = MandatoryWorkspaceBank::create_pinned(pool, capacity);
         provider = std::make_shared<MandatoryWorkspaceCudaProvider>(bank, opaque_bytes, pool);
         assert(ggml_backend_cuda_set_workspace_provider(backend, provider));
         bank->set_coverage(MandatoryWorkspaceBank::Required); // Synthetic test domain only.

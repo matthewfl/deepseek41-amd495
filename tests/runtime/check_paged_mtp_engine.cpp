@@ -243,7 +243,7 @@ Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & ad
     int iterations = 0;
     while (request.outcome.tokens.size() < size_t(limit)) {
         domain.advance(false, false);
-        assert(++iterations < (bulk ? 300 : 32));
+        assert(++iterations < (bulk ? 300 : std::max(32, limit + 8)));
     }
     domain.retire(request);
     return request.outcome;
@@ -307,6 +307,32 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         a.outcome.tokens.size(), b.outcome.tokens.size(), c->outcome.tokens.size(),
         a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size(),
         exact_reference ? "q1reference cache/features/samples exact" : "nondegenerate sampled lifecycle smoke");
+}
+// History length and lane topology change the real gathered graph shape.
+// This intentionally small component bank cannot retain all those arenas.
+void check_many_shape_pressure(DeepSeek4Backend & backend,
+                               ds41_fixture::AdaptiveFixture & adaptive, ggml_backend_t gpu) {
+    constexpr int limit = 40;
+    const auto ref_a = reference(backend, adaptive, gpu, 0, limit, 0);
+    const auto ref_b = reference(backend, adaptive, gpu, 1, limit, 0);
+    Domain domain(backend, adaptive, gpu);
+    auto &a = domain.add(0, false, true, limit);
+    auto &b = domain.add(1, false, false, limit);
+    int rounds = 0;
+    while (a.outcome.tokens.size() < limit) {
+        domain.advance(false, false);
+        const auto snapshot = adaptive.bank->snapshot();
+        assert(snapshot.used <= snapshot.capacity && snapshot.physical <= snapshot.used);
+        assert(++rounds < 64);
+    }
+    assert(rounds > 31);
+    domain.retire(a); domain.retire(b);
+    compare(ref_a, a.outcome); compare(ref_b, b.outcome);
+    const auto snapshot = adaptive.bank->snapshot();
+    std::fprintf(stderr,
+        "PASS constrained gathered LRU %d rounds capacity%zu peak%zu physical%zu; "
+        "two-slot continuation tokens/KV/features/samples exact isolated q1\n",
+        rounds, snapshot.capacity, snapshot.peak, snapshot.physical);
 }
 // Derived gathered graphs may be retired between execution phases. Canonical
 // KV, pool ownership and request feature tails must survive that retirement.
@@ -396,5 +422,14 @@ int main() {
             Access::release_draft(backend);
         }
         for (auto *base : bases) ggml_cuda_ds41_unregister_expert_pointers(base);
+    }
+    {
+        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers,
+                                               size_t(1) << 30, size_t(2) << 30);
+        Access::bind_activity(backend);
+        Access::install_draft(backend, gpu, false);
+        adaptive.attach(Access::draft(backend));
+        check_many_shape_pressure(backend, adaptive, gpu);
+        Access::release_draft(backend);
     }
 }
