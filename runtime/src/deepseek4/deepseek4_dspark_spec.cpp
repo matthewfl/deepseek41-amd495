@@ -1034,7 +1034,16 @@ void retire_rollback_views(DeepSeek4SpecRollback & rollback) {
 struct DSparkRoundRollbackLease {
     DeepSeek4SpecRollback & rollback;
     bool scoped;
-    void retire() { if (scoped) { retire_rollback_views(rollback); scoped = false; } }
+    ggml_backend_t backend = nullptr;
+    void retire() {
+        if (!scoped) return;
+        // Restore can enqueue D2D copies even when the save was synchronous.
+        // The view must remain borrowed until all target work has completed,
+        // independently of adaptive-journal cleanup and async-save bookkeeping.
+        if (backend) ggml_backend_synchronize(backend);
+        retire_rollback_views(rollback);
+        scoped = false;
+    }
     ~DSparkRoundRollbackLease() { retire(); }
 };
 // An async probe can be launched before journal/snapshot admission fails. Its
@@ -2442,7 +2451,8 @@ DSparkRoundProgress DSparkSerialSession::step() {
         round_lease = std::unique_lock<std::mutex>(Impl::execution_domain(), std::try_to_lock);
         if (!round_lease.owns_lock()) throw std::logic_error("DSpark execution domain is busy");
     }
-    DSparkRoundRollbackLease rollback{impl_->execution->rollback, !impl_->full_snap && !impl_->cluster_spec};
+    DSparkRoundRollbackLease rollback{impl_->execution->rollback,
+        !impl_->full_snap && !impl_->cluster_spec, impl_->backend};
     const DeepSeek4RoctxRange range("ds4.spec_decode.round",
         {impl_->roctx_phase, impl_->n_gen, 0, impl_->target_w.n_layer, impl_->device});
     impl_->bind_request();

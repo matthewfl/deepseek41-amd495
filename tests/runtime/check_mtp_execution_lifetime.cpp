@@ -94,21 +94,30 @@ void check(bool unwind) {
 }
 // Borrow the production locked arena, then prove both normal and exceptional
 // round retirement return its exclusive GGML view for the next session.
+int round_wait_count = 0;
+void round_wait(ggml_backend_t) { ++round_wait_count; }
 void round_arena_lifecycle(bool unwind) {
     using namespace luce::common;
     auto arena = std::make_shared<PinnedMtpRollback>(4096);
+    auto backend = ggml_backend_cpu_init();
+    const auto original_sync = backend->iface.synchronize;
+    backend->iface.synchronize = round_wait;
+    round_wait_count = 0;
     DeepSeek4SpecRollback rollback;
     rollback.pinned_context = ggml_init({4 * ggml_tensor_overhead(), nullptr, true});
     ggml_new_tensor_1d(rollback.pinned_context, GGML_TYPE_I8, 64);
     rollback.pinned_buf = arena->allocate_context(rollback.pinned_context);
     assert(rollback.pinned_buf);
     try {
-        DSparkRoundRollbackLease lease{rollback, true};
+        DSparkRoundRollbackLease lease{rollback, true, backend};
         if (unwind) throw std::runtime_error("round failure");
         lease.retire();
         lease.retire(); // explicit retirement and destruction are idempotent
     } catch (const std::runtime_error &) {}
     assert(!rollback.pinned_buf && !rollback.pinned_context);
+    assert(round_wait_count == 1);
+    backend->iface.synchronize = original_sync;
+    ggml_backend_free(backend);
     auto context = ggml_init({4 * ggml_tensor_overhead(), nullptr, true});
     ggml_new_tensor_1d(context, GGML_TYPE_I8, 64);
     auto next = arena->allocate_context(context);
