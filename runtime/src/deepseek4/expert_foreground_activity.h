@@ -2,8 +2,9 @@
 #include "expert_maintenance.h"
 #include <utility>
 namespace luce::deepseek4::maintenance {
-// One guard can span queueing, model execution and cancellation. Nested guards
-// are intentional: direct backend callers receive the same idle exclusion as HTTP.
+// Execution-owner scope, never queued requests. Publishing foreground cancels
+// idle CPU work; wait for its arena to retire before reusing mandatory memory.
+// Nested guards preserve the same exclusion for direct backend callers.
 class ForegroundActivity final {
     std::shared_ptr<IdleState> state_;
     std::function<void()> wake_;
@@ -13,13 +14,20 @@ class ForegroundActivity final {
         : state_(std::move(state)), wake_(std::move(wake)) {
         if (!state_)
             throw std::invalid_argument("foreground activity needs idle state");
-        state_->foreground.fetch_add(1, std::memory_order_acq_rel);
+        state_->foreground.fetch_add(1, std::memory_order_seq_cst);
         state_->generation.fetch_add(1, std::memory_order_acq_rel);
         if (wake_) {
             try {
                 wake_();
             } catch (...) {
             }
+        }
+        try {
+            state_->wait_for_evaluators();
+        } catch (...) {
+            state_->generation.fetch_add(1, std::memory_order_acq_rel);
+            state_->foreground.fetch_sub(1, std::memory_order_seq_cst);
+            throw;
         }
     }
     ForegroundActivity(const ForegroundActivity &) = delete;

@@ -5509,6 +5509,7 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         {"sample_additional_reserve_bytes", memory.additional_reserve},
         {"maintenance_paused", snapshot.maintenance_paused},
         {"pause_promotions", pressure.pause_promotions},
+        {"reserve_only",pressure.reserve_only},
         {"severe", pressure.severe},
         {"reason", luce::common::pressure_reason_name(pressure.reason)},
         {"optional_headroom_bytes", pressure.optional_headroom},

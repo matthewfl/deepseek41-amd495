@@ -32,6 +32,9 @@ struct LinuxPressureDecision {
     // Spendable physical headroom after host and not-yet-materialized reserves.
     // Updated by the background probe; UINT64_MAX means no usable sample.
     uint64_t optional_headroom = UINT64_MAX;
+    // Only an unmaterialized execution promise caused the pause. Work that
+    // owns a ticket inside that promise need not request extra physical room.
+    bool reserve_only = false;
 };
 
 class LinuxPressureProbe {
@@ -117,6 +120,9 @@ public:
     }
 };
 
+inline bool blocks_admitted_maintenance(const LinuxPressureDecision &decision) noexcept {
+    return decision.severe || (decision.pause_promotions && !decision.reserve_only);
+}
 inline uint64_t unallocated_workspace_bytes(uint64_t capacity, uint64_t physical) noexcept {
     return capacity > physical ? capacity - physical : 0;
 }
@@ -137,7 +143,7 @@ inline const char *pressure_reason_name(PressureReason reason) noexcept {
 }
 class LinuxPressurePolicy {
     uint64_t reserve_, future_reserve_ = 0, last_high_ = 0, last_oom_ = 0;
-    bool initialized_ = false;
+    bool initialized_ = false, last_reserve_only_ = false;
     std::chrono::steady_clock::time_point last_pressure_{};
     std::chrono::milliseconds recovery_;
 public:
@@ -149,6 +155,7 @@ public:
     void set_future_reserve(uint64_t bytes) { future_reserve_ = bytes; }
     LinuxPressureDecision unavailable() {
         last_pressure_ = std::chrono::steady_clock::now();
+        last_reserve_only_ = false;
         return {};
     }
     LinuxPressureDecision decide(const LinuxPressureSample & sample,
@@ -161,18 +168,27 @@ public:
                             sample.process_swap != 0;
         const uint64_t future = std::max(future_reserve_, sample.additional_reserve);
         const uint64_t admission = future > UINT64_MAX - reserve_ ? UINT64_MAX : reserve_ + future;
-        const bool moderate = severe || headroom < admission || sample.some_avg10 >= 5 || high;
+        const bool actual_pressure = severe || sample.some_avg10 >= 5 || high;
+        const bool moderate = actual_pressure || headroom < admission;
         if (moderate) {
             last_pressure_ = now;
+            last_reserve_only_ = !actual_pressure;
             // Only physical deficits prescribe a byte target. PSI/event-only
             // pressure signals urgency; the owner chooses optional eviction.
-            return {true,severe,headroom < reserve_ ? reserve_-headroom : 0,
+            return {true,
+                    severe,
+                    headroom < reserve_ ? reserve_ - headroom : 0,
                     severe ? PressureReason::severe : PressureReason::moderate,
-                    headroom > admission ? headroom-admission : 0};
+                    headroom > admission ? headroom - admission : 0,
+                    last_reserve_only_};
         }
         if (last_pressure_ != std::chrono::steady_clock::time_point{} && now-last_pressure_ < recovery_)
-            return {true,false,0,PressureReason::recovery,
-                    headroom > admission ? headroom-admission : 0};
+            return {true,
+                    false,
+                    0,
+                    PressureReason::recovery,
+                    headroom > admission ? headroom - admission : 0,
+                    last_reserve_only_};
         return {false,false,0,PressureReason::quiet,headroom-admission};
     }
 };

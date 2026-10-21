@@ -185,10 +185,10 @@ void AdaptiveMixedRegistry::consume_pressure() {
         if (pending) {
             decision = pressure_;
             pressure_pending_ = false;
-            maintenance_state_->pressure.store(decision.pause_promotions || decision.severe ||
+            maintenance_state_->pressure.store(common::blocks_admitted_maintenance(decision) ||
                                                    mtp_transition_.load(),
                                                std::memory_order_seq_cst);
-            if (decision.pause_promotions || decision.severe)
+            if (common::blocks_admitted_maintenance(decision))
                 maintenance_state_->generation.fetch_add(1, std::memory_order_acq_rel);
             paused_ = mtp_transition_.load() || decision.pause_promotions || decision.severe ||
                       metadata_failed_.load(std::memory_order_relaxed);

@@ -180,11 +180,7 @@ class SampleWorker {
                 }
                 bool retire = false;
                 try {
-                    struct Active {
-                        IdleState &state;
-                        Active(IdleState &s) : state(s) { ++state.evaluators; }
-                        ~Active() { --state.evaluators; }
-                    } active(*state_);
+                    IdleEvaluation active(*state_);
                     lease.checkpoint(); // Increment BEFORE rechecking pressure: transition sees us
                                         // or we see cancellation.
                     const auto &bank = it->second;

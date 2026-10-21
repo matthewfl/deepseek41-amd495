@@ -136,8 +136,12 @@ struct WorkerBridge {
                 s.read,
                 s.bytes};
         }
-        auto job = quantization::prepare_source(*index, batch.layer, batch.expert, views,
-                                                [&] { return !lease.cancelled(); });
+        const auto workspace = lease.workspace_bank();
+        if (!workspace)
+            throw IdleCancelled();
+        auto job = quantization::prepare_source(
+            *index, batch.layer, batch.expert, views, [&] { return !lease.cancelled(); },
+            workspace);
         // Source key deliberately excludes historical cohort IDs. Quarantine is
         // process-local and changes when official or incumbent bytes change.
         std::string source_bytes = job->provenance.source_identity;
@@ -162,8 +166,9 @@ struct WorkerBridge {
                 // Keep the original strong IncumbentLease, never two64MiB arenas.
                 job.reset();
                 lease.checkpoint();
-                job = quantization::prepare_source(*index, batch.layer, batch.expert, views,
-                                                   [&] { return !lease.cancelled(); });
+                job = quantization::prepare_source(
+                    *index, batch.layer, batch.expert, views, [&] { return !lease.cancelled(); },
+                    workspace);
             },
             [&](const quantization::StoredCandidate &proposal, const std::exception &error) {
                 registry.record_maintenance_verdict(batch.layer, batch.expert,

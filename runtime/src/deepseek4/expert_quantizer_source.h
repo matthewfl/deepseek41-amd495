@@ -1,5 +1,6 @@
 #pragma once
 #include "../common/official_fp4_index.h"
+#include "common/mandatory_workspace_bank.h"
 #include "expert_candidate_store.h"
 #include "expert_sample_candidate.h"
 #include <memory>
@@ -13,10 +14,19 @@ class PinnedQuantArena {
     void *mapping_ = nullptr;
     size_t bytes_ = 0;
     std::unique_ptr<std::pmr::monotonic_buffer_resource> resource_;
+    std::shared_ptr<common::MandatoryWorkspaceBank> bank_;
+    common::MandatoryWorkspaceBank::Ticket ticket_;
 
   public:
     static constexpr size_t reservation = 64u << 20;
-    PinnedQuantArena() {
+    explicit PinnedQuantArena(std::shared_ptr<common::MandatoryWorkspaceBank> bank = {})
+        : bank_(std::move(bank)) {
+        if (bank_) {
+            ticket_ =
+                bank_->try_acquire(reservation, common::MandatoryWorkspaceBank::Domain::Quality);
+            if (!ticket_)
+                throw maintenance::IdleCancelled();
+        }
         mapping_ =
             mmap(nullptr, reservation, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         if (mapping_ == MAP_FAILED) {
@@ -29,21 +39,22 @@ class PinnedQuantArena {
             throw std::runtime_error("quantization scratch mlock failed");
         }
         bytes_ = reservation;
+        if (ticket_)
+            ticket_.mark_materialized();
         try {
             resource_ = std::make_unique<std::pmr::monotonic_buffer_resource>(
                 mapping_, bytes_, std::pmr::null_memory_resource());
         } catch (...) {
-            munlock(mapping_, bytes_);
-            munmap(mapping_, bytes_);
+            if (munmap(mapping_, bytes_) == 0 && ticket_)
+                bank_->retire_after_physical_free(std::move(ticket_), false);
+            mapping_ = nullptr;
             throw;
         }
     }
     ~PinnedQuantArena() {
         resource_.reset();
-        if (mapping_) {
-            munlock(mapping_, bytes_);
-            munmap(mapping_, bytes_);
-        }
+        if (mapping_ && munmap(mapping_, bytes_) == 0 && ticket_)
+            bank_->retire_after_physical_free(std::move(ticket_), false);
     }
     PinnedQuantArena(const PinnedQuantArena &) = delete;
     PinnedQuantArena &operator=(const PinnedQuantArena &) = delete;
@@ -79,15 +90,16 @@ struct SourceJob {
 };
 // Official OpenRange holds validated source FDs through each exact component
 // read and rechecks identity. No whole-model decode or temporary source copy.
-inline std::unique_ptr<SourceJob> prepare_source(const ds41_official::Index &index, int layer,
-                                                 int expert,
-                                                 std::span<const IncumbentView, 3> incumbent,
-                                                 const Checkpoint &alive) {
+inline std::unique_ptr<SourceJob>
+prepare_source(const ds41_official::Index &index, int layer, int expert,
+               std::span<const IncumbentView, 3> incumbent, const Checkpoint &alive,
+               std::shared_ptr<common::MandatoryWorkspaceBank> workspace = {}) {
     checkpoint(alive);
     const auto &ranges = index.lookup(layer, expert);
     if (index.dim != 5120 || index.inter != 2304)
         throw std::invalid_argument("official expert dimensions");
-    auto out = std::make_unique<SourceJob>(std::make_shared<PinnedQuantArena>());
+    auto out =
+        std::make_unique<SourceJob>(std::make_shared<PinnedQuantArena>(std::move(workspace)));
     out->provenance.layer = layer;
     out->provenance.expert = expert;
     out->provenance.source_identity = index.source_identity;

@@ -2,13 +2,18 @@
 // Immutable sample views retain their pinned backing allocation. No producer
 // callback or allocation is permitted on the inference sampling path.
 #include <atomic>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <vector>
 
+namespace luce::common {
+class MandatoryWorkspaceBank;
+}
 namespace luce::deepseek4::maintenance {
 enum class SampleSplit : uint8_t { train, validation };
 enum class SamplePhase : uint8_t { decode, prefill };
@@ -32,6 +37,32 @@ struct IdleState {
     std::atomic<uint64_t> generation{0};
     std::atomic<unsigned> foreground{0}, evaluators{0};
     std::atomic<bool> pressure{false}, stopping{false};
+    std::shared_ptr<common::MandatoryWorkspaceBank> workspace;
+    std::mutex evaluator_mutex;
+    std::condition_variable evaluator_done;
+    void wait_for_evaluators() {
+        std::unique_lock<std::mutex> lock(evaluator_mutex);
+        evaluator_done.wait(lock, [&] { return evaluators.load(std::memory_order_seq_cst) == 0; });
+    }
+};
+// Publish before checking the lease. A new foreground owner either sees this
+// job and waits for its physical cleanup, or this job sees foreground and
+// cancels before allocating. The completion notification follows arena unwind.
+class IdleEvaluation {
+    IdleState &state_;
+
+  public:
+    explicit IdleEvaluation(IdleState &state) : state_(state) {
+        state_.evaluators.fetch_add(1, std::memory_order_seq_cst);
+    }
+    IdleEvaluation(const IdleEvaluation &) = delete;
+    ~IdleEvaluation() {
+        {
+            std::lock_guard<std::mutex> lock(state_.evaluator_mutex);
+            state_.evaluators.fetch_sub(1, std::memory_order_seq_cst);
+        }
+        state_.evaluator_done.notify_all();
+    }
 };
 class IdleCancelled : public std::runtime_error {
   public:
@@ -58,6 +89,9 @@ class IdleLease {
             throw IdleCancelled();
     }
     uint64_t generation() const noexcept { return generation_; }
+    std::shared_ptr<common::MandatoryWorkspaceBank> workspace_bank() const {
+        return state_ ? std::atomic_load(&state_->workspace) : nullptr;
+    }
 };
 inline SampleSplit request_split(uint64_t request_hash) noexcept {
     // All positions and experts from a request stay in one split.

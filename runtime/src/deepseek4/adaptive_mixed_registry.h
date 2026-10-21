@@ -387,8 +387,12 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                         if (std::min(monitor_sample_.available, monitor_sample_.cgroup_headroom) <
                             host_reserve + future_mtp_bytes_.load() + unallocated_execution_reserve()) {
                             current.pause_promotions = true;
-                            if (!current.severe)
+                            if (!current.severe) {
+                                current.reserve_only =
+                                    current.reserve_only ||
+                                    current.reason == common::PressureReason::quiet;
                                 current.reason = common::PressureReason::moderate;
+                            }
                         }
                         notify_pressure(current,&monitor_sample_);
                         if (auto loans = std::atomic_load(&optional_workspace_))
