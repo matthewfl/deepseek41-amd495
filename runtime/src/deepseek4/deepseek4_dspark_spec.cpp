@@ -1265,8 +1265,7 @@ bool run_deepseek4_dspark_spec_decode(
         }
         try {
             auto runtime=target_w.adaptive_runtime;
-            auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
-            runtime->require_baseline_ready();
+            runtime->require_execution_ready();
             const size_t needed=runtime->owner_freeze_journal_bytes();
             if(!drafter.adaptive_journal_owner||!drafter.adaptive_journal_data||drafter.adaptive_journal_bytes<needed)
                 throw std::runtime_error("native MTP journal was not admitted inside its weight reservation");
@@ -1734,11 +1733,11 @@ bool run_deepseek4_dspark_spec_decode(
             try {
                 auto runtime=target_w.adaptive_runtime;
                 auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
-                // Publish ready versions between speculative transactions,
-                // stage the actual request/position header, then pin that epoch
-                // through verification and any accepted-prefix replay.
+                // Stage the request/position and isolate tentative learning
+                // observations. Each target invocation still selects its best
+                // resident experts; rejected observations are rewound.
                 runtime->before_graph(stream,false,pos);
-                adaptive_transaction=runtime->acquire_owner_freeze(stream,
+                adaptive_transaction=runtime->begin_speculation_transaction(stream,
                     drafter.adaptive_journal_owner,drafter.adaptive_journal_data,
                     drafter.adaptive_journal_bytes);
             } catch(const std::exception &error) {

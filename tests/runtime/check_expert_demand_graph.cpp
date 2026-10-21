@@ -116,7 +116,18 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     assert(registry->execution_ready() && !registry->baseline_ready());
+    registry->maintenance_state()->foreground=1;
+    auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+    // Speculation journals observations without demanding or pinning a whole
+    // model roster. Missing, unrelated groups remain unloaded across the scope.
+    auto transaction=registry->begin_speculation_transaction(stream,pool,nullptr,0);
+    assert(catalog->poll_status().missing_groups==4);
+    registry->before_graph(stream,true,-1,true);
     assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+    registry->after_graph(stream,true);
+    assert(registry->commit_owner_freeze_journal(stream,1));
+    transaction.reset();
+    registry->maintenance_state()->foreground=0;
     ggml_backend_tensor_get(canonical,actual.data(),0,dim*sizeof(float));
     ggml_backend_tensor_get(typed,decoded.data(),0,dim*sizeof(float));
     assert(catalog->poll_status().missing_groups==1); // Unrouted experts stay evicted.

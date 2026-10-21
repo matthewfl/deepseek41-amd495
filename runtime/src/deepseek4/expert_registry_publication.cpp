@@ -32,6 +32,9 @@ void AdaptiveMixedRegistry::release_owner_freeze(OwnerFreezeState *state) noexce
     if (!state->keep_journal && state->bytes)
         result =
             hipMemcpyAsync(journal_, state->backup, state->bytes, hipMemcpyHostToDevice, stream_);
+    if (!state->keep_journal && state->purpose == TransactionPurpose::speculation &&
+        result == hipSuccess)
+        result = refresh_journal_epochs(stream_);
     const auto fence = hipStreamSynchronize(stream_);
     if (result != hipSuccess || fence != hipSuccess || wrong_thread)
         failed_ = true;

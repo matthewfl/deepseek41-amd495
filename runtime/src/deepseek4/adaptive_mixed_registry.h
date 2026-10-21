@@ -175,7 +175,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                           std::pmr::memory_resource *memory)
             : registry(std::move(r)), leases(memory) {}
     };
+    enum class TransactionPurpose { inspection, speculation };
     struct OwnerFreezeState {
+        TransactionPurpose purpose = TransactionPurpose::inspection;
         std::shared_ptr<AdaptiveMixedRegistry> registry;
         std::shared_ptr<void> backup_owner;
         void *backup = nullptr;
@@ -279,6 +281,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     void owner(hipStream_t stream);
     void release_owner_freeze(OwnerFreezeState *state) noexcept;
+    hipError_t refresh_journal_epochs(hipStream_t stream) noexcept;
+    std::shared_ptr<void> acquire_transaction(hipStream_t stream,
+        std::shared_ptr<void> backup_owner, void *backup, size_t bytes,
+        TransactionPurpose purpose);
     size_t expected_bytes(int slot) const { return size_t(dim_) * inter_ / (slot < 3 ? 2 : 32); }
     void validate(const Version &v) const;
     void release_on_worker(std::shared_ptr<Storage> value);
@@ -618,53 +624,16 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // allocation occurs here. Foreground lease must cover the whole frozen job.
     size_t owner_freeze_journal_bytes() const noexcept { return journal_count_ * sizeof(uint64_t); }
     std::shared_ptr<void> acquire_owner_freeze(hipStream_t stream,
-                                               std::shared_ptr<void> backup_owner, void *backup,
-                                               size_t bytes) {
-        owner(stream);
-        require_baseline_ready();
-        if (owner_freeze_)
-            throw std::logic_error("nested adaptive owner freeze");
-        const size_t needed = owner_freeze_journal_bytes();
-        if (!backup_owner || (needed && (!backup || bytes < needed)))
-            throw std::invalid_argument("owner freeze requires admitted pinned journal backup");
-        if (maintenance_state_->foreground.load() == 0)
-            throw std::logic_error("owner freeze requires foreground admission lease");
-        auto state = common::pinned_shared_owner<OwnerFreezeState>(owner_pool_, shared_from_this(),
-                                                                   std::move(backup_owner), backup,
-                                                                   needed, owner_pool_->resource());
-        state->leases.reserve(layers_.size() * (size_t(experts_) / baseline_group_experts_ + 4));
-        for (const auto &entry : layers_) {
-            const auto &layer = *entry.second;
-            for (size_t e = 0; e < size_t(experts_); ++e) {
-                if (layer.active[e].storage)
-                    state->leases.emplace_back(layer.active[e].storage);
-                if (layer.preferred[e].storage &&
-                    layer.preferred[e].storage != layer.active[e].storage)
-                    state->leases.emplace_back(layer.preferred[e].storage);
-            }
-        }
-        if (auto catalog = std::atomic_load(&baseline_catalog_))
-            for (const auto &entry : layers_)
-                for (size_t first = 0; first < size_t(experts_); first += baseline_group_experts_) {
-                    auto lease = catalog->group_lease(entry.first, first / baseline_group_experts_);
-                    if (!lease)
-                        throw CapacityDeferred("owner freeze baseline coverage unavailable");
-                    state->leases.emplace_back(std::move(lease));
-                }
-        // Include all earlier journal writes. Keep any prior D2H sampling snapshot
-        // and its CPU sequence untouched; the diagnostic execution is invisible.
-        try {
-            check(hipStreamSynchronize(stream));
-            if (needed)
-                check(hipMemcpyAsync(backup, journal_, needed, hipMemcpyDeviceToHost, stream));
-            check(hipStreamSynchronize(stream));
-        } catch (...) {
-            failed_ = true;
-            (void)hipStreamSynchronize(stream); // Keep backup owner alive through fence.
-            throw;
-        }
-        owner_freeze_ = state.get();
-        return std::static_pointer_cast<void>(state);
+        std::shared_ptr<void> backup_owner, void *backup, size_t bytes) {
+        return acquire_transaction(stream, std::move(backup_owner), backup, bytes,
+                                   TransactionPurpose::inspection);
+    }
+    // Only tentative learning observations are transactional. Expert selection
+    // remains invocation-local; no full-model precision/residency roster is held.
+    std::shared_ptr<void> begin_speculation_transaction(hipStream_t stream,
+        std::shared_ptr<void> backup_owner, void *backup, size_t bytes) {
+        return acquire_transaction(stream, std::move(backup_owner), backup, bytes,
+                                   TransactionPurpose::speculation);
     }
     // Restore the pre-transaction route/capture state before the already
     // required accepted-prefix replay. No model replay is added for sampling.
@@ -677,6 +646,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             if (state->bytes)
                 check(hipMemcpyAsync(journal_, state->backup, state->bytes, hipMemcpyHostToDevice,
                                      stream));
+            if (state->purpose == TransactionPurpose::speculation)
+                check(refresh_journal_epochs(stream));
             check(hipStreamSynchronize(stream));
             state->q1_forwards = 0;
             state->batch_forwards = 0;
@@ -904,7 +875,15 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 throw std::logic_error("release committed transaction before another graph");
             if (transaction && active_hot_ && !sequential_q1_verification)
                 throw std::logic_error("native mixed batched verification is not qualified");
-            return; // Frozen payloads/journal only; no collection or policy mutation.
+            if (owner_freeze_->purpose == TransactionPurpose::inspection)
+                return; // Diagnostic model snapshot explicitly freezes its versions.
+            // Speculation selects the best ready versions on every invocation.
+            // Do not consume tentative routing/samples before accepted-row commit.
+            collect();
+            consume_pressure();
+            apply_demotions();
+            publish_ready_versions();
+            return;
         }
         // A request header is staged once, never from transient stack storage.
         // This is a capture control transfer, not expert IO or a GPU route readback.
