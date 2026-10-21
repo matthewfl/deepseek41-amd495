@@ -440,6 +440,16 @@ static ggml_tensor * ds4_fused_weights_for_selected(
     return weights;
 }
 
+struct Ds4VerificationSizingContext {
+    const DeepSeek4VerificationSizingInputs &inputs;
+    ggml_backend_buffer_type_t buft;
+    std::vector<ggml_tensor *> external;
+    DeepSeek4VerificationArenaEstimate result;
+    // HC scalar values affect arithmetic only, never topology/allocation.
+    // This graph is non-executable; no checkpoint scalar payload is read.
+    const float hc_scales[3] = {1.f, 1.f, 1.f};
+};
+
 static bool ds4_build_fused_verify_graph(
         DeepSeek4FusedDecodeCache & mc,          // fn mirrors (shared with AR fused)
         DeepSeek4FusedDecodeGraph & fg,
@@ -463,14 +473,22 @@ static bool ds4_build_fused_verify_graph(
         const std::vector<std::vector<DeepSeek4GatheredLaneRows>> * paged_rows = nullptr,
         bool paged_history_buckets = false,
         const std::function<void(size_t)> &before_workspace_allocate = {},
-        const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr) {
+        const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr,
+        Ds4VerificationSizingContext *sizing = nullptr) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
     const bool paged_mode = paged_cache && paged_rows;
+    if (sizing && (!paged_mode || hybrid || q < 1 || q > 5)) return false;
+    const bool adaptive_graph = sizing ? sizing->inputs.adaptive : bool(w.adaptive_runtime);
     if (prefix_snapshots) {
-        if (!paged_mode || !prefix_snapshots->owner || !prefix_snapshots->data ||
-            !prefix_snapshots->device_data || !prefix_snapshots->stride ||
+        if (sizing && prefix_snapshots->journal_prefixes &&
+            (prefix_snapshots->journal_layers != size_t(w.n_layer) ||
+             prefix_snapshots->journal_prefixes != 4 ||
+             prefix_snapshots->journal_layer_bytes != 2*size_t(w.n_expert)*8+sizeof(ds41_sample_tail)))
+            return false;
+        if (!paged_mode || (!sizing && (!prefix_snapshots->owner || !prefix_snapshots->data ||
+            !prefix_snapshots->device_data)) || !prefix_snapshots->stride ||
             prefix_snapshots->stride < prefix_snapshots->state_bytes ||
             prefix_snapshots->state_bytes != deepseek4_paged_prefix_state_bytes(*paged_cache) ||
             prefix_snapshots->prefixes != uint32_t(q-1) ||
@@ -519,7 +537,7 @@ static bool ds4_build_fused_verify_graph(
             // activation and per-row journal semantics; use it once per burst
             // instead of rebuilding the same FFN for each token. Differential
             // native/compact/mixed tests preserve the same q1 numerical oracle.
-            const bool adaptive_verify = w.adaptive_runtime && active_rows <= 5;
+            const bool adaptive_verify = adaptive_graph && active_rows <= 5;
             moe_columns = active_slots.size() == 1 && !adaptive_verify
                 ? 1 : std::min(DEEPSEEK4_MAX_MOE_ROWS_PER_PART, active_rows);
         }
@@ -540,7 +558,7 @@ static bool ds4_build_fused_verify_graph(
     step_graph_free(fg.sg);
     fg.reset_nodes();
     ex.reset(paged_mode&&bool(w.adaptive_runtime));
-    if (prefix_snapshots) {
+    if (prefix_snapshots && !sizing) {
         ex.prefix_snapshot_owner = prefix_snapshots->owner;
         auto *owner = new std::shared_ptr<void>(prefix_snapshots->owner);
         auto buffer = ggml_backend_cuda_buffer_from_device_ptr(
@@ -599,7 +617,7 @@ static bool ds4_build_fused_verify_graph(
     // cost (and retained UMA footprint) of zero-filling 256 MiB for every
     // compressor-boundary shape in the cache.
     const size_t arena_size = 32u * 1024 * 1024;
-    if(w.adaptive_runtime) {
+    if(w.adaptive_runtime && !sizing) {
         if(fg.sg.meta_pinned_size<arena_size) {
             if (before_workspace_allocate) before_workspace_allocate(arena_size);
             auto ticket=ggml_backend_cuda_reserve_workspace(backend,arena_size,ggml_cuda_workspace_kind::HostGraphBuffer);
@@ -612,7 +630,7 @@ static bool ds4_build_fused_verify_graph(
     params.mem_size = fg.sg.meta_pinned_owner?fg.sg.meta_pinned_size:fg.sg.meta_arena.size();
     params.mem_buffer = fg.sg.meta_pinned_owner?fg.sg.meta_pinned_data:fg.sg.meta_arena.data();
     params.no_alloc = true;
-    fg.sg.ctx = w.adaptive_runtime?pinned_ggml_init(params,w.adaptive_runtime->owner_metadata_pool(),fg.sg.meta_pinned_owner):ggml_init(params);
+    fg.sg.ctx = w.adaptive_runtime && !sizing?pinned_ggml_init(params,w.adaptive_runtime->owner_metadata_pool(),fg.sg.meta_pinned_owner):ggml_init(params);
     if (!fg.sg.ctx) return false;
     ggml_context * ctx = fg.sg.ctx;
     // Gathered paged attention builds one q=1 MLA lane per concurrent
@@ -625,9 +643,18 @@ static bool ds4_build_fused_verify_graph(
     fg.inp_embed = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, q);
     ggml_set_input(fg.inp_embed);
     const DeepSeek4EngramRuntime * engram = w.engram_runtime.get();
-    if (engram) {
-        ex.engram_keys = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, (int64_t) engram->key_floats(), q,
-                                            engram->n_layers());
+    const size_t engram_width = sizing ? sizing->inputs.engram_key_floats : engram ? engram->key_floats() : 0;
+    const int engram_count = sizing ? int(sizing->inputs.engram_layer_ids.size()) : engram ? engram->n_layers() : 0;
+    const auto engram_layer_id = [&](int e) { return sizing ? sizing->inputs.engram_layer_ids.at(size_t(e)) : engram->layer_id(e); };
+    const auto engram_layer_index = [&](int layer) {
+        if (!sizing) return engram ? engram->layer_index(layer) : -1;
+        const auto &ids = sizing->inputs.engram_layer_ids;
+        auto found = std::find(ids.begin(), ids.end(), layer);
+        return found == ids.end() ? -1 : int(found-ids.begin());
+    };
+    if (engram_width && engram_count) {
+        ex.engram_keys = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, (int64_t) engram_width, q,
+                                            engram_count);
         ggml_set_input(ex.engram_keys);
     }
     // Engram tables live on rank 0; its decoded rows reach the other ranks.
@@ -638,7 +665,7 @@ static bool ds4_build_fused_verify_graph(
         cluster_nodes.push_back(engram_keys_all);
     }
     ex.q = q;
-    if(w.adaptive_runtime && (paged_mode || q>1 || !capture_ids.empty())) {
+    if(adaptive_graph && (paged_mode || q>1 || !capture_ids.empty())) {
         if(q>5 || hybrid)return false;
         ex.adaptive_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,q);
         ggml_set_input(ex.adaptive_rows);
@@ -791,13 +818,13 @@ static bool ds4_build_fused_verify_graph(
         const char * v = std::getenv("LUCE_DS4_ENGRAM_PRECOMPUTE");
         return v && *v ? std::max(0, std::atoi(v)) : 0;
     }();
-    std::vector<std::vector<ggml_tensor *>> engram_kv_parts(engram ? (size_t) engram->n_layers() : 0u);
+    std::vector<std::vector<ggml_tensor *>> engram_kv_parts(static_cast<size_t>(engram_count));
     std::vector<int64_t> engram_kv_done(engram_kv_parts.size(), 0);
     // The chunk (Engram layer index, first row) queued after layer il's export.
     auto engram_chunk_for = [&](int il, int & e_out, int64_t & r0_out) -> bool {
-        if (!engram || engram_chunk_rows <= 0 || !engram_keys_all) return false;
-        for (int e = 0; e < engram->n_layers(); ++e) {
-            const int il_e = engram->layer_id(e);
+        if (!engram_count || engram_chunk_rows <= 0 || !engram_keys_all) return false;
+        for (int e = 0; e < engram_count; ++e) {
+            const int il_e = engram_layer_id(e);
             const int64_t rows = w.layers[(size_t) il_e].engram_wkv
                 ? w.layers[(size_t) il_e].engram_wkv->ne[1] : 0;
             const int n_chunks = (int) ((rows + engram_chunk_rows - 1) / engram_chunk_rows);
@@ -821,12 +848,13 @@ static bool ds4_build_fused_verify_graph(
         const HcLayerWeightsCpu & hlw = hc_weights[(size_t) il];
         const int ratio = (int) w.compress_ratios[il];
         ggml_tensor *prefix_journal = nullptr;
-        if (prefix_snapshots && prefix_snapshots->journal_data) {
+        if (prefix_snapshots && (prefix_snapshots->journal_data || (sizing && prefix_snapshots->journal_prefixes))) {
             prefix_journal = ggml_new_tensor_2d(ctx,GGML_TYPE_I64,
                 prefix_snapshots->journal_layer_bytes/8,prefix_snapshots->journal_prefixes);
-            auto *address = prefix_snapshots->journal_device_data + size_t(il)*
+            auto *address = sizing ? nullptr : prefix_snapshots->journal_device_data + size_t(il)*
                 prefix_snapshots->journal_prefixes*prefix_snapshots->journal_layer_bytes;
-            if (ggml_backend_tensor_alloc(ex.prefix_journal_buffer.get(),prefix_journal,address)
+            if (sizing) sizing->external.push_back(prefix_journal);
+            else if (ggml_backend_tensor_alloc(ex.prefix_journal_buffer.get(),prefix_journal,address)
                     != GGML_STATUS_SUCCESS) return false;
         }
         const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {
@@ -842,7 +870,7 @@ static bool ds4_build_fused_verify_graph(
         const size_t hybrid_idx = (size_t) il;
 
         // ── Engram: the n-gram memory enters the residual copies ──
-        if (const int e = engram ? engram->layer_index(il) : -1; e >= 0) {
+        if (const int e = engram_layer_index(il); e >= 0) {
             ggml_tensor * keys = ggml_view_2d(ctx, engram_keys_all, engram_keys_all->ne[0], q,
                                               engram_keys_all->nb[1], (size_t) e * engram_keys_all->nb[2]);
             ggml_tensor * h3 = ggml_reshape_3d(ctx, ggml_cont(ctx, hc_cur), n_embd, n_hc, q);
@@ -873,7 +901,7 @@ static bool ds4_build_fused_verify_graph(
         ggml_tensor * split_attn = nullptr;
         ggml_tensor * attn_working = ds4_build_fused_hc_pre(
             ctx, w, hc_flat, mc.fn_attn[(size_t) il], L.hc_attn_base,
-            hlw.attn, &split_attn, projection_columns);
+            hlw.attn, &split_attn, projection_columns, sizing ? sizing->hc_scales : nullptr);
         if (!attn_working) return false;
         // HC-pre stores working and split values together per token. Materialize
         // the strided working view once, replacing q kernels and q-1 concats.
@@ -1160,8 +1188,9 @@ static bool ds4_build_fused_verify_graph(
                         if (offset > prefix_snapshots->state_bytes ||
                             plane->nb[2] > prefix_snapshots->state_bytes-offset)
                             return false;
-                        auto *address = prefix_snapshots->device_data + size_t(t)*prefix_snapshots->stride + offset;
-                        if (ggml_backend_tensor_alloc(ex.prefix_snapshot_buffer.get(),image,address) != GGML_STATUS_SUCCESS)
+                        auto *address = sizing ? nullptr : prefix_snapshots->device_data + size_t(t)*prefix_snapshots->stride + offset;
+                        if (sizing) sizing->external.push_back(image);
+                        else if (ggml_backend_tensor_alloc(ex.prefix_snapshot_buffer.get(),image,address) != GGML_STATUS_SUCCESS)
                             return false;
                         ggml_set_output(image);
                         ggml_build_forward_expand(gf,ggml_cpy(ctx,source,image));
@@ -1487,7 +1516,7 @@ static bool ds4_build_fused_verify_graph(
         ggml_tensor * split_ffn = nullptr;
         ggml_tensor * ffn_working = ds4_build_fused_hc_pre(
             ctx, w, hc_flat, mc.fn_ffn[(size_t) il], L.hc_ffn_base,
-            hlw.ffn, &split_ffn, projection_columns);
+            hlw.ffn, &split_ffn, projection_columns, sizing ? sizing->hc_scales : nullptr);
         if (!ffn_working) return false;
         ggml_tensor * ffn_in = w.hc_staggered_pre
             ? ds4_build_hc_collapse(ctx, hc_flat, carried_pre, n_embd, n_hc)
@@ -1780,7 +1809,7 @@ static bool ds4_build_fused_verify_graph(
                     int engram_e = -1;
                     int64_t engram_r0 = 0;
                     if (engram_chunk_for(il, engram_e, engram_r0)) {
-                        const DeepSeek4Layer & Le = w.layers[(size_t) engram->layer_id(engram_e)];
+                        const DeepSeek4Layer & Le = w.layers[(size_t) engram_layer_id(engram_e)];
                         const int64_t rows = std::min<int64_t>(engram_chunk_rows, Le.engram_wkv->ne[1] - engram_r0);
                         ggml_tensor * keys_e = ggml_view_2d(ctx, engram_keys_all, engram_keys_all->ne[0], q,
                                                             engram_keys_all->nb[1],
@@ -1850,9 +1879,9 @@ static bool ds4_build_fused_verify_graph(
         ggml_tensor * omix = ds4_mul_mat_columns(ctx, mc.fn_out, onorm, projection_columns);
         omix = ggml_reshape_2d(ctx, omix, ggml_nelements(omix) / q, q);
         ggml_tensor * obase = ds4_fused_hc_base_f32(ctx, w.output_hc_base);
-        if (!obase || hc_out_weights.scale_data.empty()) return false;
+        if (!obase || (!sizing && hc_out_weights.scale_data.empty())) return false;
         final_all = ggml_ds4_hc_out(
-            ctx, omix, obase, hc_cur, n_hc, hc_out_weights.scale_data[0]);
+            ctx, omix, obase, hc_cur, n_hc, sizing ? 1.f : hc_out_weights.scale_data[0]);
     }
     ggml_tensor * out_normed = build_rms_norm(ctx, final_all, w.out_norm, w.rms_eps);
     if (ex.vocab_split && cluster_rt && cluster_rt->size() == 2) {
@@ -1949,6 +1978,20 @@ static bool ds4_build_fused_verify_graph(
                 (long long) node->ne[0], (long long) node->ne[1],
                 (long long) node->ne[2]);
         }
+    }
+
+    if (sizing) {
+        auto alloc = ggml_gallocr_new(sizing->buft);
+        if (!alloc) return false;
+        ggml_gallocr_reserve_n_size_external(alloc, gf, nullptr, nullptr,
+            sizing->external.data(), sizing->external.size(), &sizing->result.arena_bytes);
+        ggml_gallocr_free(alloc);
+        sizing->result.metadata_bytes = fg.sg.meta_arena.size();
+        sizing->result.metadata_used_bytes = ggml_used_mem(ctx);
+        sizing->result.graph_nodes = ggml_graph_n_nodes(gf);
+        for (int i = 0; i < ggml_graph_n_nodes(gf); ++i)
+            sizing->result.adaptive_ffn_nodes += ggml_graph_node(gf,i)->op == GGML_OP_DS41_ADAPTIVE_FFN;
+        return true;
     }
 
     if (hybrid) {

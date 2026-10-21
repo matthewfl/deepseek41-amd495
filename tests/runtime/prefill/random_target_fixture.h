@@ -46,9 +46,8 @@ inline void initialize_random_geometry(luce::common::DeepSeek4Weights &w, ggml_b
     w.hc_staggered_pre = true;
     w.attn_q_head_norm = false;
 }
-inline void initialize_random_target(luce::common::DeepSeek4Weights &w, ggml_backend_t backend,
-                                     int ratio, int hot, std::vector<uint64_t> &ptr) {
-    initialize_random_geometry(w, backend, ratio);
+inline void initialize_random_target_metadata(luce::common::DeepSeek4Weights &w, int ratio) {
+    initialize_random_geometry(w, nullptr, ratio);
     w.ctx = ggml_init({16 << 20, nullptr, true});
     w.layers.resize(2);
     auto &L = w.layers[0];
@@ -97,6 +96,15 @@ inline void initialize_random_target(luce::common::DeepSeek4Weights &w, ggml_bac
     L.adaptive_expert_formats = tensor(GGML_TYPE_I8, 6);
     L.adaptive_expert_usage =
         ggml_new_tensor_1d(w.ctx, GGML_TYPE_I64, 12 + sizeof(ds41_sample_tail) / 8);
+}
+inline void initialize_random_target(luce::common::DeepSeek4Weights &w, ggml_backend_t backend,
+                                     int ratio, int hot, std::vector<uint64_t> &ptr) {
+    initialize_random_target_metadata(w, ratio);
+    w.backend = backend;
+    auto &L = w.layers[0];
+    auto tensor = [&](ggml_type t, int a, int b = 1, int c = 1) {
+        return ggml_new_tensor_3d(w.ctx, t, a, b, c);
+    };
     std::vector<ggml_tensor *> native, scales;
     for (int j = 0; j < 3; j++) {
         int k = j == 2 ? 2304 : 5120, n = j == 2 ? 5120 : 2304;

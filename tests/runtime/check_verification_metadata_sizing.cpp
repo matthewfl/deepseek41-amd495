@@ -1,0 +1,132 @@
+// Private builder access only for the real-buffer allocation oracle.
+// Production exposes arena estimates, never an executable metadata graph.
+#include "deepseek4/deepseek4_graph.cpp"
+#include "deepseek4/deepseek4_verification_sizing.h"
+#include "ggml-cpu.h"
+#include "prefill/random_target_fixture.h"
+#include <cassert>
+#include <cstdio>
+using namespace luce::common;
+int main() {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    auto backend = ggml_backend_cpu_init();
+    assert(backend);
+    for (int profile : {0, 1})
+        for (int ratio : {1, 2, 128}) {
+            DeepSeek4Weights w;
+            ds41_fixture::initialize_random_target_metadata(w, ratio);
+            w.layers[1] = w.layers[0];
+            if (profile) {
+                auto &layer = w.layers[0];
+                layer.engram_wkv =
+                    ggml_new_tensor_2d(w.ctx, GGML_TYPE_MXFP8, 256, w.n_embd * (w.n_hc + 1));
+                layer.engram_q = ggml_new_tensor_2d(w.ctx, GGML_TYPE_BF16, w.n_embd, w.n_hc);
+                layer.engram_k = ggml_new_tensor_2d(w.ctx, GGML_TYPE_BF16, w.n_embd, w.n_hc);
+                w.n_hash_layer = 1;
+                layer.ffn_gate_tid2eid =
+                    ggml_new_tensor_2d(w.ctx, GGML_TYPE_I32, w.n_expert_used, w.n_vocab);
+            }
+            DeepSeek4PagedCache cache;
+            assert(create_deepseek4_paged_cache(backend, w, 2, 512, 8, cache));
+            DeepSeek4VerificationSizingInputs inputs;
+            inputs.adaptive = true;
+            inputs.hash_routing_loaded = {false, false};
+            inputs.capture_layers = {0, 1};
+            if (profile) {
+                inputs.hash_routing_loaded[0] = true;
+                inputs.engram_key_floats = 256;
+                inputs.engram_layer_ids = {0};
+            }
+            int32_t blocks[] = {0, 1, 2, 3, 4, 5, 6, 7};
+            for (int q = 1; q <= 5; ++q) {
+                std::vector<int32_t> slots(size_t(q), 0);
+                std::vector<int64_t> positions;
+                for (int t = 0; t < q; ++t)
+                    positions.push_back(127 + t);
+                std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows;
+                rows.resize(size_t(w.n_layer));
+                for (int layer = 0; layer < w.n_layer; ++layer)
+                    assert(prepare_deepseek4_gathered_lane_rows(slots.data(), positions.data(), q,
+                                                                blocks, 4, 8, uint32_t(ratio),
+                                                                rows[size_t(layer)]));
+                DeepSeek4PagedPrefixSnapshots snapshots;
+                if (profile && q > 1) {
+                    snapshots.state_bytes = deepseek4_paged_prefix_state_bytes(cache);
+                    snapshots.stride = (snapshots.state_bytes + 127) / 128 * 128;
+                    snapshots.bytes = size_t(q - 1) * snapshots.stride;
+                    snapshots.prefixes = uint32_t(q - 1);
+                    snapshots.journal_layers = w.n_layer;
+                    snapshots.journal_prefixes = 4;
+                    snapshots.journal_layer_bytes =
+                        2 * size_t(w.n_expert) * 8 + sizeof(ds41_sample_tail);
+                    inputs.prefix_snapshots = &snapshots;
+                } else
+                    inputs.prefix_snapshots = nullptr;
+                auto topology = ds4_build_metadata_verification(
+                    w, cache, rows, ggml_backend_cpu_buffer_type(), inputs);
+                auto estimate = topology->sizing.result;
+                assert(estimate.arena_bytes > 0 &&
+                       estimate.metadata_bytes >= estimate.metadata_used_bytes);
+                assert(estimate.adaptive_ffn_nodes == size_t(profile ? q + 1 : w.n_layer));
+                for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
+                    assert(!t->data && !t->buffer);
+                // Oracle: materialize genuine CPU buffers for the same external
+                // roots, then use ordinary gallocr reserve/allocation. No payload
+                // initialization or inference is needed to compare real arenas.
+                auto weight_buffer = ggml_backend_alloc_ctx_tensors(w.ctx, backend);
+                assert(weight_buffer);
+                std::vector<ggml_backend_buffer_t> extra_buffers;
+                for (auto *t : topology->sizing.external) {
+                    if (t->buffer || t->data || t->view_src)
+                        continue;
+                    auto buffer = ggml_backend_buft_alloc_buffer(ggml_backend_cpu_buffer_type(),
+                                                                 ggml_nbytes(t));
+                    assert(buffer);
+                    assert(ggml_backend_tensor_alloc(buffer, t,
+                                                     ggml_backend_buffer_get_base(buffer)) ==
+                           GGML_STATUS_SUCCESS);
+                    extra_buffers.push_back(buffer);
+                }
+                auto alloc = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
+                size_t reference = 0;
+                ggml_gallocr_reserve_n_size(alloc, topology->graph.sg.gf, nullptr, nullptr,
+                                            &reference);
+                assert(reference == estimate.arena_bytes);
+                assert(ggml_gallocr_reserve(alloc, topology->graph.sg.gf));
+                assert(ggml_gallocr_alloc_graph(alloc, topology->graph.sg.gf));
+                assert(ggml_gallocr_get_buffer_size(alloc, 0) == estimate.arena_bytes);
+                ggml_gallocr_free(alloc);
+                topology.reset();
+                for (auto buffer : extra_buffers)
+                    ggml_backend_buffer_free(buffer);
+                ggml_backend_buffer_free(weight_buffer);
+                for (auto *t = ggml_get_first_tensor(w.ctx); t;
+                     t = ggml_get_next_tensor(w.ctx, t)) {
+                    t->buffer = nullptr;
+                    t->data = nullptr;
+                }
+                std::printf("profile%d ratio%d q%d arena%zu metadata%zu nodes%zu\n", profile, ratio,
+                            q, estimate.arena_bytes, estimate.metadata_bytes, estimate.graph_nodes);
+            }
+            // Reject missing topology facts instead of silently measuring a
+            // smaller non-adaptive/non-Engram graph.
+            auto invalid = inputs;
+        invalid.prefix_snapshots = nullptr;
+            invalid.adaptive = false;
+            bool rejected = false;
+            try {
+                (void)deepseek4_size_paged_verification(
+                    w, cache,
+                    std::vector<std::vector<DeepSeek4GatheredLaneRows>>(
+                        2, std::vector<DeepSeek4GatheredLaneRows>(1)),
+                    ggml_backend_cpu_buffer_type(), invalid);
+            } catch (const std::invalid_argument &) {
+                rejected = true;
+            }
+            assert(rejected);
+            free_deepseek4_paged_cache(cache);
+            ggml_free(w.ctx);
+            w.ctx = nullptr;
+        }
+    ggml_backend_free(backend);
+}

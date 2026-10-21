@@ -1,0 +1,37 @@
+#pragma once
+#include "deepseek4_paged_cache.h"
+#include "ggml-backend.h"
+#include <cstddef>
+#include <vector>
+namespace luce::common {
+struct DeepSeek4Weights;
+struct DeepSeek4PagedCache;
+struct DeepSeek4PagedPrefixSnapshots;
+// Non-executing geometry facts normally supplied by materialized runtime
+// owners. No payload pointer or checkpoint byte is read by the sizing call.
+struct DeepSeek4VerificationSizingInputs {
+    bool adaptive = false;
+    bool have_token_ids = true;
+    bool bucket_history = true;
+    size_t engram_key_floats = 0;
+    std::vector<int> engram_layer_ids;
+    std::vector<bool> hash_routing_loaded;
+    std::vector<int> capture_layers;
+    const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr;
+};
+struct DeepSeek4VerificationArenaEstimate {
+    size_t arena_bytes = 0;
+    size_t metadata_bytes = 0; // Reserved backing, not merely used tensor metadata.
+    size_t metadata_used_bytes = 0;
+    size_t graph_nodes = 0;
+    size_t adaptive_ffn_nodes = 0;
+};
+// Weights/cache may consist entirely of no_alloc tensors. Input contexts must
+// contain only externally owned model/cache descriptors, never graph scratch.
+// Result covers graph arena only, not a complete execution-bank minimum.
+DeepSeek4VerificationArenaEstimate
+deepseek4_size_paged_verification(const DeepSeek4Weights &, DeepSeek4PagedCache &,
+                                  const std::vector<std::vector<DeepSeek4GatheredLaneRows>> &,
+                                  ggml_backend_buffer_type_t,
+                                  const DeepSeek4VerificationSizingInputs &);
+} // namespace luce::common

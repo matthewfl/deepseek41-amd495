@@ -60,3 +60,47 @@ CPU tests should prove:
 - Full-baseline-first planning preserves the host margin and existing safe partial-residency fallback.
 
 Then extend existing small random-model GPU fixtures to compare planned charges with actual simultaneous bank peaks, force graph eviction under a constrained bank, and verify exact continuation and other-slot state after rebuilding. Include a deliberately undersized bank to prove deterministic denial without corrupted canonical state. These bounded tests precede one full-model qualification; neither successful tiny tests nor a single measured high-water establishes a universal bound.
+
+## First code slice: verification arena estimate
+
+Start with one result: the arena bytes for the production, non-hybrid paged fused verifier at an explicitly supplied shape. This is not yet a complete bank bound and must not change admission. Prefill extraction, phase aggregation, and final capacity selection follow only after this estimate matches execution.
+
+The proposed interfaces are:
+
+```cpp
+struct VerificationGraphShape;       // Positions, lane/slot geometry, capture and outputs.
+struct AdaptiveFfnGraphBindings;     // Typed tensor handles; no expert payload access.
+struct VerificationTopology;         // Owns CPU metadata, graph and named handles.
+VerificationTopology build_verification_topology(
+    const VerificationGraphInputs &, const VerificationGraphShape &);
+VerificationArenaEstimate size_verification_topology(
+    const VerificationTopology &, ggml_backend_buffer_type_t);
+```
+
+Define these in a focused `deepseek4_verification_topology.h` and implement beside the existing fused builder. `VerificationGraphInputs` borrows typed model/cache tensor metadata and immutable geometry descriptors. Its lifetime must cover topology construction and sizing; the result owns all newly created metadata. It explicitly supplies HC mirror tensor descriptors, rather than invoking mirror loading. Production supplies its real descriptors; startup constructs matching descriptors from validated checkpoint metadata. Hash routing and adaptive binding presence remain explicit topology inputs, not inferred from whether data pointers happen to exist.
+
+`AdaptiveFfnGraphBindings` should centralize the existing pointer-table, format-table, usage-journal, observation-row and prefix-journal handles. Production and sizing use the same shape validation and binding helper in `build_moe_ffn` and the hash-routed branch. Sizing supplies their real types/shapes/strides as external descriptors; it must select the existing `ggml_ds41_adaptive_ffn` operation. Falling through to expanded gate/up/down matrix operations because pointer tables were omitted would measure a different engine. No new FFN arithmetic or route evaluation belongs in this slice.
+
+Split `ds4_build_fused_verify_graph` into ownership/materialization, topology, and allocation stages. Move mirror reads, mapped snapshot-buffer binding, pinned upload allocation, and device work outside topology. Keep the existing projection, MLA, FFN, HC, capture, snapshot-copy, and output-building functions as the sole implementation. An explicit external destination descriptor is sufficient to build snapshot copy nodes during sizing; only production binds its mapped payload.
+
+### Allocator extension
+
+Add a sizing-only companion to `ggml_gallocr_reserve_n_size` accepting an explicit set of externally owned tensor roots. The allocator's local ownership test treats those roots and their views as external without writing `tensor->data` or `tensor->buffer`. Its existing lifetime simulation, backend allocation-size callback, chunk limits, and in-place alias rules remain authoritative. External storage cannot be reused for temporary in-place outputs unless the current production alias rules also allow that operation. The companion never installs backend buffers and must not leave ownership annotations behind when the allocator is reused.
+
+This avoids fake addresses, fake device buffers, and runtime flags on checkpoint tensors. The extension is limited to allocation simulation; ordinary allocation and graph execution retain their current contracts. Validate the external set against the graph, including externally owned snapshot destinations that are operation outputs rather than leaves.
+
+### Smallest acceptance tests
+
+1. A CPU graph with large external weights, external cache views and an external copy destination: estimate excludes their payload, includes real temporaries, preserves tensor data/buffer fields, and cannot overwrite external inputs through a newly chosen alias.
+2. The same allocated small graph versus explicit-external simulation: exact arena/chunk sizes agree using the same backend size rules. Reusing the sizing allocator with a different external set has no stale annotations.
+3. A tiny adaptive verifier builds identical ordered operations, tensor geometry, binding slots and outputs from production bindings and metadata bindings. Require adaptive FFN nodes, observation/prefix journals and capture nodes; reject an accidentally expanded MoE graph.
+4. HC and immutable tensor readers are unavailable in metadata mode; constructing and sizing still succeeds. An unsupported hybrid/scheduler profile is rejected rather than estimated by the simpler path.
+5. A bounded fixture compares estimated arena size with production allocator reservation for q1 through q5, shared-reader layers, compressor boundaries, and snapshot destinations. This qualifies arena estimation only; backend kernel scratch and overlapping phase owners remain separate work.
+
+Keep this first change independent of the successful 12 GiB experiment. Until prefill and complete simultaneous-owner accounting are implemented, the estimate is diagnostic evidence and cannot safely replace the bank's execution reserve.
+
+### First-slice implementation
+
+`deepseek4_size_paged_verification()` now runs the existing fused builder in a non-executing sizing context. Callers supply validated model/cache tensor metadata and explicit adaptive, Engram, hash-routing and capture facts. It uses the production adaptive FFN binding helper and operators. HC scale placeholders change only non-executed arithmetic parameters; no checkpoint scalar payload is read. The public result exposes sizes and counts, not an executable graph.
+
+The allocator companion accepts explicit external roots, including registry-owned tables outside the checkpoint context and snapshot destinations created inside the graph. No tensor payload pointers or buffer fields are fabricated. Metadata backing capacity and used metadata are reported separately. The CPU fixture compares q1 through q5, ratios 1/2/128, Engram/hash routing and retained-prefix journals against ordinary allocation after binding genuine CPU buffers. This establishes CPU allocator equivalence for those graphs. HIP buffer-size equivalence, complete phase coverage, backend pool scratch bounds and official-checkpoint descriptor construction remain separate gates before changing admission.

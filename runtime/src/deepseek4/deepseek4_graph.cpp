@@ -1,3 +1,4 @@
+#include "deepseek4_verification_sizing.h"
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
@@ -7622,8 +7623,10 @@ static ggml_tensor * ds4_build_fused_hc_pre(
         ggml_tensor * fn,
         ggml_tensor * base,
         const HcWeightsCpu & cw,
-        ggml_tensor ** out_split, int projection_columns = 0) {
-    if (!fn || !base || !cw.loaded || cw.scale_data.size() < 3) return nullptr;
+        ggml_tensor ** out_split, int projection_columns = 0,
+        const float *sizing_scales = nullptr) {
+    if (!fn || !base || (!sizing_scales && (!cw.loaded || cw.scale_data.size() < 3))) return nullptr;
+    const float *scales = sizing_scales ? sizing_scales : cw.scale_data.data();
     const int mix_dim = 2 * w.n_hc + w.n_hc * w.n_hc;
     const int64_t n_tokens = hc_flat->ne[1];
     ggml_tensor * normed = ggml_rms_norm(ctx, hc_flat, w.hc_eps);
@@ -7634,7 +7637,7 @@ static ggml_tensor * ds4_build_fused_hc_pre(
     ggml_tensor * base_f32 = ds4_fused_hc_base_f32(ctx, base);
     ggml_tensor * pre = ggml_ds4_hc_pre(ctx, mix, base_f32, hc_flat,
                                         w.n_hc, w.n_hc_sinkhorn_iter,
-                                        cw.scale_data[0], cw.scale_data[1], cw.scale_data[2]);
+                                        scales[0], scales[1], scales[2]);
     if (n_tokens == 1) {
         *out_split = ggml_view_1d(
             ctx, pre, mix_dim, (size_t) w.n_embd * sizeof(float));
@@ -8339,6 +8342,91 @@ static bool ds4_build_fused_decode_graph(
 }
 
 #include "deepseek4_fused_verify.inc"
+
+struct Ds4MetadataVerificationGraph {
+    Ds4VerificationSizingContext sizing;
+    DeepSeek4FusedDecodeGraph graph;
+    Ds4FusedVerifyCache::Extra extra;
+    Ds4MetadataVerificationGraph(const DeepSeek4VerificationSizingInputs &inputs,
+                                 ggml_backend_buffer_type_t buft)
+        : sizing{inputs, buft, {}, {}} {}
+    ~Ds4MetadataVerificationGraph() { graph.destroy(nullptr); }
+};
+
+static std::unique_ptr<Ds4MetadataVerificationGraph>
+ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &cache,
+                                const std::vector<std::vector<DeepSeek4GatheredLaneRows>> &rows,
+                                ggml_backend_buffer_type_t buft,
+                                const DeepSeek4VerificationSizingInputs &inputs) {
+    if (!buft || !w.ctx || !cache.ctx || w.n_layer < 1 || rows.size() != size_t(w.n_layer) ||
+        inputs.hash_routing_loaded.size() != size_t(w.n_layer) || rows.front().empty() ||
+        rows.front().size() > 5 || w.layers.size() != size_t(w.n_layer) ||
+        cache.layers.size() != size_t(w.n_layer))
+        throw std::invalid_argument("invalid verification sizing descriptors");
+    if ((inputs.engram_key_floats == 0) != inputs.engram_layer_ids.empty())
+        throw std::invalid_argument("incomplete Engram sizing geometry");
+    for (int il = 0; il < w.n_layer; ++il) {
+        const bool described =
+            std::find(inputs.engram_layer_ids.begin(), inputs.engram_layer_ids.end(), il) !=
+            inputs.engram_layer_ids.end();
+        if (bool(w.layers[size_t(il)].engram_wkv) != described)
+            throw std::invalid_argument("Engram sizing descriptor omitted model layer");
+        if (inputs.adaptive != bool(w.layers[size_t(il)].adaptive_expert_pointers &&
+                                    w.layers[size_t(il)].adaptive_expert_formats))
+            throw std::invalid_argument("adaptive sizing requires actual binding descriptors");
+    }
+    for (size_t e = 0; e < inputs.engram_layer_ids.size(); ++e) {
+        const int layer = inputs.engram_layer_ids[e];
+        if (layer < 0 || layer >= w.n_layer ||
+            std::find(inputs.engram_layer_ids.begin(), inputs.engram_layer_ids.begin() + e,
+                      layer) != inputs.engram_layer_ids.begin() + e)
+            throw std::invalid_argument("invalid Engram sizing layer roster");
+    }
+    auto topology = std::make_unique<Ds4MetadataVerificationGraph>(inputs, buft);
+    auto &sizing = topology->sizing;
+    auto external_context = [&](ggml_context *ctx) {
+        for (auto *t = ggml_get_first_tensor(ctx); t; t = ggml_get_next_tensor(ctx, t))
+            sizing.external.push_back(t);
+    };
+    external_context(w.ctx);
+    external_context(cache.ctx);
+    // Registry-owned tables/journals can live outside the checkpoint context.
+    for (const auto &layer : w.layers)
+        for (auto *tensor : {layer.adaptive_expert_pointers, layer.adaptive_expert_formats,
+                             layer.adaptive_expert_usage})
+            if (tensor)
+                sizing.external.push_back(tensor);
+    DeepSeek4FusedDecodeCache mirrors;
+    for (const auto &layer : w.layers) {
+        if (!layer.hc_attn_fn || !layer.hc_ffn_fn ||
+            (layer.hc_attn_fn->type != GGML_TYPE_F16 && layer.hc_attn_fn->type != GGML_TYPE_F32) ||
+            (layer.hc_ffn_fn->type != GGML_TYPE_F16 && layer.hc_ffn_fn->type != GGML_TYPE_F32))
+            throw std::invalid_argument("sizing requires native HC mirror codec descriptors");
+        mirrors.fn_attn.push_back(layer.hc_attn_fn);
+        mirrors.fn_ffn.push_back(layer.hc_ffn_fn);
+    }
+    mirrors.fn_out = w.output_hc_fn;
+    std::vector<HcLayerWeightsCpu> hc(size_t(w.n_layer));
+    HcWeightsCpu output;
+    std::vector<HashRoutingTableCpu> hash(size_t(w.n_layer));
+    for (int il = 0; il < w.n_layer; ++il)
+        hash[size_t(il)].loaded = inputs.hash_routing_loaded[size_t(il)];
+    const bool ok = ds4_build_fused_verify_graph(
+        mirrors, topology->graph, topology->extra, nullptr, w, nullptr, hc, output, hash, 0,
+        int(rows.front().size()), inputs.have_token_ids, inputs.capture_layers, nullptr, false, {},
+        &cache, &rows, inputs.bucket_history, {}, inputs.prefix_snapshots, &sizing);
+    if (!ok)
+        throw std::runtime_error("unsupported verification sizing topology");
+    return topology;
+}
+
+DeepSeek4VerificationArenaEstimate
+deepseek4_size_paged_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &cache,
+                                  const std::vector<std::vector<DeepSeek4GatheredLaneRows>> &rows,
+                                  ggml_backend_buffer_type_t buft,
+                                  const DeepSeek4VerificationSizingInputs &inputs) {
+    return ds4_build_metadata_verification(w, cache, rows, buft, inputs)->sizing.result;
+}
 
 // Returns 1 on success (out_logits filled), 0 to fall back to the per-layer
 // path, -1 on a hard failure after cache state may have been touched.
