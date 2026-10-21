@@ -166,3 +166,28 @@ and a 1e-5 NMSE / 1% peak error budget against the old F32 reference.
 Evidence: `/tmp/ds41-engram-rounded.log`. These are component numerical checks;
 full-model quality and the expected Engram phase speedup still require the next
 actual model run.
+
+### Learned compact payloads reach native FFN kernels
+
+`ds41-gpu-candidate-native-oracle` checks production importance-weighted encoders
+against an independent CPU decoded weighted FFN. Synthetic native FP4 weights
+are encoded as IQ2_XXS gate/up and Q2_K down, first with uniform importance and
+then a nonuniform second-moment distribution. Both generations pass through
+owned registry publication, including version checks and deferred copy-event
+pumping. The same graph must observe changed output after replacement.
+
+The fixture exercises three experts, route weights, a zero-weight duplicate
+route and shared output. Width 1 uses the adaptive decode operator; widths 17
+and 129 use the real bulk operator across its small/large routed tile boundary.
+The CPU reference explicitly applies the decode Q8_1 F16 block-scale rounding,
+or bulk BF16 weight/activation/hidden boundaries. Decode Q2_K uses an additional
+F16 unquantized-sum correction; the decoded-vector CPU approximation is screened
+numerically rather than claimed bit-identical. Every case must satisfy NMSE
+below 1e-5 and maximum error below 1% of reference peak.
+
+All six cases passed on gfx1151. Decode NMSE was at most 3.41e-7; bulk NMSE at
+most 8.68e-9. Maximum absolute error was 3.10e-5 against peak 0.0430. Evidence:
+`/tmp/ds41-candidate-native-oracle.log`. This validates quantizer payload layout,
+scale handling, registry replacement and kernel arithmetic together. It does
+not establish quantization fidelity against the unquantized whole model or
+approve an individual live candidate's quality.
