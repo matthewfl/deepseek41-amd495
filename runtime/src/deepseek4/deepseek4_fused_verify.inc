@@ -481,6 +481,8 @@ static bool ds4_build_fused_verify_graph(
     const bool paged_mode = paged_cache && paged_rows;
     if (sizing && (!paged_mode || hybrid || q < 1 || q > 5)) return false;
     const bool adaptive_graph = sizing ? sizing->inputs.adaptive : bool(w.adaptive_runtime);
+    const auto backend_capabilities = sizing ? *sizing->inputs.backend_capabilities :
+        luce::deepseek4::graph_backend_capabilities(w.backend ? ggml_backend_name(w.backend) : "");
     if (prefix_snapshots) {
         if (sizing && prefix_snapshots->journal_prefixes &&
             (prefix_snapshots->journal_layers != size_t(w.n_layer) ||
@@ -1146,7 +1148,7 @@ static bool ds4_build_fused_verify_graph(
                     ctx, gf, col, w, L, lane, il, (int) rows.position, 1,
                     &ci, ib, iab, lab, nullptr,
                     DeepSeek4AttentionImpl::Explicit, &lane_proj,
-                    &lane_context);
+                    &lane_context, nullptr, {}, nullptr, &backend_capabilities);
                 if (!one || !lane_context || !ib.empty() || !iab.empty() ||
                     !lab.empty()) {
                     std::fprintf(stderr,
@@ -1241,7 +1243,7 @@ static bool ds4_build_fused_verify_graph(
                           lane_batch_padded;
             }
             lane_batch = uniform &&
-                ds4_lane_batch_layer_ok(w, il, *lc, *comp_lc, lane_batch_padded, fg.identity_rows);
+                ds4_lane_batch_layer_ok(w, il, *lc, *comp_lc, lane_batch_padded, fg.identity_rows, &backend_capabilities);
         }
         // Past top_k compressed rows the lanes attend over V4.1's shared
         // top-k: the index source selects for all lanes in one chain and the
@@ -1401,7 +1403,7 @@ static bool ds4_build_fused_verify_graph(
             if (!build_mla_attention_lane_core(
                     ctx, gf, normed, w, L, bindings, il, a_kv_start, aq, &ain,
                     i32b, i32ab, i64ab, &f32ab, attention_impl, &lane_proj, &lane_out,
-                    nullptr, {}, lane_batch ? &deferrals[(size_t) lane] : nullptr)) {
+                    nullptr, {}, lane_batch ? &deferrals[(size_t) lane] : nullptr, &backend_capabilities)) {
                 lane_out = nullptr;
             }
         }

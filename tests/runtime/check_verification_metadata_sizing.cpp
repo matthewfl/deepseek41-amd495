@@ -29,6 +29,7 @@ int main() {
             DeepSeek4PagedCache cache;
             assert(create_deepseek4_paged_cache(backend, w, 2, 512, 8, cache));
             DeepSeek4VerificationSizingInputs inputs;
+            inputs.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
             inputs.adaptive = true;
             inputs.hash_routing_loaded = {false, false};
             inputs.capture_layers = {0, 1};
@@ -37,7 +38,10 @@ int main() {
                 inputs.engram_key_floats = 256;
                 inputs.engram_layer_ids = {0};
             }
-            int32_t blocks[] = {0, 1, 2, 3, 4, 5, 6, 7};
+            int32_t blocks[5 * 4];
+            for (int lane = 0; lane < 5; ++lane)
+                for (int page = 0; page < 4; ++page)
+                    blocks[lane * 4 + page] = page;
             for (int q = 1; q <= 5; ++q) {
                 std::vector<int32_t> slots(size_t(q), 0);
                 std::vector<int64_t> positions;
@@ -111,7 +115,7 @@ int main() {
             // Reject missing topology facts instead of silently measuring a
             // smaller non-adaptive/non-Engram graph.
             auto invalid = inputs;
-        invalid.prefix_snapshots = nullptr;
+            invalid.prefix_snapshots = nullptr;
             invalid.adaptive = false;
             bool rejected = false;
             try {
@@ -124,6 +128,34 @@ int main() {
                 rejected = true;
             }
             assert(rejected);
+            if (profile) {
+                invalid = inputs;
+                invalid.prefix_snapshots = nullptr;
+                invalid.hash_routing_loaded[0] = false;
+                rejected = false;
+                try {
+                    (void)deepseek4_size_paged_verification(
+                        w, cache,
+                        std::vector<std::vector<DeepSeek4GatheredLaneRows>>(
+                            2, std::vector<DeepSeek4GatheredLaneRows>(1)),
+                        ggml_backend_cpu_buffer_type(), invalid);
+                } catch (const std::invalid_argument &) {
+                    rejected = true;
+                }
+                assert(rejected);
+            }
+            w.fused_verify_f16_kv = true;
+            invalid = inputs;
+            invalid.prefix_snapshots = nullptr;
+            rejected = false;
+            try {
+                (void)deepseek4_size_paged_verification(
+                    w, cache, std::vector<std::vector<DeepSeek4GatheredLaneRows>>(
+                                  2, std::vector<DeepSeek4GatheredLaneRows>(1)),
+                    ggml_backend_cpu_buffer_type(), invalid);
+            } catch (const std::invalid_argument &) { rejected = true; }
+            assert(rejected);
+            w.fused_verify_f16_kv = false;
             free_deepseek4_paged_cache(cache);
             ggml_free(w.ctx);
             w.ctx = nullptr;

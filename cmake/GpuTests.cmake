@@ -90,3 +90,5 @@ add_test(NAME ds41-gpu-mtp-handoff COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
 set_tests_properties(ds41-gpu-mtp-handoff PROPERTIES LABELS gpu TIMEOUT 600
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_MTP_HANDOFF_FIXTURE=1")
+
+ds41_gpu_fixture(ds41-gpu-verification-topology tests/runtime/check_verification_production_topology.cpp)

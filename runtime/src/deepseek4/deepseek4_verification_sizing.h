@@ -1,7 +1,9 @@
 #pragma once
 #include "deepseek4_paged_cache.h"
 #include "ggml-backend.h"
+#include "graph_backend_capabilities.h"
 #include <cstddef>
+#include <optional>
 #include <vector>
 namespace luce::common {
 struct DeepSeek4Weights;
@@ -10,6 +12,7 @@ struct DeepSeek4PagedPrefixSnapshots;
 // Non-executing geometry facts normally supplied by materialized runtime
 // owners. No payload pointer or checkpoint byte is read by the sizing call.
 struct DeepSeek4VerificationSizingInputs {
+    std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     bool adaptive = false;
     bool have_token_ids = true;
     bool bucket_history = true;
@@ -28,7 +31,9 @@ struct DeepSeek4VerificationArenaEstimate {
 };
 // Weights/cache may consist entirely of no_alloc tensors. Input contexts must
 // contain only externally owned model/cache descriptors, never graph scratch.
-// Result covers graph arena only, not a complete execution-bank minimum.
+// Qualified profile: F32 raw/F16 compressed paged attention. Optional legacy
+// F16-raw verification is rejected. Result covers graph arena only, not a
+// complete execution-bank minimum.
 DeepSeek4VerificationArenaEstimate
 deepseek4_size_paged_verification(const DeepSeek4Weights &, DeepSeek4PagedCache &,
                                   const std::vector<std::vector<DeepSeek4GatheredLaneRows>> &,

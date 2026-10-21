@@ -241,3 +241,5 @@ if(DS41_BUILD_SERVER AND UNIX)
     add_test(NAME ds41-verification-metadata-sizing COMMAND ds41-verification-metadata-sizing)
     set_tests_properties(ds41-verification-metadata-sizing PROPERTIES LABELS cpu TIMEOUT 45)
 endif()
+
+ds41_cpu_test(ds41-graph-backend-capabilities tests/runtime/check_graph_backend_capabilities.cpp)

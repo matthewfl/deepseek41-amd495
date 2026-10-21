@@ -2472,13 +2472,14 @@ static DeepSeek4PreparedProjectedLane ds4_slice_projected_lane(
 
 // Segmented K/V is a device-class default (HIP backends), with
 // GGML_CUDA_MLA_SEGMENTED_KV=0 as the graph-side kill switch.
-static bool ds4_segmented_kv_enabled(const DeepSeek4Weights & w) {
+static bool ds4_segmented_kv_enabled(const DeepSeek4Weights & w,
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
     const char * segmented_kv_env =
         std::getenv("GGML_CUDA_MLA_SEGMENTED_KV");
     const char * backend_name = w.backend ? ggml_backend_name(w.backend) : nullptr;
-    const bool segmented_kv_default = backend_name &&
-        (std::strstr(backend_name, "HIP") != nullptr ||
-         std::strstr(backend_name, "ROCm") != nullptr);
+    const auto resolved = capabilities ? *capabilities :
+        luce::deepseek4::graph_backend_capabilities(backend_name ? backend_name : "");
+    const bool segmented_kv_default = resolved.segmented_kv_default;
     return segmented_kv_env
         ? segmented_kv_env[0] != '\0' &&
             std::strcmp(segmented_kv_env, "0") != 0
@@ -2500,7 +2501,8 @@ static bool ds4_lane_batch_enabled() {
 static bool ds4_lane_batch_layer_ok(const DeepSeek4Weights & w, int il,
                                     const DeepSeek4LayerCache & lc,
                                     const DeepSeek4LayerCache & comp_lc,
-                                    int padded, const ggml_tensor * identity_rows) {
+                                    int padded, const ggml_tensor * identity_rows,
+                                    const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
     static const bool f16_kv_lanes = ds4_env_flag("LUCE_DS4_F16_KV_LANES");
     static const bool explicit_split = ds4_env_flag("LUCE_DS4_EXPLICIT_SPLIT");
     static const bool i32_repeat = ds4_env_flag("LUCE_CUDA_I32_REPEAT");
@@ -2512,7 +2514,7 @@ static bool ds4_lane_batch_layer_ok(const DeepSeek4Weights & w, int il,
     if (!ds4_lane_batch_enabled() || ratio <= 0 || padded <= 1 || sparse_decode ||
         !w.shared_index_topk || w.head_dim != 512 || w.n_rot != 64 ||
         !w.fused_verify_f16_kv || !f16_kv_lanes || !explicit_split ||
-        no_split_kv || !ds4_segmented_kv_enabled(w) ||
+        no_split_kv || !ds4_segmented_kv_enabled(w,capabilities) ||
         !lc.raw_kv || lc.raw_kv->type != GGML_TYPE_F16 ||
         !comp_lc.comp_kv || comp_lc.comp_kv->type != GGML_TYPE_F16) {
         return false;
@@ -2574,7 +2576,8 @@ static ggml_tensor * build_mla_attention_lane_core(
         ggml_tensor ** out_attn_context = nullptr,
         DeepSeek4SpecBoundaryCheckpointLayer * boundary_checkpoint = nullptr,
         vision::ImageSpanView image_spans = {},
-        DeepSeek4LaneDeferral * deferral = nullptr) {
+        DeepSeek4LaneDeferral * deferral = nullptr,
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
 
     const int n_embd    = w.n_embd;
     const int head_dim  = w.head_dim;
@@ -3131,7 +3134,7 @@ static ggml_tensor * build_mla_attention_lane_core(
     // NO_SPLIT_KV flags below are the kernel's own split-KV kill switches
     // (ds4-env.cuh); repeating them here keeps the graph from handing
     // segments to a kernel that will not consume them.
-    const bool segmented_kv_enabled = ds4_segmented_kv_enabled(w);
+    const bool segmented_kv_enabled = ds4_segmented_kv_enabled(w,capabilities);
     // Ratio-4 verification already has an exact mask-derived selected-row
     // list. Keep raw, compressed, and preserved overwritten rows as separate
     // dependencies and let the native split-KV kernel address them directly.
@@ -8358,11 +8361,13 @@ ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &
                                 const std::vector<std::vector<DeepSeek4GatheredLaneRows>> &rows,
                                 ggml_backend_buffer_type_t buft,
                                 const DeepSeek4VerificationSizingInputs &inputs) {
-    if (!buft || !w.ctx || !cache.ctx || w.n_layer < 1 || rows.size() != size_t(w.n_layer) ||
+    if (!inputs.backend_capabilities || !buft || !w.ctx || !cache.ctx || w.n_layer < 1 || rows.size() != size_t(w.n_layer) ||
         inputs.hash_routing_loaded.size() != size_t(w.n_layer) || rows.front().empty() ||
         rows.front().size() > 5 || w.layers.size() != size_t(w.n_layer) ||
         cache.layers.size() != size_t(w.n_layer))
         throw std::invalid_argument("invalid verification sizing descriptors");
+    if (w.fused_verify_f16_kv)
+        throw std::invalid_argument("verification sizing qualifies F32 raw/F16 compressed paged attention only");
     if ((inputs.engram_key_floats == 0) != inputs.engram_layer_ids.empty())
         throw std::invalid_argument("incomplete Engram sizing geometry");
     for (int il = 0; il < w.n_layer; ++il) {
@@ -8371,6 +8376,10 @@ ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &
             inputs.engram_layer_ids.end();
         if (bool(w.layers[size_t(il)].engram_wkv) != described)
             throw std::invalid_argument("Engram sizing descriptor omitted model layer");
+        const bool hash_required = inputs.have_token_ids && il < w.n_hash_layer &&
+                                   w.layers[size_t(il)].ffn_gate_tid2eid;
+        if (inputs.hash_routing_loaded[size_t(il)] != hash_required)
+            throw std::invalid_argument("hash routing sizing facts disagree with model descriptors");
         if (inputs.adaptive != bool(w.layers[size_t(il)].adaptive_expert_pointers &&
                                     w.layers[size_t(il)].adaptive_expert_formats))
             throw std::invalid_argument("adaptive sizing requires actual binding descriptors");
