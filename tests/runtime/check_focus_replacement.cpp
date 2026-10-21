@@ -70,7 +70,7 @@ static void request_volume_and_sparse_validation() {
   while (!complete && std::chrono::steady_clock::now() < end)
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   assert(complete && maximum <= 24 && worker.focus_replaced() <= 7 && !worker.failed());
-  puts("PASS real worker retains sparse validation across65records/request within eight bounded banks");
+  puts("PASS real worker retains sparse validation across 65 records per request within eight bounded banks");
 }
 
 int main() {
@@ -126,5 +126,5 @@ int main() {
   assert(calls == 8 && largest == 24 && hot && worker.focus_replaced() == 6 &&
          !worker.failed());
   puts("FIX PASS six frequent experts replace rare underfilled banks within "
-       "original16MiB pinned pool");
+       "original 16 MiB pinned pool");
 }

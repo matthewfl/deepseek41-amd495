@@ -6,7 +6,7 @@
 #include <limits>
 namespace luce::deepseek4::maintenance {
 // Worker-only bounded observation history. Production allocates this in the
-// already-admitted16MiB locked sample pool; no inference allocation/IO/lock.
+// already-admitted 16 MiB locked sample pool; no inference allocation/IO/lock.
 class SampleFocusHistory {
     struct Use {
         uint64_t last_request = 0, last_position = 0,
@@ -64,8 +64,8 @@ class SampleFocusHistory {
             if (seen != std::numeric_limits<uint32_t>::max())
                 ++seen;
         }
-        // Popularity counts distinct requests in the last8observed identities.
-        // Concurrent A/B/A/B records therefore supply only2votes, regardless
+        // Popularity counts distinct requests in the last 8 observed identities.
+        // Concurrent A/B/A/B records therefore supply only 2 votes, regardless
         // of their record volume or adjacency.
         const auto elapsed = request_epoch_ - u.last_request_epoch;
         u.observed_requests = elapsed >= 8 ? 0 : u.observed_requests << elapsed;
@@ -96,16 +96,16 @@ class SampleFocusHistory {
             const auto &u = get(it->first.first, it->first.second);
             const auto age = request_epoch_ - u.last_request_epoch;
             const auto tenure = request_epoch_ - u.admitted_request_epoch;
-            // A request may contribute many records across all40layers. Keep a
+            // A request may contribute many records across all 40 layers. Keep a
             // partially collected cohort through subsequent requests, not merely
             // through the next few layers of the same request. Rare experts lose
-            // this protection after2requests (4for a mature cohort).
+            // this protection after 2 requests (4 for a mature cohort).
             const uint64_t grace = ready(it->second) ? 4 : 2;
             const bool fairness_turn = tenure >= 32;
             if (age < grace && !fairness_turn)
                 continue;
             const uint64_t score = uint64_t(u.hits) / (1 + age);
-            // Continuously active banks get one bounded32-request collection
+            // Continuously active banks get one bounded 32-request collection
             // window. Thereafter equally supported challengers can rotate in.
             if (uint64_t(incoming.hits) < score ||
                 (uint64_t(incoming.hits) == score && !fairness_turn))

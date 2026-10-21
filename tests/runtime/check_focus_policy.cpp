@@ -15,7 +15,7 @@ int main() {
   h.next_record(101);
   h.observe(0, 1, 101, 0);
   h.admitted(0, 1);
-  // A/B interleaving is2distinct requests, not128epochs. Large record volume
+  // A/B interleaving is 2 distinct requests, not 128 epochs. Large record volume
   // cannot age out an underfilled bank before another actual request arrives.
   for (int i = 0; i < 128; ++i) {
     const uint64_t request = i % 2 ? 102 : 101;
@@ -26,7 +26,7 @@ int main() {
   assert(h.request_epoch() == 2);
   h.next_record(103);
   h.observe(0, 2, 103, 0);
-  assert(h.victim(banks, 0, 2) == banks.begin()); // Rare bank ages out after2requests.
+  assert(h.victim(banks, 0, 2) == banks.begin()); // Rare bank ages out after 2 requests.
 
   SampleFocusHistory mature;
   std::map<std::pair<int, int>, SampleBatch> mature_banks;
@@ -49,8 +49,8 @@ int main() {
       assert(mature.victim(mature_banks, 0, 2) == mature_banks.begin());
   }
 
-  // Recurring stable experts survive64unrelated records per request, including
-  // sparse validation. Eightslots and32request tenure remain finite bounds.
+  // Recurring stable experts survive 64 unrelated records per request, including
+  // sparse validation. Eight slots and 32-request tenure remain finite bounds.
   SampleFocusHistory stable;
   std::map<std::pair<int, int>, SampleBatch> held;
   held[{0, 1}].expert = 1;
