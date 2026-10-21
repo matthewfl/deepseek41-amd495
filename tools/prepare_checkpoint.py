@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from build_catalog import build_catalog
+from repair_compression_metadata import repair_main_metadata
 from checkpoint_metadata import build_draft_metadata, build_metadata
 
 RECIPE = "ds41-iq2-iq2-q2k-native-row264-v1"
@@ -163,6 +164,9 @@ def _prepare_artifact(checkpoint: Path, state: Path, converter: Path, threads: i
     target = _target(state, identity, recipe, source)
     target.mkdir(parents=True, exist_ok=True)
     model, manifest = target / "model.gguf", target / "manifest.json"
+    if recipe == RECIPE:
+        repair_main_metadata(checkpoint, target, identity, recipe, source["fingerprint"],
+                             atomic_json, artifact_record)
     if manifest.exists() and model.exists():
         recorded = json.loads(manifest.read_text())
         if (recorded.get("recipe") == recipe and recorded.get("source_identity") == identity
