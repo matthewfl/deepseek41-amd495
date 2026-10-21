@@ -1,11 +1,19 @@
 #pragma once
 #include <cstdint>
+#include "paged_mtp_memory_plan.h"
 #include <limits>
 #include <stdexcept>
 namespace luce::deepseek4 {
 struct StartupMtpReservation { bool requested = false; };
 inline uint64_t mtp_startup_reserve(bool requested) {
     return requested ? (8ull << 30) : 0;
+}
+// Paged weights have one metadata-derived immutable charge, independent of
+// slots. Slot state and serialized round/rollback owners are in the workspace
+// bank; do not add them again to this permanent bucket or multiply weights.
+inline uint64_t mtp_startup_reserve(const PagedMtpMemoryPlan &plan) {
+    if(!plan.shared_weights)throw std::invalid_argument("unplanned paged MTP weight reservation");
+    return plan.shared_weights;
 }
 // MemAvailable already excludes materialized bank storage. Only that measured
 // physical charge earns credit, never unused leases, receipts or capacity.

@@ -138,6 +138,9 @@ void free_deepseek4_dspark_drafter(DSparkDrafter & d);
 // per additional admitted slot. Physical buffers also retain normal bank tickets.
 struct DSparkContextKvState;
 size_t deepseek4_dspark_context_bytes(const DSparkDrafter &draft);
+// Possible zero-context host fallback. This is additional capacity, not proof
+// that the existing std::vector backing is pinned/admitted at allocation time.
+size_t deepseek4_dspark_context_host_bytes(const DSparkDrafter &draft);
 std::shared_ptr<DSparkContextKvState> create_deepseek4_dspark_context_state();
 void deepseek4_dspark_bind_request(uint64_t request_identity,
     const std::shared_ptr<DSparkContextKvState> &state = {});

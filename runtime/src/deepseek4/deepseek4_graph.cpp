@@ -1,3 +1,4 @@
+#include "dspark_context_geometry.h"
 #include "common/admitted_host_payload.h"
 #include "prefill_residual_policy.h"
 #include "engram_read_ahead.h"
@@ -14468,13 +14469,13 @@ struct DSparkContextKvState {
 };
 
 size_t deepseek4_dspark_context_bytes(const DSparkDrafter &draft) {
-    size_t bytes = 2 * sizeof(float);
-    for (int value : {draft.core.head_dim, draft.core.n_swa, draft.core.n_layer}) {
-        if (value <= 0 || size_t(value) > SIZE_MAX / bytes)
-            throw std::invalid_argument("invalid DSpark projected-window geometry");
-        bytes *= size_t(value);
-    }
-    return bytes;
+    const auto bytes=dspark_projected_context_bytes({uint64_t(draft.core.head_dim),
+        uint64_t(draft.core.n_swa),uint64_t(draft.core.n_layer)});
+    if(bytes>SIZE_MAX)throw std::overflow_error("DSpark projected-window size overflow");
+    return size_t(bytes);
+}
+size_t deepseek4_dspark_context_host_bytes(const DSparkDrafter &draft) {
+    return deepseek4_dspark_context_bytes(draft)/2;
 }
 std::shared_ptr<DSparkContextKvState> create_deepseek4_dspark_context_state() {
     return std::make_shared<DSparkContextKvState>();

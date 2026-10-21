@@ -338,3 +338,29 @@ a serial reusable workspace promise cannot be credited to all slots. Actual
 backend buffers retain separate mandatory-bank physical tickets, are fenced
 before free, and are released on session completion. The numerical fixture
 checks distinct buffers and ownership retirement for both sessions.
+
+## Memory planning contract
+
+`PagedMtpMemoryGeometry` describes the metadata and bounded owners a future
+paged MTP startup must admit. Its producer supplies the artifact allocator's
+complete immutable weight charge, target capture width, draft context geometry,
+verification row bound, the execution owner's shared round scratch size, and
+`deepseek4_paged_mtp_rollback_bytes()` from the target adapter. These are internal
+planning inputs, not user memory budgets. Scratch includes the current verifier's
+captured features; the planner rejects a bound smaller than those rows.
+
+`plan_paged_mtp_memory()` counts the immutable drafter once, one feature tail and
+projected context per admitted slot, and one serialized round/rollback arena.
+The possible zero-context host window is also counted per slot. With three
+captured 5120-wide layers, a 128-token window, and three 512-wide draft layers,
+that is 7.5 MiB of target features, 1.5 MiB of projected device windows, and
+0.75 MiB of possible host context per slot. The existing host fallback uses a
+`std::vector`; reserving its capacity does not establish pinned allocation.
+
+An optional typed MTP geometry extends `startup_workspace_plan()` with those
+workspace owners and reports the shared weights separately. The MTP permanent
+reservation uses only that shared weight charge; it must not add the bank's
+slot/scratch owners a second time. Existing serial and autoregressive plans
+remain unchanged. The new pure planning tests establish arithmetic and ownership
+counts, not a working paged MTP launch: startup wiring, admitted owner allocation,
+pinning, lease exclusion, and the numerical adapter still require integration.

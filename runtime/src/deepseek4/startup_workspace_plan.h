@@ -1,6 +1,7 @@
 #pragma once
 
 #include "diagnostic_workspace_plan.h"
+#include "paged_mtp_memory_plan.h"
 #include "deepseek4_paged_cache.h"
 #include "common/paged_attention_config.h"
 #include <utility>
@@ -16,6 +17,7 @@ struct StartupWorkspacePlan {
     uint64_t checkpoint_state = 0;
     uint64_t transport = 0;
     uint64_t capacity = 0;
+    uint64_t mtp_workspace = 0, shared_mtp_weights = 0;
 };
 
 inline uint64_t workspace_add(uint64_t a, uint64_t b) {
@@ -40,12 +42,16 @@ inline uint64_t workspace_align(uint64_t bytes, uint64_t alignment) {
 inline StartupWorkspacePlan
 startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4PagedCachePlan *paged,
                        const std::vector<luce::common::DeepSeek4LayerGeometry> &layers,
-                       uint64_t vocabulary, uint64_t embedding, uint64_t engram_state_bytes) {
+                       uint64_t vocabulary, uint64_t embedding, uint64_t engram_state_bytes,
+                       const PagedMtpMemoryGeometry *mtp = nullptr) {
     StartupWorkspacePlan out;
     out.execution = diagnostic_workspace_bytes(diagnostic_context);
     out.capacity = out.execution;
-    if (!paged)
+    if (!paged) {
+        if (mtp)
+            throw std::invalid_argument("paged MTP needs paged target workspace");
         return out;
+    }
     if (diagnostic_context || !paged->slots || !paged->max_ctx ||
         paged->slots > luce::common::DEEPSEEK4_MAX_PAGED_SEQUENCES ||
         layers.size() != paged->physical_rows.size())
@@ -93,6 +99,14 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
     out.capacity = workspace_add(
         out.execution,
         workspace_add(out.paged_persistent, workspace_add(out.checkpoint_state, out.transport)));
+    if (mtp) {
+        if (mtp->slots != paged->slots)
+            throw std::invalid_argument("MTP/target slot geometry mismatch");
+        const auto mp = plan_paged_mtp_memory(*mtp);
+        out.mtp_workspace = mp.workspace_bytes;
+        out.shared_mtp_weights = mp.shared_weights; // Separate immutable admission bucket.
+        out.capacity = workspace_add(out.capacity, out.mtp_workspace);
+    }
     return out;
 }
 
