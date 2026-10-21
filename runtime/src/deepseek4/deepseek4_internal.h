@@ -774,6 +774,9 @@ void deepseek4_release_runtime_graphs(const DeepSeek4Weights & w);
 // contexts borrow their independently admitted workspace.
 bool deepseek4_prepare_shared_hc_mirrors(ggml_backend_t backend, const DeepSeek4Weights &w);
 
+// Shared no-payload cache tensor definitions used by startup topology sizing.
+bool deepseek4_define_cache(const DeepSeek4Weights &, int max_ctx, DeepSeek4Cache &);
+
 bool create_deepseek4_cache(ggml_backend_t backend,
                              const DeepSeek4Weights & w,
                              int max_ctx,

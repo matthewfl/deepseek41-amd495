@@ -672,15 +672,9 @@ static size_t ds4_cached_small_graph_meta_size() {
            4096 * ggml_tensor_overhead() + 64 * 1024;
 }
 
-static bool build_cached_decode_ffn_graph(
-        DeepSeek4CachedDecodeFfnGraph & out,
-        ggml_backend_t backend,
-        const DeepSeek4Weights & w,
-        const DeepSeek4Layer & L,
-        int layer_idx,
-        int n_tokens,
-        bool hash_routed, ggml_gallocr_t borrowed_alloc = nullptr,
-        ggml_tensor * capture_journal = nullptr) {
+static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
+        const DeepSeek4Weights &w, const DeepSeek4Layer &L, int layer_idx,
+        int n_tokens, bool hash_routed, ggml_tensor *capture_journal) {
     out.free();
 
     const size_t ctx_size = ds4_cached_small_graph_meta_size();
@@ -724,6 +718,21 @@ static bool build_cached_decode_ffn_graph(
     ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
     if(out.capture_completion){ggml_set_output(out.capture_completion);ggml_build_forward_expand(out.sg.gf,out.capture_completion);}
     out.capture_journal=capture_journal;
+
+    return true;
+}
+
+static bool build_cached_decode_ffn_graph(
+        DeepSeek4CachedDecodeFfnGraph & out,
+        ggml_backend_t backend,
+        const DeepSeek4Weights & w,
+        const DeepSeek4Layer & L,
+        int layer_idx,
+        int n_tokens,
+        bool hash_routed, ggml_gallocr_t borrowed_alloc = nullptr,
+        ggml_tensor * capture_journal = nullptr) {
+    if (!ds4_define_prefill_ffn(out, w, L, layer_idx, n_tokens, hash_routed, capture_journal))
+        return false;
 
     out.borrowed_alloc = borrowed_alloc;
     out.sg.alloc = borrowed_alloc ? borrowed_alloc
@@ -4006,7 +4015,8 @@ static ggml_tensor * build_mla_attention(
         DeepSeek4SpecBoundaryCheckpointLayer * boundary_checkpoint = nullptr,
         vision::ImageSpanView image_spans = {},
         ggml_tensor ** index_selection = nullptr,
-        int head_begin = 0, int head_count = 0) {
+        int head_begin = 0, int head_count = 0,
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
     DeepSeek4MlaLaneBindings lane = deepseek4_contiguous_lane_bindings(
         w, layer_idx, lc, comp_lc, kv_start + n_tokens - 1);
     lane.index_selection = index_selection;
@@ -4016,7 +4026,7 @@ static ggml_tensor * build_mla_attention(
         ctx, gf, cur, w, L, lane, layer_idx, kv_start, n_tokens,
         cached_inputs, i32_inputs, i32_array_inputs, i64_array_inputs,
         f32_array_inputs, attention_impl, /*prepared=*/nullptr,
-        /*out_attn_context=*/nullptr, boundary_checkpoint, image_spans);
+        /*out_attn_context=*/nullptr, boundary_checkpoint, image_spans, nullptr, capabilities);
 }
 
 // Carries an index source's top-k to the layers after it across the
@@ -7854,6 +7864,43 @@ bool deepseek4_prepare_shared_hc_mirrors(ggml_backend_t backend,const DeepSeek4W
     temporary.destroy();return ok;
 }
 
+static void ds4_define_prefill_hc_pre(DeepSeek4PrefillHcPreGraph &out,
+        const DeepSeek4Weights &w, ggml_tensor *fn_weights, ggml_tensor *base,
+        const float *scale_data, int n_tokens, bool staggered_pre) {
+    const int64_t mix_dim = 2 * (int64_t)w.n_hc + (int64_t)w.n_hc * w.n_hc;
+    ggml_tensor * normed = ggml_rms_norm(
+        out.sg.ctx, out.sg.inp_embed, w.hc_eps);
+    ggml_tensor * mix = ggml_mul_mat(out.sg.ctx, fn_weights, normed);
+    mix = ggml_reshape_2d(out.sg.ctx, mix, mix_dim, n_tokens);
+    ggml_tensor * base_f32 = ds4_fused_hc_base_f32(out.sg.ctx, base);
+    ggml_tensor * pre = ggml_ds4_hc_pre(
+        out.sg.ctx, mix, base_f32, out.sg.inp_embed, w.n_hc,
+        w.n_hc_sinkhorn_iter, scale_data[0], scale_data[1], scale_data[2]);
+    // The HC op packs working+split in one row.  Materialize both views on
+    // device so subsequent graph-to-graph copies have identical contiguous
+    // layouts; ggml_backend_tensor_copy deliberately rejects strided copies.
+    // With the staggered pre-mix the input collapses with the previous
+    // sub-block's coefficients instead (see ds4_hc_collapse).
+    if (staggered_pre) {
+        out.prev_pre = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_F32, w.n_hc, n_tokens);
+        ggml_set_input(out.prev_pre);
+        out.sg.hidden_states = ggml_cont(out.sg.ctx, ds4_build_hc_collapse(
+            out.sg.ctx, out.sg.inp_embed, out.prev_pre, w.n_embd, w.n_hc));
+    } else {
+        out.sg.hidden_states = ggml_cont(out.sg.ctx, ggml_view_2d(
+            out.sg.ctx, pre, w.n_embd, n_tokens, pre->nb[1], 0));
+    }
+    out.split = ggml_cont(out.sg.ctx, ggml_view_2d(
+        out.sg.ctx, pre, mix_dim, n_tokens, pre->nb[1],
+        (size_t)w.n_embd * sizeof(float)));
+
+    out.sg.gf = ggml_new_graph_custom(out.sg.ctx, 4096, false);
+    ggml_set_output(out.sg.hidden_states);
+    ggml_set_output(out.split);
+    ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
+    ggml_build_forward_expand(out.sg.gf, out.split);
+}
+
 static bool build_prefill_hc_pre_graph(
         DeepSeek4PrefillHcPreGraph & out,
         ggml_backend_t backend,
@@ -7909,8 +7956,6 @@ static bool build_prefill_hc_pre_graph(
     if (!out.sg.ctx) return false;
 
     const int64_t hc_dim = (int64_t)w.n_embd * w.n_hc;
-    const int64_t mix_dim = 2 * (int64_t)w.n_hc +
-                            (int64_t)w.n_hc * w.n_hc;
     out.sg.inp_embed = ggml_new_tensor_2d(
         out.sg.ctx, GGML_TYPE_F32, hc_dim, n_tokens);
     ggml_set_input(out.sg.inp_embed);
@@ -7930,37 +7975,7 @@ static bool build_prefill_hc_pre_graph(
             std::fprintf(stderr,"[deepseek4] read-only HC-pre borrowed input active\n");
     }
 
-    ggml_tensor * normed = ggml_rms_norm(
-        out.sg.ctx, out.sg.inp_embed, w.hc_eps);
-    ggml_tensor * mix = ggml_mul_mat(out.sg.ctx, fn_weights, normed);
-    mix = ggml_reshape_2d(out.sg.ctx, mix, mix_dim, n_tokens);
-    ggml_tensor * base_f32 = ds4_fused_hc_base_f32(out.sg.ctx, base);
-    ggml_tensor * pre = ggml_ds4_hc_pre(
-        out.sg.ctx, mix, base_f32, out.sg.inp_embed, w.n_hc,
-        w.n_hc_sinkhorn_iter, scale_data[0], scale_data[1], scale_data[2]);
-    // The HC op packs working+split in one row.  Materialize both views on
-    // device so subsequent graph-to-graph copies have identical contiguous
-    // layouts; ggml_backend_tensor_copy deliberately rejects strided copies.
-    // With the staggered pre-mix the input collapses with the previous
-    // sub-block's coefficients instead (see ds4_hc_collapse).
-    if (staggered_pre) {
-        out.prev_pre = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_F32, w.n_hc, n_tokens);
-        ggml_set_input(out.prev_pre);
-        out.sg.hidden_states = ggml_cont(out.sg.ctx, ds4_build_hc_collapse(
-            out.sg.ctx, out.sg.inp_embed, out.prev_pre, w.n_embd, w.n_hc));
-    } else {
-        out.sg.hidden_states = ggml_cont(out.sg.ctx, ggml_view_2d(
-            out.sg.ctx, pre, w.n_embd, n_tokens, pre->nb[1], 0));
-    }
-    out.split = ggml_cont(out.sg.ctx, ggml_view_2d(
-        out.sg.ctx, pre, mix_dim, n_tokens, pre->nb[1],
-        (size_t)w.n_embd * sizeof(float)));
-
-    out.sg.gf = ggml_new_graph_custom(out.sg.ctx, 4096, false);
-    ggml_set_output(out.sg.hidden_states);
-    ggml_set_output(out.split);
-    ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
-    ggml_build_forward_expand(out.sg.gf, out.split);
+    ds4_define_prefill_hc_pre(out, w, fn_weights, base, scale_data, n_tokens, staggered_pre);
     if (!out.sg.alloc) {
         out.sg.alloc = ggml_gallocr_new(
             ggml_backend_get_default_buffer_type(backend));
@@ -7982,6 +7997,37 @@ static void ds4_retire_hc_pre_borrowers(DeepSeek4LayerRangeCache &runtime) {
     for (auto *pre : {&runtime.prefill_hc_pre_graph,&runtime.prefill_hc_pre_graph_alt}) {
         if (pre->borrowed_input) pre->reset_graph();
     }
+}
+
+static void ds4_define_prefill_hc_post_inputs(DeepSeek4PrefillHcPostGraph &out,
+        const DeepSeek4Weights &w, int n_tokens, bool owner_join) {
+    const int64_t hc_dim = (int64_t)w.n_embd * w.n_hc;
+    const int64_t mix_dim = 2 * (int64_t)w.n_hc +
+                            (int64_t)w.n_hc * w.n_hc;
+    out.residual_hc = ggml_new_tensor_2d(
+        out.sg.ctx, GGML_TYPE_F32, hc_dim, n_tokens);
+    out.block_out = ggml_new_tensor_2d(
+        out.sg.ctx, GGML_TYPE_F32, w.n_embd, n_tokens);
+    if (owner_join) {
+        out.block_out_cold = ggml_new_tensor_2d(
+            out.sg.ctx, GGML_TYPE_F32, w.n_embd, n_tokens);
+    }
+    out.split = ggml_new_tensor_2d(
+        out.sg.ctx, GGML_TYPE_F32, mix_dim, n_tokens);
+    ggml_set_input(out.residual_hc);
+    ggml_set_input(out.block_out);
+    if (out.block_out_cold) ggml_set_input(out.block_out_cold);
+    ggml_set_input(out.split);
+}
+
+static void ds4_define_prefill_hc_post_output(DeepSeek4PrefillHcPostGraph &out,
+        const DeepSeek4Weights &w, ggml_tensor *hc_block_out, bool inplace) {
+    out.sg.hidden_states = inplace
+        ? ggml_ds4_hc_post_inplace(out.sg.ctx,out.residual_hc,hc_block_out,out.split,w.n_hc)
+        : ggml_ds4_hc_post(out.sg.ctx,out.residual_hc,hc_block_out,out.split,w.n_hc);
+    out.sg.gf = ggml_new_graph_custom(out.sg.ctx, 1024, false);
+    ggml_set_output(out.sg.hidden_states);
+    ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
 }
 
 static bool build_prefill_hc_post_graph(
@@ -8054,23 +8100,7 @@ static bool build_prefill_hc_post_graph(
     out.sg.ctx = quality_ggml_init(params);
     if (!out.sg.ctx) return false;
 
-    const int64_t hc_dim = (int64_t)w.n_embd * w.n_hc;
-    const int64_t mix_dim = 2 * (int64_t)w.n_hc +
-                            (int64_t)w.n_hc * w.n_hc;
-    out.residual_hc = ggml_new_tensor_2d(
-        out.sg.ctx, GGML_TYPE_F32, hc_dim, n_tokens);
-    out.block_out = ggml_new_tensor_2d(
-        out.sg.ctx, GGML_TYPE_F32, w.n_embd, n_tokens);
-    if (owner_join) {
-        out.block_out_cold = ggml_new_tensor_2d(
-            out.sg.ctx, GGML_TYPE_F32, w.n_embd, n_tokens);
-    }
-    out.split = ggml_new_tensor_2d(
-        out.sg.ctx, GGML_TYPE_F32, mix_dim, n_tokens);
-    ggml_set_input(out.residual_hc);
-    ggml_set_input(out.block_out);
-    if (out.block_out_cold) ggml_set_input(out.block_out_cold);
-    ggml_set_input(out.split);
+    ds4_define_prefill_hc_post_inputs(out, w, n_tokens, owner_join);
     bool bound_borrow = false;
     try {
         bound_borrow = request_borrow && luce::common::bind_hc_borrowed_input(
@@ -8110,12 +8140,7 @@ static bool build_prefill_hc_post_graph(
             return false;
         }
     }
-    out.sg.hidden_states = inplace
-        ? ggml_ds4_hc_post_inplace(out.sg.ctx,out.residual_hc,hc_block_out,out.split,w.n_hc)
-        : ggml_ds4_hc_post(out.sg.ctx,out.residual_hc,hc_block_out,out.split,w.n_hc);
-    out.sg.gf = ggml_new_graph_custom(out.sg.ctx, 1024, false);
-    ggml_set_output(out.sg.hidden_states);
-    ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
+    ds4_define_prefill_hc_post_output(out, w, hc_block_out, inplace);
     if (!out.sg.alloc) out.sg.alloc = ggml_gallocr_new(
         ggml_backend_get_default_buffer_type(backend));
     if (!out.sg.alloc || !quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
@@ -11426,6 +11451,42 @@ static bool ds4_pipeline_finish_all(Ds4PrefillPipeline & pipe, ggml_backend_t ba
 }
 
 
+// The non-executing and executing callers share this exact definition. Input
+// values, backend allocation, uploads and execution belong to the caller.
+static ggml_tensor * ds4_define_prefill_attention(
+        ggml_context *ctx, ggml_cgraph *graph, ggml_tensor *input,
+        const DeepSeek4Weights &w, const DeepSeek4Layer &layer,
+        DeepSeek4LayerCache &cache, DeepSeek4LayerCache &compressed,
+        int layer_id, int position, int tokens, DeepSeek4AttentionImpl implementation,
+        const Ds4IndexSelectionStore &selection_store, int selection_first,
+        ggml_tensor *&store_view, ggml_tensor *&selection,
+        std::vector<DeepSeek4I32InputBinding> &i32,
+        std::vector<DeepSeek4I32ArrayBinding> &i32_arrays,
+        std::vector<DeepSeek4I64ArrayBinding> &i64_arrays,
+        std::vector<DeepSeek4F32ArrayBinding> &f32_arrays,
+        vision::ImageSpanView images = {}, int head_begin = 0, int head_count = 0,
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
+    auto *normalized = build_rms_norm(ctx, input, layer.attn_norm, w.rms_eps);
+    store_view = selection_store.view(ctx, selection_first, tokens);
+    selection = store_view;
+    return build_mla_attention(ctx, graph, normalized, w, layer, cache, compressed,
+        layer_id, position, tokens, nullptr, i32, i32_arrays, i64_arrays, &f32_arrays,
+        implementation, nullptr, images, &selection, head_begin, head_count, capabilities);
+}
+
+static void ds4_finish_prefill_attention(ggml_context *ctx, ggml_cgraph *graph,
+        const DeepSeek4Weights &w, int layer, ggml_tensor *store_view,
+        ggml_tensor *selection, ggml_tensor *output, bool kv_only) {
+    // build_mla_attention has already expanded every KV/compressor write.
+    // Keep index-source publication explicit even when its data is shared by
+    // later layers, and prune query output only for the real KV-only interval.
+    if (!kv_only) {
+        ds4_publish_index_selection(ctx, graph, w, layer, store_view, selection);
+        ggml_set_output(output);
+        ggml_build_forward_expand(graph, output);
+    }
+}
+
 bool deepseek4_step_layer_range(
         ggml_backend_t backend,
         int device,
@@ -12740,7 +12801,6 @@ bool deepseek4_step_layer_range(
                 const size_t graph_size = ds4_attn_step_graph_size(n_tokens);
                 gf = ggml_new_graph_custom(ctx, graph_size, false);
 
-                ggml_tensor * normed = build_rms_norm(ctx, inp, L.attn_norm, w.rms_eps);
                 const DeepSeek4AttentionImpl attention_impl =
                     cache.prefill_mode == PrefillAttentionMode::Sparse
                         ? DeepSeek4AttentionImpl::SparseFlash
@@ -12749,9 +12809,8 @@ bool deepseek4_step_layer_range(
                             ds4_env_flag("LUCE_DS41_MONOLITHIC_PREFILL_FLASH")))
                             ? DeepSeek4AttentionImpl::DenseFlash
                             : DeepSeek4AttentionImpl::Explicit;
-                ggml_tensor * store_view = layer_range_cache.index_selection.view(
-                    ctx, layer_major_band ? layer_major_band->selection_first : 0, n_tokens);
-                ggml_tensor * index_selection = store_view;
+                ggml_tensor *store_view = nullptr;
+                ggml_tensor *index_selection = nullptr;
                 // Cluster head split in the uncached graphs
                 // (prefill bands, short first decodes): each rank holds and
                 // attends with its own output groups, and one all-reduce sums
@@ -12759,17 +12818,14 @@ bool deepseek4_step_layer_range(
                 Ds4ClusterRuntime * split_rt = cache.cluster_rt;
                 const bool split_heads = split_rt && split_rt->size() > 1 &&
                     split_rt->attn_head_count > 0 && w.cluster_heads_local > 0;
-                attn_out = build_mla_attention(ctx, gf, normed, w, L, lc, comp_lc, il,
-                                               kv_start, n_tokens, nullptr,
-                                               i32_inputs, i32_array_inputs,
-                                               i64_array_inputs,
-                                               &f32_array_inputs,
-                                               attention_impl,
-                                               /*boundary_checkpoint=*/nullptr,
-                                               image_batch ? image_spans : vision::ImageSpanView{},
-                                               &index_selection,
-                                               split_heads ? split_rt->attn_head_begin : 0,
-                                               split_heads ? split_rt->attn_head_count : 0);
+                attn_out = ds4_define_prefill_attention(ctx, gf, inp, w, L, lc, comp_lc,
+                    il, kv_start, n_tokens, attention_impl, layer_range_cache.index_selection,
+                    layer_major_band ? layer_major_band->selection_first : 0,
+                    store_view, index_selection, i32_inputs, i32_array_inputs,
+                    i64_array_inputs, f32_array_inputs,
+                    image_batch ? image_spans : vision::ImageSpanView{},
+                    split_heads ? split_rt->attn_head_begin : 0,
+                    split_heads ? split_rt->attn_head_count : 0);
                 if (!attn_out) { quality_ggml_free(ctx); return false; }
                 if (split_heads) {
                     std::string scratch_err;
@@ -12783,14 +12839,8 @@ bool deepseek4_step_layer_range(
                     attn_out = ds4_cluster_allreduce_node(ctx, ggml_cont(ctx, attn_out), *split_rt, /*inplace=*/true);
                     if (!attn_out) { quality_ggml_free(ctx); return false; }
                 }
-                if(!kv_only_prefix) {
-                    ds4_publish_index_selection(ctx, gf, w, il, store_view, index_selection);
-                    ggml_set_output(attn_out);
-                    ggml_build_forward_expand(gf, attn_out);
-                }
-                // build_mla_attention already expanded all raw/comp/index KV
-                // writes. Omitting its query output prunes only dead queries.
-
+                ds4_finish_prefill_attention(ctx, gf, w, il, store_view,
+                    index_selection, attn_out, kv_only_prefix);
 
                 auto & attn_alloc = shared_layer_major_prefill
                     ? shared_prefill_attn_alloc
@@ -14165,18 +14215,8 @@ std::vector<DeepSeek4LayerGeometry> deepseek4_layer_geometries(const DeepSeek4We
     return out;
 }
 
-bool create_deepseek4_cache(ggml_backend_t backend,
-                             const DeepSeek4Weights & w,
-                             int max_ctx,
-                             DeepSeek4Cache & out) {
-    if (out.ctx || out.buf || out.layer_range_cache) return false;
-    std::optional<ScopedPinnedGgmlEnvironment> pinned_context_environment;
-    if(w.adaptive_runtime)pinned_context_environment.emplace(backend,w.adaptive_runtime->owner_metadata_pool());
-    if(!luce::deepseek4::diagnostic_cache_context_allowed(w.admitted_diagnostic_max_context,max_ctx)) {
-        std::fprintf(stderr,"[deepseek4] cache context exceeds admitted short diagnostic plan\n");
-        return false;
-    }
-    out.allocation_generation = luce::deepseek4::next_cache_allocation_generation();
+bool deepseek4_define_cache(const DeepSeek4Weights &w, int max_ctx, DeepSeek4Cache &out) {
+    if (out.ctx || out.buf || out.layer_range_cache || max_ctx <= 0) return false;
     out.n_layer = w.n_layer;
     out.max_ctx = max_ctx;
     out.cur_pos = 0;
@@ -14241,6 +14281,23 @@ bool create_deepseek4_cache(ggml_backend_t backend,
 
     out.hc_state = ggml_new_tensor_1d(out.ctx, GGML_TYPE_F32, deepseek4_hc_state_elements(w));
     ggml_set_name(out.hc_state, "ds4_hc_state");
+
+    return true;
+}
+
+bool create_deepseek4_cache(ggml_backend_t backend,
+                             const DeepSeek4Weights & w,
+                             int max_ctx,
+                             DeepSeek4Cache & out) {
+    if (out.ctx || out.buf || out.layer_range_cache) return false;
+    std::optional<ScopedPinnedGgmlEnvironment> pinned_context_environment;
+    if(w.adaptive_runtime)pinned_context_environment.emplace(backend,w.adaptive_runtime->owner_metadata_pool());
+    if(!luce::deepseek4::diagnostic_cache_context_allowed(w.admitted_diagnostic_max_context,max_ctx)) {
+        std::fprintf(stderr,"[deepseek4] cache context exceeds admitted short diagnostic plan\n");
+        return false;
+    }
+    if (!deepseek4_define_cache(w, max_ctx, out)) return false;
+    out.allocation_generation = luce::deepseek4::next_cache_allocation_generation();
 
     out.buf = quality_alloc_ctx(out.ctx, backend);
     if (!out.buf) {
