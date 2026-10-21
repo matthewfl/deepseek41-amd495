@@ -112,6 +112,31 @@ int main() {
         immutable, 50 * GiB, 5 * GiB);
     assert(legacy.workspace.execution == 16 * GiB);
     assert(legacy.baseline.partial && legacy.baseline.resident_limit == 46 * GiB);
+    const auto floor_full = admit_startup_workspace(
+        derived, immutable + fixed_workspace + 50 * GiB + 20 * GiB,
+        immutable, 50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    assert(!floor_full.baseline.partial && floor_full.baseline.resident_limit == 50 * GiB);
+    assert(floor_full.workspace.execution == 10 * GiB);
+    assert(floor_full.workspace.preferred_execution == 16 * GiB);
+    const auto floor_partial = admit_startup_workspace(
+        derived, immutable + fixed_workspace + 30 * GiB + 10 * GiB,
+        immutable, 50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    assert(floor_partial.baseline.partial && floor_partial.baseline.resident_limit == 30 * GiB);
+    assert(floor_partial.workspace.execution == 10 * GiB);
+    const auto legacy_floor = admit_startup_workspace(
+        with_mtp, immutable + fixed_workspace + 50 * GiB + 20 * GiB,
+        immutable, 50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    assert(legacy_floor.workspace.execution == 16 * GiB);
+    for (const auto &selected : {floor_full.workspace, floor_partial.workspace,
+                                 legacy_floor.workspace}) {
+        assert(startup_workspace_fixed_bytes(selected) == fixed_workspace);
+        assert(selected.paged_persistent == with_mtp.paged_persistent);
+        assert(selected.checkpoint_state == with_mtp.checkpoint_state);
+        assert(selected.transport == with_mtp.transport);
+        assert(selected.mtp_workspace == with_mtp.mtp_workspace);
+        assert(selected.shared_mtp_weights == with_mtp.shared_mtp_weights);
+        assert(selected.capacity == fixed_workspace + selected.execution);
+    }
     const auto larger = with_derived_execution_workspace(serial, {true, 18 * GiB});
     assert(larger.execution_floor == 18 * GiB && larger.preferred_execution == 18 * GiB);
     const auto rejects = [](const auto &operation) {

@@ -146,6 +146,10 @@ inline StartupWorkspacePlan with_derived_execution_workspace(
     return out;
 }
 
+// Internal startup policy, not a user memory setting. Floor-only admission
+// defers reproducible cache surplus until real materialization is accounted.
+enum class StartupWorkspacePreference { preferred, floor_only };
+
 struct StartupWorkspaceAdmission {
     StartupWorkspacePlan workspace;
     luce::common::BaselineStartupAdmission baseline;
@@ -157,7 +161,8 @@ struct StartupWorkspaceAdmission {
 inline StartupWorkspaceAdmission admit_startup_workspace(
         const StartupWorkspacePlan &plan, uint64_t available,
         uint64_t fixed_nonworkspace, uint64_t baseline,
-        uint64_t minimum_expert_working_set) {
+        uint64_t minimum_expert_working_set,
+        StartupWorkspacePreference preference = StartupWorkspacePreference::preferred) {
     const uint64_t fixed_workspace = startup_workspace_fixed_bytes(plan);
     if (!plan.execution_floor || plan.execution_floor > plan.execution ||
         plan.execution > plan.preferred_execution ||
@@ -165,9 +170,11 @@ inline StartupWorkspaceAdmission admit_startup_workspace(
         (!plan.derived_execution_complete &&
          (plan.execution_floor != plan.execution || plan.preferred_execution != plan.execution)))
         throw std::invalid_argument("inconsistent startup workspace admission");
+    const uint64_t requested_execution = preference == StartupWorkspacePreference::floor_only
+        ? plan.execution_floor : plan.preferred_execution;
     const auto selected = luce::common::admit_baseline_execution_startup(
         available, workspace_add(fixed_nonworkspace, fixed_workspace), baseline,
-        minimum_expert_working_set, plan.execution_floor, plan.preferred_execution);
+        minimum_expert_working_set, plan.execution_floor, requested_execution);
     StartupWorkspaceAdmission out{plan, selected.baseline};
     out.workspace.execution = selected.execution_capacity;
     out.workspace.capacity = workspace_add(fixed_workspace, selected.execution_capacity);
