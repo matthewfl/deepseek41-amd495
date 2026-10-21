@@ -87,6 +87,11 @@ add_test(NAME learning-acceptance-client COMMAND ${Python3_EXECUTABLE} -m unitte
     -s tests -p test_qualify_learning.py -v)
 set_tests_properties(learning-acceptance-client PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
 
+add_test(NAME rollback-qualification COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_rollback.py -v)
+set_tests_properties(rollback-qualification PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30)
+
 add_test(NAME http-benchmark COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_benchmark.py -v)
 set_tests_properties(http-benchmark PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
