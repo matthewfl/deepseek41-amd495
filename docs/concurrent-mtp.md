@@ -454,3 +454,24 @@ host position and exact retained logits against independent q1 paged forwards.
 This qualifies the one-slot target transaction. The drafter/session injection,
 bounded cold/prefix feature tail and scheduler connection remain separate work;
 serial-only launch guards remain in place.
+
+The existing session now has an injected numerical-target boundary. Its single
+proposal, Markov correction, sampling and acceptance loop is shared by dense
+compatibility calls and `DSparkTargetSession`. `DSparkTargetOperations` owns one
+tentative target verification through `commit(retained_rows)` or `cancel()`;
+it supplies argmax, optional logits and captured features, while the existing
+shared target facade continues to provide embedding and output-head projection.
+The injected profile has no dense cache and refuses full-snapshot/cluster modes.
+It delegates accepted-state rollback and journal ownership to its target adapter.
+Each public step also accepts a remaining output budget and a q1-only fallback,
+and returns emitted tokens and accepted/proposed deltas. Transaction cleanup
+runs on exceptions as well as ordinary yield and final pending-token handoff.
+
+This extraction alone does not enable paged serving. The unchanged synthetic
+serial and interleaved dense fixture still matches exactly, including optional
+incremental context. The injected path requires its own paged numerical tests.
+It also still needs the separately admitted mutable feature-window binding:
+the compatibility request state currently retains a legacy host vector, which
+must not become an extra untracked paged-session allocation. Prefix/tail owner
+transfer, final-state views, scheduler integration and launch qualification remain
+separate required changes. The concurrent-MTP launch guard remains in place.

@@ -1,0 +1,22 @@
+#pragma once
+#include <cstdint>
+#include <vector>
+
+namespace luce::common {
+// Numerical ownership boundary for the existing DSpark proposal/accept loop.
+// verify owns one tentative target round until commit/cancel. Implementations
+// reserve their own private pages, rollback payload and observation journal;
+// no tentative GPU pointer or transaction may survive either terminal call.
+class DSparkTargetOperations {
+public:
+    virtual ~DSparkTargetOperations() = default;
+    virtual bool verify(const std::vector<int32_t> & tokens, int position,
+                        std::vector<int32_t> & argmax, std::vector<float> * logits,
+                        std::vector<float> & features) = 0;
+    virtual bool commit(int retained_rows) = 0;
+    // Idempotent, including after successful commit and on exception cleanup.
+    virtual void cancel() noexcept = 0;
+    virtual int position() const = 0;
+    virtual int max_context() const = 0;
+};
+} // namespace luce::common

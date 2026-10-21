@@ -22,6 +22,8 @@
 // LUCE_DS4_FULL_SNAP=1 for A/B validation.
 
 #include "deepseek4_dspark.h"
+#include "deepseek4_dspark_target.h"
+#include "deepseek4_dspark_session.h"
 #include "dspark_request_progress.h"
 #include "thinking_budget.h"
 #include "deepseek4_internal.h"
@@ -67,24 +69,38 @@ namespace luce::common {
 // ── DFlashTarget adapter over the DS4 target ────────────────────────────
 class DeepSeek4DFlashTarget : public DFlashTarget {
 public:
-    DeepSeek4DFlashTarget(const DeepSeek4Weights & w, DeepSeek4Cache & cache,
+    DeepSeek4DFlashTarget(const DeepSeek4Weights & w, DeepSeek4Cache * cache,
                           ggml_backend_t backend, int device, ggml_backend_t snap_backend,
                           std::vector<int> capture_ids, int mask_tok,
                           MoeHybridStorage * moe_hybrid,
                           MoeExpertComputeRuntime * expert_runtime,
                           MoeHybridRoutingStats * routing_stats,
-                          DeepSeek4SnapshotAllocator snapshot_allocator = {})
+                          DeepSeek4SnapshotAllocator snapshot_allocator = {},
+                          DSparkTargetOperations * operations = nullptr)
         : w_(w), cache_(cache), backend_(backend), device_(device), snap_backend_(snap_backend),
           capture_ids_(std::move(capture_ids)), mask_tok_(mask_tok),
           moe_hybrid_(moe_hybrid), expert_runtime_(expert_runtime),
-          routing_stats_(routing_stats), snapshot_allocator_(std::move(snapshot_allocator)) {}
+          routing_stats_(routing_stats), snapshot_allocator_(std::move(snapshot_allocator)), operations_(operations) {}
 
-    ~DeepSeek4DFlashTarget() override { clear_snapshot(); }
+    ~DeepSeek4DFlashTarget() override { if (operations_) operations_->cancel(); clear_snapshot(); }
 
     bool verify_batch(const std::vector<int32_t> & tokens, int base_pos, int & last_tok,
                       std::vector<int32_t> * all_argmax = nullptr,
                       bool capture_ssm_intermediates = false) override {
         (void) capture_ssm_intermediates;
+        if (operations_) {
+            std::vector<int32_t> argmax;
+            if (!operations_->verify(tokens, base_pos, argmax,
+                    keep_logits_ ? &verify_logits_ : nullptr, verify_features_) ||
+                argmax.size() != tokens.size() ||
+                verify_features_.size() != tokens.size() * capture_ids_.size() * size_t(w_.n_embd) ||
+                (keep_logits_ && verify_logits_.size() != tokens.size() * size_t(w_.n_vocab)))
+                return false;
+            verify_n_ = int(tokens.size());
+            last_tok = argmax.back();
+            if (all_argmax) *all_argmax = std::move(argmax);
+            return true;
+        }
         const int n = (int) tokens.size();
         embed_buf_.resize((size_t) n * w_.n_embd);
         if (!w_.embedder.embed(tokens.data(), n, embed_buf_.data())) {
@@ -115,7 +131,7 @@ public:
                 std::vector<int32_t> am1;
                 std::vector<float> feat1;
                 std::vector<float> logits1;
-                if (!deepseek4_dspark_verify_forward(backend_, device_, w_, cache_, capture_ids_,
+                if (!deepseek4_dspark_verify_forward(backend_, device_, w_, *cache_, capture_ids_,
                                                      embed_buf_.data() + (size_t) t * w_.n_embd,
                                                      tokens.data() + t, 1, base_pos + t, am1,
                                                      keep_logits_ ? &logits1 : nullptr,
@@ -140,7 +156,7 @@ public:
         std::vector<int32_t> am;
         // Reuse the normal cached graph for q==1 so reference verification has
         // exactly the same target arithmetic as ordinary AR decode.
-        if (!deepseek4_dspark_verify_forward(backend_, device_, w_, cache_, capture_ids_,
+        if (!deepseek4_dspark_verify_forward(backend_, device_, w_, *cache_, capture_ids_,
                                              embed_buf_.data(), tokens.data(), n, base_pos, am,
                                              keep_logits_ ? &verify_logits_ : nullptr,
                                              verify_features_, telemetry_,
@@ -172,8 +188,8 @@ public:
         return true;
     }
 
-    bool snapshot_kv() override { return deepseek4_snapshot_save(cache_, snap_backend_, snap_, nullptr, snapshot_allocator_); }
-    bool restore_kv() override { return deepseek4_snapshot_restore(snap_, cache_); }
+    bool snapshot_kv() override { return deepseek4_snapshot_save(*cache_, snap_backend_, snap_, nullptr, snapshot_allocator_); }
+    bool restore_kv() override { return deepseek4_snapshot_restore(snap_, *cache_); }
 
     bool is_eos(int token) const override { return deepseek4_is_eos_tok(token, w_); }
 
@@ -238,7 +254,7 @@ public:
     int last_verify_n() const { return verify_n_; }
     bool restore_first_boundary_checkpoint() {
         if (!boundary_checkpoint_.available ||
-            boundary_checkpoint_.layers.size() != cache_.layers.size()) {
+            boundary_checkpoint_.layers.size() != cache_->layers.size()) {
             return false;
         }
         auto valid_pair = [](ggml_tensor * src, ggml_tensor * dst) {
@@ -289,7 +305,7 @@ public:
 
 private:
     const DeepSeek4Weights & w_;
-    DeepSeek4Cache & cache_;
+    DeepSeek4Cache * cache_;
     ggml_backend_t backend_;
     int device_;
     ggml_backend_t snap_backend_;
@@ -308,6 +324,7 @@ private:
     MoeExpertComputeRuntime * expert_runtime_ = nullptr;
     MoeHybridRoutingStats * routing_stats_ = nullptr;
     DeepSeek4SnapshotAllocator snapshot_allocator_;
+    DSparkTargetOperations * operations_ = nullptr;
 };
 
 namespace {
@@ -358,6 +375,15 @@ DraftWeights make_dspark_shim(const DSparkDrafter & d) {
 // bindings. Declaration order is intentional: rollback and target snapshots
 // retire before their CPU backend; workspace credit is returned last. No
 // suspended round may outlive this object or its external model/cache owners.
+struct DSparkDenseCacheBinding {
+    DeepSeek4Cache * value;
+    DSparkDenseCacheBinding(DeepSeek4Cache & cache) : value(&cache) {}
+    DSparkDenseCacheBinding(std::nullptr_t) : value(nullptr) {}
+    DeepSeek4Cache & require() const {
+        if (!value) throw std::logic_error("dense DSpark cache is unavailable");
+        return *value;
+    }
+};
 using SnapshotBackendLease = std::unique_ptr<ggml_backend, void (*)(ggml_backend_t)>;
 struct DSparkSerialExecutionOwner {
     std::shared_ptr<void> workspace_phase;
@@ -367,15 +393,16 @@ struct DSparkSerialExecutionOwner {
     DeepSeek4StepTelemetry telemetry{};
     DraftWeights draft;
 
-    DSparkSerialExecutionOwner(const DeepSeek4Weights & weights, DeepSeek4Cache & cache,
+    DSparkSerialExecutionOwner(const DeepSeek4Weights & weights, DSparkDenseCacheBinding cache,
             ggml_backend_t backend, int device, const DSparkDrafter & drafter,
             SnapshotBackendLease snapshots, DeepSeek4SnapshotAllocator allocator,
             std::shared_ptr<void> workspace, MoeHybridStorage * hybrid,
-            MoeExpertComputeRuntime * expert_runtime, MoeHybridRoutingStats * routing_stats)
+            MoeExpertComputeRuntime * expert_runtime, MoeHybridRoutingStats * routing_stats,
+            DSparkTargetOperations * operations = nullptr)
         : workspace_phase(std::move(workspace)), snapshot_backend(std::move(snapshots)),
-          target(weights, cache, backend, device, snapshot_backend.get(),
+          target(weights, cache.value, backend, device, snapshot_backend.get(),
                  drafter.capture_layer_ids, drafter.mask_token_id, hybrid,
-                 expert_runtime, routing_stats, std::move(allocator)),
+                 expert_runtime, routing_stats, std::move(allocator), operations),
           draft(make_dspark_shim(drafter)) {}
 
     DSparkSerialExecutionOwner(const DSparkSerialExecutionOwner &) = delete;
@@ -1163,7 +1190,7 @@ struct DSparkSessionBindings {
     ggml_backend_t backend;
     int device;
     const DeepSeek4Weights & target_w;
-    DeepSeek4Cache & target_cache;
+    DSparkDenseCacheBinding target_cache;
     const DSparkDrafter & drafter;
     int committed, last_tok, n_gen;
     ThinkingBudget & budget;
@@ -1174,6 +1201,7 @@ struct DSparkSessionBindings {
     DSparkSpecSampling * sampling;
     std::function<bool()> is_cancelled;
     luce::cluster::Ds4ClusterHooks * cluster_hooks;
+    std::shared_ptr<DSparkTargetOperations> target_operations = {};
 };
 
 // Backend-internal owning numerical session. Model/cache and request authority
@@ -1188,6 +1216,7 @@ public:
     bool initialize(const float * features, int count);
     bool can_step() const;
     bool can_yield() const;
+    DSparkTargetSessionRound target_step(int remaining_outputs, bool allow_speculation);
     DSparkRoundProgress step();
     const std::vector<int32_t> & last_emitted_tokens() const;
     bool finish(float * accept_rate_out, DSparkEndState * end_state);
@@ -1279,6 +1308,15 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
         if (!call_lease.owns_lock())
             throw std::logic_error("noninterleavable DSpark execution domain is busy");
     }
+    if (target_operations && (full_snap || cluster_spec))
+        throw std::invalid_argument("injected DSpark target requires the local bounded profile");
+    if (!target_operations && !target_cache.value)
+        throw std::invalid_argument("serial DSpark requires a dense target cache");
+    if (target_operations && (committed < 0 || n_gen < 0 ||
+        target_operations->position() != committed ||
+        target_operations->max_context() < committed))
+        throw std::invalid_argument("injected DSpark target position mismatch");
+    if (target_operations) n_gen = std::min(n_gen, target_operations->max_context() - committed);
     seq_verify_mode = reference_exact ||
         spec_env_flag("LUCE_DS4_SEQ_VERIFY");
     roctx_phase = reference_exact
@@ -1402,14 +1440,14 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
     DeepSeek4SnapshotAllocator adaptive_snapshot_allocator;
     std::shared_ptr<void> adaptive_workspace_phase;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    if(target_w.adaptive_runtime) {
+    if(target_w.adaptive_runtime && !target_operations) {
         try {
             auto runtime=target_w.adaptive_runtime;
             runtime->require_execution_ready();
             const size_t needed=runtime->owner_freeze_journal_bytes();
             if(!drafter.adaptive_journal_owner||!drafter.adaptive_journal_data||drafter.adaptive_journal_bytes<needed)
                 throw std::runtime_error("native MTP journal was not admitted inside its weight reservation");
-            const int64_t max_end=std::min<int64_t>(target_cache.max_ctx,
+            const int64_t max_end=std::min<int64_t>(target_cache.require().max_ctx,
                 int64_t(committed)+std::max(0,n_gen)+std::max(0,block)+1);
             if (!full_snap) {
                 if (!drafter.adaptive_short_rollback_allocator)
@@ -1427,7 +1465,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
                     throw std::runtime_error("MTP snapshot exceeds admitted inference workspace plan");
                 ggml_backend_synchronize(backend);
                 if(drafter_backend!=backend)ggml_backend_synchronize(drafter_backend);
-                deepseek4_release_prefill_scratch(target_cache,moe_hybrid);
+                deepseek4_release_prefill_scratch(target_cache.require(),moe_hybrid);
                 // Pool trim also releases address-keyed MMB shadows. Retire
                 // drafter captures before those cached pointers can disappear,
                 // as in the existing backend image-transition trim sequence.
@@ -1450,11 +1488,11 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
 #endif
 
     // Snapshot backend for the legacy full-snapshot rollback path.
-    SnapshotBackendLease snapshot_backend(ggml_backend_cpu_init(), ggml_backend_free);
-    if (!snapshot_backend) { std::fprintf(stderr, "[ds4-spec] no CPU snapshot backend\n"); return false; }
+    SnapshotBackendLease snapshot_backend(target_operations ? nullptr : ggml_backend_cpu_init(), ggml_backend_free);
+    if (!target_operations && !snapshot_backend) { std::fprintf(stderr, "[ds4-spec] no CPU snapshot backend\n"); return false; }
     execution = std::make_unique<DSparkSerialExecutionOwner>(target_w, target_cache, backend, device, drafter,
         std::move(snapshot_backend), std::move(adaptive_snapshot_allocator),
-        std::move(adaptive_workspace_phase), moe_hybrid, expert_runtime, routing_stats);
+        std::move(adaptive_workspace_phase), moe_hybrid, expert_runtime, routing_stats, target_operations.get());
     auto & target = execution->target;
     auto & dw = execution->draft;
     auto & rollback = execution->rollback;
@@ -1483,7 +1521,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
     // worker exactly, and the ranks agree on every depth's token in the graph.
     // Same tokens as the unsplit head. Both ranks run it once per step, the
     // worker right before it waits for the head's block.
-    split_rt = target_cache.cluster_rt;
+    split_rt = target_cache.value ? target_cache.require().cluster_rt : nullptr;
     draft_vocab_split = cluster_spec && split_rt && split_rt->size() == 2 &&
         split_rt->fast && split_rt->fast->ok() && q_cap >= 2 &&
         spec_env_flag("LUCE_CLUSTER_DRAFT_VOCAB_SPLIT");
@@ -1874,7 +1912,7 @@ void DSparkSerialSession::Impl::numerical_round() {
 
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
         std::shared_ptr<void> adaptive_transaction;
-        if(target_w.adaptive_runtime) {
+        if(target_w.adaptive_runtime && !target_operations) {
             try {
                 auto runtime=target_w.adaptive_runtime;
                 auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
@@ -1894,7 +1932,9 @@ void DSparkSerialSession::Impl::numerical_round() {
 
         // ── Rollback state save (cheap) or legacy full snapshot ──
         t0 = SpecClock::now();
-        if (full_snap) {
+        if (target_operations) {
+            // The injected verifier reserves and snapshots its own round.
+        } else if (full_snap) {
             if (!target.snapshot_kv()) {
                 std::fprintf(stderr, "[ds4-spec] snapshot failed\n");
                 ok = false;
@@ -1902,7 +1942,7 @@ void DSparkSerialSession::Impl::numerical_round() {
             }
         } else {
             spec_rollback_save(
-                target_cache, rollback, backend,
+                target_cache.require(), rollback, backend,
                 async_rollback || pinned_rollback, pinned_rollback,
                 pos, q);
         }
@@ -1934,13 +1974,14 @@ void DSparkSerialSession::Impl::numerical_round() {
         }
         // Drop the whole verified batch from the cache (restore to pos).
         const auto undo_verify = [&] {
+            if (target_operations) { target_operations->cancel(); return; }
             if (full_snap) {
                 if (!target.restore_kv()) {
                     std::fprintf(stderr, "[ds4-spec] restore after verify failure failed\n");
                 }
             } else {
                 spec_rollback_apply(
-                    rollback, target_w, target_cache, pos, boundary_crossed);
+                    rollback, target_w, target_cache.require(), pos, boundary_crossed);
             }
         };
         if (!verify_ok) {
@@ -2107,7 +2148,13 @@ void DSparkSerialSession::Impl::numerical_round() {
         // The bonus token is DEFERRED: it becomes the next step's seed, whose
         // KV is written then.
         t0 = SpecClock::now();
-        if (full_snap && accept < q) {
+        if (target_operations) {
+            if (!target_operations->commit(accept) || target_operations->position() != commit_pos) {
+                target_operations->cancel();
+                ok = false;
+                break;
+            }
+        } else if (full_snap && accept < q) {
             // Legacy: full restore + replay the committed tokens through the
             // target so ring/compressor/n_comp advance exactly.
             draft_tok.resize((size_t) accept);
@@ -2133,8 +2180,8 @@ void DSparkSerialSession::Impl::numerical_round() {
         } else if (!full_snap && accept < q && tokenwise_verify) {
             // Raw rows and compressed-row counters as below; the V4.1
             // compressors keep no ratio-4 halves, only pooled windows.
-            spec_rollback_apply(rollback, target_w, target_cache, commit_pos, false);
-            spec_restore_window_rows(target.last_window_rows(), target_w, target_cache,
+            spec_rollback_apply(rollback, target_w, target_cache.require(), commit_pos, false);
+            spec_restore_window_rows(target.last_window_rows(), target_w, target_cache.require(),
                                      pos, commit_pos, backend);
         } else if (!full_snap && accept < q &&
                    q > DS4_CONSERVATIVE_VERIFY_MAX_TOKENS) {
@@ -2159,11 +2206,11 @@ void DSparkSerialSession::Impl::numerical_round() {
             if (multiple_boundaries_crossed && boundary_checkpoint_enabled &&
                 target.restore_first_boundary_checkpoint()) {
                 spec_rollback_apply(
-                    rollback, target_w, target_cache, commit_pos, false);
+                    rollback, target_w, target_cache.require(), commit_pos, false);
             } else if (!multiple_boundaries_crossed) {
                 const bool undo_flush = commit_pos <= first_boundary;
                 if (undo_flush) {
-                    for (DeepSeek4LayerCache & lc : target_cache.layers) {
+                    for (DeepSeek4LayerCache & lc : target_cache.require().layers) {
                         deepseek4_spec_restore_seed_row(
                             backend, lc.attn_compressor.state_kv, pos);
                         deepseek4_spec_restore_seed_row(
@@ -2175,10 +2222,10 @@ void DSparkSerialSession::Impl::numerical_round() {
                     }
                 }
                 spec_rollback_apply(
-                    rollback, target_w, target_cache, commit_pos, undo_flush);
+                    rollback, target_w, target_cache.require(), commit_pos, undo_flush);
             } else {
                 spec_rollback_apply(
-                    rollback, target_w, target_cache, pos, true);
+                    rollback, target_w, target_cache.require(), pos, true);
                 draft_tok.resize((size_t) accept);
                 int replay_last = -1;
                 if (!target.verify_batch(draft_tok, pos, replay_last)) {
@@ -2193,7 +2240,7 @@ void DSparkSerialSession::Impl::numerical_round() {
             // the commit point (its chunk then contains rejected tokens).
             const bool restore_prev = boundary_crossed && first_boundary >= commit_pos;
             spec_rollback_apply(
-                rollback, target_w, target_cache, commit_pos, restore_prev);
+                rollback, target_w, target_cache.require(), commit_pos, restore_prev);
         }
         // accept == q on the fast path: cur_pos/n_comp already exact, keep.
         tm_apply += spec_ms_since(t0);
@@ -2303,6 +2350,10 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
     const DeepSeek4RoctxRange range("ds4.spec_decode.finish",
         {roctx_phase, n_gen, 0, target_w.n_layer, device});
     bind_request();
+    struct TargetCancel {
+        DSparkTargetOperations * operations;
+        ~TargetCancel() { if (operations) operations->cancel(); }
+    } cancel{target_operations.get()};
     if (end_state) *end_state = {};
     finished = true;
     auto & target = execution->target;
@@ -2314,7 +2365,8 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
     auto & ok = request_state->ok;
     auto & width_controller = request_state->width_controller;
     auto & tel = execution->telemetry;
-    if (end_state && !cluster_spec && ok) {
+    if (end_state && !cluster_spec && ok &&
+        (!target_operations || target_operations->position() < target_operations->max_context())) {
         const auto cancelled = [&] { return is_cancelled && is_cancelled(); };
         const auto consume_pending = [&](int32_t token, int position,
                                          std::vector<float> & logits,
@@ -2323,7 +2375,7 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
             std::shared_ptr<void> transaction;
             auto runtime = target_w.adaptive_runtime;
             auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
-            if (runtime) {
+            if (runtime && !target_operations) {
                 runtime->before_graph(stream, false, position);
                 transaction = runtime->begin_speculation_transaction(stream,
                     drafter.adaptive_journal_owner, drafter.adaptive_journal_data,
@@ -2333,8 +2385,10 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
             target.set_keep_logits(true);
             int ignored_next_token = -1;
             if (!target.verify_batch({token}, position, ignored_next_token) ||
-                target_cache.cur_pos != position + 1 ||
+                (!target_operations && target_cache.require().cur_pos != position + 1) ||
                 !target.read_verify_logits(1, logits)) return false;
+            if (target_operations && (!target_operations->commit(1) ||
+                target_operations->position() != position + 1)) return false;
             features = target.last_features();
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
             if (transaction && !runtime->commit_owner_freeze_journal(stream, 1))
@@ -2463,17 +2517,62 @@ DSparkRoundProgress DSparkSerialSession::step() {
         !impl_->full_snap && !impl_->cluster_spec, impl_->backend};
     const DeepSeek4RoctxRange range("ds4.spec_decode.round",
         {impl_->roctx_phase, impl_->n_gen, 0, impl_->target_w.n_layer, impl_->device});
+    struct TargetCancel {
+        DSparkTargetOperations * operations;
+        ~TargetCancel() { if (operations) operations->cancel(); }
+    } cancel{impl_->target_operations.get()};
     impl_->bind_request();
     impl_->round_tokens.clear();
     const auto result = impl_->request_state->advance_round([this] { impl_->numerical_round(); });
     rollback.retire();
+    if (cancel.operations) cancel.operations->cancel();
     impl_->flush_observations();
     return result;
+}
+
+DSparkTargetSessionRound DSparkSerialSession::target_step(int remaining_outputs, bool allow_speculation) {
+    if (remaining_outputs < 1) throw std::invalid_argument("DSpark round output budget must be positive");
+    if (!impl_->initialized || impl_->finished) throw std::logic_error("DSpark session cannot step");
+    const int old_width = impl_->q_cap, old_limit = impl_->n_gen;
+    struct RestoreLimits {
+        Impl & impl; int width, limit;
+        ~RestoreLimits() { impl.q_cap = width; impl.n_gen = limit; }
+    } restore{*impl_, old_width, old_limit};
+    if (!allow_speculation) impl_->q_cap = 1;
+    impl_->n_gen = impl_->request_state->generated + std::min(remaining_outputs,
+        std::max(0, old_limit - impl_->request_state->generated));
+    const auto accepted = impl_->request_state->accepted, offered = impl_->request_state->offered;
+    DSparkTargetSessionRound output;
+    output.progress = step();
+    if (output.progress.ok) output.emitted_tokens = impl_->round_tokens;
+    output.accepted = uint64_t(impl_->request_state->accepted - accepted);
+    output.proposed = uint64_t(impl_->request_state->offered - offered);
+    output.position = impl_->request_state->position;
+    output.pending_token = impl_->request_state->pending_token;
+    return output;
 }
 
 const std::vector<int32_t> & DSparkSerialSession::last_emitted_tokens() const { return impl_->round_tokens; }
 bool DSparkSerialSession::finish(float * rate, DSparkEndState * state) { return impl_->finish(rate, state); }
 } // namespace
+
+struct DSparkTargetSession::Impl {
+    DSparkSerialSession session;
+    explicit Impl(DSparkTargetSessionOptions options)
+        : session({options.backend, options.device, options.weights, nullptr,
+                   options.drafter, options.committed, options.pending_token,
+                   options.output_limit, options.budget, {}, nullptr, nullptr, nullptr,
+                   options.sampling, std::move(options.cancelled), nullptr, std::move(options.target)}) {}
+};
+DSparkTargetSession::DSparkTargetSession(DSparkTargetSessionOptions options) {
+    if (!options.target) throw std::invalid_argument("DSpark numerical target is required");
+    impl_ = std::make_unique<Impl>(std::move(options));
+}
+DSparkTargetSession::~DSparkTargetSession() = default;
+bool DSparkTargetSession::initialize(const float * features, int count) { return impl_->session.initialize(features, count); }
+bool DSparkTargetSession::can_step() const { return impl_->session.can_step(); }
+DSparkTargetSessionRound DSparkTargetSession::step(int remaining, bool allow) { return impl_->session.target_step(remaining, allow); }
+bool DSparkTargetSession::finish(float * acceptance, DSparkEndState * state) { return impl_->session.finish(acceptance, state); }
 
 bool run_deepseek4_dspark_spec_decode(
         ggml_backend_t backend,
