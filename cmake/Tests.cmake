@@ -232,7 +232,9 @@ if(DS41_BUILD_SERVER AND UNIX)
     # Includes the private shared builder to compare metadata sizing against
     # genuine CPU-buffer allocation of its exact graph. Never executes HIP.
     add_executable(ds41-verification-metadata-sizing tests/runtime/check_verification_metadata_sizing.cpp)
-    target_compile_features(ds41-verification-metadata-sizing PRIVATE cxx_std_17)
+    # Match the production graph translation unit. HIP runtime macros conflict
+    # with GCC 16 C++20 <format> when this private builder is included.
+    set_target_properties(ds41-verification-metadata-sizing PROPERTIES CXX_STANDARD 17)
     target_compile_options(ds41-verification-metadata-sizing PRIVATE -UNDEBUG)
     target_compile_definitions(ds41-verification-metadata-sizing PRIVATE
         $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
