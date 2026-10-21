@@ -13739,13 +13739,10 @@ bool deepseek4_prefill_layer_major(
         if(ds4_severe_pressure_cancel(w)){ok=false;break;}
         size_t released_layer_keys=0;
         const int engram_layer = !engram_ahead.active() ? -1 : w.engram_runtime->layer_index(il);
-        const int required_suffix_rows = causal_tail && il > decoder_cut
-            ? std::min<int64_t>(n_tokens, (int64_t)w.n_swa +
-                (int64_t)(w.n_layer - il) * (w.n_swa - 1)) : n_tokens;
-        // Preserve the original token tile coordinates for WMMA index scoring.
-        // Different row lanes can round the same query differently.
-        const int suffix_first = ((n_tokens - required_suffix_rows) / 64) * 64;
-        const int suffix_rows = n_tokens - suffix_first;
+        const auto layer_rows = ds4_prefill_layer_rows(
+            n_tokens, w.n_layer, il, decoder_cut, w.n_swa, causal_tail);
+        const int suffix_first = layer_rows.first;
+        const int suffix_rows = layer_rows.count;
         int first = suffix_first;
         const int saved_floor = cache.layers[(size_t)il].swa_floor;
         if (suffix_first > 0) cache.layers[(size_t)il].swa_floor = kv_start + suffix_first;
@@ -13788,11 +13785,9 @@ bool deepseek4_prefill_layer_major(
                 band.staggered_pre=&band_pre;
             }
             band.selection_first = first;
-            const int cut_suffix_first=((n_tokens-std::min<int64_t>(n_tokens,
-                (int64_t)w.n_swa+(int64_t)(w.n_layer-il)*(w.n_swa-1)))/64)*64;
             band.kv_only_prefix=causal_tail && band.device_only_boundary && il==decoder_cut &&
                 w.compress_ratios[(size_t)il]==1 && !w.layers[(size_t)il].engram_q &&
-                first+count<=cut_suffix_first && !cache.cluster_rt &&
+                ds4_prefill_kv_only_band(il, decoder_cut, first, count, layer_rows) && !cache.cluster_rt &&
                 ds4_env_flag("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
 
             band.engram_keys = engram_layer<0 ? nullptr : engram_ahead.buffer(engram_layer,bi);

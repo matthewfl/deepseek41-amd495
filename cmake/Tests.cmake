@@ -35,6 +35,7 @@ ds41_cpu_test(ds41-prefix-pages tests/runtime/check_prefix_pages.cpp)
 target_sources(ds41-prefix-pages PRIVATE runtime/src/common/concurrency/paged_kv_pool.cpp)
 
 ds41_cpu_test(ds41-concurrent-slots tests/runtime/check_concurrent_slots.cpp)
+ds41_cpu_test(ds41-prefill-cone tests/runtime/check_prefill_cone.cpp)
 target_sources(ds41-concurrent-slots PRIVATE
     runtime/src/common/concurrency/seq_slot_manager.cpp
     runtime/src/common/concurrency/paged_kv_pool.cpp)

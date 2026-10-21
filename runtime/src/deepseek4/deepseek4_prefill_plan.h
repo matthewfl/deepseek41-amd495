@@ -1,8 +1,31 @@
 #pragma once
 #include <algorithm>
 #include <vector>
+#include <cstdint>
 namespace luce::common {
 struct Ds4PrefillSlice { int first; int count; };
+// Exact serial dependency cone. Coordinates remain on the original 64-row
+// numerical tile grid; callers must not renumber surviving rows.
+struct Ds4PrefillLayerRows {
+    int first;
+    int count;
+    int cutoff_suffix_first;
+};
+inline Ds4PrefillLayerRows ds4_prefill_layer_rows(
+        int tokens, int layers, int layer, int kv_source_cutoff, int swa,
+        bool causal_tail) {
+    const int64_t needed = std::min<int64_t>(tokens,
+        int64_t(swa) + int64_t(layers - layer) * (swa - 1));
+    const int cutoff_suffix_first = int((tokens - needed) / 64) * 64;
+    const int first = causal_tail && layer > kv_source_cutoff ? cutoff_suffix_first : 0;
+    return {first, tokens - first, cutoff_suffix_first};
+}
+inline bool ds4_prefill_kv_only_band(int layer, int kv_source_cutoff,
+                                    int band_first, int band_count,
+                                    const Ds4PrefillLayerRows &rows) {
+    return layer == kv_source_cutoff && band_first + band_count <= rows.cutoff_suffix_first;
+}
+
 // Intersect an original numerical band with the exact retained suffix.
 inline Ds4PrefillSlice ds4_prefill_suffix_slice(int band_first, int count, int suffix_first) {
     const int end = band_first + count;
