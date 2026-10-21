@@ -33,7 +33,8 @@ struct FakeServingBackend final : ModelBackend {
     bool live_cache = false;
     bool concurrent = false;
     ThrowingAdmissionEngine admission_engine;
-    SeqEngine *seq_engine() override { return concurrent ? &admission_engine : nullptr; }
+    SeqEngine *concurrent_engine = nullptr;
+    SeqEngine *seq_engine() override { return concurrent_engine ? concurrent_engine : concurrent ? &admission_engine : nullptr; }
     int live_slot = -1;
     int live_pos = 0;
     int current_pos = 0;

@@ -2,6 +2,7 @@
 #include "engine/luce_engine.h"
 #include "gguf.h"
 #include "fake_serving_backend.h"
+#include "common/concurrency/seq_slot_manager.h"
 
 #include <arpa/inet.h>
 #include <cassert>
@@ -25,6 +26,49 @@ struct HttpServerTestAccess {
 
 
 namespace {
+// Actual scheduler-facing slot/KV ownership, replacing only numerical model
+// execution. Two requests must coexist before any token can be returned.
+struct ConcurrentFixture final : SeqEngine {
+    PagedKvPool pool{1024,2,16};
+    SeqSlotManager slots{pool,1024};
+    std::atomic<int> admissions{0},retirements{0},batched_steps{0};
+    int slot_count() const override{return 2;}
+    int max_context() const override{return 1024;}
+    AdmitResult admit(uint64_t id,const std::vector<int32_t>&prompt,const SamplerCfg&sampler) override {
+        auto result=slots.admit(id,prompt,sampler);
+        if(result.status==AdmitResult::Status::admitted)++admissions;
+        return result;
+    }
+    StepPlanLimits step_plan_limits(int decoders) const override{return {2-decoders,64,128,1};}
+    bool reserve_decode(const StepPlan &plan) override {
+        std::vector<int> growth(2);
+        for(auto row:plan.decode)growth[row.slot]=1;
+        return slots.reserve_decode(growth);
+    }
+    StepResult step(const StepPlan &plan) override {
+        StepResult result;
+        if(admissions.load()<2){std::this_thread::sleep_for(1ms);return result;}
+        if(plan.decode.size()==2)++batched_steps;
+        for(auto row:plan.prefills) {
+            const int remaining=slots.slot(row.slot).prompt_len-slots.slot(row.slot).cur_pos;
+            auto appended=slots.append_prefill(row.slot,std::min(row.max_tokens,remaining));
+            assert(appended.ok);
+            PrefillOutput output;output.slot=row.slot;
+            if(slots.slot(row.slot).cur_pos==slots.slot(row.slot).prompt_len) {
+                slots.commit_prefill(row.slot);output.status=PrefillOutput::Status::completed;output.token=0;
+            }
+            result.prefills.push_back(output);
+        }
+        for(auto row:plan.decode) {
+            assert(slots.append_token(row.slot,row.token).ok);
+            slots.commit_step(row.slot);
+            DecodeOutput output;output.slot=row.slot;output.token=0;result.decode.push_back(output);
+        }
+        return result;
+    }
+    void retire(int slot) override{if(slots.is_active(slot))++retirements;slots.retire(slot);}
+    bool token_is_eos(int32_t)const override{return false;}
+};
 int connect_to(int port) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
     assert(fd >= 0);
@@ -327,4 +371,26 @@ int main() {
     parallel_server.request_stop();
     parallel_listener.join();
     assert(parallel_exit == 0 && !parallel_engine.is_serving());
+
+    ConcurrentFixture concurrent;
+    auto working_backend=std::make_unique<test::FakeServingBackend>();
+    working_backend->concurrent_engine=&concurrent;
+    luce::engine::LuceEngine working_engine(std::move(working_backend));
+    parallel_config.port=unused_port();
+    HttpServer working_server(working_engine,tokenizer,parallel_config);
+    std::thread working_listener([&]{assert(working_server.run()==0);});
+    ready=false;
+    for(int i=0;i<500;++i){const int fd=connect_to(parallel_config.port);if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
+    assert(ready);
+    const std::string concurrent_body=R"({"model":"fixture","messages":[{"role":"user","content":"a"}],"max_tokens":4,"temperature":0})";
+    const std::string concurrent_wire="POST /v1/chat/completions HTTP/1.1\r\nContent-Length: "+std::to_string(concurrent_body.size())+"\r\n\r\n"+concurrent_body;
+    std::string first,second;
+    std::thread client_a([&]{first=request(parallel_config.port,concurrent_wire);});
+    std::thread client_b([&]{second=request(parallel_config.port,concurrent_wire);});
+    client_a.join();client_b.join();
+    contains(first,"200 OK");contains(second,"200 OK");
+    contains(first,"length");contains(second,"length");
+    assert(concurrent.admissions==2&&concurrent.retirements==2&&concurrent.batched_steps>0);
+    assert(concurrent.pool.active_sequence_count()==0);
+    working_server.request_stop();working_listener.join();
 }

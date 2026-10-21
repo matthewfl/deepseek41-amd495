@@ -1,0 +1,89 @@
+// Exercise the actual serving allocator and slot manager without model weights.
+// Physical KV markers stand in for device rows; ownership, append/rollback,
+// retained-prefix restoration and slot-generation behavior are production code.
+#include "common/concurrency/seq_slot_manager.h"
+#include "deepseek4/adaptive_paged_activity.h"
+#include "deepseek4/adaptive_paged_policy.h"
+#include <algorithm>
+#include <cassert>
+#include <map>
+#include <vector>
+using namespace luce::common;
+int main() {
+    PagedKvPool pool(32,2,4);
+    SeqSlotManager slots(pool,64);
+    SamplerCfg sampler;
+    sampler.temp=0;
+    auto a=slots.admit(101,{11,12,13,14,15},sampler);
+    auto b=slots.admit(202,{21,22,23,24,25},sampler);
+    assert(a.status==SeqEngine::AdmitResult::Status::admitted);
+    assert(b.status==SeqEngine::AdmitResult::Status::admitted && a.slot!=b.slot);
+    auto old_handle=slots.slot(a.slot).handle;
+    auto busy=slots.admit(303,{31},sampler);
+    assert(busy.status==SeqEngine::AdmitResult::Status::busy);
+    std::map<int64_t,int> kv;
+    auto fill=[&](int slot,int tag) {
+        auto p=slots.append_prefill(slot,5);
+        assert(p.ok&&p.rows.size()==5);
+        for(size_t i=0;i<p.rows.size();++i) {
+            assert(!kv.count(p.rows[i]));
+            kv[p.rows[i]]=tag+int(i);
+        }
+        slots.commit_prefill(slot);
+        return p.rows;
+    };
+    auto rows_a=fill(a.slot,100),rows_b=fill(b.slot,200);
+    for(int turn=0;turn<3;++turn) {
+        assert(slots.reserve_decode({1,1}));
+        for(int slot:{a.slot,b.slot}) {
+            auto p=slots.append_token(slot,40+turn);
+            assert(p.ok&&p.position==5+turn&&!kv.count(p.physical_row));
+            kv[p.physical_row]=slot*1000+turn;
+            slots.commit_step(slot);
+        }
+        assert(slots.decoding_count()==2);
+        for(int i=0;i<5;++i) {
+            assert(kv.at(rows_a[i])==100+i);
+            assert(kv.at(rows_b[i])==200+i);
+        }
+    }
+    // A failed target step rolls back positions/history and can be retried.
+    auto failed=slots.append_token(a.slot,99);
+    assert(failed.ok && slots.rollback_step(a.slot));
+    assert(slots.slot(a.slot).cur_pos==8);
+    auto retry=slots.append_token(a.slot,100);
+    assert(retry.ok&&retry.position==8);
+    slots.commit_step(a.slot);
+    // Capture only consumed rows, then retire. A new request restores that
+    // prefix into its own pages; the other live stream remains untouched.
+    std::vector<int> retained;
+    for(auto row:rows_a)retained.push_back(kv.at(row));
+    slots.retire(a.slot);
+    auto c=slots.admit(303,{11,12,13,14,15,16},sampler);
+    assert(c.status==SeqEngine::AdmitResult::Status::admitted);
+    assert(slots.slot(c.slot).handle.generation!=old_handle.generation);
+    PagedKvSequenceSnapshot stale;
+    assert(pool.sequence(old_handle,stale)==PagedKvStatus::StaleHandle);
+    auto restored=slots.seed_restored_prefix(c.slot,5);
+    assert(restored.ok&&restored.rows.size()==5);
+    for(int i=0;i<5;++i)kv[restored.rows[i]]=retained[i];
+    auto suffix=slots.append_prefill(c.slot,1);
+    assert(suffix.ok&&suffix.rows.size()==1);
+    slots.commit_prefill(c.slot);
+    assert(slots.slot(c.slot).cur_pos==6);
+    for(int i=0;i<5;++i)assert(kv.at(rows_b[i])==200+i);
+    slots.retire(c.slot);slots.retire(b.slot);
+    assert(pool.active_sequence_count()==0&&pool.free_block_count()==32);
+    // Cohort exclusion lasts through the final GPU fence, independent of
+    // individual request identities or which expert formats were selected.
+    AdaptivePagedActivity activity;
+    int acquired=0,released=0,fences=0;
+    auto acquire=[&]{++acquired;return std::shared_ptr<void>(&acquired,[&](void*){++released;});};
+    activity.ensure(acquire);activity.ensure(acquire);
+    activity.release_if_idle(true,[&]{++fences;});
+    assert(acquired==1&&released==0);
+    activity.release_if_idle(false,[&]{assert(!released);++fences;});
+    assert(fences==1&&released==1);
+    auto limits=ds41_adaptive_paged_limits(2,2);
+    assert(limits.max_prefill_sequences==0);
+}

@@ -736,11 +736,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::shared_ptr<void> begin_paged_batch(hipStream_t stream, const ds41_sample_row *rows,
                                             size_t count) {
         owner(stream);
-        require_baseline_ready();
+        require_execution_ready();
         if (!paged_journal_ || !rows || count < 1 || count > DS41_SAMPLE_MAX_ROWS)
             throw std::invalid_argument("unconfigured adaptive paged journal");
-        if (severe_request_cancel())
-            throw CapacityDeferred("severe host pressure cancels paged step");
         for (size_t i = 0; i < count; ++i) {
             if (rows[i].valid > 1 ||
                 (rows[i].valid && (!rows[i].request_hash || !rows[i].slot_generation)))
@@ -761,7 +759,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 check(hipMemcpyAsync(tail + 5, control.data() + 5, 16, hipMemcpyHostToDevice,
                                      stream));
             }
-        return acquire_owner_freeze(stream, std::static_pointer_cast<void>(paged_journal_),
+        return begin_speculation_transaction(stream, std::static_pointer_cast<void>(paged_journal_),
                                     paged_journal_->backup.data(),
                                     paged_journal_->backup.size() * 8);
     }

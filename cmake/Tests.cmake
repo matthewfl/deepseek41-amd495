@@ -25,6 +25,11 @@ endforeach()
 
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 
+ds41_cpu_test(ds41-concurrent-slots tests/runtime/check_concurrent_slots.cpp)
+target_sources(ds41-concurrent-slots PRIVATE
+    runtime/src/common/concurrency/seq_slot_manager.cpp
+    runtime/src/common/concurrency/paged_kv_pool.cpp)
+
 ds41_cpu_test(ds41-sample-handoff tests/runtime/check_sample_handoff.cpp)
 
 ds41_cpu_test(ds41-http-framing tests/runtime/check_http_framing.cpp)

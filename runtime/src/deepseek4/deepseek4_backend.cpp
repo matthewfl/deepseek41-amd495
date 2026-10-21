@@ -3109,21 +3109,15 @@ bool DeepSeek4Backend::supports_batched_spec_feature_capture(
 }
 
 bool DeepSeek4Backend::init() {
-    // The adaptive gathered profile is explicit and experimental. Ordinary
-    // paged settings must never silently bypass adaptive expert descriptors.
+    // Concurrent adaptive execution uses the same invocation-local expert table
+    // and demand-loading hooks as serial serving. MTP, vision and distributed
+    // execution have separate cache/ownership contracts and remain unsupported.
     const char * adaptive_mixed = std::getenv("LUCE_DS41_ADAPTIVE_MIXED_FFN");
     const bool adaptive_paged=cfg_.paged_attention && adaptive_mixed && std::strcmp(adaptive_mixed,"1")==0;
-    if (adaptive_paged && !env_flag_enabled("LUCE_DS41_EXPERIMENTAL_ADAPTIVE_PAGED")) {
-        std::fprintf(stderr,
-            "[deepseek4] adaptive mixed FFN with paged concurrency is not yet supported: "
-            "gathered inference requires adaptive version, per-request journal and pressure/quality hooks; "
-            "use the qualified monolithic adaptive profile\n");
-        return false;
-    }
     if(adaptive_paged && (cfg_.max_concurrency<1 || cfg_.max_concurrency>4 ||
         !cfg_.draft_path.empty() || env_flag_enabled("LUCE_DS4_SPEC") ||
         cfg_.cluster.enabled() || !cfg_.mmproj_path.empty())) {
-        std::fprintf(stderr,"[deepseek4] experimental adaptive paged supports local text-only AR, 1..4 slots, no MTP\n");
+        std::fprintf(stderr,"[deepseek4] adaptive concurrent serving supports local text-only AR, 1..4 slots; MTP, vision and distributed execution are not supported\n");
         return false;
     }
     if (cfg_.cluster.enabled() && !set_cluster(&cfg_.cluster, nullptr)) return false;

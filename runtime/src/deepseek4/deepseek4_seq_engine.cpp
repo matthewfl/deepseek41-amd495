@@ -42,9 +42,6 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
       reserve_growth_((size_t)pool.max_sequences(), 0),
       slot_has_images_((size_t)pool.max_sequences(), 0) {
     adaptive_paged_=bool(b_.w_.adaptive_runtime);
-    const char*bulk_flag=std::getenv("LUCE_DS41_EXPERIMENTAL_ADAPTIVE_BULK_PREFILL");
-    const bool wants_bulk=bulk_flag&&*bulk_flag&&std::strcmp(bulk_flag,"0")!=0;
-    if(wants_bulk&&!adaptive_paged_)throw std::invalid_argument("adaptive bulk prefill requires the adaptive paged engine");
     if(adaptive_paged_) {
         if(pool.max_sequences()>4 || b_.moe_hybrid_)
             throw std::invalid_argument("adaptive paged profile supports text-only 1..4 slots");
@@ -71,23 +68,20 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         adaptive_logits_=reinterpret_cast<float*>(data+embed_bytes);
         adaptive_tables_=reinterpret_cast<int32_t*>(data+embed_bytes+logit_bytes);
         adaptive_logits_capacity_=logit_bytes/sizeof(float);
-        adaptive_bulk_prefill_=wants_bulk;
+        // Select bulk staging from admitted physical workspace capabilities;
+        // the gathered row path remains available without a staging bank.
+        auto bank=b_.mandatory_workspace_bank();
+        constexpr unsigned prerequisites=MandatoryWorkspaceBank::PoolPhysical|
+            MandatoryWorkspaceBank::GraphPhysical|MandatoryWorkspaceBank::ReceiptLoans|
+            MandatoryWorkspaceBank::OpaquePlatform;
+        adaptive_bulk_prefill_=bank && adaptive_transport_ && b_.cfg_.paged_attention &&
+            max_ctx>0 && max_ctx<=131072 &&
+            (bank->snapshot().coverage&prerequisites)==prerequisites;
         if(adaptive_bulk_prefill_){
-            auto bank=b_.mandatory_workspace_bank();
-            // Only this explicit, bounded profile uses the audited pinned
-            // transport, device-only stager and fail-closed fallback guards.
-            // These bits attest allocation coverage, not measured throughput.
-            constexpr unsigned prerequisites=MandatoryWorkspaceBank::PoolPhysical|
-                MandatoryWorkspaceBank::GraphPhysical|MandatoryWorkspaceBank::ReceiptLoans|
-                MandatoryWorkspaceBank::OpaquePlatform;
-            if(!bank||!adaptive_transport_||!b_.cfg_.paged_attention||
-               max_ctx<=0||max_ctx>131072||
-               (bank->snapshot().coverage&prerequisites)!=prerequisites)
-                throw std::runtime_error("adaptive bulk prefill requires the qualified bounded native no-MTP workspace profile");
             bank->set_coverage(bank->snapshot().coverage|
                 MandatoryWorkspaceBank::StagerPhysical|MandatoryWorkspaceBank::DecodePhysical);
-            if(!bank||!bank->ready_for_staging())
-                throw std::runtime_error(bank?bank->staging_block_reason():"adaptive bulk prefill has no mandatory physical bank");
+            if(!bank->ready_for_staging())
+                throw std::runtime_error(bank->staging_block_reason());
             adaptive_stager_=AdaptivePrefillStager::create(b_.w_.adaptive_runtime->owner_metadata_pool(),
                 std::move(bank),b_.backend_,b_.cfg_.device.gpu,b_.w_,max_ctx);
         }
@@ -215,7 +209,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
     // is insufficient: penalties/constraints also allocate host sampler work.
     if(adaptive_bulk_prefill_&&sampler.needs_logit_processing()) {
         AdmitResult refused;refused.status=AdmitStatus::failed;
-        refused.error="experimental adaptive bulk profile requires GPU-argmax sampling without penalties or constraints";
+        refused.error="adaptive bulk serving currently supports GPU-argmax sampling without penalties or constraints";
         return refused;
     }
     if(adaptive_paged_)adaptive_activity_.ensure([this]{return b_.acquire_foreground_activity();});
