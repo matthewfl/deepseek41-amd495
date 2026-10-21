@@ -3,6 +3,10 @@
 #include <limits>
 #include <stdexcept>
 namespace luce::deepseek4 {
+struct StartupMtpReservation { bool requested = false; };
+inline uint64_t mtp_startup_reserve(bool requested) {
+    return requested ? (8ull << 30) : 0;
+}
 // MemAvailable already excludes materialized bank storage. Only that measured
 // physical charge earns credit, never unused leases, receipts or capacity.
 inline uint64_t mtp_unallocated_workspace(uint64_t capacity,uint64_t physical) {

@@ -1,4 +1,5 @@
 #include "diagnostic_workspace_plan.h"
+#include "mtp_memory_admission.h"
 #include "sequence_quality_admission.h"
 #include "../common/pinned_snapshot_buffer.h"
 // Loads DeepSeek V4 Flash ("deepseek4") and V4.1 Flash ("deepseek41") from a
@@ -2477,7 +2478,9 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         const char * value=std::getenv(key);return value && std::strcmp(value,"1")==0;
     };
     if (adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
-        const uint64_t mtp_reserve = 0; // Draft loading owns its explicit 8GiB reserve transition.
+        // A requested startup draft competes with compact baseline coverage now,
+        // before either is allocated. AR has no permanent unloaded MTP promise.
+        const uint64_t mtp_reserve = luce::deepseek4::mtp_startup_reserve(plan.ds41_startup_mtp);
         const uint64_t workspace_and_io = luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context); // default64K plan16GiB; explicit <=512 diagnostic8GiB
         const uint64_t host_reserve = 8ull<<30;
         const uint64_t cpu_embedding = tok_embd_alloc_idx != SIZE_MAX && !allocs[tok_embd_alloc_idx].upload_to_backend
@@ -2504,6 +2507,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             if(quality.inside_mandatory_bank&&!adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN"))
                 throw std::runtime_error("quality mandatory parent requires adaptive mixed FFN");
             if(quality.workspace_bytes>workspace_and_io)throw std::runtime_error("quality private ceiling exceeds mandatory workspace");
+            uint64_t admitted_weights = weights;
             uint64_t required=weights+mtp_reserve+workspace_and_io+host_reserve+session_quota+quality.teacher_bytes+quality.additional_workspace_bytes();
             if (baseline_vmm_enabled) {
                 const uint64_t mandatory = required - baseline_vmm_bytes;
@@ -2521,6 +2525,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                     available, mandatory, baseline_vmm_bytes, minimum_layer);
                 baseline_resident_limit = size_t(admission.resident_limit);
                 required = mandatory + admission.resident_limit;
+                admitted_weights = weights - baseline_vmm_bytes + admission.resident_limit;
                 std::fprintf(
                     stderr,
                     "[ds41-baseline-admission] full_payload=%.3fGiB resident_limit=%.3fGiB "
@@ -2541,7 +2546,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                          "separately reserved; no workspace credit\n",
                          session_quota / 1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] weights=%.3fGiB mtp_reserved=%.3fGiB workspace_io=%.1fGiB diagnostic_max_context=%d host_reserve=8GiB available=%.3fGiB required=%.3fGiB\n",
-                weights/1073741824.,mtp_reserve/1073741824.,workspace_and_io/1073741824.,out.admitted_diagnostic_max_context,available/1073741824.,required/1073741824.);
+                admitted_weights/1073741824.,mtp_reserve/1073741824.,workspace_and_io/1073741824.,out.admitted_diagnostic_max_context,available/1073741824.,required/1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] cpu_embedding=%.3fGiB source_index_helpers=%.3fGiB pinned_owner_metadata=%.3fGiB included in weights ledger\n",cpu_embedding/1073741824.,helper_reserve/1073741824.,owner_metadata/1073741824.);
             const char * hot_index=std::getenv("LUCE_DS41_NATIVE_HOT_INDEX");
             if(hot_index&&*hot_index){
@@ -3086,7 +3091,8 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                 };
                 int device=0;if(hipGetDevice(&device)!=hipSuccess)throw std::runtime_error("native worker device lookup failed");
                 out.adaptive_runtime=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(out.n_embd,out.n_ff_exp,out.n_expert,out.adaptive_hot_cap_bytes,std::move(loader),device,true,
-                    !(std::getenv("LUCE_DS41_AUTOPROMOTE")&&std::strcmp(std::getenv("LUCE_DS41_AUTOPROMOTE"),"0")==0));
+                    !(std::getenv("LUCE_DS41_AUTOPROMOTE")&&std::strcmp(std::getenv("LUCE_DS41_AUTOPROMOTE"),"0")==0),
+                    luce::deepseek4::StartupMtpReservation{plan.ds41_startup_mtp});
                 out.adaptive_runtime->bind_journal(out.adaptive_usage_counts->data,out.layers.size(),capture_samples);
             }catch(const std::exception&error){set_last_error(std::string("native worker admission failed: ")+error.what());free_deepseek4_weights(out);return false;}
         }

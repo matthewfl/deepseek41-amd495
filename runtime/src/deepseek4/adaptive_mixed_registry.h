@@ -12,6 +12,7 @@
 #include "../common/pinned_shared_owner.h"
 #include "../common/vmm_baseline_catalog.h"
 #include "adaptive_hot_policy.h"
+#include "mtp_memory_admission.h"
 #include "ggml-cuda.h"
 #include "sequence_evidence_identity.h"
 #include "adaptive_compact_capacity.h"
@@ -342,9 +343,17 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     AdaptiveMixedRegistry(int dim, int inter, int experts, size_t hot_cap, Loader load,
                           int device = 0, bool monitor_pressure = true, bool auto_promote = true,
                           std::shared_ptr<common::PinnedOwnerPool> owner_pool = {})
+        : AdaptiveMixedRegistry(dim, inter, experts, hot_cap, std::move(load), device,
+                                monitor_pressure, auto_promote, StartupMtpReservation{},
+                                std::move(owner_pool)) {}
+    AdaptiveMixedRegistry(int dim, int inter, int experts, size_t hot_cap, Loader load,
+                          int device, bool monitor_pressure, bool auto_promote,
+                          StartupMtpReservation startup,
+                          std::shared_ptr<common::PinnedOwnerPool> owner_pool = {})
         : owner_pool_(owner_pool ? std::move(owner_pool) : common::PinnedOwnerPool::create()),
           maintenance_state_(common::pinned_shared_owner<maintenance::IdleState>(owner_pool_)),
-          baseline_growth_(common::pinned_shared_owner<common::BaselineGrowthAdmission>(owner_pool_)),
+          baseline_growth_(common::pinned_shared_owner<common::BaselineGrowthAdmission>(
+              owner_pool_, startup.requested)),
           future_mtp_bytes_(baseline_growth_->future_mtp),
           dim_(dim), inter_(inter), experts_(experts), device_(device), hot_cap_(hot_cap),
           active_hot_keys_(owner_pool_->resource()), auto_promote_(auto_promote), budget_(hot_cap),

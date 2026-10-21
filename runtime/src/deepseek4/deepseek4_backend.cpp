@@ -2541,6 +2541,9 @@ bool DeepSeek4Backend::load_model() {
                      prefill_attention_mode_name(cfg_.prefill_mode));
         TargetLoadPlan full_plan;
         full_plan.load_ds4_image_bias = !cfg_.mmproj_path.empty();
+        const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
+        full_plan.ds41_startup_mtp = !cfg_.paged_attention &&
+            (!cfg_.draft_path.empty() || (spec_requested_ && legacy_draft && *legacy_draft));
         if(env_flag_enabled("LUCE_DS41_SHORT_CONTEXT_DIAGNOSTIC")) {
             if(cfg_.max_ctx<1 || cfg_.max_ctx>512 || cfg_.paged_attention || !cfg_.mmproj_path.empty()) {
                 std::fprintf(stderr,"[deepseek4] short diagnostic profile requires text-only monolithic context1..512\n");

@@ -1,10 +1,24 @@
 #include "deepseek4/mtp_memory_admission.h"
+#include "baseline_residency_policy.h"
+#include "baseline_growth_admission.h"
 #include <array>
 #include <cassert>
 #include <iostream>
 int main(){
     using namespace luce::deepseek4;
     constexpr uint64_t GiB=1ull<<30,capacity=16*GiB,host=8*GiB,extra=66ull<<20;
+    // The known startup draft must displace baseline coverage before load.
+    // Disabled/AR requests keep their full baseline and no unloaded promise.
+    const auto ar=luce::common::admit_baseline_startup(182*GiB,34*GiB+mtp_startup_reserve(false),142*GiB,4*GiB);
+    const auto mtp=luce::common::admit_baseline_startup(182*GiB,34*GiB+mtp_startup_reserve(true),142*GiB,4*GiB);
+    assert(!ar.partial&&ar.resident_limit==142*GiB);
+    assert(mtp.partial&&mtp.resident_limit==140*GiB);
+    assert(mtp.resident_limit+34*GiB+mtp_startup_reserve(true)==182*GiB);
+    luce::common::BaselineGrowthAdmission ar_accounting(false),mtp_accounting(true);
+    assert(ar_accounting.future_mtp==0&&mtp_accounting.future_mtp==8*GiB);
+    // This shared promise is already visible to recovery before its monitor
+    // starts. Existing materialization/failure/unload controls release it.
+    mtp_accounting.future_mtp.store(0);assert(mtp_accounting.future_mtp==0);
     // Same total working-set admission before/after physical KV grows. Current
     // available has already fallen by physical bytes, so subtract exactly once.
     for(uint64_t physical:std::array<uint64_t,3>{0,4*GiB,9*GiB}) {

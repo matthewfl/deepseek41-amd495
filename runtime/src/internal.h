@@ -276,6 +276,7 @@ struct TargetLoadPlan {
     bool metadata_only = false;        // parse tensor descriptors/scales without GPU allocation
     bool expert_metadata_only = false; // keep only routed expert tensor metadata; upload nothing
     bool load_ds4_image_bias = false;
+    bool ds41_startup_mtp = false; // Reserve only an explicitly planned startup draft.
     int ds41_diagnostic_max_context = 0; // explicit short-context admission profile only
     // DS4 cluster rank slices: keep only this rank's attention output groups
     // (attn_q_b rows, attn_sinks, attn_output_a groups, attn_output_b
