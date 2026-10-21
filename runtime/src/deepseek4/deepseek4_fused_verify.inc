@@ -462,7 +462,7 @@ static bool ds4_build_fused_verify_graph(
         DeepSeek4PagedCache * paged_cache = nullptr,
         const std::vector<std::vector<DeepSeek4GatheredLaneRows>> * paged_rows = nullptr,
         bool paged_history_buckets = false,
-        const std::function<void(size_t)> &before_native_allocate = {}) {
+        const std::function<void(size_t)> &before_workspace_allocate = {}) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
@@ -559,6 +559,7 @@ static bool ds4_build_fused_verify_graph(
     const size_t arena_size = 32u * 1024 * 1024;
     if(w.adaptive_runtime) {
         if(fg.sg.meta_pinned_size<arena_size) {
+            if (before_workspace_allocate) before_workspace_allocate(arena_size);
             auto ticket=ggml_backend_cuda_reserve_workspace(backend,arena_size,ggml_cuda_workspace_kind::HostGraphBuffer);
             auto owner=PinnedGraphMetadata::create(w.adaptive_runtime->owner_metadata_pool(),arena_size,std::move(ticket));
             fg.sg.meta_pinned_data=owner->data();fg.sg.meta_pinned_size=owner->size();fg.sg.meta_pinned_owner=std::move(owner);
@@ -2049,13 +2050,13 @@ static bool ds4_build_fused_verify_graph(
             fg.sg.alloc = ggml_gallocr_new(
                 ggml_backend_get_default_buffer_type(backend));
         }
-        if (before_native_allocate) {
+        if (before_workspace_allocate) {
             auto sizing = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
             if (!sizing) return false;
             size_t required = 0;
             ggml_gallocr_reserve_n_size(sizing, fg.sg.gf, nullptr, nullptr, &required);
             ggml_gallocr_free(sizing);
-            before_native_allocate(required);
+            before_workspace_allocate(required);
         }
         if (!fg.sg.alloc || !ggml_gallocr_alloc_graph(fg.sg.alloc, fg.sg.gf)) {
             std::fprintf(stderr, "[ds4-fused-verify] graph alloc failed\n");

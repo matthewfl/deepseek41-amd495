@@ -10828,6 +10828,16 @@ bool deepseek4_paged_gathered_step(
             fg = &vc.slots[i]; ex = &vc.extra[i]; break;
         }
     }
+    const auto admit_workspace = [&](size_t required) {
+#if defined(LUCE_BACKEND_HIP)
+        if (w.adaptive_runtime) {
+            auto bank = std::atomic_load(&w.adaptive_runtime->maintenance_state()->workspace);
+            ds4_fused_cache_admit_bank(vc, slot_limit, backend, fg, bank, required);
+        }
+#else
+        (void)required;
+#endif
+    };
     if (!fg) {
         ds4_fused_cache_make_room(vc, slot_limit, backend);
         size_t pick = 0;
@@ -10843,16 +10853,7 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hc_layer_weights, rt->model.hc_output_weights,
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
-                &cache, &prepared, bucket_history, [&](size_t required) {
-#if defined(LUCE_BACKEND_HIP)
-                    if (w.adaptive_runtime) {
-                        auto bank = std::atomic_load(&w.adaptive_runtime->maintenance_state()->workspace);
-                        ds4_fused_cache_admit_bank(vc, slot_limit, backend, fg, bank, required);
-                    }
-#else
-                    (void)required;
-#endif
-                })) {
+                &cache, &prepared, bucket_history, admit_workspace)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
@@ -10894,6 +10895,7 @@ bool deepseek4_paged_gathered_step(
             if(capacity.gather>SIZE_MAX-(gather_quantum-1))return false;
             capacity.gather=(capacity.gather+gather_quantum-1)/gather_quantum*gather_quantum;
             auto pool=w.adaptive_runtime->owner_metadata_pool();const size_t bytes=capacity.bytes();
+            admit_workspace(bytes);
             auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
             auto owner=PinnedGraphMetadata::create(pool,bytes,std::move(ticket));NumericUploadLayout::Views views;capacity.bind(owner->data(),&views);
             std::shared_ptr<DeepSeek4EngramReadScratch>reader;
