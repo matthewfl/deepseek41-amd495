@@ -12,7 +12,7 @@ The intended behavior is defined in [design.md](design.md).
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. The normal prompt embedding and HC host payloads now use admitted page-owned pinned storage. | Integrated pressure/recovery and request latency tests. Partial baseline startup and automatic coverage recovery are implemented and tested with the actual catalog worker; real-model low-memory qualification remains. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
-| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. Real traffic has produced four locally accepted, persisted refinements, and one candidate reached the ready queue. Actual publication, process-restart reuse and rollback remain unverified. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
+| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. The official-artifact run produced six newly persisted local refinements and actual compact publication (0→1). Process-restart reuse, rollback and candidate-specific native numerical verification remain unqualified. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
@@ -196,7 +196,37 @@ focused GPU checks: packing/output, pinned-pool failure and capture/replay,
 Engram, shutdown, graph host mapping, MTP rollback and both prefill cone geometries.
 The subsequent actual-model run above completes both cold 64K and continuation.
 
-### Legacy import comparison
+## Current learned-expert qualification
+
+The official-artifact server (`a626c1a`) served 32 varied eight-output-token
+requests and one owner-publication probe. Within 275.15 seconds it captured
+activations, completed local evaluation, persisted six new candidates, revalidated
+persisted proposals within the same process, queued candidates and increased
+`compact_published` from zero to one. At the publication snapshot the memory
+policy was still reserve-only moderate with admitted maintenance permitted.
+Earlier capacity deferrals were temporary; owned-footprint replacement progressed.
+
+| Layer / expert | Current incumbent → candidate NMSE | Older incumbent → candidate NMSE |
+| --- | ---: | ---: |
+| 1 / 317 | 0.156853 → 0.100012 | 0.156154 → 0.098112 |
+| 3 / 153 | 0.138378 → 0.075235 | 0.139155 → 0.076615 |
+| 6 / 122 | 0.185339 → 0.118777 | 0.183225 → 0.117342 |
+| 7 / 207 | 0.245687 → 0.131974 | 0.245284 → 0.128253 |
+| 7 / 245 | 0.139696 → 0.075498 | 0.140475 → 0.074823 |
+| 9 / 197 | 0.225832 → 0.119258 | 0.227880 → 0.116324 |
+
+These are CPU local weighted-FFN comparisons on real served activations against
+higher-fidelity checkpoint experts, with separate current/older held-outs. They
+are not a whole-model quality score or candidate-specific native GPU oracle.
+Same-process artifact revalidation is not process-restart recovery. The server
+subsequently exited normally; MTP startup in a new process is now being qualified.
+
+Evidence: `~/.cache/ds41-runs/official-integrated/learning/cohort-0.json`,
+`final-metrics.json`, six validated sidecars in repository `state/experts/`, and
+`engram-bf16/server-gdb.log`. The timed publication observation and sidecar IDs
+are preserved in the qualifier artifact.
+
+## Legacy import comparison
 
 Two completed HTTP requests used 65,536 **uncached** input tokens, one stream,
 strict autoregressive decode, and the explicit existing
@@ -296,7 +326,8 @@ its publication remains unproven because owner metrics stayed at an older snapsh
 The run used the legacy prepared model and native source now committed as
 `04d77bb`, before the new reserve-only replacement fixes. Candidate-capacity
 deferrals occurred repeatedly. The new physical-credit policy, serialized native
-admission and file-backed maintenance leases still need live qualification.
+admission and file-backed maintenance leases had not yet been live-qualified
+at that point; the official-artifact run above now demonstrates publication.
 
 Evidence is under `~/.cache/ds41-runs/idle-learning-current/`: the server log,
 `build-evidence.json`, both learning JSON files, `capacity-retry-traffic.json`, and
@@ -307,8 +338,8 @@ artifact revalidation; a process restart requires separate process-identity evid
 The server exited normally after SIGTERM, but workspace detach reported a live
 physical ticket. The retained model-owned Engram constants were identified and
 are now released before detach; the three-cycle component test passes. Owner
-metrics now refresh on descriptor commits and idle boundaries. Both fixes still
-need qualification in a real serving run.
+metrics now refresh on descriptor commits and idle boundaries. The later
+official-artifact run above qualifies publication metrics and normal shutdown.
 
 Raw outputs, server logs and binary hashes are local data under
 `~/.cache/ds41-runs/current-baseline/`, outside tracked source. The cold artifacts
