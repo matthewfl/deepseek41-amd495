@@ -26,6 +26,7 @@
 #include "deepseek4_cluster.h"
 #include "cluster/cluster_config.h"
 #include "deepseek4_norm.h"
+#include "hc_function_weights.h"
 #include "deepseek4_image_policy.h"
 #include "deepseek4_vision.h"
 #include "common/blocking_row_pool.h"
@@ -5460,7 +5461,7 @@ struct HcPreResult {
 // Per-layer CPU-side HC weight cache (read from GPU once for CPU fallback and
 // CUDA HC scalar parameters).
 struct HcWeightsCpu {
-    luce::deepseek4::SharedImmutableArray<uint16_t> fn_data; // [hc_dim * mix_dim] F16
+    luce::deepseek4::HcFunctionWeights fn_data; // native [hc_dim * mix_dim] F16 or F32
     luce::deepseek4::SharedImmutableArray<float> scale_data; // [3]
     luce::deepseek4::SharedImmutableArray<float> base_data; // [2*n_hc + n_hc*n_hc]
     bool loaded = false;
@@ -5658,17 +5659,6 @@ static void cpu_matvec_f16_serial(float * out, const uint16_t * mat, const float
     }
 }
 
-static void cpu_matvec_f16(float * out, const uint16_t * mat, const float * x, int rows, int cols) {
-    const int64_t ops = (int64_t)rows * (int64_t)cols;
-    const int min_parallel_rows = ops >= 262144 ? 1 : 512;
-    ds4_parallel_for_tokens(rows, min_parallel_rows, [&](int r0, int r1) {
-        for (int r = r0; r < r1; ++r) {
-            const uint16_t * row = mat + (size_t)r * cols;
-            out[r] = cpu_dot_f16_row(row, x, cols);
-        }
-    });
-}
-
 // Persistent worker pool for the decode-path HC fn matvec. Splitting rows
 // across threads leaves each row's accumulation order untouched, so results
 // are bit-identical to the serial path; only wall time changes. Decode issues
@@ -5699,6 +5689,21 @@ static void cpu_matvec_f16_pooled(float * out, const uint16_t * mat, const float
             out[row] = cpu_dot_f16_row(mat + (size_t) row * cols, x, cols);
         }
     });
+}
+
+static void cpu_hc_matvec(float *out, const luce::deepseek4::HcFunctionWeights &weights,
+                          const float *input, int rows, int cols, bool serial) {
+    if (weights.type() == GGML_TYPE_F16) {
+        if (serial) cpu_matvec_f16_serial(out, weights.half_data(), input, rows, cols);
+        else cpu_matvec_f16_pooled(out, weights.half_data(), input, rows, cols);
+        return;
+    }
+    const auto compute = [&](int begin, int end) {
+        for (int row = begin; row < end; ++row)
+            out[row] = weights.dot_row(size_t(row), input, size_t(cols), cpu_dot_f16_row);
+    };
+    if (serial) compute(0, rows);
+    else ds4_hc_matvec_pool().run_chunks(rows, compute);
 }
 
 // Token-level persistent-pool parallel-for: same splitting semantics as
@@ -5823,7 +5828,7 @@ static void cpu_hc_pre_into(float * working,
                             float * post,
                             float * comb,
                             const float * hc_state,
-                            const uint16_t * fn_data,
+                            const luce::deepseek4::HcFunctionWeights &fn_data,
                             const float * scale_data,
                             const float * base_data,
                             int n_embd,
@@ -5841,18 +5846,14 @@ static void cpu_hc_pre_into(float * working,
     cpu_rms_norm(flat, hc_state, hc_dim, hc_eps);
 
     // Matmul: fn^T @ flat → mix[mix_dim]
-    // fn is [hc_dim, mix_dim] F16 (ggml layout: ne[0]=hc_dim, ne[1]=mix_dim)
-    if (serial_fn) {
-        cpu_matvec_f16_serial(mix, fn_data, flat, mix_dim, hc_dim);
-    } else {
-        cpu_matvec_f16_pooled(mix, fn_data, flat, mix_dim, hc_dim);
-    }
+    // fn retains its native F16/F32 encoding (ne[0]=hc_dim, ne[1]=mix_dim).
+    cpu_hc_matvec(mix, fn_data, flat, mix_dim, hc_dim, serial_fn);
     finish_hc_pre_from_mix_into(working, post, comb, hc_state, mix,
                                 scale_data, base_data,
                                 n_embd, n_hc, sinkhorn_iters, pre_out);
 }
 
-static HcPreResult cpu_hc_pre(const float * hc_state, const uint16_t * fn_data,
+static HcPreResult cpu_hc_pre(const float * hc_state, const luce::deepseek4::HcFunctionWeights &fn_data,
                                const float * scale_data, const float * base_data,
                                int n_embd, int n_hc, int sinkhorn_iters, float hc_eps) {
     HcPreResult result;
@@ -5882,7 +5883,7 @@ static HcPreResult hc_pre_auto(const float * hc_state,
                                int sinkhorn_iters,
                                float hc_eps) {
 #if defined(LUCE_BACKEND_CUDA)
-    if (ds4_hc_cuda_enabled() && fn_tensor && fn_tensor->data) {
+    if (ds4_hc_cuda_enabled() && fn_tensor && fn_tensor->type == GGML_TYPE_F16 && fn_tensor->data) {
         float mix[24];
         if (deepseek4_cuda_hc_pre_mix(hc_state, fn_tensor->data,
                                       n_embd, n_hc, hc_eps, mix)) {
@@ -5895,7 +5896,7 @@ static HcPreResult hc_pre_auto(const float * hc_state,
 #else
     (void)fn_tensor;
 #endif
-    return cpu_hc_pre(hc_state, weights.fn_data.data(),
+    return cpu_hc_pre(hc_state, weights.fn_data,
                       weights.scale_data.data(), weights.base_data.data(),
                       n_embd, n_hc, sinkhorn_iters, hc_eps);
 }
@@ -5915,7 +5916,7 @@ static void hc_pre_auto_into(float * working,
                              bool serial_fn,
                              float * pre_out = nullptr) {
 #if defined(LUCE_BACKEND_CUDA)
-    if (ds4_hc_cuda_enabled() && fn_tensor && fn_tensor->data) {
+    if (ds4_hc_cuda_enabled() && fn_tensor && fn_tensor->type == GGML_TYPE_F16 && fn_tensor->data) {
         float mix[24];
         if (deepseek4_cuda_hc_pre_mix(hc_state, fn_tensor->data,
                                       n_embd, n_hc, hc_eps, mix)) {
@@ -5930,7 +5931,7 @@ static void hc_pre_auto_into(float * working,
     (void)fn_tensor;
 #endif
     cpu_hc_pre_into(working, post, comb,
-                    hc_state, weights.fn_data.data(),
+                    hc_state, weights.fn_data,
                     weights.scale_data.data(), weights.base_data.data(),
                     n_embd, n_hc, sinkhorn_iters, hc_eps, flat, mix_scratch, serial_fn,
                     pre_out);
@@ -5968,7 +5969,7 @@ static void hc_pre_batch(std::vector<float> & working,
         std::vector<float> mix((size_t) mix_dim * (size_t) n_tokens);
         bool device_mix = false;
 #if defined(LUCE_BACKEND_CUDA)
-        device_mix = ds4_hc_cuda_enabled() && fn_tensor && fn_tensor->data &&
+        device_mix = ds4_hc_cuda_enabled() && fn_tensor && fn_tensor->type == GGML_TYPE_F16 && fn_tensor->data &&
             deepseek4_cuda_hc_pre_mix_batch(hc_state, n_tokens, fn_tensor->data,
                                             n_embd, n_hc, hc_eps, mix.data());
 #endif
@@ -5978,13 +5979,12 @@ static void hc_pre_batch(std::vector<float> & working,
                 cpu_rms_norm(flat.data() + (size_t) t * hc_dim, hc_state + (size_t) t * hc_dim,
                              (int) hc_dim, hc_eps);
             }
-            const uint16_t * fn = weights.fn_data.data();
             ds4_hc_matvec_pool().run_chunks(n_tokens * mix_dim, [&](int begin, int end) {
                 for (int r = begin; r < end; ++r) {
                     const int t = r / mix_dim;
                     const int row = r % mix_dim;
-                    mix[(size_t) r] = cpu_dot_f16_row(fn + (size_t) row * hc_dim,
-                                                      flat.data() + (size_t) t * hc_dim, (int) hc_dim);
+                    mix[(size_t) r] = weights.fn_data.dot_row(size_t(row),
+                        flat.data() + (size_t)t * hc_dim, hc_dim, cpu_dot_f16_row);
                 }
             });
         }
@@ -6112,7 +6112,7 @@ static void hc_output_batch(std::vector<float> & final_embd,
             const float * token_hc = hc_state + (size_t)t * hc_dim;
             float * out = final_embd.data() + (size_t)t * n_embd;
             cpu_rms_norm(flat.data(), token_hc, (int)hc_dim, hc_eps);
-            cpu_matvec_f16_serial(pre.data(), weights.fn_data.data(), flat.data(), n_hc, (int)hc_dim);
+            cpu_hc_matvec(pre.data(), weights.fn_data, flat.data(), n_hc, (int)hc_dim, true);
             for (int i = 0; i < n_hc; ++i) {
                 const float z = pre[(size_t)i] * weights.scale_data[0] +
                                 weights.base_data[(size_t)i];
@@ -6191,26 +6191,36 @@ static bool load_hc_weights_cpu(HcWeightsCpu & dst, ggml_tensor * fn,
     if(w.adaptive_runtime) {
         // Qualified source codecs already match their immutable CPU mirrors.
         // Read directly into admitted locked pages, without pageable copies.
-        if(!fn||!scale||!base||fn->type!=GGML_TYPE_F16||scale->type!=GGML_TYPE_F32||base->type!=GGML_TYPE_F32)
+        if(!fn||!scale||!base||(fn->type!=GGML_TYPE_F16 && fn->type!=GGML_TYPE_F32)||scale->type!=GGML_TYPE_F32||base->type!=GGML_TYPE_F32)
             throw std::runtime_error("adaptive HC source codec requires a separately bounded conversion path");
         auto pool=w.adaptive_runtime->owner_metadata_pool();HcWeightsCpu value;
-        auto reserve=[&](ggml_tensor*t){auto r=ggml_backend_cuda_reserve_workspace(backend,ggml_nbytes(t),ggml_cuda_workspace_kind::HostPhysical);if(!r)throw std::runtime_error("adaptive HC direct read lacks physical admission");return r;};
+        auto reserve=[&](ggml_tensor*t){const size_t page=size_t(::sysconf(_SC_PAGESIZE));const size_t bytes=(ggml_nbytes(t)+page-1)/page*page;auto r=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostPhysical);if(!r)throw std::runtime_error("adaptive HC direct read lacks physical admission");return r;};
         auto fill=[&](ggml_tensor*t){return [t](auto*dst,size_t count){ggml_backend_tensor_get(t,dst,0,count*sizeof(*dst));};};
-        value.fn_data=decltype(value.fn_data)::allocate_and_fill(ggml_nelements(fn),reserve(fn),pool,fill(fn));
+        value.fn_data=decltype(value.fn_data)::allocate_and_fill(fn->type,ggml_nelements(fn),reserve(fn),pool,
+            [fn](void *destination,size_t bytes){ggml_backend_tensor_get(fn,destination,0,bytes);});
         value.scale_data=decltype(value.scale_data)::allocate_and_fill(ggml_nelements(scale),reserve(scale),pool,fill(scale));
         value.base_data=decltype(value.base_data)::allocate_and_fill(ggml_nelements(base),reserve(base),pool,fill(base));value.loaded=true;
         auto inserted=shared->cpu.emplace(key,std::move(value));dst=inserted.first->second;return true;
     }
-    std::vector<uint16_t> f;std::vector<float>s,b;
-    if(!load_tensor_to_f16_cpu(f,fn)||!load_tensor_to_f32_cpu(s,scale)||!load_tensor_to_f32_cpu(b,base))return false;
+    std::vector<uint16_t> half;std::vector<float>full,s,b;
+    if(fn->type==GGML_TYPE_F32){if(!load_tensor_to_f32_cpu(full,fn))return false;}
+    else if(!load_tensor_to_f16_cpu(half,fn))return false;
+    if(!load_tensor_to_f32_cpu(s,scale)||!load_tensor_to_f32_cpu(b,base))return false;
     HcWeightsCpu value;
     auto admit=[&](size_t bytes){
+        const size_t page=size_t(::sysconf(_SC_PAGESIZE));
+        bytes=(bytes+page-1)/page*page;
         auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostPhysical);
         if(w.adaptive_runtime&&!ticket)throw std::runtime_error("adaptive immutable HC mirror requires physical admission");
         return ticket;
     };
     const auto metadata=w.adaptive_runtime?w.adaptive_runtime->owner_metadata_pool():nullptr;
-    value.fn_data={f.data(),f.size(),admit(f.size()*sizeof(uint16_t)),metadata};
+    if(fn->type==GGML_TYPE_F32)
+        value.fn_data=luce::deepseek4::HcFunctionWeights(luce::deepseek4::SharedImmutableArray<float>(
+            full.data(),full.size(),admit(full.size()*sizeof(float)),metadata));
+    else
+        value.fn_data=luce::deepseek4::HcFunctionWeights(luce::deepseek4::SharedImmutableArray<uint16_t>(
+            half.data(),half.size(),admit(half.size()*sizeof(uint16_t)),metadata));
     value.scale_data={s.data(),s.size(),admit(s.size()*sizeof(float)),metadata};
     value.base_data={b.data(),b.size(),admit(b.size()*sizeof(float)),metadata};value.loaded=true;
     auto inserted=shared->cpu.emplace(key,std::move(value));dst=inserted.first->second;
@@ -6735,7 +6745,7 @@ static bool deepseek4_step_hybrid(
         std::vector<float> flat((size_t)hc_dim);
         cpu_rms_norm(flat.data(), hc_state.data(), hc_dim, w.hc_eps);
         std::vector<float> pre(n_hc);
-        cpu_matvec_f16(pre.data(), hc_output_weights.fn_data.data(), flat.data(), n_hc, hc_dim);
+        cpu_hc_matvec(pre.data(), hc_output_weights.fn_data, flat.data(), n_hc, hc_dim, false);
         float hc_weights[4];
         for (int i = 0; i < n_hc; i++) {
             const float z = pre[i] * hc_output_weights.scale_data[0] + hc_output_weights.base_data[i];
@@ -6992,9 +7002,9 @@ struct DeepSeek4FusedDecodeCache {
     std::shared_ptr<DeepSeek4SharedHcDeviceMirrors> fn_owner;
     ggml_context * fn_ctx = nullptr;
     ggml_backend_buffer_t fn_buf = nullptr;
-    std::vector<ggml_tensor *> fn_attn_f16;
-    std::vector<ggml_tensor *> fn_ffn_f16;
-    ggml_tensor * fn_out_f16 = nullptr;
+    std::vector<ggml_tensor *> fn_attn;
+    std::vector<ggml_tensor *> fn_ffn;
+    ggml_tensor * fn_out = nullptr;
 
     void evict_graphs() {
         for (auto & slot : slots) {
@@ -7010,9 +7020,9 @@ struct DeepSeek4FusedDecodeCache {
             if (fn_ctx) quality_ggml_free(fn_ctx);
         }
         fn_buf=nullptr;fn_ctx=nullptr;fn_owner.reset();
-        fn_attn_f16.clear();
-        fn_ffn_f16.clear();
-        fn_out_f16 = nullptr;
+        fn_attn.clear();
+        fn_ffn.clear();
+        fn_out = nullptr;
         owner_ctx = nullptr;
         backend = nullptr;
         disabled = false;
@@ -7712,12 +7722,12 @@ static bool ds4_fused_ensure_fn_mirrors(
     std::lock_guard<std::mutex> lock(shared->mutex);
     auto use=[&](const std::shared_ptr<DeepSeek4SharedHcDeviceMirrors>&mirror) {
         fc.fn_owner=mirror;fc.fn_ctx=mirror->ctx;fc.fn_buf=mirror->buf;
-        fc.fn_attn_f16=mirror->attn;fc.fn_ffn_f16=mirror->ffn;fc.fn_out_f16=mirror->output;
+        fc.fn_attn=mirror->attn;fc.fn_ffn=mirror->ffn;fc.fn_out=mirror->output;
     };
     auto existing=shared->device.find(backend);
     if(existing!=shared->device.end()){if(fc.fn_owner!=existing->second)use(existing->second);return true;}
-    if (fc.fn_owner && fc.fn_owner->generation==shared->generation && fc.fn_ctx && fc.fn_buf && fc.fn_attn_f16.size() == (size_t) w.n_layer &&
-        (fc.fn_out_f16 || !has_output_hc)) {
+    if (fc.fn_owner && fc.fn_owner->generation==shared->generation && fc.fn_ctx && fc.fn_buf && fc.fn_attn.size() == (size_t) w.n_layer &&
+        (fc.fn_out || !has_output_hc)) {
         return true;
     }
     const int64_t hc_dim = (int64_t) w.n_embd * w.n_hc;
@@ -7753,11 +7763,11 @@ static bool ds4_fused_ensure_fn_mirrors(
     mirror->attn.assign((size_t) w.n_layer, nullptr);
     mirror->ffn.assign((size_t) w.n_layer, nullptr);
     for (int il = 0; il < w.n_layer; ++il) {
-        mirror->attn[(size_t) il] = ggml_new_tensor_2d(mirror->ctx, GGML_TYPE_F16, hc_dim, mix_dim);
-        mirror->ffn[(size_t) il] = ggml_new_tensor_2d(mirror->ctx, GGML_TYPE_F16, hc_dim, mix_dim);
+        mirror->attn[(size_t) il] = ggml_new_tensor_2d(mirror->ctx, hc_weights[size_t(il)].attn.fn_data.type(), hc_dim, mix_dim);
+        mirror->ffn[(size_t) il] = ggml_new_tensor_2d(mirror->ctx, hc_weights[size_t(il)].ffn.fn_data.type(), hc_dim, mix_dim);
     }
     mirror->output = has_output_hc
-        ? ggml_new_tensor_2d(mirror->ctx, GGML_TYPE_F16, hc_dim, w.n_hc) : nullptr;
+        ? ggml_new_tensor_2d(mirror->ctx, hc_out_weights.fn_data.type(), hc_dim, w.n_hc) : nullptr;
     mirror->buf = quality_alloc_ctx(mirror->ctx, backend);
     if (!mirror->buf) {
         quality_ggml_free(mirror->ctx);
@@ -7767,12 +7777,12 @@ static bool ds4_fused_ensure_fn_mirrors(
     for (int il = 0; il < w.n_layer; ++il) {
         const auto & a = hc_weights[(size_t) il].attn.fn_data;
         const auto & f = hc_weights[(size_t) il].ffn.fn_data;
-        ggml_backend_tensor_set(mirror->attn[(size_t) il], a.data(), 0, a.size() * sizeof(uint16_t));
-        ggml_backend_tensor_set(mirror->ffn[(size_t) il], f.data(), 0, f.size() * sizeof(uint16_t));
+        ggml_backend_tensor_set(mirror->attn[(size_t) il], a.data(), 0, a.nbytes());
+        ggml_backend_tensor_set(mirror->ffn[(size_t) il], f.data(), 0, f.nbytes());
     }
     if (has_output_hc) {
         const auto & o = hc_out_weights.fn_data;
-        ggml_backend_tensor_set(mirror->output, o.data(), 0, o.size() * sizeof(uint16_t));
+        ggml_backend_tensor_set(mirror->output, o.data(), 0, o.nbytes());
     }
     ggml_backend_synchronize(backend); // Publish only a fully uploaded immutable owner.
     shared->device.emplace(backend,mirror);
@@ -7796,7 +7806,7 @@ static bool build_prefill_hc_pre_graph(
         DeepSeek4PrefillHcPreGraph & out,
         ggml_backend_t backend,
         const DeepSeek4Weights & w,
-        ggml_tensor * fn_f16,
+        ggml_tensor * fn_weights,
         ggml_tensor * base,
         const float * scale_data,
         int layer_idx,
@@ -7804,7 +7814,7 @@ static bool build_prefill_hc_pre_graph(
         int n_tokens,
         bool staggered_pre = false,
         const ggml_tensor * borrowed_source = nullptr) {
-    if (!backend || !fn_f16 || !base || !scale_data || n_tokens <= 0) {
+    if (!backend || !fn_weights || !base || !scale_data || n_tokens <= 0) {
         return false;
     }
     // Snapshot while the old graph's tensor headers and buffers are alive.
@@ -7870,7 +7880,7 @@ static bool build_prefill_hc_pre_graph(
 
     ggml_tensor * normed = ggml_rms_norm(
         out.sg.ctx, out.sg.inp_embed, w.hc_eps);
-    ggml_tensor * mix = ggml_mul_mat(out.sg.ctx, fn_f16, normed);
+    ggml_tensor * mix = ggml_mul_mat(out.sg.ctx, fn_weights, normed);
     mix = ggml_reshape_2d(out.sg.ctx, mix, mix_dim, n_tokens);
     ggml_tensor * base_f32 = ds4_fused_hc_base_f32(out.sg.ctx, base);
     ggml_tensor * pre = ggml_ds4_hc_pre(
@@ -8154,7 +8164,7 @@ static bool ds4_build_fused_decode_graph(
         ggml_tensor * hc_flat = ggml_reshape_1d(ctx, hc_cur, (int64_t) n_embd * n_hc);
         ggml_tensor * split_attn = nullptr;
         ggml_tensor * working = ds4_build_fused_hc_pre(ctx, w, hc_flat,
-                                                       fc.fn_attn_f16[(size_t) il], L.hc_attn_base,
+                                                       fc.fn_attn[(size_t) il], L.hc_attn_base,
                                                        hlw.attn, &split_attn);
         if (!working) return false;
         ggml_tensor * attn_in = ggml_reshape_2d(ctx, working, n_embd, 1);
@@ -8228,7 +8238,7 @@ static bool ds4_build_fused_decode_graph(
         hc_flat = ggml_reshape_1d(ctx, hc_cur, (int64_t) n_embd * n_hc);
         ggml_tensor * split_ffn = nullptr;
         ggml_tensor * fworking = ds4_build_fused_hc_pre(ctx, w, hc_flat,
-                                                        fc.fn_ffn_f16[(size_t) il], L.hc_ffn_base,
+                                                        fc.fn_ffn[(size_t) il], L.hc_ffn_base,
                                                         hlw.ffn, &split_ffn);
         if (!fworking) return false;
         ggml_tensor * ffn_in = ggml_reshape_2d(ctx, fworking, n_embd, 1);
@@ -8259,7 +8269,7 @@ static bool ds4_build_fused_decode_graph(
     // ── Output: HC merge → norm → lm_head ──────────────────────────
     ggml_tensor * hc_flat = ggml_reshape_1d(ctx, hc_cur, (int64_t) n_embd * n_hc);
     ggml_tensor * onorm = ggml_rms_norm(ctx, hc_flat, w.hc_eps);
-    ggml_tensor * omix = ggml_mul_mat(ctx, fc.fn_out_f16, onorm);
+    ggml_tensor * omix = ggml_mul_mat(ctx, fc.fn_out, onorm);
     omix = ggml_reshape_1d(ctx, omix, ggml_nelements(omix));
     ggml_tensor * obase = ds4_fused_hc_base_f32(ctx, w.output_hc_base);
     if (!obase || hc_out_weights.scale_data.empty()) return false;
@@ -9889,7 +9899,7 @@ static int ds4_try_layer_major_prefill(
         // HC pre -> batched attention.
         ggml_tensor * norm_hc = ggml_rms_norm(ctx, state_in, w.hc_eps);
         ggml_tensor * mix_attn = ggml_mul_mat(ctx,
-            fc.fn_attn_f16[(size_t) il], norm_hc);
+            fc.fn_attn[(size_t) il], norm_hc);
         mix_attn = ggml_reshape_2d(ctx, mix_attn, mix_dim, n_tokens);
         ggml_tensor * attn_base = ds4_fused_hc_base_f32(ctx,
                                                         L.hc_attn_base);
@@ -9928,7 +9938,7 @@ static int ds4_try_layer_major_prefill(
         // HC pre -> batched MoE.
         norm_hc = ggml_rms_norm(ctx, hc_after_attn, w.hc_eps);
         ggml_tensor * mix_ffn = ggml_mul_mat(ctx,
-            fc.fn_ffn_f16[(size_t) il], norm_hc);
+            fc.fn_ffn[(size_t) il], norm_hc);
         mix_ffn = ggml_reshape_2d(ctx, mix_ffn, mix_dim, n_tokens);
         ggml_tensor * ffn_base = ds4_fused_hc_base_f32(ctx, L.hc_ffn_base);
         ggml_tensor * pre_ffn = ggml_ds4_hc_pre(
@@ -9985,7 +9995,7 @@ static int ds4_try_layer_major_prefill(
                 (size_t) (n_tokens - 1) * hc_next->nb[1]);
             last_hc = ggml_reshape_1d(ctx, last_hc, hc_dim);
             ggml_tensor * out_hc_norm = ggml_rms_norm(ctx, last_hc, w.hc_eps);
-            ggml_tensor * out_mix = ggml_mul_mat(ctx, fc.fn_out_f16,
+            ggml_tensor * out_mix = ggml_mul_mat(ctx, fc.fn_out,
                                                   out_hc_norm);
             out_mix = ggml_reshape_1d(ctx, out_mix, n_hc);
             ggml_tensor * out_base = ds4_fused_hc_base_f32(ctx,
@@ -10283,7 +10293,7 @@ bool DeepSeek4PrefillPass::run_layers(int count, std::string & error) {
 
         // HC pre over every row of every sequence.
         ggml_tensor * norm_hc = ggml_rms_norm(ctx, state_in_, w.hc_eps);
-        ggml_tensor * mix_attn = ggml_reshape_2d(ctx, ggml_mul_mat(ctx, fc.fn_attn_f16[(size_t) il], norm_hc),
+        ggml_tensor * mix_attn = ggml_reshape_2d(ctx, ggml_mul_mat(ctx, fc.fn_attn[(size_t) il], norm_hc),
                                                  mix_dim, total);
         ggml_tensor * pre_attn = ggml_ds4_hc_pre(
             ctx, mix_attn, ds4_fused_hc_base_f32(ctx, L.hc_attn_base), state_in_, n_hc,
@@ -10315,7 +10325,7 @@ bool DeepSeek4PrefillPass::run_layers(int count, std::string & error) {
 
         // HC pre -> one MoE FFN over all rows.
         norm_hc = ggml_rms_norm(ctx, hc_after_attn, w.hc_eps);
-        ggml_tensor * mix_ffn = ggml_reshape_2d(ctx, ggml_mul_mat(ctx, fc.fn_ffn_f16[(size_t) il], norm_hc),
+        ggml_tensor * mix_ffn = ggml_reshape_2d(ctx, ggml_mul_mat(ctx, fc.fn_ffn[(size_t) il], norm_hc),
                                                 mix_dim, total);
         ggml_tensor * pre_ffn = ggml_ds4_hc_pre(
             ctx, mix_ffn, ds4_fused_hc_base_f32(ctx, L.hc_ffn_base), hc_after_attn, n_hc,
@@ -12301,7 +12311,7 @@ bool deepseek4_step_layer_range(
             const auto hc_pre_attn_build_t0 = Ds4TimingClock::now();
             if (!build_prefill_hc_pre_graph(
                     prefill_hc_pre_graph, backend, w,
-                    fused_decode_graph_cache.fn_attn_f16[(size_t)il],
+                    fused_decode_graph_cache.fn_attn[(size_t)il],
                     L.hc_attn_base, hc_lw.attn.scale_data.data(),
                     il, /*ffn=*/false, n_tokens, staggered_pre,
                     ds4_env_flag("LUCE_DS41_HC_PRE_BORROW_INPUT") ? hc_state_backend : nullptr)) {
@@ -13041,7 +13051,7 @@ bool deepseek4_step_layer_range(
             const auto hc_pre_ffn_build_t0 = Ds4TimingClock::now();
             if (!build_prefill_hc_pre_graph(
                     prefill_hc_pre_graph, backend, w,
-                    fused_decode_graph_cache.fn_ffn_f16[(size_t)il],
+                    fused_decode_graph_cache.fn_ffn[(size_t)il],
                     L.hc_ffn_base, hc_lw.ffn.scale_data.data(),
                     il, /*ffn=*/true, n_tokens, staggered_pre,
                     ds4_env_flag("LUCE_DS41_HC_PRE_BORROW_INPUT") ? hc_state_backend : nullptr)) {
