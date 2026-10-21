@@ -55,8 +55,10 @@ struct Domain {
     std::array<uint64_t, 2> generations{};
     PrefixStoreRef checkpoint{1, 3};
     bool checkpoint_saved = false;
-    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g)
-        : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g) {
+    int sampling_top_k = 0;
+    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0)
+        : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
+          sampling_top_k(top_k) {
         assert(create_deepseek4_paged_cache(gpu, weights, 2, 512, 8, cache));
         engine = std::make_unique<DeepSeek4SeqEngine>(backend, *cache.pool, 512, 4);
     }
@@ -83,7 +85,9 @@ struct Domain {
         request->prompt = prompt_for(label);
         request->limit = limit;
         SamplerCfg sampler;
-        sampler.temp = 0;
+        sampler.temp = sampling_top_k ? .8f : 0.f;
+        sampler.top_k = sampling_top_k;
+        sampler.seed = request->id;
         PrefixStorePlan prefix;
         if (restore) prefix.restore = checkpoint;
         if (capture) prefix.capture = {101, checkpoint};
@@ -217,8 +221,8 @@ void compare(const Outcome & expected, const Outcome & actual) {
     assert(expected.samples == actual.samples);
 }
 Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
-                  ggml_backend_t gpu, int label, int limit) {
-    Domain domain(backend, adaptive, gpu);
+                  ggml_backend_t gpu, int label, int limit, int sampling_top_k) {
+    Domain domain(backend, adaptive, gpu, sampling_top_k);
     if (label == 1) domain.hold_prefilling_dummy();
     if (label == 2) domain.prime_generation();
     auto & request = domain.add(label, false, label == 0, limit);
@@ -231,11 +235,18 @@ Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & ad
     return request.outcome;
 }
 void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
-           ggml_backend_t gpu, bool reject, bool fallback, bool cancel) {
-    const auto ref_a = reference(backend, adaptive, gpu, 0, cancel ? 3 : 7);
-    const auto ref_b = reference(backend, adaptive, gpu, 1, 7);
-    const auto ref_c = reference(backend, adaptive, gpu, 2, 7);
-    Domain domain(backend, adaptive, gpu);
+           ggml_backend_t gpu, bool reject, bool fallback, bool cancel, int sampling_top_k = 0) {
+    // A one-token sampled distribution has an exact q1 stream oracle despite
+    // different speculative RNG consumption. Nondegenerate sampling below is
+    // a lifecycle/ownership smoke, not an exact stochastic-stream claim.
+    const bool exact_reference = sampling_top_k <= 1;
+    Outcome ref_a, ref_b, ref_c;
+    if (exact_reference) {
+        ref_a = reference(backend, adaptive, gpu, 0, cancel ? 3 : 7, sampling_top_k);
+        ref_b = reference(backend, adaptive, gpu, 1, 7, sampling_top_k);
+        ref_c = reference(backend, adaptive, gpu, 2, 7, sampling_top_k);
+    }
+    Domain domain(backend, adaptive, gpu, sampling_top_k);
     auto & a = domain.add(0, false, true, cancel ? 3 : 7);
     auto & b = domain.add(1);
     Request * c = nullptr;
@@ -244,11 +255,12 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         domain.advance(true, fallback);
         if (a.active && a.outcome.tokens.size() == size_t(a.limit)) {
             assert(domain.checkpoint_saved);
-            const auto other = domain.snapshot(b);
+            const bool b_was_active = b.active;
+            const auto other = b_was_active ? domain.snapshot(b) : std::vector<unsigned char>{};
             domain.retire(a); // Cancellation/retirement uses the real engine API.
             c = &domain.add(2, true);
             assert(c->slot == a.slot && c->generation != a.generation);
-            assert(domain.snapshot(b) == other);
+            if (b_was_active) assert(domain.snapshot(b) == other);
         }
         for (auto * request : {&b, c})
             if (request && request->active && request->outcome.tokens.size() == size_t(request->limit))
@@ -256,17 +268,26 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         if (c && !a.active && !b.active && !c->active) break;
         assert(++iterations < 64);
     }
-    compare(ref_a, a.outcome); compare(ref_b, b.outcome); compare(ref_c, c->outcome);
+    if (exact_reference) {
+        compare(ref_a, a.outcome); compare(ref_b, b.outcome); compare(ref_c, c->outcome);
+    }
+    for (const auto * request : {&a, &b, c}) {
+        assert(request->outcome.tokens.size() == size_t(request->limit));
+        for (const auto token : request->outcome.tokens)
+            assert(token >= 0 && token < domain.weights.n_vocab);
+        assert(request->outcome.position == int(request->prompt.size() + request->outcome.tokens.size() - 1));
+    }
     assert(!a.outcome.samples.empty() && !b.outcome.samples.empty() && !c->outcome.samples.empty());
     assert(a.hash != b.hash && a.hash != c->hash);
-    assert(reject ? b.outcome.accepted == 0 : b.outcome.accepted > 0);
+    if (!sampling_top_k) assert(reject ? b.outcome.accepted == 0 : b.outcome.accepted > 0);
     assert(b.outcome.proposed && c->outcome.proposed);
     domain.engine->discard_prefix_store(domain.checkpoint);
     std::fprintf(stderr,
-        "PASS actual paged SeqEngine reject%d fallback%d cancelA%d reusedslot/prefix tokens%zu/%zu/%zu "
-        "samples%zu/%zu/%zu q1reference cache/features exact\n", reject, fallback, cancel,
+        "PASS actual paged SeqEngine reject%d fallback%d cancelA%d topk%d reusedslot/prefix tokens%zu/%zu/%zu "
+        "samples%zu/%zu/%zu %s\n", reject, fallback, cancel, sampling_top_k,
         a.outcome.tokens.size(), b.outcome.tokens.size(), c->outcome.tokens.size(),
-        a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size());
+        a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size(),
+        exact_reference ? "q1reference cache/features/samples exact" : "nondegenerate sampled lifecycle smoke");
 }
 } // namespace
 int main() {
@@ -292,6 +313,9 @@ int main() {
             adaptive.attach(Access::draft(backend));
             for (bool fallback : {false, true}) check(backend, adaptive, gpu, reject, fallback, false);
             check(backend, adaptive, gpu, reject, true, true);
+            check(backend, adaptive, gpu, reject, false, false, 1);
+            check(backend, adaptive, gpu, reject, true, true, 1);
+            check(backend, adaptive, gpu, reject, true, true, 8);
             Access::release_draft(backend);
         }
     }
