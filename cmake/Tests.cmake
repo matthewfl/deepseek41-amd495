@@ -59,6 +59,9 @@ foreach(test IN ITEMS mtp_memory_admission hc_function_weights profile workspace
         engram_read_scratch)
     ds41_cpu_test(ds41-${test} tests/runtime/prefill/check_${test}.cpp)
 endforeach()
+add_test(NAME pressure-sampler COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_pressure.py -v)
+set_tests_properties(pressure-sampler PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
 add_test(NAME pressure-cgroup COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_pressure_cgroup.py -v)
 set_tests_properties(pressure-cgroup PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)

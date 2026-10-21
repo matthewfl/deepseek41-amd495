@@ -1,0 +1,188 @@
+import copy
+from contextlib import nullcontext
+import importlib.util
+import os
+from pathlib import Path
+import sys
+import signal
+import tempfile
+import unittest
+
+TOOLS = Path(__file__).resolve().parents[1] / 'tools'
+sys.path.insert(0, str(TOOLS))
+spec = importlib.util.spec_from_file_location('qualify_pressure', TOOLS / 'qualify_pressure.py')
+pressure = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pressure)
+
+
+def metrics():
+    return {'readiness': {'ready': True}, 'server': {'active_requests': 0}, 'pending_jobs': False,
+            'backend': {'memory': {'sample_valid': True, 'sample_age_ms': 10,
+                                  'process_swap_bytes': 0, 'required_unallocated_bytes': 20 << 30,
+                                  'reason': 'quiet', 'severe': False, 'blocks_admitted_maintenance': False},
+                        'maintenance': {'poisoned': False, 'sampler_failed': False,
+                                        'stopping': False, 'foreground': 0},
+                        'baseline': {'missing_groups': 0, 'reloaded_bytes': 0},
+                        'owner': {'hot_bytes': 64 << 20}}}
+
+
+class PressureTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.leaf = self.root / 'cgroup/system.slice/ds41-pressure-test.service/server'
+        self.leaf.mkdir(parents=True)
+        for name, value in {'memory.max': 'max', 'memory.high': 'max', 'memory.current': str(8 << 30),
+                            'memory.events': 'high 0\noom 0\noom_kill 0\n',
+                            'memory.pressure': 'some avg10=0\nfull avg10=0\n',
+                            'cgroup.procs': '1234\n'}.items():
+            (self.leaf / name).write_text(value)
+        self.now = 0
+        self.saved = []
+        self.identity = {'pid': 1234, 'start_ticks': 100}
+
+    def run_sample(self, phase='severe', seconds=2, recovery=2, fetch=metrics, identity=None):
+        return pressure.sample(self.leaf, phase, seconds, recovery, metrics=fetch,
+            identity=identity or (lambda: self.identity.copy()),
+            save=lambda value: self.saved.append(copy.deepcopy(value)),
+            clock=lambda: self.now, sleep=self.sleep, phase_guard=lambda _seconds: nullcontext())
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def test_moderate_then_recovery_preserves_full_snapshots(self):
+        result = self.run_sample('moderate')
+        self.assertTrue(result['restored'])
+        self.assertEqual((self.leaf / 'memory.high').read_text(), 'max')
+        self.assertEqual(result['records'][1]['kernel']['memory.high'], str((8 + 20) * pressure.GiB - (512 << 20)))
+        self.assertEqual(result['records'][-1]['kernel']['memory.high'], 'max')
+        self.assertTrue(result['evidence']['quiet_after_restore_observed'])
+        self.assertFalse(result['evidence']['optional_charge_reduction_observed'])
+        self.assertTrue(result['evidence']['soft_limit_observed'])
+        self.assertFalse(result['evidence']['severe_decision_observed'])
+        self.assertEqual(result['evidence']['routed_demand_restore'], 'not_tested')
+        self.assertIn('memory.pressure', result['records'][0]['kernel'])
+
+    def test_severe_is_bounded_and_recovery_only_changes_no_limit(self):
+        result = self.run_sample()
+        self.assertEqual(self.now, 4)
+        self.assertEqual(result['records'][1]['kernel']['memory.high'], str(14 * pressure.GiB))
+        self.now = 0
+        result = self.run_sample('recovery')
+        self.assertTrue(all(row['kernel']['memory.high'] == 'max' for row in result['records']))
+
+    def test_failure_and_keyboard_interrupt_restore_max(self):
+        for error in [OSError('HTTP disappeared'), TimeoutError('early network timeout'), KeyboardInterrupt()]:
+            with self.subTest(error=type(error).__name__):
+                calls = 0
+                def broken():
+                    nonlocal calls
+                    calls += 1
+                    if calls > 1:
+                        raise error
+                    return metrics()
+                with self.assertRaises(type(error)):
+                    self.run_sample(fetch=broken)
+                self.assertEqual((self.leaf / 'memory.high').read_text(), 'max')
+                self.assertTrue(self.saved[-1]['restored'])
+                self.assertIn(type(error).__name__, self.saved[-1]['error'])
+
+    def test_sigterm_runs_restoration(self):
+        calls = 0
+        def interrupted():
+            nonlocal calls
+            calls += 1
+            if calls > 1:
+                signal.raise_signal(signal.SIGTERM)
+            return metrics()
+        old = signal.getsignal(signal.SIGTERM)
+        with pressure.termination_signals(), self.assertRaises(KeyboardInterrupt):
+            self.run_sample(fetch=interrupted)
+        self.assertEqual(signal.getsignal(signal.SIGTERM), old)
+        self.assertTrue(self.saved[-1]['restored'])
+
+    def test_changed_pid_identity_restores(self):
+        calls = 0
+        def identity():
+            nonlocal calls
+            calls += 1
+            return {'pid': 1234, 'start_ticks': 100 if calls <= 2 else 200}
+        with self.assertRaisesRegex(ValueError, 'identity changed'):
+            self.run_sample(identity=identity)
+        self.assertTrue(self.saved[-1]['restored'])
+
+    def test_kernel_oom_aborts_and_restores(self):
+        def sleep(seconds):
+            self.now += seconds
+            (self.leaf / 'memory.events').write_text('oom 1\noom_kill 0\n')
+        self.sleep = sleep
+        with self.assertRaisesRegex(ValueError, 'kernel reported OOM'):
+            self.run_sample()
+        self.assertTrue(self.saved[-1]['restored'])
+
+    def test_refuses_existing_limits_or_bad_baseline_without_mutation(self):
+        for name in ['memory.high', 'memory.max']:
+            (self.leaf / name).write_text('1024')
+            with self.assertRaises(ValueError):
+                self.run_sample()
+            self.assertEqual((self.leaf / name).read_text(), '1024')
+            (self.leaf / name).write_text('max')
+        for kind in ['swap', 'stale', 'busy', 'pressure', 'failed']:
+            def bad():
+                value = metrics()
+                if kind == 'swap': value['backend']['memory']['process_swap_bytes'] = 1
+                if kind == 'stale': value['backend']['memory']['sample_age_ms'] = 3000
+                if kind == 'busy': value['server']['active_requests'] = 1
+                if kind == 'pressure': value['backend']['memory']['severe'] = True
+                if kind == 'failed': value['backend']['maintenance']['sampler_failed'] = True
+                return value
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                self.run_sample(fetch=bad)
+            self.assertEqual((self.leaf / 'memory.high').read_text(), 'max')
+
+    def test_rejects_unbounded_duration(self):
+        for phase, seconds in [('severe', 11), ('moderate', 31), ('recovery', 61)]:
+            with self.assertRaises(ValueError): self.run_sample(phase, seconds)
+        with self.assertRaises(ValueError): self.run_sample(recovery=61)
+
+    def test_conservative_lifecycle_classification(self):
+        result = self.run_sample()
+        rows = result['records']
+        rows[1]['metrics']['backend']['owner']['hot_bytes'] = 0
+        rows[2]['metrics']['backend']['baseline']['missing_groups'] = 1
+        rows[-1]['metrics']['backend']['baseline']['reloaded_bytes'] = 1024
+        evidence = pressure.classify(rows)
+        self.assertTrue(evidence['optional_charge_reduction_observed'])
+        self.assertTrue(evidence['baseline_holes_observed'])
+        self.assertTrue(evidence['baseline_reload_observed'])
+        self.assertEqual(evidence['http_request_completion'], 'not_tested')
+
+    def test_pid_leaf_and_http_listen_socket_identity(self):
+        proc = self.root / 'proc'
+        target = proc / '1234'
+        (target / 'fd').mkdir(parents=True)
+        (target / 'net').mkdir()
+        (proc / 'self').mkdir()
+        (proc / 'self/cgroup').write_text('0::/shared-codex\n')
+        (target / 'cgroup').write_text('0::/system.slice/ds41-pressure-test.service/server\n')
+        (target / 'status').write_text('Uid:\t' + '\t'.join([str(os.getuid())] * 4) + '\n')
+        (target / 'stat').write_text('1234 (ds41-server) ' + ' '.join(['S'] + ['0'] * 18 + ['100']) + '\n')
+        binary = self.root / 'ds41-server'
+        binary.touch()
+        (target / 'exe').symlink_to(binary)
+        (target / 'fd/5').symlink_to('socket:[999]')
+        (target / 'net/tcp').write_text('header\n0: 0100007F:1FCE 00000000:0000 0A 0 0 0 0 0 999\n')
+        args = dict(proc=proc, cgroup=self.root / 'cgroup')
+        identity = pressure.process_identity(1234, self.leaf, 'http://127.0.0.1:8142', **args)
+        self.assertEqual(identity['start_ticks'], 100)
+        (target / 'fd/5').unlink()
+        with self.assertRaisesRegex(ValueError, 'socket'):
+            pressure.process_identity(1234, self.leaf, 'http://127.0.0.1:8142', **args)
+        (self.leaf / 'cgroup.procs').write_text('1234\n2345\n')
+        with self.assertRaisesRegex(ValueError, 'exactly'):
+            pressure.process_identity(1234, self.leaf, 'http://127.0.0.1:8142', **args)
+
+
+if __name__ == '__main__':
+    unittest.main()

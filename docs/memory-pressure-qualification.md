@@ -50,6 +50,43 @@ HTTP readiness, and verify the printed cgroup path, server PID membership,
 If an ancestor imposes a smaller limit, record it and reassess the test rather
 than attempting to override that ancestor. The helper does not set a limit.
 
+## Use the bounded sampler
+
+The manual `tools/qualify_pressure.py` client automates only limit sampling and
+restoration. It sends no inference traffic and invokes no root commands.
+After the isolated server is ready, run from the repository as `llm-server`:
+
+```sh
+python3 tools/qualify_pressure.py \
+  --leaf /sys/fs/cgroup/system.slice/ds41-pressure-test.service/server \
+  --pid "$(systemctl show --property=MainPID --value ds41-pressure-test.service)" \
+  --phase moderate --seconds 15 --recovery-seconds 45 \
+  --output ~/ds41-results/pressure-moderate.json
+```
+
+Review that artifact before a separate `--phase severe --seconds 10` invocation
+with another output filename. `--phase recovery --seconds 45` observes the
+unconstrained leaf without applying a limit. Moderate phases are capped at
+30 seconds, severe phases at ten, and recovery observations at 60. The tool
+checks the dedicated leaf, sole server PID, process start identity/executable,
+and ownership of the local HTTP listening socket. It refuses an existing hard
+or soft limit, a shared process group, unhealthy/stale telemetry, swap, or a
+busy baseline. Full kernel and HTTP metrics snapshots are saved incrementally.
+
+The soft limit is restored to `max` in `finally`, including exceptions,
+Ctrl-C, SIGTERM and SIGHUP. SIGKILL or power loss cannot execute cleanup; keep
+the recovery command below available. An early HTTP failure, changed PID,
+stale/swap/poisoned telemetry, or new kernel OOM aborts the phase and restores
+the limit. Zero PSI is compatible with the headroom-constraint test.
+
+The summary distinguishes an observed soft limit from the server actually
+reporting a reserve-only or severe decision. Optional charge reduction,
+baseline holes and reload counters are separate observations. It does not
+claim physical retirement order from aggregate snapshots, routed demand
+restoration, or successful request completion: those require the separately
+controlled HTTP observations described below. Fake-filesystem CPU tests verify
+the client, not the full-model pressure lifecycle.
+
 ## Bounded first experiment
 
 Use `memory.high`, never lower `memory.max`. Setting a soft limit above the
