@@ -2,6 +2,7 @@
 // Shared native CLI parser: tested without constructing a backend or loading a model.
 #include "http_server.h"
 #include "common/backend_factory.h"
+#include "common/paged_attention_config.h"
 #include "placement/device_select.h"
 #include <charconv>
 #include <cstdio>
@@ -77,7 +78,7 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
             if (valid) backend.draft_path = value;
         } else if (key == "--prefix-cache-slots") {
             // Serial uses one live alias; paged serving retains bounded shared-page prefixes.
-            valid = integer(value, server.prefix_cache_cap, 0, 4);
+            valid = integer(value, server.prefix_cache_cap, 0, DEEPSEEK4_MAX_PREFIX_CHECKPOINTS);
         } else if (key == "--disk-prefix-cache") {
             valid = value == "off";
             parse_disk_prefix_cache_policy("off", server.disk_cache_policy);

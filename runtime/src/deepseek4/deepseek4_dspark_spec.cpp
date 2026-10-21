@@ -1371,7 +1371,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
                 // Drop shape-specific prefill arenas before borrowing their
                 // actual returned pool bytes. This q1 owner cannot overlap a
                 // fresh prefill, and all loans retire before this call returns.
-                if(luce::deepseek4::diagnostic_workspace_bytes(target_w.admitted_diagnostic_max_context)<(256u<<20))
+                if(target_w.admitted_workspace_capacity<(256u<<20))
                     throw std::runtime_error("MTP snapshot exceeds admitted inference workspace plan");
                 ggml_backend_synchronize(backend);
                 if(drafter_backend!=backend)ggml_backend_synchronize(drafter_backend);

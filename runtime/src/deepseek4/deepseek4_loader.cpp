@@ -1,3 +1,4 @@
+#include "startup_workspace_plan.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
 #include "sequence_quality_admission.h"
@@ -1907,6 +1908,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         if(plan_in.ds41_diagnostic_max_context && !is_v41)
             throw std::invalid_argument("short diagnostic profile requires DeepSeek4.1");
         out.admitted_diagnostic_max_context=plan_in.ds41_diagnostic_max_context;
+        out.admitted_workspace_capacity=luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context);
     } catch(const std::exception &error) {set_last_error(error.what());gguf_free(gctx);ggml_free(meta_ctx);return false;}
     // Every model key is `<arch>.<name>`. Two converters write deepseek41 files:
     // llama.cpp PR #28696 uses llama.cpp names (block_count, attention.head_count,
@@ -2481,8 +2483,47 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         // A requested startup draft competes with compact baseline coverage now,
         // before either is allocated. AR has no permanent unloaded MTP promise.
         const uint64_t mtp_reserve = luce::deepseek4::mtp_startup_reserve(plan.ds41_startup_mtp);
-        const uint64_t workspace_and_io = luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context); // default64K plan16GiB; explicit <=512 diagnostic8GiB
-        const uint64_t host_reserve = 8ull<<30;
+        try {
+            luce::common::DeepSeek4PagedCachePlan paged_workspace;
+            auto workspace_layers = deepseek4_layer_geometries(out);
+            if (plan.ds41_paged_workspace) {
+                uint32_t blocks = 0;
+                if (plan.ds41_workspace_context < 1 || plan.ds41_workspace_slots < 1 ||
+                    !plan_deepseek4_paged_pool_blocks(plan.ds41_workspace_context,
+                                                      plan.ds41_workspace_slots,
+                                                      plan.ds41_workspace_pool_tokens, blocks) ||
+                    !plan_deepseek4_paged_cache(
+                        out.head_dim, out.n_indexer_head_dim, plan.ds41_workspace_slots,
+                        plan.ds41_workspace_context, blocks, workspace_layers, paged_workspace)) {
+                    set_last_error("invalid startup paged workspace geometry");
+                    gguf_free(gctx);
+                    if (meta_ctx)
+                        ggml_free(meta_ctx);
+                    return false;
+                }
+            }
+            const auto workspace = luce::deepseek4::startup_workspace_plan(
+                out.admitted_diagnostic_max_context,
+                plan.ds41_paged_workspace ? &paged_workspace : nullptr, workspace_layers,
+                out.n_vocab, out.n_embd, sizeof(DeepSeek4EngramTokens));
+            out.admitted_workspace_capacity = workspace.capacity;
+            std::fprintf(stderr,
+                         "[ds41-workspace-plan] execution=%llu paged=%llu checkpoints=%llu "
+                         "transport=%llu capacity=%llu\n",
+                         (unsigned long long)workspace.execution,
+                         (unsigned long long)workspace.paged_persistent,
+                         (unsigned long long)workspace.checkpoint_state,
+                         (unsigned long long)workspace.transport,
+                         (unsigned long long)workspace.capacity);
+        } catch (const std::exception &error) {
+            set_last_error(error.what());
+            gguf_free(gctx);
+            if (meta_ctx)
+                ggml_free(meta_ctx);
+            return false;
+        }
+        const uint64_t workspace_and_io = out.admitted_workspace_capacity;
+        const uint64_t host_reserve = 8ull << 30;
         const uint64_t cpu_embedding = tok_embd_alloc_idx != SIZE_MAX && !allocs[tok_embd_alloc_idx].upload_to_backend
             ? uint64_t(allocs[tok_embd_alloc_idx].file_size)+8192 : 0; // page rounding
         // Parsed official source index, JSON construction peak and worker metadata.

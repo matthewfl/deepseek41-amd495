@@ -1,0 +1,99 @@
+#pragma once
+
+#include "diagnostic_workspace_plan.h"
+#include "deepseek4_paged_cache.h"
+#include "common/paged_attention_config.h"
+#include <utility>
+#include <algorithm>
+#include <limits>
+#include <stdexcept>
+
+namespace luce::deepseek4 {
+
+struct StartupWorkspacePlan {
+    uint64_t execution = 0;
+    uint64_t paged_persistent = 0;
+    uint64_t checkpoint_state = 0;
+    uint64_t transport = 0;
+    uint64_t capacity = 0;
+};
+
+inline uint64_t workspace_add(uint64_t a, uint64_t b) {
+    if (b > UINT64_MAX - a)
+        throw std::overflow_error("workspace size overflow");
+    return a + b;
+}
+inline uint64_t workspace_mul(uint64_t a, uint64_t b) {
+    if (a && b > UINT64_MAX / a)
+        throw std::overflow_error("workspace size overflow");
+    return a * b;
+}
+inline uint64_t workspace_align(uint64_t bytes, uint64_t alignment) {
+    return workspace_add(bytes, alignment - 1) / alignment * alignment;
+}
+
+// The serial execution allowance includes ONE contiguous staging cache and
+// its graph/temporary working set. Paged KV and retained prefix state coexist
+// with that cache; account them separately, never multiply the stager by slots.
+// Tensor alignment is the HIP buffer alignment (128); physical tickets round
+// each backend buffer or host owner to pages (4096 on the supported host).
+inline StartupWorkspacePlan
+startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4PagedCachePlan *paged,
+                       const std::vector<luce::common::DeepSeek4LayerGeometry> &layers,
+                       uint64_t vocabulary, uint64_t embedding, uint64_t engram_state_bytes) {
+    StartupWorkspacePlan out;
+    out.execution = diagnostic_workspace_bytes(diagnostic_context);
+    out.capacity = out.execution;
+    if (!paged)
+        return out;
+    if (diagnostic_context || !paged->slots || !paged->max_ctx ||
+        paged->slots > luce::common::DEEPSEEK4_MAX_PAGED_SEQUENCES ||
+        layers.size() != paged->physical_rows.size())
+        throw std::invalid_argument("invalid paged workspace profile");
+    uint64_t persistent = 0, state = engram_state_bytes, page_scratch = 0;
+    const auto tensor = [&](uint64_t bytes) {
+        persistent = workspace_add(persistent, workspace_align(bytes, 128));
+    };
+    for (size_t i = 0; i < layers.size(); ++i) {
+        const auto &g = layers[i];
+        const uint64_t raw = workspace_mul(workspace_mul(uint64_t(g.head_dim), 128), 2);
+        tensor(workspace_mul(raw, paged->slots));
+        state = workspace_add(state, raw);
+        if (!g.has_comp)
+            continue;
+        for (uint64_t width : {uint64_t(g.head_dim), g.has_index ? uint64_t(g.index_dim) : 0}) {
+            if (!width)
+                continue;
+            tensor(workspace_mul(workspace_mul(paged->physical_rows[i], width), 2));
+            page_scratch =
+                std::max(page_scratch, workspace_mul(workspace_mul(128 / g.ratio, width), 2));
+        }
+        for (const auto shape :
+             {std::pair<uint64_t, uint64_t>{uint64_t(g.comp_width), uint64_t(g.comp_state_rows)},
+              {uint64_t(g.index_state_width), uint64_t(g.index_state_rows)}}) {
+            const uint64_t bytes = workspace_mul(workspace_mul(shape.first, shape.second), 4);
+            if (!bytes)
+                continue;
+            tensor(workspace_mul(bytes, paged->slots));
+            tensor(workspace_mul(bytes, paged->slots));
+            state = workspace_add(state, workspace_mul(bytes, 2));
+        }
+    }
+    out.paged_persistent = workspace_align(persistent, 4096);
+    // Four retained HTTP checkpoints plus one capture per active sequence.
+    // Compressed pages are retained references inside the already counted pool.
+    const uint64_t checkpoint_owners =
+        luce::common::DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + paged->slots;
+    out.checkpoint_state =
+        workspace_mul(workspace_align(workspace_add(state, page_scratch), 4096), checkpoint_owners);
+    const uint64_t table_stride = (uint64_t(paged->max_ctx) + 127) / 128;
+    out.transport = workspace_align(
+        workspace_mul(workspace_add(workspace_add(vocabulary, embedding), table_stride), 5 * 4),
+        4096);
+    out.capacity = workspace_add(
+        out.execution,
+        workspace_add(out.paged_persistent, workspace_add(out.checkpoint_state, out.transport)));
+    return out;
+}
+
+} // namespace luce::deepseek4

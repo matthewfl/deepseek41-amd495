@@ -1452,7 +1452,7 @@ bool DeepSeek4Backend::configure_mandatory_workspace() {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if(!w_.adaptive_runtime)return true;
     try {
-        const size_t capacity=luce::deepseek4::diagnostic_workspace_bytes(w_.admitted_diagnostic_max_context);
+        const size_t capacity=w_.admitted_workspace_capacity;
         if(!mandatory_workspace_provider_) {
             auto bank=MandatoryWorkspaceBank::create_pinned(w_.adaptive_runtime->owner_metadata_pool(),capacity);
             auto pool=w_.adaptive_runtime->owner_metadata_pool();
@@ -2542,6 +2542,10 @@ bool DeepSeek4Backend::load_model() {
                      prefill_attention_mode_name(cfg_.prefill_mode));
         TargetLoadPlan full_plan;
         full_plan.load_ds4_image_bias = !cfg_.mmproj_path.empty();
+        full_plan.ds41_paged_workspace = cfg_.paged_attention;
+        full_plan.ds41_workspace_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
+        full_plan.ds41_workspace_slots = cfg_.max_concurrency;
+        full_plan.ds41_workspace_pool_tokens = cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0;
         const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
         full_plan.ds41_startup_mtp = !cfg_.paged_attention &&
             (!cfg_.draft_path.empty() || (spec_requested_ && legacy_draft && *legacy_draft));
@@ -2783,7 +2787,7 @@ bool DeepSeek4Backend::load_spec_drafter() {
                 static_cast<unsigned long long>(remaining), 8ull << 30);
             return remaining;
         }
-        return luce::deepseek4::diagnostic_workspace_bytes(w_.admitted_diagnostic_max_context);
+        return w_.admitted_workspace_capacity;
     };
     if (!load_deepseek4_dspark_drafter(
             spec_draft_path_, draft_backend, *drafter,
