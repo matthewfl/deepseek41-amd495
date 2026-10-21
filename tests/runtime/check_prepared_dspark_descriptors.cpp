@@ -1,5 +1,6 @@
 #include "ggml-cuda.h"
 #include "deepseek4/mtp_graph_working_set.h"
+#include "deepseek4/startup_execution_working_set.h"
 #include "deepseek4/prepared_model_descriptors.h"
 #include "deepseek4/prepared_dspark_descriptors.h"
 #include "deepseek4/dspark_graph_sizing.h"
@@ -70,12 +71,14 @@ int main(int argc, char **argv) {
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
         if (argc >= 4) {
-            const bool hip = argc == 5 && std::string(argv[4]) == "--hip";
+            const bool startup = argc == 5 && std::string(argv[4]) == "--startup-hip";
+            const bool hip = argc == 5 && (std::string(argv[4]) == "--hip" || startup);
             auto *backend = hip ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init();
             assert(backend);
             auto *buft = ggml_backend_get_default_buffer_type(backend);
             PreparedModelDescriptorRequest request;
             request.slots = 2;
+            request.capture_layers = owner->drafter().capture_layer_ids;
             request.max_context = 73728;
             request.physical_blocks = 1152;
             request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
@@ -117,6 +120,28 @@ int main(int argc, char **argv) {
             report("greedy head", estimate.greedy_head.kernel_scratch);
             report("fallback head", estimate.fallback_head.kernel_scratch);
             report("hidden logits", estimate.hidden_logits.kernel_scratch);
+            if (startup) {
+                const auto plan = size_startup_execution_working_set(*target, *owner, buft);
+                std::printf("Startup: complete=%d reason=%s floor=%llu pool=%llu prefill_rows=%d "
+                            "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
+                            "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu\n",
+                    plan.complete, plan.reason.c_str(), (unsigned long long)plan.execution_floor,
+                    (unsigned long long)plan.kernel_pool_bytes, plan.maximum_prefill_rows,
+                    (unsigned long long)plan.prefill_native, (unsigned long long)plan.prefill_host,
+                    (unsigned long long)plan.prefill_metadata, (unsigned long long)plan.shared_hc,
+                    (unsigned long long)plan.verifier, (unsigned long long)plan.mtp,
+                    (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform);
+                std::fflush(stdout);
+                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 4096);
+                assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
+                    plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
+                    plan.mtp + plan.engram_immutable + plan.opaque_platform);
+                assert(plan.opaque_platform == uint64_t(1) << 30);
+                assert_metadata(*owner);
+                for (auto *t = ggml_get_first_tensor(target->weights().ctx); t;
+                     t = ggml_get_next_tensor(target->weights().ctx, t))
+                    assert(!t->data && !t->buffer);
+            }
             ggml_backend_free(backend);
         }
         return 0;

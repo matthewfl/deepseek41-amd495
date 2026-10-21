@@ -1,0 +1,91 @@
+#include "startup_execution_working_set.h"
+#include "prepared_model_descriptors.h"
+#include "prepared_dspark_descriptors.h"
+#include "deepseek4_dspark.h"
+#include "deepseek4_engram.h"
+#include "deepseek4_prefill_owners.h"
+#include "paged_verifier_working_set.h"
+#include "mtp_graph_working_set.h"
+#include "mtp_kernel_scratch_accumulator.h"
+#include "startup_workspace_plan.h"
+#include <algorithm>
+#include <stdexcept>
+namespace luce::common {
+StartupExecutionWorkingSet size_startup_execution_working_set(
+        PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
+        ggml_backend_buffer_type_t buft) {
+    StartupExecutionWorkingSet result;
+    try {
+        using luce::deepseek4::workspace_add;
+        const auto page = [](uint64_t bytes) {
+            return luce::deepseek4::workspace_align(bytes, 4096);
+        };
+        const auto &w = target.weights();
+        const auto &draft = prepared_draft.drafter();
+        const auto &facts = target.verification_inputs();
+        if (!buft || target.source_identity() != prepared_draft.source_identity())
+            throw std::invalid_argument("target/draft startup provenance mismatch");
+        if (!facts.backend_capabilities || !facts.backend_capabilities->hip_backend ||
+            w.n_layer != 40 || w.n_embd != 5120 || w.n_hc != 4 || w.head_dim != 512 ||
+            w.n_expert != 384 || w.n_vocab != 129280 || !w.shared_index_topk ||
+            !w.engram.present() || target.cache().plan.slots != 2 ||
+            facts.capture_layers != draft.capture_layer_ids ||
+            facts.capture_layers.size() != size_t(draft.n_target_layers))
+            throw std::invalid_argument("unsupported normal startup execution profile");
+        const int window = std::min(w.n_swa, draft.core.n_swa);
+        if (window < 1)
+            throw std::invalid_argument("invalid startup draft feature window");
+        DeepSeek4PrefillOwnerRequest request;
+        request.max_context = int(target.cache().plan.max_ctx);
+        request.maximum_chunk_rows = 4096;
+        request.backend_capabilities = facts.backend_capabilities;
+        request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
+        const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
+        const auto verifier = size_paged_verifier_working_set(target, buft);
+        if (!verifier.supported)
+            throw std::runtime_error("verifier working set: " + verifier.reason);
+        const auto mtp = size_mtp_graph_working_set(prepared_draft, w.output, buft,
+                                                  {window, true});
+        auto kernel = absent_graph_kernel_scratch();
+        for (const auto *part : {&prefill.kernel_scratch, &verifier.kernel_scratch,
+                                  &mtp.kernel_scratch}) {
+            if (!part->complete)
+                throw std::runtime_error("startup kernel scratch: " + part->reason);
+            merge_mtp_evaluation_scratch(kernel, *part, "startup");
+        }
+        result.kernel_pool_bytes = page(kernel.total_charge);
+        result.prefill_native = page(prefill.native_bytes);
+        result.prefill_host = page(prefill.host_bytes);
+        result.prefill_metadata = page(prefill.metadata_bytes);
+        result.shared_hc = workspace_add(page(prefill.shared_hc_native_bytes),
+            workspace_add(page(prefill.shared_hc_host_bytes), page(prefill.shared_hc_metadata_bytes)));
+        const uint64_t verifier_kernel = page(verifier.kernel_scratch.total_charge);
+        if (verifier.mandatory_bytes < verifier_kernel)
+            throw std::runtime_error("verifier kernel ownership exceeds total");
+        result.verifier = verifier.mandatory_bytes - verifier_kernel;
+        result.mtp = page(mtp.total_bytes); // The MTP result excludes its pool already.
+        DeepSeek4EngramHasher hasher;
+        std::string error;
+        if (!hasher.init(w, &error))
+            throw std::invalid_argument("startup Engram metadata: " + error);
+        result.engram_immutable = page(hasher.immutable_storage_bytes());
+        // Existing reserved platform residual: graph allocator/control objects,
+        // small backend/host bookkeeping and MTP vector malloc padding remain
+        // classified here. Never spend this as optional cache or kernel space.
+        // Normal workspace qualification must still validate the real residual.
+        result.opaque_platform = uint64_t(1) << 30;
+        for (uint64_t owner : {result.prefill_native, result.prefill_host,
+                result.prefill_metadata, result.shared_hc, result.verifier,
+                result.mtp, result.engram_immutable, result.opaque_platform,
+                result.kernel_pool_bytes})
+            result.execution_floor = workspace_add(result.execution_floor, owner);
+        result.maximum_prefill_rows = request.maximum_chunk_rows;
+        result.complete = true;
+    } catch (const std::exception &error) {
+        result.complete = false;
+        result.reason = error.what();
+        result.execution_floor = 0;
+    }
+    return result;
+}
+} // namespace luce::common

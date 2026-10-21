@@ -1,0 +1,24 @@
+#pragma once
+#include "ggml-backend.h"
+#include <cstdint>
+#include <string>
+namespace luce::common {
+class PreparedModelDescriptors;
+class PreparedDSparkDescriptors;
+struct StartupExecutionWorkingSet {
+    bool complete = false;
+    std::string reason;
+    uint64_t execution_floor = 0, kernel_pool_bytes = 0;
+    int maximum_prefill_rows = 0;
+    uint64_t prefill_native = 0, prefill_host = 0, prefill_metadata = 0;
+    uint64_t shared_hc = 0, verifier = 0, mtp = 0;
+    uint64_t engram_immutable = 0, opaque_platform = 0;
+};
+// Authenticated, payload-free normal DS4.1/DSpark execution ownership.
+// Canonical paged KV, checkpoints, session windows/target rollback and immutable
+// target/draft weights are separate startup-plan buckets. Extra graph-cache
+// capacity is optional. The opaque platform allowance is reserved, not free.
+StartupExecutionWorkingSet size_startup_execution_working_set(
+    PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
+    ggml_backend_buffer_type_t);
+} // namespace luce::common
