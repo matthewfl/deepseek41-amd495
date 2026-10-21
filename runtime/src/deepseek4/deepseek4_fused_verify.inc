@@ -476,15 +476,7 @@ static bool ds4_build_fused_verify_graph(
             prefix_snapshots->prefixes != uint32_t(q-1) ||
             prefix_snapshots->bytes / prefix_snapshots->stride < size_t(q-1))
             return false;
-        ex.prefix_snapshot_owner = prefix_snapshots->owner;
-        auto *owner = new std::shared_ptr<void>(prefix_snapshots->owner);
-        auto buffer = ggml_backend_cuda_buffer_from_device_ptr(
-            ggml_backend_cuda_get_device_id(backend), prefix_snapshots->device_data,
-            prefix_snapshots->bytes, owner,
-            [](void *p){ delete static_cast<std::shared_ptr<void> *>(p); });
-        if (!buffer) { delete owner; return false; }
-        ex.prefix_snapshot_buffer = std::shared_ptr<ggml_backend_buffer>(buffer,
-            [](ggml_backend_buffer_t p){ggml_backend_buffer_free(p);});
+
     }
 
     if (!paged_mode && !cache) return false;
@@ -548,6 +540,17 @@ static bool ds4_build_fused_verify_graph(
     step_graph_free(fg.sg);
     fg.reset_nodes();
     ex.reset(paged_mode&&bool(w.adaptive_runtime));
+    if (prefix_snapshots) {
+        ex.prefix_snapshot_owner = prefix_snapshots->owner;
+        auto *owner = new std::shared_ptr<void>(prefix_snapshots->owner);
+        auto buffer = ggml_backend_cuda_buffer_from_device_ptr(
+            ggml_backend_cuda_get_device_id(backend), prefix_snapshots->device_data,
+            prefix_snapshots->bytes, owner,
+            [](void *p){ delete static_cast<std::shared_ptr<void> *>(p); });
+        if (!buffer) { delete owner; return false; }
+        ex.prefix_snapshot_buffer = std::shared_ptr<ggml_backend_buffer>(buffer,
+            [](ggml_backend_buffer_t p){ggml_backend_buffer_free(p);});
+    }
     ex.vocab_split = vocab_split;
     fg.hash_ids.assign((size_t) w.n_layer, nullptr);
     ex.boundary_checkpoint.layers.resize((size_t) w.n_layer);
