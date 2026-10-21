@@ -12714,14 +12714,10 @@ bool deepseek4_step_layer_range(
                                 free_bytes / (1024.0 * 1024.0),
                                 free_after_evict / (1024.0 * 1024.0));
                         }
-                        // ggml_gallocr grows its backend buffer by allocating
-                        // the replacement before releasing the current arena.
-                        // On tightly packed heterogeneous placements even a
-                        // tiny shape increase can therefore require roughly
-                        // twice the whole prefill scratch allocation. No node
-                        // from the previous layer/chunk remains live here, so
-                        // release the old arena first and recreate the
-                        // allocator before assigning this graph's tensors.
+                        // The current gallocr releases an old vbuffer before
+                        // allocating its replacement. Recreating this allocator
+                        // also resets its chunk plan and explicitly fences old
+                        // graph readers before assigning the new graph's tensors.
                         if (attn_bytes_before > 0) {
                             ggml_backend_synchronize(backend);
                             attn_alloc.free();
@@ -12753,6 +12749,26 @@ bool deepseek4_step_layer_range(
                     layer_range_cache.fused_decode_graph_cache.evict_graphs();
                     ds4_free_route_and_hot_arenas(moe_hybrid);
                     attn_alloc.free();
+                    // A bank admission failure can come from cached physical
+                    // kernel scratch, even when native allocation can spill to
+                    // locked host memory. Return those completed owners before
+                    // the single bounded retry. The context-level trim fences
+                    // streams and destroys captured executables before freeing
+                    // their temporary addresses; never trim inside pool.alloc.
+                    auto retry_bank = layer_major_band ? layer_major_band->mandatory_bank : nullptr;
+                    const auto bank_before = retry_bank ? retry_bank->snapshot() : MandatoryWorkspaceBank::Snapshot{};
+                    ggml_cuda_scratch_stats scratch_before{}, scratch_after{};
+                    const bool have_scratch = ggml_backend_cuda_get_scratch_stats(backend, &scratch_before);
+                    const size_t physically_trimmed = ggml_backend_cuda_trim_pool(backend);
+                    (void)ggml_backend_cuda_get_scratch_stats(backend, &scratch_after);
+                    const auto bank_after = retry_bank ? retry_bank->snapshot() : MandatoryWorkspaceBank::Snapshot{};
+                    std::fprintf(stderr,
+                        "[deepseek4] prefill admission retry trim layer=%d physical_freed=%zu "
+                        "bank_bound=%d bank_used=%zu->%zu bank_physical=%zu->%zu bank_capacity=%zu "
+                        "scratch_valid=%d scratch_physical=%zu->%zu scratch_cached=%zu->%zu\n",
+                        il, physically_trimmed, int(bool(retry_bank)), bank_before.used, bank_after.used,
+                        bank_before.physical, bank_after.physical, bank_after.capacity, int(have_scratch),
+                        scratch_before.physical, scratch_after.physical, scratch_before.cached, scratch_after.cached);
                     attn_alloc.alloc = ggml_gallocr_new_with_max_chunk_size(
                         ggml_backend_get_default_buffer_type(backend), kDs4PrefillArenaChunk);
                     attn_alloc.owner_ctx = w.ctx;

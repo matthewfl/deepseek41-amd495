@@ -21,7 +21,7 @@ endfunction()
 ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-candidate-native-oracle tests/runtime/check_candidate_native_oracle.cpp)
 set_property(TARGET ds41-gpu-candidate-native-oracle PROPERTY CXX_STANDARD 20)
-foreach(test IN ITEMS pool_host_mapping weights_shutdown mxfp8_output mmvq_ragged mtp_native_ops graph_host_mapping mtp_rollback speculation_ffn initial_hc hc_mirrors engram_affine engram_mxfp8 expert_demand_graph expert_demand_catalog registry registry_shutdown mixed_graph global_quality registry_coverage
+foreach(test IN ITEMS pool_trim_retry pool_host_mapping weights_shutdown mxfp8_output mmvq_ragged mtp_native_ops graph_host_mapping mtp_rollback speculation_ffn initial_hc hc_mirrors engram_affine engram_mxfp8 expert_demand_graph expert_demand_catalog registry registry_shutdown mixed_graph global_quality registry_coverage
         registry_contention sample_capture compact_registry mmq_expert_pointers)
     if(EXISTS "${PROJECT_SOURCE_DIR}/tests/runtime/check_${test}.cu")
         ds41_gpu_fixture(ds41-gpu-${test} tests/runtime/check_${test}.cu)
@@ -29,6 +29,10 @@ foreach(test IN ITEMS pool_host_mapping weights_shutdown mxfp8_output mmvq_ragge
         ds41_gpu_fixture(ds41-gpu-${test} tests/runtime/check_${test}.cpp)
     endif()
 endforeach()
+# This fixture inspects the backend's internal context/pool. Its layout must
+# match private HIP feature definitions (vision fields and graph cache fields).
+target_compile_definitions(ds41-gpu-pool_trim_retry PRIVATE
+    $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
 foreach(test IN ITEMS engram_read_ahead stager_executor prefill_journal resumable workspace_hc_lifecycle gathered_upload_retention)
     if(EXISTS "${PROJECT_SOURCE_DIR}/tests/runtime/prefill/check_${test}.cu")
         ds41_gpu_fixture(ds41-gpu-${test} tests/runtime/prefill/check_${test}.cu)
