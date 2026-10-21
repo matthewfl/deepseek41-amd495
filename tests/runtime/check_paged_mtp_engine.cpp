@@ -371,7 +371,9 @@ void check_wide_mapped_verify(DeepSeek4Backend & backend,
     const auto expected = reference(backend, adaptive, gpu, 0, limit, 0, true);
     Domain domain(backend, adaptive, gpu, 0, true);
     domain.exercise_wide_verify = true;
-    auto & request = domain.add(0, false, false, limit);
+    // Match reference()'s checkpoint at128: changing the prefill partition
+    // would compare different GEMM/reduction shapes before verification.
+    auto & request = domain.add(0, false, true, limit);
     int rounds = 0;
     while (request.outcome.tokens.size() < size_t(limit)) {
         domain.advance(true, false);
