@@ -1,3 +1,4 @@
+#include "dspark_graph_sizing.h"
 #include "deepseek4_verification_sizing.h"
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
@@ -14959,7 +14960,266 @@ struct DsparkDraftCache {
 
 thread_local DsparkDraftCache g_dspark_draft_cache;
 
+static size_t dspark_draft_transport_bytes(const DsparkDraftCache &C) {
+    return (C.inp_noise ? ggml_nbytes(C.inp_noise) : 0) +
+            (C.inp_ctx ? ggml_nbytes(C.inp_ctx) : 0) +
+            (C.inp_ctx_kv ? ggml_nbytes(C.inp_ctx_kv) : 0) +
+            (C.pos_ctx ? ggml_nbytes(C.pos_ctx) : 0) +
+            (C.attn_mask ? ggml_nbytes(C.attn_mask) : 0) +
+            (C.expert_lut ? ggml_nbytes(C.expert_lut) + ggml_nbytes(C.expert_valid) : 0) +
+            2 * (C.out ? ggml_nbytes(C.out) : 0) + 8192;
+}
+
+// Defines the same draft topology for execution and startup arena sizing.
+// Immutable HC scalars are supplied by the caller; this boundary never reads
+// checkpoint payload, allocates backend storage, uploads inputs or executes.
+static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d,
+        int graph_ctx_len, bool context_kv_cache, Ds4ClusterRuntime *split_rt,
+        bool dspark_split, bool DS4_DBG) {
+    const auto &w = d.core;
+    const int n_embd = w.n_embd, n_hc = w.n_hc, block = d.block_size;
+    const int fc_in = d.n_target_layers * n_embd;
+    const int mix_dim = 2 * n_hc + n_hc * n_hc;
+    const float hc_eps = w.hc_eps;
+    if (C.ctx || C.s_attn.size() != size_t(w.n_layer) || C.s_ffn.size() != size_t(w.n_layer))
+        throw std::logic_error("draft graph definition requires empty graph and HC scalar metadata");
+    C.gf = nullptr;
+    C.dbg_taps.clear();
+    if (C.arena.empty()) C.arena.resize(256u * 1024 * 1024);
+    ggml_init_params ip{};
+    ip.mem_size = C.arena.size();
+    ip.mem_buffer = C.arena.data();
+    ip.no_alloc = true;
+    ggml_context * ctx = ggml_init(ip);
+    if (!ctx) return false;
+    C.ctx = ctx;
+    ggml_cgraph * gf = ggml_new_graph_custom(ctx, 32768, false);
+    C.gf = gf;
+    auto dbg_tap = [&](const std::string & nm, ggml_tensor * t) {
+        if (!DS4_DBG || !t) return;
+        ggml_set_output(t);
+        ggml_build_forward_expand(gf, t);
+        C.dbg_taps.push_back({nm, t});
+    };
+
+    // Inputs.
+    C.inp_noise = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, block);
+    ggml_set_input(C.inp_noise);
+    C.inp_ctx = nullptr;
+    C.inp_ctx_kv = nullptr;
+    if (context_kv_cache) {
+        C.inp_ctx_kv = ggml_new_tensor_3d(
+            ctx, GGML_TYPE_F32, w.head_dim,
+            graph_ctx_len > 0 ? graph_ctx_len : 1, w.n_layer);
+        ggml_set_input(C.inp_ctx_kv);
+    } else {
+        C.inp_ctx = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, fc_in,
+                                       graph_ctx_len > 0 ? graph_ctx_len : 1);
+        ggml_set_input(C.inp_ctx);
+    }
+    C.pos_block = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, block);
+    ggml_set_input(C.pos_block);
+    C.neg_block = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, block);
+    ggml_set_input(C.neg_block);
+    C.pos_ctx = nullptr;
+    if (!context_kv_cache) {
+        C.pos_ctx = ggml_new_tensor_1d(ctx, GGML_TYPE_I32,
+                                       graph_ctx_len > 0 ? graph_ctx_len : 1);
+        ggml_set_input(C.pos_ctx);
+    }
+    C.attn_mask = ggml_new_tensor_1d(
+        ctx, GGML_TYPE_F32, graph_ctx_len + block);
+    ggml_set_input(C.attn_mask);
+    C.expert_lut = nullptr;
+    C.expert_valid = nullptr;
+    if (dspark_split) {
+        C.expert_lut = ggml_new_tensor_3d(ctx, GGML_TYPE_I32, 1, w.n_expert, block);
+        ggml_set_input(C.expert_lut);
+        ggml_set_output(C.expert_lut);
+        C.expert_valid = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 1, w.n_expert, block);
+        ggml_set_input(C.expert_valid);
+        ggml_set_output(C.expert_valid);
+    }
+
+    // main_x = main_norm(main_proj(ctx_features)).  Shared across layers.
+    ggml_tensor * main_x = nullptr;
+    if (graph_ctx_len > 0 && !context_kv_cache) {
+        // Captured target features have large magnitude (rms ~1e3 — HC streams
+        // accumulate over 40+ layers). main_proj is rocmfp4-quantized and its
+        // activation quantization overflows on inputs that big -> NaN. Since
+        // main_norm (RMSNorm) normalizes main_proj's output and RMSNorm is
+        // scale-invariant, pre-normalizing the features to unit RMS gives a
+        // mathematically identical main_x while keeping the rocmfp4 activation
+        // in a safe range: main_norm(main_proj(f/rms(f))) == main_norm(main_proj(f)).
+        ggml_tensor * fc_in_normed = ggml_rms_norm(ctx, C.inp_ctx, w.rms_eps);
+        ggml_tensor * fc_out = ggml_mul_mat(ctx, d.main_proj, fc_in_normed);   // [n_embd, ctx_len]
+        dbg_tap("fc_out", fc_out);
+        main_x = build_rms_norm(ctx, fc_out, d.main_norm, w.rms_eps);
+        dbg_tap("main_x", main_x);
+    }
+
+    // HC state: [n_embd*n_hc, block], init = block embeds replicated over
+    // streams. The HC kernels take a token axis, so every sub-block
+    // boundary is one batched launch per op over all block positions
+    // (the per-position arithmetic is unchanged: rows normalize, mix and
+    // post independently), instead of per-position ops joined by concats.
+    ggml_tensor * noise3 = ggml_reshape_3d(ctx, C.inp_noise, n_embd, 1, block);
+    ggml_tensor * hc_cur = ggml_reshape_2d(
+        ctx, ggml_repeat_4d(ctx, noise3, n_embd, n_hc, block, 1),
+        (int64_t) n_embd * n_hc, block);
+
+    // Staggered pre-mix (V4.1, see ds4_hc_collapse): each sub-block's
+    // input collapses the HC copies with the previous sub-block's pre
+    // coefficients; the first attention takes copy 0 (identity mix) and
+    // the head the last FFN's. prev_pre is null before layer 0.
+    const bool staggered = w.hc_staggered_pre;
+    ggml_tensor * prev_pre = nullptr;   // [n_hc, block]
+    ggml_tensor * flash_mask = nullptr;  // shared by the layers' flash attention
+    // HC pre of one sub-block: returns its input [n_embd, block] and the
+    // split [mix_dim, block] that its HC post consumes.
+    auto hc_pre_block = [&](ggml_tensor * fn, ggml_tensor * base_w,
+                            const std::array<float, 3> & s,
+                            ggml_tensor ** split_out) -> ggml_tensor * {
+        ggml_tensor * normed = ggml_rms_norm(ctx, hc_cur, hc_eps);
+        ggml_tensor * mix = ggml_mul_mat(ctx, fn, normed);        // [mix_dim, block]
+        ggml_tensor * base = ggml_reshape_1d(ctx, base_w, mix_dim);
+        ggml_tensor * pre = ggml_ds4_hc_pre(ctx, mix, base, hc_cur, n_hc,
+                                            w.n_hc_sinkhorn_iter, s[0], s[1], s[2]);
+        const size_t row = block > 1 ? pre->nb[1] : ggml_nbytes(pre);
+        *split_out = ggml_view_2d(ctx, pre, mix_dim, block, row,
+                                  (size_t) n_embd * sizeof(float));
+        if (staggered) {
+            ggml_tensor * in = ds4_build_hc_collapse(ctx, hc_cur, prev_pre, n_embd, n_hc);
+            prev_pre = ds4_hc_split_pre(ctx, *split_out, n_hc);
+            return in;
+        }
+        return ggml_cont(ctx, ggml_view_2d(ctx, pre, n_embd, block, row, 0));
+    };
+    auto hc_post_block = [&](ggml_tensor * block_out, ggml_tensor * split) {
+        ggml_tensor * hp = ggml_ds4_hc_post(ctx, hc_cur, block_out, split, n_hc);
+        return ggml_reshape_2d(ctx, hp, (int64_t) n_embd * n_hc, block);
+    };
+
+    for (int il = 0; il < w.n_layer; il++) {
+        const DeepSeek4Layer & L = w.layers[il];
+
+        // ── HC pre (attention) ──────────────────────────────────────
+        ggml_tensor * split_attn = nullptr;
+        ggml_tensor * attn_in = hc_pre_block(L.hc_attn_fn, L.hc_attn_base, C.s_attn[il], &split_attn);
+        ggml_tensor * attn_normed = build_rms_norm(ctx, attn_in, L.attn_norm, w.rms_eps);
+        ggml_tensor * layer_ctx_kv = nullptr;
+        if (context_kv_cache && graph_ctx_len > 0) {
+            layer_ctx_kv = ggml_view_2d(
+                ctx, C.inp_ctx_kv, w.head_dim, graph_ctx_len,
+                C.inp_ctx_kv->nb[1],
+                (size_t) il * C.inp_ctx_kv->nb[2]);
+        }
+        const int split_heads = dspark_split ? w.n_head / d.split_size : 0;
+        ggml_tensor * attn_out = build_dspark_attention(
+                                                        ctx, attn_normed, main_x,
+                                                        layer_ctx_kv, w, L,
+                                                        graph_ctx_len, C.pos_block,
+                                                        C.neg_block, C.pos_ctx,
+                                                        C.attn_mask, d.flash_attention,
+                                                        &flash_mask,
+                                                        d.split_rank * split_heads, split_heads);
+        if (dspark_split) {
+            attn_out = ds4_cluster_allreduce_node(ctx, attn_out, *split_rt, /*inplace=*/true);
+            if (!attn_out) { ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr; return false; }
+        }
+        dbg_tap(std::string("attn_L") + std::to_string(il), attn_out);
+        // ── HC post (attention) ─────────────────────────────────────
+        hc_cur = hc_post_block(attn_out, split_attn);
+
+        // ── HC pre (FFN) ────────────────────────────────────────────
+        ggml_tensor * split_ffn = nullptr;
+        ggml_tensor * ffn_in = hc_pre_block(L.hc_ffn_fn, L.hc_ffn_base, C.s_ffn[il], &split_ffn);
+        ggml_tensor * ffn_normed = build_rms_norm(ctx, ffn_in, L.ffn_norm, w.rms_eps);
+        ggml_tensor * ffn_out = nullptr;
+        if (dspark_split) {
+            const int shexp_ff = L.ffn_gate_shexp ? (int) L.ffn_gate_shexp->ne[1] : 0;
+            const int shexp_count = shexp_ff / d.split_size;
+            ffn_out = build_dspark_moe_split(ctx, ffn_normed, w, L, block, C.expert_lut,
+                                             C.expert_valid, d.split_rank * shexp_count,
+                                             shexp_count);
+            if (ffn_out) {
+                ffn_out = ds4_cluster_allreduce_node(ctx, ffn_out, *split_rt, /*inplace=*/true);
+            }
+        } else {
+            ffn_out = build_moe_ffn(ctx, ffn_normed, w, L, il, block);
+        }
+        if (!ffn_out) { ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr; return false; }
+        dbg_tap(std::string("ffn_L") + std::to_string(il), ffn_out);
+        // ── HC post (FFN) ───────────────────────────────────────────
+        hc_cur = hc_post_block(ggml_is_contiguous(ffn_out) ? ffn_out : ggml_cont(ctx, ffn_out),
+                               split_ffn);
+        dbg_tap(std::string("hcL") + std::to_string(il), hc_cur);
+    }
+
+    // ── Tail: hc_head collapse -> out_norm ──────────────────────────
+    // The tied lm_head consumes the normalized state. The confidence head
+    // was trained on the HC-collapsed state before this output RMSNorm, so
+    // keep both instead of reusing the normalized state for confidence.
+    ggml_tensor * final_2d = nullptr;
+    if (staggered) {
+        final_2d = ds4_build_hc_collapse(ctx, hc_cur, prev_pre, n_embd, n_hc);
+    } else {
+        ggml_tensor * onorm = ggml_rms_norm(ctx, hc_cur, hc_eps);
+        ggml_tensor * omix = ggml_mul_mat(ctx, w.output_hc_fn, onorm);   // [n_hc, block]
+        ggml_tensor * obase = ggml_reshape_1d(ctx, w.output_hc_base, n_hc);
+        ggml_tensor * final_embd = ggml_ds4_hc_out(ctx, omix, obase, hc_cur, n_hc, C.s_out);
+        final_2d = ggml_reshape_2d(ctx, final_embd, n_embd, block);
+    }
+    ggml_tensor * out = build_rms_norm(ctx, final_2d, w.out_norm, w.rms_eps);
+    ggml_tensor * confidence_out = final_2d;
+    ggml_set_output(out);
+    ggml_set_output(confidence_out);
+    ggml_build_forward_expand(gf, out);
+    ggml_build_forward_expand(gf, confidence_out);
+    C.out = out;
+    C.confidence_out = confidence_out;
+    return true;
+}
+
 }  // namespace
+
+DSparkGraphArenaEstimate deepseek4_size_dspark_draft_graph(
+        const DSparkDrafter &d, int context_rows, bool projected_context,
+        ggml_backend_buffer_type_t buffer_type) {
+    const auto &w = d.core;
+    if (!buffer_type || !w.ctx || w.n_layer < 1 || w.n_layer > 64 ||
+        w.layers.size() != size_t(w.n_layer) || w.n_embd < 1 || w.n_embd > 32768 ||
+        w.n_hc < 1 || w.n_hc > 64 || d.n_target_layers < 1 || d.n_target_layers > 64 ||
+        d.block_size < 2 || d.block_size > 16 || context_rows < 0 || context_rows > w.n_swa ||
+        d.split_size != 1 || d.cluster_rt || !d.main_proj || !d.main_norm)
+        throw std::invalid_argument("unsupported draft graph sizing descriptors");
+    struct Owner {
+        DsparkDraftCache graph;
+        ~Owner() { if (graph.ctx) ggml_free(graph.ctx); }
+    } owner;
+    auto &C = owner.graph;
+    // HC scales change arithmetic, never topology. Sizing is non-executable.
+    C.s_attn.assign(size_t(w.n_layer), {1.f, 1.f, 1.f});
+    C.s_ffn.assign(size_t(w.n_layer), {1.f, 1.f, 1.f});
+    C.s_out = 1.f;
+    if (!dspark_build_draft_graph(C, d, context_rows, projected_context, nullptr, false, false))
+        throw std::runtime_error("cannot define draft sizing graph");
+    std::vector<ggml_tensor *> external;
+    for (auto *tensor = ggml_get_first_tensor(w.ctx); tensor;
+         tensor = ggml_get_next_tensor(w.ctx, tensor)) external.push_back(tensor);
+    auto *allocator = ggml_gallocr_new(buffer_type);
+    if (!allocator) throw std::runtime_error("cannot create draft sizing allocator");
+    DSparkGraphArenaEstimate result;
+    ggml_gallocr_reserve_n_size_external(allocator, C.gf, nullptr, nullptr,
+        external.data(), external.size(), &result.arena_bytes);
+    ggml_gallocr_free(allocator);
+    result.metadata_bytes = C.arena.size();
+    result.metadata_used_bytes = ggml_used_mem(C.ctx);
+    // PinnedStage reserves at least one MiB even for tiny graph inputs.
+    result.transport_bytes = std::max(dspark_draft_transport_bytes(C), size_t(1) << 20);
+    result.graph_nodes = ggml_graph_n_nodes(C.gf);
+    return result;
+}
 
 void deepseek4_dspark_bind_request(uint64_t request_identity,
         const std::shared_ptr<DSparkContextKvState> &state) {
@@ -15009,15 +15269,12 @@ static bool deepseek4_dspark_draft_forward_impl(
                                     bool upload_context) {
     const DeepSeek4Weights & w = d.core;
     const int n_embd  = w.n_embd;
-    const int n_hc    = w.n_hc;
     const int block   = d.block_size;
     const size_t output_values = size_t(n_embd) * size_t(block);
     if ((out_hidden && output_values > out_hidden->capacity()) ||
         (confidence_hidden && output_values > confidence_hidden->capacity()))
         throw std::length_error("DSpark bounded drafter output too small");
     const int fc_in   = d.n_target_layers * n_embd;
-    const int mix_dim = 2 * n_hc + n_hc * n_hc;
-    const float hc_eps = w.hc_eps;
     if (ctx_len < 0) ctx_len = 0;
     const int valid_ctx_len = ctx_len;
     const bool context_kv_cache =
@@ -15079,211 +15336,17 @@ static bool deepseek4_dspark_draft_forward_impl(
             C.alloc = nullptr;
         }
         if (C.ctx) { ggml_free(C.ctx); C.ctx = nullptr; }
-        C.gf = nullptr;
-        C.dbg_taps.clear();
-        if (C.arena.empty()) C.arena.resize(256u * 1024 * 1024);
-        ggml_init_params ip{};
-        ip.mem_size = C.arena.size();
-        ip.mem_buffer = C.arena.data();
-        ip.no_alloc = true;
-        ggml_context * ctx = ggml_init(ip);
-        if (!ctx) return false;
-        C.ctx = ctx;
-        ggml_cgraph * gf = ggml_new_graph_custom(ctx, 32768, false);
-        C.gf = gf;
-        auto dbg_tap = [&](const std::string & nm, ggml_tensor * t) {
-            if (!DS4_DBG || !t) return;
-            ggml_set_output(t);
-            ggml_build_forward_expand(gf, t);
-            C.dbg_taps.push_back({nm, t});
-        };
-
-        // Inputs.
-        C.inp_noise = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, block);
-        ggml_set_input(C.inp_noise);
-        C.inp_ctx = nullptr;
-        C.inp_ctx_kv = nullptr;
-        if (context_kv_cache) {
-            C.inp_ctx_kv = ggml_new_tensor_3d(
-                ctx, GGML_TYPE_F32, w.head_dim,
-                graph_ctx_len > 0 ? graph_ctx_len : 1, w.n_layer);
-            ggml_set_input(C.inp_ctx_kv);
-        } else {
-            C.inp_ctx = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, fc_in,
-                                           graph_ctx_len > 0 ? graph_ctx_len : 1);
-            ggml_set_input(C.inp_ctx);
-        }
-        C.pos_block = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, block);
-        ggml_set_input(C.pos_block);
-        C.neg_block = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, block);
-        ggml_set_input(C.neg_block);
-        C.pos_ctx = nullptr;
-        if (!context_kv_cache) {
-            C.pos_ctx = ggml_new_tensor_1d(ctx, GGML_TYPE_I32,
-                                           graph_ctx_len > 0 ? graph_ctx_len : 1);
-            ggml_set_input(C.pos_ctx);
-        }
-        C.attn_mask = ggml_new_tensor_1d(
-            ctx, GGML_TYPE_F32, graph_ctx_len + block);
-        ggml_set_input(C.attn_mask);
-        C.expert_lut = nullptr;
-        C.expert_valid = nullptr;
-        if (dspark_split) {
-            C.expert_lut = ggml_new_tensor_3d(ctx, GGML_TYPE_I32, 1, w.n_expert, block);
-            ggml_set_input(C.expert_lut);
-            ggml_set_output(C.expert_lut);
-            C.expert_valid = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 1, w.n_expert, block);
-            ggml_set_input(C.expert_valid);
-            ggml_set_output(C.expert_valid);
-        }
-
-        // main_x = main_norm(main_proj(ctx_features)).  Shared across layers.
-        ggml_tensor * main_x = nullptr;
-        if (graph_ctx_len > 0 && !context_kv_cache) {
-            // Captured target features have large magnitude (rms ~1e3 — HC streams
-            // accumulate over 40+ layers). main_proj is rocmfp4-quantized and its
-            // activation quantization overflows on inputs that big -> NaN. Since
-            // main_norm (RMSNorm) normalizes main_proj's output and RMSNorm is
-            // scale-invariant, pre-normalizing the features to unit RMS gives a
-            // mathematically identical main_x while keeping the rocmfp4 activation
-            // in a safe range: main_norm(main_proj(f/rms(f))) == main_norm(main_proj(f)).
-            ggml_tensor * fc_in_normed = ggml_rms_norm(ctx, C.inp_ctx, w.rms_eps);
-            ggml_tensor * fc_out = ggml_mul_mat(ctx, d.main_proj, fc_in_normed);   // [n_embd, ctx_len]
-            dbg_tap("fc_out", fc_out);
-            main_x = build_rms_norm(ctx, fc_out, d.main_norm, w.rms_eps);
-            dbg_tap("main_x", main_x);
-        }
-
-        // HC state: [n_embd*n_hc, block], init = block embeds replicated over
-        // streams. The HC kernels take a token axis, so every sub-block
-        // boundary is one batched launch per op over all block positions
-        // (the per-position arithmetic is unchanged: rows normalize, mix and
-        // post independently), instead of per-position ops joined by concats.
-        ggml_tensor * noise3 = ggml_reshape_3d(ctx, C.inp_noise, n_embd, 1, block);
-        ggml_tensor * hc_cur = ggml_reshape_2d(
-            ctx, ggml_repeat_4d(ctx, noise3, n_embd, n_hc, block, 1),
-            (int64_t) n_embd * n_hc, block);
-
-        // Staggered pre-mix (V4.1, see ds4_hc_collapse): each sub-block's
-        // input collapses the HC copies with the previous sub-block's pre
-        // coefficients; the first attention takes copy 0 (identity mix) and
-        // the head the last FFN's. prev_pre is null before layer 0.
-        const bool staggered = w.hc_staggered_pre;
-        ggml_tensor * prev_pre = nullptr;   // [n_hc, block]
-        ggml_tensor * flash_mask = nullptr;  // shared by the layers' flash attention
-        // HC pre of one sub-block: returns its input [n_embd, block] and the
-        // split [mix_dim, block] that its HC post consumes.
-        auto hc_pre_block = [&](ggml_tensor * fn, ggml_tensor * base_w,
-                                const std::array<float, 3> & s,
-                                ggml_tensor ** split_out) -> ggml_tensor * {
-            ggml_tensor * normed = ggml_rms_norm(ctx, hc_cur, hc_eps);
-            ggml_tensor * mix = ggml_mul_mat(ctx, fn, normed);        // [mix_dim, block]
-            ggml_tensor * base = ggml_reshape_1d(ctx, base_w, mix_dim);
-            ggml_tensor * pre = ggml_ds4_hc_pre(ctx, mix, base, hc_cur, n_hc,
-                                                w.n_hc_sinkhorn_iter, s[0], s[1], s[2]);
-            const size_t row = block > 1 ? pre->nb[1] : ggml_nbytes(pre);
-            *split_out = ggml_view_2d(ctx, pre, mix_dim, block, row,
-                                      (size_t) n_embd * sizeof(float));
-            if (staggered) {
-                ggml_tensor * in = ds4_build_hc_collapse(ctx, hc_cur, prev_pre, n_embd, n_hc);
-                prev_pre = ds4_hc_split_pre(ctx, *split_out, n_hc);
-                return in;
-            }
-            return ggml_cont(ctx, ggml_view_2d(ctx, pre, n_embd, block, row, 0));
-        };
-        auto hc_post_block = [&](ggml_tensor * block_out, ggml_tensor * split) {
-            ggml_tensor * hp = ggml_ds4_hc_post(ctx, hc_cur, block_out, split, n_hc);
-            return ggml_reshape_2d(ctx, hp, (int64_t) n_embd * n_hc, block);
-        };
-
-        for (int il = 0; il < w.n_layer; il++) {
-            const DeepSeek4Layer & L = w.layers[il];
-
-            // ── HC pre (attention) ──────────────────────────────────────
-            ggml_tensor * split_attn = nullptr;
-            ggml_tensor * attn_in = hc_pre_block(L.hc_attn_fn, L.hc_attn_base, C.s_attn[il], &split_attn);
-            ggml_tensor * attn_normed = build_rms_norm(ctx, attn_in, L.attn_norm, w.rms_eps);
-            ggml_tensor * layer_ctx_kv = nullptr;
-            if (context_kv_cache && graph_ctx_len > 0) {
-                layer_ctx_kv = ggml_view_2d(
-                    ctx, C.inp_ctx_kv, w.head_dim, graph_ctx_len,
-                    C.inp_ctx_kv->nb[1],
-                    (size_t) il * C.inp_ctx_kv->nb[2]);
-            }
-            const int split_heads = dspark_split ? w.n_head / d.split_size : 0;
-            ggml_tensor * attn_out = build_dspark_attention(
-                                                            ctx, attn_normed, main_x,
-                                                            layer_ctx_kv, w, L,
-                                                            graph_ctx_len, C.pos_block,
-                                                            C.neg_block, C.pos_ctx,
-                                                            C.attn_mask, d.flash_attention,
-                                                            &flash_mask,
-                                                            d.split_rank * split_heads, split_heads);
-            if (dspark_split) {
-                attn_out = ds4_cluster_allreduce_node(ctx, attn_out, *split_rt, /*inplace=*/true);
-                if (!attn_out) { ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr; return false; }
-            }
-            dbg_tap(std::string("attn_L") + std::to_string(il), attn_out);
-            // ── HC post (attention) ─────────────────────────────────────
-            hc_cur = hc_post_block(attn_out, split_attn);
-
-            // ── HC pre (FFN) ────────────────────────────────────────────
-            ggml_tensor * split_ffn = nullptr;
-            ggml_tensor * ffn_in = hc_pre_block(L.hc_ffn_fn, L.hc_ffn_base, C.s_ffn[il], &split_ffn);
-            ggml_tensor * ffn_normed = build_rms_norm(ctx, ffn_in, L.ffn_norm, w.rms_eps);
-            ggml_tensor * ffn_out = nullptr;
-            if (dspark_split) {
-                const int shexp_ff = L.ffn_gate_shexp ? (int) L.ffn_gate_shexp->ne[1] : 0;
-                const int shexp_count = shexp_ff / d.split_size;
-                ffn_out = build_dspark_moe_split(ctx, ffn_normed, w, L, block, C.expert_lut,
-                                                 C.expert_valid, d.split_rank * shexp_count,
-                                                 shexp_count);
-                if (ffn_out) {
-                    ffn_out = ds4_cluster_allreduce_node(ctx, ffn_out, *split_rt, /*inplace=*/true);
-                }
-            } else {
-                ffn_out = build_moe_ffn(ctx, ffn_normed, w, L, il, block);
-            }
-            if (!ffn_out) { ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr; return false; }
-            dbg_tap(std::string("ffn_L") + std::to_string(il), ffn_out);
-            // ── HC post (FFN) ───────────────────────────────────────────
-            hc_cur = hc_post_block(ggml_is_contiguous(ffn_out) ? ffn_out : ggml_cont(ctx, ffn_out),
-                                   split_ffn);
-            dbg_tap(std::string("hcL") + std::to_string(il), hc_cur);
-        }
-
-        // ── Tail: hc_head collapse -> out_norm ──────────────────────────
-        // The tied lm_head consumes the normalized state. The confidence head
-        // was trained on the HC-collapsed state before this output RMSNorm, so
-        // keep both instead of reusing the normalized state for confidence.
-        ggml_tensor * final_2d = nullptr;
-        if (staggered) {
-            final_2d = ds4_build_hc_collapse(ctx, hc_cur, prev_pre, n_embd, n_hc);
-        } else {
-            ggml_tensor * onorm = ggml_rms_norm(ctx, hc_cur, hc_eps);
-            ggml_tensor * omix = ggml_mul_mat(ctx, w.output_hc_fn, onorm);   // [n_hc, block]
-            ggml_tensor * obase = ggml_reshape_1d(ctx, w.output_hc_base, n_hc);
-            ggml_tensor * final_embd = ggml_ds4_hc_out(ctx, omix, obase, hc_cur, n_hc, C.s_out);
-            final_2d = ggml_reshape_2d(ctx, final_embd, n_embd, block);
-        }
-        ggml_tensor * out = build_rms_norm(ctx, final_2d, w.out_norm, w.rms_eps);
-        ggml_tensor * confidence_out = final_2d;
-        ggml_set_output(out);
-        ggml_set_output(confidence_out);
-        ggml_build_forward_expand(gf, out);
-        ggml_build_forward_expand(gf, confidence_out);
-        C.out = out;
-        C.confidence_out = confidence_out;
-
+        if (!dspark_build_draft_graph(C, d, graph_ctx_len, context_kv_cache,
+                                      split_rt, dspark_split, DS4_DBG)) return false;
         if (!C.alloc) C.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-        if (!C.alloc || !ggml_gallocr_alloc_graph(C.alloc, gf)) {
+        if (!C.alloc || !ggml_gallocr_alloc_graph(C.alloc, C.gf)) {
             ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr;
             return false;
         }
         if (ds4_env_flag("LUCE_DS4_DRAFT_GRAPH_STATS")) {
             std::fprintf(stderr,
                 "[ds4-draft-graph] ctx=%d valid=%d nodes=%d scratch=%.2f MiB\n",
-                graph_ctx_len, valid_ctx_len, ggml_graph_n_nodes(gf),
+                graph_ctx_len, valid_ctx_len, ggml_graph_n_nodes(C.gf),
                 (double) ggml_gallocr_get_buffer_size(C.alloc, 0) /
                     (1024.0 * 1024.0));
         }
@@ -15299,14 +15362,7 @@ static bool deepseek4_dspark_draft_forward_impl(
     // ── Set inputs + compute (cached graph) ─────────────────────────────
     // Every upload and readback of the forward goes through pinned slices,
     // so it costs one wait instead of a round trip per tensor.
-    const bool pinned_io = C.stage.reserve(backend,
-            (C.inp_noise ? ggml_nbytes(C.inp_noise) : 0) +
-            (C.inp_ctx ? ggml_nbytes(C.inp_ctx) : 0) +
-            (C.inp_ctx_kv ? ggml_nbytes(C.inp_ctx_kv) : 0) +
-            (C.pos_ctx ? ggml_nbytes(C.pos_ctx) : 0) +
-            (C.attn_mask ? ggml_nbytes(C.attn_mask) : 0) +
-            (C.expert_lut ? ggml_nbytes(C.expert_lut) + ggml_nbytes(C.expert_valid) : 0) +
-            2 * (C.out ? ggml_nbytes(C.out) : 0) + 8192);
+    const bool pinned_io = C.stage.reserve(backend, dspark_draft_transport_bytes(C));
     C.stage.reset();
     // Without the pinned block the stage falls back to blocking copies.
     const auto set_in = [&](ggml_tensor * t, const void * data, size_t bytes) {

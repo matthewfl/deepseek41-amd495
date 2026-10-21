@@ -231,19 +231,23 @@ target_link_libraries(ds41-adaptive-ffn-graph-sizing PRIVATE ggml-cpu)
 if(DS41_BUILD_SERVER AND UNIX)
     # Includes the private shared builder to compare metadata sizing against
     # genuine CPU-buffer allocation of its exact graph. Never executes HIP.
-    add_executable(ds41-verification-metadata-sizing tests/runtime/check_verification_metadata_sizing.cpp)
-    # Match the production graph translation unit. HIP runtime macros conflict
-    # with GCC 16 C++20 <format> when this private builder is included.
-    set_target_properties(ds41-verification-metadata-sizing PROPERTIES CXX_STANDARD 17)
-    target_compile_options(ds41-verification-metadata-sizing PRIVATE -UNDEBUG)
-    target_compile_definitions(ds41-verification-metadata-sizing PRIVATE
-        $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
-    target_include_directories(ds41-verification-metadata-sizing BEFORE PRIVATE runtime/hip_compat)
-    target_include_directories(ds41-verification-metadata-sizing PRIVATE runtime/src runtime/src/common
-        runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
-    target_link_libraries(ds41-verification-metadata-sizing PRIVATE luce_common hip::host Threads::Threads)
-    add_test(NAME ds41-verification-metadata-sizing COMMAND ds41-verification-metadata-sizing)
-    set_tests_properties(ds41-verification-metadata-sizing PROPERTIES LABELS cpu TIMEOUT 45)
+    function(ds41_graph_metadata_test name source)
+        add_executable(${name} ${source})
+        # Match the production graph translation unit. HIP runtime macros conflict
+        # with GCC 16 C++20 <format> when this private builder is included.
+        set_target_properties(${name} PROPERTIES CXX_STANDARD 17)
+        target_compile_options(${name} PRIVATE -UNDEBUG)
+        target_compile_definitions(${name} PRIVATE
+            $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
+        target_include_directories(${name} BEFORE PRIVATE runtime/hip_compat)
+        target_include_directories(${name} PRIVATE runtime/src runtime/src/common
+            runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
+        target_link_libraries(${name} PRIVATE luce_common hip::host Threads::Threads)
+        add_test(NAME ${name} COMMAND ${name})
+        set_tests_properties(${name} PROPERTIES LABELS cpu TIMEOUT 45)
+    endfunction()
+    ds41_graph_metadata_test(ds41-verification-metadata-sizing tests/runtime/check_verification_metadata_sizing.cpp)
+    ds41_graph_metadata_test(ds41-dspark-graph-sizing tests/runtime/check_dspark_graph_sizing.cpp)
 endif()
 
 ds41_cpu_test(ds41-graph-backend-capabilities tests/runtime/check_graph_backend_capabilities.cpp)
