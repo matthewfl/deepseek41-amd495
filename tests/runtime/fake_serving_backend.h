@@ -48,7 +48,7 @@ struct FakeServingBackend final : ModelBackend {
         foreground_count.fetch_add(1);
         return std::shared_ptr<void>(this, [this](void *) { foreground_count.fetch_sub(1); });
     }
-    std::atomic<bool> rollback_enabled{false};
+    std::atomic<bool> rollback_enabled{false}, rollback_recovery_enabled{false};
     std::atomic<int> rollback_failure{0};
     std::atomic<bool> rollback_pending{false};
     std::atomic<int> rollback_owner_runs{0};
@@ -75,7 +75,11 @@ struct FakeServingBackend final : ModelBackend {
     deepseek4::ExpertRollbackInfo expert_rollback_info(int layer, int expert) const override {
         if (!rollback_enabled) throw ExpertRollbackUnsupported();
         if (layer != 1 || expert != 2) throw std::invalid_argument("invalid expert");
-        return {7, true, "current", "previous"};
+        deepseek4::ExpertRollbackInfo out{7, true, "current", "previous"};
+        if (rollback_recovery_enabled)
+            out.rollback_recovery = deepseek4::RollbackRecoveryInfo{
+                std::string(64, 'f'), "", std::string(64, 'a'), true, false, 2};
+        return out;
     }
     bool has_idle_maintenance() const override { return rollback_enabled; }
     bool run_idle_maintenance(const std::function<bool()> & cancelled) override {

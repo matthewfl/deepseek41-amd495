@@ -58,3 +58,33 @@ healthy serving. `persisting`, cancellation, stale versions, errors and timeout
 remain inconclusive and return nonzero. A transport failure after POST may have
 queued work; inspect the saved operation/server state before taking further
 action. This proves live rollback, not cold-restart restoration or model quality.
+
+For later cold-process verification, the original live check must also record
+`--server-pid NATIVE_PID --sidecars /path/to/state/experts`. This verifies the
+local listener's boot/PID/start-time identity and saves the matching committed
+rollback journal. Older evidence lacking those bindings remains incomplete;
+do not repeat the mutation merely to fill missing evidence.
+
+After an independently launched cold server is ready, use the same explicit
+layer/expert and a new native PID:
+
+```sh
+python3 tools/qualify_rollback.py --url http://127.0.0.1:8142 \
+  --layer 0 --expert 237 --server-pid NEW_NATIVE_PID \
+  --verify-restart rollback-result.json --deadline 120 --output rollback-cold.json
+```
+
+This mode sends **GET requests only**. It requires a different verified process,
+fresh healthy zero-swap telemetry, the exact prior target as the current compact
+selection, and `rollback_recovery` evidence from actual source-bound candidate
+discovery. That diagnostic is recorded when native discovery excludes the
+persisted quarantined ID; GET never reparses the journal to manufacture it.
+The source, selected and quarantined IDs must match the original committed
+operation. Canonical targets use an empty selected ID. Only the eight most
+recent expert recovery observations are retained; absent diagnostics or no
+actual discovery are explicitly incomplete. This tool generates no calibration
+traffic, so a separate normal workload may be needed before discovery occurs.
+A valid later promotion may supersede the recovered selection and make this
+point-in-time check inconclusive; rollback does not permanently pin an expert.
+This proves observed quarantine consumption and selection after restart, not
+whole-model quality, permanent selection or historical lineage retention.

@@ -367,7 +367,8 @@ std::optional<std::string> rollback_selected_candidate(const std::filesystem::pa
     return selected;
 }
 bool candidate_quarantined(const std::filesystem::path &root, const std::string &id, int layer,
-                           int expert, const std::string &source, const Checkpoint &alive) {
+                           int expert, const std::string &source, const Checkpoint &alive,
+                           const RollbackRecoveryObserver &observer) {
     const auto path = rollback_path(root, layer, expert);
     if (!std::filesystem::exists(path))
         return false;
@@ -379,11 +380,24 @@ bool candidate_quarantined(const std::filesystem::path &root, const std::string 
     if (j.value("aborted", false))
         return false;
     // An interrupted intent is conservative: do not reintroduce its rejected ID.
-    return j.at("quarantined") == id;
+    if (j.at("quarantined") != id)
+        return false;
+    const std::string selected = j.at("selected");
+    (void)rollback_artifact_id(selected);
+    (void)rollback_artifact_id(id);
+    if (selected == id)
+        throw std::runtime_error("rollback selection is quarantined");
+    checkpoint(alive);
+    if (observer) {
+        // This is the real discovery exclusion, not an HTTP-side journal read.
+        observer(layer, expert, {source, selected, id, j.at("committed").get<bool>(), false, 1});
+    }
+    return true;
 }
 std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &root,
                                                  const Provenance &expected,
-                                                 const Checkpoint &alive, size_t maximum) {
+                                                 const Checkpoint &alive, size_t maximum,
+                                                 const RollbackRecoveryObserver &observer) {
     if (maximum == 0 || maximum > 8)
         throw std::invalid_argument("candidate discovery bound");
     std::vector<StoredCandidate> out;
@@ -398,7 +412,9 @@ std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &ro
         if (!hash(id) || entry.is_symlink() || !entry.is_directory())
             continue;
         try {
-            if(candidate_quarantined(root,id,expected.layer,expected.expert,expected.source_identity,alive))continue;
+            if (candidate_quarantined(root, id, expected.layer, expected.expert,
+                                      expected.source_identity, alive, observer))
+                continue;
             const auto text = read(entry.path() / "manifest.json", 1 << 20, alive);
             if (ds41_official::detail::sha256(text.data(), text.size()) != id)
                 continue;

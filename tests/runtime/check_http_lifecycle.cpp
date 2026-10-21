@@ -500,7 +500,15 @@ int main() {
     const std::string valid_rollback = R"({"layer":1,"expert":2,"expected_version":7})";
     contains(request(config.port, rollback_wire(valid_rollback)), "501 Not Implemented");
     observer->rollback_enabled = true;
-    contains(request(config.port, "GET /admin/experts/1/2 HTTP/1.1\r\n\r\n"), "\"version\":7");
+    const auto initial_expert = request(config.port, "GET /admin/experts/1/2 HTTP/1.1\r\n\r\n");
+    contains(initial_expert, "\"version\":7");
+    contains(initial_expert, "\"rollback_recovery\":null");
+    observer->rollback_recovery_enabled = true;
+    const auto recovered_expert = request(config.port, "GET /admin/experts/1/2 HTTP/1.1\r\n\r\n");
+    contains(recovered_expert, "\"discovery_skips\":2");
+    contains(recovered_expert, "\"selected_matches_current\":false");
+    contains(recovered_expert, "\"committed\":true");
+    observer->rollback_recovery_enabled = false;
     contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":6})")), "409 Conflict");
     contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":-1})")), "400 Bad Request");
     contains(request(config.port, rollback_wire(R"({"layer":1,"expert":2,"expected_version":18446744073709551616})")), "400 Bad Request");

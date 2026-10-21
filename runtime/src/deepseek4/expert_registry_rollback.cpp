@@ -26,9 +26,33 @@ ExpertRollbackInfo AdaptiveMixedRegistry::expert_rollback_info(int layer, int ex
     if (i == layers_.end() || expert < 0 || expert >= experts_)
         throw std::invalid_argument("rollback expert out of range");
     const auto &h = i->second->rollback_history[expert];
-    return {i->second->versions[expert], h.available, rollback_artifact_text(h.current),
-            rollback_artifact_text(h.previous)};
+    ExpertRollbackInfo out{i->second->versions[expert], h.available,
+                           rollback_artifact_text(h.current), rollback_artifact_text(h.previous)};
+    if (const auto *record = rollback_recovery_.find(layer, expert)) {
+        out.rollback_recovery = RollbackRecoveryInfo{
+            rollback_artifact_text(record->source), rollback_artifact_text(record->selected),
+            rollback_artifact_text(record->quarantined), record->committed,
+            record->selected == h.current, record->discovery_skips};
+    }
+    return out;
 }
+void AdaptiveMixedRegistry::record_rollback_recovery(
+        int layer, int expert, const RollbackRecoveryInfo &evidence) {
+    if (evidence.source_identity.empty() || evidence.quarantined_id.empty())
+        throw std::invalid_argument("rollback discovery identity missing");
+    RollbackRecoveryRecord next{layer, expert, rollback_artifact_id(evidence.source_identity),
+        rollback_artifact_id(evidence.selected_id), rollback_artifact_id(evidence.quarantined_id),
+        evidence.committed, 1};
+    if (next.selected == next.quarantined)
+        throw std::invalid_argument("recovered rollback selection is quarantined");
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (layers_.find(layer) == layers_.end() || expert < 0 || expert >= experts_)
+        throw std::invalid_argument("rollback discovery expert out of range");
+    if (stopping_)
+        return;
+    rollback_recovery_.observe(next);
+}
+
 std::optional<RollbackStatus> AdaptiveMixedRegistry::expert_rollback_status(uint64_t id) const {
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto &op : rollback_operations_)

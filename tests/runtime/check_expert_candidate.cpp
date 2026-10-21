@@ -124,12 +124,34 @@ int main() {
   assert(discover_candidates(dir, provenance, [] { return true; }).empty());
   assert(rollback_selected_candidate(dir, 0, 76, provenance.source_identity, [] { return true; }) ==
          "");
+  std::vector<luce::deepseek4::RollbackRecoveryInfo> recovered;
+  const RollbackRecoveryObserver observe = [&](int layer, int expert, const auto &evidence) {
+      assert(layer == 0 && expert == 76);
+      recovered.push_back(evidence);
+  };
+  // An intent is observed honestly but cannot count as committed recovery.
+  assert(discover_candidates(dir, provenance, [] { return true; }, 8, observe).empty());
+  assert(recovered.size() == 1 && !recovered.back().committed);
+  write_rollback_selection(dir, 0, 76, 7, provenance.source_identity, id, "", true,
+                           [] { return true; });
+  assert(rollback_selected_candidate(dir, 0, 76, provenance.source_identity,
+                                     [] { return true; }) == "");
+  assert(recovered.size() == 1); // Merely reading the journal emits no discovery evidence.
+  assert(discover_candidates(dir, provenance, [] { return true; }, 8, observe).empty());
+  assert(recovered.size() == 2 && recovered.back().committed);
+  assert(recovered.back().source_identity == provenance.source_identity);
+  assert(recovered.back().selected_id.empty() && recovered.back().quarantined_id == id);
+  auto wrong_recovery_source = provenance;
+  wrong_recovery_source.source_identity = std::string(64, 'c');
+  (void)discover_candidates(dir, wrong_recovery_source, [] { return true; }, 8, observe);
+  assert(recovered.size() == 2); // No source-bound evidence from a mismatched journal.
   // A stale owner CAS durably aborts the selection and quarantine intent.
   write_rollback_selection(
       dir, 0, 76, 7, provenance.source_identity, id, "", false, [] { return true; }, true);
   assert(!rollback_selected_candidate(dir, 0, 76, provenance.source_identity, [] { return true; }));
   assert(!candidate_quarantined(dir, id, 0, 76, provenance.source_identity, [] { return true; }));
-  const auto discovered = discover_candidates(dir, provenance, [] { return true; });
+  const auto discovered = discover_candidates(dir, provenance, [] { return true; }, 8, observe);
+  assert(recovered.size() == 2); // Aborted journal never becomes recovery evidence.
   assert(discovered.size() == 1 && discovered[0].id == id);
   auto stale = provenance;
   stale.incumbent_component_hashes[0] = std::string(64, 'b');

@@ -157,7 +157,10 @@ struct WorkerBridge {
         const auto source_key =
             ds41_official::detail::sha256(source_bytes.data(), source_bytes.size());
         auto saved = quantization::discover_candidates(
-            directory, job->provenance, [&] { return !lease.cancelled(); }, 8);
+            directory, job->provenance, [&] { return !lease.cancelled(); }, 8,
+            [&](int layer, int expert, const RollbackRecoveryInfo &evidence) {
+                registry.record_rollback_recovery(layer, expert, evidence);
+            });
         const auto selected=quantization::rollback_selected_candidate(directory,batch.layer,batch.expert,
             index->source_identity,[&]{return !lease.cancelled();});
         if(selected && !selected->empty()) {

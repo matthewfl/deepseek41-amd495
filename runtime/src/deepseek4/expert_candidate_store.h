@@ -2,6 +2,7 @@
 #include "expert_candidate_eval.h"
 #include <filesystem>
 #include <optional>
+#include <functional>
 #include "expert_rollback.h"
 
 namespace luce::deepseek4::quantization {
@@ -29,9 +30,12 @@ struct StoredCandidate {
 // Metadata-only discovery visits at most1024 directory entries (filesystem
 // order). Ordering is deterministic ONLY within that visited subset; no global
 // recency/determinism claim above the scan bound. Pending/mismatched ignored.
+using RollbackRecoveryObserver = std::function<void(int layer, int expert,
+                                                     const RollbackRecoveryInfo &)>;
 std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &,
                                                  const Provenance &source_and_incumbent,
-                                                 const Checkpoint &, size_t maximum = 8);
+                                                 const Checkpoint &, size_t maximum = 8,
+                                                 const RollbackRecoveryObserver & = {});
 // Historical restore authenticates original manifest evidence and official source,
 // but deliberately does not grant fresh local quality approval.
 Candidate load_historical_candidate(const std::filesystem::path &, const std::string &,
@@ -45,7 +49,8 @@ std::optional<std::string> rollback_selected_candidate(const std::filesystem::pa
                                                        int expert, const std::string &source,
                                                        const Checkpoint &);
 bool candidate_quarantined(const std::filesystem::path &, const std::string &id, int layer,
-                           int expert, const std::string &source, const Checkpoint &);
+                           int expert, const std::string &source, const Checkpoint &,
+                           const RollbackRecoveryObserver & = {});
 std::string sample_digest(std::span<const WeightedSample>);
 std::string activation_digest(std::span<const float>);
 } // namespace luce::deepseek4::quantization

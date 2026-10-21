@@ -236,6 +236,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     };
     std::array<RollbackOperation, 8> rollback_operations_{};
     uint64_t rollback_serial_ = 0;
+    // Last eight actual durable-discovery observations. No per-expert payload
+    // history, and absence after rotation is explicitly not evidence.
+    RollbackRecoveryHistory rollback_recovery_;
     std::function<std::shared_ptr<Storage>(int, int, const std::string &,
                                            const maintenance::IdleLease &)>
         rollback_loader_;
@@ -654,6 +657,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     RollbackStatus request_expert_rollback(int layer, int expert, uint64_t expected_version);
     std::optional<RollbackStatus> expert_rollback_status(uint64_t operation) const;
     ExpertRollbackInfo expert_rollback_info(int layer, int expert) const;
+    void record_rollback_recovery(int layer, int expert, const RollbackRecoveryInfo &);
     // Eight operation records; oldest terminal record is evicted on overflow.
     void configure_rollback_services(
         std::function<std::shared_ptr<Storage>(int, int, const std::string &,

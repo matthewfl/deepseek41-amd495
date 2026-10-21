@@ -44,4 +44,15 @@ int main() {
         rejected = true;
     }
     assert(rejected);
+    RollbackRecoveryHistory recovery;
+    const auto source = rollback_artifact_id(std::string(64, 'f'));
+    recovery.observe({0, 237, source, {}, a, true, 1});
+    assert(recovery.find(0, 237) && recovery.find(0, 237)->selected == RollbackArtifactId{});
+    recovery.observe({0, 237, source, {}, a, true, 1});
+    assert(recovery.find(0, 237)->discovery_skips == 2);
+    for (int expert = 0; expert < 8; ++expert)
+        recovery.observe({1, expert, source, a, b, true, 1});
+    assert(!recovery.find(0, 237)); // Bounded observations are not full lineage.
+    assert(recovery.find(1, 7)->committed);
+
 }

@@ -111,9 +111,19 @@ bool HttpServer::handle_expert_admin(SocketHandle fd, const HttpRequest & hr) {
                 const auto expert = admin_decimal(suffix.substr(separator + 1));
                 if (layer > INT_MAX || expert > INT_MAX) throw std::invalid_argument("expert index overflow");
                 const auto info = backend_.expert_rollback_info(int(layer), int(expert));
-                const json body = {{"layer", layer}, {"expert", expert}, {"version", info.version},
+                json body = {{"layer", layer}, {"expert", expert}, {"version", info.version},
                     {"rollback_available", info.rollback_available}, {"current_id", info.current_id},
                     {"previous_id", info.previous_id}};
+                if (info.rollback_recovery) {
+                    const auto &recovery = *info.rollback_recovery;
+                    body["rollback_recovery"] = {{"source_identity", recovery.source_identity},
+                        {"selected_id", recovery.selected_id}, {"quarantined_id", recovery.quarantined_id},
+                        {"committed", recovery.committed},
+                        {"selected_matches_current", recovery.selected_matches_current},
+                        {"discovery_skips", recovery.discovery_skips}};
+                } else {
+                    body["rollback_recovery"] = nullptr;
+                }
                 send_response(fd, 200, "application/json", body.dump() + "\n");
             } else send_error(fd, 405, "unsupported expert administration method");
         } catch (const ExpertRollbackUnsupported & error) { send_error(fd, 501, error.what()); }
