@@ -74,6 +74,15 @@ prefilled only nine new tokens, and generated all 128 requested tokens at 10.878
 TPS. Its time to first token was 1.084 seconds, with `copied_kv_bytes=0` in the
 server log. Paged multi-stream reuse still needs full-model qualification.
 
+The actual two-stream 1K cold smoke passes: two admitted requests, complete
+streams, distinct stable response identities, and private marker isolation.
+The continued pair returns the correct sealed keys but misses both retained
+prefixes. A logged one-token checkpoint hits the bulk path's six-token minimum;
+terminal prefix retention needs investigation before the 64K concurrent run.
+These results are under `~/.cache/ds41-runs/concurrent-current/smoke/` and
+`smoke-continued/`, using runtime revision `063e1e3`. This is not successful
+concurrent KV-reuse qualification.
+
 A separate 24-request learning qualification captured real activations, but did
 not advance numerical evaluation during more than a minute of fully idle time.
 The watch was ended early as maintenance-deferred and inconclusive. It does not
@@ -93,10 +102,10 @@ decode TPS are historical comparison evidence, not current-build acceptance.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 34/34 targets pass, including real
+- Latest completed integrated CPU run: 36/36 targets pass, including real
   checkpoint-converter byte/resume checks, pinned payload ownership/retirement
-  and the concurrent HTTP acceptance client. The newly registered learning
-  acceptance client also passes its six evidence tests separately.
+  and both HTTP acceptance clients. The native CLI parser fixture also passes
+  in the server build.
 - Native model-free HTTP/disk lifecycle and CLI checks pass against the
   repository-built server sources. Tests cover streaming, continuation without
   snapshot copies, malformed framing, 400/500/503 handling, cancellation, shutdown,
