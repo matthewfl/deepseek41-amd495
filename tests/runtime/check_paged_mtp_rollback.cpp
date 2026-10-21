@@ -3,6 +3,7 @@
 #include "deepseek4/deepseek4_paged_prefix.h"
 #include "deepseek4/paged_mtp_target_memory.h"
 #include "ggml-cpu.h"
+#include "ggml-cuda/ds41-sample-layout.h"
 #include <cassert>
 #include <cstring>
 #include <vector>
@@ -37,6 +38,13 @@ int main() {
     for (size_t rows:{1U,2U,5U})
         assert(plan_paged_mtp_rollback(cache.plan,geometry,sizeof(DeepSeek4EngramTokens),rows)==
                DeepSeek4PagedMtpRollback::required_bytes(cache,uint32_t(rows)));
+    const size_t journal_images=plan_paged_mtp_journal_images(2,6,sizeof(ds41_sample_tail));
+    assert(journal_images==4*2*(12*8+sizeof(ds41_sample_tail)));
+    const auto rollback_plan=DeepSeek4PagedMtpRollback::required_bytes(cache,5);
+    const PagedMtpTargetMemoryLayout without_journals(rollback_plan,5120,100,2,4,32);
+    const PagedMtpTargetMemoryLayout with_journals(rollback_plan,5120,100,2,4,32,journal_images);
+    assert(with_journals.journals==without_journals.journals);
+    assert(with_journals.total>=without_journals.total+journal_images);
     auto * buffer = ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
     assert(buffer);
     const int32_t blocks[]{2, 0, 3, 1};

@@ -550,6 +550,22 @@ static bool ds4_build_fused_verify_graph(
         if (!buffer) { delete owner; return false; }
         ex.prefix_snapshot_buffer = std::shared_ptr<ggml_backend_buffer>(buffer,
             [](ggml_backend_buffer_t p){ggml_backend_buffer_free(p);});
+        if (prefix_snapshots->journal_data) {
+            if (!prefix_snapshots->journal_device_data ||
+                prefix_snapshots->journal_layers != size_t(w.n_layer) ||
+                prefix_snapshots->journal_prefixes != 4 ||
+                prefix_snapshots->journal_layer_bytes != 2*size_t(w.n_expert)*8+sizeof(ds41_sample_tail))
+                return false;
+            auto *journal_owner = new std::shared_ptr<void>(prefix_snapshots->owner);
+            auto journal_buffer = ggml_backend_cuda_buffer_from_device_ptr(
+                ggml_backend_cuda_get_device_id(backend),prefix_snapshots->journal_device_data,
+                prefix_snapshots->journal_layers*prefix_snapshots->journal_prefixes*
+                    prefix_snapshots->journal_layer_bytes,journal_owner,
+                [](void *p){delete static_cast<std::shared_ptr<void> *>(p);});
+            if (!journal_buffer) {delete journal_owner;return false;}
+            ex.prefix_journal_buffer = std::shared_ptr<ggml_backend_buffer>(journal_buffer,
+                [](ggml_backend_buffer_t p){ggml_backend_buffer_free(p);});
+        }
     }
     ex.vocab_split = vocab_split;
     fg.hash_ids.assign((size_t) w.n_layer, nullptr);
@@ -804,6 +820,21 @@ static bool ds4_build_fused_verify_graph(
             paged_mode ? nullptr : &ds4_comp_cache(*cache, w, il);
         const HcLayerWeightsCpu & hlw = hc_weights[(size_t) il];
         const int ratio = (int) w.compress_ratios[il];
+        ggml_tensor *prefix_journal = nullptr;
+        if (prefix_snapshots && prefix_snapshots->journal_data) {
+            prefix_journal = ggml_new_tensor_2d(ctx,GGML_TYPE_I64,
+                prefix_snapshots->journal_layer_bytes/8,prefix_snapshots->journal_prefixes);
+            auto *address = prefix_snapshots->journal_device_data + size_t(il)*
+                prefix_snapshots->journal_prefixes*prefix_snapshots->journal_layer_bytes;
+            if (ggml_backend_tensor_alloc(ex.prefix_journal_buffer.get(),prefix_journal,address)
+                    != GGML_STATUS_SUCCESS) return false;
+        }
+        const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {
+            if (!prefix_journal) return true;
+            if (!op || op->op != GGML_OP_DS41_ADAPTIVE_FFN) return false;
+            ggml_ds41_adaptive_ffn_set_prefix_journals(op,prefix_journal,first_row);
+            return true;
+        };
 
         const int lane_q = q;
         const int lane_start = 0;
@@ -1498,7 +1529,7 @@ static bool ds4_build_fused_verify_graph(
                         ctx, w, L, ggml_cont(ctx, fcol), hcol, 1,
                         ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,1,
                             ex.adaptive_rows->nb[1],size_t(lane_start+t)*ex.adaptive_rows->nb[1]):nullptr);
-                    if (!fo) { ffn_out = nullptr; break; }
+                    if (!fo || !capture_prefix_journal(fo,lane_start+t)) { ffn_out = nullptr; break; }
                     ffn_out = ffn_out ? ggml_concat(ctx, ffn_out, fo, 1) : fo;
                 }
             }
@@ -1536,6 +1567,7 @@ static bool ds4_build_fused_verify_graph(
                 ggml_tensor * one = build_moe_ffn(ctx, part, w, L, il, count,nullptr,
                     ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,count,
                         ex.adaptive_rows->nb[1],size_t(lane_start+first)*ex.adaptive_rows->nb[1]):nullptr);
+                if (!capture_prefix_journal(one,lane_start+first)) return false;
                 ffn_out = ffn_out ? ggml_concat(ctx, ffn_out, one, 1) : one;
             }
         }

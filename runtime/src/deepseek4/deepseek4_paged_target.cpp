@@ -28,7 +28,8 @@ struct Layout : PagedMtpTargetMemoryLayout {
     Layout(const DeepSeek4Weights &w,const DeepSeek4PagedCache &cache,size_t capture)
         : PagedMtpTargetMemoryLayout(deepseek4_paged_mtp_rollback_bytes(cache,max_rows),
               size_t(w.n_embd),size_t(w.n_vocab),capture,cache.plan.max_blocks_per_sequence,
-              sizeof(ds41_sample_row)) {
+              sizeof(ds41_sample_row),
+              plan_paged_mtp_journal_images(size_t(w.n_layer),size_t(w.n_expert),sizeof(ds41_sample_tail))) {
         if (w.n_embd<=0 || w.n_vocab<=0 || capture>size_t(w.n_layer))
             throw std::invalid_argument("paged target scratch geometry");
     }
@@ -161,6 +162,13 @@ bool DeepSeek4PagedTargetRound::verify(
         if (count > 1) {
             auto *mapped = static_cast<unsigned char *>(p.scratch->mapped_device_data());
             p.snapshots.device_data = mapped + (p.snapshots.data-p.bytes());
+            if (p.weights.adaptive_runtime) {
+                p.snapshots.journal_data = p.bytes()+p.layout.journals;
+                p.snapshots.journal_device_data = mapped+p.layout.journals;
+                p.snapshots.journal_layers = size_t(p.weights.n_layer);
+                p.snapshots.journal_layer_bytes = (2*size_t(p.weights.n_expert))*8+sizeof(ds41_sample_tail);
+                p.snapshots.journal_prefixes = max_rows-1;
+            }
         }
         // Engram lookup history is a CPU ring; snapshot only its accepted
         // prefix here. Tensor state images are produced in chronological graph
@@ -189,7 +197,7 @@ bool DeepSeek4PagedTargetRound::commit(uint32_t retained) {
         } else {
             ggml_backend_synchronize(p.backend);
             p.rollback.retain_prefix(*p.cache,retained,p.snapshots);
-            if (!p.observations.commit_prefix(retained)) { p.cancel(); return false; }
+            if (!p.observations.commit_prefix(retained,&p.snapshots)) { p.cancel(); return false; }
         }
         ggml_backend_synchronize(p.backend);
         if (!p.reservation->commit(int(retained))) {

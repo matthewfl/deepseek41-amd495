@@ -2516,7 +2516,8 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                 const auto rollback=plan_paged_mtp_rollback(paged_workspace,workspace_layers,
                                                            sizeof(DeepSeek4EngramTokens));
                 const PagedMtpTargetMemoryLayout target(rollback,out.n_embd,out.n_vocab,
-                    draft.capture_layers.size(),paged_workspace.max_blocks_per_sequence,sizeof(ds41_sample_row));
+                    draft.capture_layers.size(),paged_workspace.max_blocks_per_sequence,sizeof(ds41_sample_row),
+                    plan_paged_mtp_journal_images(out.n_layer,out.n_expert,sizeof(ds41_sample_tail)));
                 mtp_geometry.emplace();
                 auto &mtp=*mtp_geometry;
                 mtp.slots=paged_workspace.slots;mtp.capture_layers=draft.capture_layers.size();

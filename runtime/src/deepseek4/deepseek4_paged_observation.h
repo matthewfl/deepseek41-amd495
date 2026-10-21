@@ -4,6 +4,7 @@
 struct ggml_backend;
 namespace luce::deepseek4 { class AdaptiveMixedRegistry; }
 namespace luce::common {
+struct DeepSeek4PagedPrefixSnapshots;
 // Owns the actual registry journal backup until one paged target round decides
 // which rows survive. Destruction discards tentative observations after fence.
 class DeepSeek4PagedObservationTransaction {
@@ -16,7 +17,7 @@ public:
     void adopt(std::shared_ptr<luce::deepseek4::AdaptiveMixedRegistry> runtime,
                ggml_backend * backend, std::shared_ptr<void> lease, uint32_t rows);
     bool commit();
-    bool commit_prefix(uint32_t retained);
+    bool commit_prefix(uint32_t retained, const DeepSeek4PagedPrefixSnapshots *snapshots = nullptr);
     void discard();
 private:
     std::shared_ptr<luce::deepseek4::AdaptiveMixedRegistry> runtime_;

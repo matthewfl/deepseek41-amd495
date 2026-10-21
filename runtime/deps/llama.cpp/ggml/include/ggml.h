@@ -3126,6 +3126,12 @@ extern "C" {
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
         struct ggml_tensor * shared_out, int intermediate, float clamp);
     // Optional cumulative GPU-only expert usage journal; no route readback.
+    // Optional cumulative full-tail journal images after successive rows.
+    // Capture uses chronological q1 cadence before acceptance selects a prefix;
+    // images are contiguous I64 [journal_words,prefixes<=4], first_row is the
+    // burst offset of this operator's first input row. Counter-only is invalid.
+    GGML_API void ggml_ds41_adaptive_ffn_set_prefix_journals(
+        struct ggml_tensor *op,struct ggml_tensor *images,int first_row);
     GGML_API void ggml_ds41_adaptive_ffn_set_journal(struct ggml_tensor * op,struct ggml_tensor * counts);
 
     GGML_API struct ggml_tensor * ggml_ds4_moe_fused_combine_shared(

@@ -38,7 +38,8 @@ static __device__ __forceinline__ void ds41_capture_sample(
 static __device__ __forceinline__ void ds41_capture_rows(
     unsigned long long *counts,ds41_sample_tail *samples,
     const ds41_sample_row *rows,const float *input,const int32_t *ids,
-    const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens) {
+    const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens,
+    uint64_t *prefix_images=nullptr,int prefixes=0,int first_row=0) {
     __shared__ unsigned long long sequence;
     __shared__ int destination;
     __shared__ unsigned selected;
@@ -55,11 +56,12 @@ static __device__ __forceinline__ void ds41_capture_rows(
                 if(formats[expert]==4)atomicAdd(counts+experts+expert,1ull);
             }
         }
-        if(!samples || samples->magic!=DS41_SAMPLE_MAGIC || !samples->enabled ||
-           dim!=DS41_SAMPLE_WIDTH || used!=DS41_SAMPLE_ROUTES)continue;
+        __syncthreads();
+        if(samples && samples->magic==DS41_SAMPLE_MAGIC && samples->enabled &&
+           dim==DS41_SAMPLE_WIDTH && used==DS41_SAMPLE_ROUTES) {
         if(threadIdx.x==0) {
             sequence=++samples->counter;destination=-1;
-            if(selected&(1u<<t))
+            if(prefix_images ? ds41_sample_row_due(row,samples->cadence) : bool(selected&(1u<<t)))
                 destination=samples->records[0].sequence<=samples->records[1].sequence?0:1;
         }
         __syncthreads();
@@ -79,6 +81,15 @@ static __device__ __forceinline__ void ds41_capture_rows(
             }
         }
         __syncthreads();
+        }
+        __syncthreads();
+        if(prefix_images && first_row+t<prefixes) {
+            const size_t words=size_t(2*experts)+sizeof(ds41_sample_tail)/sizeof(uint64_t);
+            auto *destination=prefix_images+size_t(first_row+t)*words;
+            const auto *source=reinterpret_cast<const uint64_t*>(counts);
+            for(size_t i=threadIdx.x;i<words;i+=blockDim.x)destination[i]=source[i];
+        }
+        __syncthreads();
     }
 }
 
@@ -87,8 +98,9 @@ static __device__ __forceinline__ void ds41_capture_rows(
 static __global__ void ds41_capture_paged_rows(
     unsigned long long *counts,ds41_sample_tail *samples,
     const ds41_sample_row *rows,const float *input,const int32_t *ids,
-    const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens) {
-    ds41_capture_rows(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens);
+    const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens,
+    uint64_t *prefix_images=nullptr,int prefixes=0,int first_row=0) {
+    ds41_capture_rows(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens,prefix_images,prefixes,first_row);
 }
 static __global__ void ds41_capture_contiguous_rows(
     unsigned long long *counts,ds41_sample_tail *samples,const float *input,

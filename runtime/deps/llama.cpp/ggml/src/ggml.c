@@ -10062,6 +10062,17 @@ struct ggml_tensor * ggml_ds41_bulk_ffn(
     return result;
 }
 
+void ggml_ds41_adaptive_ffn_set_prefix_journals(
+        struct ggml_tensor *op,struct ggml_tensor *images,int first_row) {
+    GGML_ASSERT(op && op->op==GGML_OP_DS41_ADAPTIVE_FFN && op->src[7] && op->src[8]);
+    GGML_ASSERT(images && images->type==GGML_TYPE_I64 && ggml_is_contiguous(images));
+    GGML_ASSERT(images->ne[0]==ggml_nelements(op->src[7]) && images->ne[1]>=1 && images->ne[1]<=4);
+    GGML_ASSERT(images->ne[2]==1 && images->ne[3]==1);
+    GGML_ASSERT(first_row>=0 && first_row+op->ne[1]<=images->ne[1]+1);
+    op->src[9]=images;
+    ggml_set_op_params_i32(op,2,first_row);
+}
+
 void ggml_ds41_adaptive_ffn_set_journal(struct ggml_tensor * op,struct ggml_tensor * counts) {
     GGML_ASSERT(op && op->op == GGML_OP_DS41_ADAPTIVE_FFN);
     GGML_ASSERT(counts && counts->type == GGML_TYPE_I64 && ggml_is_contiguous(counts));

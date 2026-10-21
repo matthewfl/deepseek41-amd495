@@ -7264,6 +7264,7 @@ struct Ds4FusedVerifyCache {
         }
         std::shared_ptr<void> prefix_snapshot_owner;
         std::shared_ptr<ggml_backend_buffer> prefix_snapshot_buffer;
+        std::shared_ptr<ggml_backend_buffer> prefix_journal_buffer;
         ggml_tensor * capture = nullptr;  // f32 [n_embd*ncap,q], token-major
         ggml_tensor * argmax = nullptr;   // i32 [q], optional greedy output
         bool vocab_split = false;         // built with the cluster vocabulary split head
@@ -10849,6 +10850,11 @@ bool deepseek4_paged_gathered_step(
     key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->data)) : 0);
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->stride) : 0);
     key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->device_data)) : 0);
+    key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->journal_device_data)) : 0);
+    key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->journal_data)) : 0);
+    key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_layer_bytes) : 0);
+    key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_layers) : 0);
+    key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_prefixes) : 0);
     vc.counter++;
     DeepSeek4FusedDecodeGraph * fg = nullptr;
     Ds4FusedVerifyCache::Extra * ex = nullptr;

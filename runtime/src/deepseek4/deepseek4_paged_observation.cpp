@@ -1,5 +1,6 @@
 #include "deepseek4_paged_observation.h"
 #include "adaptive_mixed_registry.h"
+#include "deepseek4_paged_prefix_snapshots.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
 #include <stdexcept>
@@ -20,11 +21,17 @@ void DeepSeek4PagedObservationTransaction::adopt(
 bool DeepSeek4PagedObservationTransaction::commit() {
     return commit_prefix(rows_);
 }
-bool DeepSeek4PagedObservationTransaction::commit_prefix(uint32_t retained) {
+bool DeepSeek4PagedObservationTransaction::commit_prefix(uint32_t retained,const DeepSeek4PagedPrefixSnapshots *snapshots) {
     if (!active()) return true;
     if (retained > rows_) throw std::invalid_argument("paged observation prefix");
     if (!retained) { discard(); return true; }
     auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
+    if (retained < rows_) {
+        if (!snapshots) throw std::logic_error("accepted observation prefix image missing");
+        runtime_->restore_paged_journal_prefix(stream,snapshots->journal_data,
+            snapshots->journal_layer_bytes,snapshots->journal_layers,
+            snapshots->journal_prefixes,retained);
+    }
     if (!runtime_->commit_paged_batch(stream, retained)) return false;
     discard();
     return true;

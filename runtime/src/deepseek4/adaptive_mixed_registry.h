@@ -843,6 +843,21 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     // A gathered graph is one execution containing N retained target forwards;
     // never label it N q1 launches. Counts commit only after all readbacks pass.
+    void restore_paged_journal_prefix(hipStream_t stream,const unsigned char *images,
+        size_t layer_bytes,size_t layers,size_t prefixes,size_t retained) {
+        owner(stream);
+        if (!owner_freeze_ || owner_freeze_->keep_journal || !images ||
+            !retained || retained>prefixes || layers!=layers_.size() ||
+            layer_bytes!=journal_stride_*sizeof(uint64_t) || layers_.empty() ||
+            size_t(layers_.rbegin()->first)+1!=layers ||
+            journal_count_!=layers*journal_stride_)
+            throw std::logic_error("invalid retained observation image");
+        for (size_t layer=0;layer<layers;++layer)
+            check(hipMemcpyAsync(static_cast<uint64_t *>(journal_)+layer*journal_stride_,
+                images+(layer*prefixes+retained-1)*layer_bytes,layer_bytes,
+                hipMemcpyHostToDevice,stream));
+        check(hipStreamSynchronize(stream));
+    }
     bool commit_paged_batch(hipStream_t stream, size_t valid_rows) {
         owner(stream);
         if (!owner_freeze_ || !paged_journal_mode_ || valid_rows < 1 ||

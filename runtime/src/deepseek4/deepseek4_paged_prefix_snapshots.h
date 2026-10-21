@@ -15,5 +15,11 @@ struct DeepSeek4PagedPrefixSnapshots {
     size_t state_bytes = 0;
     uint32_t prefixes = 0;
     std::shared_ptr<void> owner;
+    // Distinct learning journal images, layer-major then accepted prefix.
+    unsigned char *journal_data = nullptr;
+    unsigned char *journal_device_data = nullptr;
+    size_t journal_layer_bytes = 0;
+    size_t journal_layers = 0;
+    size_t journal_prefixes = 0;
 };
 } // namespace luce::common

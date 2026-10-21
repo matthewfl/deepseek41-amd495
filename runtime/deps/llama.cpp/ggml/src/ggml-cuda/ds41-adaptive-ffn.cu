@@ -29,6 +29,14 @@ bool ggml_cuda_ds41_adaptive_ffn_supported(const ggml_tensor * dst) {
     if(dst->src[8] && (!dst->src[7] || dst->src[8]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[8]) || dst->src[8]->ne[0]!=4 || ggml_nelements(dst->src[8])!=4*dst->ne[1]))return false;
     for(int j=0;j<7;++j)if(!dst->src[j] || !ggml_is_contiguous(dst->src[j]))return false;
     if(dst->src[7] && (dst->src[7]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[7]) || (ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0] && ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0]+sizeof(ds41_sample_tail)/8)))return false;
+    if (dst->src[9] && (!dst->src[7] || !dst->src[8] ||
+        dst->src[9]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[9]) ||
+        ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0]+sizeof(ds41_sample_tail)/8 ||
+        dst->src[9]->ne[0]!=ggml_nelements(dst->src[7]) ||
+        dst->src[9]->ne[2]!=1 || dst->src[9]->ne[3]!=1 ||
+        dst->src[9]->ne[1]<1 || dst->src[9]->ne[1]>4 ||
+        ggml_get_op_params_i32(dst,2)<0 ||
+        ggml_get_op_params_i32(dst,2)+dst->ne[1]>dst->src[9]->ne[1]+1)) return false;
     int32_t inter=0;float limit=0;memcpy(&inter,dst->op_params,4);memcpy(&limit,(const char*)dst->op_params+4,4);
     const int64_t dim=dst->ne[0],routes=dst->src[1]->ne[0],experts=dst->src[3]->ne[0];
     return dim>=256&&dim<=8192&&dim%256==0&&dst->ne[1]>=1&&dst->ne[1]<=5&&dst->ne[2]==1&&dst->ne[3]==1&&
@@ -75,7 +83,9 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
         if(dst->src[8]) {
             auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
             auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
-            ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens);
+            ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens,
+                dst->src[9]?static_cast<uint64_t*>(dst->src[9]->data):nullptr,
+                dst->src[9]?int(dst->src[9]->ne[1]):0,ggml_get_op_params_i32(dst,2));
             CUDA_CHECK(cudaGetLastError());
         } else if(dst->src[7]) {
             auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
@@ -110,7 +120,9 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
     if(dst->src[8]) {
         auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
         auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
-        ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,1);
+        ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,1,
+            dst->src[9]?static_cast<uint64_t*>(dst->src[9]->data):nullptr,
+            dst->src[9]?int(dst->src[9]->ne[1]):0,ggml_get_op_params_i32(dst,2));
         CUDA_CHECK(cudaGetLastError());
     }
 }

@@ -52,6 +52,11 @@ static void check(int tokens,bool positioned) {
     auto rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,tokens);
     ggml_ds41_adaptive_ffn_set_journal(mixed,journal);
     if(positioned)mixed->src[8]=rows;
+    ggml_tensor *prefix_images=nullptr;
+    if(positioned) {
+        prefix_images=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,ggml_nelements(journal),tokens-1);
+        ggml_ds41_adaptive_ffn_set_prefix_journals(mixed,prefix_images,0);
+    }
     assert(ggml_backend_supports_op(backend,mixed));
     auto graph=ggml_new_graph_custom(ctx,256,false);
     ggml_build_forward_expand(graph,reference);ggml_build_forward_expand(graph,single_reference);ggml_build_forward_expand(graph,mixed);
@@ -110,6 +115,29 @@ static void check(int tokens,bool positioned) {
     for(const auto &record:captured->records)if(record.sequence) {
         assert(record.position>=65536 && record.position<uint64_t(65536+tokens));
         assert(record.request_hash==991 && record.precision_epoch==17);
+    }
+    if(prefix_images) {
+        std::vector<uint64_t> images(size_t(tokens-1)*empty.size());
+        ggml_backend_tensor_get(prefix_images,images.data(),0,images.size()*8);
+        for(int retained=1;retained<tokens;++retained) {
+            const auto *image=images.data()+size_t(retained-1)*empty.size();
+            uint64_t total=0;for(int e=0;e<experts;++e)total+=image[e];
+            assert(total==uint64_t(retained)*5);
+            const auto *tail=reinterpret_cast<const ds41_sample_tail *>(image+2*experts);
+            assert(tail->counter==uint64_t(retained));
+            for(const auto &record:tail->records)if(record.sequence) {
+                assert(record.sequence<=uint64_t(retained));
+                assert(record.position<uint64_t(65536+retained));
+                const int row=int(record.position-65536);
+                for(int d=0;d<dim;++d)assert(record.values[d]==input[size_t(row)*dim+d]);
+            }
+            // Cadence1 must preserve the two newest ACCEPTED rows even if
+            // later rejected rows overwrote both slots in the full journal.
+            uint64_t oldest=std::min(tail->records[0].sequence,tail->records[1].sequence);
+            uint64_t newest=std::max(tail->records[0].sequence,tail->records[1].sequence);
+            assert(newest==uint64_t(retained));
+            assert(oldest==uint64_t(std::max(0,retained-1)));
+        }
     }
     ggml_backend_buffer_free(buffer);ggml_free(ctx);ggml_backend_free(backend);
     std::cout<<"PASS GGML adaptive whole-FFN allocation/dispatch/weighting/shared/reused graph\n";

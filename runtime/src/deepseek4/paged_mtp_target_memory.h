@@ -45,13 +45,19 @@ inline size_t plan_paged_mtp_rollback(const DeepSeek4PagedCachePlan &cache,
     return paged_mtp_add(paged_mtp_snapshot_align(bytes),
         paged_mtp_multiply(rows - 1, paged_mtp_snapshot_align(state)));
 }
+inline size_t plan_paged_mtp_journal_images(size_t layers,size_t experts,size_t tail_bytes) {
+    return paged_mtp_multiply(4,paged_mtp_multiply(layers,
+        paged_mtp_add(paged_mtp_multiply(2*sizeof(uint64_t),experts),tail_bytes)));
+}
 struct PagedMtpTargetMemoryLayout {
-    size_t rollback = 0, embeddings, logits, features, tables, rows, total;
+    size_t rollback = 0, journals, embeddings, logits, features, tables, rows, total;
     PagedMtpTargetMemoryLayout(size_t rollback_bytes, size_t embedding, size_t vocabulary,
-                               size_t capture, size_t table_stride, size_t row_control_bytes) {
+                               size_t capture, size_t table_stride, size_t row_control_bytes,
+                               size_t journal_image_bytes = 0) {
         if (!embedding || !vocabulary || !capture || !table_stride || !row_control_bytes)
             throw std::invalid_argument("paged MTP target scratch geometry");
-        embeddings = paged_mtp_align(rollback_bytes);
+        journals = paged_mtp_snapshot_align(rollback_bytes);
+        embeddings = paged_mtp_align(paged_mtp_add(journals,journal_image_bytes));
         logits = paged_mtp_align(
             paged_mtp_add(embeddings, paged_mtp_multiply(5 * sizeof(float), embedding)));
         features = paged_mtp_align(
