@@ -14,7 +14,7 @@ The intended behavior is defined in [design.md](design.md).
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
 | Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. The official-artifact run produced six newly persisted local refinements and actual compact publication (0→1). Process-restart reuse remains unqualified. Default asynchronous rollback is implemented independently of the optional global-quality gate; CPU store/history, actual GPU owner/CAS/retry and fake-backend HTTP checks pass. Full-model rollback and cold-process reuse remain unqualified. All six persisted official-artifact candidates now pass candidate-specific native decode/bulk numerical checks against an independently decoded CPU reference on synthetic activations. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
-| Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. The 16 MiB metadata-pool retention bug is fixed and passes a production-shaped CPU reproduction. On retry, one 65,550-token request completed (473.96 prefill TPS, 13 output tokens); the second failed on execution-workspace admission after 288.85 seconds. The pair failed qualification; the short output is not a complete decode-speed sample. Workspace overlap is being traced before another retry. Full-model concurrent throughput and continuation remain unqualified. |
+| Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Cold two-stream 64K serving now passes the HTTP runtime and marker-isolation screen (299.98 seconds). Each stream ended naturally at 13 output tokens, so this does not qualify complete decode throughput. The immediate continuation pair failed graph-bank admission; bank-aware cache eviction is being stress-tested and extended to include host graph metadata. Continued serving and full-model concurrent MTP remain unqualified. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
 | Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
 | MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. The first combined startup failed admission. A subsequent quiescent baseline-retirement handoff resampled actual headroom and successfully admitted the draft without weakening the host guard. Actual integrated MTP generated 32 tokens at 1K context, with native acceptance rate 0.85 and 8.966 decode TPS. Streaming usage propagation is fixed and the unchanged strict qualifier now passes the actual 1K/32-token MTP smoke test (0.85 acceptance, 9.064 decode TPS). The complete 64K MTP request passes the strict execution qualifier but is slower: 243.47 prefill TPS and 5.764 decode TPS, with 0.7268 acceptance. Its continuation repeats prefill rather than reusing KV; it was cancelled. Full-model rollback and continued MTP remain unqualified. Concurrent MTP still needs the integration described in concurrent-mtp.md. |
@@ -796,4 +796,30 @@ including final alignment and the mapped owner's metadata page. Embedding 5120,
 vocabulary 129280, three draft layers and capture layers 36–38 match the target.
 The record is copied into the current model-run evidence directory
 `~/.cache/ds41-runs/official-integrated/concurrent-admitted/peer-retirement-fixed/`.
-That AR2 retry is running; no outcome is claimed yet.
+That AR2 retry completed: both cold requests pass, while the immediate
+continuation pair fails. See the current results below.
+
+
+## Current full-model concurrency result
+
+The `peer-retirement-fixed` run passes cold two-stream runtime and private-marker
+isolation at 65,550 tokens per stream. Reported prefill latencies are 138.10 and
+296.45 seconds; the second includes waiting behind other staged work and is not
+an isolated compute rate. Both outputs end at 13 tokens, making their reported
+3.34/4.74 decode TPS incomplete throughput samples. During the second prefill,
+the fenced peer handoff releases 6,519,230,464 bytes of derived graph ownership
+and avoids the previous allocation failure without increasing bank capacity.
+
+Immediate continuation then fails a 651,046,912-byte graph-buffer reservation.
+The cache's native-free-memory heuristic did not account for retained arenas
+mapped into locked host memory. A subsequent short learning request cannot
+allocate its staging cache either. The server remains unpoisoned with zero swap,
+but is stopped normally after preserving metrics; no learning/publication or
+restart-reuse success is claimed from that attempt.
+
+The new constrained GPU fixture catches this retention problem without a model
+load. Exact native-arena bank admission is implemented; its first stress run
+also exposes a host-metadata allocation before that boundary, which is being
+covered by the same LRU policy. The separate bulk-to-MTP component test passes
+accepted/rejected cases with actual bulk staging, two capture layers and prefix
+restore; that is not a full-model launch qualification.
