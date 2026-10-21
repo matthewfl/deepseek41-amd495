@@ -60,6 +60,8 @@ struct Domain {
     bool checkpoint_saved = false;
     int sampling_top_k = 0;
     bool bulk = false, observed_bulk_round = false;
+    bool exercise_wide_verify = false;
+    uint32_t verified_widths = 0;
     Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false)
         : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
           sampling_top_k(top_k), bulk(use_bulk) {
@@ -176,8 +178,10 @@ struct Domain {
             if (!request.active) continue;
             if (request.prefilling) plan.prefills.push_back({request.slot, 1});
             else {
-                const int cap = std::min(request.limit - int(request.outcome.tokens.size()),
-                    std::array<int, 3>{2, 1, 3}[size_t(request.decode_steps) % 3]);
+                const int requested_cap = exercise_wide_verify
+                    ? std::array<int, 5>{5, 4, 3, 2, 1}[size_t(request.decode_steps) % 5]
+                    : std::array<int, 3>{2, 1, 3}[size_t(request.decode_steps) % 3];
+                const int cap = std::min(request.limit - int(request.outcome.tokens.size()), requested_cap);
                 assert(cap > 0);
                 const bool allow = speculative && (!fallback || request.decode_steps % 3 != 1);
                 plan.decode.push_back({request.slot, request.pending, allow, cap});
@@ -219,6 +223,13 @@ struct Domain {
             request.pending = output.token;
             request.outcome.accepted += output.spec_accepted;
             request.outcome.proposed += output.spec_proposed;
+            // Each successful target_step increments offered by q-1 only
+            // after its real target verify finishes. Observe actual verified
+            // width, rather than assuming the requested output cap was used.
+            if (exercise_wide_verify && output.spec_proposed) {
+                assert(output.spec_proposed < 5);
+                verified_widths |= uint32_t(1) << (output.spec_proposed + 1);
+            }
             ++request.decode_steps;
             assert(sequence(request).kv_seq_len == request.prompt.size() + request.outcome.tokens.size() - 1);
         }
@@ -352,6 +363,29 @@ void check_draft_reload(DeepSeek4Backend &backend,
     Access::configure_draft_path(backend, "");
     std::fprintf(stderr, "PASS active draft unload refusal; drained real GGUF reload; retained prefix MTP q1-reference exact\n");
 }
+// Verify the mapped source/reader graph at every supported speculative
+// width, comparing the real engine to independent one-token execution.
+void check_wide_mapped_verify(DeepSeek4Backend & backend,
+                             ds41_fixture::AdaptiveFixture & adaptive, ggml_backend_t gpu) {
+    constexpr int limit = 24;
+    const auto expected = reference(backend, adaptive, gpu, 0, limit, 0, true);
+    Domain domain(backend, adaptive, gpu, 0, true);
+    domain.exercise_wide_verify = true;
+    auto & request = domain.add(0, false, false, limit);
+    int rounds = 0;
+    while (request.outcome.tokens.size() < size_t(limit)) {
+        domain.advance(true, false);
+        assert(++rounds < 600);
+    }
+    domain.retire(request);
+    compare(expected, request.outcome);
+    constexpr uint32_t required = (1u << 2) | (1u << 3) | (1u << 4) | (1u << 5);
+    assert((domain.verified_widths & required) == required);
+    assert(domain.observed_bulk_round && request.outcome.accepted > 0);
+    std::fprintf(stderr,
+        "PASS actual bulk257 mapped source/reader verify widths2/3/4/5 "
+        "mask0x%x tokens/KV/features/samples exact isolated q1\n", domain.verified_widths);
+}
 // History length and lane topology change the real gathered graph shape.
 // This intentionally small component bank cannot retain all those arenas.
 void check_many_shape_pressure(DeepSeek4Backend & backend,
@@ -459,10 +493,12 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
     assert(selected == "baseline" || selected == "bulk" || selected == "lru" ||
-           selected == "lifecycle" || selected == "transition");
+           selected == "lifecycle" || selected == "transition" || selected == "wide");
     const bool transition_only = selected == "transition";
-    const bool bulk_only = selected == "bulk" || transition_only, lru_only = selected == "lru";
+    const bool wide_only = selected == "wide";
+    const bool bulk_only = selected == "bulk" || transition_only || wide_only, lru_only = selected == "lru";
     const bool lifecycle_only = selected == "lifecycle";
+    if (wide_only) setenv("LUCE_DS4_SPEC_Q", "5", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
@@ -516,6 +552,8 @@ int main() {
             check(backend, adaptive, gpu, reject, true, true, 8);
             } else if (transition_only) {
                 if (!reject) check_long_short_transition(backend, adaptive, gpu);
+            } else if (wide_only) {
+                if (!reject) check_wide_mapped_verify(backend, adaptive, gpu);
             } else check(backend, adaptive, gpu, reject, false, false, 0, true);
             Access::release_draft(backend);
         }
