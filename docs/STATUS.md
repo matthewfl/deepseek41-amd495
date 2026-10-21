@@ -67,6 +67,19 @@ in Git. Component correctness and full-model qualification are distinguished bel
   The focused CPU eligibility test passes. The full-model HTTP follow-up above
   confirms generated-prefix reuse. Component evidence:
   `~/.cache/ds41-runs/completion-kv-gpu-312ad2d/`.
+- **HTTP completion lifecycle:** `75b3573` adds a model-free test through the
+  actual HTTP server, scheduler and prefix-cache transaction. It verifies
+  completion capture, pending-token exclusion, restoration on the next request,
+  and no publication after unsafe stop or TCP disconnect. All existing lifecycle
+  checks and the new cases passed in the ABI-coherent isolated executable under
+  GDB. Evidence: `~/.cache/ds41-runs/completion-http-fixture/oracle-gdb.log`.
+- **Short q4 concurrent HTTP screen:** both 1K requests and their continuations
+  passed marker isolation and actual speculation. The cold screen was accepted;
+  the continuation qualifier was **not accepted**, because telemetry did not
+  witness two simultaneously decoding sequences. This does not qualify concurrent
+  decode throughput or establish a serving error. Evidence: `pair-1k/` and
+  `pair-1k-continued/` under the q4 full-model run directory. The server then
+  drained and exited normally under GDB (exit 0).
 - **Wider-width investigation:** three actual native-MXFP8 projection shapes
   with synthetic weights were measured under the same production TLS overrides
   and executor defaults. All 12 q2–5 results were bit-exact to q1. Combined
