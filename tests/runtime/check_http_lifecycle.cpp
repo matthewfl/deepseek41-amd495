@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <ifaddrs.h>
 #include <fstream>
+#include <map>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -85,6 +86,120 @@ struct ConcurrentFixture final : SeqEngine {
     }
     void retire(int slot) override{if(slots.is_active(slot))++retirements;slots.retire(slot);}
     bool token_is_eos(int32_t)const override{return false;}
+};
+// Real HTTP/scheduler/cache policy with only numerical execution replaced.
+struct CompletionFixture final : SeqEngine {
+    struct State {
+        bool active = false;
+        int position = 0;
+        std::vector<int32_t> prompt, consumed;
+        PrefixCaptureTicket pending;
+    } state[2];
+    std::map<uint64_t, std::vector<int32_t>> payloads;
+    std::vector<int32_t> last_completion;
+    std::atomic<bool> hold_decode{false};
+    std::atomic<int> completions{0}, restores{0}, retirements{0}, prefilled_rows{0}, decoded_rows{0};
+    int slot_count() const override { return 2; }
+    int max_context() const override { return 1024; }
+    bool supports_prefix_store() const override { return true; }
+    size_t estimate_prefix_store_bytes(int tokens) const override { return 64 + size_t(tokens) * 4; }
+    AdmitResult admit(uint64_t id, const std::vector<int32_t> &prompt,
+                      const SamplerCfg &sampler) override {
+        return admit_with_prefix(id, prompt, sampler, {});
+    }
+    AdmitResult admit_with_prefix(uint64_t, const std::vector<int32_t> &prompt,
+                                  const SamplerCfg &, const PrefixStorePlan &plan) override {
+        AdmitResult result;
+        int slot = 0;
+        while (slot < 2 && state[slot].active) ++slot;
+        if (slot == 2) { result.status = AdmitResult::Status::busy; return result; }
+        auto &current = state[slot];
+        current = {};
+        current.active = true;
+        current.prompt = prompt;
+        current.pending = plan.capture;
+        result.status = AdmitResult::Status::admitted;
+        result.slot = slot;
+        result.prefix_store.capture = plan.capture;
+        if (plan.restore.valid()) {
+            result.prefix_store.restore_attempted = true;
+            const auto found = payloads.find(plan.restore.id);
+            if (found != payloads.end() && int(found->second.size()) == plan.restore.tokens &&
+                found->second.size() < prompt.size() &&
+                std::equal(found->second.begin(), found->second.end(), prompt.begin())) {
+                current.consumed = found->second;
+                current.position = int(current.consumed.size());
+                result.prefix_store.restored = plan.restore;
+                ++restores;
+            } else result.prefix_store.invalidated = plan.restore;
+        }
+        return result;
+    }
+    StepPlanLimits step_plan_limits(int decoders) const override { return {2-decoders,64,128,1}; }
+    PrefixStoreEvent save(int slot, PrefixCaptureTicket ticket) {
+        auto &current = state[slot];
+        assert(current.position == ticket.checkpoint.tokens);
+        payloads[ticket.checkpoint.id] = current.consumed;
+        PrefixStoreEvent result;
+        result.status = PrefixStoreEvent::Status::saved;
+        result.ticket = ticket;
+        result.bytes = estimate_prefix_store_bytes(current.position);
+        result.elapsed_us = 1;
+        return result;
+    }
+    StepResult step(const StepPlan &plan) override {
+        StepResult result;
+        for (auto row : plan.prefills) {
+            auto &current = state[row.slot];
+            int end = std::min(int(current.prompt.size()), current.position + row.max_tokens);
+            if (current.pending.valid()) end = std::min(end, current.pending.checkpoint.tokens);
+            prefilled_rows += end - current.position;
+            current.position = end;
+            current.consumed.assign(current.prompt.begin(), current.prompt.begin() + end);
+            PrefillOutput output;
+            output.slot = row.slot;
+            if (current.pending.valid() && end == current.pending.checkpoint.tokens) {
+                output.prefix_store = save(row.slot, current.pending);
+                current.pending = {};
+            }
+            if (end == int(current.prompt.size())) {
+                output.status = PrefillOutput::Status::completed;
+                output.token = 0;
+            }
+            result.prefills.push_back(output);
+        }
+        for (auto row : plan.decode) {
+            auto &current = state[row.slot];
+            const int width = row.allow_speculation ? std::min(3, row.max_new_tokens) : 1;
+            current.consumed.push_back(row.token);
+            current.consumed.insert(current.consumed.end(), size_t(width - 1), 0);
+            current.position += width;
+            decoded_rows += width;
+            DecodeOutput output;
+            output.slot = row.slot;
+            output.token = 0;
+            output.committed_tokens.assign(size_t(width - 1), 0);
+            output.spec_accepted = uint64_t(width - 1);
+            output.spec_proposed = uint64_t(width - 1);
+            result.decode.push_back(output);
+            while (hold_decode.load()) std::this_thread::sleep_for(1ms);
+        }
+        return result;
+    }
+    int completion_prefix_tokens(int slot, const std::vector<int32_t> &delivered) const override {
+        const auto &current = state[slot];
+        return delivered_completion_prefix_tokens(current.position, int(current.prompt.size()),
+                                                   current.consumed, delivered);
+    }
+    PrefixStoreEvent capture_completion_prefix(int slot, PrefixCaptureTicket ticket) override {
+        auto result = save(slot, ticket);
+        last_completion = state[slot].consumed;
+        ++completions;
+        return result;
+    }
+    void discard_prefix_store(PrefixStoreRef ref) override { payloads.erase(ref.id); }
+    void retire(int slot) override { state[slot].active = false; ++retirements; }
+    bool token_is_eos(int32_t) const override { return false; }
 };
 int connect_to(int port) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -246,6 +361,79 @@ void streaming_execution_metadata() {
             assert(emitter.emit_finish(1, &timings).empty());
         }
     }
+}
+
+void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &base_config) {
+    CompletionFixture completion_fixture;
+    auto completion_backend = std::make_unique<test::FakeServingBackend>();
+    completion_backend->concurrent_engine = &completion_fixture;
+    luce::engine::LuceEngine completion_engine(std::move(completion_backend));
+    auto completion_config = base_config;
+    completion_config.port = unused_port();
+    completion_config.prefix_cache_cap = 2;
+    completion_config.concurrent_prefix_cache = true;
+    // Keep this lifecycle test independent of a model's chat delimiters. The
+    // second HTTP prompt explicitly extends the first consumed token prefix.
+    completion_config.chat_template_src = "{{ messages[0]['content'] }}";
+    HttpServer completion_server(completion_engine, tokenizer, completion_config);
+    std::thread completion_listener([&] { assert(completion_server.run() == 0); });
+    bool ready = false;
+    for (int i = 0; i < 500; ++i) {
+        const int fd = connect_to(completion_config.port);
+        if (fd >= 0) { close(fd); ready = true; break; }
+        std::this_thread::sleep_for(2ms);
+    }
+    assert(ready);
+    auto completion_wire = [](const std::string &content, int maximum, bool stream = false,
+                              const std::string &stop = "") {
+        json body{{"model", "fixture"}, {"messages", json::array({
+            {{"role", "user"}, {"content", content}}})}, {"max_tokens", maximum},
+            {"temperature", 0}, {"stream", stream}};
+        if (!stop.empty()) body["stop"] = json::array({stop});
+        const auto text = body.dump();
+        return "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+            std::to_string(text.size()) + "\r\n\r\n" + text;
+    };
+    contains(request(completion_config.port, completion_wire("a", 4)), "200 OK");
+    assert(completion_fixture.completions.load() == 1);
+    assert(completion_fixture.prefilled_rows.load() == 1);
+    assert(completion_fixture.last_completion == std::vector<int32_t>({0, 0, 0, 0}));
+    // Prompt(1) + generated(4), less the emitted pending bonus(1), gives4.
+    const auto continued = request(completion_config.port, completion_wire("aaaaab", 4));
+    contains(continued, "200 OK");
+    assert(completion_fixture.restores.load() == 1);
+    assert(completion_fixture.prefilled_rows.load() == 3); // only two new rows
+    assert(completion_fixture.last_completion.size() == 9);
+    assert(completion_fixture.completions.load() == 2);
+    const int before_stop = completion_fixture.completions.load();
+    contains(request(completion_config.port, completion_wire("b", 8, false, "aa")), "200 OK");
+    assert(completion_fixture.completions.load() == before_stop);
+    const int before_cancel = completion_fixture.retirements.load();
+    const int decoded_before_cancel = completion_fixture.decoded_rows.load();
+    completion_fixture.hold_decode.store(true);
+    const int cancelled = connect_to(completion_config.port);
+    assert(cancelled >= 0);
+    const auto cancel_wire = completion_wire("c", 100, true);
+    assert(send(cancelled, cancel_wire.data(), cancel_wire.size(), MSG_NOSIGNAL) == ssize_t(cancel_wire.size()));
+    char first_stream_bytes[4096];
+    assert(recv(cancelled, first_stream_bytes, sizeof(first_stream_bytes), 0) > 0);
+    for (int i = 0; i < 500 && completion_fixture.decoded_rows.load() == decoded_before_cancel; ++i)
+        std::this_thread::sleep_for(1ms);
+    assert(completion_fixture.decoded_rows.load() > decoded_before_cancel);
+    linger cancel_reset{1, 0};
+    setsockopt(cancelled, SOL_SOCKET, SO_LINGER, &cancel_reset, sizeof(cancel_reset));
+    close(cancelled);
+    completion_fixture.hold_decode.store(false);
+    for (int i = 0; i < 500 && completion_fixture.retirements.load() == before_cancel; ++i)
+        std::this_thread::sleep_for(2ms);
+    assert(completion_fixture.retirements.load() == before_cancel + 1);
+    assert(completion_fixture.completions.load() == before_stop);
+    contains(request(completion_config.port, "GET /health HTTP/1.1\r\n\r\n"), "200 OK");
+    completion_server.request_stop();
+    completion_listener.join();
+    assert(!completion_engine.is_serving());
+
+    std::fprintf(stderr, "PASS HTTP completion-prefix publication/restore; pending excluded; unsafe stop/disconnect skipped\n");
 }
 
 int main() {
@@ -542,4 +730,5 @@ int main() {
     assert(concurrent.admissions==2&&concurrent.retirements==2&&concurrent.batched_steps>0);
     assert(concurrent.pool.active_sequence_count()==0);
     working_server.request_stop();working_listener.join();
+    completion_cache_http_lifecycle(tokenizer, parallel_config);
 }
