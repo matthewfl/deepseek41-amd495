@@ -121,3 +121,8 @@ add_test(NAME ds41-gpu-dspark-head-sizing COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-head-sizing>")
 set_tests_properties(ds41-gpu-dspark-head-sizing PROPERTIES LABELS gpu TIMEOUT 60
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_HEAD_SIZING_HIP=1")
+
+# Actual hipCUB candidate selection versus its payload-free scratch query.
+ds41_gpu_fixture(ds41-gpu-top-k-cub-sizing tests/runtime/check_top_k_cub_sizing.cu)
+target_compile_definitions(ds41-gpu-top-k-cub-sizing PRIVATE
+    $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
