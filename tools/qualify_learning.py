@@ -67,11 +67,20 @@ def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], lo
     for sample in snapshots:
         value = sample["backend"]
         evidence.sampling_observed |= counter(value, "maintenance", "samples_offered") > counter(initial, "maintenance", "samples_offered")
-        outcome = value.get("expert_quality", {}).get("outcome", "")
+        quality = value.get("expert_quality", {})
+        previous_quality = initial.get("expert_quality", {})
+        fresh = ("sequence" not in previous_quality or
+                 int(quality.get("sequence", 0)) > int(previous_quality["sequence"]))
+        outcome = quality.get("outcome", "") if fresh else ""
         evidence.local_acceptance_observed |= outcome in {"accepted_local", "candidate_queued", "restart_revalidated"}
         evidence.local_rejection_observed |= outcome in {"rejected_local", "restart_rejected"}
         evidence.candidate_queue_observed |= outcome == "candidate_queued"
-        evidence.compact_publication_observed |= counter(value, "owner", "compact_published") > counter(initial, "owner", "compact_published")
+        if "owner" in value:
+            # A delayed initial owner snapshot is a baseline, never evidence
+            # that historical compact publications happened during this run.
+            if "owner" not in initial:
+                initial["owner"] = dict(value["owner"])
+            evidence.compact_publication_observed |= counter(value, "owner", "compact_published") > counter(initial, "owner", "compact_published")
         evidence.restart_revalidation_observed |= outcome == "restart_revalidated"
     evidence.local_acceptance_observed |= bool(re.search(r"\[ds41-requantize\].* accepted=1\b", log))
     evidence.local_rejection_observed |= bool(re.search(r"\[ds41-requantize\].* accepted=0\b", log))

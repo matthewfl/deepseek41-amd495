@@ -62,6 +62,15 @@ class QualificationEvidenceTests(unittest.TestCase):
             (directory / "1.bin").write_bytes(b"tampered")
             self.assertEqual(MODULE.valid_artifacts(root), set())
 
+    def test_stale_initial_verdict_is_not_new_learning(self):
+        evidence = MODULE.Evidence()
+        old = {"expert_quality": {"sequence": 9, "outcome": "candidate_queued"}}
+        MODULE.update_evidence(evidence, dict(old), [{"backend": old}])
+        self.assertFalse(evidence.local_acceptance_observed)
+        self.assertFalse(evidence.candidate_queue_observed)
+        MODULE.update_evidence(evidence, {}, [{"backend": {"owner": {"compact_published": 15}}}])
+        self.assertFalse(evidence.compact_publication_observed)
+
     def test_prompts_vary_at_start(self):
         prompts = [MODULE.prompt(i) for i in range(32)]
         self.assertEqual(len(set(prompts)), 32)
