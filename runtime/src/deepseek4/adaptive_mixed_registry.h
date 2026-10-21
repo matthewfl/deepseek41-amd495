@@ -905,9 +905,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     bool pump_owner_idle(hipStream_t stream) {
         owner(stream);
-        if (owner_freeze_ || maintenance_state_->foreground.load() != 1 ||
-            maintenance_state_->evaluators.load() != 0 || !baseline_ready() ||
-            severe_request_cancel())
+        if (owner_freeze_ || failed_.load(std::memory_order_acquire) ||
+            maintenance_state_->stopping.load(std::memory_order_acquire) ||
+            maintenance_state_->foreground.load() != 1 ||
+            maintenance_state_->evaluators.load() != 0)
             return false;
         if (metadata_failed_.load())
             throw std::runtime_error("pinned owner metadata exhausted");
@@ -926,9 +927,20 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             // Foreground ownership excludes new GPU inference. Event-aware collect
             // and install preserve existing upload/use completion and payload leases.
             collect();
-            consume_journal();
+            // Partial baseline coverage and severe pressure restrict optional
+            // publication, but must not prevent optional-first reclamation. Only
+            // the sole idle owner may retire these event-protected descriptors.
+            const bool reclamation_only = !baseline_ready() || severe_request_cancel() ||
+                maintenance_state_->pressure.load(std::memory_order_acquire);
+            if (!reclamation_only)
+                consume_journal();
             consume_pressure();
             apply_demotions();
+            if (reclamation_only) {
+                collect();
+                (void)stats();
+                return true;
+            }
             schedule_compact_capacity();
             apply_demotions();
             if (auto_promote_)
