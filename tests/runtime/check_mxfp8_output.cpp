@@ -45,7 +45,12 @@ struct PoolBudget final : ggml_cuda_workspace_provider {
 };
 
 static void check(ggml_backend_t backend, int tokens, int groups, bool precise,
-                  bool permuted = false, bool broadcast = false) {
+                  bool permuted = false, bool broadcast = false, PoolBudget *observed = nullptr) {
+    if (observed) {
+        ggml_backend_cuda_trim_pool(backend);
+        assert(!observed->used);
+        observed->peak = 0;
+    }
     constexpr int K = 256, M = 97; // Odd output stride catches incorrect temporary ldc.
     auto *ctx = ggml_init(
         {64 * ggml_tensor_overhead() + ggml_graph_overhead_custom(64, false), nullptr, true});
@@ -84,6 +89,10 @@ static void check(ggml_backend_t backend, int tokens, int groups, bool precise,
            GGML_STATUS_SUCCESS);
     auto *graph = ggml_new_graph_custom(ctx, 64, false);
     ggml_build_forward_expand(graph, out);
+    ggml_cuda_graph_pool_estimate pool_bound;
+    assert(ggml_backend_cuda_size_graph_pool(
+        ggml_backend_get_default_buffer_type(backend), graph, &pool_bound));
+    assert(pool_bound.complete && !pool_bound.unsupported_nodes);
     auto allocator = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
     assert(ggml_gallocr_alloc_graph(allocator, graph));
     assert(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
@@ -135,6 +144,11 @@ static void check(ggml_backend_t backend, int tokens, int groups, bool precise,
                      hipMemcpyDeviceToHost) == hipSuccess);
     for (auto c : canary)
         assert(c == 0x5a);
+    if (observed) {
+        assert(observed->peak <= pool_bound.total_charge);
+        std::printf("MXFP8 checked graph scratch peak%zu bound%zu retained%zu\n",
+            observed->peak, pool_bound.total_charge, pool_bound.retained_charge);
+    }
     ggml_gallocr_free(allocator);
     ggml_backend_buffer_free(output);
     ggml_backend_buffer_free(inputs);
@@ -158,7 +172,7 @@ int main() {
         assert(ggml_backend_cuda_set_workspace_provider(constrained, budget));
         for (bool permuted : {false, true})
             for (bool broadcast : {false, true})
-                check(constrained, 2057, 3, false, permuted, broadcast);
+                check(constrained, 2057, 3, false, permuted, broadcast, budget.get());
         ggml_backend_cuda_trim_pool(
             constrained); // Retire thread copy staging and captured pool owners.
         ggml_backend_free(constrained);

@@ -7329,6 +7329,10 @@ static ggml_cuda_pool_fragment ggml_cuda_size_node_pool(const ggml_tensor *node,
         case GGML_OP_MUL_MAT:
         case GGML_OP_MUL_MAT_ID:
             return ggml_cuda_size_matrix_pool(node, device);
+        case GGML_OP_FLASH_ATTN_EXT:
+            return ggml_cuda_size_flash_attn_pool(node, device);
+        case GGML_OP_TOP_K:
+            return ggml_cuda_size_top_k_pool(node, device);
         case GGML_OP_MEAN:
             if (ggml_nrows(node->src[0]) == 1 && node->src[0]->ne[0] > 65536) {
                 out.reason = "generic CUB mean workspace not covered";
@@ -7393,7 +7397,7 @@ bool ggml_backend_cuda_size_graph_pool(ggml_backend_buffer_type_t type,
         result->reason = "requires gfx1151 legacy pool";
         return false;
     }
-    if (ggml_cuda_qwen4exp_enabled()) {
+    if (ggml_cuda_qwen4exp_enabled() || ggml_cuda_qwen4exp_graph()) {
         result->reason = "Qwen-specific retained fusion owners not qualified";
         return false;
     }
