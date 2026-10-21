@@ -125,6 +125,16 @@ also passed, at 175.43 prefill TPS and 12.27 decode TPS. Continuing the actual
 and committed all 128 requested outputs at **10.948 decode TPS**, with 1.351-second
 client-observed TTFT. Continued-request reuse is not a cold-prefill measurement.
 
+At 114.66 seconds after the continuation finished, a saved idle snapshot showed
+24 completed evaluator calls and `waiting_older_validation`. The worker consumed
+84 accepted samples, with no idle errors or poisoning. The memory decision was
+reserve-only moderate, with maintenance permitted, zero PSI and zero process
+swap. This demonstrates an operating idle evaluator under that policy, not
+candidate acceptance or publication: only two validation request transitions and
+no training transitions had been observed. Shutdown then exited normally without
+the earlier workspace-detach error. See `idle-later-metrics.json` and its timed
+observation alongside the benchmark evidence.
+
 Current evidence is under `~/.cache/ds41-runs/official-integrated/bounded-pack/`:
 `cold-64k.json`, `continued-64k.json`, `smoke-1k.json`, per-request memory snapshots,
 `build-evidence.json`, `process.json` and `server-gdb.log`. The binary uses the
