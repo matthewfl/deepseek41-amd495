@@ -6,6 +6,17 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
+- **Current development gate:** accepted-prefix state snapshots are implemented
+  (`c2e9a80`), but are not yet qualified for serving. The first tiny GPU test
+  exposed snapshot binding before graph reset; `5ea7b39` fixes that ordering.
+  The next run exposed a second real issue: `commit_paged_batch(valid_rows)`
+  counts retained forwards but keeps the whole tentative observation journal.
+  A partial acceptance therefore retains rejected expert route/sample effects.
+  The exact journal assertion fails, and remains unchanged. A bounded prefix
+  observation merge is required before another full-model benchmark. Evidence:
+  `~/.cache/ds41-runs/prefix-commit-gpu-{c2e9a80,5ea7b39}/target.log`.
+  The previous full-model results below describe the earlier qualified binary;
+  the server is stopped while this development gate is resolved.
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
 - **Earlier paged performance:** production mapped WMMA with per-lane eligibility
