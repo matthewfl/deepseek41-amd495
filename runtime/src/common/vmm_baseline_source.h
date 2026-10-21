@@ -185,18 +185,19 @@ public:
   // Blocking startup bootstrap only. Once serving, the catalog does all reload
   // work asynchronously and exposes degraded readiness until coverage is full.
   static std::shared_ptr<VmmBaselineCatalog>
-  bootstrap(const std::shared_ptr<VmmBaselineSource> &source, size_t resident_limit=SIZE_MAX) {
+  bootstrap(const std::shared_ptr<VmmBaselineSource> &source, size_t resident_limit = SIZE_MAX) {
     auto catalog = VmmBaselineCatalog::create_pinned(
-        source->pool_, [source](int layer, size_t group) {
-          return source->load(layer, group);
-        });
+        source->pool_, [source](int layer, size_t group) { return source->load(layer, group); });
     catalog->set_resident_limit(resident_limit);
-    size_t used=0;
+    size_t used = 0;
     for (auto &l : source->layers_)
       for (size_t g = 0; g < l.arena->group_count(); g++) {
-        const size_t bytes=l.arena->group_bytes();
-        if(bytes<=resident_limit-used){catalog->adopt(l.spec.layer,g,source->load(l.spec.layer,g));used+=bytes;}
-        else catalog->adopt_missing(l.spec.layer,g,bytes);
+        const size_t bytes = l.arena->group_bytes();
+        if (bytes <= resident_limit - used) {
+          catalog->adopt(l.spec.layer, g, source->load(l.spec.layer, g));
+          used += bytes;
+        } else
+          catalog->adopt_missing(l.spec.layer, g, bytes);
       }
     catalog->start();
     return catalog;

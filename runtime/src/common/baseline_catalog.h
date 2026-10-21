@@ -45,7 +45,7 @@ private:
     double frequency = 0;
     uint64_t last = 0;
     std::shared_ptr<Group> owner;
-    size_t bytes=0;
+    size_t bytes = 0;
   };
   std::shared_ptr<PinnedOwnerPool> pool_;
   std::pmr::vector<Entry> entries_;
@@ -54,8 +54,8 @@ private:
   ExpertDemandQueue demands_;
   mutable std::mutex mutex_;
   std::mutex demand_gate_;
-  size_t resident_limit_=SIZE_MAX,resident_bytes_=0,total_bytes_=0;
-  uint64_t demand_epoch_=0;
+  size_t resident_limit_ = SIZE_MAX, resident_bytes_ = 0, total_bytes_ = 0;
+  uint64_t demand_epoch_ = 0;
   std::function<uint64_t()> growth_probe_;
   std::mutex shutdown_mutex_;
   bool shutdown_done_ = false;
@@ -148,9 +148,12 @@ private:
             return;
           i = next_demand_locked();
           if (i == entries_.size() && recovery_) {
-            i=0;
-            while(i<entries_.size()&&(entries_[i].owner||entries_[i].bytes>resident_limit_-resident_bytes_))++i;
-            if(i==entries_.size())recovery_=false;
+            i = 0;
+            while (i < entries_.size() &&
+                   (entries_[i].owner || entries_[i].bytes > resident_limit_ - resident_bytes_))
+              ++i;
+            if (i == entries_.size())
+              recovery_ = false;
           }
           if (i == entries_.size())
             break;
@@ -160,39 +163,68 @@ private:
         }
         // Only the catalog worker replaces physical groups. Invocation leases
         // and pending demands protect users; never unmap a live GPU reader.
-        bool room=false;
-        bool postpone=false;
-        while(!room) {
-          const uint64_t physical_headroom=growth_probe_?growth_probe_():UINT64_MAX;
+        bool room = false;
+        bool postpone = false;
+        while (!room) {
+          const uint64_t physical_headroom = growth_probe_ ? growth_probe_() : UINT64_MAX;
           std::shared_ptr<Group> retired;
           {
             std::unique_lock<std::mutex> lock(mutex_);
-            if(stop_||fatal_)return;
-            const uint64_t growth=std::min<uint64_t>(physical_headroom,resident_limit_-resident_bytes_);
-            room=entries_[i].bytes<=growth;
-            if(room)break;
-            if(!demands_.requested(i)){recovery_=false;postpone=true;break;}
-            size_t victim=entries_.size();
-            BaselineVictim best;
-            for(size_t j=0;j<entries_.size();++j) {
-              const auto&e=entries_[j];
-              BaselineVictim candidate{j,e.frequency,e.last,bool(e.owner),demands_.requested(j),e.owner&&e.owner.use_count()!=1};
-              if(baseline_victim_eligible(candidate)&&(victim==entries_.size()||baseline_victim_before(candidate,best))){victim=j;best=candidate;}
+            if (stop_ || fatal_)
+              return;
+            const uint64_t growth =
+                std::min<uint64_t>(physical_headroom, resident_limit_ - resident_bytes_);
+            room = entries_[i].bytes <= growth;
+            if (room)
+              break;
+            if (!demands_.requested(i)) {
+              recovery_ = false;
+              postpone = true;
+              break;
             }
-            if(victim==entries_.size()){wake_.wait_for(lock,std::chrono::milliseconds(25));continue;}
-            retired=std::move(entries_[victim].owner);
-            resident_bytes_-=retired->charged_bytes();
-            status_.reclaimed_bytes+=retired->charged_bytes();
-            ++status_.missing_groups;missing_.store(true,std::memory_order_release);status_.ready=false;
+            size_t victim = entries_.size();
+            BaselineVictim best;
+            for (size_t j = 0; j < entries_.size(); ++j) {
+              const auto &e = entries_[j];
+              BaselineVictim candidate{j,
+                                       e.frequency,
+                                       e.last,
+                                       bool(e.owner),
+                                       demands_.requested(j),
+                                       e.owner && e.owner.use_count() != 1};
+              if (baseline_victim_eligible(candidate) &&
+                  (victim == entries_.size() || baseline_victim_before(candidate, best))) {
+                victim = j;
+                best = candidate;
+              }
+            }
+            if (victim == entries_.size()) {
+              wake_.wait_for(lock, std::chrono::milliseconds(25));
+              continue;
+            }
+            retired = std::move(entries_[victim].owner);
+            resident_bytes_ -= retired->charged_bytes();
+            status_.reclaimed_bytes += retired->charged_bytes();
+            ++status_.missing_groups;
+            missing_.store(true, std::memory_order_release);
+            status_.ready = false;
           }
-          auto health=retired->health_probe();retired.reset();
-          if(!health->load()){std::lock_guard<std::mutex> lock(mutex_);fatal_=true;status_.reason=Reason::source_failure;wake_.notify_all();return;}
+          auto health = retired->health_probe();
+          retired.reset();
+          if (!health->load()) {
+            std::lock_guard<std::mutex> lock(mutex_);
+            fatal_ = true;
+            status_.reason = Reason::source_failure;
+            wake_.notify_all();
+            return;
+          }
         }
-        if(postpone)break;
+        if (postpone)
+          break;
         std::shared_ptr<Group> owner;
         try {
           owner = loader_(layer, group);
-          if (!owner || !owner->resident() || owner->charged_bytes()!=entries_[i].bytes)
+          if (!owner || !owner->resident() || owner->charged_bytes() != entries_[i].bytes)
             throw std::runtime_error("baseline reload not resident");
         } catch (...) {
           std::lock_guard<std::mutex> lock(mutex_);
@@ -204,7 +236,7 @@ private:
         }
         {
           std::lock_guard<std::mutex> lock(mutex_);
-          resident_bytes_+=owner->charged_bytes();
+          resident_bytes_ += owner->charged_bytes();
           entries_[i].owner = std::move(owner);
           --status_.missing_groups;
           missing_.store(status_.missing_groups != 0, std::memory_order_release);
@@ -291,28 +323,41 @@ public:
   // spendable NEW physical bytes after current host/cgroup/execution guards.
   void set_growth_probe(std::function<uint64_t()> probe) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if(growth_probe_)throw std::logic_error("baseline growth probe already bound");
-    growth_probe_=std::move(probe);
+    if (growth_probe_)
+      throw std::logic_error("baseline growth probe already bound");
+    growth_probe_ = std::move(probe);
   }
   void recover_with_headroom(uint64_t headroom) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if(stop_||fatal_||headroom==UINT64_MAX)return;
-    constexpr uint64_t runway=1ull<<30;
-    const uint64_t growth=std::min(runway,headroom);
-    const size_t target=resident_bytes_+size_t(std::min<uint64_t>(growth,total_bytes_-resident_bytes_));
-    resident_limit_=std::max(resident_limit_,target);
-    recovery_=resident_limit_>resident_bytes_&&status_.missing_groups;
+    if (stop_ || fatal_ || headroom == UINT64_MAX)
+      return;
+    constexpr uint64_t runway = 1ull << 30;
+    const uint64_t growth = std::min(runway, headroom);
+    const size_t target =
+        resident_bytes_ + size_t(std::min<uint64_t>(growth, total_bytes_ - resident_bytes_));
+    resident_limit_ = std::max(resident_limit_, target);
+    recovery_ = resident_limit_ > resident_bytes_ && status_.missing_groups;
     wake_.notify_all();
   }
   void set_resident_limit(size_t bytes) {
-    if(worker_.joinable()||!bytes||bytes<resident_bytes_)throw std::invalid_argument("baseline resident limit");
-    resident_limit_=bytes;
+    if (worker_.joinable() || !bytes || bytes < resident_bytes_)
+      throw std::invalid_argument("baseline resident limit");
+    resident_limit_ = bytes;
   }
   // Missing groups retain canonical source geometry and load on demand.
-  void adopt_missing(int layer,size_t group,size_t bytes) {
-    if(stop_||worker_.joinable()||!bytes||bytes>resident_limit_||index_.count({layer,group}))throw std::invalid_argument("invalid missing baseline adoption");
-    const size_t i=entries_.size();entries_.push_back({layer,group,0,0,{},bytes});
-    try{index_.emplace(std::make_pair(layer,group),i);total_bytes_+=bytes;}catch(...){entries_.pop_back();throw;}
+  void adopt_missing(int layer, size_t group, size_t bytes) {
+    if (stop_ || worker_.joinable() || !bytes || bytes > resident_limit_ ||
+        index_.count({layer, group}))
+      throw std::invalid_argument("invalid missing baseline adoption");
+    const size_t i = entries_.size();
+    entries_.push_back({layer, group, 0, 0, {}, bytes});
+    try {
+      index_.emplace(std::make_pair(layer, group), i);
+      total_bytes_ += bytes;
+    } catch (...) {
+      entries_.pop_back();
+      throw;
+    }
   }
   // Startup-only adoption; ownership remains bounded by the admitted limit.
   void adopt(int layer, size_t group, std::shared_ptr<Group> owner) {
@@ -321,13 +366,14 @@ public:
     if (index_.count({layer, group}))
       throw std::invalid_argument("duplicate baseline group");
     const size_t i = entries_.size();
-    const size_t bytes=owner->charged_bytes();
-    if(bytes>resident_limit_-resident_bytes_)throw std::invalid_argument("baseline startup exceeds admitted capacity");
-    entries_.push_back({layer, group, 0, 0, std::move(owner),bytes});
+    const size_t bytes = owner->charged_bytes();
+    if (bytes > resident_limit_ - resident_bytes_)
+      throw std::invalid_argument("baseline startup exceeds admitted capacity");
+    entries_.push_back({layer, group, 0, 0, std::move(owner), bytes});
     try {
       index_.emplace(std::make_pair(layer, group), i);
-      resident_bytes_+=bytes;
-      total_bytes_+=bytes;
+      resident_bytes_ += bytes;
+      total_bytes_ += bytes;
     } catch (...) {
       entries_.pop_back();
       throw;
@@ -338,11 +384,13 @@ public:
       throw std::invalid_argument("baseline catalog startup");
     demands_.initialize(entries_.size());
     status_.total_groups = entries_.size();
-    status_.missing_groups=0;
-    for(const auto&e:entries_)if(!e.owner)++status_.missing_groups;
-    missing_.store(status_.missing_groups!=0,std::memory_order_release);
+    status_.missing_groups = 0;
+    for (const auto &e : entries_)
+      if (!e.owner)
+        ++status_.missing_groups;
+    missing_.store(status_.missing_groups != 0, std::memory_order_release);
     status_.ready = !status_.missing_groups;
-    status_.reason = status_.ready?Reason::ready:Reason::pressure_reclaimed;
+    status_.reason = status_.ready ? Reason::ready : Reason::pressure_reclaimed;
     worker_ = std::thread([this] {
       try {
         run();
@@ -396,12 +444,15 @@ public:
         throw std::out_of_range("unknown expert group demand");
       indices.push_back(it->second);
     }
-    size_t working_set=0;
-    for(size_t j=0;j<indices.size();++j)if(std::find(indices.begin(),indices.begin()+j,indices[j])==indices.begin()+j){
-      const size_t bytes=entries_[indices[j]].bytes;
-      if(bytes>resident_limit_-working_set)throw std::runtime_error("expert invocation working set exceeds admitted baseline capacity");
-      working_set+=bytes;
-    }
+    size_t working_set = 0;
+    for (size_t j = 0; j < indices.size(); ++j)
+      if (std::find(indices.begin(), indices.begin() + j, indices[j]) == indices.begin() + j) {
+        const size_t bytes = entries_[indices[j]].bytes;
+        if (bytes > resident_limit_ - working_set)
+          throw std::runtime_error(
+              "expert invocation working set exceeds admitted baseline capacity");
+        working_set += bytes;
+      }
     size_t admitted = 0;
     try {
       for (size_t i : indices) {
@@ -430,9 +481,10 @@ public:
       wake_.notify_all();
       throw;
     }
-    const uint64_t epoch=++demand_epoch_;
+    const uint64_t epoch = ++demand_epoch_;
     for (size_t i : indices) {
-      entries_[i].frequency+=1;entries_[i].last=epoch;
+      entries_[i].frequency += 1;
+      entries_[i].last = epoch;
       demands_.release(i);
     }
     return result;

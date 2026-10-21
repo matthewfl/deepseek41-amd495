@@ -9,66 +9,147 @@
 #include <memory_resource>
 #include <vector>
 struct FakeGroup {
- std::shared_ptr<std::atomic<int>> physical;std::shared_ptr<std::atomic<bool>> health=std::make_shared<std::atomic<bool>>(true);
- explicit FakeGroup(std::shared_ptr<std::atomic<int>> count):physical(std::move(count)){assert(++*physical<=2);}
- ~FakeGroup(){--*physical;}
- bool resident()const{return true;}size_t charged_bytes()const{return 1024;}
- auto health_probe()const{return health;}
+  std::shared_ptr<std::atomic<int>> physical;
+  std::shared_ptr<std::atomic<bool>> health = std::make_shared<std::atomic<bool>>(true);
+  explicit FakeGroup(std::shared_ptr<std::atomic<int>> count) : physical(std::move(count)) {
+    assert(++*physical <= 2);
+  }
+  ~FakeGroup() {
+    --*physical;
+  }
+  bool resident() const {
+    return true;
+  }
+  size_t charged_bytes() const {
+    return 1024;
+  }
+  auto health_probe() const {
+    return health;
+  }
 };
-static void catalog_lifecycle(){
- using namespace luce::common;using Catalog=BaselineCatalog<FakeGroup>;
- auto physical=std::make_shared<std::atomic<int>>(0);auto pool=PinnedOwnerPool::create(1u<<20);
- const auto main_thread=std::this_thread::get_id();std::atomic<int> loads=0;
- auto catalog=Catalog::create_pinned(pool,[&](int,size_t){assert(std::this_thread::get_id()!=main_thread);++loads;return std::make_shared<FakeGroup>(physical);});
- catalog->set_resident_limit(2048);catalog->adopt(0,0,std::make_shared<FakeGroup>(physical));catalog->adopt(0,1,std::make_shared<FakeGroup>(physical));catalog->adopt_missing(0,2,1024);catalog->start();
- assert(catalog->has_missing_groups()&&!catalog->ready());
- auto first=catalog->acquire_groups({{0,0}});auto second=catalog->acquire_groups({{0,2}});
- assert(loads==1&&*physical==2); // Group0 lease protected; group1 replaced.
- auto pending=std::async(std::launch::async,[&]{return catalog->acquire_groups({{0,1}});});
- assert(pending.wait_for(std::chrono::milliseconds(60))==std::future_status::timeout);
- first.clear();assert(pending.wait_for(std::chrono::seconds(2))==std::future_status::ready);
- auto restored=pending.get();assert(loads==2&&*physical==2);
- bool denied=false;try{catalog->acquire_groups({{0,0},{0,1},{0,2}});}catch(const std::runtime_error&){denied=true;}assert(denied);
- restored.clear();second.clear();catalog->shutdown();catalog.reset();assert(*physical==0);
+static void catalog_lifecycle() {
+  using namespace luce::common;
+  using Catalog = BaselineCatalog<FakeGroup>;
+  auto physical = std::make_shared<std::atomic<int>>(0);
+  auto pool = PinnedOwnerPool::create(1u << 20);
+  const auto main_thread = std::this_thread::get_id();
+  std::atomic<int> loads = 0;
+  auto catalog = Catalog::create_pinned(pool, [&](int, size_t) {
+    assert(std::this_thread::get_id() != main_thread);
+    ++loads;
+    return std::make_shared<FakeGroup>(physical);
+  });
+  catalog->set_resident_limit(2048);
+  catalog->adopt(0, 0, std::make_shared<FakeGroup>(physical));
+  catalog->adopt(0, 1, std::make_shared<FakeGroup>(physical));
+  catalog->adopt_missing(0, 2, 1024);
+  catalog->start();
+  assert(catalog->has_missing_groups() && !catalog->ready());
+  auto first = catalog->acquire_groups({{0, 0}});
+  auto second = catalog->acquire_groups({{0, 2}});
+  assert(loads == 1 && *physical == 2); // Group0 lease protected; group1 replaced.
+  auto pending = std::async(std::launch::async, [&] { return catalog->acquire_groups({{0, 1}}); });
+  assert(pending.wait_for(std::chrono::milliseconds(60)) == std::future_status::timeout);
+  first.clear();
+  assert(pending.wait_for(std::chrono::seconds(2)) == std::future_status::ready);
+  auto restored = pending.get();
+  assert(loads == 2 && *physical == 2);
+  bool denied = false;
+  try {
+    catalog->acquire_groups({{0, 0}, {0, 1}, {0, 2}});
+  } catch (const std::runtime_error &) {
+    denied = true;
+  }
+  assert(denied);
+  restored.clear();
+  second.clear();
+  catalog->shutdown();
+  catalog.reset();
+  assert(*physical == 0);
 }
-static void catalog_host_recovery(){
- using namespace luce::common;using Catalog=BaselineCatalog<FakeGroup>;
- auto physical=std::make_shared<std::atomic<int>>(0);auto pool=PinnedOwnerPool::create(1u<<20);auto headroom=std::make_shared<std::atomic<uint64_t>>(0);
- const std::weak_ptr<std::atomic<uint64_t>> weak_headroom=headroom;
- auto catalog=Catalog::create_pinned(pool,[&](int,size_t){return std::make_shared<FakeGroup>(physical);});
- catalog->set_resident_limit(1024);catalog->set_growth_probe([weak_headroom]{const auto owner=weak_headroom.lock();return owner?owner->load():0;});
- catalog->adopt(0,0,std::make_shared<FakeGroup>(physical));catalog->adopt_missing(0,1,1024);catalog->start();
- // A stale quiet sample cannot allocate past the fresh physical admission.
- catalog->recover_with_headroom(1024);std::this_thread::sleep_for(std::chrono::milliseconds(60));assert(*physical==1);
- *headroom=1024;catalog->recover_with_headroom(1024);
- const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(2);
- while(!catalog->ready()&&std::chrono::steady_clock::now()<end)std::this_thread::sleep_for(std::chrono::milliseconds(2));
- assert(catalog->ready()&&*physical==2&&!catalog->has_missing_groups());
- headroom.reset(); // The catalog may outlive its telemetry/registry owner.
- catalog->request_severe_reclaim(1024);catalog->grant_reclaim_after_drain();
- while(*physical!=1&&std::chrono::steady_clock::now()<end)std::this_thread::sleep_for(std::chrono::milliseconds(2));
- assert(*physical==1);catalog->recover_with_headroom(1024);
- std::this_thread::sleep_for(std::chrono::milliseconds(60));assert(*physical==1);
- catalog->shutdown();catalog.reset();assert(*physical==0);
+static void catalog_host_recovery() {
+  using namespace luce::common;
+  using Catalog = BaselineCatalog<FakeGroup>;
+  auto physical = std::make_shared<std::atomic<int>>(0);
+  auto pool = PinnedOwnerPool::create(1u << 20);
+  auto headroom = std::make_shared<std::atomic<uint64_t>>(0);
+  const std::weak_ptr<std::atomic<uint64_t>> weak_headroom = headroom;
+  auto catalog = Catalog::create_pinned(
+      pool, [&](int, size_t) { return std::make_shared<FakeGroup>(physical); });
+  catalog->set_resident_limit(1024);
+  catalog->set_growth_probe([weak_headroom] {
+    const auto owner = weak_headroom.lock();
+    return owner ? owner->load() : 0;
+  });
+  catalog->adopt(0, 0, std::make_shared<FakeGroup>(physical));
+  catalog->adopt_missing(0, 1, 1024);
+  catalog->start();
+  // A stale quiet sample cannot allocate past the fresh physical admission.
+  catalog->recover_with_headroom(1024);
+  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+  assert(*physical == 1);
+  *headroom = 1024;
+  catalog->recover_with_headroom(1024);
+  const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  while (!catalog->ready() && std::chrono::steady_clock::now() < end)
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  assert(catalog->ready() && *physical == 2 && !catalog->has_missing_groups());
+  headroom.reset(); // The catalog may outlive its telemetry/registry owner.
+  catalog->request_severe_reclaim(1024);
+  catalog->grant_reclaim_after_drain();
+  while (*physical != 1 && std::chrono::steady_clock::now() < end)
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  assert(*physical == 1);
+  catalog->recover_with_headroom(1024);
+  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+  assert(*physical == 1);
+  catalog->shutdown();
+  catalog.reset();
+  assert(*physical == 0);
 }
-int main(){
- catalog_lifecycle();catalog_host_recovery();
- using namespace luce::common;
- constexpr uint64_t GiB=1ull<<30,mandatory=40*GiB,full=140*GiB,layer=4*GiB;
- auto all=admit_baseline_startup(192*GiB,mandatory,full,layer);assert(!all.partial&&all.resident_limit==full);
- auto partial=admit_baseline_startup(120*GiB,mandatory,full,layer);assert(partial.partial&&partial.resident_limit==80*GiB);
- assert(partial.resident_limit+mandatory==120*GiB);
- for(auto available:std::array<uint64_t,3>{39*GiB,40*GiB,43*GiB}) {bool failed=false;try{admit_baseline_startup(available,mandatory,full,layer);}catch(...){failed=true;}assert(failed);}
- // Synthetic same-policy demand lifecycle: two resident groups, missing third.
- // The requested resident and live GPU lease cannot be victims. Once that
- // lease retires, replacement occurs within the original admitted footprint.
- std::array<BaselineVictim,3> entries{{{0,1,2,true,false,true},{1,10,3,true,true,false},{2,0,0,false,true,false}}};
- assert(!baseline_victim_eligible(entries[0])&&!baseline_victim_eligible(entries[1])&&!baseline_victim_eligible(entries[2]));
- entries[0].leased=false;assert(baseline_victim_eligible(entries[0]));
- std::pmr::monotonic_buffer_resource memory;ExpertDemandQueue q(&memory);q.initialize(entries.size());q.request(2);
- assert(q.next([&](size_t i){return !entries[i].resident;})==2);
- size_t bytes=2*layer,limit=2*layer;entries[0].resident=false;bytes-=layer;entries[2].resident=true;bytes+=layer;assert(bytes==limit);
- q.release(2);assert(q.next([&](size_t i){return !entries[i].resident;})==entries.size());
- BaselineVictim cold{0,1,2,true,false,false},hot{1,2,1,true,false,false};assert(baseline_victim_before(cold,hot));
- std::cout<<"PASS mandatory guards, partial compact coverage and lease-safe bounded demand replacement policy\n";
+int main() {
+  catalog_lifecycle();
+  catalog_host_recovery();
+  using namespace luce::common;
+  constexpr uint64_t GiB = 1ull << 30, mandatory = 40 * GiB, full = 140 * GiB, layer = 4 * GiB;
+  auto all = admit_baseline_startup(192 * GiB, mandatory, full, layer);
+  assert(!all.partial && all.resident_limit == full);
+  auto partial = admit_baseline_startup(120 * GiB, mandatory, full, layer);
+  assert(partial.partial && partial.resident_limit == 80 * GiB);
+  assert(partial.resident_limit + mandatory == 120 * GiB);
+  for (auto available : std::array<uint64_t, 3>{39 * GiB, 40 * GiB, 43 * GiB}) {
+    bool failed = false;
+    try {
+      admit_baseline_startup(available, mandatory, full, layer);
+    } catch (...) {
+      failed = true;
+    }
+    assert(failed);
+  }
+  // Synthetic same-policy demand lifecycle: two resident groups, missing third.
+  // The requested resident and live GPU lease cannot be victims. Once that
+  // lease retires, replacement occurs within the original admitted footprint.
+  std::array<BaselineVictim, 3> entries{
+      {{0, 1, 2, true, false, true}, {1, 10, 3, true, true, false}, {2, 0, 0, false, true, false}}};
+  assert(!baseline_victim_eligible(entries[0]) && !baseline_victim_eligible(entries[1]) &&
+         !baseline_victim_eligible(entries[2]));
+  entries[0].leased = false;
+  assert(baseline_victim_eligible(entries[0]));
+  std::pmr::monotonic_buffer_resource memory;
+  ExpertDemandQueue q(&memory);
+  q.initialize(entries.size());
+  q.request(2);
+  assert(q.next([&](size_t i) { return !entries[i].resident; }) == 2);
+  size_t bytes = 2 * layer, limit = 2 * layer;
+  entries[0].resident = false;
+  bytes -= layer;
+  entries[2].resident = true;
+  bytes += layer;
+  assert(bytes == limit);
+  q.release(2);
+  assert(q.next([&](size_t i) { return !entries[i].resident; }) == entries.size());
+  BaselineVictim cold{0, 1, 2, true, false, false}, hot{1, 2, 1, true, false, false};
+  assert(baseline_victim_before(cold, hot));
+  std::cout << "PASS mandatory guards, partial compact coverage and lease-safe bounded demand "
+               "replacement policy\n";
 }
