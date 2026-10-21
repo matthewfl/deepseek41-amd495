@@ -10,6 +10,7 @@ import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import signal
 import time
@@ -105,6 +106,16 @@ def read_stream(response, started: float) -> dict:
             "response_id": response_id}
 
 
+def require_speculation(usage: dict) -> None:
+    """Require native execution evidence, not merely a loaded draft model."""
+    if usage.get("spec_decode_ran") is not True:
+        raise RuntimeError("required speculation did not run: usage.spec_decode_ran must be true")
+    rate = usage.get("accept_rate")
+    if (type(rate) not in (int, float) or not math.isfinite(rate) or
+            not 0 <= rate <= 1):
+        raise RuntimeError("required speculation has invalid usage.accept_rate (expected finite 0..1)")
+
+
 def summarize(measured: dict, target: int, requested_output: int) -> dict:
     usage = measured["usage"]
     timing = usage.get("timings", {})
@@ -120,6 +131,11 @@ def summarize(measured: dict, target: int, requested_output: int) -> dict:
         "requested_context_tokens": target,
         "actual_prompt_tokens": prompt,
         "committed_output_tokens": output,
+        "spec_decode_ran": usage.get("spec_decode_ran"),
+        "speculation_accept_rate": usage.get("accept_rate"),
+        # Native HTTP exposes a ratio, not accepted/proposed integer counts.
+        "speculation_accepted_tokens": None,
+        "speculation_proposed_tokens": None,
         "requested_output_tokens": requested_output,
         "uncached_prompt": cold,
         "prefilled_tokens": prefilled,
@@ -141,6 +157,8 @@ def main():
     parser.add_argument("--context-tokens", type=int, default=65536)
     parser.add_argument("--output-tokens", type=int, default=64)
     parser.add_argument("--deadline", type=float, default=600, help="whole-run deadline in seconds")
+    parser.add_argument("--require-speculation", action="store_true",
+                        help="fail unless native usage confirms speculative decode and a valid acceptance rate")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--prompt-file", type=Path, help="corpus repeated/cropped to requested length")
     source.add_argument("--continue-from", type=Path,
@@ -156,7 +174,8 @@ def main():
     if not corpus:
         parser.error("prompt corpus must not be empty")
     result = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": args.url,
-              "concurrency": 1, "deadline_s": args.deadline}
+              "concurrency": 1, "deadline_s": args.deadline,
+              "speculation_required": args.require_speculation}
     try:
         with deadline(args.deadline):
             if args.continue_from:
@@ -184,6 +203,8 @@ def main():
                 measured = read_stream(response, started)
             result.update(summarize(measured, args.context_tokens, args.output_tokens))
             result["count_endpoint_prompt_tokens"] = counted
+            if args.require_speculation:
+                require_speculation(measured["usage"])
             if args.continue_from and not result["cached_prefix_tokens"]:
                 raise RuntimeError("continuation did not reuse any cached prefix")
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
