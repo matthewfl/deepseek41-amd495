@@ -935,12 +935,18 @@ static bool ds4_build_fused_verify_graph(
             paged_gather_off = comp_offset;
             // Indexed paged decode reads canonical F16 history through a
             // logical-to-physical map. Only the small raw/current span is staged.
-            const bool direct_paged = w.shared_index_topk && w.head_dim == 512 &&
-                w.n_rot == 64 && w.n_head % 4 == 0 &&
-                w.n_indexer_top_k > 0 && w.n_indexer_top_k <= 1024 && ratio > 0 && std::all_of(paged_rows->at((size_t) il).begin(),
-                    paged_rows->at((size_t) il).end(), [&](const auto & row) {
-                        return row.compressed_history.size() > size_t(w.n_indexer_top_k);
-                    });
+            const auto direct_paged_lane = [&](const auto & row) {
+                return w.shared_index_topk && w.head_dim == 512 &&
+                    w.n_rot == 64 && w.n_head % 4 == 0 &&
+                    w.n_indexer_top_k > 0 && w.n_indexer_top_k <= 1024 && ratio > 0 &&
+                    row.compressed_history.size() > size_t(w.n_indexer_top_k);
+            };
+            // Arithmetic eligibility belongs to each lane. A newly admitted
+            // short peer must not switch an older lane between scalar F32
+            // and WMMA F16 attention, nor may a qN threshold crossing do so.
+            const bool any_direct_paged = std::any_of(
+                paged_rows->at((size_t) il).begin(), paged_rows->at((size_t) il).end(),
+                direct_paged_lane);
             ggml_tensor * raw_stage = nullptr;
             ggml_tensor * comp_stage = nullptr;
             if (independent) {
@@ -951,7 +957,7 @@ static bool ds4_build_fused_verify_graph(
                     (size_t) (7 * w.n_layer * q + il * q) * sizeof(int64_t));
                 raw_stage = ggml_set_rows(ctx, raw_stage, ggml_cont(ctx, batched_proj.kv), current_rows);
                 ggml_build_forward_expand(gf, raw_stage);
-                if (comp_count > 0 && !direct_paged) {
+                if (comp_count > 0 && !any_direct_paged) {
                     indices = ggml_view_1d(ctx, ex.paged_gather, comp_count,
                         (size_t) comp_begin * sizeof(int32_t));
                     comp_stage = ggml_get_rows(ctx, cplc.comp_kv, indices);
@@ -961,6 +967,7 @@ static bool ds4_build_fused_verify_graph(
             for (int t = 0; t < q; ++t) {
                 const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
                 auto & px = ex.paged[(size_t) il * q + t];
+                const bool direct_paged = direct_paged_lane(rows);
                 ggml_tensor * raw_history = rows.raw_history.empty() ? nullptr
                     : raw_stage ? ggml_view_2d(ctx, raw_stage, w.head_dim,
                         rows.raw_history.size(), raw_stage->nb[1],

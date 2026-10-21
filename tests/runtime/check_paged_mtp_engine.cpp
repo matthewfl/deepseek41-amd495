@@ -494,8 +494,14 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru" ||
-           selected == "lifecycle" || selected == "transition" || selected == "wide");
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma");
+    const bool wmma_only = selected == "wmma";
+    if (wmma_only) {
+        setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
+        setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
+        setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
+    }
+    const size_t streaming_before = ggml_backend_cuda_get_mla_stream_topk_launch_count();
     const bool transition_only = selected == "transition";
     const bool wide_only = selected == "wide";
     const bool bulk_only = selected == "bulk" || transition_only || wide_only, lru_only = selected == "lru";
@@ -570,4 +576,9 @@ int main() {
         check_many_shape_pressure(backend, adaptive, gpu);
         Access::release_draft(backend);
     }
+    if (wmma_only) {
+        assert(ggml_backend_cuda_get_mla_stream_topk_launch_count() > streaming_before);
+        std::fprintf(stderr, "PASS mapped WMMA engine profile executed matrix attention\n");
+    }
+
 }
