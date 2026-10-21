@@ -35,16 +35,19 @@ in Git. Component correctness and full-model qualification are distinguished bel
   tests pass, as does the mapped-to-legacy transition. The normal full-model
   rerun in `paged-wmma/initialized-gathers/` completed cold 64K/256 at
   **469.10 prefill / 8.239 decode TPS**, then the previously failing fresh
-  112-token/40-output request completed at 12.207 decode TPS. That single-long
-  reproduction is fixed; the two-long/continuation lifecycle is being tested.
+  112-token/40-output request completed at 12.207 decode TPS. Both the single-long reproduction and the two-long/continuation/fresh-short
+  lifecycle now pass on the fixed build.
   Both throughput targets remain unmet on this build.
-- **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
-  runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
-  Early EOS leaves concurrent decode throughput unqualified.
-- **Current rerun:** revision `75d64f3` completed the cold pair in 293.15 seconds and
-  the continued pair in 27.19 seconds. The first subsequent short learning request hit a HIP illegal-memory-access
-  error during decode and the server aborted (exit 134). No learning result is
-  claimed; that long-to-short lifecycle is now under investigation.
+- **Concurrent AR and lifecycle:** the fixed build completed two cold
+  65,550-token requests in 273.94 seconds, then both continuations in 7.26
+  seconds. Each continuation reused 65,549 tokens and computed only a
+  32-token suffix. Both runtime and private-marker isolation screens passed;
+  two simultaneous decoders were observed on continuation. A subsequent fresh
+  112-token/32-output request completed. Readiness remained healthy, active
+  requests returned to zero, and process swap stayed zero. Early EOS in marker
+  requests leaves fixed-length concurrent decode throughput unqualified.
+  Evidence: `paged-wmma/initialized-gathers/pair-64k`,
+  `pair-64k-continued`, `post-pair-short.json`, `post-lifecycle-metrics.json`.
 - **MTP:** normal local 2..4-stream launch is now implemented and enabled after
   component tests. Current-build full-model MTP, continued MTP and speed remain
   unqualified. Earlier serial full-model MTP was slower than AR.
