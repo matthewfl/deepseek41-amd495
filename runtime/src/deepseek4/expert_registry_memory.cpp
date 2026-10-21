@@ -384,6 +384,8 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
             maintenance_state_->generation.fetch_add(1, std::memory_order_acq_rel);
         paused_ = mtp_transition_.load() || decision.pause_promotions || decision.severe ||
                   metadata_failed_.load(std::memory_order_relaxed);
+        if (decision.pause_promotions || decision.severe)
+            cancel_pending_upgrades_locked();
         if (mandatory_workspace_bank_)
             mandatory_workspace_bank_->pause(decision.pause_promotions || decision.severe ||
                                              stopping_ || failed_.load() ||

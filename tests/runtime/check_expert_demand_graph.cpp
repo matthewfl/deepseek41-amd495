@@ -94,6 +94,20 @@ int main() {
     std::vector<float> expected(dim), actual(dim), decoded(dim);
     ggml_backend_tensor_get(canonical,expected.data(),0,dim*sizeof(float));
     ggml_backend_synchronize(backend);
+    // Unpublished optional candidates must be freed on pressure even while
+    // serving is idle; otherwise their retained bytes prevent baseline relief.
+    registry->candidate_budget().set_limit(1u<<20);
+    auto candidate=PinnedExpertStorage::allocate_and_fill(registry->candidate_budget(),bytes,
+        [](size_t,void *dest,size_t n){std::memset(dest,0,n);});
+    assert(registry->submit_compact_candidate(0,0,std::move(candidate),0,""));
+    assert(registry->stats().ready==1);
+    registry->notify_pressure({true,false,0,PressureReason::moderate});
+    const auto release_deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    while(registry->candidate_budget().stats()[0]) {
+        assert(std::chrono::steady_clock::now()<release_deadline);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    assert(registry->stats().ready==0);
     catalog->request_severe_reclaim(arena->group_bytes()*4);
     catalog->grant_reclaim_after_drain(); // Test has synchronized ALL GPU use.
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);

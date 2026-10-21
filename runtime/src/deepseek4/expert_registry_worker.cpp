@@ -14,6 +14,29 @@ void AdaptiveMixedRegistry::release_on_worker(std::shared_ptr<Storage> value) {
     wake_.notify_one();
 }
 
+// Caller holds mutex_. READY payloads have never been exposed to GPU users;
+// moving their ownership to the release queue avoids any HIP free under lock.
+// A popped/in-flight load is deliberately absent from requests_: its worker
+// keeps its reservation and retires the payload itself if pressure remains.
+void AdaptiveMixedRegistry::cancel_pending_upgrades_locked() {
+    while (!requests_.empty()) {
+        const auto key = requests_.front();
+        retry_pending_.insert(key); // Allocate retry metadata before mutation.
+        requests_.pop_front();
+        pending_reserved_ -= version_bytes_;
+        outstanding_.erase(key);
+    }
+    while (!ready_.empty()) {
+        const auto key = ready_.front().key;
+        retry_pending_.insert(key);
+        releases_.emplace_back(); // No owner is moved until queue space exists.
+        releases_.back() = std::move(ready_.front().version.storage);
+        ready_.pop_front();
+        outstanding_.erase(key);
+    }
+    compact_capacity_.clear();
+}
+
 void AdaptiveMixedRegistry::work() {
     worker_tid_.store(uint64_t(::syscall(SYS_gettid)), std::memory_order_relaxed);
     if (hipSetDevice(device_) != hipSuccess) {

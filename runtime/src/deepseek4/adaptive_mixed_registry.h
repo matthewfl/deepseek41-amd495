@@ -282,6 +282,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     size_t expected_bytes(int slot) const { return size_t(dim_) * inter_ / (slot < 3 ? 2 : 32); }
     void validate(const Version &v) const;
     void release_on_worker(std::shared_ptr<Storage> value);
+    void cancel_pending_upgrades_locked();
     void work();
     bool layer_has_owned_version(const Key &key) const;
     bool install(const Key &key, Version version, bool demotion, bool preferred_restore = false);
