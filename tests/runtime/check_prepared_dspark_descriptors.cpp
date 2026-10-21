@@ -132,7 +132,7 @@ int main(int argc, char **argv) {
                     (unsigned long long)plan.verifier, (unsigned long long)plan.mtp,
                     (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform);
                 std::fflush(stdout);
-                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 4096);
+                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 3072);
                 assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
                     plan.mtp + plan.engram_immutable + plan.opaque_platform);
