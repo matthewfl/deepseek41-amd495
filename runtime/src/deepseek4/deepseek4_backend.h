@@ -39,6 +39,8 @@
 #include <thread>
 #include <vector>
 
+namespace ds41_fixture { struct PagedEngineFixtureAccess; }
+
 namespace luce::common {
 
 class DeepSeek4ImagePrompt;
@@ -453,6 +455,8 @@ private:
     std::shared_ptr<MoeHybridRoutingStats> routing_stats_;
     std::string                       routing_stats_out_path_;
     friend class DeepSeek4SeqEngine;
+    // Constructs owned in-memory components for the real-engine numerical fixture.
+    friend struct ::ds41_fixture::PagedEngineFixtureAccess;
 };
 
 }  // namespace luce::common

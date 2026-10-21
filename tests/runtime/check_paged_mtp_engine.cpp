@@ -1,0 +1,297 @@
+#include "prefill/paged_engine_fixture.h"
+#include "common/pinned_graph_metadata.h"
+#include "prefill/adaptive_target_fixture.h"
+#include "deepseek4/deepseek4_paged_prefix.h"
+#include "deepseek4/adaptive_paged_policy.h"
+#include "ggml-cuda.h"
+#include <algorithm>
+#include <array>
+#include <memory>
+#include <stdexcept>
+#include <vector>
+#include <cassert>
+#include <cstdio>
+#include <map>
+#include <tuple>
+using namespace luce::common;
+using Access = ds41_fixture::PagedEngineFixtureAccess;
+namespace {
+using Samples = std::map<std::pair<uint64_t, int>, std::vector<unsigned char>>;
+struct Outcome {
+    std::vector<int32_t> tokens;
+    std::vector<float> features;
+    std::vector<unsigned char> cache;
+    Samples samples;
+    uint64_t accepted = 0, proposed = 0;
+    int position = 0;
+};
+struct Request {
+    int label, slot;
+    uint64_t id, hash, generation;
+    std::vector<int32_t> prompt;
+    int pending = -1, prefilled = 0, decode_steps = 0, limit = 7;
+    bool active = true, prefilling = true;
+    Outcome outcome;
+};
+std::vector<int32_t> prompt_for(int label) {
+    const int start = label == 1 ? 8 : 0;
+    return {start, start + 1, start + 2, start + 3};
+}
+uint64_t request_id(int label) {
+    const auto prompt = prompt_for(label);
+    const unsigned slot = label == 1 ? 1 : 0;
+    const uint64_t generation = label == 2 ? 2 : 1;
+    for (uint64_t id = 1000 * uint64_t(label + 1); ; ++id)
+        if (ds41_adaptive_request_hash(id, generation, slot, prompt) % 32 == 5) return id;
+}
+struct Domain {
+    DeepSeek4Backend & backend;
+    DeepSeek4Weights & weights;
+    DeepSeek4PagedCache & cache;
+    ds41_fixture::AdaptiveFixture & adaptive;
+    ggml_backend_t gpu;
+    std::unique_ptr<DeepSeek4SeqEngine> engine;
+    std::vector<std::unique_ptr<Request>> requests;
+    std::array<uint64_t, 2> generations{};
+    PrefixStoreRef checkpoint{1, 3};
+    bool checkpoint_saved = false;
+    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g)
+        : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g) {
+        assert(create_deepseek4_paged_cache(gpu, weights, 2, 512, 8, cache));
+        engine = std::make_unique<DeepSeek4SeqEngine>(backend, *cache.pool, 512, 4);
+    }
+    ~Domain() {
+        engine.reset();
+        requests.clear();
+        free_deepseek4_paged_cache(cache);
+    }
+    void prime_generation() {
+        const auto admitted = engine->admit(90001, {1}, SamplerCfg{});
+        assert(admitted.status == SeqEngine::AdmitResult::Status::admitted && admitted.slot == 0);
+        ++generations[0];
+        engine->retire(0);
+    }
+    void hold_prefilling_dummy() {
+        const auto admitted = engine->admit(90002, {1}, SamplerCfg{});
+        assert(admitted.status == SeqEngine::AdmitResult::Status::admitted && admitted.slot == 0);
+        ++generations[0];
+    }
+    Request & add(int label, bool restore = false, bool capture = false, int limit = 7) {
+        auto request = std::make_unique<Request>();
+        request->label = label;
+        request->id = request_id(label);
+        request->prompt = prompt_for(label);
+        request->limit = limit;
+        SamplerCfg sampler;
+        sampler.temp = 0;
+        PrefixStorePlan prefix;
+        if (restore) prefix.restore = checkpoint;
+        if (capture) prefix.capture = {101, checkpoint};
+        const auto admitted = engine->admit_with_prefix(request->id, request->prompt, sampler, prefix);
+        assert(admitted.status == SeqEngine::AdmitResult::Status::admitted);
+        if (restore) assert(admitted.prefix_store.restored == checkpoint);
+        request->slot = admitted.slot;
+        request->generation = ++generations[size_t(request->slot)];
+        request->hash = ds41_adaptive_request_hash(request->id, request->generation,
+                                                   unsigned(request->slot), request->prompt);
+        request->prefilled = restore ? checkpoint.tokens : 0;
+        requests.push_back(std::move(request));
+        return *requests.back();
+    }
+    PagedKvSequenceSnapshot sequence(const Request & request) const {
+        PagedKvSequenceSnapshot result;
+        assert(cache.pool->sequence({uint32_t(request.slot), request.generation}, result) == PagedKvStatus::Ok);
+        return result;
+    }
+    std::vector<unsigned char> snapshot(const Request & request) const {
+        std::vector<unsigned char> result(deepseek4_paged_prefix_state_bytes(cache));
+        deepseek4_paged_prefix_save(cache, request.slot, result.data(), result.size());
+        for (const auto & layer : cache.layers) {
+            if (!layer.ratio) continue;
+            for (auto * plane : {layer.comp_kv, layer.index_comp_kv}) {
+                if (!plane) continue;
+                const size_t bytes = size_t(128 / layer.ratio) * plane->nb[1];
+                for (auto block : sequence(request).block_table) {
+                    const size_t start = result.size(); result.resize(start + bytes);
+                    ggml_backend_tensor_get(plane, result.data() + start, size_t(block) * bytes, bytes);
+                }
+            }
+        }
+        return result;
+    }
+    std::vector<uint64_t> journal() const {
+        std::vector<uint64_t> result(2 * adaptive.stride);
+        ggml_backend_tensor_get(adaptive.journal, result.data(), 0, result.size() * 8);
+        return result;
+    }
+    void collect(const std::vector<uint64_t> & before) {
+        const auto after = journal();
+        for (int layer = 0; layer < 2; ++layer) {
+            const auto * old = reinterpret_cast<const ds41_sample_tail *>(before.data() + size_t(layer) * adaptive.stride + 12);
+            const auto * tail = reinterpret_cast<const ds41_sample_tail *>(after.data() + size_t(layer) * adaptive.stride + 12);
+            for (const auto & record : tail->records) {
+                if (record.sequence <= old->counter || record.sequence > tail->counter) continue;
+                Request * owner = nullptr;
+                for (auto & request : requests)
+                    if (request->active && request->hash == record.request_hash) owner = request.get();
+                assert(owner && record.position < sequence(*owner).kv_seq_len);
+                if (record.position < owner->prompt.size()) continue;
+                std::vector<unsigned char> bytes;
+                auto append = [&](const auto & values) {
+                    const auto * first = reinterpret_cast<const unsigned char *>(&values);
+                    bytes.insert(bytes.end(), first, first + sizeof(values));
+                };
+                append(record.ids); append(record.routing); append(record.formats); append(record.values);
+                owner->outcome.samples[{record.position, layer}] = std::move(bytes);
+            }
+        }
+    }
+    void retire(Request & request) {
+        request.outcome.position = int(sequence(request).kv_seq_len);
+        request.outcome.cache = snapshot(request);
+        const auto tail = engine->target_feature_tail(request.slot);
+        assert(tail.owner && tail.data && tail.rows && tail.columns);
+        request.outcome.features.assign(tail.data, tail.data + tail.rows * tail.columns);
+        engine->retire(request.slot);
+        request.active = false;
+        PagedKvSequenceSnapshot stale;
+        assert(cache.pool->sequence({uint32_t(request.slot), request.generation}, stale) == PagedKvStatus::StaleHandle);
+    }
+    void advance(bool speculative, bool fallback) {
+        SeqEngine::StepPlan plan;
+        for (auto & ptr : requests) {
+            auto & request = *ptr;
+            if (!request.active) continue;
+            if (request.prefilling) plan.prefills.push_back({request.slot, 1});
+            else {
+                const int cap = std::min(request.limit - int(request.outcome.tokens.size()),
+                    std::array<int, 3>{2, 1, 3}[size_t(request.decode_steps) % 3]);
+                assert(cap > 0);
+                const bool allow = speculative && (!fallback || request.decode_steps % 3 != 1);
+                plan.decode.push_back({request.slot, request.pending, allow, cap});
+            }
+        }
+        assert(engine->reserve_decode(plan));
+        const auto before = journal();
+        auto result = engine->step(plan);
+        if (!result.ok()) std::fprintf(stderr, "ENGINE ERROR %s\n", result.error.c_str());
+        assert(result.ok());
+        const auto error = validate_step_result(plan, result, 2);
+        if (!error.empty()) std::fprintf(stderr, "PROTOCOL ERROR %s\n", error.c_str());
+        assert(error.empty());
+        auto request_for = [&](int slot) -> Request & {
+            for (auto & request : requests) if (request->active && request->slot == slot) return *request;
+            throw std::logic_error("unexpected engine output slot");
+        };
+        for (const auto & output : result.prefills) {
+            auto & request = request_for(output.slot);
+            assert(output.status != SeqEngine::PrefillOutput::Status::failed);
+            ++request.prefilled;
+            if (output.prefix_store.status == PrefixStoreEvent::Status::saved) checkpoint_saved = true;
+            if (output.status == SeqEngine::PrefillOutput::Status::completed) {
+                request.prefilling = false;
+                request.pending = output.token;
+                request.outcome.tokens.push_back(output.token);
+            }
+        }
+        for (const auto & output : result.decode) {
+            auto & request = request_for(output.slot);
+            assert(!output.failed);
+            const int cap = request.limit - int(request.outcome.tokens.size());
+            assert(output.committed_tokens.size() + 1 <= size_t(cap));
+            request.outcome.tokens.insert(request.outcome.tokens.end(), output.committed_tokens.begin(), output.committed_tokens.end());
+            request.outcome.tokens.push_back(output.token);
+            request.pending = output.token;
+            request.outcome.accepted += output.spec_accepted;
+            request.outcome.proposed += output.spec_proposed;
+            ++request.decode_steps;
+            assert(sequence(request).kv_seq_len == request.prompt.size() + request.outcome.tokens.size() - 1);
+        }
+        collect(before);
+        adaptive.probe_arena();
+    }
+};
+void compare(const Outcome & expected, const Outcome & actual) {
+    assert(expected.tokens == actual.tokens && expected.position == actual.position);
+    assert(expected.features == actual.features && expected.cache == actual.cache);
+    assert(expected.samples == actual.samples);
+}
+Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
+                  ggml_backend_t gpu, int label, int limit) {
+    Domain domain(backend, adaptive, gpu);
+    if (label == 1) domain.hold_prefilling_dummy();
+    if (label == 2) domain.prime_generation();
+    auto & request = domain.add(label, false, label == 0, limit);
+    int iterations = 0;
+    while (request.outcome.tokens.size() < size_t(limit)) {
+        domain.advance(false, false);
+        assert(++iterations < 32);
+    }
+    domain.retire(request);
+    return request.outcome;
+}
+void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
+           ggml_backend_t gpu, bool reject, bool fallback, bool cancel) {
+    const auto ref_a = reference(backend, adaptive, gpu, 0, cancel ? 3 : 7);
+    const auto ref_b = reference(backend, adaptive, gpu, 1, 7);
+    const auto ref_c = reference(backend, adaptive, gpu, 2, 7);
+    Domain domain(backend, adaptive, gpu);
+    auto & a = domain.add(0, false, true, cancel ? 3 : 7);
+    auto & b = domain.add(1);
+    Request * c = nullptr;
+    int iterations = 0;
+    while (true) {
+        domain.advance(true, fallback);
+        if (a.active && a.outcome.tokens.size() == size_t(a.limit)) {
+            assert(domain.checkpoint_saved);
+            const auto other = domain.snapshot(b);
+            domain.retire(a); // Cancellation/retirement uses the real engine API.
+            c = &domain.add(2, true);
+            assert(c->slot == a.slot && c->generation != a.generation);
+            assert(domain.snapshot(b) == other);
+        }
+        for (auto * request : {&b, c})
+            if (request && request->active && request->outcome.tokens.size() == size_t(request->limit))
+                domain.retire(*request);
+        if (c && !a.active && !b.active && !c->active) break;
+        assert(++iterations < 64);
+    }
+    compare(ref_a, a.outcome); compare(ref_b, b.outcome); compare(ref_c, c->outcome);
+    assert(!a.outcome.samples.empty() && !b.outcome.samples.empty() && !c->outcome.samples.empty());
+    assert(a.hash != b.hash && a.hash != c->hash);
+    assert(reject ? b.outcome.accepted == 0 : b.outcome.accepted > 0);
+    assert(b.outcome.proposed && c->outcome.proposed);
+    domain.engine->discard_prefix_store(domain.checkpoint);
+    std::fprintf(stderr,
+        "PASS actual paged SeqEngine reject%d fallback%d cancelA%d reusedslot/prefix tokens%zu/%zu/%zu "
+        "samples%zu/%zu/%zu q1reference cache/features exact\n", reject, fallback, cancel,
+        a.outcome.tokens.size(), b.outcome.tokens.size(), c->outcome.tokens.size(),
+        a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size());
+}
+} // namespace
+int main() {
+    setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
+    setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
+    setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
+    setenv("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1", 1);
+    DeepSeek4BackendConfig config;
+    config.device.gpu = 0;
+    config.paged_attention = true;
+    config.max_concurrency = 2;
+    config.max_ctx = 512;
+    DeepSeek4Backend backend(config);
+    auto gpu = ggml_backend_cuda_init(0);
+    assert(gpu);
+    std::vector<uint64_t> pointers;
+    Access::initialize(backend, gpu, pointers);
+    {
+        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers);
+        for (bool reject : {false, true}) {
+            Access::install_draft(backend, gpu, reject);
+            adaptive.attach(Access::draft(backend));
+            for (bool fallback : {false, true}) check(backend, adaptive, gpu, reject, fallback, false);
+            check(backend, adaptive, gpu, reject, true, true);
+            Access::release_draft(backend);
+        }
+    }
+}
