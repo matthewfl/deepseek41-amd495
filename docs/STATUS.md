@@ -769,8 +769,8 @@ do not claim exact stochastic equivalence or output quality. Evidence:
 `sampled-root.log` in the same directory. The documented `scripts/check.sh`
 workflow passes all 54 CPU tests after the bounded-sampler and demand-counter
 changes (`public-cpu-check.log`). These are short random-model tests;
-full-model concurrent MTP and startup admission remain unqualified.
-Launch guards remain until those boundaries are verified.
+full-model concurrent MTP startup and serving remain unqualified. Launch
+validation is being connected to the now-tested runtime and admission path.
 
 The metadata-fixed model retry is preserved under
 `~/.cache/ds41-runs/official-integrated/concurrent-admitted/pool-retention-fixed/`.
@@ -778,3 +778,22 @@ Its successful stream recalled its own marker. The other stream failed when a
 529,379,328-byte host reservation exceeded a bank already holding 17,198,403,584
 bytes against a 17,697,382,400-byte capacity, after a trimmed graph retry.
 The unhealthy run was stopped normally; its continuation phase was not started.
+
+
+The startup ownership integration (`a704dea`) passes four focused CPU tests and
+all four native GPU cases in
+`~/.cache/ds41-runs/integrated-native-startup/`: forced stager retry, the engine
+profiles, paged sessions and dense sessions. The forced retry admits HC
+preprocessing, invokes peer retirement exactly once at attention allocation,
+and preserves exact HC/KV/logits and checkpoint continuation. Independent real
+paged-runtime retirement releases 201,527,296 bytes of bank ownership in the
+small engine fixture without changing either stream's canonical state.
+
+A metadata-only probe of the official prepared MTP artifact with the actual HIP
+buffer type reads 79 tensor descriptors in 0.17 seconds. Backend allocation is
+7,949,971,328 bytes; the immutable reservation is 7,949,975,552 bytes (7.404 GiB),
+including final alignment and the mapped owner's metadata page. Embedding 5120,
+vocabulary 129280, three draft layers and capture layers 36–38 match the target.
+The record is copied into the current model-run evidence directory
+`~/.cache/ds41-runs/official-integrated/concurrent-admitted/peer-retirement-fixed/`.
+That AR2 retry is running; no outcome is claimed yet.
