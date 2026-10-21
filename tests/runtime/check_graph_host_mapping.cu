@@ -45,6 +45,7 @@ int main(){
     assert(ggml_backend_cuda_set_workspace_provider(backend,provider));
     const auto buft=ggml_backend_get_default_buffer_type(backend);
     auto native=ggml_backend_buft_alloc_buffer(buft,bytes);assert(native);
+    auto second_native=ggml_backend_buft_alloc_buffer(buft,bytes);assert(second_native);
     assert(ggml_backend_cuda_host_spill_bytes(0)==0);
     assert(ggml_backend_cuda_set_host_spill(0,SIZE_MAX/2,128*MiB));
     auto mapped=ggml_backend_buft_alloc_buffer(buft,bytes);assert(mapped);
@@ -53,12 +54,13 @@ int main(){
     auto *b=static_cast<float*>(ggml_backend_buffer_get_base(mapped));
     void *device=nullptr;HIP_OK(hipHostGetDevicePointer(&device,b,0));assert(device==b);
     write_values<<<(count+255)/256,256>>>(a,count);HIP_OK(hipDeviceSynchronize());
+    const float native_copy=timed_copy(static_cast<float*>(ggml_backend_buffer_get_base(second_native)),a,count);
     const float to_host=timed_copy(b,a,count),to_device=timed_copy(a,b,count);
     HIP_OK(hipDeviceSynchronize());
     for(size_t i=0;i<count;++i)assert(b[i]==float(i%251));
-    printf("PASS64MiB locked same-address GraphBuffer kernel read/write; native->mapped %.3f ms %.1f GB/s; mapped->native %.3f ms %.1f GB/s (read+write bytes)\n",to_host,2.*bytes/to_host/1e6,to_device,2.*bytes/to_device/1e6);
+    printf("PASS64MiB locked same-address GraphBuffer kernel read/write; native->native %.3f ms %.1f GB/s; native->mapped %.3f ms %.1f GB/s; mapped->native %.3f ms %.1f GB/s (read+write bytes)\n",native_copy,2.*bytes/native_copy/1e6,to_host,2.*bytes/to_host/1e6,to_device,2.*bytes/to_device/1e6);
     ggml_backend_buffer_free(mapped);assert(ggml_backend_cuda_host_spill_bytes(0)==0);
-    ggml_backend_buffer_free(native);assert(bank->snapshot().physical==0);
+    ggml_backend_buffer_free(second_native);ggml_backend_buffer_free(native);assert(bank->snapshot().physical==0);
     ggml_backend_cuda_set_host_spill(0,0,0);
     assert(ggml_backend_cuda_clear_workspace_provider(0,provider));provider->delegate->context_destroyed();
     assert(bank->snapshot().used==0);provider.reset();ggml_backend_free(backend);
