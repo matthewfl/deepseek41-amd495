@@ -549,3 +549,23 @@ server remained ready and idle after the error, with zero swap and PSI. Another
 long retry is deferred until actual concurrent workspace lifetimes and startup
 reservation sizing are accounted for. Its loaded process is being used for the
 bounded learning qualification after the request-aware retention correction.
+
+## Learning after request-aware sample retention
+
+`concurrent-retry/restart-learning.json` completes its strict observation gate in
+187.70 seconds: 32 varied requests plus one publication probe. The runtime
+generated a new refinement for layer 1/expert 85, persisted it, reloaded and
+revalidated its bytes, queued it, and increased compact publication from zero
+to one. Current held-out NMSE improved from 0.103209396 to 0.0707809323; older
+held-out NMSE improved from 0.117676687 to 0.0912096689. Quality comparisons
+remain expert-local against the higher-fidelity source on actual activations.
+
+Candidate `96e4a3beccaa4e64b07faf970809dca0c27501dd2282722db5fba3af5321fa2b`
+was created during this same process. Its revalidation therefore does **not**
+prove cold-process reuse, despite the implementation's `restart=` log spelling.
+That qualification remains separate. The server was confirmed healthy and idle
+with one compact publication before normal SIGTERM shutdown.
+
+Its actual saved payload also passes native decode and six-token bulk comparison
+with the CPU reference: NMSE 2.41404e-8 and 8.55446e-8 respectively. Evidence is
+in `official-integrated/candidate-native/96e4a3be...log`.
