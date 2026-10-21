@@ -1,13 +1,37 @@
 import json
+import contextlib
+import io
 import math
 from pathlib import Path
 import sys
 import threading
 import time
 import unittest
+import tempfile
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import qualify_concurrency as qualify
+
+
+class ReportClassificationTests(unittest.TestCase):
+    def test_failed_streams_do_not_claim_quality_or_duplicate_identity_failures(self):
+        failed = [{"error": "incomplete stream"}, {"error": "incomplete stream"}]
+        telemetry = {"peak_active_requests": 2, "saw_two_decoding": False, "samples": []}
+        with tempfile.TemporaryDirectory() as temporary:
+            argv = ["qualify_concurrency", "--context-tokens", "1024", "--output", temporary]
+            with patch.object(sys, "argv", argv), \
+                    patch.object(qualify, "fit_prompt", return_value=("prompt", 1024)), \
+                    patch.object(qualify, "run_pair", return_value=(failed, telemetry)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(qualify.main(), 1)
+            report = json.loads((Path(temporary) / "acceptance.json").read_text())
+            self.assertFalse(report["accepted"])
+            self.assertEqual(report["behavioral_unassessed"], [0, 1])
+            self.assertIsNone(report["behavioral_screen_passed"])
+            self.assertEqual(report["behavioral_errors"], [])
+            self.assertEqual(len(report["runtime_errors"]), 2)
+            self.assertTrue(all("incomplete stream" in error for error in report["runtime_errors"]))
 
 
 class Handler(BaseHTTPRequestHandler):

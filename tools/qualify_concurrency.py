@@ -198,16 +198,19 @@ def main():
             if all("request_started_monotonic" in result for result in results):
                 report["http_request_overlap_s"] = max(0, min(result["request_finished_monotonic"] for result in results) -
                     max(result["request_started_monotonic"] for result in results))
-            runtime_errors, behavioral_errors = [], []
+            runtime_errors, behavioral_errors, behavioral_unassessed = [], [], []
             for index, result in enumerate(results):
                 result["private_marker"] = markers[index]
                 result["recall_key"] = recall_keys[index]
                 result["continuation_requested"] = bool(previous)
                 screen = marker_screen(result, markers[index], markers[1-index])
+                screen["assessed"] = not result.get("error") and isinstance(result.get("generated_text"), str)
                 screen["sealed_key_unexposed_in_cold_answer"] = bool(previous) or recall_keys[index].casefold() not in result.get("generated_text", "").casefold()
                 result["behavioral_screen"] = screen
-                result["behavioral_screen_passed"] = (screen["own_marker_recalled"] and screen["foreign_marker_absent"] and
-                                                       screen["sealed_key_unexposed_in_cold_answer"])
+                result["behavioral_screen_passed"] = (
+                    screen["own_marker_recalled"] and screen["foreign_marker_absent"] and
+                    screen["sealed_key_unexposed_in_cold_answer"]
+                ) if screen["assessed"] else None
                 try:
                     validate_runtime_result(result, args.context_tokens, bool(previous),
                                             previous[index]["actual_prompt_tokens"] if previous else 0)
@@ -215,19 +218,24 @@ def main():
                 except (ValueError, KeyError) as error:
                     result["runtime_passed"] = False
                     runtime_errors.append(f"stream {index}: {error}")
-                if not result["behavioral_screen_passed"]:
+                if not screen["assessed"]:
+                    behavioral_unassessed.append(index)
+                elif not result["behavioral_screen_passed"]:
                     behavioral_errors.append(f"stream {index}: marker recall/leakage screen failed; see response")
-                result["acceptance_passed"] = result["runtime_passed"] and result["behavioral_screen_passed"]
+                result["acceptance_passed"] = bool(result["runtime_passed"] and result["behavioral_screen_passed"])
                 (args.output / f"stream-{'ab'[index]}.json").write_text(json.dumps(result, indent=2) + "\n")
-            if results[0].get("response_id") == results[1].get("response_id"):
+            if results[0].get("response_id") and results[0]["response_id"] == results[1].get("response_id"):
                 runtime_errors.append("two requests returned the same response identity")
             if report["peak_active_requests"] < 2:
                 runtime_errors.append("metrics did not witness two admitted active sequences")
             if previous and not report["saw_two_decoding"]:
                 runtime_errors.append("cached continuation did not witness two active decoding sequences")
             report.update(runtime_errors=runtime_errors, behavioral_errors=behavioral_errors,
-                          runtime_passed=not runtime_errors, behavioral_screen_passed=not behavioral_errors,
-                          accepted=not runtime_errors and not behavioral_errors, continuation=bool(previous))
+                          behavioral_unassessed=behavioral_unassessed,
+                          runtime_passed=not runtime_errors,
+                          behavioral_screen_passed=None if behavioral_unassessed else not behavioral_errors,
+                          accepted=not runtime_errors and not behavioral_errors and not behavioral_unassessed,
+                          continuation=bool(previous))
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         report["error"] = str(error)
         if isinstance(error, PairDeadlineExceeded):
