@@ -236,200 +236,15 @@ or a universal shape bound.
 
 | Area | Implemented behavior | Qualification still needed |
 | --- | --- | --- |
-| Standalone serving | One project owns checkpoint preparation, native/GGML execution and HTTP serving; manual launch scripts do not auto-start it. Strict framing, streaming metadata, cancellation, worker exception safety and shutdown are tested. | Current-build long-context HTTP acceptance. |
+| Standalone serving | One project owns checkpoint preparation, native/GGML execution and HTTP serving; manual launch scripts do not auto-start it. Strict framing, streaming metadata, cancellation, worker exception safety and shutdown are tested. | Continued/concurrent MTP acceptance and complete adaptive restart lifecycle. |
 | Preparation and precision | Official BF16 and FP8 values/scales are preserved through supported native layouts. Compact baseline uses IQ2_XXS gate/up and Q2_K down; native FP4 upgrades retain original scales. Engram stays on NVMe. | Broad full-model quality and additional compact tiers. |
-| Adaptive experts | Every routed expert uses its best loaded representation. Background loading and per-invocation leases protect replacements. Under extreme pressure missing baseline groups demand-load rather than rejecting otherwise valid requests. No per-sequence expert-version roster is retained. | Full-model pressure latency, eviction and coverage recovery. |
-| Memory ownership | Persistent inference payloads use admitted pinned/native owners. Linux available memory, PSI and cgroup signals drive optional allowance; optional work retires before mandatory inference. Startup derives concurrent/MTP ownership from actual geometry and draft metadata. | Controlled host-pressure acceptance and recovery without swapping. |
+| Adaptive experts | Every routed expert uses its best loaded representation. Background loading and per-invocation leases protect replacements. Under extreme pressure missing baseline groups demand-load rather than rejecting otherwise valid requests. No per-sequence expert-version roster is retained. | Optional-before-baseline pressure ordering with upgraded versions resident. |
+| Memory ownership | Persistent inference payloads use admitted pinned/native owners. Linux available memory, PSI and cgroup signals drive optional allowance; optional work retires before mandatory inference. Startup derives concurrent/MTP ownership from actual geometry and draft metadata. | Production execution sizing and optional-version pressure qualification. Baseline demand/recovery passed without swap. |
 | KV and prefix reuse | Serial continuation retains a live alias. Paged prefixes share complete compressed pages, copy a private partial page and snapshot bounded raw/compressor/indexer/Engram state. Expert upgrades do not rewrite KV. | Passed two-stream 64K continuation; broader reuse and MTP remain pending. |
 | Cold prefill | Shared dependency-cone planning reduces redundant FFN rows. Bulk checkpoint/resume preserves bounded state and target-feature tails without token-wise processing of a long cold suffix. | Current-build concurrent performance. Very long restored suffixes still use gathered prefill. |
-| MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, rollback/replay, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Full-model normal-launch concurrency, cache reuse and useful speed. |
+| MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Production memory policy, continued decode speed and concurrent MTP qualification. |
 | Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Real current/older held-out improvement and publication passed; cold-process candidate reuse and long-run adaptation quality remain unqualified. |
 | Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | Cold rollback recovery remains unqualified. |
-
-## Current paged decode performance
-
-Both paged runs below used the official-preserving main artifact, one active
-strict-AR request, concurrency configured to two, context limit 73,728, chunk
-8,192, and all 256 outputs after a cold 65,536-token prompt. Both ran under GDB
-without launch blocking; these are distinct from the older dense path below.
-
-| Native build | Prefill time / TPS | Decode time / TPS |
-| --- | ---: | ---: |
-| `75d64f3`, gathered history | 129.4552 s / 506.24 | 83.4929 s / 3.066 |
-| `a49be12`, mapped history | 135.5247 s / 483.57 | 46.8115 s / 5.469 |
-
-The new decode rate improves about 78%, but still needs roughly 1.83× to reach
-10 TPS. Its following fresh 112-token/40-output request completed at 12.043 TPS.
-No GPU fault occurred in this single-long-context lifecycle. The two-long-context
-crash sequence remains unqualified on the mapped build. The drained server has
-been stopped deliberately to allow small kernel diagnostics.
-
-Evidence is `official-integrated/short-gdb/cold-64k-256.json` and
-`paged-history-mapped/server/{cold-64k-256.json,post-64k-short.json,build-evidence.json,post-benchmark-metrics.json}`.
-
-Source comparison identifies full compressed-history F32 gathering, concatenation
-and recasting before bounded selected attention. At 64K, minimum avoidable history
-traffic is approximately 12.7 GiB per token across the layers, before useful
-selected attention. Per-step logs show roughly 210–222 ms compute and 22–24 ms
-build/upload in steady steps. Removing CPU overhead alone cannot reach the target.
-The direct physical-row-map path is now implemented, using the existing indexer
-and segmented-attention kernels with canonical F16 compressed cache and F32
-raw/current rows. The fragmented 32K/64K GPU oracle passes exact top-k and
-bit-identical attention, including actual append writes. At 64K its isolated
-history pipeline improves 1.24–1.25×; this excludes the rest of the layer/model.
-See [paged-history-mapped.md](paged-history-mapped.md) for phase timings and scope.
-
-The coherent `a49be12` native build passes baseline, bulk/MTP, 2 GiB LRU, real
-draft reload and long-to-short engine GPU profiles under GDB, plus the linked
-HTTP and incremental SSE CPU tests. A wider bulk/MTP fixture now also proves
-actual verification widths 2..5 with exact tokens, KV, features and samples.
-Its initial comparison used different bulk checkpoint partitions; aligning both
-executions resolved that fixture mismatch without changing production code.
-
-The next diagnostic reuses the existing DS4 streaming WMMA attention kernel at
-q1. It rounds Q and softmax weights to F16, with F32 accumulation; this is an
-explicit precision/performance experiment, not a bit-exact replacement or an
-enabled production default. It must earn a useful speedup and numerical acceptance
-before another full-model run.
-
-## Measured single-stream performance
-
-All rows below use the official-preserving prepared main artifact, one strict-AR
-stream, 65,536 uncached prompt tokens and all 256 requested output tokens.
-Maximum context was 73,728, chunks were 8,192, and preparation was paused.
-These are historical build-scoped measurements, not measurements of `75d64f3`.
-
-| Native revision / change | Prefill time | Prefill TPS | Decode time | Decode TPS |
-| --- | ---: | ---: | ---: | ---: |
-| `4225988`, initial native path | 298.8567 s | 219.29 | 22.6637 s | 11.296 |
-| `6406ef2`, bounded packing / BF16 result | 143.8545 s | 455.57 | 22.5663 s | 11.344 |
-| `a626c1a`, native MXFP8 Engram result | 127.9303 s | **512.28** | 23.8072 s | **10.753** |
-
-The last build also reused 65,791 cached tokens, prefilled nine new tokens and
-completed 128 outputs at 10.896 TPS with 1.469-second client TTFT. This qualifies
-that serial continuation path, not a new cold-prefill rate or concurrent reuse.
-Coherent output was observed; this is not a broad model-quality evaluation.
-
-The wide MXFP8 path preserves stored codes/scales and F32 accumulation, rounds
-wide results to BF16 and restores F32 graph storage. Narrow decode and explicit
-F32 requests retain their previous paths. Grouped activation packing is bounded
-per matrix rather than allocating the former 1 GiB pack. Engram enables this
-result path only for native MXFP8; other codecs keep their precision safeguard.
-Independent rounded-projection/full-Engram oracles pass. The legacy import's
-~523/11 TPS measurements used different F16/Q8 encodings and are not matched
-precision controls.
-
-## Concurrent AR and cache-bank correction
-
-The completed `peer-retirement-fixed` cold pair used 65,550 tokens per stream.
-Both recalled their own private marker. Prefill latencies were 138.10 and
-296.45 seconds; the latter includes waiting behind staged work and is not an
-isolated compute rate. Both ended at 13 outputs, so 3.34/4.74 reported decode
-TPS are incomplete samples. A fenced handoff released 6,519,230,464 bytes of
-reproducible peer graph ownership without increasing bank capacity.
-
-Immediate continuation failed a 651,046,912-byte graph-buffer reservation.
-Native free-memory heuristics missed retained graph arenas mapped into locked
-host memory. A subsequent short learning request could not allocate staging.
-The server remained unpoisoned with zero process swap and was stopped normally;
-that run qualifies neither continuation nor learning/restart recovery.
-
-The correction admits each gathered graph's metadata, exact native arena and
-numeric-upload growth against the actual mandatory bank, evicting least-used
-reproducible graphs while excluding the current graph. Eviction fences owners
-and invalidates native graph registrations before freeing metadata. Upload
-replacement accounts for overlapping old/new owners. It does not enlarge the
-bank or introduce pageable fallback.
-
-The constrained **2 GiB** GPU test now passes **43 changing rounds**, with exact
-two-slot tokens, KV, features and learning samples against isolated q1 execution.
-Peak bank ownership is 2,147,454,976 bytes. Actual host-metadata and native-arena
-evictions occur; this closes the reproduced component failure, not full-model
-acceptance. The `bank-lru-fixed` full-model rerun now passes that boundary: both cold
-65,550-token prompts and their immediate continuations recalled only their own
-markers. Each continuation reused 65,549 tokens and computed 33 new tokens.
-Cold pair wall time was 293.15 seconds; continuation pair was 27.19 seconds.
-Cold replies ended after 13 outputs and continued replies after 10 outputs, so
-neither is a complete decode performance sample. The first cold request reported
-480.58 prefill TPS; the second's 228.30 TPS includes staged waiting. Continued
-prefill latency was about 20.21 seconds and decode latency 6.79 seconds per
-stream: cache reuse is correct, but this is not a competitive concurrent latency
-result. It does not replace the older qualified single-stream target result.
-
-The same process subsequently started a fresh 112-token learning request, retired
-peer graph ownership at bulk begin, and decoded approximately 24 q1 steps before
-HIP synchronization reported an illegal memory access. The process aborted with
-exit 134; no core payload was retained. The client correctly rejected the
-incomplete SSE stream and recorded zero completed learning requests. This is an
-unresolved correctness failure, not a successful learning or restart test.
-Evidence is retained in `bank-lru-fixed/{server.log,learning-before-restart.json}`;
-a small long-to-short cache/graph lifecycle reproduction is the next step.
-
-## MTP component proof and remaining scope
-
-Normal launch now supports local text-only paged MTP for 2..4 streams with a
-metadata-derived startup reservation. Vision, distributed/split execution,
-request-scoped draft residency and unrelated unqualified borrowers remain
-rejected. No debug flag or fabricated workspace grant enables this path.
-
-Actual random-model GPU tests cover bulk prefill into MTP, two capture layers,
-prefix restore, accepted/rejected drafts, varying burst caps, q1 fallback,
-cancellation, retirement/slot reuse and other-slot isolation. Twelve engine
-profiles include greedy, exact temperature/top-k-1 comparisons and nondegenerate
-top-k-8 lifecycle checks; the latter do not claim identical stochastic streams.
-The actual GPU lifecycle fixture also refuses draft unload while a real engine
-slot is active, preserving its owner, KV and page table. After draining, it parks
-the draft and reloads a complete temporary GGUF through the production loader.
-MTP continuation from a retained prefix then matches isolated q1 tokens, KV,
-features and learning bytes. This qualifies the synthetic component lifecycle;
-it does not prove official-artifact full-model reload or startup admission.
-
-Bounded public sessions finish with valid logits/features/position after consuming
-the already-emitted pending token, without emitting another output. Their exact
-comparison and provider retirement pass. The bounded sampler's CPU oracle checks
-64 combinations with heap allocation forbidden during bounded construction.
-
-Earlier full-model serial MTP completed 64K/256 at 243.47 prefill / 5.764 decode
-TPS with 0.7268 acceptance. Its continuation restarted prefill and was cancelled.
-Final-q1 cache handoff has since been repaired and component-qualified; neither
-that repair nor concurrent MTP has current full-model performance acceptance.
-Paged and dense attention also have legitimate transient/stored-KV rounding
-differences: exact paged-vs-sequential-paged tests do not prove broad cross-path
-or full-model quality equivalence.
-
-## Current crash and learning follow-up
-
-The same native binary is now running under GDB in `official-integrated/short-gdb/`.
-It completed 32 varied short requests without a GPU fault, then passed a cold
-concurrent 1K pair, both continuations, and a fresh 112-token/40-output request.
-The earlier post-64K crash remains unresolved; these short tests do not reproduce
-or disprove it. A subsequent single cold 64K/256 request completed without a fault (performance
-above). The original two-long-context history was retried under GDB: both cold requests
-and both continuations passed, then the same fresh short request again failed
-near the 24-entry replacement boundary. The all-thread trace places the error
-at graph-compute synchronization in the scheduler; sampling and registry workers
-were waiting. Native HIP graph capture is disabled in this build, and focused
-reader/registry audits found no concrete lifetime defect. The old-path crash is
-reproduced, not resolved. The mapped build still needs full lifecycle acceptance.
-
-The restart-learning cohort is **inconclusive**, not passed. Its 32 requests
-completed, but every retained calibration bank had fewer than two independent
-validation requests. Sample-bank replacement had discarded scarce held-outs
-before a usable cohort formed. With no eligible bank, remaining idle waiting
-could not help; the qualifier was stopped early with an explicit operator alarm.
-Its `request_timeout` label is explained by `learning-operator-stop.json` and is
-not a server request timeout. A bounded retention-policy correction is committed: banks containing held-outs
-retain them through the existing eight-request popularity horizon. Eight banks,
-24 records per bank, expiry, 32-request tenure fairness and the quality gate remain
-bounded. The realistic competing-expert CPU regression fails with the old policy
-and passes with the change. Full-model learning/restart acceptance is still pending.
-
-A separate real HTTP issue is fixed in source: the no-tools SSE emitter previously
-withheld at least 21 bytes for unused tool syntax, buffering short answers until
-finish. It now retains only possible partial control/stop delimiters. Incremental
-three-format, split-delimiter, stop and UTF-8 CPU tests and the existing HTTP
-lifecycle test pass. This fix is not yet in the frozen live binary. The base
-CPU workflow remains 55/55; the new linked-runtime SSE test is separately qualified.
 
 ## Learning and rollback evidence
 
@@ -455,21 +270,26 @@ matching resident artifact/generation advance. Full-model success is pending.
 
 ## Remaining qualification sequence
 
-1. Reproduce and fix the post-continuation short-request GPU crash with a small
-   fixture before another full-model run. Cold/continued AR2 acceptance passed,
-   but the complete request lifecycle is not qualified.
-2. Qualify normal MTP startup, short two-stream behavior, then bounded long-context
-   decode/continuation. Report acceptance and actual committed outputs; do not
-   infer speed from acceptance or early EOS.
-3. Run varied learning traffic, observe publication, restart, and use the strict
-   qualifier to prove preexisting-candidate revalidation and resident reuse.
-4. Exercise loopback rollback on the real server, then controlled host pressure
-   in the delegated cgroup; verify active-owner safety, demand waits and recovery.
+1. Complete production execution-memory sizing from the shared graph builders,
+   including prefill, MTP, phase overlap and kernel scratch. Preserve the host
+   reserve and full-baseline-first admission without an arbitrary smaller constant.
+2. Measure completion-prefix reuse through actual HTTP continuations and qualify
+   continued decode at 64K. The latest cold benchmark met both throughput targets;
+   its continuation remained below 10 TPS. Short concurrent MTP lifecycle tests
+   precede another long concurrent run.
+3. Prove authenticated candidate reuse in a different process after fresh local
+   validation, and durable rollback recovery across process termination. Live
+   refinement/publication and live rollback already have separate evidence above.
+4. Qualify optional-upgrade retirement before baseline eviction under pressure,
+   with active requests and recovery. Full-model baseline demand loading/recovery
+   passed, but those runs had no optional versions resident.
+5. Extend quality qualification and long-run workload adaptation. Exact component
+   controls establish implementation correctness, not full unquantized-model quality.
 
-Benchmarks remain capped at ten minutes. Compilation, conversion and tuning may
-run longer, but competing preparation is paused during throughput measurements.
+Benchmarks remain capped at ten minutes. Small CPU or synthetic GPU fixtures
+precede full-model runs. Competing preparation is paused during throughput measurements.
 
-## Evidence index
+## Historical evidence index
 
 Paths are relative to `~/.cache/ds41-runs/` unless explicitly absolute.
 
