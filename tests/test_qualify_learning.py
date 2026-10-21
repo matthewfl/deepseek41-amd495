@@ -1,4 +1,7 @@
 import hashlib
+import io
+from contextlib import nullcontext, redirect_stdout
+from unittest.mock import patch
 import importlib.util
 import json
 from pathlib import Path
@@ -45,6 +48,52 @@ class QualificationEvidenceTests(unittest.TestCase):
         MODULE.update_evidence(evidence, {"owner": {"compact_published": 7}},
                                [{"backend": {"owner": {"compact_published": 8}}}], log)
         self.assertTrue(evidence.compact_publication_observed)
+
+    def test_strict_stop_requires_both_independent_observations(self):
+        for publication in (False, True):
+            for revalidated in (False, True):
+                evidence = MODULE.Evidence(compact_publication_observed=publication,
+                                           artifact_revalidation_observed=revalidated)
+                self.assertEqual(MODULE.qualification_complete(evidence, False), publication)
+                self.assertEqual(MODULE.qualification_complete(evidence, True),
+                                 publication and revalidated)
+
+    def test_strict_deadline_without_revalidation_is_inconclusive_nonzero(self):
+        class Clock:
+            now = 0
+            def monotonic(self):
+                return self.now
+            def sleep(self, seconds):
+                self.now += seconds
+        for strict in (False, True):
+            with self.subTest(strict=strict), tempfile.TemporaryDirectory() as temporary:
+                clock = Clock()
+                output = Path(temporary)/'result.json'
+                initial = {'maintenance': {}, 'owner': {'compact_published': 0}}
+                published = {'maintenance': {}, 'owner': {'compact_published': 1}}
+                usage = {'prompt_tokens': 100, 'completion_tokens': 2}
+                stream = ('data: '+json.dumps({'usage': usage})+'\n\ndata: [DONE]\n\n').encode()
+                argv = ['qualify', '--requests', '1', '--output-tokens', '2', '--deadline', '.03',
+                        '--settle-seconds', '0', '--poll-seconds', '.01', '--output', str(output)]
+                if strict:
+                    argv.append('--require-artifact-revalidation')
+                observations = iter([initial]+[published]*20)
+                with patch.object(sys, 'argv', argv), patch.object(MODULE, 'metrics',
+                        side_effect=lambda *_args: next(observations)), patch.object(
+                        MODULE, 'post', return_value=io.BytesIO(stream)), patch.object(
+                        MODULE, 'deadline', side_effect=lambda *_args: nullcontext()), patch.object(
+                        MODULE.time, 'monotonic', side_effect=clock.monotonic), patch.object(
+                        MODULE.time, 'sleep', side_effect=clock.sleep), redirect_stdout(io.StringIO()):
+                    code = MODULE.main()
+                result = json.loads(output.read_text())
+                self.assertEqual(code, 1 if strict else 0)
+                self.assertTrue(result['summary']['compact_publication_observed'])
+                self.assertFalse(result['summary']['artifact_revalidation_observed'])
+                if strict:
+                    self.assertEqual(result['qualification_status'], 'inconclusive')
+                    self.assertEqual(result['stopped_reason'], 'deadline_reached')
+                else:
+                    self.assertEqual(result['stopped_reason'], 'compact_publication_observed')
 
     def test_persistence_requires_manifest_and_payload_integrity(self):
         with tempfile.TemporaryDirectory() as temporary:

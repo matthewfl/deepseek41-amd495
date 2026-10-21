@@ -94,6 +94,11 @@ def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], lo
     evidence.evaluation_observed = evidence.local_acceptance_observed or evidence.local_rejection_observed
 
 
+def qualification_complete(evidence: Evidence, require_artifact_revalidation: bool) -> bool:
+    return evidence.compact_publication_observed and (
+        not require_artifact_revalidation or evidence.artifact_revalidation_observed)
+
+
 def valid_artifacts(directory: Path | None) -> set[str]:
     """Bounded verification of actual sidecar manifest/payload hashes."""
     found: set[str] = set()
@@ -145,6 +150,8 @@ def main():
     parser.add_argument("--poll-seconds", type=float, default=2)
     parser.add_argument("--server-log", type=Path, help="optional existing log; only newly appended bytes are inspected")
     parser.add_argument("--sidecars", type=Path, help="optional existing state/experts directory for artifact hash checks")
+    parser.add_argument("--require-artifact-revalidation", action="store_true",
+                        help="require stored-candidate revalidation plus compact publication; does not prove a process restart")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not 1 <= args.requests <= 32 or not 2 <= args.output_tokens <= 256 or args.deadline <= 0:
@@ -161,6 +168,7 @@ def main():
     result = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": url,
               "deadline_s": args.deadline, "requested_cohort": args.requests,
               "prompt_start_index": args.start_index,
+              "artifact_revalidation_required": args.require_artifact_revalidation,
               "requests": [], "metrics": [], "idle_started_s": None,
               "scope": "actual HTTP sampled local expert approximation; no whole-model quality claim"}
     log_offset = args.server_log.stat().st_size if args.server_log else 0
@@ -215,8 +223,9 @@ def main():
                 if evidence.candidate_queue_observed and not publication_probe_sent:
                     publication_probe_sent = True
                     generate(args.start_index + args.requests, "owner_publication_probe")
-                if evidence.compact_publication_observed:
-                    result["stopped_reason"] = "compact_publication_observed"
+                if qualification_complete(evidence, args.require_artifact_revalidation):
+                    result["stopped_reason"] = ("compact_publication_and_artifact_revalidation_observed"
+                        if args.require_artifact_revalidation else "compact_publication_observed")
                     break
                 time.sleep(min(args.poll_seconds, remaining()))
             else:
@@ -234,12 +243,19 @@ def main():
         evidence.persisted_candidate_ids = sorted(valid_artifacts(args.sidecars) - old_artifacts)
     except (OSError, ValueError, KeyError) as exc:
         result["artifact_inspection_error"] = str(exc)
+    if args.require_artifact_revalidation:
+        result["qualification_status"] = (
+            "complete" if qualification_complete(evidence, True) and not result.get("error")
+            else "inconclusive")
     result["elapsed_s"] = time.monotonic() - started
     result["summary"] = asdict(evidence)
     save(args.output, result)
     print(json.dumps({"summary": result["summary"], "stopped_reason": result.get("stopped_reason"),
-                      "requests_completed": len(result["requests"]), "error": result.get("error")}, indent=2))
-    return 1 if result.get("error") else 0
+                      "requests_completed": len(result["requests"]), "error": result.get("error"),
+                      **({"qualification_status": result["qualification_status"]}
+                         if args.require_artifact_revalidation else {})}, indent=2))
+    return 1 if (result.get("error") or (args.require_artifact_revalidation and
+                 not qualification_complete(evidence, True))) else 0
 
 
 if __name__ == "__main__":
