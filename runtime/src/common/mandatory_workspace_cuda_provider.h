@@ -22,6 +22,7 @@ class AdmittedPrivateWorkspace final : public ggml_cuda_workspace_provider {
     std::shared_ptr<State> state_;
     std::shared_ptr<PinnedOwnerPool> metadata_pool_;
     struct Reservation final : ggml_cuda_workspace_reservation {
+        bool allows_locked_host_mapping() const noexcept override { return true; }
         std::shared_ptr<State> s;
         size_t bytes;
         bool armed = false, materialized = false, device_charged = false, host = false;
@@ -162,6 +163,7 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     };
     inline static thread_local Context *current_ = nullptr;
     struct Reservation final : ggml_cuda_workspace_reservation {
+        bool allows_locked_host_mapping() const noexcept override { return true; }
         std::shared_ptr<Bank> bank;
         Bank::Ticket ticket;
         Reservation(std::shared_ptr<Bank> b, Bank::Ticket t)

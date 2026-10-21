@@ -9,6 +9,11 @@
 // Tickets represent preallocation admission, not a logical tensor arena lease.
 // The provider must retain its bank/root prepaid lease in every reservation.
 enum class ggml_cuda_workspace_kind { PoolPhysical, GraphBuffer, HostPhysical, HostGraphBuffer };
+// Overflow-safe placement decision, independent of model size/configuration.
+inline bool ggml_cuda_admitted_graph_needs_mapping(size_t bytes,size_t native_free) {
+    constexpr size_t runway=size_t(512)<<20;
+    return native_free<runway || bytes>native_free-runway;
+}
 class ggml_cuda_workspace_reservation {
     struct alignas(std::max_align_t) Header {
         std::shared_ptr<void> owner;
@@ -31,6 +36,9 @@ public:
     }
     static void operator delete(void*p,std::shared_ptr<void>,std::pmr::memory_resource*)noexcept{operator delete(p);}
     virtual ~ggml_cuda_workspace_reservation() = default;
+    // Only a provider that already reserved host physical capacity may permit
+    // GraphBuffer placement outside the native integrated-GPU heap.
+    virtual bool allows_locked_host_mapping() const noexcept { return false; }
     virtual void mark_materialized() noexcept = 0;
     // Attribution only: managed/hostmapped allocations must not be subtracted
     // from device-free telemetry as if they were proven device-heap bytes.

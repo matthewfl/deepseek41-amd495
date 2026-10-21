@@ -341,16 +341,17 @@ struct ggml_cuda_host_spill_state {
 };
 static std::mutex g_host_spill_mutex;
 static ggml_cuda_host_spill_state g_host_spill[GGML_CUDA_MAX_DEVICES];
-static std::unordered_map<void *, std::pair<int, size_t>> g_host_spill_ptrs;
+struct ggml_cuda_host_spill_allocation {int device;size_t bytes;bool budgeted;};
+static std::unordered_map<void *, ggml_cuda_host_spill_allocation> g_host_spill_ptrs;
 
 static bool ggml_cuda_host_spill_take(void * p) {
     std::lock_guard<std::mutex> lock(g_host_spill_mutex);
     auto it = g_host_spill_ptrs.find(p);
     if (it == g_host_spill_ptrs.end()) return false;
-    ggml_cuda_host_spill_state & st = g_host_spill[it->second.first];
-    st.host_used -= it->second.second;
+    ggml_cuda_host_spill_state & st = g_host_spill[it->second.device];
+    st.host_used -= it->second.bytes;
     // The freed bytes go back to the budget while spill is on.
-    if (st.carve_reserve > 0) st.host_left += it->second.second;
+    if (it->second.budgeted && st.carve_reserve > 0) st.host_left += it->second.bytes;
     g_host_spill_ptrs.erase(it);
     return true;
 }
@@ -387,24 +388,33 @@ static size_t ggml_cuda_lockable_host_bytes() {
 // the GPU does not mark the host pages it reads as accessed, so reclaim takes
 // them for cold and swaps them out, and every swap-in evicts all GPU queues of
 // the process until the pages are back.
-static bool ggml_cuda_host_spill_malloc(void ** ptr, size_t size, int device) {
+static bool ggml_cuda_host_spill_malloc(void ** ptr, size_t size, int device,
+                                       bool admitted=false,bool force=false) {
     // The budget is reserved up front and refunded on failure, so concurrent
     // allocations cannot overdraw it.
     size_t carve_reserve = 0;
     {
         std::lock_guard<std::mutex> lock(g_host_spill_mutex);
         ggml_cuda_host_spill_state & st = g_host_spill[device];
-        if (st.carve_reserve == 0 || st.host_left < size) return false;
-        carve_reserve = st.carve_reserve;
-        st.host_left -= size;
+        if(admitted) {
+            // The GraphBuffer already holds its mandatory host-physical ticket.
+            // Preserve small native runway for kernel pools/driver metadata.
+            carve_reserve=size_t(512)<<20;
+        } else {
+            if (st.carve_reserve == 0 || st.host_left < size) return false;
+            carve_reserve = st.carve_reserve;
+            st.host_left -= size;
+        }
     }
     const auto refund = [&]() {
         std::lock_guard<std::mutex> lock(g_host_spill_mutex);
-        g_host_spill[device].host_left += size;
+        if(!admitted)g_host_spill[device].host_left += size;
         return false;
     };
     size_t free_b = 0, total_b = 0;
-    if (cudaMemGetInfo(&free_b, &total_b) != cudaSuccess || free_b >= size + carve_reserve) {
+    if (!force && (cudaMemGetInfo(&free_b, &total_b) != cudaSuccess ||
+                   (admitted?!ggml_cuda_admitted_graph_needs_mapping(size,free_b):
+                    (size<=SIZE_MAX-carve_reserve && free_b>=size+carve_reserve)))) {
         return refund();
     }
     if (hipHostMalloc(ptr, size, hipHostMallocNonCoherent) != hipSuccess) {
@@ -429,7 +439,8 @@ static bool ggml_cuda_host_spill_malloc(void ** ptr, size_t size, int device) {
     }
     std::lock_guard<std::mutex> lock(g_host_spill_mutex);
     g_host_spill[device].host_used += size;
-    g_host_spill_ptrs[*ptr] = {device, size};
+    g_host_spill_ptrs[*ptr] = {device,size,!admitted};
+    if(admitted)GGML_LOG_INFO("ggml_cuda: admitted GraphBuffer %.2f MiB uses locked host mapping on device %d (native runway512MiB)\n",size/1048576.0,device);
     return true;
 }
 #endif
@@ -462,7 +473,7 @@ size_t ggml_backend_cuda_host_spill_bytes(int device) {
     return g_host_spill[device].host_used;
 }
 
-static cudaError_t ggml_cuda_device_malloc(void ** ptr, size_t size, int device, bool * out_managed = nullptr) {
+static cudaError_t ggml_cuda_device_malloc(void ** ptr, size_t size, int device, bool * out_managed = nullptr,bool admitted_graph=false) {
     ggml_cuda_set_device(device);
     cudaError_t err;
     bool managed = false;
@@ -495,12 +506,22 @@ static cudaError_t ggml_cuda_device_malloc(void ** ptr, size_t size, int device,
 #if defined(GGML_USE_HIP) && defined(__linux__)
         // Only buffers spill: their context frees a spilled pointer with
         // cudaFreeHost, the pools (no out_managed) would cudaFree it.
-        if (out_managed && ggml_cuda_host_spill_malloc(ptr, size, device)) {
+        if (out_managed && ggml_cuda_host_spill_malloc(ptr,size,device,admitted_graph)) {
             *out_managed = true;  // CPU-addressable
             return cudaSuccess;
         }
 #endif // defined(GGML_USE_HIP) && defined(__linux__)
         err = cudaMalloc(ptr, size);
+#if defined(GGML_USE_HIP) && defined(__linux__)
+        if(err==hipErrorOutOfMemory && admitted_graph && out_managed &&
+           ggml_cuda_device_is_integrated(device)) {
+            (void)cudaGetLastError();
+            if(ggml_cuda_host_spill_malloc(ptr,size,device,true,true)) {
+                *out_managed=true;
+                return cudaSuccess;
+            }
+        }
+#endif
 #if defined(GGML_USE_HIP)
         // An integrated GPU with a large carve (e.g. 64 GiB) can fill its
         // device heap mid-load while host RAM still has room. Retry as managed
@@ -1422,7 +1443,9 @@ static ggml_backend_buffer_t ggml_backend_cuda_buffer_type_alloc_buffer(ggml_bac
         ctx->workspace_ticket=std::move(ticket);
     }catch(const std::bad_alloc&){return nullptr;}
     void *ptr=nullptr;bool managed=false;
-    cudaError_t err=ggml_cuda_device_malloc(&ptr,size,buft_ctx->device,&managed);
+    cudaError_t err=ggml_cuda_device_malloc(&ptr,size,buft_ctx->device,&managed,
+        ctx->workspace_ticket && ctx->workspace_ticket->allows_locked_host_mapping() &&
+        ggml_cuda_device_is_integrated(buft_ctx->device));
     if(err!=cudaSuccess) {
         (void)cudaGetLastError();
         GGML_LOG_ERROR("%s: allocating %.2f MiB on device %d: cudaMalloc failed: %s\n",__func__,size/1024.0/1024.0,buft_ctx->device,cudaGetErrorString(err));
