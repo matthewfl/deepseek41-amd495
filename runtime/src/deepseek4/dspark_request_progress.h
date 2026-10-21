@@ -6,10 +6,20 @@
 #include "common/adaptive_spec_width.h"
 #include <algorithm>
 #include <cstring>
+#include <cmath>
 #include <stdexcept>
 #include <vector>
+#include <utility>
 
 namespace luce::common {
+struct DSparkEndState {
+    int position = -1;
+    std::vector<float> logits;
+    std::vector<float> feature_tail;
+    bool ready() const { return position >= 0 && !logits.empty(); }
+};
+enum class DSparkEndStateStatus { unavailable, ready, failed };
+
 struct DSparkRoundProgress {
     int emitted = 0;
     int committed = 0;
@@ -20,7 +30,7 @@ struct DSparkRoundProgress {
 class DSparkRequestProgress {
     int output_limit_;
     int feature_rows_ = 0, feature_capacity_ = 0;
-    bool in_round_ = false, terminal_ = false;
+    bool in_round_ = false, terminal_ = false, finalization_attempted_ = false;
 
   public:
     int pending_token;
@@ -69,6 +79,38 @@ class DSparkRequestProgress {
         std::memcpy(features.data() + size_t(keep) * feature_rows_, columns,
                     sizeof(float) * size_t(feature_rows_) * count);
         feature_count = keep + count;
+    }
+
+    // Consume the already-emitted pending token, without generating output or
+    // changing proposal/budget/sampler accounting. The numerical callback must
+    // perform one q1 forward at the supplied position and return its full
+    // logits and one captured feature column. Publication is all-or-nothing.
+    template<class Consume, class Cancelled>
+    DSparkEndStateStatus finish_pending(int vocabulary, DSparkEndState & output,
+                                       Consume && consume, Cancelled && cancelled) {
+        output = {};
+        if (in_round_ || !ok || stop_requested || finalization_attempted_ || cancelled())
+            return DSparkEndStateStatus::unavailable;
+        finalization_attempted_ = true;
+        terminal_ = true;
+        if (vocabulary < 1 || feature_rows_ < 1) return DSparkEndStateStatus::failed;
+        std::vector<float> logits, captured;
+        if (!consume(pending_token, position, logits, captured) ||
+            vocabulary < 1 || logits.size() != size_t(vocabulary) ||
+            captured.size() != size_t(feature_rows_))
+            return DSparkEndStateStatus::failed;
+        for (float value : logits) if (!std::isfinite(value)) return DSparkEndStateStatus::failed;
+        for (float value : captured) if (!std::isfinite(value)) return DSparkEndStateStatus::failed;
+        if (cancelled()) return DSparkEndStateStatus::unavailable;
+        push_features(captured.data(), 1);
+        ++position;
+        terminal_ = true;
+        DSparkEndState complete;
+        complete.position = position;
+        complete.logits = std::move(logits);
+        complete.feature_tail = features;
+        output = std::move(complete);
+        return DSparkEndStateStatus::ready;
     }
 
     bool can_advance() const {

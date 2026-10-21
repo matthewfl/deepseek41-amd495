@@ -205,3 +205,30 @@ shared graph overrides before another request can execute. That owner also
 needs an explicit lifetime contract for the sampler/RNG, budget and callbacks.
 Only after those dependencies survive across calls safely should a resumable
 numerical session be exposed or connected to paged slots.
+
+## Serial continuation handoff
+
+Serial MTP now optionally returns a coherent end state to its backend. Its last
+emitted bonus was previously pending execution, and the fast argmax verifier
+had no full accepted-boundary logits to return. Consequently the backend
+correctly invalidated snapshot eligibility after every speculative generation.
+
+The local backend now asks the executor to consume that already-emitted token
+with one final q1 target forward. This emits and samples nothing, changes no
+budget/proposal/acceptance counters, and is included in decode wall time. Its
+full logits, exact cache position and updated bounded feature tail are handed
+back together. The accepted q1 forward uses the existing journal transaction;
+no expert-version roster is introduced. The ordinary cache-position/logit
+validity guard and canonical rendered-token match remain required before a
+live alias is published. A final token absent from canonical rendering cannot
+be cached past that mismatch.
+
+Cancellation, malformed/nonfinite handoff output and execution failure publish
+no end state. The handoff is single-attempt, preventing double consumption.
+Cluster execution retains its existing behavior rather than adding an
+unqualified final collective. The CPU fixture checks pending-token position
+after a rejected wider verify, EOS and output-cap endings, unchanged emitted
+and proposal counts, valid feature/logit handoff, cancellation before/during
+consumption, duplicate finalization and failure. Production backend and DSpark
+translation units compile independently; actual GPU state equivalence and
+short/long HTTP continuation reuse still require integrated qualification.

@@ -1,9 +1,73 @@
 #include "deepseek4/dspark_request_progress.h"
 #include <cassert>
 #include <iostream>
+#include <limits>
 using namespace luce::common;
 
+static void end_state_handoff() {
+    const float initial[]{1, 10, 2, 20};
+    for (bool eos : {false, true}) {
+        DSparkRequestProgress request(64, 11, 3, 5, 2, true);
+        request.seed_features(initial, 2, 2, 3);
+        // Rejected q5: retain only two verified tokens; final emitted bonus
+        // remains pending at position 66. EOS and output-cap ends share this
+        // same committed-vs-pending boundary.
+        request.advance_round([&] {
+            request.position = 66;
+            request.pending_token = eos ? 99 : 42;
+            request.generated = 3;
+            request.accepted = 1;
+            request.offered = 4;
+            request.steps = 1;
+            if (eos) request.finish();
+        });
+        int calls = 0;
+        DSparkEndState result;
+        const auto status = request.finish_pending(3, result,
+            [&](int token, int position, auto & logits, auto & features) {
+                ++calls;
+                assert(token == (eos ? 99 : 42) && position == 66);
+                logits = {-.25f, .5f, 1.f};
+                features = {3, 30};
+                return true;
+            }, [] { return false; });
+        assert(status == DSparkEndStateStatus::ready && result.ready());
+        assert(result.position == 67 && request.position == 67);
+        assert((result.feature_tail == std::vector<float>{1, 10, 2, 20, 3, 30}));
+        assert((result.logits == std::vector<float>{-.25f, .5f, 1.f}));
+        assert(request.generated == 3 && request.accepted == 1 && request.offered == 4 && request.steps == 1);
+        assert(request.acceptance_rate() == .25f && calls == 1);
+        DSparkEndState duplicate;
+        assert(request.finish_pending(3, duplicate, [&](auto...) { ++calls; return false; },
+                                      [] { return false; }) == DSparkEndStateStatus::unavailable);
+        assert(calls == 1 && !duplicate.ready());
+    }
+    // Cancellation before the forward does no numerical work. Cancellation
+    // during it, malformed outputs and execution failure never publish state.
+    for (int failure = 0; failure < 5; ++failure) {
+        DSparkRequestProgress request(64, 11, 3, 5, 2, true);
+        request.seed_features(initial, 2, 2, 3);
+        DSparkEndState result;
+        bool cancellation = failure == 0;
+        int calls = 0;
+        const auto status = request.finish_pending(3, result,
+            [&](int, int, auto & logits, auto & features) {
+                ++calls;
+                logits = failure == 3 ? std::vector<float>{1} : std::vector<float>{1, 2, 3};
+                features = {3, 30};
+                if (failure == 1) cancellation = true;
+                if (failure == 4) logits[0] = std::numeric_limits<float>::quiet_NaN();
+                return failure != 2;
+            }, [&] { return cancellation; });
+        assert(!result.ready() && result.logits.empty() && result.feature_tail.empty());
+        assert(request.position == 64 && request.generated == 0);
+        assert(calls == (failure == 0 ? 0 : 1));
+        assert(status == (failure < 2 ? DSparkEndStateStatus::unavailable : DSparkEndStateStatus::failed));
+    }
+}
+
 int main() {
+    end_state_handoff();
     DSparkRequestProgress a(64, 11, 6, 5, 2, true);
     DSparkRequestProgress b(128, 22, 3, 5, 2, true);
     const float initial[]{1, 10, 2, 20, 3, 30, 4, 40, 5, 50};

@@ -324,6 +324,8 @@ inline bool deepseek4_verify_crosses_multiple_ratio4_boundaries(
                DS4_SPEC_ROLLING_RATIO <= last_pos;
 }
 
+struct DSparkEndState;
+
 // Run DSpark speculative decode: draft block_size candidates with `drafter`,
 // verify against the DS4 target in one batched forward, accept the matching
 // prefix, and loop. Returns generated tokens through out_tokens and on_token.
@@ -357,6 +359,9 @@ bool run_deepseek4_dspark_spec_decode(
         const std::function<bool()> & is_cancelled = {},
         // Cluster lockstep hooks: head/worker
         // hooks broadcast/receive DraftMsg and AcceptMsg; nullptr = one box.
-        luce::cluster::Ds4ClusterHooks * cluster_hooks = nullptr);
+        luce::cluster::Ds4ClusterHooks * cluster_hooks = nullptr,
+        // Optional local continuation handoff. Consumes the already-emitted
+        // pending token with one q1 forward; emits no additional token.
+        DSparkEndState * end_state = nullptr);
 
 }  // namespace luce::common

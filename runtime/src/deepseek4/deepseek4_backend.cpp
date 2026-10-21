@@ -1,6 +1,7 @@
 #include "common/admitted_host_payload.h"
 #include "quality_forced_decode.h"
 #include "adaptive_paged_policy.h"
+#include "dspark_request_progress.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
 #include "../common/mandatory_workspace_cuda_provider.h"
@@ -5968,9 +5969,9 @@ GenerateResult DeepSeek4Backend::generate_from_state(
             const int win_len = feat_row > 0 ? (int) (spec_feat_window_.size() / feat_row) : 0;
             std::vector<int32_t> spec_toks;
             spec_ran = true;
-            // The DSpark API does not return the final target logits. Once it
-            // advances the target cache, reject post-decode snapshots rather
-            // than pairing that state with stale prefill logits.
+            // Keep snapshots invalid until DSpark hands back a coherent
+            // consumed-token boundary, full logits and updated feature tail.
+            DSparkEndState end_state;
             last_logits_pos_ = -1;
             if (!run_deepseek4_dspark_spec_decode(
                     backend_, cfg_.device.gpu, w_, cache_, *spec_drafter_, committed, seed,
@@ -5990,12 +5991,19 @@ GenerateResult DeepSeek4Backend::generate_from_state(
                     // on a local check the workers cannot see.
                     cluster ? std::function<bool()>{}
                             : std::function<bool()>([&out_io]() { return out_io.is_cancelled(); }),
-                    cluster ? hooks_ : nullptr)) {
+                    cluster ? hooks_ : nullptr, cluster ? nullptr : &end_state)) {
                 result.fail(GenerateErrorCode::DecodeFailed,
                             "DSpark speculative decode failed");
                 return result;
             }
             gen.insert(gen.end(), spec_toks.begin(), spec_toks.end());
+            if (!out_io.is_cancelled() && end_state.ready() &&
+                end_state.position == cache_.cur_pos &&
+                end_state.logits.size() == size_t(w_.n_vocab)) {
+                last_logits_ = std::move(end_state.logits);
+                spec_feat_window_ = std::move(end_state.feature_tail);
+                last_logits_pos_ = end_state.position;
+            }
         }
         result.succeed();
         result.tokens = std::move(gen);

@@ -1109,7 +1109,9 @@ bool run_deepseek4_dspark_spec_decode(
         MoeHybridRoutingStats * routing_stats,
         DSparkSpecSampling * sampling,
         const std::function<bool()> & is_cancelled,
-        luce::cluster::Ds4ClusterHooks * cluster_hooks) {
+        luce::cluster::Ds4ClusterHooks * cluster_hooks,
+        DSparkEndState * end_state) {
+    if (end_state) *end_state = {};
     const int n_embd = target_w.n_embd;
     // Cluster lockstep. Only a real
     // head/worker hook changes behaviour.
@@ -2136,6 +2138,42 @@ bool run_deepseek4_dspark_spec_decode(
     };
     while (request_state.can_advance()) {
         request_state.advance_round(numerical_round);
+    }
+
+    if (end_state && !cluster_spec && ok) {
+        const auto cancelled = [&] { return is_cancelled && is_cancelled(); };
+        const auto consume_pending = [&](int32_t token, int position,
+                                         std::vector<float> & logits,
+                                         std::vector<float> & features) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+            std::shared_ptr<void> transaction;
+            auto runtime = target_w.adaptive_runtime;
+            auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+            if (runtime) {
+                runtime->before_graph(stream, false, position);
+                transaction = runtime->begin_speculation_transaction(stream,
+                    drafter.adaptive_journal_owner, drafter.adaptive_journal_data,
+                    drafter.adaptive_journal_bytes);
+            }
+#endif
+            target.set_keep_logits(true);
+            int ignored_next_token = -1;
+            if (!target.verify_batch({token}, position, ignored_next_token) ||
+                target_cache.cur_pos != position + 1 ||
+                !target.read_verify_logits(1, logits)) return false;
+            features = target.last_features();
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+            if (transaction && !runtime->commit_owner_freeze_journal(stream, 1))
+                std::fprintf(stderr, "[ds4-spec] final q1 journal discarded\n");
+#endif
+            return true;
+        };
+        const auto status = request_state.finish_pending(target_w.n_vocab, *end_state,
+                                                         consume_pending, cancelled);
+        if (status == DSparkEndStateStatus::failed) {
+            std::fprintf(stderr, "[ds4-spec] final pending-token handoff failed\n");
+            ok = false;
+        }
     }
 
     const double total_ms = spec_ms_since(run_t0);
