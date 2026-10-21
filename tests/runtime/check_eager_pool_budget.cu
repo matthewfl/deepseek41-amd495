@@ -42,16 +42,18 @@ int main() {
     context.pools[context.device][1].reset();
     assert(ggml_backend_cuda_set_eager_pool_budget(backend, budget));
     auto &pool = context.pool();
-    bool non_eager_rejected = false;
-    try {
-        size_t unused = 0;
-        pool.alloc(4096, &unused);
-    } catch (const std::logic_error &) {
-        non_eager_rejected = true;
-    }
-    assert(non_eager_rejected && !bank->snapshot().physical);
+    // The supported backend is physically eager even without a TLS request
+    // to disable graphs (as used by normal DSpark draft/head execution).
+    const bool previous_override = ggml_backend_cuda_set_graphs_disabled_override(false);
+    size_t initial_bytes = 0;
+    auto *initial = pool.alloc(4096, &initial_bytes);
+    assert(initial && initial_bytes >= 4096);
+    pool.free(initial, initial_bytes);
+    ggml_backend_cuda_trim_pool(backend);
+    assert(!bank->snapshot().physical);
+    ggml_backend_cuda_set_graphs_disabled_override(previous_override);
     {
-        // The typed mode requires the same eager stream0 scope as execution.
+        // Keep the normal explicit eager scope covered as well.
         ScopedCudaGraphOverrides eager(true, 0, false, 16, true);
         bool wrong_stream_rejected = false;
         context.curr_stream_no = 1;

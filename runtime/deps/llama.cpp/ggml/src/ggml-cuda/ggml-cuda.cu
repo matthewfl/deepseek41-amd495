@@ -7511,7 +7511,10 @@ bool ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
     if (budget) {
         const auto expected = budget->provider();
         next_guard = [ctx, expected](bool fence) {
-            if (!ggml_cuda_graphs_disabled_override || ctx->curr_stream_no != 0 ||
+            // This mode is compiled only without HIP graph support. Draft
+            // and head callers need not request a redundant eager TLS override;
+            // actual stream capture and provider identity remain authoritative.
+            if (ctx->curr_stream_no != 0 ||
                 ggml_cuda_workspace_devices[ctx->device].provider_snapshot() != expected)
                 throw std::logic_error("bounded pool outside admitted eager profile");
             cudaStreamCaptureStatus status;

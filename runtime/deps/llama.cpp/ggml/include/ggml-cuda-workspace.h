@@ -94,8 +94,9 @@ struct ggml_cuda_eager_pool_stats {
     size_t limit, physical_charge, active_charge, peak_charge, evicted_charge, oversized_skipped;
 };
 // Owner-idle transition only. Supported: integrated gfx1151, legacy pool,
-// stream0, no HIP graph support/capture. Every allocation additionally checks
-// the calling-thread eager override and provider identity. nullptr disables.
+// stream0, no HIP graph support/capture. Every allocation checks actual stream
+// capture status and provider identity; an eager TLS override is unnecessary.
+// nullptr disables.
 GGML_BACKEND_API bool
 ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
                                         std::shared_ptr<ggml_cuda_eager_pool_budget> budget);
