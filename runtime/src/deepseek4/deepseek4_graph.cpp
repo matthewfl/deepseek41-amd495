@@ -2805,9 +2805,10 @@ static ggml_tensor * build_mla_attention_lane_core(
                               latent_index, lane.index_comp_kv, &index_comp_kv_source);
     }
 
-    // Gathered paged concurrency always uses Explicit attention, whose
-    // build_indexer_topk path is disabled. In that mode the indexer compressor
-    // only writes state that no graph node reads, so omit the dead subgraph.
+    // The legacy ratio-4 indexer compressor is unused by gathered Explicit
+    // attention. This does not disable V4.1 shared top-k: its ratio-1/2
+    // index keys are produced with the latent compressor above, and Explicit
+    // lanes run their trained selection below just like the dense path.
     const bool indexer_compressor_is_dead =
         gathered_history && attention_impl != DeepSeek4AttentionImpl::SparseFlash;
     if (lane.write_comp && ratio == 4 && L.indexer_compressor_kv &&

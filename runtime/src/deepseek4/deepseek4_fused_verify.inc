@@ -914,9 +914,10 @@ static bool ds4_build_fused_verify_graph(
                     comp_offset += px.comp_n;
                     if (ratio == 4) {
                         // The indexer and attention compressors address the
-                        // same chronological compressed rows. Explicit mode
-                        // has no indexer consumer, so share the gather and do
-                        // not emit the otherwise-dead index-history read.
+                        // same chronological compressed rows, so their row
+                        // addresses can share this gather input. V4.1's
+                        // ratio-1/2 shared selection still gathers index keys
+                        // below and scores them on Explicit attention paths.
                         px.index_gather = px.comp_gather;
                     }
                 }
