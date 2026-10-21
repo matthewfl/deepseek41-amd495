@@ -246,6 +246,12 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::stats() {
     if (owner_ != std::thread::id{} && owner_ != std::this_thread::get_id())
         throw std::logic_error("owner-only adaptive stats");
     std::lock_guard<std::mutex> lock(mutex_);
+    return publish_owner_stats_locked();
+}
+
+AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked() {
+    // Caller owns mutex_: install commits and idle boundaries share one coherent
+    // host snapshot. HTTP readers never touch owner state or the GPU.
     auto sampler = std::atomic_load(&sample_worker_);
     Stats result{sequence_,
                  published_,
@@ -271,12 +277,10 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::stats() {
                  sampler ? sampler->dropped() : 0,
                  sampler ? sampler->evaluated() : 0,
                  sampler ? sampler->failed() : false};
-    if (sequence_ % 16 == 0) {
-        std::unique_lock<std::mutex> publish(metrics_mutex_, std::try_to_lock);
-        if (publish) {
-            metrics_.owner = result;
-            metrics_.owner_valid = true;
-        }
+    {
+        std::lock_guard<std::mutex> publish(metrics_mutex_);
+        metrics_.owner = result;
+        metrics_.owner_valid = true;
     }
     return result;
 }

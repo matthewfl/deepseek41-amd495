@@ -221,6 +221,7 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         published_bytes_ += fallback_only ? preferred.storage->charged_bytes()
                                           : layer.active[key.expert].storage->charged_bytes();
     }
+    (void)publish_owner_stats_locked();
     return true;
 }
 

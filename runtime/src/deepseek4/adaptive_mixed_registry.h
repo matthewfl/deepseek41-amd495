@@ -133,6 +133,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
 
     std::mutex shutdown_mutex_;
     bool shutdown_complete_ = false;
+    Stats publish_owner_stats_locked(); // mutex_ held; owner thread only
     mutable std::mutex metrics_mutex_;
     MaintenanceSnapshot metrics_;
     std::atomic<bool> severe_cancel_{false};
@@ -896,6 +897,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 schedule_wanted();
             publish_ready_versions();
             collect();
+            (void)stats(); // Refresh retired/queue state even without token progress.
             return true;
         } catch (const std::bad_alloc &) {
             std::lock_guard<std::mutex> lock(mutex_);
