@@ -56,6 +56,29 @@ in Git. Component correctness and full-model qualification are distinguished bel
   `e81b817eea2a870fa57f945faa3770afe37b24f6c8d76aec3da020730c0d3f60`.
   Evidence: `~/.cache/ds41-runs/paged-wmma/mtp-completion-q4/` (request JSON,
   corresponding metrics, build manifest and GDB log).
+- **Shared verification sizing:** `b530f99` sizes the actual fused verifier
+  without allocating model payload, using explicit external tensor roots and
+  validated backend/adaptive/Engram/hash facts. The independent HIP fixture
+  builds production and metadata graphs separately: all 15 q1–5 / ratio 1,2,128
+  cases match node structure, operation parameters and actual arena size, with
+  the mapped path asserted active. The 30-case CPU accounting oracle and
+  missing-fact/unsupported-F16-raw guards pass. This covers the supported
+  F32-raw/F16-compressed profile, not optional legacy F16-raw verification.
+  Admission is unchanged: prefill, phase overlap, kernel-pool bounds and
+  prepared-header descriptors remain necessary. The coherent `21204f3` build
+  passed metadata/topology plus completion/wide/WMMA controls under GDB.
+  Evidence: `~/.cache/ds41-runs/workspace-sizing/integrated-21204f3/`.
+- **Fresh-process candidate component:** `5f62683` / `bc6a0f7` exercise real
+  quantization, authentication, restart selection and fresh independent held-outs
+  across executed processes. Authenticated bytes alone and insufficient samples
+  leave the baseline unchanged; source mismatch/corruption fall back safely.
+  The native fixture then publishes the same artifact ID through the real
+  registry, advances owner version 0→1 and checks every resident payload byte.
+  Queueing alone does not publish. It uses a synthetic zero-output incumbent
+  (error near 1), not a zero-error reference. CPU acceptance and native
+  publication pass; this is component qualification, not a full-model traffic
+  restart. Evidence: `~/.cache/ds41-runs/candidate-restart/` and the integrated
+  GDB batch above.
 - **Generated KV reuse:** `312ad2d` adds completion-prefix capture to the
   paged HTTP scheduler using the existing cache transaction and engine-owned
   snapshot machinery. Only the exact consumed prefix matching delivered token
@@ -233,15 +256,16 @@ in Git. Component correctness and full-model qualification are distinguished bel
   retirement ordering. The native server then drained and exited normally
   (unit result SUCCESS/0). Evidence: `pressure-severe.json` and
   `final-metrics.json` in the same run directory.
-- **Current CPU qualification:** all **60/60** registered CPU tests passed at
-  `4684b3c` in 6.44 s after rebuilding the CPU tree. The rebuilt registered
-  native-linked HTTP lifecycle test also passed in 1.31 s. The first suite
-  attempt had two missing executables, resolved by the build; it is not counted
-  as a successful run. Evidence:
-  `~/.cache/ds41-runs/completion-http-fixture/root-qualification.json`,
-  `root-cpu-build.log` and `root-cpu-tests.log`.
-  Earlier coherent GPU qualification at `72c08a5` passed six regressions with
-  actual executor defaults; newer prefix/q4/component checks are recorded above.
+- **Current CPU qualification:** **63/63** registered CPU tests passed after
+  the sizing integration in 6.57 s. The subsequently added exec-separated
+  candidate restart test passed separately in 1.77 s; the registered HTTP
+  lifecycle test passed in 1.31 s. The coherent `21204f3` native build passed
+  all six selected GDB checks in 14.59 s, including independent topology,
+  native restart publication and exact completion/wide/WMMA controls.
+  CPU evidence: `~/.cache/ds41-runs/workspace-sizing/root-cpu-tests.log`;
+  GDB logs, binary hashes and per-case durations: `integrated-21204f3/results.json`.
+  The initial native build exposed the metadata fixture inheriting C++20;
+  `21204f3` explicitly selects production C++17 and the resumed build passed.
 
 The confidence width controller now periodically probes one wider supported
 width (`21dd3d7`). Previously an early bad depth estimate could suppress that
