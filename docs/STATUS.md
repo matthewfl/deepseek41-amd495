@@ -38,6 +38,26 @@ in Git. Component correctness and full-model qualification are distinguished bel
 | Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Cold-process candidate reuse and long-run adaptation quality. |
 | Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | Full-model API and cold recovery. |
 
+## Current paged decode performance
+
+The frozen `75d64f3` native binary completed a new cold 65,536-token prompt and
+all 256 outputs under GDB, configured for concurrency two with one active request.
+Prefill was **129.4552 s / 506.24 TPS**; decode was **83.4929 s / 3.066 TPS**.
+The text was coherent, but this path fails the decode target. Its following fresh
+112-token/32-output request passed. Evidence is
+`official-integrated/short-gdb/{cold-64k-256.json,post-64k-short.json,server-gdb.log}`.
+This is a paged execution result; it must not be conflated with the older dense
+strict-AR measurements below.
+
+Source comparison identifies full compressed-history F32 gathering, concatenation
+and recasting before bounded selected attention. At 64K, minimum avoidable history
+traffic is approximately 12.7 GiB per token across the layers, before useful
+selected attention. Per-step logs show roughly 210–222 ms compute and 22–24 ms
+build/upload in steady steps. Removing CPU overhead alone cannot reach the target.
+A direct physical-row-map path for the existing indexer and segmented attention
+is being implemented and will be checked against a small fragmented-history oracle
+before another full-model performance claim.
+
 ## Measured single-stream performance
 
 All rows below use the official-preserving prepared main artifact, one strict-AR
@@ -149,7 +169,8 @@ The same native binary is now running under GDB in `official-integrated/short-gd
 It completed 32 varied short requests without a GPU fault, then passed a cold
 concurrent 1K pair, both continuations, and a fresh 112-token/40-output request.
 The earlier post-64K crash remains unresolved; these short tests do not reproduce
-or disprove it. A single cold 64K/256 throughput request is now in progress.
+or disprove it. A subsequent single cold 64K/256 request completed without a fault (performance
+above). The original two-long-context history is now being retried under GDB.
 
 The restart-learning cohort is **inconclusive**, not passed. Its 32 requests
 completed, but every retained calibration bank had fewer than two independent
@@ -157,8 +178,11 @@ validation requests. Sample-bank replacement had discarded scarce held-outs
 before a usable cohort formed. With no eligible bank, remaining idle waiting
 could not help; the qualifier was stopped early with an explicit operator alarm.
 Its `request_timeout` label is explained by `learning-operator-stop.json` and is
-not a server request timeout. A bounded retention-policy correction is in progress;
-the two-request quality gate is unchanged.
+not a server request timeout. A bounded retention-policy correction is committed: banks containing held-outs
+retain them through the existing eight-request popularity horizon. Eight banks,
+24 records per bank, expiry, 32-request tenure fairness and the quality gate remain
+bounded. The realistic competing-expert CPU regression fails with the old policy
+and passes with the change. Full-model learning/restart acceptance is still pending.
 
 A separate real HTTP issue is fixed in source: the no-tools SSE emitter previously
 withheld at least 21 bytes for unused tool syntax, buffering short answers until
