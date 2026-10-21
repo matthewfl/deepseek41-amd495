@@ -9,14 +9,14 @@ The intended behavior is defined in [design.md](design.md).
 | --- | --- | --- |
 | Standalone server | One repository builds HTTP serving, native execution, GGML kernels and checkpoint conversion. | Current-build full-model acceptance. |
 | Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Full official conversion is running; native startup from its output remains unverified. |
-| Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. |
+| Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. | Integrated pressure/recovery and request latency tests. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Live GPU eviction fixtures and actual serving under pressure. Paged full-roster freeze remains a limitation; speculative learning now has a separate journal transaction. |
 | Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | Actual DS traffic producing and publishing learned replacements, with restart/rollback validation. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | KV reuse | Serial continuation can retain one live KV alias without copying a full context snapshot; unrelated requests invalidate the alias. No sequence-level expert precision roster. | Actual DS continuation and paged multi-stream reuse. |
 | Engram | NVMe row lookup, read-ahead workers, parallel readers and io_uring batching remain in the native executor. | Current-build latency/overlap profile at 64K. |
-| MTP | Existing draft execution components and explicit reserve transition interfaces remain. | Preparation supports the separate official MTP artifact; full artifact conversion, supported launch integration and adaptive speculative transaction qualification remain. |
+| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | Preparation supports the separate official MTP artifact; full artifact conversion, supported launch integration and adaptive speculative transaction qualification remain. |
 
 The experimental adaptive prefill stager does not perform the earlier suffix/KV-only
 work reduction. Its recorded 65,553-token case schedules 2,622,120 FFN rows rather
@@ -43,6 +43,22 @@ allocations. The admission bank now distinguishes these cases. A focused GPU
 fixture passes; full-model verification is in progress. Initial prompt HC
 replication also now uses bounded GPU staging instead of a full host copy.
 
+The next 64K attempt passed initial HC setup, then GDB intercepted a
+first-chance allocation exception inside the AMD runtime while allocating a
+2,280 MiB graph buffer with only 2,284.5 MiB reported GPU heap space free.
+The debugger terminated the process before HIP's handler could run. This is
+**not proof of an unrecoverable allocation failure**; capture now continues past
+first-chance exceptions. GPU heap headroom and host-memory admission are separate
+constraints and need to be checked in the next full-model run.
+
+Mixed-codec bulk FFN now reads the currently published expert pointer/codec tables
+rather than always using static compact weights. Model-free GPU tests passed for
+native FP4, compact and mixed routes, including real 5,120/2,304 matrix geometry.
+The largest observed output NMSE against the single-token codec kernels was
+0.000121. Compact small-chunk execution uses BF16 grouped tiles rather than the
+older MMQ activation rounding. This numerical screen does not establish model
+quality or end-to-end throughput. The combined server build is in progress.
+
 Raw baseline output is local data under
 `~/.cache/ds41-runs/current-baseline/`; it is not tracked source. The measured
 binary predates subsequent checkpoint, KV, sampling and demand-loading changes.
@@ -53,7 +69,7 @@ measurements are comparison evidence, not current-build acceptance results.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 27/27 targets pass, including real
+- Latest completed integrated CPU run: 29/29 targets pass, including real
   checkpoint-converter byte/resume checks and pinned arena retirement.
 - Native model-free HTTP/disk lifecycle and CLI checks pass against the
   repository-built server sources. Tests cover streaming, continuation without
