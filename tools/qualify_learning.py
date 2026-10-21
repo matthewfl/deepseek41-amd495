@@ -4,7 +4,8 @@
 No server restart, parameter changes, or synthetic activation injection. A rejected
 candidate is a completed evaluation, not a failed qualification run. Publication
 and persisted-artifact revalidation are reported separately from sampling/evaluation
-evidence. A process restart must be established separately from process identities.
+evidence. Strict cold-restart qualification binds evidence to distinct local server
+process identities and authenticated same-ID resident publication.
 """
 from __future__ import annotations
 
@@ -13,10 +14,12 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import time
 from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 from benchmark import deadline, post, read_stream
 
@@ -33,6 +36,66 @@ class Evidence:
     preexisting_artifact_revalidation_observed: bool = False
     revalidated_preexisting_candidate_ids: list[str] | None = None
     persisted_candidate_ids: list[str] | None = None
+    distinct_cold_process_observed: bool = False
+    published_preexisting_candidate_ids: list[str] | None = None
+
+
+def server_identity(pid: int, url: str, proc: Path = Path("/proc")) -> dict:
+    """Bind a local HTTP listener to an actual native process, including PID reuse."""
+    target = proc / str(pid)
+    if pid <= 1 or pid == os.getpid():
+        raise ValueError("server PID must identify a different live process")
+    endpoint = urlsplit(url)
+    if (endpoint.scheme != "http" or endpoint.hostname != "127.0.0.1" or not endpoint.port
+            or endpoint.username or endpoint.password or endpoint.path not in ("", "/")
+            or endpoint.query or endpoint.fragment):
+        raise ValueError("process evidence requires a bare http://127.0.0.1:PORT origin")
+    executable = (target / "exe").resolve(strict=True)
+    if executable.name != "ds41-server":
+        raise ValueError("server PID executable must be ds41-server")
+    def start_ticks():
+        value = (target / "stat").read_text()
+        return int(value[value.rfind(")") + 2:].split()[19])
+    before = start_ticks()
+    sockets = set()
+    for entry in (target / "fd").iterdir():
+        try:
+            sockets.add(entry.readlink().name)
+        except OSError:
+            continue
+    owned = False
+    for line in (target / "net/tcp").read_text().splitlines()[1:]:
+        fields = line.split()
+        address, port = fields[1].split(":")
+        owned |= (fields[3] == "0A" and int(port, 16) == endpoint.port
+                  and address in ("0100007F", "00000000")
+                  and f"socket:[{fields[9]}]" in sockets)
+    if not owned or before != start_ticks():
+        raise ValueError("HTTP listener is not owned by a stable target process")
+    return {"boot_id": (proc / "sys/kernel/random/boot_id").read_text().strip(),
+            "pid": pid, "start_ticks": before, "executable": str(executable)}
+
+
+def identity_key(value: dict) -> tuple:
+    if not isinstance(value, dict):
+        raise ValueError("prior qualification lacks a complete process identity")
+    boot = value.get("boot_id")
+    pid, ticks = value.get("pid"), value.get("start_ticks")
+    if not isinstance(boot, str) or not boot or not isinstance(pid, int) or pid <= 1 or not isinstance(ticks, int) or ticks <= 0:
+        raise ValueError("prior qualification lacks a complete process identity")
+    return boot, pid, ticks
+
+
+def expert_info(url: str, layer: int, expert: int, timeout: float) -> dict:
+    with urlopen(f"{url}/admin/experts/{layer}/{expert}", timeout=timeout) as response:
+        return json.load(response)
+
+
+def publication_candidates(log: str, authenticated: set[str]) -> list[tuple[int, int, str]]:
+    revalidated = set(re.findall(r"\[ds41-requantize\] restart=([0-9a-f]{64}) calibration=", log))
+    return sorted({(int(layer), int(expert), candidate) for layer, expert, candidate in re.findall(
+        r"\[ds41-requantize\] layer=(\d+) expert=(\d+) sidecar=([0-9a-f]{64}) queued=1\b", log)
+        if candidate in authenticated & revalidated})
 
 
 def prompt(index: int) -> str:
@@ -105,7 +168,9 @@ def qualification_complete(evidence: Evidence, require_artifact_revalidation: bo
                            require_preexisting: bool = False) -> bool:
     return evidence.compact_publication_observed and (
         not require_artifact_revalidation or evidence.artifact_revalidation_observed) and (
-        not require_preexisting or evidence.preexisting_artifact_revalidation_observed)
+        not require_preexisting or (evidence.preexisting_artifact_revalidation_observed
+            and evidence.distinct_cold_process_observed
+            and bool(evidence.published_preexisting_candidate_ids)))
 
 
 def valid_artifacts(directory: Path | None) -> set[str]:
@@ -147,7 +212,11 @@ def save(path: Path, result: dict):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        "Cold restart: first run with --server-pid OLD_PID and save its JSON; "
+        "stop that server, start a new one, then pass --server-pid NEW_PID "
+        "--previous-run FIRST.json --require-preexisting-artifact-revalidation "
+        "--sidecars STATE/experts --server-log NEW.log. The tool never restarts a server."))
     parser.add_argument("--url", default="http://127.0.0.1:8142")
     parser.add_argument("--requests", type=int, default=24, help="finite varied traffic cohort, at most32")
     parser.add_argument("--start-index", type=int, default=0,
@@ -162,12 +231,16 @@ def main():
     parser.add_argument("--require-artifact-revalidation", action="store_true",
                         help="require stored-candidate revalidation plus compact publication; does not prove a process restart")
     parser.add_argument("--require-preexisting-artifact-revalidation", action="store_true",
-                        help="require revalidation of a candidate authenticated before traffic, plus publication; process identity remains separate evidence")
+                        help="require revalidation of a candidate authenticated before traffic, plus same-ID resident publication on a verified distinct cold process")
+    parser.add_argument("--server-pid", type=int,
+                        help="native local listener PID; records boot/PID/startticks evidence")
+    parser.add_argument("--previous-run", type=Path,
+                        help="prior qualification JSON containing process identity and authenticated IDs")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.require_preexisting_artifact_revalidation:
-        if not args.sidecars or not args.server_log:
-            parser.error("preexisting revalidation requires --sidecars and --server-log")
+        if not args.sidecars or not args.server_log or not args.server_pid or not args.previous_run:
+            parser.error("preexisting revalidation requires --sidecars, --server-log, --server-pid and --previous-run")
         args.require_artifact_revalidation = True
     if not 1 <= args.requests <= 32 or not 2 <= args.output_tokens <= 256 or args.deadline <= 0:
         parser.error("requests1..32, output-tokens2..256 and positive deadline required")
@@ -190,9 +263,14 @@ def main():
     log_offset = args.server_log.stat().st_size if args.server_log else 0
     initial: dict = {}
     old_artifacts: set[str] = set()
+    cold_artifacts: set[str] = set()
+    process: dict | None = None
+    initial_experts: dict[str, dict] = {}
     def remaining():
         return max(.001, end - time.monotonic())
     def observe():
+        if process is not None and server_identity(args.server_pid, url) != process:
+            raise ValueError("server process changed during qualification")
         value = metrics(url, min(30, remaining()))
         result["metrics"].append({"elapsed_s": time.monotonic() - started, "backend": value})
         log = ""
@@ -201,6 +279,18 @@ def main():
                 source.seek(log_offset)
                 log = source.read(8 << 20).decode("utf-8", errors="replace")
         update_evidence(evidence, initial, result["metrics"], log, old_artifacts)
+        if args.require_preexisting_artifact_revalidation and evidence.compact_publication_observed:
+            observations = []
+            for layer, expert, candidate in publication_candidates(log, cold_artifacts):
+                info = expert_info(url, layer, expert, min(30, remaining()))
+                observations.append({"layer": layer, "expert": expert, "candidate_id": candidate,
+                                     "info": info})
+                baseline = initial_experts[candidate]
+                if (info.get("current_id") == candidate and
+                        int(info.get("version", 0)) > int(baseline["version"])):
+                    evidence.published_preexisting_candidate_ids = sorted(set(
+                        evidence.published_preexisting_candidate_ids or []) | {candidate})
+            result["same_id_publication_observations"] = observations
         result["summary"] = asdict(evidence)
         save(args.output, result)
         return value
@@ -215,12 +305,40 @@ def main():
                                    "wall_s": measured["wall_s"], "elapsed_s": time.monotonic()-started})
         return observe()
     try:
+        if args.server_pid:
+            process = server_identity(args.server_pid, url)
+            result["server_process_identity"] = process
         initial = metrics(url, min(30, remaining()))
         result["initial_metrics"] = initial
         old_artifacts = valid_artifacts(args.sidecars)
         result["initial_candidate_ids"] = sorted(old_artifacts)
         if args.require_preexisting_artifact_revalidation and not old_artifacts:
             raise ValueError("no authenticated preexisting candidate is available")
+        if args.require_preexisting_artifact_revalidation:
+            if args.previous_run.stat().st_size > 16 << 20:
+                raise ValueError("prior qualification JSON exceeds16MiB")
+            prior = json.loads(args.previous_run.read_text())
+            previous_identity = prior.get("server_process_identity", {})
+            if identity_key(previous_identity) == identity_key(process):
+                raise ValueError("cold qualification requires a distinct server process")
+            prior_ids = set(prior.get("initial_candidate_ids", [])) | set(
+                prior.get("summary", {}).get("persisted_candidate_ids", []))
+            cold_artifacts = old_artifacts & prior_ids
+            if not cold_artifacts:
+                raise ValueError("no authenticated initial candidate also recorded by the prior process")
+            result["previous_server_process_identity"] = previous_identity
+            result["cold_authenticated_initial_candidate_ids"] = sorted(cold_artifacts)
+            for candidate in sorted(cold_artifacts):
+                manifest = json.loads((args.sidecars / candidate / "manifest.json").read_bytes())
+                binding = manifest["provenance"]
+                layer, expert = int(binding["layer"]), int(binding["expert"])
+                if not 0 <= layer < 40 or not 0 <= expert < 384:
+                    raise ValueError("authenticated candidate has invalid expert binding")
+                initial_experts[candidate] = expert_info(url, layer, expert, min(30, remaining()))
+                if int(initial_experts[candidate].get("version", -1)) < 0:
+                    raise ValueError("initial expert state lacks a valid generation")
+            result["initial_expert_states"] = initial_experts
+            evidence.distinct_cold_process_observed = True
         try:
             with deadline(max(.001, traffic_end-time.monotonic())):
                 for i in range(args.start_index, args.start_index + args.requests):

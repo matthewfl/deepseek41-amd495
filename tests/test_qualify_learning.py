@@ -68,6 +68,9 @@ class QualificationEvidenceTests(unittest.TestCase):
         self.assertTrue(MODULE.qualification_complete(evidence, True))
         self.assertFalse(MODULE.qualification_complete(evidence, True, True))
         MODULE.update_evidence(evidence, {}, [], log(old), {old})
+        self.assertFalse(MODULE.qualification_complete(evidence, True, True))
+        evidence.distinct_cold_process_observed = True
+        evidence.published_preexisting_candidate_ids = [old]
         self.assertTrue(MODULE.qualification_complete(evidence, True, True))
         self.assertEqual(evidence.revalidated_preexisting_candidate_ids, [old])
 
@@ -77,10 +80,22 @@ class QualificationEvidenceTests(unittest.TestCase):
             def monotonic(self): return self.now
             def sleep(self, seconds): self.now += seconds
         old, new = 'a' * 64, 'b' * 64
-        for candidate in (new, old):
-            with self.subTest(candidate=candidate), tempfile.TemporaryDirectory() as temporary:
+        for candidate, same_process, resident in ((new, False, new), (old, False, old),
+                                                   (old, True, old), (old, False, new)):
+            with self.subTest(candidate=candidate, same_process=same_process, resident=resident), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary)
                 output, log = directory/'result.json', directory/'server.log'
+                previous = directory/'previous.json'
+                identity = {'boot_id': 'boot', 'pid': 2000, 'start_ticks': 20}
+                previous.write_text(json.dumps({'server_process_identity': {
+                    'boot_id': 'boot', 'pid': 1000, 'start_ticks': 10},
+                    'summary': {'persisted_candidate_ids': [old]}}))
+                if same_process:
+                    prior = json.loads(previous.read_text())
+                    prior['server_process_identity'] = identity
+                    previous.write_text(json.dumps(prior))
+                (directory/old).mkdir()
+                (directory/old/'manifest.json').write_text(json.dumps({'provenance': {'layer':1,'expert':85}}))
                 log.write_text('')
                 clock = Clock()
                 initial = {'maintenance': {}, 'owner': {'compact_published': 0}}
@@ -95,9 +110,11 @@ class QualificationEvidenceTests(unittest.TestCase):
                 argv = ['qualify', '--requests', '1', '--output-tokens', '2', '--deadline', '.03',
                         '--settle-seconds', '0', '--poll-seconds', '.01', '--output', str(output),
                         '--require-preexisting-artifact-revalidation', '--sidecars', str(directory),
-                        '--server-log', str(log)]
+                        '--server-log', str(log), '--server-pid', '2000', '--previous-run', str(previous)]
                 with patch.object(sys, 'argv', argv), patch.object(MODULE, 'metrics',
                         side_effect=lambda *_args: next(observations)), patch.object(
+                        MODULE, 'server_identity', return_value=identity), patch.object(
+                        MODULE, 'expert_info', side_effect=iter([{'current_id':'', 'version':0}]+[{'current_id':resident,'version':1}]*30)), patch.object(
                         MODULE, 'post', side_effect=post), patch.object(MODULE, 'valid_artifacts',
                         return_value={old}), patch.object(MODULE, 'deadline',
                         side_effect=lambda *_args: nullcontext()), patch.object(
@@ -105,10 +122,49 @@ class QualificationEvidenceTests(unittest.TestCase):
                         MODULE.time, 'sleep', side_effect=clock.sleep), redirect_stdout(io.StringIO()):
                     code = MODULE.main()
                 result = json.loads(output.read_text())
-                self.assertEqual(code, 0 if candidate == old else 1)
+                self.assertEqual(code, 0 if candidate == old and not same_process and resident == old else 1)
                 self.assertEqual(result['initial_candidate_ids'], [old])
                 self.assertEqual(result['summary']['preexisting_artifact_revalidation_observed'],
-                                 candidate == old)
+                                 candidate == old and not same_process)
+
+    def test_process_identity_rejects_pid_reuse_equivalence_and_nonowned_listener(self):
+        old = {'boot_id': 'boot', 'pid': 4000, 'start_ticks': 10}
+        self.assertEqual(MODULE.identity_key(old), MODULE.identity_key(dict(old)))
+        self.assertNotEqual(MODULE.identity_key(old), MODULE.identity_key({**old, 'start_ticks': 11}))
+        self.assertNotEqual(MODULE.identity_key(old), MODULE.identity_key({**old, 'boot_id': 'new'}))
+        with tempfile.TemporaryDirectory() as temporary:
+            proc = Path(temporary)
+            target = proc/'4000'
+            (target/'fd').mkdir(parents=True)
+            (target/'net').mkdir()
+            executable = proc/'ds41-server'
+            executable.touch()
+            (target/'exe').symlink_to(executable)
+            (target/'stat').write_text('4000 (server name) ' + ' '.join(['S']+['0']*18+['10']))
+            (target/'fd'/'3').symlink_to('socket:[123]')
+            header = 'header\n'
+            row = '0: 0100007F:1FCE 00000000:0000 0A 0 0 0 0 0 123\n'
+            (target/'net'/'tcp').write_text(header+row)
+            boot = proc/'sys/kernel/random'
+            boot.mkdir(parents=True)
+            (boot/'boot_id').write_text('boot')
+            self.assertEqual(MODULE.server_identity(4000,'http://127.0.0.1:8142',proc)['start_ticks'],10)
+            (target/'fd'/'3').unlink()
+            with self.assertRaisesRegex(ValueError,'not owned'):
+                MODULE.server_identity(4000,'http://127.0.0.1:8142',proc)
+
+    def test_same_process_cannot_complete_strict_restart_even_with_restart_log(self):
+        candidate = 'a'*64
+        evidence = MODULE.Evidence(compact_publication_observed=True,
+            published_preexisting_candidate_ids=[candidate])
+        log = (f'[ds41-requantize] restart={candidate} calibration=old\n'
+               f'[ds41-requantize] layer=1 expert=85 sidecar={candidate} queued=1\n')
+        MODULE.update_evidence(evidence, {}, [], log, {candidate})
+        self.assertFalse(MODULE.qualification_complete(evidence,True,True))
+        evidence.distinct_cold_process_observed=True
+        self.assertTrue(MODULE.qualification_complete(evidence,True,True))
+        evidence.published_preexisting_candidate_ids=[]
+        self.assertFalse(MODULE.qualification_complete(evidence,True,True))
 
     def test_strict_deadline_without_revalidation_is_inconclusive_nonzero(self):
         class Clock:
