@@ -135,6 +135,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8142")
     parser.add_argument("--requests", type=int, default=24, help="finite varied traffic cohort, at most32")
+    parser.add_argument("--start-index", type=int, default=0,
+                        help="first distinct prompt index when continuing a prior traffic cohort")
     parser.add_argument("--output-tokens", type=int, default=64)
     parser.add_argument("--deadline", type=float, default=600,
                         help="total wall cap; explicitly exceeding600 extends only idle evaluation watch")
@@ -146,6 +148,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.requests <= 32 or not 2 <= args.output_tokens <= 256 or args.deadline <= 0:
         parser.error("requests1..32, output-tokens2..256 and positive deadline required")
+    if args.start_index < 0:
+        parser.error("start-index must be nonnegative")
     if not 0 <= args.settle_seconds <= 60 or not 0 < args.poll_seconds <= 60:
         parser.error("settle-seconds0..60 and poll-seconds(0,60] required")
     url = args.url.rstrip("/")
@@ -155,6 +159,7 @@ def main():
     evidence = Evidence(persisted_candidate_ids=[])
     result = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": url,
               "deadline_s": args.deadline, "requested_cohort": args.requests,
+              "prompt_start_index": args.start_index,
               "requests": [], "metrics": [], "idle_started_s": None,
               "scope": "actual HTTP sampled local expert approximation; no whole-model quality claim"}
     log_offset = args.server_log.stat().st_size if args.server_log else 0
@@ -190,7 +195,7 @@ def main():
         old_artifacts = valid_artifacts(args.sidecars)
         try:
             with deadline(max(.001, traffic_end-time.monotonic())):
-                for i in range(args.requests):
+                for i in range(args.start_index, args.start_index + args.requests):
                     if time.monotonic() >= traffic_end:
                         break
                     generate(i, "cohort")
@@ -208,7 +213,7 @@ def main():
                 observe()
                 if evidence.candidate_queue_observed and not publication_probe_sent:
                     publication_probe_sent = True
-                    generate(args.requests, "owner_publication_probe")
+                    generate(args.start_index + args.requests, "owner_publication_probe")
                 if evidence.compact_publication_observed:
                     result["stopped_reason"] = "compact_publication_observed"
                     break
