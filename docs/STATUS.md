@@ -44,13 +44,20 @@ allocations. The admission bank now distinguishes these cases. A focused GPU
 fixture passes; full-model verification is in progress. Initial prompt HC
 replication also now uses bounded GPU staging instead of a full host copy.
 
-The next 64K attempt passed initial HC setup, then GDB intercepted a
-first-chance allocation exception inside the AMD runtime while allocating a
-2,280 MiB graph buffer with only 2,284.5 MiB reported GPU heap space free.
-The debugger terminated the process before HIP's handler could run. This is
-**not proof of an unrecoverable allocation failure**; capture now continues past
-first-chance exceptions. GPU heap headroom and host-memory admission are separate
-constraints and need to be checked in the next full-model run.
+The following retry continued past first-chance AMD-runtime exceptions and
+confirmed a real GPU-heap failure: HIP returned out-of-memory, the 2,390,786,048-byte
+graph allocation and its retry failed, and HTTP reported `prefill_failed` at
+layer 0. Host RAM availability and the 160 GiB GPU heap are separate constraints.
+An automatic locked-host mapping fallback for already-admitted graph buffers is
+now implemented; its allocator/kernel fixture and a new full-model retry are
+pending. It preserves explicit physical admission and does not enable pageable
+managed-memory fallback.
+
+The same process subsequently completed a cold 1,024-token request after the
+error: 173.3 prefill TPS and 9.73 decode TPS for 32 output tokens. This verifies
+request recovery and the new bulk path at short context, not either 64K target.
+Actual journal usage appeared on subsequent requests, but activation samples were
+dropped while maintenance pressure was active; live learning is still unqualified.
 
 Mixed-codec bulk FFN now reads the currently published expert pointer/codec tables
 rather than always using static compact weights. Model-free GPU tests passed for
@@ -58,7 +65,10 @@ native FP4, compact and mixed routes, including real 5,120/2,304 matrix geometry
 The largest observed output NMSE against the single-token codec kernels was
 0.000121. Compact small-chunk execution uses BF16 grouped tiles rather than the
 older MMQ activation rounding. This numerical screen does not establish model
-quality or end-to-end throughput. The combined server build is in progress.
+quality or end-to-end throughput. Native HC mirror, BF16 Engram and native MXFP8 projection/apply GPU checks pass.
+The speculative five-row fixture exposed a canonical dispatch change above four
+rows; an independent single-token reference now tests the intended decode
+arithmetic without relaxing the tolerance. Its updated GPU run is pending.
 
 Raw baseline output is local data under
 `~/.cache/ds41-runs/current-baseline/`; it is not tracked source. The measured
