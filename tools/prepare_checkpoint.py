@@ -93,6 +93,61 @@ def artifact_record(path: Path) -> dict:
                 inode=stat.st_ino, prefix_sha256=hashlib.sha256(header).hexdigest())
 
 
+def source_fingerprint(checkpoint: Path, catalog: Path) -> dict:
+    """Bind cache reuse to source payload versions without rereading all weights.
+
+    Hub commit/ETag records are retained when present. Stat identity detects
+    ordinary local payload changes even when headers/configuration are identical.
+    These are immutable-source guards, not a claim of fresh full payload hashing.
+    """
+    shards = []
+    with sqlite3.connect(catalog) as db:
+        metadata = dict(db.execute("SELECT key,value FROM metadata"))
+        for name, size, mtime, digest in db.execute(
+                "SELECT name,bytes,mtime_ns,header_sha256 FROM shards ORDER BY name"):
+            stat = (checkpoint / name).stat()
+            if (stat.st_size, stat.st_mtime_ns) != (size, mtime):
+                raise ValueError(f"source changed since catalog creation: {name}")
+            shard = dict(name=name, bytes=size, mtime_ns=mtime, device=stat.st_dev,
+                         inode=stat.st_ino, header_sha256=digest)
+            hub = checkpoint / ".cache/huggingface/download" / (name + ".metadata")
+            if hub.is_file():
+                lines = hub.read_text().splitlines()
+                if len(lines) < 2 or len(lines[0]) != 40 or len(lines[1]) != 64 or any(
+                        char not in "0123456789abcdef" for char in lines[0] + lines[1]):
+                    raise ValueError(f"invalid Hugging Face source metadata: {name}")
+                shard.update(hub_commit=lines[0], expected_payload_sha256=lines[1])
+            shards.append(shard)
+    commits = {entry["hub_commit"] for entry in shards if "hub_commit" in entry}
+    if len(commits) > 1:
+        raise ValueError("checkpoint shards have inconsistent Hugging Face revisions")
+    payload = dict(schema=1, config_sha256=metadata["config_sha256"],
+                   index_sha256=metadata["index_sha256"],
+                   tokenizer_sha256=hashlib.sha256((checkpoint / "tokenizer.json").read_bytes()).hexdigest()
+                   if (checkpoint / "tokenizer.json").is_file() else None,
+                   shards=shards, payload_rehashed=False)
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return dict(payload, fingerprint=digest)
+
+
+def _target(state: Path, identity: str, recipe: str, source: dict) -> Path:
+    target = state / "prepared" / identity / recipe
+    provenance = target / "source.json"
+    if provenance.is_file() and json.loads(provenance.read_text()) != source:
+        # Different payloads can have identical tensor headers. Keep their
+        # derived artifacts separately instead of reusing or overwriting them.
+        target = target.with_name(recipe + "-" + source["fingerprint"])
+        provenance = target / "source.json"
+    if provenance.is_file():
+        if json.loads(provenance.read_text()) != source:
+            raise ValueError(f"prepared source fingerprint does not match: {target}")
+    else:
+        if (target / "model.gguf").exists() or (target / "model.gguf.partial").exists():
+            raise ValueError(f"prepared artifact has no source fingerprint: {target}")
+        atomic_json(provenance, source)
+    return target
+
+
 def _catalog(checkpoint: Path, state: Path) -> tuple[Path, str, str]:
     catalog = state / "checkpoint.sqlite"
     revision = hashlib.sha256((checkpoint / "model.safetensors.index.json").read_bytes()).hexdigest()
@@ -102,14 +157,17 @@ def _catalog(checkpoint: Path, state: Path) -> tuple[Path, str, str]:
 
 def _prepare_artifact(checkpoint: Path, state: Path, converter: Path, threads: int,
                       identity: str, revision: str, recipe: str, selector: str,
-                      metadata_builder) -> Path:
-    target = state / "prepared" / identity / recipe
+                      metadata_builder, source: dict) -> Path:
+    target = _target(state, identity, recipe, source)
     target.mkdir(parents=True, exist_ok=True)
     model, manifest = target / "model.gguf", target / "manifest.json"
     if manifest.exists() and model.exists():
         recorded = json.loads(manifest.read_text())
         if (recorded.get("recipe") == recipe and recorded.get("source_identity") == identity
-                and recorded.get("artifact") == artifact_record(model)):
+                and recorded.get("artifact") == artifact_record(model)
+                and recorded.get("source_fingerprint", source["fingerprint"]) == source["fingerprint"]):
+            if "source_fingerprint" not in recorded:
+                atomic_json(manifest, dict(recorded, source_fingerprint=source["fingerprint"]))
             print(f"[prepare] reusing validated {recipe} artifacts", flush=True)
             return model
         raise ValueError(f"cached artifact changed; refusing silent reuse: {model}")
@@ -124,7 +182,7 @@ def _prepare_artifact(checkpoint: Path, state: Path, converter: Path, threads: i
                         "--metadata", str(metadata_path), selector, "--absmax-only",
                         "--threads", str(min(32, max(1, threads)))], check=True)
         after = build_catalog(checkpoint, state / "checkpoint.sqlite", revision, replace=True)
-        if after["source_identity"] != identity:
+        if after["source_identity"] != identity or source_fingerprint(checkpoint, state / "checkpoint.sqlite") != source:
             raise ValueError("official checkpoint changed during conversion")
     # The receipt is durable before model.gguf's atomic rename. It proves a
     # converter completed validation even if startup died before its manifest.
@@ -135,7 +193,7 @@ def _prepare_artifact(checkpoint: Path, state: Path, converter: Path, threads: i
     if (receipt.get("schema") != 1 or receipt.get("source_identity") != identity
             or receipt.get("artifact") != artifact_record(model)):
         raise ValueError(f"prepared artifact completion receipt does not match: {model}")
-    atomic_json(manifest, dict(receipt, recipe=recipe))
+    atomic_json(manifest, dict(receipt, recipe=recipe, source_fingerprint=source["fingerprint"]))
     return model
 
 
@@ -145,12 +203,13 @@ def prepare(checkpoint: Path, state: Path, converter: Path, threads: int = 8) ->
     with (state / "preparation.lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         catalog, revision, identity = _catalog(checkpoint, state)
-        target = state / "prepared" / identity / RECIPE
+        source = source_fingerprint(checkpoint, catalog)
+        target = _target(state, identity, RECIPE, source)
         index = target / "official-experts.json"
         # Refresh descriptor identity: moving immutable sources can change inode.
         atomic_json(index, official_index(catalog, checkpoint))
         model = _prepare_artifact(checkpoint, state, converter, threads, identity, revision,
-                                  RECIPE, "--adaptive-baseline", build_metadata)
+                                  RECIPE, "--adaptive-baseline", build_metadata, source)
         return model, index
 
 
@@ -160,6 +219,7 @@ def prepare_draft(checkpoint: Path, state: Path, converter: Path, threads: int =
     state.mkdir(parents=True, exist_ok=True)
     with (state / "preparation.lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _, revision, identity = _catalog(checkpoint, state)
+        catalog, revision, identity = _catalog(checkpoint, state)
+        source = source_fingerprint(checkpoint, catalog)
         return _prepare_artifact(checkpoint, state, converter, threads, identity, revision,
-                                 "ds41-mtp-native-v1", "--draft", build_draft_metadata)
+                                 "ds41-mtp-native-v1", "--draft", build_draft_metadata, source)

@@ -82,6 +82,37 @@ class PreparationTests(unittest.TestCase):
                 self.assertEqual(prepare_draft(checkpoint, state, Path(sys.executable)), model)
                 self.assertEqual(run.call_count, 1)
 
+    def test_different_payload_with_identical_headers_gets_a_different_artifact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint, state = root / "checkpoint", root / "state"
+            make_checkpoint(checkpoint)
+            def convert(command, check):
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"GGUF" + bytes(64))
+                metadata = json.loads(Path(command[command.index("--metadata") + 1]).read_text())
+                atomic_json(Path(str(output) + ".completed.json"), {
+                    "schema": 1, "source_identity": metadata["general.source.identity"],
+                    "artifact": artifact_record(output)})
+            with patch("prepare_checkpoint.build_metadata", side_effect=lambda root, identity: {"general.source.identity": identity}), patch("prepare_checkpoint.subprocess.run", side_effect=convert) as run:
+                first, _ = prepare(checkpoint, state, Path(sys.executable))
+                shard = checkpoint / "weights.safetensors"
+                old_stat = shard.stat()
+                with shard.open("r+b") as stream:
+                    stream.seek(-1, 2)
+                    previous = stream.read(1)
+                    stream.seek(-1, 2)
+                    stream.write(bytes([previous[0] ^ 1]))
+                os.utime(shard, ns=(old_stat.st_atime_ns, old_stat.st_mtime_ns + 1000000))
+                second, _ = prepare(checkpoint, state, Path(sys.executable))
+                self.assertNotEqual(first, second)
+                old = json.loads((first.parent / "manifest.json").read_text())
+                new = json.loads((second.parent / "manifest.json").read_text())
+                self.assertEqual(old["source_identity"], new["source_identity"])
+                self.assertNotEqual(old["source_fingerprint"], new["source_fingerprint"])
+                self.assertEqual(prepare(checkpoint, state, Path(sys.executable))[0], second)
+                self.assertEqual(run.call_count, 2)
+
     def test_failed_conversion_does_not_publish_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
