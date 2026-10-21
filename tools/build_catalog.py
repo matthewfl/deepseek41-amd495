@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Index native DS4.1 safetensors byte ranges; never read/requantize payloads."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import math
@@ -202,7 +203,7 @@ def build_catalog(root, output, revision, source_record=None, replace=False):
     fd, temp = tempfile.mkstemp(prefix=output.name + '.', dir=output.parent)
     os.close(fd)
     try:
-        with sqlite3.connect(temp) as db:
+        with closing(sqlite3.connect(temp)) as db:
             db.executescript(SCHEMA)
             meta = {'schema_version': '1', 'source_root': str(root), 'source_revision': revision,
                     'source_identity': identity, 'config_sha256': identity_data['config_sha256'],

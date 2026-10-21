@@ -1,6 +1,8 @@
 """Server-owned, locked and restartable official-checkpoint preparation."""
 from __future__ import annotations
 
+from contextlib import closing
+
 import fcntl
 import hashlib
 import json
@@ -37,7 +39,7 @@ def atomic_json(path: Path, value: dict) -> None:
 
 def official_index(catalog: Path, checkpoint: Path) -> dict:
     """Translate the validated range catalog into the native registry interface."""
-    with sqlite3.connect(catalog) as db:
+    with closing(sqlite3.connect(catalog)) as db:
         metadata = dict(db.execute("SELECT key,value FROM metadata"))
         config = json.loads((checkpoint / "config.json").read_text())["text_config"]
         shards = {}
@@ -101,7 +103,7 @@ def source_fingerprint(checkpoint: Path, catalog: Path) -> dict:
     These are immutable-source guards, not a claim of fresh full payload hashing.
     """
     shards = []
-    with sqlite3.connect(catalog) as db:
+    with closing(sqlite3.connect(catalog)) as db:
         metadata = dict(db.execute("SELECT key,value FROM metadata"))
         for name, size, mtime, digest in db.execute(
                 "SELECT name,bytes,mtime_ns,header_sha256 FROM shards ORDER BY name"):
