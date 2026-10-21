@@ -600,6 +600,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // Do not establish the decode owner at startup or from an HTTP observer.
     void begin_mtp_owner_control_transition();
     bool mtp_transition_quiescent() const noexcept;
+    void prepare_mtp_materialization();
     // For unload call with 0 BEFORE freeing; for load call AFTER successful
     // allocation with its actual pinned bytes. Abort passes previous actual.
     // Keep the transition closed until free/load is complete, then finish.

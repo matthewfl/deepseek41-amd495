@@ -63,14 +63,14 @@ private:
   std::thread worker_;
   Status status_;
   std::atomic<bool> missing_{false};
-  size_t requested_ = 0;
+  size_t requested_ = 0, requested_floor_ = 0;
   bool drained_ = false, recovery_ = false, stop_ = false, fatal_ = false;
   size_t next_demand_locked() const {
     return demands_.next([&](size_t i) { return !entries_[i].owner; });
   }
   void run() {
     for (;;) {
-      size_t target = 0;
+      size_t target = 0, resident_floor = 0;
       bool reclaim = false;
       {
         std::unique_lock<std::mutex> lock(mutex_);
@@ -83,7 +83,9 @@ private:
           return;
         reclaim = requested_ && drained_;
         target = requested_;
+        resident_floor = requested_floor_;
         requested_ = 0;
+        requested_floor_ = 0;
       }
       if (reclaim) {
         std::pmr::vector<size_t> order(pool_->resource());
@@ -106,7 +108,8 @@ private:
             if (stop_)
               return;
             if (!entries_[i].owner || demands_.requested(i) ||
-                entries_[i].owner.use_count() != 1)
+                entries_[i].owner.use_count() != 1 ||
+                entries_[i].bytes > resident_bytes_ - std::min(resident_bytes_, resident_floor))
               continue;
             owner = std::move(entries_[i].owner);
             ++status_.missing_groups;
@@ -136,6 +139,7 @@ private:
           std::lock_guard<std::mutex> lock(mutex_);
           drained_ = false;
           status_.reason = Reason::pressure_reclaimed;
+          wake_.notify_all();
         }
       }
       for (;;) {
@@ -511,6 +515,71 @@ public:
     if (!try_set_group_priority(layer, group, frequency, last))
       throw std::logic_error("cannot mutate reclaim ranking after drain");
   }
+  // Control-plane only: the caller has fenced all GPU readers and holds
+  // exclusive inference admission. Reuse the worker's physical retirement;
+  // never claim requested bytes as free memory. Keep one whole layer runnable.
+  struct MaterializationReclaim {
+    enum class Outcome { completed, busy, insufficient, timeout, source_failure };
+    Outcome outcome = Outcome::busy;
+    size_t requested = 0, reclaimed = 0, resident = 0, minimum = 0, eligible = 0;
+  };
+  MaterializationReclaim reclaim_for_materialization(size_t bytes, std::chrono::milliseconds timeout) {
+    MaterializationReclaim result;
+    result.requested = bytes;
+    if (!bytes) {
+      result.outcome = MaterializationReclaim::Outcome::completed;
+      return result;
+    }
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (stop_ || fatal_ || !worker_.joinable() || requested_ || drained_)
+      return result;
+    std::pmr::map<int, size_t> layer_bytes(pool_->resource());
+    for (const auto &entry : entries_)
+      layer_bytes[entry.layer] += entry.bytes;
+    size_t minimum = 0;
+    for (const auto &entry : layer_bytes)
+      minimum = std::max(minimum, entry.second);
+    std::pmr::vector<size_t> order(pool_->resource());
+    for (size_t i = 0; i < entries_.size(); ++i)
+      if (entries_[i].owner && entries_[i].owner.use_count() == 1 && !demands_.requested(i))
+        order.push_back(i);
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+      return entries_[a].frequency < entries_[b].frequency ||
+             (entries_[a].frequency == entries_[b].frequency && entries_[a].last < entries_[b].last);
+    });
+    size_t selected = 0;
+    for (size_t i : order) {
+      if (entries_[i].bytes > resident_bytes_ - std::min(resident_bytes_, minimum + selected))
+        continue;
+      selected += entries_[i].bytes;
+      if (selected >= bytes)
+        break;
+    }
+    result.resident = resident_bytes_;
+    result.minimum = minimum;
+    result.eligible = selected;
+    if (selected < bytes) {
+      result.outcome = MaterializationReclaim::Outcome::insufficient;
+      return result;
+    }
+    const auto before = status_.reclaimed_bytes;
+    requested_ = selected;
+    requested_floor_ = minimum;
+    drained_ = true; // Explicit control-owner GPU fence precedes this call.
+    recovery_ = false;
+    status_.ready = false;
+    status_.reason = Reason::pressure_drain;
+    wake_.notify_all();
+    const bool finished = wake_.wait_for(lock, timeout, [&] {
+      return stop_ || fatal_ || (status_.reclaimed_bytes >= before + selected && !drained_) ||
+             (!drained_ && !requested_ && status_.reason == Reason::pressure_reclaimed);
+    });
+    result.reclaimed = size_t(status_.reclaimed_bytes - before);
+    result.outcome = stop_ || fatal_ ? MaterializationReclaim::Outcome::source_failure
+        : finished && result.reclaimed >= selected ? MaterializationReclaim::Outcome::completed
+                                                  : MaterializationReclaim::Outcome::timeout;
+    return result;
+  }
   void request_severe_reclaim(size_t bytes) {
     if (!bytes)
       return;
@@ -519,6 +588,7 @@ public:
       if (stop_)
         return;
       requested_ = std::max(requested_, bytes);
+      requested_floor_ = 0; // Actual host pressure supersedes a control-plane fitting floor.
       status_.ready = false;
       status_.reason = Reason::pressure_drain;
       recovery_ = false;

@@ -19,3 +19,11 @@ inline uint64_t mtp_additional_admission(uint64_t allocation,uint64_t host_guard
     return allocation+host_guard+unallocated_workspace;
 }
 }
+
+namespace luce::deepseek4 {
+inline uint64_t mtp_materialization_deficit(uint64_t available, uint64_t future_draft,
+                                           uint64_t workspace, uint64_t host_guard) {
+    const auto required = mtp_additional_admission(future_draft, host_guard, workspace);
+    return available < required ? required - available : 0;
+}
+}

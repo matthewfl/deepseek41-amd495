@@ -2750,6 +2750,7 @@ bool DeepSeek4Backend::load_spec_drafter() {
     if(spec_backend_)ggml_backend_synchronize(spec_backend_);
     AdaptiveMtpControl mtp_control(w_.adaptive_runtime);
     if(!mtp_control.drain())throw std::runtime_error("MTP maintenance drain timed out; admission remains closed");
+    if(w_.adaptive_runtime)w_.adaptive_runtime->prepare_mtp_materialization();
 #endif
     auto free_draft=[](DSparkDrafter *draft){if(draft){free_deepseek4_dspark_drafter(*draft);delete draft;}};
     std::unique_ptr<DSparkDrafter,decltype(free_draft)> drafter(new DSparkDrafter,free_draft);

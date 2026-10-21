@@ -2,6 +2,7 @@
 #include "baseline_catalog.h"
 #include "baseline_growth_admission.h"
 #include "expert_demand_queue.h"
+#include "deepseek4/mtp_memory_admission.h"
 #include <array>
 #include <cassert>
 #include <iostream>
@@ -108,6 +109,61 @@ static void catalog_host_recovery() {
   catalog.reset();
   assert(*physical == 0);
 }
+static void mtp_materialization_handoff() {
+  using namespace luce::common;
+  // This fixture uses the actual worker and owner destruction, not requested
+  // reclaim bytes, as the physical source for a new admission sample.
+  struct Group {
+    std::shared_ptr<std::atomic<int>> physical;
+    std::shared_ptr<std::atomic<bool>> health = std::make_shared<std::atomic<bool>>(true);
+    explicit Group(std::shared_ptr<std::atomic<int>> count) : physical(std::move(count)) { ++*physical; }
+    ~Group() { --*physical; }
+    bool resident() const { return true; }
+    size_t charged_bytes() const { return 1024; }
+    auto health_probe() const { return health; }
+  };
+  using MtpCatalog = BaselineCatalog<Group>;
+  using Outcome = MtpCatalog::MaterializationReclaim::Outcome;
+  auto physical = std::make_shared<std::atomic<int>>(0);
+  auto pool = PinnedOwnerPool::create(1u << 20);
+  auto catalog = MtpCatalog::create_pinned(pool, [&](int, size_t) {
+    return std::make_shared<Group>(physical);
+  });
+  for (int layer = 0; layer < 3; ++layer)
+    for (size_t group = 0; group < 2; ++group)
+      catalog->adopt(layer, group, std::make_shared<Group>(physical));
+  catalog->start();
+  auto deficit = [&] {
+    const uint64_t available = (12 + 6 - physical->load()) * 1024;
+    return luce::deepseek4::mtp_materialization_deficit(available, 4096, 8192, 4096);
+  };
+  assert(deficit() == 4096);
+  auto held = catalog->acquire_groups({{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}});
+  const auto leased = catalog->reclaim_for_materialization(deficit(), std::chrono::seconds(1));
+  assert(leased.outcome == Outcome::insufficient && leased.reclaimed == 0);
+  assert(*physical == 6 && deficit() == 4096);
+  held.clear();
+  const auto minimum = catalog->reclaim_for_materialization(5120, std::chrono::seconds(1));
+  assert(minimum.outcome == Outcome::insufficient && minimum.minimum == 2048);
+  assert(*physical == 6);
+  const auto retired = catalog->reclaim_for_materialization(deficit(), std::chrono::seconds(1));
+  assert(retired.outcome == Outcome::completed && retired.reclaimed == 4096);
+  assert(retired.minimum == 2048 && *physical == 2 && deficit() == 0);
+  const auto guard = catalog->reclaim_for_materialization(1, std::chrono::seconds(1));
+  assert(guard.outcome == Outcome::insufficient && *physical == 2);
+  // The request-specific runnable floor does not suppress actual kernel/host
+  // pressure reclamation. That existing path can still unload more groups.
+  catalog->request_severe_reclaim(1024);
+  catalog->grant_reclaim_after_drain();
+  const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+  while (*physical == 2 && std::chrono::steady_clock::now() < end)
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  assert(*physical == 1);
+  catalog->shutdown();
+  catalog.reset();
+  assert(*physical == 0);
+}
+
 static void independent_accounting_lifetime() {
   using luce::common::BaselineGrowthAdmission;
   struct Owner {
@@ -136,6 +192,7 @@ static void independent_accounting_lifetime() {
 }
 int main() {
   independent_accounting_lifetime();
+  mtp_materialization_handoff();
   catalog_lifecycle();
   catalog_host_recovery();
   using namespace luce::common;

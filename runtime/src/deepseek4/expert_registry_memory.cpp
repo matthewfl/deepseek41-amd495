@@ -1,5 +1,6 @@
 // Expert registry implementation: memory.
 #include "adaptive_mixed_registry.h"
+#include "mtp_memory_admission.h"
 
 namespace luce::deepseek4 {
 
@@ -315,6 +316,51 @@ bool AdaptiveMixedRegistry::mtp_transition_quiescent() const noexcept {
         return false;
     auto mtp = std::atomic_load(&mtp_decode_workspace_);
     return !mtp || mtp->outstanding_bytes() == 0;
+}
+
+void AdaptiveMixedRegistry::prepare_mtp_materialization() {
+    if (!mtp_transition_quiescent() || mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)))
+        throw std::logic_error("MTP materialization requires its quiescent control owner");
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    for (unsigned attempt = 0; attempt <= 3; ++attempt) {
+        const auto sample = common::LinuxPressureProbe{}.sample();
+        const auto available = std::min(sample.available, sample.cgroup_headroom);
+        const auto workspace = unallocated_execution_reserve();
+        const auto future = future_mtp_bytes_.load();
+        const auto deficit = mtp_materialization_deficit(available, future, workspace, host_reserve);
+        std::fprintf(stderr,
+            "[ds41-mtp-handoff] available=%llu future_draft=%llu future_workspace=%llu host_guard=%llu deficit=%llu attempt=%u\n",
+            (unsigned long long)available, (unsigned long long)future, (unsigned long long)workspace,
+            (unsigned long long)host_reserve, (unsigned long long)deficit, attempt);
+        if (!deficit)
+            return;
+        auto catalog = std::atomic_load(&baseline_catalog_);
+        if (!catalog || budget_.physical_bytes() != 0)
+            throw std::runtime_error("MTP reservation deficit requires retired optional payload and a reclaimable baseline");
+        const auto now = std::chrono::steady_clock::now();
+        if (attempt == 3 || now >= deadline)
+            break;
+        // Control transition closes inference admission. Do not bind owner_ to
+        // this startup thread: subsequent requests retain normal owner setup.
+        check(hipDeviceSynchronize());
+        if (!mtp_transition_quiescent())
+            throw std::runtime_error("MTP materialization lost quiescence before baseline reclaim");
+        const auto after_fence = std::chrono::steady_clock::now();
+        if (after_fence >= deadline)
+            break;
+        const auto reclaimed = catalog->reclaim_for_materialization(size_t(deficit),
+                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - after_fence));
+        if (reclaimed.outcome != common::VmmBaselineCatalog::MaterializationReclaim::Outcome::completed)
+            throw std::runtime_error("MTP baseline materialization admission refused: outcome=" +
+                std::to_string(unsigned(reclaimed.outcome)) + " deficit=" + std::to_string(deficit) +
+                " reclaimed=" + std::to_string(reclaimed.reclaimed) +
+                " resident=" + std::to_string(reclaimed.resident) +
+                " minimum=" + std::to_string(reclaimed.minimum) +
+                " eligible=" + std::to_string(reclaimed.eligible));
+        // Only actual worker frees authorize another telemetry sample. Final
+        // mapped allocation independently repeats strict physical admission.
+    }
+    throw std::runtime_error("MTP reservation still does not fit after bounded baseline retirement");
 }
 
 void AdaptiveMixedRegistry::set_mtp_materialized_bytes(uint64_t actual) {
