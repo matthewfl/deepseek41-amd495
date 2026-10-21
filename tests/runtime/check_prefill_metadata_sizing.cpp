@@ -1,0 +1,177 @@
+// Exercise shared production phase definitions without running inference.
+#include "deepseek4/deepseek4_graph.cpp"
+#include "ggml-cpu.h"
+#include "prefill/random_target_fixture.h"
+#include <cassert>
+#include <cstdio>
+using namespace luce::common;
+
+static void check_case(ggml_backend_t backend, int ratio, int position, int tokens,
+                       bool engram, bool physical_oracle) {
+    DeepSeek4Weights w;
+    ds41_fixture::initialize_random_target_metadata(w, ratio);
+    w.layers[1] = w.layers[0];
+    if (engram) {
+        auto &L = w.layers[0];
+        L.engram_wkv = ggml_new_tensor_2d(w.ctx, GGML_TYPE_MXFP8, 256, w.n_embd * (w.n_hc + 1));
+        L.engram_q = ggml_new_tensor_2d(w.ctx, GGML_TYPE_BF16, w.n_embd, w.n_hc);
+        L.engram_k = ggml_new_tensor_2d(w.ctx, GGML_TYPE_BF16, w.n_embd, w.n_hc);
+    }
+    DeepSeek4Cache cache;
+    assert(deepseek4_define_cache(w, position + tokens + 128, cache));
+    for (auto &L : cache.layers) {
+        L.n_comp = position / ratio;
+        L.n_index_comp = position / ratio;
+        L.swa_floor = std::max(0, position - w.n_swa);
+    }
+    DeepSeek4PrefillSizingInputs inputs;
+    inputs.backend_capabilities = luce::deepseek4::graph_backend_capabilities("CPU");
+    inputs.adaptive = true;
+    inputs.selection_first = position ? 3 : 0;
+    inputs.selection_columns = inputs.selection_first + tokens;
+    auto estimate = deepseek4_size_prefill_layer(w, cache, 0, position, tokens,
+        ggml_backend_cpu_buffer_type(), inputs);
+    for (const auto &phase : {estimate.attention, estimate.ffn, estimate.hc_pre,
+                             estimate.hc_post})
+        assert(phase.arena_bytes && phase.graph_nodes &&
+               phase.metadata_bytes >= phase.metadata_used_bytes);
+    assert(bool(estimate.engram.arena_bytes) == engram);
+    assert(estimate.attention_ffn_share_arena == (tokens > 8));
+    assert(estimate.ffn_retained_per_layer == (tokens <= 8));
+    for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
+        assert(!t->data && !t->buffer);
+    for (auto *t = ggml_get_first_tensor(cache.ctx); t; t = ggml_get_next_tensor(cache.ctx, t))
+        assert(!t->data && !t->buffer);
+
+    if (ratio == 1 && !engram) {
+        auto only = inputs;
+        only.kv_only = true;
+        auto pruned = deepseek4_size_prefill_layer(w, cache, 0, position, tokens,
+            ggml_backend_cpu_buffer_type(), only);
+        assert(!pruned.ffn.arena_bytes && !pruned.ffn.graph_nodes);
+        assert(pruned.attention.graph_nodes < estimate.attention.graph_nodes);
+    }
+    auto hip_inputs = inputs;
+    hip_inputs.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP0");
+    auto hip = deepseek4_size_prefill_layer(w, cache, 0, position, tokens,
+        ggml_backend_cpu_buffer_type(), hip_inputs);
+    assert(hip.hc_pre_borrowed);
+    assert(hip.hc_post_inplace == (tokens >= 64));
+    assert(hip.hc_post_borrowed == (tokens >= 64));
+    assert(hip.hc_pre.arena_bytes < estimate.hc_pre.arena_bytes);
+    if (tokens >= 64) assert(hip.hc_post.arena_bytes < estimate.hc_post.arena_bytes);
+    auto invalid = inputs;
+    invalid.backend_capabilities.reset();
+    bool rejected = false;
+    try {
+        deepseek4_size_prefill_layer(w, cache, 0, position, tokens,
+            ggml_backend_cpu_buffer_type(), invalid);
+    } catch (const std::invalid_argument &) { rejected = true; }
+    assert(rejected);
+
+    if (physical_oracle) {
+        // Build the actual production attention definition with populated host
+        // input values. Unlike sizing, ordinary gallocr sees real external
+        // buffers; it must reserve exactly the reported bytes.
+        auto *ctx = quality_ggml_init({ds4_attn_step_meta_size(tokens), nullptr, true});
+        auto *external_ctx = quality_ggml_init({ggml_tensor_overhead() * 8, nullptr, true});
+        assert(ctx && external_ctx);
+        Ds4IndexSelectionStore store;
+        store.rows = ggml_new_tensor_2d(external_ctx, GGML_TYPE_I32, w.n_indexer_top_k,
+            DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS);
+        auto *residual = ggml_new_tensor_2d(external_ctx, GGML_TYPE_F32,
+            int64_t(w.n_embd) * w.n_hc, tokens);
+        auto *input = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, w.n_embd, tokens);
+        ggml_set_input(input);
+        auto *graph = ggml_new_graph_custom(ctx, ds4_attn_step_graph_size(tokens), false);
+        std::vector<DeepSeek4I32InputBinding> i32;
+        std::vector<DeepSeek4I32ArrayBinding> i32_arrays;
+        std::vector<DeepSeek4I64ArrayBinding> i64_arrays;
+        std::vector<DeepSeek4F32ArrayBinding> f32_arrays;
+        ggml_tensor *view = nullptr, *selection = nullptr;
+        auto *out = ds4_define_prefill_attention(ctx, graph, input, w, w.layers[0],
+            cache.layers[0], ds4_comp_cache(cache, w, 0), 0, position, tokens,
+            DeepSeek4AttentionImpl::DenseFlash, store, inputs.selection_first,
+            view, selection, i32, i32_arrays, i64_arrays, f32_arrays,
+            {}, 0, 0, &*inputs.backend_capabilities);
+        assert(out);
+        ds4_finish_prefill_attention(ctx, graph, w, 0, view, selection, out, false);
+        size_t staging = i32.size() * sizeof(int32_t);
+        for (const auto &b : i32_arrays) staging += b.values.size() * sizeof(int32_t);
+        for (const auto &b : i64_arrays) staging += b.values.size() * sizeof(int64_t);
+        for (const auto &b : f32_arrays) staging += b.values.size() * sizeof(float);
+        assert(staging == estimate.attention.host_input_bytes);
+        assert(size_t(ggml_graph_n_nodes(graph)) == estimate.attention.graph_nodes);
+        auto weights = ggml_backend_alloc_ctx_tensors(w.ctx, backend);
+        auto kv = ggml_backend_alloc_ctx_tensors(cache.ctx, backend);
+        auto selections = ggml_backend_alloc_ctx_tensors(external_ctx, backend);
+        assert(weights && kv && selections);
+        auto *alloc = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
+        size_t bytes = 0;
+        ggml_gallocr_reserve_n_size(alloc, graph, nullptr, nullptr, &bytes);
+        assert(bytes == estimate.attention.arena_bytes);
+        assert(ggml_gallocr_reserve(alloc, graph));
+        assert(ggml_gallocr_alloc_graph(alloc, graph));
+        ggml_gallocr_free(alloc);
+        DeepSeek4PrefillHcPreGraph pre;
+        const float scales[3] = {1, 1, 1};
+        assert(build_prefill_hc_pre_graph(pre, backend, w, w.layers[0].hc_attn_fn,
+            w.layers[0].hc_attn_base, scales, 0, false, tokens, true));
+        assert(ggml_gallocr_get_buffer_size(pre.sg.alloc, 0) == estimate.hc_pre.arena_bytes);
+        assert(size_t(ggml_graph_n_nodes(pre.sg.gf)) == estimate.hc_pre.graph_nodes);
+        pre.free();
+        DeepSeek4PrefillHcPostGraph post;
+        assert(build_prefill_hc_post_graph(post, backend, w, tokens));
+        assert(ggml_gallocr_get_buffer_size(post.sg.alloc, 0) == estimate.hc_post.arena_bytes);
+        assert(size_t(ggml_graph_n_nodes(post.sg.gf)) == estimate.hc_post.graph_nodes);
+        DeepSeek4CachedDecodeFfnGraph ffn;
+        assert(build_cached_decode_ffn_graph(ffn, backend, w, w.layers[0], 0,
+            tokens, false, nullptr, w.layers[0].adaptive_expert_usage));
+        assert(ggml_gallocr_get_buffer_size(ffn.sg.alloc, 0) == estimate.ffn.arena_bytes);
+        assert(size_t(ggml_graph_n_nodes(ffn.sg.gf)) == estimate.ffn.graph_nodes);
+        ffn.free();
+        if (engram) {
+            const size_t metadata = deepseek4_engram_apply_metadata_bytes();
+            auto *ectx = quality_ggml_init({metadata, nullptr, true});
+            assert(ectx);
+            auto e = deepseek4_define_engram_apply_graph(ectx, w.layers[0], w.n_embd,
+                w.n_hc, w.rms_eps, residual, 0, tokens);
+            assert(e.graph);
+            auto *ea = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
+            size_t engram_bytes = 0;
+            ggml_gallocr_reserve_n_size(ea, e.graph, nullptr, nullptr, &engram_bytes);
+            assert(engram_bytes == estimate.engram.arena_bytes);
+            assert(ggml_gallocr_reserve(ea, e.graph));
+            assert(ggml_gallocr_alloc_graph(ea, e.graph));
+            ggml_gallocr_free(ea);
+            quality_ggml_free(ectx);
+        }
+        post.free();
+        ggml_backend_buffer_free(selections);
+        ggml_backend_buffer_free(kv);
+        ggml_backend_buffer_free(weights);
+        quality_ggml_free(external_ctx);
+        quality_ggml_free(ctx);
+    }
+    std::printf("PASS prefill ratio=%d position=%d rows=%d Engram=%d arena=%zu staging=%zu\n",
+        ratio, position, tokens, engram, estimate.attention.arena_bytes,
+        estimate.attention.host_input_bytes);
+    free_deepseek4_cache(cache);
+    ggml_free(w.ctx);
+}
+int main() {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH", "1", 1);
+    setenv("LUCE_DS41_PREFILL_SHARED_ARENA", "1", 1);
+    setenv("LUCE_DS41_HC_PRE_BORROW_INPUT", "1", 1);
+    setenv("LUCE_DS41_HC_POST_BORROW_BOUNDARY", "1", 1);
+    setenv("LUCE_DS41_HC_POST_INPLACE", "1", 1);
+    auto *backend = ggml_backend_cpu_init();
+    assert(backend);
+    for (int ratio : {1, 2, 128}) {
+        check_case(backend, ratio, 0, 6, false, true);
+        check_case(backend, ratio, 127, 129, true, true);
+        check_case(backend, ratio, 8191, 8192, false, false);
+    }
+    ggml_backend_free(backend);
+}

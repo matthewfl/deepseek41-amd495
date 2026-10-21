@@ -1,5 +1,6 @@
 #include "dspark_graph_sizing.h"
 #include "deepseek4_verification_sizing.h"
+#include "deepseek4_prefill_sizing.h"
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
@@ -2587,8 +2588,20 @@ static ggml_tensor * build_mla_attention_lane_core(
         DeepSeek4SpecBoundaryCheckpointLayer * boundary_checkpoint = nullptr,
         vision::ImageSpanView image_spans = {},
         DeepSeek4LaneDeferral * deferral = nullptr,
-        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr,
+        size_t *sizing_mask_bytes = nullptr) {
 
+    // Sizing defines precisely the same input tensors. Only their host values
+    // are omitted; account the production staging owner using the same count.
+    const auto mask_values = [&](size_t count) {
+        if (sizing_mask_bytes) {
+            if (count > (SIZE_MAX - *sizing_mask_bytes) / sizeof(float))
+                throw std::overflow_error("prefill mask staging overflow");
+            *sizing_mask_bytes += count * sizeof(float);
+            return std::vector<float>{};
+        }
+        return std::vector<float>(count, 0.0f);
+    };
     const int n_embd    = w.n_embd;
     const int head_dim  = w.head_dim;
     const int n_head    = lane.head_count > 0 ? lane.head_count : w.n_head;
@@ -3317,8 +3330,8 @@ static ggml_tensor * build_mla_attention_lane_core(
             // Per-token causal mask over [prior rows | current rows | comp rows].
             ggml_tensor * cmask = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, n_attn, 1, n_tokens);
             ggml_set_input(cmask);
-            std::vector<float> mvals((size_t) n_attn * n_tokens, 0.0f);
-            for (int i = 0; i < n_tokens; i++) {
+            auto mvals = mask_values((size_t) n_attn * n_tokens);
+            for (int i = 0; !sizing_mask_bytes && i < n_tokens; i++) {
                 const int pos_i = kv_start + i;
                 float * col = mvals.data() + (size_t) i * n_attn;
                 const int min_pos = pos_i - w.n_swa + 1;
@@ -3361,7 +3374,7 @@ static ggml_tensor * build_mla_attention_lane_core(
             ggml_tensor * cmask = ggml_new_tensor_3d(
                 ctx, GGML_TYPE_F32, n_attn, 1, n_tokens);
             ggml_set_input(cmask);
-            std::vector<float> mvals((size_t) n_attn * n_tokens, 0.0f);
+            auto mvals = mask_values((size_t) n_attn * n_tokens);
             const int end = kv_start + n_tokens;
             for (int i = 0; i < n_tokens; ++i) {
                 const int pos_i = kv_start + i;
@@ -3406,7 +3419,7 @@ static ggml_tensor * build_mla_attention_lane_core(
             ggml_set_input(score_mask);
             f32_array_inputs->push_back({
                 score_mask,
-                std::vector<float>((size_t) n_attn * n_tokens, 0.0f),
+                mask_values((size_t) n_attn * n_tokens),
             });
         } else if (!score_mask && !maskless_direct) {
             // Graphs without host-filled inputs (cached and verify lanes)
@@ -3487,9 +3500,8 @@ static ggml_tensor * build_mla_attention_lane_core(
                 ggml_tensor * mask3 = ggml_new_tensor_3d(
                     ctx, GGML_TYPE_F32, attn_count, 1, count);
                 ggml_set_input(mask3);
-                std::vector<float> values(
-                    (size_t) attn_count * count, 0.0f);
-                for (int i = 0; i < count; ++i) {
+                auto values = mask_values((size_t) attn_count * count);
+                for (int i = 0; !sizing_mask_bytes && i < count; ++i) {
                     const int pos_i = start + i;
                     const int min_pos = pos_i - w.n_swa + 1;
                     float * col = values.data() + (size_t) i * attn_count;
@@ -4016,7 +4028,8 @@ static ggml_tensor * build_mla_attention(
         vision::ImageSpanView image_spans = {},
         ggml_tensor ** index_selection = nullptr,
         int head_begin = 0, int head_count = 0,
-        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr,
+        size_t *sizing_mask_bytes = nullptr) {
     DeepSeek4MlaLaneBindings lane = deepseek4_contiguous_lane_bindings(
         w, layer_idx, lc, comp_lc, kv_start + n_tokens - 1);
     lane.index_selection = index_selection;
@@ -4026,7 +4039,7 @@ static ggml_tensor * build_mla_attention(
         ctx, gf, cur, w, L, lane, layer_idx, kv_start, n_tokens,
         cached_inputs, i32_inputs, i32_array_inputs, i64_array_inputs,
         f32_array_inputs, attention_impl, /*prepared=*/nullptr,
-        /*out_attn_context=*/nullptr, boundary_checkpoint, image_spans, nullptr, capabilities);
+        /*out_attn_context=*/nullptr, boundary_checkpoint, image_spans, nullptr, capabilities, sizing_mask_bytes);
 }
 
 // Carries an index source's top-k to the layers after it across the
@@ -7864,6 +7877,27 @@ bool deepseek4_prepare_shared_hc_mirrors(ggml_backend_t backend,const DeepSeek4W
     temporary.destroy();return ok;
 }
 
+static bool ds4_prefill_hc_pre_borrow_supported(const DeepSeek4Weights &w,
+        bool hip_backend) {
+    return hip_backend && w.n_embd == 5120 && w.n_hc == 4;
+}
+
+static bool ds4_prefill_hc_post_inplace(const DeepSeek4Weights &w, int tokens,
+        bool hip_backend) {
+    return w.n_hc == 4 && tokens >= 64 && hip_backend &&
+        ds4_env_flag("LUCE_DS41_HC_POST_INPLACE");
+}
+
+static constexpr size_t ds4_prefill_hc_pre_metadata = 8 * 1024 * 1024;
+static constexpr size_t ds4_prefill_hc_post_metadata = 4 * 1024 * 1024;
+
+static void ds4_define_prefill_hc_pre_input(DeepSeek4PrefillHcPreGraph &out,
+        const DeepSeek4Weights &w, int tokens) {
+    out.sg.inp_embed = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_F32,
+        int64_t(w.n_embd) * w.n_hc, tokens);
+    ggml_set_input(out.sg.inp_embed);
+}
+
 static void ds4_define_prefill_hc_pre(DeepSeek4PrefillHcPreGraph &out,
         const DeepSeek4Weights &w, ggml_tensor *fn_weights, ggml_tensor *base,
         const float *scale_data, int n_tokens, bool staggered_pre) {
@@ -7949,19 +7983,16 @@ static bool build_prefill_hc_pre_graph(
     }
 
     ggml_init_params params{};
-    params.mem_size = 8 * 1024 * 1024;
+    params.mem_size = ds4_prefill_hc_pre_metadata;
     params.mem_buffer = nullptr;
     params.no_alloc = true;
     out.sg.ctx = quality_ggml_init(params);
     if (!out.sg.ctx) return false;
 
-    const int64_t hc_dim = (int64_t)w.n_embd * w.n_hc;
-    out.sg.inp_embed = ggml_new_tensor_2d(
-        out.sg.ctx, GGML_TYPE_F32, hc_dim, n_tokens);
-    ggml_set_input(out.sg.inp_embed);
+    ds4_define_prefill_hc_pre_input(out, w, n_tokens);
     try {
-        out.borrowed_input = borrowed_source && ds4_backend_is_hip(backend) &&
-            w.n_embd == 5120 && w.n_hc == 4 &&
+        out.borrowed_input = borrowed_source &&
+            ds4_prefill_hc_pre_borrow_supported(w, ds4_backend_is_hip(backend)) &&
             luce::common::bind_hc_borrowed_input(
                 backend, out.sg.inp_embed, borrowed_source, old_graph_buffers);
     } catch (const luce::common::HcInputBindingError & error) {
@@ -8040,8 +8071,8 @@ static bool build_prefill_hc_post_graph(
         const ggml_tensor * borrowed_residual = nullptr,
         luce::common::HcInputBinder binder = &ggml_backend_tensor_alloc) {
     const bool cluster_reduce = owner_join && cluster_rt && cluster_rt->size() > 1;
-    const bool inplace = !owner_join && !cluster_reduce && w.n_hc==4 && n_tokens>=64 &&
-        ds4_backend_is_hip(backend) && ds4_env_flag("LUCE_DS41_HC_POST_INPLACE");
+    const bool inplace = !owner_join && !cluster_reduce &&
+        ds4_prefill_hc_post_inplace(w, n_tokens, ds4_backend_is_hip(backend));
     // The source header may itself belong to the graph being replaced. Copy
     // its metadata before retiring that graph, and reject its private storage
     // while all old buffer handles are still valid.
@@ -8094,7 +8125,7 @@ static bool build_prefill_hc_post_graph(
     if (!backend || n_tokens <= 0) return false;
 
     ggml_init_params params{};
-    params.mem_size = 4 * 1024 * 1024;
+    params.mem_size = ds4_prefill_hc_post_metadata;
     params.mem_buffer = nullptr;
     params.no_alloc = true;
     out.sg.ctx = quality_ggml_init(params);
@@ -11465,13 +11496,14 @@ static ggml_tensor * ds4_define_prefill_attention(
         std::vector<DeepSeek4I64ArrayBinding> &i64_arrays,
         std::vector<DeepSeek4F32ArrayBinding> &f32_arrays,
         vision::ImageSpanView images = {}, int head_begin = 0, int head_count = 0,
-        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr) {
+        const luce::deepseek4::GraphBackendCapabilities *capabilities = nullptr,
+        size_t *sizing_mask_bytes = nullptr) {
     auto *normalized = build_rms_norm(ctx, input, layer.attn_norm, w.rms_eps);
     store_view = selection_store.view(ctx, selection_first, tokens);
     selection = store_view;
     return build_mla_attention(ctx, graph, normalized, w, layer, cache, compressed,
         layer_id, position, tokens, nullptr, i32, i32_arrays, i64_arrays, &f32_arrays,
-        implementation, nullptr, images, &selection, head_begin, head_count, capabilities);
+        implementation, nullptr, images, &selection, head_begin, head_count, capabilities, sizing_mask_bytes);
 }
 
 static void ds4_finish_prefill_attention(ggml_context *ctx, ggml_cgraph *graph,
@@ -11485,6 +11517,171 @@ static void ds4_finish_prefill_attention(ggml_context *ctx, ggml_cgraph *graph,
         ggml_set_output(output);
         ggml_build_forward_expand(graph, output);
     }
+}
+
+
+DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
+        const DeepSeek4Weights &w, DeepSeek4Cache &cache, int layer,
+        int position, int tokens, ggml_backend_buffer_type_t buft,
+        const DeepSeek4PrefillSizingInputs &inputs) {
+    if (!buft || !inputs.backend_capabilities || !w.ctx || !cache.ctx ||
+        layer < 0 || layer >= w.n_layer || w.layers.size() != size_t(w.n_layer) ||
+        cache.layers.size() != size_t(w.n_layer) ||
+        w.compress_ratios.size() != size_t(w.n_layer) || tokens < 6 || tokens > 8192 ||
+        inputs.selection_first < 0 || inputs.selection_columns < 0 ||
+        inputs.selection_first > INT_MAX - tokens ||
+        position < 0 || position > cache.max_ctx - tokens || !w.hc_staggered_pre ||
+        cache.cluster_rt || !inputs.adaptive ||
+        !ds4_env_flag("LUCE_DS41_MONOLITHIC_PREFILL_FLASH"))
+        throw std::invalid_argument("unsupported cold-prefill sizing profile");
+    const auto &L = w.layers[size_t(layer)];
+    if (!L.adaptive_expert_pointers || !L.adaptive_expert_formats ||
+        !L.hc_attn_fn || !L.hc_ffn_fn ||
+        (L.hc_attn_fn->type != GGML_TYPE_F16 && L.hc_attn_fn->type != GGML_TYPE_F32) ||
+        (L.hc_ffn_fn->type != GGML_TYPE_F16 && L.hc_ffn_fn->type != GGML_TYPE_F32))
+        throw std::invalid_argument("prefill sizing requires adaptive and native HC mirror descriptors");
+    const bool hash = layer < w.n_hash_layer && L.ffn_gate_tid2eid;
+    if (hash != inputs.hash_routing_loaded)
+        throw std::invalid_argument("prefill hash routing facts disagree with descriptors");
+    if (inputs.kv_only && (w.compress_ratios[size_t(layer)] != 1 || L.engram_q))
+        throw std::invalid_argument("invalid KV-only prefill interval");
+
+    DeepSeek4PrefillArenaEstimate result;
+    const bool hip = inputs.backend_capabilities->hip_backend;
+    result.hc_pre_borrowed = ds4_prefill_hc_pre_borrow_supported(w, hip) &&
+        ds4_env_flag("LUCE_DS41_HC_PRE_BORROW_INPUT");
+    result.hc_post_inplace = ds4_prefill_hc_post_inplace(w, tokens, hip);
+    result.hc_post_borrowed = result.hc_post_inplace &&
+        ds4_env_flag("LUCE_DS41_HC_POST_BORROW_BOUNDARY");
+    result.attention_ffn_share_arena = tokens > 8 &&
+        ds4_env_flag("LUCE_DS41_PREFILL_SHARED_ARENA");
+    result.ffn_retained_per_layer = !inputs.kv_only && !result.attention_ffn_share_arena;
+
+    std::vector<ggml_tensor *> external;
+    const auto add_context = [&](ggml_context *ctx) {
+        if (!ctx) return;
+        for (auto *t = ggml_get_first_tensor(ctx); t; t = ggml_get_next_tensor(ctx, t))
+            external.push_back(t);
+    };
+    add_context(w.ctx);
+    add_context(w.routing_ctx);
+    add_context(w.adaptive_ctx);
+    add_context(cache.ctx);
+    for (const auto &binding : w.layers)
+        for (auto *t : {binding.adaptive_expert_pointers, binding.adaptive_expert_formats,
+                        binding.adaptive_expert_usage})
+            if (t) external.push_back(t);
+    const auto measure = [&](ggml_context *ctx, ggml_cgraph *graph, size_t metadata,
+                             const std::vector<ggml_tensor *> &borrowed = {}) {
+        auto owners = external;
+        owners.insert(owners.end(), borrowed.begin(), borrowed.end());
+        auto *alloc = ggml_gallocr_new(buft);
+        if (!alloc) throw std::bad_alloc();
+        DeepSeek4PrefillPhaseEstimate phase;
+        ggml_gallocr_reserve_n_size_external(alloc, graph, nullptr, nullptr,
+            owners.data(), owners.size(), &phase.arena_bytes);
+        ggml_gallocr_free(alloc);
+        phase.metadata_bytes = metadata;
+        phase.metadata_used_bytes = ggml_used_mem(ctx);
+        phase.graph_nodes = ggml_graph_n_nodes(graph);
+        return phase;
+    };
+    const auto make_context = [](size_t bytes) {
+        ggml_init_params params{bytes, nullptr, true};
+        auto *ctx = quality_ggml_init(params);
+        if (!ctx) throw std::bad_alloc();
+        return std::unique_ptr<ggml_context, decltype(&quality_ggml_free)>(
+            ctx, &quality_ggml_free);
+    };
+    auto descriptors = make_context(ggml_tensor_overhead() * 8);
+    Ds4IndexSelectionStore store;
+    if (w.shared_index_topk) {
+        const int columns = std::max(inputs.selection_columns, inputs.selection_first + tokens);
+        const int rows = w.n_indexer_top_k + (w.candidate_source_layer >= 0 ? w.candidate_topk_blocks : 0);
+        store.rows = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_I32, rows,
+            std::max(columns, DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS));
+        external.push_back(store.rows);
+    }
+    auto *journal = ggml_new_tensor_1d(descriptors.get(), GGML_TYPE_I64,
+        2 * w.n_expert + sizeof(ds41_sample_tail) / sizeof(int64_t));
+    external.push_back(journal);
+
+    const size_t attn_metadata = ds4_attn_step_meta_size(tokens);
+    auto attention = make_context(attn_metadata);
+    auto *input = ggml_new_tensor_2d(attention.get(), GGML_TYPE_F32, w.n_embd, tokens);
+    ggml_set_input(input);
+    auto *graph = ggml_new_graph_custom(attention.get(), ds4_attn_step_graph_size(tokens), false);
+    std::vector<DeepSeek4I32InputBinding> i32;
+    std::vector<DeepSeek4I32ArrayBinding> i32_arrays;
+    std::vector<DeepSeek4I64ArrayBinding> i64_arrays;
+    std::vector<DeepSeek4F32ArrayBinding> f32_arrays;
+    ggml_tensor *store_view = nullptr, *selection = nullptr;
+    size_t mask_staging = 0;
+    auto *output = ds4_define_prefill_attention(attention.get(), graph, input, w, L,
+        cache.layers[size_t(layer)], ds4_comp_cache(cache, w, layer), layer, position,
+        tokens, DeepSeek4AttentionImpl::DenseFlash, store, inputs.selection_first,
+        store_view, selection, i32, i32_arrays, i64_arrays, f32_arrays,
+        {}, 0, 0, &*inputs.backend_capabilities, &mask_staging);
+    if (!output) throw std::runtime_error("prefill attention definition failed");
+    ds4_finish_prefill_attention(attention.get(), graph, w, layer, store_view,
+        selection, output, inputs.kv_only);
+    result.attention = measure(attention.get(), graph, attn_metadata);
+    result.attention.host_input_bytes = mask_staging + i32.size() * sizeof(int32_t);
+    for (const auto &binding : i32_arrays)
+        result.attention.host_input_bytes += binding.values.size() * sizeof(int32_t);
+    for (const auto &binding : i64_arrays)
+        result.attention.host_input_bytes += binding.values.size() * sizeof(int64_t);
+    for (const auto &binding : f32_arrays)
+        result.attention.host_input_bytes += binding.values.size() * sizeof(float);
+
+    struct MetadataPhaseCleanup {
+        StepGraph &graph;
+        ~MetadataPhaseCleanup() { quality_step_graph_destroy(graph); }
+    };
+    DeepSeek4PrefillHcPreGraph pre;
+    MetadataPhaseCleanup pre_cleanup{pre.sg};
+    pre.sg.ctx = quality_ggml_init({ds4_prefill_hc_pre_metadata, nullptr, true});
+    if (!pre.sg.ctx) throw std::bad_alloc();
+    ds4_define_prefill_hc_pre_input(pre, w, tokens);
+    const float scales[3] = {1, 1, 1};
+    ds4_define_prefill_hc_pre(pre, w, L.hc_attn_fn, L.hc_attn_base, scales, tokens, true);
+    result.hc_pre = measure(pre.sg.ctx, pre.sg.gf, ds4_prefill_hc_pre_metadata,
+        result.hc_pre_borrowed ? std::vector<ggml_tensor *>{pre.sg.inp_embed}
+                               : std::vector<ggml_tensor *>{});
+    DeepSeek4PrefillHcPostGraph post;
+    MetadataPhaseCleanup post_cleanup{post.sg};
+    post.sg.ctx = quality_ggml_init({ds4_prefill_hc_post_metadata, nullptr, true});
+    if (!post.sg.ctx) throw std::bad_alloc();
+    ds4_define_prefill_hc_post_inputs(post, w, tokens, false);
+    ds4_define_prefill_hc_post_output(post, w, post.block_out, result.hc_post_inplace);
+    result.hc_post = measure(post.sg.ctx, post.sg.gf, ds4_prefill_hc_post_metadata,
+        result.hc_post_borrowed ? std::vector<ggml_tensor *>{post.residual_hc}
+                                : std::vector<ggml_tensor *>{});
+    if (!inputs.kv_only) {
+        DeepSeek4CachedDecodeFfnGraph ffn;
+        MetadataPhaseCleanup ffn_cleanup{ffn.sg};
+        if (!ds4_define_prefill_ffn(ffn, w, L, layer, tokens, hash, journal))
+            throw std::runtime_error("prefill FFN definition failed");
+        result.ffn = measure(ffn.sg.ctx, ffn.sg.gf, ds4_cached_small_graph_meta_size());
+    }
+    if (L.engram_wkv) {
+        const int chunk = deepseek4_engram_apply_chunk_tokens();
+        if (!chunk) throw std::invalid_argument("invalid Engram chunk policy");
+        const size_t bytes = deepseek4_engram_apply_metadata_bytes();
+        auto context = make_context(bytes);
+        // Production Engram borrows the independent residual transport owner,
+        // not an HC graph node (which would pull that phase into this graph).
+        auto *residual = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_F32,
+            int64_t(w.n_embd) * w.n_hc, tokens);
+        auto definition = deepseek4_define_engram_apply_graph(context.get(), L,
+            w.n_embd, w.n_hc, w.rms_eps, residual, 0, std::min(tokens, chunk));
+        if (!definition.graph) throw std::runtime_error("Engram sizing definition failed");
+        result.engram = measure(context.get(), definition.graph, bytes, {residual});
+        result.engram.host_input_bytes = ggml_nbytes(definition.keys);
+    }
+    result.reusable_attention_ffn_bytes = result.attention_ffn_share_arena
+        ? std::max(result.attention.arena_bytes, result.ffn.arena_bytes) : 0;
+    return result;
 }
 
 bool deepseek4_step_layer_range(

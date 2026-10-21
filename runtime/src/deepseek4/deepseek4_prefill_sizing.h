@@ -1,0 +1,43 @@
+#pragma once
+#include "graph_backend_capabilities.h"
+#include "ggml-backend.h"
+#include <cstddef>
+#include <optional>
+
+namespace luce::common {
+struct DeepSeek4Weights;
+struct DeepSeek4Cache;
+struct DeepSeek4PrefillSizingInputs {
+    std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
+    bool adaptive = false;
+    bool hash_routing_loaded = false;
+    bool kv_only = false;
+    int selection_first = 0;
+    int selection_columns = 0;
+};
+struct DeepSeek4PrefillPhaseEstimate {
+    size_t arena_bytes = 0;
+    size_t metadata_bytes = 0;
+    size_t metadata_used_bytes = 0;
+    size_t graph_nodes = 0;
+    // Host input staging retained alongside graph arena during execution.
+    size_t host_input_bytes = 0;
+};
+struct DeepSeek4PrefillArenaEstimate {
+    DeepSeek4PrefillPhaseEstimate attention, ffn, hc_pre, hc_post, engram;
+    // Attention and FFN share one producer arena only when the actual serial
+    // prefill policy permits it. HC and Engram retain distinct owners.
+    bool attention_ffn_share_arena = false;
+    bool hc_pre_borrowed = false, hc_post_borrowed = false, hc_post_inplace = false;
+    bool ffn_retained_per_layer = false;
+    size_t reusable_attention_ffn_bytes = 0;
+};
+// Normal adaptive, dense-flash, single-layer cold-prefill band (6..8192 rows).
+// Cache descriptors include the actual pre-band compressed counts/swa_floor.
+// No checkpoint payload, backend allocation, upload or execution occurs.
+// Reports phase owners, not a complete bank capacity. Model/cache/selection,
+// residual transport and journals are external and must be admitted separately.
+DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
+    const DeepSeek4Weights &, DeepSeek4Cache &, int layer, int position, int tokens,
+    ggml_backend_buffer_type_t, const DeepSeek4PrefillSizingInputs &);
+} // namespace luce::common

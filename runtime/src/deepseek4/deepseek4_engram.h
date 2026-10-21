@@ -29,6 +29,7 @@
 #include <vector>
 
 struct ggml_context;
+struct ggml_cgraph;
 struct ggml_tensor;
 struct ggml_backend;
 struct ggml_gallocr;
@@ -294,6 +295,17 @@ struct DeepSeek4EngramKeyView {
         return stored_layer==target && count==per_layer ? data : nullptr;
     }
 };
+
+struct DeepSeek4EngramApplyGraph {
+    ggml_tensor *hc = nullptr, *keys = nullptr, *output = nullptr;
+    ggml_cgraph *graph = nullptr;
+};
+// Shared graph definition and chunk policy, without allocation or execution.
+int deepseek4_engram_apply_chunk_tokens();
+size_t deepseek4_engram_apply_metadata_bytes();
+DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
+    ggml_context *, const DeepSeek4Layer &, int n_embd, int n_hc, float rms_eps,
+    ggml_tensor *device_hc, int first, int count);
 
 class DeepSeek4EngramApplyRunner {
 public:

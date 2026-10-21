@@ -251,6 +251,7 @@ if(DS41_BUILD_SERVER AND UNIX)
     ds41_graph_metadata_test(ds41-prepared-model-descriptors tests/runtime/check_prepared_model_descriptors.cpp)
     target_link_libraries(ds41-prepared-model-descriptors PRIVATE ds41_checkpoint SQLite3::SQLite3)
     ds41_graph_metadata_test(ds41-dspark-projection-sizing tests/runtime/check_dspark_projection_sizing.cpp)
+    ds41_graph_metadata_test(ds41-prefill-metadata-sizing tests/runtime/check_prefill_metadata_sizing.cpp)
 endif()
 
 ds41_cpu_test(ds41-graph-backend-capabilities tests/runtime/check_graph_backend_capabilities.cpp)

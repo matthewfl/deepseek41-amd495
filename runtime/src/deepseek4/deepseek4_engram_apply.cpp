@@ -148,6 +148,46 @@ bool DeepSeek4EngramApplyRunner::run_device(ggml_backend_t backend, const DeepSe
 
 // The residual comes from and returns to host memory (hc_host) or is
 // updated in place on the device (hc_dev); only the keys upload then.
+size_t deepseek4_engram_apply_metadata_bytes() {
+    return ggml_tensor_overhead() * 64 + ggml_graph_overhead_custom(64, false);
+}
+
+int deepseek4_engram_apply_chunk_tokens() {
+    const char * split = std::getenv("LUCE_DS41_ENGRAM_SPLIT_BF16");
+    int chunk_tokens = split && split[0] == '1' ? 1024 : DeepSeek4EngramApplyRunner::kDefaultChunkTokens;
+    if (const char * value = std::getenv("LUCE_DS41_ENGRAM_CHUNK")) {
+        char * end = nullptr;
+        const long requested = std::strtol(value, &end, 10);
+        if (end == value || *end != '\0' || requested < 256 || requested > 8192) {
+            std::fprintf(stderr, "[deepseek4] Engram chunk must be between 256 and 8192 tokens\n");
+            return 0;
+        }
+        chunk_tokens = (int)requested;
+    }
+    return chunk_tokens;
+}
+
+DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
+    ggml_context *ctx, const DeepSeek4Layer &L, int n_embd, int n_hc, float rms_eps,
+    ggml_tensor *hc_dev, int first, int count) {
+    const size_t hc_width = size_t(n_embd) * n_hc;
+    const int64_t key_width = L.engram_wkv->ne[0];
+    ggml_tensor * h = hc_dev
+        ? ggml_view_3d(ctx, hc_dev, n_embd, n_hc, count, sizeof(float) * (size_t) n_embd,
+                       sizeof(float) * hc_width, (size_t) first * sizeof(float) * hc_width)
+        : ggml_new_tensor_3d(ctx, GGML_TYPE_F32, n_embd, n_hc, count);
+    ggml_tensor * k = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, key_width, count);
+    if (!hc_dev) ggml_set_input(h);
+    ggml_set_input(k);
+    ggml_tensor * out = deepseek4_build_engram_apply(ctx, h, k, L, n_embd, n_hc, rms_eps);
+    if (!out) return {};
+    if (hc_dev) out = ggml_cpy(ctx, out, h);
+    ggml_set_output(out);
+    ggml_cgraph * gf = ggml_new_graph_custom(ctx, 64, false);
+    ggml_build_forward_expand(gf, out);
+    return {h, k, out, gf};
+}
+
 bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, float * hc_host, ggml_tensor * hc_dev,
                                             const float * keys, int n_tokens) {
@@ -160,18 +200,10 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     }
     const int64_t key_width = L.engram_wkv->ne[0];
     const size_t hc_width = (size_t) n_embd * n_hc;
-    if (meta_.empty()) meta_.resize(ggml_tensor_overhead() * 64 + ggml_graph_overhead_custom(64, false));
-    const char * split = std::getenv("LUCE_DS41_ENGRAM_SPLIT_BF16");
-    int chunk_tokens = split && split[0] == '1' ? 1024 : kDefaultChunkTokens;
-    if (const char * value = std::getenv("LUCE_DS41_ENGRAM_CHUNK")) {
-        char * end = nullptr;
-        const long requested = std::strtol(value, &end, 10);
-        if (end == value || *end != '\0' || requested < 256 || requested > 8192) {
-            std::fprintf(stderr, "[deepseek4] Engram chunk must be between256 and8192 tokens\n");
-            return false;
-        }
-        chunk_tokens = (int)requested;
-    }
+    if (meta_.empty()) meta_.resize(deepseek4_engram_apply_metadata_bytes());
+    const char *split = std::getenv("LUCE_DS41_ENGRAM_SPLIT_BF16");
+    const int chunk_tokens = deepseek4_engram_apply_chunk_tokens();
+    if (!chunk_tokens) return false;
     for (int first = 0; first < n_tokens; first += chunk_tokens) {
         const int count = std::min(chunk_tokens, n_tokens - first);
         ggml_init_params params{};
@@ -180,19 +212,11 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
         params.no_alloc = true;
         ggml_context * ctx = ggml_init(params);
         if (!ctx) return false;
-        ggml_tensor * h = hc_dev
-            ? ggml_view_3d(ctx, hc_dev, n_embd, n_hc, count, sizeof(float) * (size_t) n_embd,
-                           sizeof(float) * hc_width, (size_t) first * sizeof(float) * hc_width)
-            : ggml_new_tensor_3d(ctx, GGML_TYPE_F32, n_embd, n_hc, count);
-        ggml_tensor * k = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, key_width, count);
-        if (!hc_dev) ggml_set_input(h);
-        ggml_set_input(k);
-        ggml_tensor * out = deepseek4_build_engram_apply(ctx, h, k, L, n_embd, n_hc, rms_eps);
-        if (!out) { ggml_free(ctx); return false; }
-        if (hc_dev) out = ggml_cpy(ctx, out, h);
-        ggml_set_output(out);
-        ggml_cgraph * gf = ggml_new_graph_custom(ctx, 64, false);
-        ggml_build_forward_expand(gf, out);
+        const auto definition = deepseek4_define_engram_apply_graph(
+            ctx, L, n_embd, n_hc, rms_eps, hc_dev, first, count);
+        ggml_tensor *h = definition.hc, *k = definition.keys, *out = definition.output;
+        ggml_cgraph *gf = definition.graph;
+        if (!gf) { ggml_free(ctx); return false; }
         bool ok = ggml_gallocr_alloc_graph(alloc_, gf);
         if (ok) {
             if (!hc_dev) {
