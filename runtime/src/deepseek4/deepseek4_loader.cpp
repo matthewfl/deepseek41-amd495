@@ -1,3 +1,5 @@
+#include "dspark_startup_metadata.h"
+#include "paged_mtp_target_memory.h"
 #include "startup_workspace_plan.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
@@ -2377,6 +2379,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
     const bool baseline_vmm_enabled = std::getenv("LUCE_DS41_BASELINE_VMM") &&
         std::strcmp(std::getenv("LUCE_DS41_BASELINE_VMM"),"1")==0;
     size_t baseline_resident_limit = SIZE_MAX;
+    uint64_t startup_mtp_bytes=luce::deepseek4::mtp_startup_reserve(plan.ds41_startup_mtp);
     size_t baseline_vmm_bytes=0,baseline_vmm_guards=0,baseline_group_experts=2,baseline_vmm_granularity=4096;
 #if defined(__linux__) && defined(LUCE_BACKEND_HIP)
     std::shared_ptr<luce::common::VmmBaselineSource> baseline_source;
@@ -2482,7 +2485,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
     if (adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
         // A requested startup draft competes with compact baseline coverage now,
         // before either is allocated. AR has no permanent unloaded MTP promise.
-        const uint64_t mtp_reserve = luce::deepseek4::mtp_startup_reserve(plan.ds41_startup_mtp);
+        uint64_t &mtp_reserve = startup_mtp_bytes;
         try {
             luce::common::DeepSeek4PagedCachePlan paged_workspace;
             auto workspace_layers = deepseek4_layer_geometries(out);
@@ -2502,18 +2505,46 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                     return false;
                 }
             }
+            std::optional<luce::deepseek4::PagedMtpMemoryGeometry> mtp_geometry;
+            if (plan.ds41_paged_workspace && plan.ds41_startup_mtp) {
+                const auto draft=inspect_dspark_startup_metadata(plan.ds41_startup_draft_path,buft);
+                if (draft.embedding!=uint32_t(out.n_embd) || draft.vocabulary!=uint32_t(out.n_vocab) ||
+                    draft.window>uint32_t(out.n_swa))
+                    throw std::invalid_argument("startup MTP is incompatible with target geometry");
+                for (int layer:draft.capture_layers) if (layer<0 || layer>=out.n_layer)
+                    throw std::invalid_argument("startup MTP capture layer out of target range");
+                const auto rollback=plan_paged_mtp_rollback(paged_workspace,workspace_layers,
+                                                           sizeof(DeepSeek4EngramTokens));
+                const PagedMtpTargetMemoryLayout target(rollback,out.n_embd,out.n_vocab,
+                    draft.capture_layers.size(),paged_workspace.max_blocks_per_sequence,sizeof(ds41_sample_row));
+                mtp_geometry.emplace();
+                auto &mtp=*mtp_geometry;
+                mtp.slots=paged_workspace.slots;mtp.capture_layers=draft.capture_layers.size();
+                mtp.embedding=out.n_embd;mtp.verify_rows=5;mtp.target_hc=out.n_hc;
+                mtp.draft_block=draft.block;mtp.vocabulary=draft.vocabulary;
+                mtp.max_context=paged_workspace.max_ctx;
+                mtp.projected={draft.head_dim,draft.window,draft.layers};
+                mtp.shared_weight_bytes=draft.weight_bytes;
+                // Both ranges are owned by the same physical round arena.
+                mtp.shared_round_scratch_bytes=target.total-target.embeddings;
+                mtp.shared_target_rollback_bytes=target.embeddings;
+                startup_mtp_bytes=luce::deepseek4::plan_paged_mtp_memory(mtp).shared_weights;
+            }
             const auto workspace = luce::deepseek4::startup_workspace_plan(
                 out.admitted_diagnostic_max_context,
                 plan.ds41_paged_workspace ? &paged_workspace : nullptr, workspace_layers,
-                out.n_vocab, out.n_embd, sizeof(DeepSeek4EngramTokens));
+                out.n_vocab, out.n_embd, sizeof(DeepSeek4EngramTokens),
+                mtp_geometry ? &*mtp_geometry : nullptr);
             out.admitted_workspace_capacity = workspace.capacity;
             std::fprintf(stderr,
                          "[ds41-workspace-plan] execution=%llu paged=%llu checkpoints=%llu "
-                         "transport=%llu capacity=%llu\n",
+                         "transport=%llu mtp_workspace=%llu mtp_weights=%llu capacity=%llu\n",
                          (unsigned long long)workspace.execution,
                          (unsigned long long)workspace.paged_persistent,
                          (unsigned long long)workspace.checkpoint_state,
                          (unsigned long long)workspace.transport,
+                         (unsigned long long)workspace.mtp_workspace,
+                         (unsigned long long)workspace.shared_mtp_weights,
                          (unsigned long long)workspace.capacity);
         } catch (const std::exception &error) {
             set_last_error(error.what());
@@ -3133,7 +3164,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                 int device=0;if(hipGetDevice(&device)!=hipSuccess)throw std::runtime_error("native worker device lookup failed");
                 out.adaptive_runtime=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(out.n_embd,out.n_ff_exp,out.n_expert,out.adaptive_hot_cap_bytes,std::move(loader),device,true,
                     !(std::getenv("LUCE_DS41_AUTOPROMOTE")&&std::strcmp(std::getenv("LUCE_DS41_AUTOPROMOTE"),"0")==0),
-                    luce::deepseek4::StartupMtpReservation{plan.ds41_startup_mtp});
+                    luce::deepseek4::StartupMtpReservation{plan.ds41_startup_mtp,startup_mtp_bytes});
                 out.adaptive_runtime->bind_journal(out.adaptive_usage_counts->data,out.layers.size(),capture_samples);
             }catch(const std::exception&error){set_last_error(std::string("native worker admission failed: ")+error.what());free_deepseek4_weights(out);return false;}
         }

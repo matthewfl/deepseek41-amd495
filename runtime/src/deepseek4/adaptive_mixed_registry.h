@@ -318,7 +318,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     bool sampling_ = false;
     uint64_t snapshot_sequence_ = 0, snapshot_request_ = 0, snapshot_generation_ = 0;
     uint64_t routed_total_ = 0, hot_total_ = 0, window_routes_ = 0, window_hot_ = 0;
-    static constexpr uint64_t host_reserve = 8ull << 30, mtp_reserve = 8ull << 30;
+    static constexpr uint64_t host_reserve = 8ull << 30;
+    uint64_t mtp_reserve = 8ull << 30;
     static void check(hipError_t e) {
         if (e != hipSuccess)
             throw std::runtime_error(hipGetErrorString(e));
@@ -384,7 +385,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         : owner_pool_(owner_pool ? std::move(owner_pool) : common::PinnedOwnerPool::create()),
           maintenance_state_(common::pinned_shared_owner<maintenance::IdleState>(owner_pool_)),
           baseline_growth_(common::pinned_shared_owner<common::BaselineGrowthAdmission>(
-              owner_pool_, startup.requested)),
+              owner_pool_, startup.requested, startup.bytes ? startup.bytes : (8ull << 30))),
           future_mtp_bytes_(baseline_growth_->future_mtp),
           dim_(dim), inter_(inter), experts_(experts), device_(device), hot_cap_(hot_cap),
           active_hot_keys_(owner_pool_->resource()), auto_promote_(auto_promote), budget_(hot_cap),
@@ -394,6 +395,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
           pending_demotions_(owner_pool_->resource()), retry_pending_(owner_pool_->resource()),
           retry_until_(owner_pool_->resource()), retry_attempts_(owner_pool_->resource()),
           wanted_(owner_pool_->resource()), retired_(owner_pool_->resource()) {
+        if (startup.bytes) mtp_reserve=startup.bytes;
         if (const char *teacher = std::getenv("LUCE_DS41_SEQUENCE_QUALITY_TEACHER_DIR"))
             global_quality_enabled_ = teacher[0] != '\0';
         global_quality_baseline_ready_ = !global_quality_enabled_;

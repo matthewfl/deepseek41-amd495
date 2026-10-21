@@ -1,5 +1,6 @@
 #include "deepseek4/deepseek4_internal.h"
 #include "deepseek4/deepseek4_paged_mtp.h"
+#include "deepseek4/paged_mtp_target_memory.h"
 #include "ggml-cpu.h"
 #include <cassert>
 #include <cstring>
@@ -22,6 +23,19 @@ int main() {
         layer.attn_compressor.state_kv = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 8, 2, 2);
         layer.attn_compressor.state_score = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 8, 2, 2);
     }
+    // Match the real tensor producer's payloads to its metadata-only plan,
+    // including the deliberately wider compressor state used by this fixture.
+    std::vector<DeepSeek4LayerGeometry> geometry(2);
+    for (auto &layer:geometry) {
+        layer.ratio=2;layer.head_dim=4;layer.raw_rows=128;layer.has_comp=true;
+        layer.comp_width=8;layer.comp_state_rows=2;layer.has_index=true;layer.index_dim=2;
+    }
+    cache.plan.ratios={2,2};
+    cache.plan.raw_bytes=2*4*128*2*2;
+    cache.plan.state_bytes=2*8*2*4*2*2;
+    for (size_t rows:{1U,2U,5U})
+        assert(plan_paged_mtp_rollback(cache.plan,geometry,sizeof(DeepSeek4EngramTokens),rows)==
+               DeepSeek4PagedMtpRollback::required_bytes(cache,uint32_t(rows)));
     auto * buffer = ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
     assert(buffer);
     const int32_t blocks[]{2, 0, 3, 1};

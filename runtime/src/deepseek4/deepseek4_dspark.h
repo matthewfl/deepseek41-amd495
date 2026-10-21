@@ -122,7 +122,8 @@ bool load_deepseek4_dspark_drafter(const std::string & path,
                                    DSparkDrafter & out,
                                    const DSparkLoadSplit * split = nullptr,
                                    int diagnostic_max_context = 0,
-                                   uint64_t unallocated_workspace_bytes = UINT64_MAX);
+                                   uint64_t unallocated_workspace_bytes = UINT64_MAX,
+                                   uint64_t admitted_workspace_bytes = UINT64_MAX);
 
 // Copy only the DSpark Markov/confidence heads to `backend` and repoint the
 // drafter fields. Decoder-block tensors remain on `core.backend`.

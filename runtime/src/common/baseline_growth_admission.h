@@ -16,8 +16,8 @@ struct BaselineGrowthAdmission {
   }
   std::atomic<uint64_t> future_mtp{0};
 
-  explicit BaselineGrowthAdmission(bool startup_mtp = false)
-      : future_mtp(startup_mtp ? (8ull << 30) : 0) {}
+  explicit BaselineGrowthAdmission(bool startup_mtp = false,uint64_t startup_bytes = 8ull << 30)
+      : future_mtp(startup_mtp ? startup_bytes : 0) {}
 
   uint64_t unallocated_workspace() const {
     std::shared_ptr<MandatoryWorkspaceBank> current;

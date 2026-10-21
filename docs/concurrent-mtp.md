@@ -598,3 +598,17 @@ compare distributions and draws exactly with the existing sampler across
 temperature, top-k, nucleus and penalty settings, while forbidding heap
 allocation during bounded distribution construction. Native engine numerical
 qualification and existing launch guards remain separate acceptance gates.
+
+Startup admission now reads the configured drafter's GGUF descriptors before
+loading target weights. GGML's allocation-size pass supplies the native weight
+bound without allocating or reading the weight payload. Capture layers, draft
+window/layers, embedding width, vocabulary and block size populate the typed
+MTP workspace plan. The target's real paged-cache plan supplies bounded raw
+state and compressed-row rollback geometry; startup and execution share the
+same target scratch layout. The registry retains that metadata-derived weight
+ceiling during load transitions instead of substituting a fixed paged promise.
+Paged target execution owns its rollback/journal arena, so loading its drafter
+does not also allocate the dense executor's short-snapshot owners. Serial
+compatibility keeps those owners. Remaining workspace is checked against the
+complete admitted bank, including paged state, rather than against the smaller
+dense diagnostic allowance. Launch qualification remains required.

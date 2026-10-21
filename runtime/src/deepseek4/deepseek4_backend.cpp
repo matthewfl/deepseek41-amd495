@@ -193,14 +193,14 @@ using Clock = std::chrono::steady_clock;
 // Lifecycle controls run on the same serialized execution owner as generate:
 // HTTP execute_job or the sequential daemon loop. Queued foreground guards
 // are not GPU users. Native owner-control transition asserts that distinction.
-static uint64_t adaptive_mtp_weight_bytes(const DSparkDrafter &draft) {
+static uint64_t adaptive_mtp_weight_bytes(const DSparkDrafter &draft,uint64_t ceiling=8ull<<30) {
     const uint64_t payload=draft.core.buf?ggml_backend_buffer_get_size(draft.core.buf):0;
     const uint64_t heads=draft.head_buf?ggml_backend_buffer_get_size(draft.head_buf):0;
     const uint64_t owner=(std::getenv("LUCE_DS41_MTP_HOST_MAPPED") && std::strcmp(std::getenv("LUCE_DS41_MTP_HOST_MAPPED"),"1")==0)?uint64_t(::sysconf(_SC_PAGESIZE)):0;
-    if(!payload || payload>(8ull<<30) || heads>(8ull<<30)-payload || owner>(8ull<<30)-payload-heads)
-        throw std::runtime_error("actual draft pinned/device weights exceed 8GiB MTP promise");
-    if(draft.adaptive_pinned_workspace_bytes>(8ull<<30)-payload-heads-owner)
-        throw std::runtime_error("MTP pinned journal/rollback exceed 8GiB promise");
+    if(!payload || payload>ceiling || heads>ceiling-payload || owner>ceiling-payload-heads)
+        throw std::runtime_error("actual draft pinned/device weights exceed admitted MTP ceiling");
+    if(draft.adaptive_pinned_workspace_bytes>ceiling-payload-heads-owner)
+        throw std::runtime_error("MTP pinned journal/rollback exceed admitted MTP ceiling");
     return payload+heads+owner+draft.adaptive_pinned_workspace_bytes;
 }
 class AdaptiveMtpControl {
@@ -2547,8 +2547,9 @@ bool DeepSeek4Backend::load_model() {
         full_plan.ds41_workspace_slots = cfg_.max_concurrency;
         full_plan.ds41_workspace_pool_tokens = cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0;
         const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
-        full_plan.ds41_startup_mtp = !cfg_.paged_attention &&
-            (!cfg_.draft_path.empty() || (spec_requested_ && legacy_draft && *legacy_draft));
+        full_plan.ds41_startup_draft_path = !cfg_.draft_path.empty() ? cfg_.draft_path
+            : (spec_requested_ && legacy_draft ? legacy_draft : "");
+        full_plan.ds41_startup_mtp = !full_plan.ds41_startup_draft_path.empty();
         if(env_flag_enabled("LUCE_DS41_SHORT_CONTEXT_DIAGNOSTIC")) {
             if(cfg_.max_ctx<1 || cfg_.max_ctx>512 || cfg_.paged_attention || !cfg_.mmproj_path.empty()) {
                 std::fprintf(stderr,"[deepseek4] short diagnostic profile requires text-only monolithic context1..512\n");
@@ -2791,7 +2792,7 @@ bool DeepSeek4Backend::load_spec_drafter() {
     };
     if (!load_deepseek4_dspark_drafter(
             spec_draft_path_, draft_backend, *drafter,
-            draft_split.size > 1 ? &draft_split : nullptr,w_.admitted_diagnostic_max_context,mtp_future_workspace())) {
+            draft_split.size > 1 ? &draft_split : nullptr,w_.admitted_diagnostic_max_context,mtp_future_workspace(),w_.admitted_workspace_capacity)) {
         std::fprintf(stderr, "[deepseek4] DSpark drafter load FAILED: %s\n",
                      deepseek4_dspark_last_error());
         if (spec_backend_) {
@@ -2846,7 +2847,11 @@ bool DeepSeek4Backend::load_spec_drafter() {
 
     drafter->flash_attention = placement_backend_of(draft_backend) == PlacementBackend::Hip;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    if(w_.adaptive_runtime){
+    if(w_.adaptive_runtime && cfg_.paged_attention) {
+        // The paged target owns its bank-admitted journal/rollback arena.
+        // Dense short-snapshot owners are neither allocated nor double booked.
+        mtp_control.materialized(adaptive_mtp_weight_bytes(*drafter,w_.adaptive_runtime->future_mtp_reserve_bytes()));
+    } else if(w_.adaptive_runtime){
         const size_t journal=w_.adaptive_runtime->owner_freeze_journal_bytes();
         const long page=::sysconf(_SC_PAGESIZE);
         if(page<=0 || journal>(8u<<20)-131072)throw std::runtime_error("MTP journal exceeds bounded pinned pool");

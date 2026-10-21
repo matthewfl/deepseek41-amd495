@@ -5,6 +5,12 @@
 using namespace luce::common;
 using namespace luce::deepseek4;
 int main() {
+    assert(mtp_remaining_workspace(16ull<<30,19ull<<30,18ull<<30)==18ull<<30);
+    assert(mtp_remaining_workspace(16ull<<30,UINT64_MAX,UINT64_MAX)==16ull<<30);
+    bool bad_capacity=false;
+    try {mtp_remaining_workspace(16ull<<30,19ull<<30,20ull<<30);}
+    catch(const std::invalid_argument &){bad_capacity=true;}
+    assert(bad_capacity);
     std::vector<DeepSeek4LayerGeometry> layers;
     for (int i = 0; i < 40; ++i) {
         bool source = i == 2 || i == 8 || i == 14 || i == 20;

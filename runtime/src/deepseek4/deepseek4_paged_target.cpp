@@ -1,4 +1,5 @@
 #include "deepseek4_paged_target.h"
+#include "paged_mtp_target_memory.h"
 #include "deepseek4_internal.h"
 #include "deepseek4_paged_mtp.h"
 #include "deepseek4_paged_observation.h"
@@ -23,20 +24,13 @@ size_t multiply(size_t a, size_t b) {
     return a * b;
 }
 size_t align(size_t n) { return add(n, 63) / 64 * 64; }
-struct Layout {
-    size_t rollback, embeddings, logits, features, tables, rows, total;
-    Layout(const DeepSeek4Weights & w, const DeepSeek4PagedCache & cache, size_t capture) {
-        if (w.n_embd <= 0 || w.n_vocab <= 0 || !capture || capture > size_t(w.n_layer) ||
-            !cache.plan.max_blocks_per_sequence)
+struct Layout : PagedMtpTargetMemoryLayout {
+    Layout(const DeepSeek4Weights &w,const DeepSeek4PagedCache &cache,size_t capture)
+        : PagedMtpTargetMemoryLayout(deepseek4_paged_mtp_rollback_bytes(cache,max_rows),
+              size_t(w.n_embd),size_t(w.n_vocab),capture,cache.plan.max_blocks_per_sequence,
+              sizeof(ds41_sample_row)) {
+        if (w.n_embd<=0 || w.n_vocab<=0 || capture>size_t(w.n_layer))
             throw std::invalid_argument("paged target scratch geometry");
-        rollback = 0;
-        embeddings = align(deepseek4_paged_mtp_rollback_bytes(cache, max_rows));
-        logits = align(add(embeddings, multiply(max_rows * sizeof(float), size_t(w.n_embd))));
-        features = align(add(logits, multiply(max_rows * sizeof(float), size_t(w.n_vocab))));
-        tables = align(add(features, multiply(multiply(max_rows * sizeof(float), size_t(w.n_embd)), capture)));
-        rows = align(add(tables, multiply(max_rows * sizeof(int32_t), cache.plan.max_blocks_per_sequence)));
-        // Reserve the actual fixed row-control ABI even for nonadaptive tests.
-        total = align(add(rows, max_rows * sizeof(ds41_sample_row)));
     }
 };
 } // namespace paged_target_detail

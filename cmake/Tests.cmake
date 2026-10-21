@@ -29,6 +29,8 @@ ds41_cpu_test(ds41-baseline-startup-admission tests/runtime/check_baseline_start
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 ds41_cpu_test(ds41-dspark-request-progress tests/runtime/check_dspark_request_progress.cpp)
 ds41_cpu_test(ds41-dspark-host-scratch tests/runtime/check_dspark_host_scratch.cpp)
+ds41_cpu_test(ds41-dspark-startup-metadata tests/runtime/check_dspark_startup_metadata.cpp)
+target_link_libraries(ds41-dspark-startup-metadata PRIVATE ggml-cpu)
 ds41_cpu_test(ds41-bounded-sampling tests/runtime/check_bounded_sampling.cpp)
 target_sources(ds41-bounded-sampling PRIVATE runtime/src/common/sampler.cpp
     runtime/src/common/output_constraint.cpp runtime/src/common/gbnf.cpp)
