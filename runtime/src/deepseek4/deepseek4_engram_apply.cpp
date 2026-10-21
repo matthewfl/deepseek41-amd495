@@ -94,7 +94,14 @@ ggml_tensor * deepseek4_build_engram_apply(ggml_context * ctx,
                                        (size_t) n_embd * n_hc * ggml_element_size(kv));
 
     // weight[c, d] = q[c, d] * k[c, d] (the reference only ever uses the product).
-    ggml_tensor * weight = ggml_mul(ctx, L.engram_q, L.engram_k);            // [n_embd, n_hc]
+    // Keep checkpoint affine parameters in their original storage precision.
+    // Elementwise CUDA/HIP operations consume F32 here; BF16 checkpoint
+    // parameters need an execution cast, rather than a lossy F16 rewrite.
+    ggml_tensor * q = L.engram_q;
+    ggml_tensor * k = L.engram_k;
+    if (q->type != GGML_TYPE_F32) q = ggml_cast(ctx, q, GGML_TYPE_F32);
+    if (k->type != GGML_TYPE_F32) k = ggml_cast(ctx, k, GGML_TYPE_F32);
+    ggml_tensor * weight = ggml_mul(ctx, q, k);                            // [n_embd, n_hc]
     ggml_tensor * h_n = ggml_rms_norm(ctx, h, rms_eps);                      // per (copy, token)
     ggml_tensor * k_n = ggml_rms_norm(ctx, ggml_cont(ctx, key), rms_eps);
     ggml_tensor * prod = ggml_mul(ctx, ggml_mul(ctx, h_n, weight), k_n);     // [n_embd, n_hc, n_tokens]
