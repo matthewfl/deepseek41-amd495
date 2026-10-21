@@ -12,8 +12,9 @@ in Git. Component correctness and full-model qualification are distinguished bel
   runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
   Early EOS leaves concurrent decode throughput unqualified.
 - **Current rerun:** revision `75d64f3` completed the cold pair in 293.15 seconds and
-  the continued pair in 27.19 seconds. A bounded learning cohort is now running
-  on the same loaded process; no learning result is claimed yet.
+  the continued pair in 27.19 seconds. The first subsequent short learning request hit a HIP illegal-memory-access
+  error during decode and the server aborted (exit 134). No learning result is
+  claimed; that long-to-short lifecycle is now under investigation.
 - **MTP:** normal local 2..4-stream launch is now implemented and enabled after
   component tests. Current-build full-model MTP, continued MTP and speed remain
   unqualified. Earlier serial full-model MTP was slower than AR.
@@ -101,6 +102,15 @@ prefill latency was about 20.21 seconds and decode latency 6.79 seconds per
 stream: cache reuse is correct, but this is not a competitive concurrent latency
 result. It does not replace the older qualified single-stream target result.
 
+The same process subsequently started a fresh 112-token learning request, retired
+peer graph ownership at bulk begin, and decoded approximately 24 q1 steps before
+HIP synchronization reported an illegal memory access. The process aborted with
+exit 134; no core payload was retained. The client correctly rejected the
+incomplete SSE stream and recorded zero completed learning requests. This is an
+unresolved correctness failure, not a successful learning or restart test.
+Evidence is retained in `bank-lru-fixed/{server.log,learning-before-restart.json}`;
+a small long-to-short cache/graph lifecycle reproduction is the next step.
+
 ## MTP component proof and remaining scope
 
 Normal launch now supports local text-only paged MTP for 2..4 streams with a
@@ -150,8 +160,9 @@ matching resident artifact/generation advance. Full-model success is pending.
 
 ## Remaining qualification sequence
 
-1. Cold/continued AR2 acceptance is complete. Finish the bounded learning cohort
-   on the still-loaded process, preserving publication and process identities.
+1. Reproduce and fix the post-continuation short-request GPU crash with a small
+   fixture before another full-model run. Cold/continued AR2 acceptance passed,
+   but the complete request lifecycle is not qualified.
 2. Qualify normal MTP startup, short two-stream behavior, then bounded long-context
    decode/continuation. Report acceptance and actual committed outputs; do not
    infer speed from acceptance or early EOS.
