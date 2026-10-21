@@ -32,7 +32,8 @@ struct PagedEngineFixtureAccess {
             throw std::logic_error("invalid actual bulk component workspace contract");
         engine.adaptive_stager_ = luce::common::AdaptivePrefillStager::create(
             b.w_.adaptive_runtime->owner_metadata_pool(), bank, b.backend_, b.cfg_.device.gpu,
-            b.w_, engine.max_context());
+            b.w_, engine.max_context(),
+            [&b] { luce::common::deepseek4_evict_paged_gathered_graphs(b.paged_cache_); });
         engine.adaptive_bulk_prefill_ = true;
     }
     static bool bulk_round_live(const luce::common::DeepSeek4SeqEngine &engine) {

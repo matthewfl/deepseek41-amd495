@@ -855,6 +855,10 @@ bool deepseek4_paged_gathered_step(
 void log_deepseek4_step_telemetry(
     const char * phase, int tokens, int steps, double wall_s,
     const DeepSeek4StepTelemetry & telemetry);
+// Owner thread only, outside an active target round. Returns false without a
+// fence when no reproducible graphs/uploads exist. Canonical KV and model HC
+// mirrors remain live; actual graph owners are fenced before retirement.
+bool deepseek4_evict_paged_gathered_graphs(DeepSeek4PagedCache &cache);
 void deepseek4_release_paged_gathered_runtime(DeepSeek4PagedCache & cache);
 void reset_deepseek4_cache(DeepSeek4Cache & c);
 // Release only reproducible large-batch graph arenas after prefill. KV/model

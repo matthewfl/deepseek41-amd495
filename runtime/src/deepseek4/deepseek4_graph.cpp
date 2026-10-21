@@ -10957,6 +10957,35 @@ void deepseek4_release_paged_gathered_runtime(DeepSeek4PagedCache & cache) {
     cache.gathered_runtime = nullptr;
 }
 
+bool deepseek4_evict_paged_gathered_graphs(DeepSeek4PagedCache &cache) {
+    auto *runtime = static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
+    if (!runtime) return false;
+    const auto has_graph_owner = [](const DeepSeek4FusedDecodeGraph &graph) {
+        return graph.sg.ctx || graph.sg.alloc || graph.sg.commit_ctx || graph.sg.commit_buffer ||
+               graph.sg.meta_pinned_owner || graph.sg.paged_tree_meta_arena ||
+               !graph.sg.meta_arena.empty() || graph.sched;
+    };
+    const auto has_verify_owners = [&](const Ds4FusedVerifyCache &verify) {
+        for (size_t i = 0; i < verify.slots.size(); ++i)
+            if (has_graph_owner(verify.slots[i]) || verify.extra[i].pinned_upload_owner ||
+                verify.extra[i].pinned_upload_reader)
+                return true;
+        return false;
+    };
+    auto &model = runtime->model;
+    bool live = has_verify_owners(model.fused_verify_graph_cache) ||
+                has_verify_owners(model.fused_capture_graph_cache);
+    for (const auto &graph : model.fused_decode_graph_cache.slots)
+        live = live || has_graph_owner(graph);
+    // This runtime is constructed only by gathered execution: its reproducible
+    // compute graphs live in the three fused caches above. HC CPU/device mirrors,
+    // hash tables and identity bindings are model owners and remain resident.
+    if (!live) return false;
+    if (model.backend) ggml_backend_synchronize(model.backend);
+    model.prepare_for_new_prefill();
+    return true;
+}
+
 // Owner-only admission boundary. Peer graph arenas are reproducible; paged
 // KV/compressor/Engram/slot state remains owned by the untouched paged cache.
 static void ds4_retire_peer_graphs(ggml_backend_t backend, const DeepSeek4LayerMajorBand *band,

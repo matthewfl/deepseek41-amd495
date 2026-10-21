@@ -513,11 +513,14 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
         return std::vector<float>(tail.data, tail.data + tail.rows * tail.columns);
     };
     const auto features_a = features(a), features_b = features(b);
-    ggml_backend_synchronize(gpu);
+    const auto *runtime = domain.cache.gathered_runtime;
     const auto before = adaptive.bank->snapshot();
-    deepseek4_release_paged_gathered_runtime(domain.cache);
+    assert(deepseek4_evict_paged_gathered_graphs(domain.cache));
     const auto after = adaptive.bank->snapshot();
-    assert(!domain.cache.gathered_runtime);
+    assert(domain.cache.gathered_runtime == runtime);
+    assert(!deepseek4_evict_paged_gathered_graphs(domain.cache));
+    const auto repeated = adaptive.bank->snapshot();
+    assert(repeated.used == after.used && repeated.physical == after.physical);
     assert(after.used < before.used && after.physical < before.physical);
     assert(domain.snapshot(a) == kv_a && domain.snapshot(b) == kv_b);
     assert(features(a) == features_a && features(b) == features_b);
@@ -527,12 +530,13 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
         assert(current.block_table == pair.second->block_table);
     }
     domain.advance(false, false);
-    assert(domain.cache.gathered_runtime); // The real next q1 step rebuilt it.
+    assert(domain.cache.gathered_runtime == runtime); // Same model owner, rebuilt graph only.
     while (a.outcome.tokens.size() < 7) domain.advance(false, false);
     domain.retire(a); domain.retire(b);
     compare(ref_a, a.outcome); compare(ref_b, b.outcome);
     std::fprintf(stderr,
         "PASS gathered retirement used %zu->%zu physical %zu->%zu; "
+        "model runtime retained, no-op repeat refunded nothing, "
         "both slots KV/features/pool preserved, rebuilt q1 reference exact\n",
         before.used, after.used, before.physical, after.physical);
 }

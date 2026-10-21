@@ -158,14 +158,7 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
             // The serialized owner is switching from gathered execution to a
             // fresh bulk cache. Retire only reproducible peer arenas before
             // even the initial KV/token owners ask the bank for capacity.
-            ggml_backend_synchronize(backend_);
-            const auto before = bank_->snapshot();
             retire_peer_graphs_();
-            const auto after = bank_->snapshot();
-            std::fprintf(stderr,
-                "[deepseek4] retired peer paged graph arenas at bulk begin "
-                "bank_used=%zu->%zu bank_physical=%zu->%zu\n",
-                before.used, after.used, before.physical, after.physical);
         }
         tokens_ =
             AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_, size_t(prefix) * 4);
@@ -454,6 +447,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         if(checkpoint_ready_){
             checkpoint_ready_=false;
             begin_feature_endpoint(prefix_);
+            // A checkpoint yielded to decoders before allocating this chunk.
+            // Reclaim their optional graphs before taking new transport owners.
+            if (decoders && retire_peer_graphs_) retire_peer_graphs_();
             if(!start_chunk(decoders,error))return Progress::Failed;
         }
         if (!cache_live_ || complete_ || !cpu_)
@@ -485,6 +481,11 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
             kv_only_enabled_ &&
             ds4_prefill_kv_only_band(layer_, decoder_cut_, position_, rows_, cone);
         const int executed_rows = kv_only ? 0 : slice.count;
+        // Decoder graphs can regrow after every layer-sized yield. This
+        // boundary precedes ALL compute phases (including HC/Engram), rather
+        // than depending on the later attention-only allocation retry. Do not
+        // evict on an asynchronous-I/O-only yield above or a pruned layer.
+        if (decoders && slice.count && retire_peer_graphs_) retire_peer_graphs_();
         auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
         runtime->prepare_model_admission(stream);
         auto snapshot = runtime->prefill_layer_snapshot(layer_, stream);

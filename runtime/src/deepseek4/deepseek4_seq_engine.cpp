@@ -178,7 +178,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
             adaptive_stager_ = AdaptivePrefillStager::create(
                 b_.w_.adaptive_runtime->owner_metadata_pool(), std::move(bank), b_.backend_,
                 b_.cfg_.device.gpu, b_.w_, max_ctx,
-                [this] { deepseek4_release_paged_gathered_runtime(b_.paged_cache_); });
+                [this] { deepseek4_evict_paged_gathered_graphs(b_.paged_cache_); });
         }
 
 #else

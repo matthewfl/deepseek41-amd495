@@ -34,6 +34,8 @@ class AdaptivePrefillStager {
     }
 
   private:
+    // Owner-only callback must fence actual graph borrowers before freeing;
+    // a graph-only no-op must not fence or retire immutable model mirrors.
     std::function<void()> retire_peer_graphs_;
     bool start_chunk(bool decoders, std::string &error);
     void begin_feature_endpoint(int endpoint);

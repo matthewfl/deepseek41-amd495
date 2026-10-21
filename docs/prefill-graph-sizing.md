@@ -177,7 +177,23 @@ These CPU allocation-size reports exclude kernel scratch and shared HC owners.
 The stronger 4,096-row family (including retained tiny FFNs and the independent
 identity/concat allowance) reports 9,537,245,184 native bytes, 247,404,032 host
 bytes, and 263,549,504 metadata bytes with CPU allocation sizes. Those are owner
-bounds, not TPS measurements; CPU scratch is explicitly incomplete. The initial
-HIP family query additionally found 84 unsupported raw-only cropped-attention
-cases. They must become complete through the independently qualified actual
-kernel path before this result can be used for startup admission.
+bounds, not TPS measurements; CPU scratch is explicitly incomplete. The final real-HIP metadata query covers all 16,320 family cases with complete
+kernel scratch: 466,829,312 bytes, including no retained memo charge. Native,
+host and metadata owner totals match the page-rounded CPU report above. Shared
+HC remains separately reported (157,286,400 native, 157,941,760 host and 36,864
+metadata bytes). No model was loaded or inference performed by that query.
+
+The stager's owner-thread handoff retires optional gathered graph/upload caches
+before admitting initial owners, before checkpoint-resume transport, and after
+asynchronous Engram readiness before a resumed layer computes. An I/O-only yield
+does not evict graphs. The graph-only helper fences actual borrowers, retains
+the gathered runtime and immutable HC mirrors, and leaves canonical KV, slots,
+compressor/Engram state and MTP features untouched. Repeated calls without graph
+owners are no-ops without a fence. Active request/draft owners still coexist
+with the stager and must be accounted separately.
+
+The small actual two-slot engine oracle verifies physical/lease refunds,
+idempotent eviction, unchanged KV/features/page ownership, and exact rebuilt
+continuation. Its normal bulk-to-MTP fixture uses the same handoff callback.
+This proves the owner transition, not full-model throughput under a smaller
+chunk ceiling.
