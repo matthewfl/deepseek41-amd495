@@ -102,3 +102,9 @@ add_test(NAME ds41-gpu-dspark-graph-sizing COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-graph-sizing>")
 set_tests_properties(ds41-gpu-dspark-graph-sizing PROPERTIES LABELS gpu TIMEOUT 60
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_DRAFT_SIZING_HIP=1")
+
+add_dependencies(ds41-gpu-tests ds41-dspark-projection-sizing)
+add_test(NAME ds41-gpu-dspark-projection-sizing COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-projection-sizing>")
+set_tests_properties(ds41-gpu-dspark-projection-sizing PROPERTIES LABELS gpu TIMEOUT 60
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PROJECTION_HIP=1")

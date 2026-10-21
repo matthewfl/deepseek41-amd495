@@ -14717,7 +14717,7 @@ struct DsparkContextKvProjector {
     // to step: one graph per count (slot = n_cols for 1..7, slot 0 for larger
     // counts such as the first full-window projection) instead of rebuilding
     // and re-planning one graph whenever the count differs from the last.
-    static constexpr int kGraphSlots = 8;
+    static constexpr int kGraphSlots = int(DSparkContextProjectionGraphSlots);
     DsparkContextKvGraph graphs[kGraphSlots];
 
     // Graphs/staging are shared by the serialized execution domain. Persistent
@@ -14734,6 +14734,60 @@ struct DsparkContextKvProjector {
 
 thread_local DsparkContextKvProjector g_dspark_ctx_kv;
 
+static size_t dspark_projection_metadata_bytes() {
+    return ggml_tensor_overhead() * 512 + ggml_graph_overhead_custom(4096, false);
+}
+
+static size_t dspark_projection_transport_bytes(const DsparkContextKvGraph &G) {
+    return ggml_nbytes(G.inp_features) + ggml_nbytes(G.positions) + 4096;
+}
+
+// Payload-free topology definition shared by serving and startup sizing.
+static bool dspark_build_context_projection_graph(DsparkContextKvGraph &G,
+        const DSparkDrafter &d, int n_cols) {
+    if (G.ctx) throw std::logic_error("context projection graph must be empty");
+    const auto &w = d.core;
+    const int fc_in = d.n_target_layers * w.n_embd;
+    const int head_dim = w.head_dim;
+    ggml_init_params ip{};
+    ip.mem_size = dspark_projection_metadata_bytes();
+    ip.mem_buffer = nullptr;
+    ip.no_alloc = true;
+    G.ctx = ggml_init(ip);
+    if (!G.ctx) return false;
+    G.gf = ggml_new_graph_custom(G.ctx, 4096, false);
+    G.inp_features = ggml_new_tensor_2d(
+        G.ctx, GGML_TYPE_F32, fc_in, n_cols);
+    ggml_set_input(G.inp_features);
+    G.positions = ggml_new_tensor_1d(
+        G.ctx, GGML_TYPE_I32, n_cols);
+    ggml_set_input(G.positions);
+
+    ggml_tensor * feature_norm =
+        ggml_rms_norm(G.ctx, G.inp_features, w.rms_eps);
+    ggml_tensor * main_x = build_rms_norm(
+        G.ctx, ggml_mul_mat(G.ctx, d.main_proj, feature_norm),
+        d.main_norm, w.rms_eps);
+    ggml_tensor * stacked = nullptr;
+    for (int il = 0; il < w.n_layer; ++il) {
+        const DeepSeek4Layer & L = w.layers[(size_t) il];
+        ggml_tensor * kv = build_rms_norm(
+            G.ctx, ggml_mul_mat(G.ctx, L.attn_kv, main_x),
+            L.attn_kv_a_norm, w.rms_eps);
+        kv = build_tail_rope_2d(
+            G.ctx, kv, G.positions, w.n_rot, head_dim, n_cols,
+            w.rope_freq_base, 1.0f, 0.0f, 1.0f,
+            w.rope_yarn_beta_fast, w.rope_yarn_beta_slow,
+            (int) w.rope_orig_ctx);
+        kv = ggml_reshape_3d(G.ctx, kv, head_dim, n_cols, 1);
+        stacked = stacked ? ggml_concat(G.ctx, stacked, kv, 2) : kv;
+    }
+    G.out = ggml_cont(G.ctx, stacked);
+    ggml_set_output(G.out);
+    ggml_build_forward_expand(G.gf, G.out);
+    return true;
+}
+
 // Projects n_cols new feature columns to the drafter's per-layer context K/V,
 // [head_dim, n_cols, n_layer] in *dev_out, queued on backend's stream.
 static bool dspark_project_context_columns(
@@ -14744,10 +14798,6 @@ static bool dspark_project_context_columns(
         int first_pos,
         ggml_tensor ** dev_out) {
     if (!backend || !features || n_cols <= 0) return false;
-    const DeepSeek4Weights & w = d.core;
-    const int n_embd = w.n_embd;
-    const int fc_in = d.n_target_layers * n_embd;
-    const int head_dim = w.head_dim;
     DsparkContextKvProjector & P = g_dspark_ctx_kv;
     if (P.drafter != (const void *) &d || P.backend != backend) {
         for (DsparkContextKvGraph & g : P.graphs) g.release();
@@ -14759,42 +14809,7 @@ static bool dspark_project_context_columns(
 
     if (!G.ctx || G.n_cols != n_cols) {
         G.release();
-        ggml_init_params ip{};
-        ip.mem_size = ggml_tensor_overhead() * 512 + ggml_graph_overhead_custom(4096, false);
-        ip.mem_buffer = nullptr;
-        ip.no_alloc = true;
-        G.ctx = ggml_init(ip);
-        if (!G.ctx) return false;
-        G.gf = ggml_new_graph_custom(G.ctx, 4096, false);
-        G.inp_features = ggml_new_tensor_2d(
-            G.ctx, GGML_TYPE_F32, fc_in, n_cols);
-        ggml_set_input(G.inp_features);
-        G.positions = ggml_new_tensor_1d(
-            G.ctx, GGML_TYPE_I32, n_cols);
-        ggml_set_input(G.positions);
-
-        ggml_tensor * feature_norm =
-            ggml_rms_norm(G.ctx, G.inp_features, w.rms_eps);
-        ggml_tensor * main_x = build_rms_norm(
-            G.ctx, ggml_mul_mat(G.ctx, d.main_proj, feature_norm),
-            d.main_norm, w.rms_eps);
-        ggml_tensor * stacked = nullptr;
-        for (int il = 0; il < w.n_layer; ++il) {
-            const DeepSeek4Layer & L = w.layers[(size_t) il];
-            ggml_tensor * kv = build_rms_norm(
-                G.ctx, ggml_mul_mat(G.ctx, L.attn_kv, main_x),
-                L.attn_kv_a_norm, w.rms_eps);
-            kv = build_tail_rope_2d(
-                G.ctx, kv, G.positions, w.n_rot, head_dim, n_cols,
-                w.rope_freq_base, 1.0f, 0.0f, 1.0f,
-                w.rope_yarn_beta_fast, w.rope_yarn_beta_slow,
-                (int) w.rope_orig_ctx);
-            kv = ggml_reshape_3d(G.ctx, kv, head_dim, n_cols, 1);
-            stacked = stacked ? ggml_concat(G.ctx, stacked, kv, 2) : kv;
-        }
-        G.out = ggml_cont(G.ctx, stacked);
-        ggml_set_output(G.out);
-        ggml_build_forward_expand(G.gf, G.out);
+        if (!dspark_build_context_projection_graph(G, d, n_cols)) return false;
         G.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
         if (!G.alloc || !ggml_gallocr_alloc_graph(G.alloc, G.gf)) {
             G.release();
@@ -14805,8 +14820,8 @@ static bool dspark_project_context_columns(
 
     // The inputs go through pinned slices; without the pinned block the stage
     // falls back to blocking copies.
-    const size_t in_bytes = sizeof(float) * (size_t) fc_in * n_cols;
-    P.stage.reserve(backend, in_bytes + sizeof(int32_t) * (size_t) n_cols + 4096);
+    const size_t in_bytes = ggml_nbytes(G.inp_features);
+    P.stage.reserve(backend, dspark_projection_transport_bytes(G));
     P.stage.reset();
     std::vector<int32_t> pos((size_t) n_cols);
     for (int i = 0; i < n_cols; ++i) pos[(size_t) i] = first_pos + i;
@@ -15182,6 +15197,42 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
 }
 
 }  // namespace
+
+DSparkContextProjectionArenaEstimate deepseek4_size_dspark_context_projection(
+        const DSparkDrafter &d, int columns, ggml_backend_buffer_type_t buffer_type) {
+    const auto &w = d.core;
+    if (!buffer_type || !w.ctx || w.n_layer < 1 || w.n_layer > 64 ||
+        w.layers.size() != size_t(w.n_layer) || w.n_embd < 1 || w.n_embd > 32768 ||
+        w.head_dim < 1 || w.head_dim > 32768 || d.n_target_layers < 1 ||
+        d.n_target_layers > 64 || columns < 1 || columns > w.n_swa ||
+        d.split_size != 1 || d.cluster_rt || !d.main_proj || !d.main_norm)
+        throw std::invalid_argument("unsupported context projection sizing descriptors");
+    for (const auto &layer : w.layers)
+        if (!layer.attn_kv || !layer.attn_kv_a_norm)
+            throw std::invalid_argument("missing context projection weights");
+    struct Owner {
+        DsparkContextKvGraph graph;
+        ~Owner() { graph.release(); }
+    } owner;
+    auto &G = owner.graph;
+    if (!dspark_build_context_projection_graph(G, d, columns))
+        throw std::runtime_error("cannot define context projection sizing graph");
+    std::vector<ggml_tensor *> external;
+    for (auto *tensor = ggml_get_first_tensor(w.ctx); tensor;
+         tensor = ggml_get_next_tensor(w.ctx, tensor)) external.push_back(tensor);
+    auto *allocator = ggml_gallocr_new(buffer_type);
+    if (!allocator) throw std::runtime_error("cannot create context projection allocator");
+    DSparkContextProjectionArenaEstimate result;
+    ggml_gallocr_reserve_n_size_external(allocator, G.gf, nullptr, nullptr,
+        external.data(), external.size(), &result.arena_bytes);
+    ggml_gallocr_free(allocator);
+    result.metadata_bytes = dspark_projection_metadata_bytes();
+    result.metadata_used_bytes = ggml_used_mem(G.ctx);
+    result.transport_bytes = std::max(dspark_projection_transport_bytes(G), size_t(1) << 20);
+    result.graph_nodes = ggml_graph_n_nodes(G.gf);
+    result.cache_slot = columns < int(DSparkContextProjectionGraphSlots) ? size_t(columns) : 0;
+    return result;
+}
 
 DSparkGraphArenaEstimate deepseek4_size_dspark_draft_graph(
         const DSparkDrafter &d, int context_rows, bool projected_context,
