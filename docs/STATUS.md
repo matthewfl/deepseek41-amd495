@@ -19,6 +19,25 @@ The intended behavior is defined in [design.md](design.md).
 | Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
 | MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. This does not generate tokens; full-model MTP acceptance, rollback and throughput remain unverified. |
 
+## Reading idle-learning evidence
+
+`backend.maintenance.samples_offered` counts successful enqueues;
+`samples_dropped` counts failed offers separately. Thus 40 offered/40 dropped
+means 40 accepted and 40 dropped. `sample_records_processed` establishes worker
+consumption. `idle_evaluated` counts completed evaluator calls, including cohort
+waiting; it does not establish numerical evaluation, acceptance or publication.
+
+The 2026-10-21 official-artifact run had only three requests and stopped
+immediately after the continuation. It cannot qualify idle refinement: three
+identities cannot supply the frozen older and fresh train/validation cohorts.
+
+Next run, save full timestamped `/metrics` after each request, after three seconds
+idle, and after up to 45 seconds recovery. Check accepted/processed deltas,
+cohort outcomes, foreground/cancellation/failure counters, and memory sample age,
+reserve-only versus actual pressure, workspace accounting, PSI and swap. Use
+`tools/qualify_learning.py` for the varied cohort; keep numerical acceptance,
+persistence, queueing, publication and restart validation as separate evidence.
+
 Cold bulk prefill can stop at an exact checkpoint boundary, import only newly
 completed compressed groups, save bounded rolling state, and resume the same
 staging cache. It does not send a large remaining prompt through token-wise
