@@ -36,11 +36,22 @@ bool DeepSeek4PagedDSparkTarget::verify(
         const std::vector<int32_t> & tokens, int expected_position,
         std::vector<int32_t> & argmax, std::vector<float> * logits,
         std::vector<float> & features) {
+    const size_t rows = tokens.size();
+    if (rows > 5) return false;
+    features.resize(rows * capture_layers_.size() * size_t(weights_.n_embd));
+    if (logits) logits->resize(rows * size_t(weights_.n_vocab));
+    return verify_bounded(tokens, expected_position, argmax,
+        logits ? DSparkSpan<float>{logits->data(), logits->size()} : DSparkSpan<float>{},
+        {features.data(), features.size()});
+}
+bool DeepSeek4PagedDSparkTarget::verify_bounded(
+        const std::vector<int32_t> & tokens, int expected_position,
+        std::vector<int32_t> & argmax, DSparkSpan<float> logits, DSparkSpan<float> features) {
     argmax.clear();
-    features.clear();
-    if (logits) logits->clear();
     if (round_ || poisoned_ || !current_slot() || tokens.empty() || tokens.size() > 5 ||
-        expected_position != slots_.slot(slot_).cur_pos) return false;
+        expected_position != slots_.slot(slot_).cur_pos ||
+        !features.data() || features.size() < tokens.size() * capture_layers_.size() * size_t(weights_.n_embd) ||
+        (!logits.empty() && (!logits.data() || logits.size() < tokens.size() * size_t(weights_.n_vocab)))) return false;
     try {
         round_ = std::make_unique<DeepSeek4PagedTargetRound>(backend_, device_, weights_, cache_,
             slots_, slot_, capture_layers_, scratch_, [this] { mark_poisoned(); });
@@ -58,10 +69,8 @@ bool DeepSeek4PagedDSparkTarget::verify(
             return false;
         }
         const size_t feature_values = tokens.size() * capture_layers_.size() * size_t(weights_.n_embd);
-        features.assign(round_->verification_features(),
-                         round_->verification_features() + feature_values);
-        if (logits) logits->assign(round_->logits(),
-                                    round_->logits() + tokens.size() * size_t(weights_.n_vocab));
+        std::copy_n(round_->verification_features(), feature_values, features.data());
+        if (!logits.empty()) std::copy_n(round_->logits(), tokens.size() * size_t(weights_.n_vocab), logits.data());
         return true;
     } catch (...) {
         cancel();

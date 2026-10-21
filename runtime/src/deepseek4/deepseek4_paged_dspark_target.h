@@ -25,6 +25,9 @@ public:
     bool verify(const std::vector<int32_t> & tokens, int position,
                 std::vector<int32_t> & argmax, std::vector<float> * logits,
                 std::vector<float> & features) override;
+    bool verify_bounded(const std::vector<int32_t> & tokens, int position,
+        std::vector<int32_t> & argmax, DSparkSpan<float> logits,
+        DSparkSpan<float> features) override;
     bool commit(int retained_rows) override;
     void cancel() noexcept override;
     int position() const override;

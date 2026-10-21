@@ -574,3 +574,13 @@ DeepSeek4 sequence-engine test and full-model run remain required. The next
 admission change must also account for the bounded proposal/verification/hidden
 host buffers and request sampler history; these must not be mistaken for pinned
 feature storage merely because the main feature window is admitted.
+
+The sequence engine also allocates a separate admitted pinned request-scratch
+slab for noise embeddings, draft/confidence hidden outputs, padded head inputs,
+and current target feature/logit transfer buffers. Bounded output interfaces
+check capacity before graph execution or copies; dense compatibility callers
+retain their vector wrappers. Current verification features remain stable across
+target commit/replay, and logit consumption shares the same bounded storage.
+The workspace planner includes this per-slot slab. Sampled MTP still requires
+bounded sampler distributions/history and their internal working arrays; its
+existing unsupported-path guards remain until that followup is qualified.

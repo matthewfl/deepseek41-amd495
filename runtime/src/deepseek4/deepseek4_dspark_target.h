@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "dspark_host_scratch.h"
 #include <vector>
 
 namespace luce::common {
@@ -13,6 +14,8 @@ public:
     virtual bool verify(const std::vector<int32_t> & tokens, int position,
                         std::vector<int32_t> & argmax, std::vector<float> * logits,
                         std::vector<float> & features) = 0;
+    virtual bool verify_bounded(const std::vector<int32_t> &, int,
+        std::vector<int32_t> &, DSparkSpan<float>, DSparkSpan<float>) { return false; }
     virtual bool commit(int retained_rows) = 0;
     // Idempotent, including after successful commit and on exception cleanup.
     virtual void cancel() noexcept = 0;

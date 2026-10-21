@@ -19,6 +19,7 @@ int main() {
     g.capture_layers = 3;
     g.embedding = 5120;
     g.verify_rows = 5;
+    g.draft_block = 5; g.vocabulary = 129280; g.max_context = 65536;
     g.target_hc = 4;
     g.projected = {512, 128, 3};
     g.shared_weight_bytes = 7949971456ull;
@@ -32,7 +33,7 @@ int main() {
         assert(plan.slot_features == 7864320);
         assert(plan.slot_projected_context == 1572864);
         assert(plan.slot_host_context == 786432);
-        assert(plan.all_slots == slots * 10223616ull);
+        assert(plan.all_slots == slots * (10223616ull + plan.slot_request_scratch + plan.slot_sampling_metadata));
         assert(plan.shared_weights == g.shared_weight_bytes);
         const auto shared = plan.shared_round + plan.shared_rollback;
         if (previous_shared)

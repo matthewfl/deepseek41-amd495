@@ -27,6 +27,7 @@
 // go through the DeepSeek4DFlashTarget adapter.
 
 #pragma once
+#include "dspark_host_scratch.h"
 
 #include "deepseek4_internal.h"
 #include "deepseek4_spec_sampling.h"
@@ -174,6 +175,11 @@ bool deepseek4_dspark_draft_forward(ggml_backend_t backend,
                                     int committed,
                                     std::vector<float> & out_hidden,
                                     std::vector<float> * confidence_hidden = nullptr);
+
+// Bounded admitted output overload; no pageable output allocation.
+bool deepseek4_dspark_draft_forward(ggml_backend_t backend, const DSparkDrafter &d,
+    const float *noise, const float *features, int context, int committed,
+    DSparkSpan<float> hidden, DSparkSpan<float> confidence = {});
 
 // Submit the same cached drafter graph without synchronizing the backend.
 // The caller must use a backend/stream that is independent from target

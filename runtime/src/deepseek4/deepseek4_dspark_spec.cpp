@@ -82,6 +82,11 @@ public:
           moe_hybrid_(moe_hybrid), expert_runtime_(expert_runtime),
           routing_stats_(routing_stats), snapshot_allocator_(std::move(snapshot_allocator)), operations_(operations) {}
 
+    void bind_host_scratch(const DSparkHostScratch &scratch) {
+        if (!scratch.owner) return;
+        verify_features_.bind(scratch.verify_features);
+        verify_logits_.bind(scratch.verify_logits);
+    }
     ~DeepSeek4DFlashTarget() override { if (operations_) operations_->cancel(); clear_snapshot(); }
 
     bool verify_batch(const std::vector<int32_t> & tokens, int base_pos, int & last_tok,
@@ -90,8 +95,15 @@ public:
         (void) capture_ssm_intermediates;
         if (operations_) {
             std::vector<int32_t> argmax;
-            if (!operations_->verify(tokens, base_pos, argmax,
-                    keep_logits_ ? &verify_logits_ : nullptr, verify_features_) ||
+            bool verified;
+            if (verify_features_.bounded()) {
+                verify_features_.resize(tokens.size() * capture_ids_.size() * size_t(w_.n_embd));
+                verify_logits_.resize(keep_logits_ ? tokens.size() * size_t(w_.n_vocab) : 0);
+                verified = operations_->verify_bounded(tokens, base_pos, argmax,
+                    verify_logits_.span(), verify_features_.span());
+            } else verified = operations_->verify(tokens, base_pos, argmax,
+                    keep_logits_ ? &verify_logits_.legacy() : nullptr, verify_features_.legacy());
+            if (!verified ||
                 argmax.size() != tokens.size() ||
                 verify_features_.size() != tokens.size() * capture_ids_.size() * size_t(w_.n_embd) ||
                 (keep_logits_ && verify_logits_.size() != tokens.size() * size_t(w_.n_vocab)))
@@ -146,8 +158,8 @@ public:
                 feat_all.insert(feat_all.end(), feat1.begin(), feat1.end());
                 if (keep_logits_) logits_all.insert(logits_all.end(), logits1.begin(), logits1.end());
             }
-            verify_features_ = std::move(feat_all);
-            if (keep_logits_) verify_logits_ = std::move(logits_all);
+            verify_features_.legacy() = std::move(feat_all);
+            if (keep_logits_) verify_logits_.legacy() = std::move(logits_all);
             last_tok = am_all.back();
             verify_n_ = n;
             if (all_argmax) *all_argmax = std::move(am_all);
@@ -158,8 +170,8 @@ public:
         // exactly the same target arithmetic as ordinary AR decode.
         if (!deepseek4_dspark_verify_forward(backend_, device_, w_, *cache_, capture_ids_,
                                              embed_buf_.data(), tokens.data(), n, base_pos, am,
-                                             keep_logits_ ? &verify_logits_ : nullptr,
-                                             verify_features_, telemetry_,
+                                             keep_logits_ ? &verify_logits_.legacy() : nullptr,
+                                             verify_features_.legacy(), telemetry_,
                                              /*allow_graph_reuse=*/true,
                                              moe_hybrid_, expert_runtime_,
                                              routing_stats_,
@@ -182,12 +194,20 @@ public:
         if (!keep_logits_ || verify_logits_.empty()) return false;
         const size_t need = (size_t) n_tokens * w_.n_vocab;
         if (verify_logits_.size() < need) return false;
-        out.swap(verify_logits_);
+        out.swap(verify_logits_.legacy());
         out.resize(need);
         verify_logits_.clear();
         return true;
     }
 
+    bool read_verify_logits_buffer(int count, DSparkFloatBuffer &out) {
+        if (!out.bounded()) return read_verify_logits(count, out.legacy());
+        const size_t values = size_t(count) * size_t(w_.n_vocab);
+        if (!keep_logits_ || verify_logits_.size() < values) return false;
+        out.resize(values);
+        std::memmove(out.data(), verify_logits_.data(), values * sizeof(float));
+        return true;
+    }
     bool snapshot_kv() override { return deepseek4_snapshot_save(*cache_, snap_backend_, snap_, nullptr, snapshot_allocator_); }
     bool restore_kv() override { return deepseek4_snapshot_restore(snap_, *cache_); }
 
@@ -250,7 +270,7 @@ public:
 
     void set_keep_logits(bool b) { keep_logits_ = b; }
     void set_telemetry(DeepSeek4StepTelemetry * t) { telemetry_ = t; }
-    const std::vector<float> & last_features() const { return verify_features_; }
+    DSparkSpan<const float> last_features() const { return {verify_features_.data(), verify_features_.size()}; }
     int last_verify_n() const { return verify_n_; }
     bool restore_first_boundary_checkpoint() {
         if (!boundary_checkpoint_.available ||
@@ -316,8 +336,8 @@ private:
     bool keep_logits_ = false;
     int verify_n_ = 0;
     std::vector<float> embed_buf_;
-    std::vector<float> verify_logits_;
-    std::vector<float> verify_features_;
+    DSparkFloatBuffer verify_logits_;
+    DSparkFloatBuffer verify_features_;
     DeepSeek4SpecBoundaryCheckpoint boundary_checkpoint_;
     Ds4VerifyWindowRows window_rows_;
     MoeHybridStorage * moe_hybrid_ = nullptr;
@@ -1203,6 +1223,7 @@ struct DSparkSessionBindings {
     luce::cluster::Ds4ClusterHooks * cluster_hooks;
     std::shared_ptr<DSparkTargetOperations> target_operations = {};
     DeepSeek4PagedTargetFeatureWindow feature_window = {};
+    DSparkHostScratch host_scratch = {};
 };
 
 // Backend-internal owning numerical session. Model/cache and request authority
@@ -1245,9 +1266,10 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     std::unique_ptr<DSparkRequestProgress> request_state;
     std::unique_ptr<DSparkSerialExecutionOwner> execution;
     std::shared_ptr<DSparkContextKvState> projected_context;
-    std::vector<float> noise_embed, local_hidden, confidence_hidden, padded_hidden, padded_confidence_hidden;
+    DSparkFloatBuffer noise_embed, local_hidden, confidence_hidden, padded_hidden, padded_confidence_hidden;
     std::vector<int32_t> noise_ids, draft_tok, tgt_am, round_tokens;
-    std::vector<float> draft_confidence, step_confidence, spec_logits;
+    std::vector<float> draft_confidence, step_confidence;
+    DSparkFloatBuffer spec_logits;
     std::vector<std::vector<std::pair<float,int>>> spec_rows;
     std::vector<std::vector<int32_t>> spec_hist;
     std::unique_ptr<DSparkRowPool> row_pool;
@@ -1502,11 +1524,31 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
     if (target_w.adaptive_runtime && !full_snap)
         rollback.pinned_allocator=drafter.adaptive_short_rollback_allocator;
     if (timing) target.set_telemetry(&tel);
+    target.bind_host_scratch(host_scratch);
+    if (host_scratch.owner) spec_logits.bind(host_scratch.verify_logits);
 
     // CPU request state is separate from this call's numerical/workspace
     // owners. The latter still must outlive every synchronous round below.
     if (target_operations) request_state->bind_feature_window(feature_window);
     request_state->seed_features(prompt_feature_window, win_len, feat_row, n_swa);
+    if (host_scratch.owner) {
+        const DSparkHostScratchGeometry required{size_t(n_embd), size_t(block),
+                                                size_t(n_tgt), size_t(target_w.n_vocab)};
+        if (host_scratch.noise.size() < size_t(n_embd) * block ||
+            host_scratch.hidden.size() < size_t(n_embd) * block ||
+            host_scratch.confidence.size() < size_t(n_embd) * block ||
+            host_scratch.padded.size() < size_t(n_embd) * (block + 1) ||
+            host_scratch.padded_confidence.size() < size_t(n_embd) * (block + 1))
+            throw std::invalid_argument("DSpark admitted draft scratch shape mismatch");
+        (void) required.bytes();
+        noise_embed.bind(host_scratch.noise);
+        local_hidden.bind(host_scratch.hidden);
+        confidence_hidden.bind(host_scratch.confidence);
+        padded_hidden.bind(host_scratch.padded);
+        padded_confidence_hidden.bind(host_scratch.padded_confidence);
+    }
+    local_hidden.resize(size_t(n_embd) * block);
+    confidence_hidden.resize(size_t(n_embd) * block);
     noise_embed.resize((size_t) n_embd * block);
     noise_ids.resize(block);
     padded_hidden.assign((size_t) n_embd * (block + 1), 0.0f);
@@ -1676,8 +1718,8 @@ void DSparkSerialSession::Impl::numerical_round() {
                 drafter_backend,
                 drafter, noise_embed.data(),
                 ctx_len > 0 ? feature_data() : nullptr,
-                ctx_len, pos, local_hidden,
-                use_confidence_width ? &confidence_hidden : nullptr);
+                ctx_len, pos, local_hidden.span(),
+                use_confidence_width ? confidence_hidden.span() : DSparkSpan<float>{});
             if (!draft_ok) {
                 std::fprintf(stderr, "[ds4-spec] drafter forward failed\n");
                 ok = false;
@@ -2008,7 +2050,7 @@ void DSparkSerialSession::Impl::numerical_round() {
             const bool bonus_kept = (size_t) (q - 1) >= budget.pending_close_tokens();
             if (sampling && bonus_kept) {
                 t0 = SpecClock::now();
-                if (!target.read_verify_logits(q, spec_logits)) {
+                if (!target.read_verify_logits_buffer(q, spec_logits)) {
                     undo_verify();
                     std::fprintf(stderr, "[ds4-spec] sampling: verify logits unavailable\n");
                     ok = false;
@@ -2033,7 +2075,7 @@ void DSparkSerialSession::Impl::numerical_round() {
             // so the rows are built concurrently (serially this was 4-6 ms per
             // q5 step on the host); the walk consumes them in order.
             t0 = SpecClock::now();
-            if (!target.read_verify_logits(q, spec_logits)) {
+            if (!target.read_verify_logits_buffer(q, spec_logits)) {
                 undo_verify();
                 std::fprintf(stderr, "[ds4-spec] sampling: verify logits unavailable\n");
                 ok = false;
@@ -2251,7 +2293,7 @@ void DSparkSerialSession::Impl::numerical_round() {
         // Push the committed positions' features (slots 0..accept-1 = positions
         // pos..pos+accept-1) into the drafter's context window.
         t0 = SpecClock::now();
-        const std::vector<float> & feats = target.last_features();
+        const auto feats = target.last_features();
         const int fN = full_snap ? target.last_verify_n() : accept;
         request_state->push_features(feats.data(), fN);
         tm_feat += spec_ms_since(t0);
@@ -2315,7 +2357,7 @@ void DSparkSerialSession::Impl::numerical_round() {
                         !deepseek4_dspark_draft_forward(
                             drafter_backend, drafter, noise_embed.data(),
                             stop_ctx_len > 0 ? feature_data() : nullptr, stop_ctx_len, pos,
-                            local_hidden, use_confidence_width ? &confidence_hidden : nullptr)) {
+                            local_hidden.span(), use_confidence_width ? confidence_hidden.span() : DSparkSpan<float>{})) {
                         std::fprintf(stderr, "[ds4-spec] split drafter before the end marker failed\n");
                         ok = false;
                     } else {
@@ -2392,7 +2434,8 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
                 !target.read_verify_logits(1, logits)) return false;
             if (target_operations && (!target_operations->commit(1) ||
                 target_operations->position() != position + 1)) return false;
-            features = target.last_features();
+            const auto captured = target.last_features();
+            features.assign(captured.data(), captured.data() + captured.size());
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
             if (transaction && !runtime->commit_owner_freeze_journal(stream, 1))
                 std::fprintf(stderr, "[ds4-spec] final q1 journal discarded\n");
@@ -2573,7 +2616,7 @@ struct DSparkTargetSession::Impl {
                    options.drafter, options.committed, options.pending_token,
                    options.output_limit, options.budget, {}, nullptr, nullptr, nullptr,
                    options.sampling, std::move(options.cancelled), nullptr, std::move(options.target),
-                   std::move(options.feature_window)}) {}
+                   std::move(options.feature_window), std::move(options.host_scratch)}) {}
 };
 DSparkTargetSession::DSparkTargetSession(DSparkTargetSessionOptions options) {
     if (!options.target) throw std::invalid_argument("DSpark numerical target is required");

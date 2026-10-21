@@ -76,10 +76,16 @@ SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
             state->sampler->history.push_back(input.token);
             state->sampler->rng = &slot.rng;
         }
+        const DSparkHostScratchGeometry scratch_geometry{size_t(b_.w_.n_embd),
+                                                       size_t(b_.spec_drafter_->block_size),
+                                                       capture.layer_ids.size(), size_t(b_.w_.n_vocab)};
+        auto scratch_owner = allocate_paged_feature_owner(b_.backend_,
+            b_.w_.adaptive_runtime->owner_metadata_pool(), scratch_geometry.bytes());
+        auto host_scratch = scratch_geometry.bind(scratch_owner->data(), scratch_owner->size(), scratch_owner);
         state->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
             b_.backend_, b_.cfg_.device.gpu, b_.w_, *b_.spec_drafter_, state->target,
             slot.cur_pos, input.token, input.max_new_tokens, state->budget,
-            target_windows_.at(size_t(input.slot)), state->sampler ? &*state->sampler : nullptr, {}});
+            target_windows_.at(size_t(input.slot)), state->sampler ? &*state->sampler : nullptr, {}, std::move(host_scratch)});
         if (!state->session->initialize(target_features_.at(size_t(input.slot))))
             throw std::runtime_error("DeepSeek4 MTP feature initialization failed");
         // The session copied or adopted its writable mapping. Release an old

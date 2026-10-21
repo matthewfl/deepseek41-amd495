@@ -14843,13 +14843,17 @@ static bool deepseek4_dspark_draft_forward_impl(
                                     const float * ctx_features,
                                     int ctx_len,
                                     int committed,
-                                    std::vector<float> * out_hidden,
-                                    std::vector<float> * confidence_hidden,
+                                    DSparkFloatOutput * out_hidden,
+                                    DSparkFloatOutput * confidence_hidden,
                                     bool upload_context) {
     const DeepSeek4Weights & w = d.core;
     const int n_embd  = w.n_embd;
     const int n_hc    = w.n_hc;
     const int block   = d.block_size;
+    const size_t output_values = size_t(n_embd) * size_t(block);
+    if ((out_hidden && output_values > out_hidden->capacity()) ||
+        (confidence_hidden && output_values > confidence_hidden->capacity()))
+        throw std::length_error("DSpark bounded drafter output too small");
     const int fc_in   = d.n_target_layers * n_embd;
     const int mix_dim = 2 * n_hc + n_hc * n_hc;
     const float hc_eps = w.hc_eps;
@@ -15298,9 +15302,20 @@ bool deepseek4_dspark_draft_forward(ggml_backend_t backend,
                                     int committed,
                                     std::vector<float> & out_hidden,
                                     std::vector<float> * confidence_hidden) {
+    DSparkFloatOutput output(out_hidden);
+    std::vector<float> unused;
+    DSparkFloatOutput confidence(confidence_hidden ? *confidence_hidden : unused);
     return deepseek4_dspark_draft_forward_impl(
         backend, d, noise_embed, ctx_features, ctx_len, committed,
-        &out_hidden, confidence_hidden, true);
+        &output, confidence_hidden ? &confidence : nullptr, true);
+}
+
+bool deepseek4_dspark_draft_forward(ggml_backend_t backend, const DSparkDrafter &d,
+        const float *noise, const float *features, int context, int committed,
+        DSparkSpan<float> hidden, DSparkSpan<float> confidence) {
+    DSparkFloatOutput output(hidden), confidence_output(confidence);
+    return deepseek4_dspark_draft_forward_impl(backend, d, noise, features, context, committed,
+        &output, confidence.empty() ? nullptr : &confidence_output, true);
 }
 
 bool deepseek4_dspark_draft_forward_async(ggml_backend_t backend,

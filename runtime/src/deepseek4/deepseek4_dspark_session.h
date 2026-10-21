@@ -18,6 +18,7 @@ struct DSparkTargetSessionOptions {
     DeepSeek4PagedTargetFeatureWindow feature_window;
     DSparkSpecSampling * sampling = nullptr;
     std::function<bool()> cancelled;
+    DSparkHostScratch host_scratch;
 };
 struct DSparkTargetSessionRound {
     DSparkRoundProgress progress;
