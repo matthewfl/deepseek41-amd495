@@ -5,6 +5,8 @@
 #include "common/concurrency/seq_slot_manager.h"
 #include "deepseek4_internal.h"
 #include "adaptive_paged_activity.h"
+#include "deepseek4_paged_target_features.h"
+#include "paged_target_feature_layout.h"
 
 #include <chrono>
 #include <array>
@@ -68,24 +70,36 @@ public:
     void retire(int slot) override;
     bool token_is_eos(int32_t token) const override;
     bool supports_images() const override;
-    AdmitResult admit_images(uint64_t request_id,
-                             const std::vector<int32_t> & prompt,
-                             const SamplerCfg & sampler,
-                             const ImagePromptHandle & images) override;
+    AdmitResult admit_images(uint64_t request_id, const std::vector<int32_t> &prompt,
+                             const SamplerCfg &sampler, const ImagePromptHandle &images) override;
 
-private:
-    AdmitResult admit_slot(uint64_t request_id, const std::vector<int32_t> & prompt,
-                           const SamplerCfg & sampler,const PagedKvPrefix *prefix=nullptr,
-                           PagedKvPrefixCopy *copy=nullptr);
+    DeepSeek4PagedTargetCapturePlan paged_target_capture_plan() const;
+    const DeepSeek4PagedTargetFeatures &target_feature_tail(int slot) const {
+        return target_features_.at(size_t(slot));
+    }
+    const DeepSeek4PagedTargetFeatureWindow &target_feature_window(int slot) const {
+        return target_windows_.at(size_t(slot));
+    }
+    void store_target_feature_tail(int slot, DeepSeek4PagedTargetFeatures features) {
+        (void)paged_target_feature_end(features);
+        target_features_.at(size_t(slot)) = std::move(features);
+    }
+
+  private:
+    AdmitResult admit_slot(uint64_t request_id, const std::vector<int32_t> &prompt,
+                           const SamplerCfg &sampler, const PagedKvPrefix *prefix = nullptr,
+                           PagedKvPrefixCopy *copy = nullptr);
     // Stage a text prompt through the layer-major sparse path (only with
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
-    bool stage_text_prompt(uint64_t request_id, int slot,
-                           const std::vector<int32_t> & prompt);
+    bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);
     bool set_block(int slot, int logical, int32_t physical);
     void release_adaptive_activity_if_idle();
+    std::array<DeepSeek4PagedTargetFeatures, DEEPSEEK4_MAX_PAGED_SEQUENCES> target_features_{};
+    std::array<DeepSeek4PagedTargetFeatureWindow, DEEPSEEK4_MAX_PAGED_SEQUENCES> target_windows_{};
     struct PrefixPayload;
-    PrefixStoreEvent capture_prefix(int slot,int completed_tokens=-1);
-    std::pmr::map<uint64_t,std::shared_ptr<PrefixPayload>> prefix_store_;
+    PrefixStoreEvent capture_prefix(int slot, int completed_tokens = -1,
+                                    const DeepSeek4PagedTargetFeatures *features = nullptr);
+    std::pmr::map<uint64_t, std::shared_ptr<PrefixPayload>> prefix_store_;
     std::array<PrefixStoreEvent,4> prefix_events_{};
     void fail_prefill(int slot, std::vector<PrefillOutput> & outputs,
                       const std::string & error);

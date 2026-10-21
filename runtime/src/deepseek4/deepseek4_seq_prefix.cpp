@@ -1,6 +1,7 @@
 #include "deepseek4_seq_engine.h"
 #include "deepseek4_backend.h"
 #include "deepseek4_paged_prefix.h"
+#include "paged_target_feature_storage.h"
 #include "deepseek4_page_layout.h"
 #include "adaptive_mixed_registry.h"
 #include "common/pinned_graph_metadata.h"
@@ -11,6 +12,7 @@
 namespace luce::common {
 struct DeepSeek4SeqEngine::PrefixPayload {
     PagedKvPrefix pages;
+    DeepSeek4PagedTargetFeatures features;
     std::shared_ptr<PinnedGraphMetadata> state;
     size_t state_bytes = 0, scratch_bytes = 0;
     explicit PrefixPayload(std::pmr::memory_resource *resource) : pages(resource) {}
@@ -19,6 +21,14 @@ size_t DeepSeek4SeqEngine::estimate_prefix_store_bytes(int tokens) const {
     if (!adaptive_paged_ || tokens <= 0 || tokens > max_context())
         return 0;
     size_t bytes = deepseek4_paged_prefix_state_bytes(b_.paged_cache_);
+    const auto capture = paged_target_capture_plan();
+    if (!capture.layer_ids.empty()) {
+        const auto layout = paged_target_feature_layout(capture, b_.w_.n_layer, b_.w_.n_embd,
+                                                        b_.w_.n_hc, b_.w_.n_swa);
+        if (layout.window_bytes > SIZE_MAX - bytes)
+            return 0;
+        bytes += layout.window_bytes;
+    }
     const auto page_bytes = deepseek4_paged_prefix_page_bytes(b_.paged_cache_);
     // Count retained physical payload conservatively even when it is shared.
     for (const auto &layer : b_.paged_cache_.layers)
@@ -92,6 +102,8 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
             deepseek4_paged_prefix_restore(b_.paged_cache_, uint32_t(slot), payload->state->data(),
                                            payload->state_bytes);
             ggml_backend_synchronize(b_.backend_);
+            store_target_feature_tail(slot, payload->features);
+            target_windows_.at(size_t(slot)) = {};
             info.restored = plan.restore;
         }
         if (plan.capture.valid() && plan.capture.checkpoint.tokens > slots_.slot(slot).cur_pos &&
@@ -120,7 +132,8 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
     }
     return result;
 }
-PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_tokens) {
+PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_tokens,
+                                                    const DeepSeek4PagedTargetFeatures *features) {
     PrefixStoreEvent event;
     auto &sequence = slots_.slot(slot);
     const auto ticket = sequence.pending_capture;
@@ -143,6 +156,13 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
         auto reservation = ggml_backend_cuda_reserve_workspace(
             b_.backend_, bytes, ggml_cuda_workspace_kind::HostGraphBuffer);
         payload->state = PinnedGraphMetadata::create(pool, bytes, std::move(reservation));
+        const auto &tail = features ? *features : target_feature_tail(slot);
+        if (tail.owner) {
+            if (paged_target_feature_end(tail) != position)
+                throw std::runtime_error(
+                    "prefix feature tail does not end at committed checkpoint");
+            payload->features = clone_paged_target_features(b_.backend_, pool, tail);
+        }
         PagedKvPrefixCopy copy;
         const auto status = b_.paged_cache_.pool->retain_prefix(sequence.handle, uint32_t(position),
                                                                 payload->pages, copy);

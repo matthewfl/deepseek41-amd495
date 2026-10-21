@@ -188,3 +188,5 @@ ds41_cpu_test(ds41-expert-rollback tests/runtime/check_expert_rollback.cpp)
 ds41_cpu_test(ds41-paged-mtp-memory tests/runtime/check_paged_mtp_memory.cpp)
 target_sources(ds41-paged-mtp-memory PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
 target_compile_definitions(ds41-paged-mtp-memory PRIVATE LUCE_DS4_PLAN_ONLY)
+
+ds41_cpu_test(ds41-paged-feature-layout tests/runtime/check_paged_feature_layout.cpp)

@@ -1,4 +1,5 @@
 #include "adaptive_prefill_stager.h"
+#include "paged_target_feature_storage.h"
 #include "adaptive_prefill_handoff.h"
 #include "adaptive_prefill_policy.h"
 #include "deepseek4_prefill_plan.h"
@@ -91,6 +92,12 @@ void AdaptivePrefillStager::reset() noexcept {
         free_deepseek4_cache(cache_);
     cache_live_ = false;
     tokens_.reset();
+    feature_owner_.reset();
+    feature_hc_.reset();
+    capture_plan_ = {};
+    feature_counts_.clear();
+    feature_rows_ = feature_columns_ = 0;
+    feature_first_ = 0;
     permit_.reset();
     complete_ = false;
     checkpoint_ready_=false;checkpoint_=0;
@@ -98,7 +105,8 @@ void AdaptivePrefillStager::reset() noexcept {
     prefix_ = position_ = rows_ = layer_ = 0;
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
-                                  std::string &error,int checkpoint) {
+                                  std::string &error, int checkpoint,
+                                  const DeepSeek4PagedTargetCapturePlan *capture) {
     reset();
     try {
         const auto enabled = [](const char *key) {
@@ -146,9 +154,19 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
             throw std::runtime_error("adaptive staging cache allocation denied");
         cache_.prefill_mode = PrefillAttentionMode::Dense;
         request_hash_ = hash;
-        if(checkpoint&&(checkpoint<6||checkpoint>prefix-6))
+        if (checkpoint && (checkpoint < 6 || checkpoint > prefix - 6))
             throw std::invalid_argument("bulk checkpoint requires six rows on each side");
-        checkpoint_=checkpoint;
+        checkpoint_ = checkpoint;
+        if (capture) {
+            const auto layout =
+                paged_target_feature_layout(*capture, w_.n_layer, w_.n_embd, w_.n_hc, w_.n_swa);
+            capture_plan_ = *capture;
+            feature_columns_ = layout.columns;
+            feature_owner_ = allocate_paged_feature_owner(backend_, metadata_, layout.window_bytes);
+            feature_hc_ =
+                allocate_paged_feature_owner(backend_, metadata_, layout.hc_scratch_bytes);
+            begin_feature_endpoint(checkpoint ? checkpoint : prefix);
+        }
         causal_tail_ = enabled("LUCE_DS41_CAUSAL_DECODER_TAIL");
         kv_only_enabled_ = enabled("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
         decoder_cut_ = -1;
@@ -258,6 +276,62 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         return false;
     }
 }
+void AdaptivePrefillStager::begin_feature_endpoint(int endpoint) {
+    if (!feature_owner_)
+        return;
+    const size_t next_rows = std::min(capture_plan_.window_rows, size_t(endpoint));
+    const int next_first = endpoint - int(next_rows);
+    size_t retained = 0;
+    if (target_features().owner) {
+        retained = retain_paged_feature_overlap(static_cast<float *>(feature_owner_->data()),
+                                                feature_columns_, feature_first_, feature_rows_,
+                                                next_first);
+    }
+    feature_rows_ = next_rows;
+    feature_first_ = next_first;
+    feature_counts_.assign(capture_plan_.layer_ids.size(), retained);
+}
+DeepSeek4PagedTargetFeatures AdaptivePrefillStager::target_features() const {
+    if (!feature_owner_ || feature_counts_.empty() ||
+        !std::all_of(feature_counts_.begin(), feature_counts_.end(),
+                     [&](size_t n) { return n == feature_rows_; }))
+        return {};
+    return {feature_first_, feature_rows_, feature_columns_,
+            static_cast<const float *>(feature_owner_->data()), feature_owner_};
+}
+DeepSeek4PagedTargetFeatureWindow AdaptivePrefillStager::take_completed_feature_window() {
+    if (!complete_ || !target_features().owner)
+        return {};
+    DeepSeek4PagedTargetFeatureWindow result{capture_plan_.window_rows, feature_columns_,
+                                             static_cast<float *>(feature_owner_->data()),
+                                             feature_owner_};
+    feature_owner_.reset();
+    return result;
+}
+void AdaptivePrefillStager::capture_layer_features(int layer, int first, int count, bool kv_only) {
+    if (!feature_owner_)
+        return;
+    const auto found =
+        std::find(capture_plan_.layer_ids.begin(), capture_plan_.layer_ids.end(), layer);
+    if (found == capture_plan_.layer_ids.end())
+        return;
+    const int begin = std::max(position_, feature_first_);
+    const int end = std::min(position_ + rows_, feature_first_ + int(feature_rows_));
+    if (begin >= end)
+        return;
+    if (kv_only || begin < first || end > first + count)
+        throw std::runtime_error("requested target feature tail was pruned from prefill");
+    const size_t hc_width = size_t(w_.n_embd) * w_.n_hc;
+    auto *hc = static_cast<float *>(feature_hc_->data());
+    ggml_backend_tensor_get(residual_, hc, size_t(begin - position_) * hc_width * 4,
+                            size_t(end - begin) * hc_width * 4);
+    const size_t ci = size_t(found - capture_plan_.layer_ids.begin());
+    auto *out = static_cast<float *>(feature_owner_->data()) +
+                size_t(begin - feature_first_) * feature_columns_;
+    write_paged_hc_features(out, feature_columns_, ci * size_t(w_.n_embd), hc, size_t(end - begin),
+                            w_.n_embd, w_.n_hc);
+    feature_counts_[ci] += size_t(end - begin);
+}
 void AdaptivePrefillStager::start_engram_read(int first_layer) {
     reader_.reset();
     reader_layer_ = -1;
@@ -356,6 +430,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
     try {
         if(checkpoint_ready_){
             checkpoint_ready_=false;
+            begin_feature_endpoint(prefix_);
             if(!start_chunk(decoders,error))return Progress::Failed;
         }
         if (!cache_live_ || complete_ || !cpu_)
@@ -442,6 +517,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         if (!ok || (slice.count && !kv_only && !written) || !unused.empty())
             throw std::runtime_error(
                 "adaptive prefill layer did not preserve device-only canonical state");
+        capture_layer_features(layer_, slice.first, slice.count, kv_only);
         if (reader_layer_ == layer_) {
             // The previous apply's GPU fence completed; the one physical key
             // buffer can now be reused by the next background layer reader.
@@ -463,6 +539,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
             cache_.engram_tokens.put(position_ + t,
                                      static_cast<const int32_t *>(tokens_->data())[position_ + t]);
         position_ += rows_;
+        if (feature_owner_ && (position_ == prefix_ || position_ == checkpoint_) &&
+            !target_features().owner)
+            throw std::runtime_error("prefill target feature tail is incomplete");
         release_chunk();
         if (position_ == prefix_) {
             complete_ = true;

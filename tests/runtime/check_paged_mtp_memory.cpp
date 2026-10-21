@@ -19,6 +19,7 @@ int main() {
     g.capture_layers = 3;
     g.embedding = 5120;
     g.verify_rows = 5;
+    g.target_hc = 4;
     g.projected = {512, 128, 3};
     g.shared_weight_bytes = 7949971456ull;
     g.shared_round_scratch_bytes = 5 * (129280ull + 3 * 5120) * 4;
@@ -37,7 +38,11 @@ int main() {
         if (previous_shared)
             assert(shared == previous_shared);
         previous_shared = shared;
-        assert(plan.workspace_bytes == plan.all_slots + shared);
+        assert(plan.prefix_features ==
+               (DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + slots) * plan.slot_features);
+        assert(plan.shared_cold_capture == 10485760);
+        assert(plan.workspace_bytes ==
+               plan.all_slots + shared + plan.prefix_features + plan.shared_cold_capture);
         assert(plan.total_bytes == g.shared_weight_bytes + plan.workspace_bytes);
         assert(mtp_startup_reserve(plan) == g.shared_weight_bytes);
         uint32_t blocks = 0;

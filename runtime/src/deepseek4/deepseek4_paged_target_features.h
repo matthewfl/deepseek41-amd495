@@ -13,6 +13,12 @@ struct DeepSeek4PagedTargetFeatures {
     const float *data = nullptr;
     std::shared_ptr<const void> owner;
 };
+// Mutable admitted window. rows is capacity; the consumer tracks valid rows.
+struct DeepSeek4PagedTargetFeatureWindow {
+    size_t rows = 0, columns = 0;
+    float *data = nullptr;
+    std::shared_ptr<void> owner;
+};
 struct DeepSeek4PagedTargetCapturePlan {
     std::vector<int> layer_ids;
     size_t window_rows = 0;

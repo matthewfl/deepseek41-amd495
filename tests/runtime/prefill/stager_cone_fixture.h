@@ -37,8 +37,9 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  w.embedder.tok_embd_bytes=w.embedder.tok_embd_owned.data();
  DeepSeek4Cache canonical;need(create_deepseek4_cache(backend,w,N+128,canonical),"conecanonicalcache");canonical.prefill_mode=PrefillAttentionMode::Dense;
  setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","0",1);
+ DeepSeek4LayerMajorTail feature_gold;feature_gold.rows=large?128:0;
  std::vector<float>gold_logits;
- need(deepseek4_prefill_layer_major(backend,0,w,canonical,embed.data(),tokens.data(),0,{N/2,N/2},nullptr,nullptr,nullptr,nullptr,0,nullptr,&gold_logits),"conedensereference");
+ need(deepseek4_prefill_layer_major(backend,0,w,canonical,embed.data(),tokens.data(),0,{N/2,N/2},nullptr,nullptr,nullptr,nullptr,0,large?&feature_gold:nullptr,&gold_logits),"conedensereference");
  auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,1u<<20,
    [](int,int,auto&)->std::shared_ptr<PinnedExpertStorage>{return {};},0,false,false);
  auto*jctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});
@@ -54,9 +55,21 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  registry->bind_journal(global->data,layers,true);registry->initialize_paged_journal();registry->maintenance_state()->foreground=1;w.adaptive_runtime=registry;
  setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","1",1);
  auto executor=AdaptivePrefillStager::create(registry->owner_metadata_pool(),bank,backend,0,w,N+128);
- std::string error;need(executor->begin(782,tokens.data(),N,decoders,error),error.c_str());
+ DeepSeek4PagedTargetCapturePlan feature_plan{{layers-1},128};
+ std::string error;need(executor->begin(782,tokens.data(),N,decoders,error,0,large?&feature_plan:nullptr),error.c_str());
  int steps=0;for(;;){auto p=executor->step(decoders,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<32,"coneboundedsteps");}
  auto*actual=executor->completed_cache();need(actual,"conecompletedcache");
+ if(large){
+  const auto features=executor->target_features();
+  need(features.owner&&features.first_position==N-128&&features.rows==128&&features.columns==5120,"conefeaturetailshape");
+  std::vector<float>gold_features(128*5120);
+  write_paged_hc_features(gold_features.data(),5120,0,feature_gold.residual.data(),128,5120,4);
+  need(std::equal(gold_features.begin(),gold_features.end(),features.data),"conefeaturetailmatchesdenseexact");
+  const auto frozen=clone_paged_target_features(backend,registry->owner_metadata_pool(),features);
+  need(frozen.owner&&frozen.data!=features.data&&std::equal(gold_features.begin(),gold_features.end(),frozen.data),"conefeatureimmutableclone");
+  printf("PASS coldfeaturetail: pruned4-layerstager last128 x5120 matchesdenseexact; independentpinnedclone\n");
+ }
+
  uint64_t expected_total=0;std::vector<uint64_t>journal(layers*stride);ggml_backend_tensor_get(global,journal.data(),0,journal.size()*8);
  for(int il=0;il<layers;il++){
   const auto cone=ds4_prefill_layer_rows(N,layers,il,1,swa,true);

@@ -1,3 +1,4 @@
+#include "deepseek4/paged_target_feature_storage.h"
 // Actual DS4 graph implementation, bounded synthetic one-layer weights, no model/NVMe.
 #include "deepseek4/deepseek4_graph.cpp"
 #include "deepseek4/deepseek4_snapshot.h"

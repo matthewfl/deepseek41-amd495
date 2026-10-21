@@ -1,6 +1,8 @@
+#include "paged_target_feature_storage.h"
 #include "deepseek4_seq_engine.h"
 
 #include "deepseek4_backend.h"
+#include "deepseek4_dspark.h"
 #include "deepseek4_page_layout.h"
 #include "adaptive_paged_policy.h"
 #include "adaptive_prefill_stager.h"
@@ -461,6 +463,14 @@ void DeepSeek4SeqEngine::advance_pending_images(bool decoding, bool idle) {
     }
 }
 
+DeepSeek4PagedTargetCapturePlan DeepSeek4SeqEngine::paged_target_capture_plan() const {
+    if (!b_.spec_enabled_ || !b_.spec_drafter_)
+        return {};
+    const int window = b_.spec_drafter_->core.n_swa;
+    if (window < 1 || window > b_.w_.n_swa)
+        throw std::invalid_argument("draft feature window exceeds retained target SWA");
+    return {b_.spec_drafter_->capture_layer_ids, size_t(window)};
+}
 void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!adaptive_stager_)throw std::logic_error("adaptive bulk stager is not configured");
     PendingImage*pending=nullptr;
@@ -473,11 +483,20 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         if(!pending)return;
         if(adaptive_stager_->waiting_for_retired_payloads())return;
         std::string error;
-        if(!adaptive_stager_->begin(adaptive_request_hash_.at(size_t(pending->slot)),
-                pending->staged.prompt.data(),pending->staged.prefix,decoding,error,
-                slots_.slot(pending->slot).pending_capture.valid()&&
-                slots_.slot(pending->slot).pending_capture.checkpoint.tokens<pending->staged.prefix
-                    ?slots_.slot(pending->slot).pending_capture.checkpoint.tokens:0)){
+        const auto capture = paged_target_capture_plan();
+        if (!capture.layer_ids.empty()) {
+            store_target_feature_tail(pending->slot, {});
+            target_windows_.at(size_t(pending->slot)) = {};
+        }
+        if (!adaptive_stager_->begin(
+                adaptive_request_hash_.at(size_t(pending->slot)), pending->staged.prompt.data(),
+                pending->staged.prefix, decoding, error,
+                slots_.slot(pending->slot).pending_capture.valid() &&
+                        slots_.slot(pending->slot).pending_capture.checkpoint.tokens <
+                            pending->staged.prefix
+                    ? slots_.slot(pending->slot).pending_capture.checkpoint.tokens
+                    : 0,
+                capture.layer_ids.empty() ? nullptr : &capture)) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         adaptive_stager_slot_=pending->slot;
@@ -494,8 +513,15 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             pending->staged.error=error.empty()?"adaptive staged prefix import failed":error;
         }else {
             pending->imported_tokens=completed;pending->staged.done=completed;
+            const auto features = adaptive_stager_->target_features();
+            if (progress == AdaptivePrefillStager::Progress::Complete) {
+                store_target_feature_tail(pending->slot, features);
+                target_windows_.at(size_t(pending->slot)) =
+                    adaptive_stager_->take_completed_feature_window();
+            }
             auto &event=prefix_events_.at(size_t(pending->slot));
-            if(!event.attempted())event=capture_prefix(pending->slot,completed);
+            if (!event.attempted())
+                event = capture_prefix(pending->slot, completed, &features);
             if(progress==AdaptivePrefillStager::Progress::Checkpoint)return;
         }
     }else pending->staged.error=error.empty()?"adaptive staged prefix failed":error;
@@ -753,16 +779,39 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             adaptive_rows[4*i+3]=1;
         }
     }
+    const auto feature_plan = paged_target_capture_plan();
+    DeepSeek4PagedTargetFeatureWindow captured;
+    if (!feature_plan.layer_ids.empty())
+        captured = allocate_paged_target_feature_window(
+            b_.backend_, b_.w_.adaptive_runtime->owner_metadata_pool(), lane_tokens.size(),
+            feature_plan.layer_ids.size() * size_t(b_.w_.n_embd));
     if (!deepseek4_paged_gathered_step(
-            b_.backend_, b_.cfg_.device.gpu, b_.w_, b_.paged_cache_,
-            embedding_data, lane_tokens.data(), lane_positions.data(),
-            lane_slots.data(), (uint32_t)lane_tokens.size(),
-            table_data, stride_, bucket_history,
-            logit_lanes.data(), logits, argmax,
-            b_.moe_hybrid_.get(), b_.routing_stats_.get(),
-            timing ? &telemetry : nullptr, adaptive_paged_?adaptive_rows.data():nullptr,
-            adaptive_paged_?adaptive_logits_:nullptr,adaptive_paged_?adaptive_logits_capacity_:0)) {
+            b_.backend_, b_.cfg_.device.gpu, b_.w_, b_.paged_cache_, embedding_data,
+            lane_tokens.data(), lane_positions.data(), lane_slots.data(),
+            (uint32_t)lane_tokens.size(), table_data, stride_, bucket_history, logit_lanes.data(),
+            logits, argmax, b_.moe_hybrid_.get(), b_.routing_stats_.get(),
+            timing ? &telemetry : nullptr, adaptive_paged_ ? adaptive_rows.data() : nullptr,
+            adaptive_paged_ ? adaptive_logits_ : nullptr,
+            adaptive_paged_ ? adaptive_logits_capacity_ : 0,
+            captured.owner ? &feature_plan.layer_ids : nullptr, captured.data,
+            captured.rows * captured.columns)) {
         return fail_step("DeepSeek4 gathered paged graph failed");
+    }
+
+    if (captured.owner) {
+        for (size_t lane = 0; lane < lane_tokens.size(); ++lane) {
+            const int slot = lane_slots[lane];
+            if (slot < 0)
+                continue;
+            auto &tail = target_features_.at(size_t(slot));
+            auto &window = target_windows_.at(size_t(slot));
+            if (!window.owner)
+                window = allocate_paged_target_feature_window(
+                    b_.backend_, b_.w_.adaptive_runtime->owner_metadata_pool(),
+                    feature_plan.window_rows, captured.columns);
+            tail = append_paged_target_feature(window, tail, lane_positions[lane],
+                captured.data + lane * captured.columns);
+        }
     }
 
     const auto sample_t0 = Clock::now();
@@ -880,6 +929,12 @@ bool DeepSeek4SeqEngine::evict_kv(int slot, int32_t pending_token,
 }
 
 void DeepSeek4SeqEngine::retire(int slot) {
+    if (slot >= 0 && size_t(slot) < target_features_.size()) {
+        if (target_features_[size_t(slot)].owner)
+            ggml_backend_synchronize(b_.backend_);
+        target_features_[size_t(slot)] = {};
+        target_windows_[size_t(slot)] = {};
+    }
     if(slot>=0&&size_t(slot)<prefix_events_.size()){
         const auto ticket=prefix_events_[size_t(slot)].ticket;
         // An unreported capture must not leave an unreachable resident lease.

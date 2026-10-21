@@ -10,7 +10,7 @@ namespace luce::deepseek4 {
 // and target-adapter planners supply their bounded serialized owner sizes.
 struct PagedMtpMemoryGeometry {
     uint32_t slots = 0;
-    uint64_t capture_layers = 0, embedding = 0, verify_rows = 0;
+    uint64_t capture_layers = 0, embedding = 0, verify_rows = 0, target_hc = 0;
     luce::common::DSparkContextGeometry projected;
     uint64_t shared_weight_bytes = 0;
     uint64_t shared_round_scratch_bytes = 0;   // Includes <=5 current verify feature rows.
@@ -21,6 +21,7 @@ struct PagedMtpMemoryPlan {
     uint64_t slot_features = 0, slot_projected_context = 0, slot_host_context = 0,
              slot_persistent = 0;
     uint64_t all_slots = 0, shared_round = 0, shared_rollback = 0;
+    uint64_t prefix_features = 0, shared_cold_capture = 0;
     uint64_t workspace_bytes = 0, total_bytes = 0;
 };
 inline uint64_t mtp_geometry_add(uint64_t a, uint64_t b) {
@@ -36,7 +37,7 @@ inline uint64_t mtp_geometry_mul(uint64_t a, uint64_t b) {
 inline uint64_t mtp_geometry_pages(uint64_t n) { return mtp_geometry_add(n, 4095) / 4096 * 4096; }
 inline PagedMtpMemoryPlan plan_paged_mtp_memory(const PagedMtpMemoryGeometry &g) {
     if (!g.slots || g.slots > luce::common::DEEPSEEK4_MAX_PAGED_SEQUENCES || !g.capture_layers ||
-        !g.embedding || !g.verify_rows || g.verify_rows > DS41_SAMPLE_MAX_ROWS ||
+        !g.embedding || !g.target_hc || !g.verify_rows || g.verify_rows > DS41_SAMPLE_MAX_ROWS ||
         !g.shared_weight_bytes || !g.shared_round_scratch_bytes || !g.shared_target_rollback_bytes)
         throw std::invalid_argument("incomplete paged MTP ownership geometry");
     PagedMtpMemoryPlan p;
@@ -54,8 +55,15 @@ inline PagedMtpMemoryPlan plan_paged_mtp_memory(const PagedMtpMemoryGeometry &g)
     p.all_slots = mtp_geometry_mul(p.slot_persistent, g.slots);
     p.shared_round = mtp_geometry_pages(g.shared_round_scratch_bytes);
     p.shared_rollback = mtp_geometry_pages(g.shared_target_rollback_bytes);
+    const uint64_t prefix_owners = luce::common::DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + g.slots;
+    p.prefix_features = mtp_geometry_mul(prefix_owners, p.slot_features);
+    p.shared_cold_capture = mtp_geometry_pages(mtp_geometry_mul(
+        mtp_geometry_mul(mtp_geometry_mul(g.embedding, g.target_hc), g.projected.window),
+        sizeof(float)));
     p.workspace_bytes =
-        mtp_geometry_add(p.all_slots, mtp_geometry_add(p.shared_round, p.shared_rollback));
+        mtp_geometry_add(mtp_geometry_add(p.all_slots, p.prefix_features),
+                         mtp_geometry_add(p.shared_cold_capture,
+                                          mtp_geometry_add(p.shared_round, p.shared_rollback)));
     p.total_bytes = mtp_geometry_add(p.shared_weights, p.workspace_bytes);
     if (p.total_bytes > SIZE_MAX)
         throw std::overflow_error("paged MTP host address size overflow");

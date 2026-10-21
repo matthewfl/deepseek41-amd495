@@ -500,3 +500,14 @@ The first three-row verification took 88.9 ms; subsequent cases took
 and applicable graph construction; they are neither full-model throughput nor
 64K prefill measurements. The zero history deliberately qualifies long-address
 and transaction behavior, not realistic attention quality or request latency.
+
+Cold prefill retains only the final drafter window at requested target layers,
+using the existing HC mean and admitted pinned storage. Each slot transfers
+that mutable window to its request session; prefix checkpoints own immutable
+copies. Admission includes at most MAX_PREFIX_CHECKPOINTS cache copies, one
+active evicted alias per other slot, and the pending checkpoint copy (a total
+of MAX_PREFIX_CHECKPOINTS + slots), plus one shared bounded HC readback arena.
+Restored immutable tails must be seeded into an admitted mutable window before
+update. Normal gathered prompt suffix rows append captured features so the
+valid tail ends at the actual committed token position. Missing or discontinuous
+features remain explicitly unavailable rather than serving as warm context.

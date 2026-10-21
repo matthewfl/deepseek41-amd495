@@ -1,7 +1,9 @@
 #pragma once
 #include "deepseek4_internal.h"
 #include "adaptive_prefill_storage.h"
+#include "deepseek4_paged_target_features.h"
 namespace luce::common {
+class PinnedGraphMetadata;
 // ONE owner-thread prefill executor. A successful step runs exactly one layer
 // of one bounded chunk, then fences before yielding to admitted decoders.
 class AdaptivePrefillStager {
@@ -15,11 +17,14 @@ class AdaptivePrefillStager {
                           ggml_backend_t, int, const DeepSeek4Weights &, int);
     ~AdaptivePrefillStager();
     bool begin(uint64_t request_hash, const int32_t *tokens, int prefix, bool decoders,
-               std::string &error,int checkpoint=0);
+               std::string &error, int checkpoint = 0,
+               const DeepSeek4PagedTargetCapturePlan *capture = nullptr);
     Progress step(bool decoders, std::string &error);
     DeepSeek4Cache *completed_cache() noexcept { return complete_ ? &cache_ : nullptr; }
     DeepSeek4Cache *checkpoint_cache() noexcept { return checkpoint_ready_?&cache_:nullptr; }
     int completed_tokens() const noexcept { return position_; }
+    DeepSeek4PagedTargetFeatures target_features() const;
+    DeepSeek4PagedTargetFeatureWindow take_completed_feature_window();
     void reset() noexcept;
     bool waiting_for_retired_payloads() const {
         return !permit_ && bank_->snapshot().stager_generation != 0;
@@ -27,6 +32,8 @@ class AdaptivePrefillStager {
 
   private:
     bool start_chunk(bool decoders, std::string &error);
+    void begin_feature_endpoint(int endpoint);
+    void capture_layer_features(int layer, int first, int count, bool kv_only);
     void release_chunk() noexcept;
     void start_engram_read(int first_layer);
     struct EngramReadState;
@@ -42,6 +49,11 @@ class AdaptivePrefillStager {
     const DeepSeek4Weights &w_;
     int max_context_;
     DeepSeek4Cache cache_;
+    DeepSeek4PagedTargetCapturePlan capture_plan_;
+    std::shared_ptr<PinnedGraphMetadata> feature_owner_, feature_hc_;
+    std::vector<size_t> feature_counts_;
+    size_t feature_rows_ = 0, feature_columns_ = 0;
+    int feature_first_ = 0;
     bool cache_live_ = false, complete_ = false,checkpoint_ready_=false;
     int checkpoint_=0;
     bool causal_tail_ = false, kv_only_enabled_ = false;
