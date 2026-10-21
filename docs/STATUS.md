@@ -143,6 +143,30 @@ Paged and dense attention also have legitimate transient/stored-KV rounding
 differences: exact paged-vs-sequential-paged tests do not prove broad cross-path
 or full-model quality equivalence.
 
+## Current crash and learning follow-up
+
+The same native binary is now running under GDB in `official-integrated/short-gdb/`.
+It completed 32 varied short requests without a GPU fault, then passed a cold
+concurrent 1K pair, both continuations, and a fresh 112-token/40-output request.
+The earlier post-64K crash remains unresolved; these short tests do not reproduce
+or disprove it. A single cold 64K/256 throughput request is now in progress.
+
+The restart-learning cohort is **inconclusive**, not passed. Its 32 requests
+completed, but every retained calibration bank had fewer than two independent
+validation requests. Sample-bank replacement had discarded scarce held-outs
+before a usable cohort formed. With no eligible bank, remaining idle waiting
+could not help; the qualifier was stopped early with an explicit operator alarm.
+Its `request_timeout` label is explained by `learning-operator-stop.json` and is
+not a server request timeout. A bounded retention-policy correction is in progress;
+the two-request quality gate is unchanged.
+
+A separate real HTTP issue is fixed in source: the no-tools SSE emitter previously
+withheld at least 21 bytes for unused tool syntax, buffering short answers until
+finish. It now retains only possible partial control/stop delimiters. Incremental
+three-format, split-delimiter, stop and UTF-8 CPU tests and the existing HTTP
+lifecycle test pass. This fix is not yet in the frozen live binary. The base
+CPU workflow remains 55/55; the new linked-runtime SSE test is separately qualified.
+
 ## Learning and rollback evidence
 
 The official-artifact cohort persisted six refinements and published a compact
