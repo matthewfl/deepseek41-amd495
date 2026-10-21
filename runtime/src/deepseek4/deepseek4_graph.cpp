@@ -11224,6 +11224,11 @@ struct Ds4EngramReadAhead {
     std::vector<std::vector<float>> keys;
     std::vector<std::vector<std::vector<float>>> layer_keys;
     bool layer_scoped=false;
+    // Adaptive rows have two admitted, locked payload owners at most. A slot
+    // cannot be reused until its consumer has fenced GPU reads and advanced
+    // consumed; no whole-layer or pageable numerical cache is constructed.
+    bool pinned=false;
+    std::array<std::shared_ptr<luce::deepseek4::SharedImmutableArray<float>>,2> pinned_keys;
     int consumed=0;
     std::thread worker;
     std::mutex mu;
@@ -11236,21 +11241,25 @@ struct Ds4EngramReadAhead {
     std::string err;
 
     void start(const DeepSeek4Weights & w, const DeepSeek4EngramTokens & before,
-               const int32_t * token_ids, int kv_start, const std::vector<int> & bands, bool scoped=false) {
+               const int32_t * token_ids, int kv_start, const std::vector<int> & bands, bool scoped=false,ggml_backend_t backend=nullptr,bool locked=false) {
         const DeepSeek4EngramRuntime * engram = w.engram_runtime.get();
         n_bands = (int) bands.size();
-        layer_scoped=scoped;
-        if(layer_scoped) if(const char * value=std::getenv("LUCE_DS41_ENGRAM_READ_AHEAD_BANDS")) {
+        pinned=locked;
+        layer_scoped=scoped||pinned;
+        if(pinned)read_ahead_bands=2;
+        if(layer_scoped&&!pinned) if(const char * value=std::getenv("LUCE_DS41_ENGRAM_READ_AHEAD_BANDS")) {
             char * end=nullptr;const long requested=std::strtol(value,&end,10);
             if(*value && end && !*end && requested>=1 && requested<=64)read_ahead_bands=(int)requested;
             else std::fprintf(stderr,"[ds41-engram-keys] invalid read-ahead window; retaining whole-layer policy\n");
         }
         keys.resize(bands.size());
-        if(layer_scoped) {layer_keys.resize(engram->n_layers());for(auto & layer:layer_keys)layer.resize(bands.size());}
+        if(layer_scoped&&!pinned) {layer_keys.resize(engram->n_layers());for(auto & layer:layer_keys)layer.resize(bands.size());}
         if(!layer_scoped) for (size_t bi = 0; bi < bands.size(); ++bi) {
             keys[bi].resize((size_t) engram->n_layers() * (size_t) bands[bi] * engram->key_floats());
         }
-        worker = std::thread([this, engram, before, token_ids, kv_start, bands]() {
+        const auto metadata=pinned?w.adaptive_runtime->owner_metadata_pool():nullptr;
+        worker = std::thread([this, engram, before, token_ids, kv_start, bands,backend,metadata]() {
+          try {
             for (int l = 0; l < engram->n_layers(); ++l) {
                 if(layer_scoped && l>0) {
                     std::unique_lock<std::mutex> lock(mu);
@@ -11272,15 +11281,31 @@ struct Ds4EngramReadAhead {
                     for (int t = std::max(0, first - DeepSeek4EngramTokens::kSize); t < first; ++t) {
                         ctx.put(kv_start + t, token_ids[t]);
                     }
-                    auto & dest=layer_scoped?layer_keys[(size_t)l][bi]:keys[bi];
-                    if(layer_scoped)dest.resize((size_t)count*engram->key_floats());
                     std::string read_err;
-                    const bool ok = engram->read_layer(
-                        ctx, token_ids + first, kv_start + first, (size_t) count, l,
-                        dest.data() + (layer_scoped?0:(size_t) l * (size_t) count * engram->key_floats()), &read_err);
+                    bool ok=false;
+                    std::shared_ptr<luce::deepseek4::SharedImmutableArray<float>> completed;
+                    if(pinned) {
+                        const size_t elements=size_t(count)*engram->key_floats();
+                        const size_t page=size_t(::sysconf(_SC_PAGESIZE));
+                        if(elements>(SIZE_MAX-page)/sizeof(float))throw std::bad_alloc();
+                        const size_t bytes=(elements*sizeof(float)+page-1)/page*page;
+                        auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostPhysical);
+                        if(!ticket)throw std::runtime_error("Engram read-ahead lacks mandatory physical admission");
+                        auto values=luce::deepseek4::SharedImmutableArray<float>::allocate_and_fill(elements,std::move(ticket),metadata,
+                            [&](float *destination,size_t){ok=engram->read_layer(ctx,token_ids+first,kv_start+first,size_t(count),l,destination,&read_err);});
+                        completed=luce::common::pinned_shared_owner<luce::deepseek4::SharedImmutableArray<float>>(metadata,std::move(values));
+                    } else {
+                        auto & dest=layer_scoped?layer_keys[(size_t)l][bi]:keys[bi];
+                        if(layer_scoped)dest.resize((size_t)count*engram->key_floats());
+                        ok=engram->read_layer(ctx,token_ids+first,kv_start+first,size_t(count),l,
+                            dest.data()+(layer_scoped?0:size_t(l)*size_t(count)*engram->key_floats()),&read_err);
+                    }
                     {
                         std::lock_guard<std::mutex> lock(mu);
-                        if (ok) ++done;
+                        if (ok) {
+                            if(pinned)pinned_keys[(size_t(l)*size_t(n_bands)+bi)%2]=std::move(completed);
+                            ++done;
+                        }
                         else { failed = true; err = read_err; }
                     }
                     cv.notify_all();
@@ -11288,6 +11313,13 @@ struct Ds4EngramReadAhead {
                     first += count;
                 }
             }
+          } catch(const std::exception &e) {
+              {std::lock_guard<std::mutex> lock(mu);failed=true;err=e.what();}
+              cv.notify_all();
+          } catch(...) {
+              {std::lock_guard<std::mutex> lock(mu);failed=true;err="Engram read-ahead worker failed";}
+              cv.notify_all();
+          }
         });
     }
     // Waits until band `band`'s rows of Engram layer index `layer` are in.
@@ -11304,12 +11336,21 @@ struct Ds4EngramReadAhead {
         return true;
     }
     std::vector<float> * buffer(int layer,size_t band) {
-        return layer_scoped?&layer_keys[(size_t)layer][band]:&keys[band];
+        return pinned?nullptr:layer_scoped?&layer_keys[(size_t)layer][band]:&keys[band];
+    }
+    std::shared_ptr<luce::deepseek4::SharedImmutableArray<float>> pinned_buffer(int layer,size_t band) {
+        return pinned?pinned_keys[(size_t(layer)*size_t(n_bands)+band)%2]:nullptr;
     }
     size_t release_band(int layer,size_t band) {
         if(!layer_scoped)return 0;
-        auto & key=layer_keys[(size_t)layer][band];const size_t bytes=key.capacity()*sizeof(float);
-        std::vector<float>().swap(key);
+        size_t bytes=0;
+        if(pinned) {
+            auto &key=pinned_keys[(size_t(layer)*size_t(n_bands)+band)%2];
+            bytes=key?key->charged_bytes():0;key.reset();
+        } else {
+            auto & key=layer_keys[(size_t)layer][band];bytes=key.capacity()*sizeof(float);
+            std::vector<float>().swap(key);
+        }
         {std::lock_guard<std::mutex> lock(mu);GGML_ASSERT(consumed==layer*n_bands+(int)band);++consumed;}
         cv.notify_all();return bytes;
     }
@@ -11323,6 +11364,7 @@ struct Ds4EngramReadAhead {
             std::vector<float>().swap(band);
         }
         for(auto & layer:layer_keys)for(auto & band:layer) {released+=band.capacity()*sizeof(float);std::vector<float>().swap(band);}
+        for(auto & owner:pinned_keys){if(owner)released+=owner->charged_bytes();owner.reset();}
         return released;
     }
     ~Ds4EngramReadAhead() {
@@ -13806,7 +13848,8 @@ bool deepseek4_prefill_layer_major(
     if (ds4_engram_on_device() && w.engram_runtime && token_ids) {
         const bool layer_keys=monolithic && causal_tail && band.device_only_boundary && !cache.cluster_rt &&
             ds4_env_flag("LUCE_DS41_LAYER_SCOPED_ENGRAM_KEYS");
-        engram_ahead.start(w, context_before, token_ids, kv_start, run_bands,layer_keys);
+        engram_ahead.start(w, context_before, token_ids, kv_start, run_bands,layer_keys,backend,
+            bool(w.adaptive_runtime)&&!cache.cluster_rt&&!band.pipeline);
     }
     int last_engram_layer = -1;
     if (w.engram_runtime) {
@@ -13839,7 +13882,13 @@ bool deepseek4_prefill_layer_major(
             if(ds4_severe_pressure_cancel(w)){ok=false;break;}
             const auto slice = ds4_prefill_suffix_slice(band_first, run_bands[bi], suffix_first);
             band_first += run_bands[bi];
-            if (slice.count == 0) continue;
+            if (slice.count == 0) {
+                if(engram_ahead.layer_scoped&&engram_layer>=0) {
+                    if(!engram_ahead.wait(int(bi),engram_layer,telemetry)){ok=false;break;}
+                    released_layer_keys+=engram_ahead.release_band(engram_layer,bi);
+                }
+                continue;
+            }
             first = slice.first;
             if (engram_layer >= 0 && !engram_ahead.wait((int) bi, engram_layer, telemetry)) {
                 ok = false;
@@ -13864,6 +13913,11 @@ bool deepseek4_prefill_layer_major(
                 ds4_env_flag("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
 
             band.engram_keys = engram_layer<0 ? nullptr : engram_ahead.buffer(engram_layer,bi);
+            auto locked_keys=engram_layer>=0?engram_ahead.pinned_buffer(engram_layer,bi):nullptr;
+            band.pinned_engram_owner=locked_keys;
+            band.pinned_engram_keys=locked_keys?DeepSeek4EngramKeyView{
+                locked_keys->data()+size_t(slice.first-(band_first-run_bands[bi]))*w.engram_runtime->key_floats(),
+                size_t(slice.count)*w.engram_runtime->key_floats(),engram_layer}:DeepSeek4EngramKeyView{};
             band.engram_keys_layer=engram_ahead.layer_scoped && engram_layer>=0?engram_layer:-1;
             band.engram_keys_shared = band_keys.empty() ? nullptr : &band_keys_shared[bi];
             cache.layer_major_band = &band;
@@ -13890,6 +13944,7 @@ bool deepseek4_prefill_layer_major(
             }
             if(engram_ahead.layer_scoped && engram_layer>=0) {
                 ggml_backend_synchronize(backend);
+                band.pinned_engram_keys={};band.pinned_engram_owner.reset();locked_keys.reset();
                 released_layer_keys+=engram_ahead.release_band(engram_layer,bi);
             }
             std::copy(band_pre.begin(), band_pre.end(), pre.begin() + (ptrdiff_t) first * n_hc);
