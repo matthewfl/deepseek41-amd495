@@ -147,7 +147,9 @@ void AdaptiveMixedRegistry::bind_baseline_catalog(
     std::shared_ptr<common::VmmBaselineCatalog> catalog, size_t group_experts) {
     if (!catalog || !group_experts || coverage_worker_.joinable() || owner_ != std::thread::id{})
         throw std::invalid_argument("invalid baseline coverage binding");
-    const std::weak_ptr<AdaptiveMixedRegistry> weak=shared_from_this();
+    const std::weak_ptr<AdaptiveMixedRegistry> weak=weak_from_this();
+    if(weak.expired())
+        throw std::logic_error("baseline catalog binding requires shared registry ownership");
     catalog->set_growth_probe([weak]() -> uint64_t {
         const auto self=weak.lock();
         if(!self||self->maintenance_state_->stopping.load())return 0;
