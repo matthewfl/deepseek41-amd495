@@ -762,8 +762,14 @@ under GDB, comparing real admissions, varying burst caps, q1 fallback,
 cancellation, slot reuse, restored prompt prefixes, KV/features and learning
 records against isolated q1 execution. Evidence:
 `~/.cache/ds41-runs/integrated-native-lifetime/engine.log` and `result.json`.
-This uses short random-model prompts and greedy sampling; it does not qualify
-full-model concurrent MTP, sampled engine behavior or startup admission.
+The sampled extension (`b9f56fa`) also passes in the normal native build under
+GDB: all 12 profiles include six greedy cases, four temperature-0.8/top-k-1
+cases with exact q1 comparisons, and two top-k-8 lifecycle checks. The latter
+do not claim exact stochastic equivalence or output quality. Evidence:
+`sampled-root.log` in the same directory. The documented `scripts/check.sh`
+workflow passes all 54 CPU tests after the bounded-sampler and demand-counter
+changes (`public-cpu-check.log`). These are short random-model tests;
+full-model concurrent MTP and startup admission remain unqualified.
 Launch guards remain until those boundaries are verified.
 
 The metadata-fixed model retry is preserved under
