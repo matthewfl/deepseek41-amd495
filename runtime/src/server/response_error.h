@@ -9,6 +9,12 @@
 
 namespace luce::common {
 
+inline const char * http_error_type(int status) noexcept {
+    return status == 503 ? "service_unavailable"
+         : status >= 500 ? "server_error" : "invalid_request_error";
+}
+
+
 struct GenerateError;
 
 enum class ResponseErrorKind {

@@ -13,6 +13,7 @@
 #include "common/output_constraint.h"
 #include "parallel_prefix_txn.h"
 #include "response_error.h"
+#include "worker_boundary.h"
 
 #include <algorithm>
 #include <chrono>
@@ -564,11 +565,18 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     disk_load->key.assign(req.prompt_tokens.begin(),
                                           req.prompt_tokens.begin() + probe.len);
                     disk_load->result = std::make_shared<DiskLoad::Result>();
-                    disk_load->reader = std::thread(
-                        [this, key = disk_load->key, out = disk_load->result]() {
-                            out->snap = disk_cache_.load(key);
-                            out->done.store(true, std::memory_order_release);
-                        });
+                    if (!run_worker_task("disk-cache reader launch", [&] {
+                        disk_load->reader = std::thread(
+                            [this, key = disk_load->key, out = disk_load->result]() {
+                                run_worker_task("disk-cache reader", [&] {
+                                    out->snap = disk_cache_.load(key);
+                                });
+                                out->done.store(true, std::memory_order_release);
+                            });
+                    })) {
+                        // An empty completed snapshot falls back to prefill.
+                        disk_load->result->done.store(true, std::memory_order_release);
+                    }
                     std::fprintf(stderr,
                         "[disk-cache] %s: reading %d-token state from disk "
                         "(RAM has %d)\n", req.response_id.c_str(), probe.len,
@@ -577,7 +585,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 if (!disk_load->result->done.load(std::memory_order_acquire)) {
                     return AdmissionDisposition::Loading;
                 }
-                disk_load->reader.join();
+                if (disk_load->reader.joinable()) disk_load->reader.join();
                 OwnedSnapshot snap = std::move(disk_load->result->snap);
                 disk_load.reset();
                 const int pos = snap.cur_pos();
@@ -952,7 +960,12 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     job = pflash_stage.jobs.front();
                     pflash_stage.jobs.pop_front();
                 }
-                pflash_prepare(job);
+                if (!run_worker_task("prompt preparation", [&] {
+                        pflash_prepare(job);
+                    })) {
+                    job->pflash_error_status = 500;
+                    // Leave the message empty if memory allocation itself failed.
+                }
                 job->pflash_prepared = true;
                 requeue_prepared(job);
             }

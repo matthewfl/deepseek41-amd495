@@ -24,6 +24,7 @@
 #include "common/concurrency/seq_engine.h"
 #include "common/model_capabilities.h"
 #include "response_error.h"
+#include "worker_boundary.h"
 #include "sse_emitter.h"
 #include "prompt_normalize.h"
 #include "tool_hint.h"
@@ -3239,13 +3240,24 @@ int HttpServer::run(const std::vector<HttpServer *> & models) {
 
         // Spawn client thread (detached — client_main owns the fd).
         active_clients_.fetch_add(1);
-        std::thread([this, client_fd]() {
-            handle_client(client_fd);
-            // Publish completion under the same lock used by run()'s wait.
-            // Once it observes zero, no detached handler may touch this object.
+        try {
+            std::thread([this, client_fd]() {
+                if (!run_worker_task("HTTP client", [&] { handle_client(client_fd); })) {
+                    // Best effort only: an allocation failure must not escape again.
+                    run_worker_task("HTTP error response", [&] {
+                        send_error(client_fd, 500, "request handling failed");
+                    });
+                    socket_close(client_fd);
+                }
+                // Completion shares the lock used by the shutdown waiter.
+                std::lock_guard<std::mutex> lk(clients_mu_);
+                if (active_clients_.fetch_sub(1) == 1) clients_cv_.notify_all();
+            }).detach();
+        } catch (...) {
+            socket_close(client_fd);
             std::lock_guard<std::mutex> lk(clients_mu_);
             if (active_clients_.fetch_sub(1) == 1) clients_cv_.notify_all();
-        }).detach();
+        }
     }
 
     auto stop_worker = [](HttpServer * server) {
@@ -4209,9 +4221,16 @@ RoutingAdmission HttpServer::enqueue_request_and_wait(SocketHandle fd, ParsedReq
         if (peer_state == http_detail::PeerSocketState::Disconnected) {
             job.client_disconnected.store(true, std::memory_order_release);
         } else {
-            maybe_send_job_heartbeat(
-                &job,
-                peer_state == http_detail::PeerSocketState::ReadClosed);
+            // Once queued, this stack-owned job must outlive its worker.
+            // A heartbeat allocation failure therefore cancels the connection
+            // but continues waiting for the worker's terminal notification.
+            if (!run_worker_task("request heartbeat", [&] {
+                    maybe_send_job_heartbeat(
+                        &job,
+                        peer_state == http_detail::PeerSocketState::ReadClosed);
+                })) {
+                job.client_disconnected.store(true, std::memory_order_release);
+            }
         }
         lock.lock();
     }
@@ -10859,7 +10878,7 @@ bool HttpServer::send_response(
 
 bool HttpServer::send_error(
         SocketHandle fd, int status, const std::string & message) {
-    json err = {{"error", {{"message", message}, {"type", "invalid_request_error"}}}};
+    json err = {{"error", {{"message", message}, {"type", http_error_type(status)}}}};
     return send_response(fd, status, "application/json", err.dump() + "\n");
 }
 

@@ -1,6 +1,7 @@
 // Disk-backed prefix cache implementation.
 
 #include "disk_prefix_cache.h"
+#include "worker_boundary.h"
 #include "common/sha1.h"
 
 #include "ggml.h"
@@ -1261,12 +1262,19 @@ void DiskPrefixCache::writer_loop() {
         abort_write_.store(false);
         lock.unlock();
 
-        const std::string tmp_path = job->path + ".tmp";
-        const std::string dir = fs::path(job->path).parent_path().string();
-        mkdir_p(dir);
+        std::string tmp_path;
+        std::string dir;
         const auto t0 = std::chrono::steady_clock::now();
-        bool ok = write_file(tmp_path, *job);
-        const int err = ok ? 0 : errno;
+        bool ok = false;
+        int err = EIO;
+        const bool completed = run_worker_task("disk-cache writer", [&] {
+            tmp_path = job->path + ".tmp";
+            dir = fs::path(job->path).parent_path().string();
+            mkdir_p(dir);
+            ok = write_file(tmp_path, *job);
+            err = ok ? 0 : errno;
+        });
+        ok = completed && ok;
 
         lock.lock();
         const int at = find_entry_id(id);
@@ -1292,7 +1300,7 @@ void DiskPrefixCache::writer_loop() {
                 stats_.write_bytes += e.file_size;
                 std::fprintf(stderr,
                              "[disk-cache] wrote %s (%u tokens, %u pos, %.1f MB, %.2fs)\n",
-                             fs::path(e.path).filename().string().c_str(),
+                             e.path.c_str(),
                              e.token_count, e.cur_pos, mib(e.file_size),
                              std::chrono::duration<double>(
                                  std::chrono::steady_clock::now() - t0).count());
