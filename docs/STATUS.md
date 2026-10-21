@@ -701,3 +701,13 @@ rows come from its actual final output, while preceding rows retain the normal
 residual source. The large GPU regression requests both outputs and compares
 the complete 128-row HC tail exactly with an independent HC-only execution.
 It passes under GDB (`stager-combined-tail.log` in the evidence directory above).
+
+
+The current native tree also passes all **56 registered CPU tests** after building
+the eleven newly registered test executables that were absent from the earlier
+selected-target build. The initial invocation reported those eleven as not run;
+no missing executable is counted as a pass. The complete rerun passed in 2.77
+seconds. Evidence: `cpu-build.log` and `cpu-tests.log` in the same integration
+results directory. The normal `ds41-server` executable has been relinked against
+the corrected graph implementation; the prepared concurrent-pressure launch
+manifest records its new SHA-256. That launch has not yet run.
