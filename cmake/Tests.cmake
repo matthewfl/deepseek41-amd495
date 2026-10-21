@@ -27,7 +27,7 @@ ds41_cpu_test(ds41-http-framing tests/runtime/check_http_framing.cpp)
 
 ds41_cpu_test(ds41-worker-boundary tests/runtime/check_worker_boundary.cpp)
 
-foreach(test IN ITEMS expert_demand memory_pressure hot_policy policy_decay focus_policy focus_replacement
+foreach(test IN ITEMS pinned_owner_pool expert_demand memory_pressure hot_policy policy_decay focus_policy focus_replacement
         expert_quantizer
         expert_candidate quantizer_arena)
     ds41_cpu_test(ds41-${test} tests/runtime/check_${test}.cpp)
