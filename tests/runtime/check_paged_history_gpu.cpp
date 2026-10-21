@@ -260,7 +260,7 @@ int main() {
     for (int tokens : {32768, 65536})
         for (bool emitted : {false, true})
             for (unsigned seed : {495u, 733u})
-                for (float query_scale : {1.f, 8.f, 64.f})
+                for (float query_scale : {1.f, 8.f, 64.f, 512.f})
                     check_case(backend, tokens, emitted, seed, query_scale);
     ggml_backend_synchronize(backend);
     ggml_backend_free(backend);
