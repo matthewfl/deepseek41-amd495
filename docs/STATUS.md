@@ -104,6 +104,17 @@ in Git. Component correctness and full-model qualification are distinguished bel
   preserved. Admission remains unchanged. Evidence:
   `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/`
   (`official-header-results.json`, `draft-fixture-test.log`).
+- **MTP retained-owner aggregate:** `f973f4e` enumerates the reachable normal
+  fixed-window projection and head shapes using the shared serving builders.
+  The real target/draft header probe reports **344,330,844 bytes** of named
+  graph and host-vector payload owners with both CPU and HIP sizing rules;
+  it allocates no checkpoint or graph payload. The coherent main build passed
+  that HIP probe under GDB, the sparse CPU fixture, and engine lifecycle and
+  completion controls. Immutable draft weights, per-slot windows/request scratch,
+  backend pools and allocator/control overhead remain separate. This is an
+  input to final planning, not a complete admission bound. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/mtp-working-integrated/`
+  (`official-hip-gdb.log`, `results.json`).
 - **Current CPU suite:** all 78 registered CPU tests pass in 2.93 seconds at
   `2d30799`. The first invocation found seven test executables not yet built;
   building those targets and rerunning the suite resolved all seven without
