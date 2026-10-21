@@ -42,6 +42,16 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  // tail would otherwise read the pre-final-layer device residual. Request
  // the HC boundary itself for this independent feature oracle.
  need(deepseek4_prefill_layer_major(backend,0,w,canonical,embed.data(),tokens.data(),0,{N/2,N/2},nullptr,nullptr,nullptr,nullptr,0,large?&feature_gold:nullptr,nullptr),"conedensereference");
+ if(large){
+  // Both advertised outputs must describe the same final layer boundary.
+  DeepSeek4Cache combined;need(create_deepseek4_cache(backend,w,N+128,combined),"conecombinedcache");combined.prefill_mode=PrefillAttentionMode::Dense;
+  DeepSeek4LayerMajorTail combined_tail;combined_tail.rows=128;
+  std::vector<float>combined_logits;
+  need(deepseek4_prefill_layer_major(backend,0,w,combined,embed.data(),tokens.data(),0,{N/2,N/2},nullptr,nullptr,nullptr,nullptr,0,&combined_tail,&combined_logits),"conecombinedoutputs");
+  need(!combined_logits.empty()&&combined_tail.residual==feature_gold.residual,"conecombinedHCmatchesHConlyexact");
+  printf("PASS combinedoutputs: last_logits plus HCtail matches independent HConly boundary exact\n");
+  free_deepseek4_cache(combined);
+ }
  auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,1u<<20,
    [](int,int,auto&)->std::shared_ptr<PinnedExpertStorage>{return {};},0,false,false);
  auto*jctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});

@@ -13961,6 +13961,22 @@ bool deepseek4_prefill_layer_major(
             std::memcpy(tail->residual.data(), residual.data() + (size_t) first * hc_dim,
                         sizeof(float) * tail->residual.size());
         }
+        if (ok && device_residual && last_logits && n_run_layers == w.n_layer) {
+            // The logits-producing final band returns HC in band_out instead
+            // of updating device_residual. Earlier bands remain coherent on
+            // device; overlay only this last band's requested host rows.
+            const size_t final_rows = band_out.size() / size_t(hc_dim);
+            if (!final_rows || final_rows > size_t(n_tokens) ||
+                band_out.size() % size_t(hc_dim)) {
+                ok = false;
+            } else {
+                const int final_first = n_tokens - int(final_rows);
+                const int overlap = std::max(first, final_first);
+                std::memcpy(tail->residual.data() + size_t(overlap - first) * hc_dim,
+                            band_out.data() + size_t(overlap - final_first) * hc_dim,
+                            size_t(n_tokens - overlap) * hc_dim * sizeof(float));
+            }
+        }
         tail->pre.assign(pre_values+size_t(first)*n_hc,pre_values+pre_count);
     }
     // The context after the whole prompt, as a chunked prefill leaves it.
