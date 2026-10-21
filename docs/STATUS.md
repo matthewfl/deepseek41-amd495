@@ -11,6 +11,14 @@ in Git. Component correctness and full-model qualification are distinguished bel
 - **Current paged performance:** `a49be12` completed cold 64K/256 at
   **483.57 prefill / 5.469 decode TPS**, versus 506.24 / 3.066 before mapped
   history. Decode improved about 78%, but the combined target remains unmet.
+- **Mapped WMMA qualification:** production-default operator tests passed all 32
+  numerical cases. The rebuilt engine passed baseline, bulk, LRU, lifecycle,
+  long-to-short transition and wide speculative-verification fixtures. A
+  per-lane eligibility fix prevents another request's history length from
+  changing a sequence's attention arithmetic; exact token/KV/feature/sample
+  comparisons pass without relaxed tolerances. Full-model throughput for this
+  change is being measured; the previous 5.469 TPS remains the latest completed
+  paged result.
 - **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
   runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
   Early EOS leaves concurrent decode throughput unqualified.
