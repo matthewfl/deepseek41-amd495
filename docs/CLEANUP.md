@@ -31,7 +31,10 @@ checkout or historical executable is selected by the launcher.
 - Archived and retired the six remaining old native worktrees from home. Their
   presence no longer suggests a second current serving project.
 
-## Verification
+## Verification at consolidation
+
+This table records the cleanup checkpoint, before subsequent feature work.
+Current test counts, model runs and remaining acceptance are in [STATUS.md](STATUS.md).
 
 | Check | Result / scope |
 | --- | --- |
@@ -71,8 +74,9 @@ Cleanup does not complete automatic initial quantization from the official
 checkpoint, restore the staged-prefill work reduction, qualify concurrent HTTP
 serving/pressure recovery, qualify learned expert updates, or finish MTP. Those
 are implementation and integration tasks, explicitly listed in [STATUS.md](STATUS.md).
-The current launcher requires an explicit prepared-model import and source index.
-It does not silently substitute a historical model or binary for missing startup
-functionality. Shared graph/scoring helpers and private executor tuning switches
+The launcher now connects official-checkpoint preparation and reuse to native
+startup; newly prepared full-model serving still needs qualification. Explicit
+prepared-model imports are a compatibility path. The launcher does not silently
+substitute a historical model or binary when startup fails. Shared graph/scoring helpers and private executor tuning switches
 remain only where the retained implementation references them; they are not
 alternative public serving configurations.
