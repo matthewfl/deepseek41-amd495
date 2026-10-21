@@ -6,7 +6,7 @@ namespace luce::common {
 // of one bounded chunk, then fences before yielding to admitted decoders.
 class AdaptivePrefillStager {
   public:
-    enum class Progress { Yielded, Complete, Failed };
+    enum class Progress { Yielded, Checkpoint, Complete, Failed };
     static std::shared_ptr<AdaptivePrefillStager>
     create(const std::shared_ptr<PinnedOwnerPool> &metadata,
            std::shared_ptr<MandatoryWorkspaceBank> bank, ggml_backend_t backend, int device,
@@ -15,9 +15,11 @@ class AdaptivePrefillStager {
                           ggml_backend_t, int, const DeepSeek4Weights &, int);
     ~AdaptivePrefillStager();
     bool begin(uint64_t request_hash, const int32_t *tokens, int prefix, bool decoders,
-               std::string &error);
+               std::string &error,int checkpoint=0);
     Progress step(bool decoders, std::string &error);
     DeepSeek4Cache *completed_cache() noexcept { return complete_ ? &cache_ : nullptr; }
+    DeepSeek4Cache *checkpoint_cache() noexcept { return checkpoint_ready_?&cache_:nullptr; }
+    int completed_tokens() const noexcept { return position_; }
     void reset() noexcept;
     bool waiting_for_retired_payloads() const {
         return !permit_ && bank_->snapshot().stager_generation != 0;
@@ -40,7 +42,8 @@ class AdaptivePrefillStager {
     const DeepSeek4Weights &w_;
     int max_context_;
     DeepSeek4Cache cache_;
-    bool cache_live_ = false, complete_ = false;
+    bool cache_live_ = false, complete_ = false,checkpoint_ready_=false;
+    int checkpoint_=0;
     uint64_t request_hash_ = 0;
     int prefix_ = 0, position_ = 0, rows_ = 0, layer_ = 0;
     std::shared_ptr<AdaptivePrefillPinnedStorage> tokens_, cpu_, tensor_meta_;

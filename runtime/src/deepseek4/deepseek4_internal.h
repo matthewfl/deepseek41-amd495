@@ -803,6 +803,11 @@ bool import_deepseek4_paged_slot(const DeepSeek4Cache & src, int n_tokens,
                                  DeepSeek4PagedCache & dst, uint32_t slot,
                                  const int32_t * block_table, uint32_t block_table_len,
                                  std::string & error, bool require_device_copy = false);
+// Advance an already imported staged prefix without recopying immutable
+// compressed rows. Rolling slot state is refreshed at the exact new boundary.
+bool import_deepseek4_paged_slot_range(const DeepSeek4Cache &src,int first_token,int n_tokens,
+    DeepSeek4PagedCache &dst,uint32_t slot,const int32_t *block_table,uint32_t block_table_len,
+    std::string &error,bool require_device_copy=false);
 void reset_deepseek4_paged_slot(DeepSeek4PagedCache & c, uint32_t slot);
 void free_deepseek4_paged_cache(DeepSeek4PagedCache & c);
 // Exact gathered-reference decode for up to six independent lanes. Inputs are

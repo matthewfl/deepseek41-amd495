@@ -120,17 +120,18 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
     }
     return result;
 }
-PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot) {
+PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_tokens) {
     PrefixStoreEvent event;
     auto &sequence = slots_.slot(slot);
     const auto ticket = sequence.pending_capture;
-    if (!ticket.valid() || sequence.cur_pos < ticket.checkpoint.tokens)
+    const int position = completed_tokens < 0 ? sequence.cur_pos : completed_tokens;
+    if (!ticket.valid() || position < ticket.checkpoint.tokens)
         return event;
     sequence.pending_capture = {};
     event.ticket = ticket;
     const auto started = std::chrono::steady_clock::now();
     try {
-        if (sequence.cur_pos != ticket.checkpoint.tokens)
+        if (position != ticket.checkpoint.tokens || position > sequence.cur_pos)
             throw std::logic_error("paged prefix capture missed its exact boundary");
         auto pool = b_.w_.adaptive_runtime->owner_metadata_pool();
         auto payload = pinned_shared_owner<PrefixPayload>(pool, pool->resource());
@@ -143,8 +144,8 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot) {
             b_.backend_, bytes, ggml_cuda_workspace_kind::HostGraphBuffer);
         payload->state = PinnedGraphMetadata::create(pool, bytes, std::move(reservation));
         PagedKvPrefixCopy copy;
-        const auto status = b_.paged_cache_.pool->retain_prefix(
-            sequence.handle, uint32_t(sequence.cur_pos), payload->pages, copy);
+        const auto status = b_.paged_cache_.pool->retain_prefix(sequence.handle, uint32_t(position),
+                                                                payload->pages, copy);
         if (status != PagedKvStatus::Ok)
             throw std::runtime_error(paged_kv_status_string(status));
         ggml_backend_synchronize(b_.backend_);

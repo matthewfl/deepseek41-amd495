@@ -148,6 +148,35 @@ w.n_hc=4;w.n_hc_sinkhorn_iter=20;w.compress_ratios={uint32_t(ratio),uint32_t(rat
  for(int i=64;i<128;i++)need(output[i]==0.f,"paddedoutputzero");
  for(int i=0;i<4;i++)need(output_base[i]==-12345.f&&output_base[132+i]==-12345.f,"paddedoutputcanaries");
  pinned_output.reset();printf("PASS pinned gathered output capacity/canaries/nolegacyvector/equalcontinuation/paddedzero\n");
+ // An exact checkpoint yields with the SAME staging cache alive. Resume
+ // bulk work rather than replaying the prefix or token-stepping a long tail.
+ need(executor->begin(774,tokens.data(),N,true,error,32),"checkpointbegin");
+ DeepSeek4Cache*checkpoint_cache=nullptr;int checkpoint_count=0,imported=0;
+ std::vector<uint8_t>retained_prefix;
+ for(int steps=0;;++steps){
+  need(steps<10,"checkpointboundedsteps");
+  const auto progress=executor->step(true,error);
+  if(progress==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
+  if(progress==AdaptivePrefillStager::Progress::Yielded)continue;
+  auto*source=progress==AdaptivePrefillStager::Progress::Checkpoint?executor->checkpoint_cache():executor->completed_cache();
+  need(source,"checkpointcompletedcache");
+  const int completed_tokens=executor->completed_tokens();
+  need(import_deepseek4_paged_slot_range(*source,imported,completed_tokens,paged,0,&table,1,error,true),"checkpointrangeimport");
+  imported=completed_tokens;
+  if(progress==AdaptivePrefillStager::Progress::Checkpoint){
+   need(++checkpoint_count==1&&completed_tokens==32,"exactcheckpointreceipt");checkpoint_cache=source;
+   const auto*compressed=paged.layers[0].comp_kv;
+   retained_prefix.resize(size_t(32/ratio)*compressed->nb[1]);
+   ggml_backend_tensor_get(compressed,retained_prefix.data(),0,retained_prefix.size());
+  }else{
+   need(checkpoint_count==1&&completed_tokens==N&&source==checkpoint_cache,"resumessamecachethroughsuffix");
+   std::vector<uint8_t>after(retained_prefix.size());
+   ggml_backend_tensor_get(paged.layers[0].comp_kv,after.data(),0,after.size());
+   need(after==retained_prefix,"completedcompressedprefiximmutableacrossresume");break;
+  }
+ }
+ executor->reset();need(bank->snapshot().stager_generation==0,"checkpointgenerationretired");
+ printf("PASS exactcheckpoint/rangedimport/samecachebulkresume/immutableprefix ratio%d\n",ratio);
  free_deepseek4_paged_cache(paged);executor.reset();
  registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);
  for(auto base:bases)ggml_cuda_ds41_unregister_expert_pointers(base);

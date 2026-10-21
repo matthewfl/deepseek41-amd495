@@ -167,7 +167,16 @@ bool DeepSeek4SeqEngine::stage_text_prompt(
         if(slots_.slot(slot).cur_pos)return false; // A restored prefix needs suffix-only gathered execution.
         int prefix=int(prompt.size())-1;
         const auto ticket=slots_.slot(slot).pending_capture;
-        if(ticket.valid())prefix=std::min(prefix,ticket.checkpoint.tokens);
+        if(ticket.valid()&&ticket.checkpoint.tokens>=6&&prefix-ticket.checkpoint.tokens<6)
+            prefix=std::min(prefix,ticket.checkpoint.tokens);
+        if(ticket.valid()&&ticket.checkpoint.tokens<6){
+            // Skip an optional tiny checkpoint rather than forcing a huge
+            // remaining prompt through token-wise gathered prefill.
+            auto &event=prefix_events_.at(size_t(slot));
+            event.status=PrefixStoreEvent::Status::failed;event.ticket=ticket;
+            event.error="bulk prefix checkpoint needs at least six tokens";
+            slots_.slot(slot).pending_capture={};
+        }
         if(prefix<6||prefix>max_context())return false;
         PendingImage pending;pending.slot=slot;pending.adaptive_bulk=true;
         pending.staged.request_id=request_id;pending.staged.prompt=prompt;pending.staged.prefix=prefix;
@@ -465,7 +474,10 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         if(adaptive_stager_->waiting_for_retired_payloads())return;
         std::string error;
         if(!adaptive_stager_->begin(adaptive_request_hash_.at(size_t(pending->slot)),
-                pending->staged.prompt.data(),pending->staged.prefix,decoding,error)){
+                pending->staged.prompt.data(),pending->staged.prefix,decoding,error,
+                slots_.slot(pending->slot).pending_capture.valid()&&
+                slots_.slot(pending->slot).pending_capture.checkpoint.tokens<pending->staged.prefix
+                    ?slots_.slot(pending->slot).pending_capture.checkpoint.tokens:0)){
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         adaptive_stager_slot_=pending->slot;
@@ -473,14 +485,18 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     std::string error;
     const auto progress=adaptive_stager_->step(decoding,error);
     if(progress==AdaptivePrefillStager::Progress::Yielded)return;
-    if(progress==AdaptivePrefillStager::Progress::Complete){
-        auto*source=adaptive_stager_->completed_cache();
-        if(!source||!import_deepseek4_paged_slot(*source,pending->staged.prefix,b_.paged_cache_,
+    if(progress==AdaptivePrefillStager::Progress::Checkpoint||progress==AdaptivePrefillStager::Progress::Complete){
+        const int completed=adaptive_stager_->completed_tokens();
+        auto*source=progress==AdaptivePrefillStager::Progress::Checkpoint
+            ?adaptive_stager_->checkpoint_cache():adaptive_stager_->completed_cache();
+        if(!source||!import_deepseek4_paged_slot_range(*source,pending->imported_tokens,completed,b_.paged_cache_,
                 uint32_t(pending->slot),host_tables_.data()+size_t(pending->slot)*stride_,stride_,error,true)){
             pending->staged.error=error.empty()?"adaptive staged prefix import failed":error;
         }else {
-            pending->staged.done=pending->staged.prefix;
-            prefix_events_.at(size_t(pending->slot))=capture_prefix(pending->slot);
+            pending->imported_tokens=completed;pending->staged.done=completed;
+            auto &event=prefix_events_.at(size_t(pending->slot));
+            if(!event.attempted())event=capture_prefix(pending->slot,completed);
+            if(progress==AdaptivePrefillStager::Progress::Checkpoint)return;
         }
     }else pending->staged.error=error.empty()?"adaptive staged prefix failed":error;
     // Fence/import/captured-graph retirement precede payload/ticket release.
@@ -632,6 +648,10 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
                 if (!failed) {
                     PrefillOutput waiting;
                     waiting.slot = slice.slot;
+                    if(adaptive_paged_){
+                        waiting.prefix_store=std::move(prefix_events_.at(size_t(slice.slot)));
+                        prefix_events_[size_t(slice.slot)]={};
+                    }
                     result.prefills.push_back(std::move(waiting));
                 }
                 continue;
@@ -863,7 +883,7 @@ void DeepSeek4SeqEngine::retire(int slot) {
     if(slot>=0&&size_t(slot)<prefix_events_.size()){
         const auto ticket=prefix_events_[size_t(slot)].ticket;
         // An unreported capture must not leave an unreachable resident lease.
-        if(prefix_events_[size_t(slot)].attempted())discard_prefix_store(ticket.checkpoint);
+        if(prefix_events_[size_t(slot)].status==PrefixStoreEvent::Status::saved)discard_prefix_store(ticket.checkpoint);
         prefix_events_[size_t(slot)]={};
     }
     if(slot==adaptive_stager_slot_){

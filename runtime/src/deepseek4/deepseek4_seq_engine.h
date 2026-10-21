@@ -83,7 +83,7 @@ private:
     bool set_block(int slot, int logical, int32_t physical);
     void release_adaptive_activity_if_idle();
     struct PrefixPayload;
-    PrefixStoreEvent capture_prefix(int slot);
+    PrefixStoreEvent capture_prefix(int slot,int completed_tokens=-1);
     std::pmr::map<uint64_t,std::shared_ptr<PrefixPayload>> prefix_store_;
     std::array<PrefixStoreEvent,4> prefix_events_{};
     void fail_prefill(int slot, std::vector<PrefillOutput> & outputs,
@@ -97,6 +97,7 @@ private:
     struct PendingImage {
         int slot = -1;
         bool adaptive_bulk = false;
+        int imported_tokens=0;
         DeepSeek4StagedPrefill staged;
     };
     std::vector<PendingImage> pending_images_;

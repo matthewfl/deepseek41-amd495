@@ -91,11 +91,12 @@ void AdaptivePrefillStager::reset() noexcept {
     tokens_.reset();
     permit_.reset();
     complete_ = false;
+    checkpoint_ready_=false;checkpoint_=0;
     request_hash_ = 0;
     prefix_ = position_ = rows_ = layer_ = 0;
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
-                                  std::string &error) {
+                                  std::string &error,int checkpoint) {
     reset();
     try {
         const auto enabled = [](const char *key) {
@@ -143,6 +144,9 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
             throw std::runtime_error("adaptive staging cache allocation denied");
         cache_.prefill_mode = PrefillAttentionMode::Dense;
         request_hash_ = hash;
+        if(checkpoint&&(checkpoint<6||checkpoint>prefix-6))
+            throw std::invalid_argument("bulk checkpoint requires six rows on each side");
+        checkpoint_=checkpoint;
         prefix_ = prefix;
         if (!start_chunk(decoders, error)) {
             reset();
@@ -157,11 +161,7 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
 }
 bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
     try {
-        rows_ = std::min(prefix_ - position_, decoders ? 512 : 8192);
-        if (prefix_ - position_ - rows_ > 0 && prefix_ - position_ - rows_ < 6)
-            rows_ -= 6 - (prefix_ - position_ - rows_);
-        if (rows_ < 6)
-            throw std::logic_error("adaptive staged tail must contain at least six rows");
+        rows_=ds41_stager_chunk_rows(position_,prefix_,checkpoint_,decoders);
         stride_ = size_t(2 * w_.n_expert) + sizeof(ds41_sample_tail) / 8;
         const size_t embedding_bytes = size_t(rows_) * w_.n_embd * 4;
         const size_t hc_bytes = size_t(rows_) * 28 * 4;
@@ -337,6 +337,10 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
     return Progress::Failed;
 #else
     try {
+        if(checkpoint_ready_){
+            checkpoint_ready_=false;
+            if(!start_chunk(decoders,error))return Progress::Failed;
+        }
         if (!cache_live_ || complete_ || !cpu_)
             throw std::logic_error("adaptive stager has no active chunk");
         auto runtime = w_.adaptive_runtime;
@@ -415,6 +419,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
             complete_ = true;
             return Progress::Complete;
         }
+        if(position_==checkpoint_){checkpoint_ready_=true;return Progress::Checkpoint;}
         if (!start_chunk(decoders, error))
             return Progress::Failed;
         return Progress::Yielded;

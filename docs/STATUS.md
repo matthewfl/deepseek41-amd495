@@ -19,6 +19,15 @@ The intended behavior is defined in [design.md](design.md).
 | Engram | NVMe row lookup, read-ahead workers, parallel readers and io_uring batching remain in the native executor. | Current-build latency/overlap profile at 64K. |
 | MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | Preparation supports the separate official MTP artifact; full artifact conversion, supported launch integration and adaptive speculative transaction qualification remain. |
 
+Cold bulk prefill can stop at an exact checkpoint boundary, import only newly
+completed compressed groups, save bounded rolling state, and resume the same
+staging cache. It does not send a large remaining prompt through token-wise
+prefill merely to retain a checkpoint. Optional cuts shorter than six tokens
+are skipped on this bulk path; short gathered prompts can still capture them.
+Restored prefixes currently prefill their uncached suffix through the gathered
+engine; accelerating very long restored suffixes remains future work.
+
+
 The experimental adaptive prefill stager does not perform the earlier suffix/KV-only
 work reduction. Its recorded 65,553-token case schedules 2,622,120 FFN rows rather
 than 1,346,344. This is not a measurement of the default launch path. The default

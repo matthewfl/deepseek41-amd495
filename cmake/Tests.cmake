@@ -26,7 +26,8 @@ endforeach()
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 
 ds41_cpu_test(ds41-paged-prefix-state tests/runtime/check_paged_prefix_state.cpp)
-target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp)
+target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp
+    runtime/src/common/concurrency/paged_kv_pool.cpp)
 target_link_libraries(ds41-paged-prefix-state PRIVATE ggml-cpu)
 
 ds41_cpu_test(ds41-prefix-pages tests/runtime/check_prefix_pages.cpp)
