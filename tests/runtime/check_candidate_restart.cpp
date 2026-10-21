@@ -59,10 +59,11 @@ void validate_restart(const std::filesystem::path &directory, bool corrupt, bool
     assert(accepted.candidate->older_hash != original.older);
     assert(quant::improves(accepted.candidate->current, accepted.candidate->older));
     std::printf("PASS exec restart pid=%d producer=%d same_id=%s fresh_epoch=%llu "
-                "current_nmse=%.8g older_nmse=%.8g (CPU acceptance, not resident publication)\n",
+                "current_incumbent_nmse=%.8g current_candidate_nmse=%.8g older_incumbent_nmse=%.8g older_candidate_nmse=%.8g (CPU acceptance, not resident publication)\n",
                 int(getpid()), int(original.producer), accepted.id.c_str(),
                 static_cast<unsigned long long>(idle.generation()),
-                accepted.candidate->current.candidate.nmse(), accepted.candidate->older.candidate.nmse());
+                accepted.candidate->current.incumbent.nmse(), accepted.candidate->current.candidate.nmse(),
+                accepted.candidate->older.incumbent.nmse(), accepted.candidate->older.candidate.nmse());
 }
 void child(const std::filesystem::path &executable, const char *mode,
            const std::filesystem::path &directory) {

@@ -65,6 +65,9 @@ foreach(test IN ITEMS engram_read_ahead stager_executor prefill_journal resumabl
     endif()
 endforeach()
 
+# Candidate restart reuses the production C++20 quantizer interfaces.
+set_target_properties(ds41-gpu-compact_registry PROPERTIES CXX_STANDARD 20 HIP_STANDARD 20)
+
 # Reuse the same random-weight executable with a four-layer pruning geometry.
 add_test(NAME ds41-gpu-stager-cone COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
