@@ -714,7 +714,8 @@ ggml_tensor * deepseek4_build_indexer_topk(
     ggml_tensor * index_comp, int n_comp, int kv_start, int n_tokens, int ratio,
     ggml_tensor * rope_pos, ggml_tensor * visibility_mask,
     std::vector<DeepSeek4I32ArrayBinding> & i32_array_inputs,
-    DeepSeek4IndexCandidates * candidates = nullptr);
+    DeepSeek4IndexCandidates * candidates = nullptr,
+    ggml_tensor * compressed_row_map = nullptr);
 
 // model.py select_candidate_blocks: from indexer scores [n_comp, n_tokens]
 // (rows a query cannot see at -1e30) and the queries' positions (I32), the

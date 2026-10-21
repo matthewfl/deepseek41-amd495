@@ -2551,6 +2551,15 @@ extern "C" {
             struct ggml_tensor * compressed,
             struct ggml_tensor * preserved_tail);
 
+    // Indexed MLA over a paged F16 compressed cache. K/V hold only the
+    // small F32 raw/current segment; row_map maps logical compressed rows to
+    // canonical physical rows. Selection and mask indices remain logical.
+    // Only the D=512 indexed split-KV implementation consumes this contract.
+    GGML_API void ggml_flash_attn_ext_set_ds4_paged_kv(
+            struct ggml_tensor * a,
+            struct ggml_tensor * compressed,
+            struct ggml_tensor * row_map);
+
     // Mark a maskless DS4 layer-major attention op whose raw and compressed
     // rows have monotonic causal frontiers. A value of 1 denotes raw-only
     // sliding-window attention; values greater than 1 are the compression

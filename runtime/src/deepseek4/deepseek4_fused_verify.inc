@@ -933,6 +933,13 @@ static bool ds4_build_fused_verify_graph(
                 }
             }
             paged_gather_off = comp_offset;
+            // Indexed paged decode reads canonical F16 history through a
+            // logical-to-physical map. Only the small raw/current span is staged.
+            const bool direct_paged = w.shared_index_topk && w.head_dim == 512 &&
+                ratio > 0 && std::all_of(paged_rows->at((size_t) il).begin(),
+                    paged_rows->at((size_t) il).end(), [&](const auto & row) {
+                        return row.compressed_history.size() > size_t(w.n_indexer_top_k);
+                    });
             ggml_tensor * raw_stage = nullptr;
             ggml_tensor * comp_stage = nullptr;
             if (independent) {
@@ -943,7 +950,7 @@ static bool ds4_build_fused_verify_graph(
                     (size_t) (7 * w.n_layer * q + il * q) * sizeof(int64_t));
                 raw_stage = ggml_set_rows(ctx, raw_stage, ggml_cont(ctx, batched_proj.kv), current_rows);
                 ggml_build_forward_expand(gf, raw_stage);
-                if (comp_count > 0) {
+                if (comp_count > 0 && !direct_paged) {
                     indices = ggml_view_1d(ctx, ex.paged_gather, comp_count,
                         (size_t) comp_begin * sizeof(int32_t));
                     comp_stage = ggml_get_rows(ctx, cplc.comp_kv, indices);
@@ -959,14 +966,15 @@ static bool ds4_build_fused_verify_graph(
                         (size_t) (px.raw_off - raw_begin) * raw_stage->nb[1])
                     : ggml_get_rows(ctx, raw_flat, px.raw_gather);
                 ggml_tensor * comp_history = rows.compressed_history.empty() ? nullptr
-                    : comp_stage ? ggml_view_2d(ctx, comp_stage, w.head_dim,
+                    : direct_paged ? cplc.comp_kv : comp_stage ? ggml_view_2d(ctx, comp_stage, w.head_dim,
                         rows.compressed_history.size(), comp_stage->nb[1],
                         (size_t) (px.comp_off - comp_begin) * comp_stage->nb[1])
                     : ggml_get_rows(ctx, cplc.comp_kv, px.comp_gather);
                 // V4.1 index sources score the index keys of the same rows.
                 ggml_tensor * index_history = w.shared_index_topk && cplc.index_comp_kv &&
                         !rows.compressed_history.empty()
-                    ? ggml_get_rows(ctx, cplc.index_comp_kv, px.comp_gather) : nullptr;
+                    ? (direct_paged ? cplc.index_comp_kv
+                        : ggml_get_rows(ctx, cplc.index_comp_kv, px.comp_gather)) : nullptr;
                 // Stateless (ratio-1) sources carry no pooling state to view.
                 DeepSeek4CompressorState attn_state{}, index_state{};
                 if (ratio > 0 && rows.slot >= 0 && cplc.attn_compressor.state_kv) {
@@ -993,7 +1001,9 @@ static bool ds4_build_fused_verify_graph(
                     ctx, raw_stage, w.head_dim, rows.raw_history.size() + 1,
                     raw_stage->nb[1], (size_t) (px.raw_off - raw_begin) * raw_stage->nb[1]) : nullptr;
                 lane.raw_history = raw_history; lane.n_raw_history = (int) rows.raw_history.size();
-                lane.comp_history = comp_history; lane.n_comp_history = (int) rows.compressed_history.size();
+                lane.comp_history = comp_history;
+                lane.paged_comp_rows = direct_paged ? px.comp_gather : nullptr;
+                lane.n_comp_history = (int) rows.compressed_history.size();
                 lane.index_comp_history = index_history;
                 lane.n_index_comp_history = (int) rows.compressed_history.size();
                 // Writes use the same flattened physical-row geometry as the

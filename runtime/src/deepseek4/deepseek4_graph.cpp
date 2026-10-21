@@ -2023,7 +2023,8 @@ ggml_tensor * deepseek4_build_indexer_topk(
         ggml_tensor * rope_pos,
         ggml_tensor * visibility_mask,
         std::vector<DeepSeek4I32ArrayBinding> & i32_array_inputs,
-        DeepSeek4IndexCandidates * candidates) {
+        DeepSeek4IndexCandidates * candidates,
+        ggml_tensor * compressed_row_map) {
     if (!qr_norm || !cur || !L.indexer_attn_q_b || !L.indexer_proj ||
         !index_comp_source || !rope_pos || n_tokens <= 0 ||
         n_comp <= w.n_indexer_top_k) {
@@ -2110,7 +2111,7 @@ ggml_tensor * deepseek4_build_indexer_topk(
                               1.0f / std::sqrt((float) head_dim * (float) n_indexer_head));
 
     retain_indexer(head_weights, "ds41-index-head-weights");
-    ggml_tensor * comp = ggml_view_2d(
+    ggml_tensor * comp = compressed_row_map ? index_comp_source : ggml_view_2d(
         ctx, index_comp_source, head_dim, n_comp,
         index_comp_source->nb[1], 0);
     GGML_ASSERT(comp->type == GGML_TYPE_F16);
@@ -2121,9 +2122,11 @@ ggml_tensor * deepseek4_build_indexer_topk(
     // eliminating the old 16-token tile's 15/16 wasted work at n_scored=1.
     // A live visibility mask also makes padded decode graphs safe to replay as
     // compressed rows are appended within the padding stride.
-    ggml_tensor * scores = ggml_ds4_indexer_score_masked(
-        ctx, index_q, head_weights, comp, visibility_mask,
-        kv_start + first_scored, ratio);
+    ggml_tensor * scores = compressed_row_map
+        ? ggml_ds4_indexer_score_tokenwise_mapped(ctx, index_q, head_weights, comp,
+            compressed_row_map, visibility_mask, kv_start + first_scored, ratio)
+        : ggml_ds4_indexer_score_masked(ctx, index_q, head_weights, comp,
+            visibility_mask, kv_start + first_scored, ratio);
     retain_indexer(scores, "ds41-index-scores");
     // Candidate blocks (model.py Indexer.forward): only once a query can see
     // more rows than the candidate blocks hold does the restriction change
@@ -2188,6 +2191,7 @@ struct DeepSeek4MlaLaneBindings {
     ggml_tensor * raw_history = nullptr;
     int n_raw_history = 0;
     ggml_tensor * comp_history = nullptr;
+    ggml_tensor * paged_comp_rows = nullptr; // logical chronological rows -> canonical F16 cache
     int n_comp_history = 0;
     ggml_tensor * index_comp_history = nullptr;
     int n_index_comp_history = 0;
@@ -2852,7 +2856,14 @@ static ggml_tensor * build_mla_attention_lane_core(
         ? lane.comp_history : comp_kv_source;
     ggml_tensor * index_comp_history_source = gathered_history
         ? lane.index_comp_history : index_comp_kv_source;
-    if (gathered_emits_comp) {
+    ggml_tensor * paged_comp_rows = lane.paged_comp_rows;
+    if (gathered_emits_comp && paged_comp_rows) {
+        // Keep the post-write tensors as dependencies without copying history.
+        comp_history_source = comp_kv_source;
+        index_comp_history_source = index_comp_kv_source;
+        paged_comp_rows = ggml_concat(ctx, paged_comp_rows, lane.comp_read_rows, 0);
+    }
+    if (gathered_emits_comp && !paged_comp_rows) {
         // Gather through the post-update source to make the compressor write a
         // graph dependency.  Reading the F16 cache row preserves ordinary q=1
         // rounding at a boundary instead of feeding the transient F32 pool.
@@ -2950,7 +2961,7 @@ static ggml_tensor * build_mla_attention_lane_core(
             ctx, qr, cur, w, L, index_comp_history_source,
             n_index_comp, kv_start, n_tokens, ratio, rope_pos,
             index_visibility_mask,
-            i32_array_inputs, uses_candidates ? &candidates : nullptr);
+            i32_array_inputs, uses_candidates ? &candidates : nullptr, paged_comp_rows);
         if (shared_selection && lane.index_selection) {
             *lane.index_selection = indexer_topk && candidates.blocks
                 ? ggml_concat(ctx, indexer_topk, ggml_cont(ctx, candidates.blocks), 0)
@@ -2970,6 +2981,9 @@ static ggml_tensor * build_mla_attention_lane_core(
                                     (size_t) cached_inputs->padded_comp * sizeof(int32_t), 0);
     }
     const bool has_selection = indexer_topk != nullptr || external_selection;
+    const bool direct_paged_kv = paged_comp_rows && indexer_topk &&
+        n_tokens == 1 && head_dim == 512 && n_rot == 64;
+    GGML_ASSERT(!paged_comp_rows || direct_paged_kv);
     // Maskless indexed prefill admission. This repeats the kernel's
     // ratio4_causal support check in fattn.cu exactly (indexed-row capacity,
     // chronological prior window, completed compressed-row frontier): the
@@ -3185,7 +3199,7 @@ static ggml_tensor * build_mla_attention_lane_core(
                 segmented_sparse_f16_kv ? "yes" : "no");
         }
     } else {
-        if (n_comp_attn > 0 && comp_history_source) {
+        if (!direct_paged_kv && n_comp_attn > 0 && comp_history_source) {
             ggml_tensor * comp = ggml_view_2d(
                 ctx, comp_history_source, head_dim, n_comp_attn,
                 comp_history_source->nb[1], 0);
@@ -3605,7 +3619,7 @@ static ggml_tensor * build_mla_attention_lane_core(
                  explicit_selection_f16_kv)
                 ? kv_attn
                 : ds4_cast_if_needed(ctx, kv_attn, GGML_TYPE_F32);
-            const int materialized_kv_rows = segmented_sparse_f16_kv
+            const int materialized_kv_rows = (segmented_sparse_f16_kv || direct_paged_kv)
                 ? n_raw : n_attn;
             ggml_tensor * k_fa = ggml_reshape_3d(
                 ctx, kv_fa, head_dim, materialized_kv_rows, 1);
@@ -3637,6 +3651,10 @@ static ggml_tensor * build_mla_attention_lane_core(
                 GGML_ASSERT(segmented_kv_comp && segmented_kv_tail);
                 ggml_flash_attn_ext_set_ds4_kv_segments(
                     context, segmented_kv_comp, segmented_kv_tail);
+            }
+            if (direct_paged_kv) {
+                ggml_flash_attn_ext_set_ds4_paged_kv(
+                    context, comp_history_source, paged_comp_rows);
             }
             if (direct_indexer_topk) {
                 ggml_flash_attn_ext_set_ds4_indexer_topk(

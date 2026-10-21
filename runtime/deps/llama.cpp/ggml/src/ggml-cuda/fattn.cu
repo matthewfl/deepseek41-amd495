@@ -2560,6 +2560,8 @@ __global__ static void ds4_flash_attn_d512_indexed_split_stage1_kernel(
         const KV    * v,
         const KV    * compressed_kv,
         const KV    * preserved_tail_kv,
+        const half  * paged_compressed_kv,
+        const int   * compressed_row_map,
         const Mask  * mask,
         const float * sinks,
         int           n_tokens,
@@ -2660,14 +2662,16 @@ __global__ static void ds4_flash_attn_d512_indexed_split_stage1_kernel(
             ? ds4_fa_segmented_row(
                   k, compressed_kv, preserved_tail_kv, row,
                   materialized_kv_rows, compressed_kv_rows)
-            : k + (size_t) row * D;
+            : k + (size_t) (compressed_row_map && row >= raw_rows ? 0 : row) * D;
         if constexpr (LANE_ROWS) {
             kr = ds4_fa_lane_row(kr, lane_kv, lane_row_index, token, row, raw_rows);
         }
         float dot[HEADS_PER_BLOCK] = {};
 #pragma unroll
         for (int d = 0; d < D; ++d) {
-            const float kv = ds4_fa_load<KV, Mask>(kr + d);
+            const float kv = compressed_row_map && row >= raw_rows
+                ? __half2float(paged_compressed_kv[(size_t) compressed_row_map[row - raw_rows] * D + d])
+                : ds4_fa_load<KV, Mask>(kr + d);
 #pragma unroll
             for (int j = 0; j < HEADS_PER_BLOCK; ++j) {
                 const float qv =
@@ -2759,12 +2763,17 @@ __global__ static void ds4_flash_attn_d512_indexed_split_stage1_kernel(
                 ? ds4_fa_segmented_row(
                       v, compressed_kv, preserved_tail_kv, row,
                       materialized_kv_rows, compressed_kv_rows)
-                : v + (size_t) row * D;
+                : v + (size_t) (compressed_row_map && row >= raw_rows ? 0 : row) * D;
             if constexpr (LANE_ROWS) {
                 vr = ds4_fa_lane_row(vr, lane_kv, lane_row_index, token, row, raw_rows);
             }
-            ds4_fa_load_quad<KV>(vr + d0,
-                                 vv0, vv1, vv2, vv3);
+            if (compressed_row_map && row >= raw_rows) {
+                const half * mapped = paged_compressed_kv +
+                    (size_t) compressed_row_map[row - raw_rows] * D + d0;
+                ds4_fa_load_quad<half>(mapped, vv0, vv1, vv2, vv3);
+            } else {
+                ds4_fa_load_quad<KV>(vr + d0, vv0, vv1, vv2, vv3);
+            }
             const int score_index = slot - split_begin;
 #pragma unroll
             for (int j = 0; j < HEADS_PER_BLOCK; ++j) {
@@ -2894,7 +2903,9 @@ static void ds4_launch_flash_attn_d512_indexed_split(
         const float       * forward_rope_coefficients,
         cudaStream_t        stream,
         const int         * lane_rows = nullptr,
-        const KV          * lane_kv = nullptr) {
+        const KV          * lane_kv = nullptr,
+        const half        * paged_compressed_kv = nullptr,
+        const int         * compressed_row_map = nullptr) {
     constexpr int HEADS_PER_BLOCK = 4;
     const size_t shmem =
         ((size_t) HEADS_PER_BLOCK * split_stride +
@@ -2910,7 +2921,7 @@ static void ds4_launch_flash_attn_d512_indexed_split(
             KV, Mask, HEADS_PER_BLOCK, N_SPLITS, true>
             <<<stage1_grid, 256, shmem, stream>>>(
                 partial, q, q_stride_token, q_stride_head, k, v,
-                compressed_kv, preserved_tail_kv, mask, sinks,
+                compressed_kv, preserved_tail_kv, paged_compressed_kv, compressed_row_map, mask, sinks,
                 n_tokens, n_heads, n_kv, materialized_kv_rows,
                 compressed_kv_rows, scale, raw_rows, split_stride,
                 visibility_bounds, indexed_rows, indexed_counts,
@@ -2921,7 +2932,7 @@ static void ds4_launch_flash_attn_d512_indexed_split(
             KV, Mask, HEADS_PER_BLOCK, N_SPLITS>
             <<<stage1_grid, 256, shmem, stream>>>(
                 partial, q, q_stride_token, q_stride_head, k, v,
-                compressed_kv, preserved_tail_kv, mask, sinks,
+                compressed_kv, preserved_tail_kv, paged_compressed_kv, compressed_row_map, mask, sinks,
                 n_tokens, n_heads, n_kv, materialized_kv_rows,
                 compressed_kv_rows, scale, raw_rows, split_stride,
                 visibility_bounds, indexed_rows, indexed_counts,
@@ -3125,6 +3136,11 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
     const ggml_tensor * kv_compressed = dst->src[7];
     const ggml_tensor * kv_preserved_tail = dst->src[8];
     const bool segmented_kv = kv_compressed && kv_preserved_tail;
+    // src[9] also carries floating-point lane overrides on the distinct
+    // lane-rows contract. An I32 tensor here is the paged compressed-row map.
+    const ggml_tensor * compressed_row_map = dst->src[9] && dst->src[9]->type == GGML_TYPE_I32
+        ? dst->src[9] : nullptr;
+    const bool paged_kv = compressed_row_map != nullptr;
     const bool ratio4_causal = indexer_topk && !mask;
     const bool kv_f32 = K && V && K->type == GGML_TYPE_F32 &&
                         V->type == GGML_TYPE_F32;
@@ -3136,7 +3152,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
     float logit_softcap = 0.0f;
     memcpy(&max_bias, (const float *) dst->op_params + 1, sizeof(float));
     memcpy(&logit_softcap, (const float *) dst->op_params + 2, sizeof(float));
-    if ((kv_compressed == nullptr) != (kv_preserved_tail == nullptr) ||
+    if ((!paged_kv && (kv_compressed == nullptr) != (kv_preserved_tail == nullptr)) ||
         !Q || !K || !V ||
         Q->type != GGML_TYPE_F32 || (!kv_f32 && !kv_f16) || !mask_ok ||
         dst->type != GGML_TYPE_F32 ||
@@ -3149,6 +3165,16 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
         Q->nb[0] != (int64_t) sizeof(float) ||
         !ggml_is_contiguous(dst) ||
         max_bias != 0.0f || logit_softcap != 0.0f) {
+        return false;
+    }
+    if (paged_kv &&
+        (!kv_f32 || K != V || kv_preserved_tail || !kv_compressed ||
+         kv_compressed->type != GGML_TYPE_F16 || kv_compressed->ne[0] != 512 ||
+         kv_compressed->ne[2] != 1 || kv_compressed->ne[3] != 1 ||
+         !ggml_is_contiguous(kv_compressed) ||
+         compressed_row_map->type != GGML_TYPE_I32 ||
+         compressed_row_map->ne[0] <= 0 || compressed_row_map->ne[0] > INT_MAX ||
+         ggml_nrows(compressed_row_map) != 1 || !ggml_is_contiguous(compressed_row_map))) {
         return false;
     }
     if (segmented_kv &&
@@ -3172,9 +3198,8 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
         Q->nb[2] % sizeof(float) != 0 ||
         (mask && (mask->ne[0] !=
                     K->ne[1] +
-                        (segmented_kv ? kv_compressed->ne[1] +
-                                            kv_preserved_tail->ne[1]
-                                      : 0) ||
+                        (paged_kv ? compressed_row_map->ne[0] : segmented_kv ? kv_compressed->ne[1] +
+                                            kv_preserved_tail->ne[1] : 0) ||
                   mask->ne[1] != Q->ne[1] ||
                   mask->ne[2] != 1 || mask->ne[3] != 1 ||
                   mask->nb[0] != ggml_type_size(mask->type) ||
@@ -3192,9 +3217,8 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
     const int n_heads = (int) Q->ne[2];
     const int materialized_kv_rows = (int) K->ne[1];
     const int n_kv = materialized_kv_rows +
-        (segmented_kv
-             ? (int) (kv_compressed->ne[1] + kv_preserved_tail->ne[1])
-             : 0);
+        (paged_kv ? (int) compressed_row_map->ne[0] : segmented_kv
+             ? (int) (kv_compressed->ne[1] + kv_preserved_tail->ne[1]) : 0);
     if (n_tokens <= 0 || n_heads <= 0 || n_kv <= 0) {
         return false;
     }
@@ -3227,7 +3251,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
             lane_kv->ne[3] != 1 || !ggml_is_contiguous(lane_kv)) {
             return false;
         }
-    } else if (lane_kv) {
+    } else if (lane_kv && !paged_kv) {
         return false;
     } else if (rope_positions &&
         ((rope_flags & 1) == 0 || causal_ratio != 0 ||
@@ -3240,8 +3264,9 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
     if (sparse_keep_rows == INT_MIN) {
         return false;
     }
-    if (segmented_kv &&
-        (!mask || n_tokens > 8 || sparse_keep_rows >= 0 ||
+    if ((segmented_kv || paged_kv) &&
+        (!mask || (paged_kv && mask->type != GGML_TYPE_F16) ||
+         n_tokens > 8 || sparse_keep_rows >= 0 ||
          raw_rows != materialized_kv_rows)) {
         return false;
     }
@@ -3329,13 +3354,18 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     const ggml_tensor * kv_compressed = dst->src[7];
     const ggml_tensor * kv_preserved_tail = dst->src[8];
     const bool segmented_kv = kv_compressed && kv_preserved_tail;
+    // src[9] also carries floating-point lane overrides on the distinct
+    // lane-rows contract. An I32 tensor here is the paged compressed-row map.
+    const ggml_tensor * compressed_row_map = dst->src[9] && dst->src[9]->type == GGML_TYPE_I32
+        ? dst->src[9] : nullptr;
+    const bool paged_kv = compressed_row_map != nullptr;
     const bool ratio4_causal = indexer_topk && !mask;
     const bool kv_f32 = K->type == GGML_TYPE_F32;
     const bool kv_f16 = K->type == GGML_TYPE_F16;
     const int n_tokens = (int) Q->ne[1];
     const int n_heads = (int) Q->ne[2];
     const int materialized_kv_rows = (int) K->ne[1];
-    const int compressed_kv_rows = segmented_kv
+    const int compressed_kv_rows = paged_kv ? (int) compressed_row_map->ne[0] : segmented_kv
         ? (int) kv_compressed->ne[1] : 0;
     const int preserved_tail_rows = segmented_kv
         ? (int) kv_preserved_tail->ne[1] : 0;
@@ -3757,7 +3787,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
         constexpr int streaming_min_tokens = 64;
         const int active_row_upper_bound = raw_window + indexed_capacity;
         const int device_warp_size = device_info.warp_size;
-        if (streaming_topk_enabled && indexed_mask && indexer_topk &&
+        if (!paged_kv && streaming_topk_enabled && indexed_mask && indexer_topk &&
             (ratio4_causal || mask->type == GGML_TYPE_F16) &&
             K->data == V->data && n_heads % 16 == 0 &&
             device_warp_size == 32 && n_tokens >= streaming_min_tokens &&
@@ -3928,7 +3958,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
         // GGML_CUDA_MLA_NO_SPLIT_KV kill switch must not apply to it.
         if (indexed_mask && !ratio4_causal &&
             n_tokens <= split_kv_max_decode_tokens &&
-            (segmented_kv || ds4_mla_split_kv_enabled(split_kv_default))) {
+            (segmented_kv || paged_kv || ds4_mla_split_kv_enabled(split_kv_default))) {
             // Read per launch like the other GGML_CUDA_MLA_* switches.
             const int split_count_rt = [] {
                 const char * v = getenv("GGML_CUDA_MLA_SPLIT_KV_COUNT");
@@ -3994,7 +4024,9 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                         visibility_bounds, indexed_rows, indexed_counts,
                         indexed_capacity, inverse_rope,
                         inverse_rope_coefficients, forward_rope_coefficients,
-                        stream);
+                        stream, nullptr, nullptr,
+                        paged_kv ? (const half *) kv_compressed->data : nullptr,
+                        paged_kv ? (const int *) compressed_row_map->data : nullptr);
                 } else {
                     return false;
                 }
