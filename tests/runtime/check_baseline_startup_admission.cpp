@@ -1,5 +1,6 @@
 #include "baseline_residency_policy.h"
 #include "baseline_catalog.h"
+#include "baseline_growth_admission.h"
 #include "expert_demand_queue.h"
 #include <array>
 #include <cassert>
@@ -107,7 +108,34 @@ static void catalog_host_recovery() {
   catalog.reset();
   assert(*physical == 0);
 }
+static void independent_accounting_lifetime() {
+  using luce::common::BaselineGrowthAdmission;
+  struct Owner {
+    std::shared_ptr<BaselineGrowthAdmission> accounting = std::make_shared<BaselineGrowthAdmission>();
+    std::thread::id *destruction_thread;
+    ~Owner() { *destruction_thread = std::this_thread::get_id(); }
+  };
+  std::thread::id destruction_thread;
+  auto owner = std::make_shared<Owner>();
+  owner->destruction_thread = &destruction_thread;
+  const std::weak_ptr<Owner> weak_owner = owner;
+  const auto accounting = owner->accounting;
+  std::promise<void> entered, finish;
+  auto permit = finish.get_future();
+  auto probe = std::async(std::launch::async, [accounting, &entered, &permit] {
+    entered.set_value();
+    permit.wait();
+    return accounting->unallocated_workspace();
+  });
+  entered.get_future().wait();
+  owner.reset();
+  assert(weak_owner.expired());
+  assert(destruction_thread == std::this_thread::get_id());
+  finish.set_value();
+  assert(probe.get() == (16ull << 30));
+}
 int main() {
+  independent_accounting_lifetime();
   catalog_lifecycle();
   catalog_host_recovery();
   using namespace luce::common;

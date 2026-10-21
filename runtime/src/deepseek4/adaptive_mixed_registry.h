@@ -4,6 +4,7 @@
 // workers. The expert_registry_*.cpp files separate policy, publication, memory,
 // quality, maintenance and shutdown without introducing a second execution path.
 #include "../common/linux_memory_pressure.h"
+#include "../common/baseline_growth_admission.h"
 #include "../common/mandatory_workspace_bank.h"
 #include "../common/pinned_expert_storage.h"
 #include "../common/pinned_owner_pool.h"
@@ -106,6 +107,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
   private:
     std::shared_ptr<common::PinnedOwnerPool> owner_pool_;
     std::shared_ptr<maintenance::IdleState> maintenance_state_;
+    std::shared_ptr<common::BaselineGrowthAdmission> baseline_growth_;
     uint64_t maintenance_request_hash_ = 0, maintenance_start_position_ = 0;
     uint64_t capture_request_ = 0, capture_generation_ = 0, compact_published_ = 0;
     std::shared_ptr<maintenance::SampleWorker> sample_worker_;
@@ -120,7 +122,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::mutex mtp_transition_mutex_;
     std::atomic<bool> mtp_transition_{false}, promotion_loading_{false};
     std::atomic<long> mtp_owner_control_tid_{0};
-    std::atomic<uint64_t> future_mtp_bytes_{0}, resident_mtp_bytes_{0}, mtp_epoch_{0};
+    std::atomic<uint64_t> &future_mtp_bytes_;
+    std::atomic<uint64_t> resident_mtp_bytes_{0}, mtp_epoch_{0};
     uint64_t monitor_mtp_epoch_ = 0; // Only accessed on monitor thread.
 
     std::mutex shutdown_mutex_;
@@ -341,6 +344,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                           std::shared_ptr<common::PinnedOwnerPool> owner_pool = {})
         : owner_pool_(owner_pool ? std::move(owner_pool) : common::PinnedOwnerPool::create()),
           maintenance_state_(common::pinned_shared_owner<maintenance::IdleState>(owner_pool_)),
+          baseline_growth_(common::pinned_shared_owner<common::BaselineGrowthAdmission>(owner_pool_)),
+          future_mtp_bytes_(baseline_growth_->future_mtp),
           dim_(dim), inter_(inter), experts_(experts), device_(device), hot_cap_(hot_cap),
           active_hot_keys_(owner_pool_->resource()), auto_promote_(auto_promote), budget_(hot_cap),
           load_(std::move(load)), layers_(owner_pool_->resource()),
