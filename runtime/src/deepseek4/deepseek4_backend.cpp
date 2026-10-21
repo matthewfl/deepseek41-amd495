@@ -1,3 +1,4 @@
+#include "dspark_kernel_defaults.h"
 #include "common/admitted_host_payload.h"
 #include "quality_forced_decode.h"
 #include "adaptive_paged_policy.h"
@@ -377,7 +378,7 @@ static bool is_gfx_device(int gpu, const char * arch) {
 #endif
 }
 
-static bool configure_dspark_mmvq_defaults(int gpu, bool spec) {
+static bool configure_dspark_mmvq_defaults(int gpu, bool spec, bool paged) {
     if (env_flag_enabled("LUCE_DS4_Q6_VERIFY")) {
         std::fprintf(stderr,
                      "[deepseek4] q=6 verification is unsupported; use q=5\n");
@@ -393,23 +394,13 @@ static bool configure_dspark_mmvq_defaults(int gpu, bool spec) {
     const bool qualified_wave32 = have_prop &&
         (std::strncmp(prop.gcnArchName, "gfx1151", 7) == 0 ||
          std::strncmp(prop.gcnArchName, "gfx1201", 7) == 0);
-    // DSpark verifies five nearby proposals whose routed-expert sets overlap.
-    // The grouped ROCmFP4 kernel preserves every dot/reduction order while
-    // reusing those expert rows. Scope the default type mask to ROCmFP4-fast;
-    // explicit process settings always win.
-    if (qualified_wave32) {
-        if (std::getenv("LUCE_MMID_GROUPED") == nullptr &&
-            set_environment_variable("LUCE_MMID_GROUPED", "1", false) != 0) {
-            std::fprintf(stderr,
-                         "[deepseek4] failed to enable grouped ROCmFP4 MMID\n");
-            return false;
-        }
-        if (std::getenv("LUCE_MMID_GROUPED_TYPES") == nullptr &&
-            set_environment_variable("LUCE_MMID_GROUPED_TYPES", "16", false) != 0) {
-            std::fprintf(stderr,
-                         "[deepseek4] failed to select grouped ROCmFP4 MMID\n");
-            return false;
-        }
+    if (const char * failed = apply_dspark_grouped_mmid_defaults(
+            spec, paged, qualified_wave32, std::getenv,
+            [](const char * name, const char * value) {
+                return set_environment_variable(name, value, false);
+            })) {
+        std::fprintf(stderr, "[deepseek4] failed to default %s for DSpark\n", failed);
+        return false;
     }
 
     // q=5 verification is an explicit AMD-only path and needs the plain quantized
@@ -473,6 +464,7 @@ static bool configure_dspark_mmvq_defaults(int gpu, bool spec) {
     }
 #else
     (void) gpu;
+    (void) paged;
 #endif
     return true;
 }
@@ -2071,22 +2063,11 @@ bool DeepSeek4Backend::validate_model_features() const {
     // only: with these switches it has faulted the GPU (see DS41.md, known
     // limits), so refuse them until that is understood.
     if (cfg_.paged_attention) {
-        static const char * const unqualified[] = {
-            "LUCE_DS4_TP_GROUPED_MMVQ", "LUCE_MOE_TP_GROUPED_MMVQ", "LUCE_MMID_GROUPED",
-            "LUCE_DS4_TP_NATIVE_ROUTE_WIDTH", "LUCE_DS4_TP_MASKED_ROUTES",
-            "LUCE_DS4_TP_BATCH_SPLIT_COPIES", "GGML_CUDA_BATCH_PEER_COPIES", "GGML_BATCH_PEER_COPIES",
-            "LUCE_DS4_TP_DEVICE_JOIN", "LUCE_MOE_TP_DEVICE_JOIN", "LUCE_DS4_TP_DEVICE_JOIN_SPLIT",
-            "LUCE_DS4_TP_FUSED_HC_JOIN", "LUCE_DS4_TP_ROUTE_PREFORK", "LUCE_MOE_TP_ROUTE_PREFORK",
-            "LUCE_DS4_TP_COARSE_OWNER", "LUCE_MOE_TP_COARSE_OWNER", "LUCE_DS4_TP_MAIN_ROUTE_WEIGHTS",
-            "LUCE_CUDA_MMVQ_MOE_ROWS_PER_BLOCK",
-        };
-        for (const char * name : unqualified) {
-            if (env_flag_enabled(name)) {
-                std::fprintf(stderr, "[deepseek4] %s is not qualified with paged serving of %s "
-                             "(see server/docs/DS41.md); unset it or drop --paged-attention\n",
-                             name, w_.arch.c_str());
-                return false;
-            }
+        if (const char * name = ds41_paged_unqualified_kernel_switch(env_flag_enabled)) {
+            std::fprintf(stderr, "[deepseek4] %s is not qualified with paged serving of %s "
+                         "(see server/docs/DS41.md); unset it or drop --paged-attention\n",
+                         name, w_.arch.c_str());
+            return false;
         }
     }
     return true;
@@ -3216,7 +3197,7 @@ bool DeepSeek4Backend::init() {
     // The shared MMVQ/MMQ crossover defaults to q=3 for NVIDIA. On gfx1151,
     // DSpark q=4 is faster through MMVQ. Keep AR and other devices unchanged,
     // and preserve LUCE_MMVQ_MAX_NCOLS as an explicit override.
-    if (!configure_dspark_mmvq_defaults(cfg_.device.gpu, spec_requested_)) {
+    if (!configure_dspark_mmvq_defaults(cfg_.device.gpu, spec_requested_, cfg_.paged_attention)) {
         return false;
     }
     configure_gfx1151_paged_mmvq_default(cfg_.device.gpu, cfg_.paged_attention,

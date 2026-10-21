@@ -25,6 +25,8 @@ endforeach()
 
 ds41_cpu_test(ds41-paged-gather-upload tests/runtime/check_paged_gather_upload.cpp)
 
+ds41_cpu_test(ds41-dspark-kernel-defaults tests/runtime/check_dspark_kernel_defaults.cpp)
+
 ds41_cpu_test(ds41-indexer-row-map tests/runtime/check_indexer_row_map.cpp)
 
 ds41_cpu_test(ds41-canonical-expert-file tests/runtime/check_canonical_expert_file.cpp)
