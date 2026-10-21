@@ -75,6 +75,7 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  });
  DeepSeek4PagedTargetCapturePlan feature_plan{{layers-1},128};
  std::string error;need(executor->begin(782,tokens.data(),N,decoders,error,0,large?&feature_plan:nullptr),error.c_str());
+ need(peer_retirements==1,"conebeginpeerhandoffonce");
  if(large){
   // Admit the HC-pre phase before forcing the larger combined attention
   // working set: three HC row slabs leave480MiB for this2048x5120x4 fixture.
@@ -88,7 +89,7 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
 
  int steps=0;for(;;){auto p=executor->step(decoders,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<32,"coneboundedsteps");}
  auto*actual=executor->completed_cache();need(actual,"conecompletedcache");
- if(large)need(peer_retirements==1&&!peer_admission,"coneproductionpeerretirementonce");
+  if(large)need(peer_retirements==2&&!peer_admission,"conebeginplusforcedretrypeerretirement");
  if(large){
   const auto features=executor->target_features();
   need(features.owner&&features.first_position==N-128&&features.rows==128&&features.columns==5120,"conefeaturetailshape");

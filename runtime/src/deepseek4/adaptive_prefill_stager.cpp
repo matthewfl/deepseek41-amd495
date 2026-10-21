@@ -150,6 +150,19 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
         permit_ = bank_->try_begin_stager();
         if (!permit_)
             throw std::runtime_error("another prefill stager owns physical payloads");
+        if (retire_peer_graphs_) {
+            // The serialized owner is switching from gathered execution to a
+            // fresh bulk cache. Retire only reproducible peer arenas before
+            // even the initial KV/token owners ask the bank for capacity.
+            ggml_backend_synchronize(backend_);
+            const auto before = bank_->snapshot();
+            retire_peer_graphs_();
+            const auto after = bank_->snapshot();
+            std::fprintf(stderr,
+                "[deepseek4] retired peer paged graph arenas at bulk begin "
+                "bank_used=%zu->%zu bank_physical=%zu->%zu\n",
+                before.used, after.used, before.physical, after.physical);
+        }
         tokens_ =
             AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_, size_t(prefix) * 4);
         std::memcpy(tokens_->data(), tokens, size_t(prefix) * 4);
