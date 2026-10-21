@@ -666,3 +666,31 @@ current transient F32 KV row, while dense masked-ring attention reads its F16
 stored version. Exact three-row versus sequential paged execution isolates
 batching correctness; it cannot prove cross-path numerical equivalence or
 whole-model output quality.
+
+
+## Fresh native integration checks (2026-10-21)
+
+A complete 32-thread native build at `997c0c7` replaced the temporary object
+overlays used for earlier checks. All six independent component cases passed
+under GDB against matching headers, executables and libraries: DSpark session,
+paged target transaction, synthetic 64K paged target transaction, expert rollback,
+paged indexer and HTTP lifecycle. GPU work was serialized with the common
+exclusive lock. These are component correctness checks, not new model throughput
+or concurrent HTTP qualification.
+
+The first large cold-prefill cone case failed its exact feature comparison. Its
+independent dense reference requested logits while reading a residual buffer
+that does not contain the final HC boundary in that mode. Commit `3872925`
+removes the unused logits request from that reference; the unchanged exact
+feature assertion then passes under GDB. The combined tail-and-logits API is
+being corrected separately rather than treating the reference correction as
+proof that every API combination is valid.
+
+Evidence is retained in
+`~/.cache/ds41-runs/integrated-native-997c0c7/components/results.json` and the
+adjacent build and per-case GDB logs, including the initial failed comparison.
+The two-slot public DSpark session numerical fixture has separately matched its
+isolated references, but its provider teardown assertion still fails; it is not
+a passing lifecycle result. Paged MTP scheduler integration and complete scratch
+admission remain unfinished. The earlier single-stream 64K throughput result
+remains the qualified performance result; these checks do not replace it.
