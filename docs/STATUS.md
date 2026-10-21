@@ -408,3 +408,19 @@ PID 922634/start ticks 12546026 on the same boot. The saved
 `mtp-handoff/restart-learning.json` therefore establishes a real process restart
 and an inconclusive reuse attempt, not successful reuse. The server then exited
 normally on SIGTERM before rebuilding the streaming metadata fix.
+
+Streaming metadata propagation is fixed in `9cdd543`: actual native speculation
+status and acceptance reach terminal usage in all three streaming APIs. Real
+emitter and HTTP fake-backend tests cover successful speculation, zero acceptance
+and a subsequent autoregressive request without stale metadata. The integrated
+HTTP lifecycle test passes after rebuilding. The next actual MTP smoke run,
+`official-integrated/mtp-stream-metadata/smoke-1k.json`, passes the unchanged strict
+qualifier: 1,024 uncached prompt tokens, all 32 committed outputs,
+`spec_decode_ran=true`, acceptance 0.850000024, and 9.0636 decode TPS. The cold
+64K test started afterward; no long-context MTP result is claimed here.
+
+Concurrent autoregressive serving and serial MTP are separate supported paths.
+Combined concurrent MTP is not implemented: its bounded session state, paged
+verification/rollback and scheduler integration are planned in
+[concurrent-mtp.md](concurrent-mtp.md). Removing current launch guards would not
+implement that feature.
