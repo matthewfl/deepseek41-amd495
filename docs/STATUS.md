@@ -531,3 +531,21 @@ validation requests across 17 requests with 65 records each, while preserving
 bounded rare-expert turnover. This closes the demonstrated record-volume
 retention defect; actual new-process saved-candidate revalidation still needs
 qualification after the change.
+
+## Two-stream retry after cached-pool reclamation
+
+The `official-integrated/concurrent-retry/` full-model rerun still fails the
+second long stream. The new retry path worked as implemented: it physically
+trimmed 1,135,215,616 bytes of cached scratch and lowered mandatory bank usage
+from 13,238,829,056 to 12,070,043,648 bytes. The attention GraphBuffer retry
+then proceeded. A later 132,345,856-byte kernel-pool request was denied with
+17,066,057,728 bytes already used in the 17,179,869,184-byte bank. Thus completed
+cached allocations were part of the first failure, but reclaiming them alone
+does not establish sufficient capacity for the remaining live compute peak.
+
+The first stream completed 13 output tokens after a 138.8-second prefill; the
+second returned an error. Neither the pair nor continuation is qualified. The
+server remained ready and idle after the error, with zero swap and PSI. Another
+long retry is deferred until actual concurrent workspace lifetimes and startup
+reservation sizing are accounted for. Its loaded process is being used for the
+bounded learning qualification after the request-aware retention correction.
