@@ -143,3 +143,8 @@ add_test(NAME checkpoint-preparation COMMAND ${Python3_EXECUTABLE} -m unittest d
 set_tests_properties(checkpoint-preparation PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30
     ENVIRONMENT "DS41_CONVERTER=$<TARGET_FILE:ds41-checkpoint-converter>")
+
+add_test(NAME checkpoint-compression-repair COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_compression_repair.py -v)
+set_tests_properties(checkpoint-compression-repair PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30)

@@ -138,6 +138,8 @@ def repair_main_metadata(checkpoint, target, identity, recipe, fingerprint, atom
     if (journal.get("schema") != 1 or journal.get("identity") != identity or
             journal.get("recipe") != recipe or journal.get("fingerprint") != fingerprint):
         raise ValueError("compression repair journal identity mismatch")
+    if any(path.stat().st_size > LIMIT for path in (old_path, new_path)):
+        raise ValueError("compression repair backups exceed bounded header window")
     old, new = old_path.read_bytes(), new_path.read_bytes()
     if (len(old) != len(new) or len(old) > LIMIT or
             hashlib.sha256(old).hexdigest() != journal["old_sha256"] or

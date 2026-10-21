@@ -2588,6 +2588,7 @@ bool DeepSeek4Backend::load_model() {
                          ggml_backend_cuda_host_spill_bytes(cfg_.device.gpu) / 1073741824.0);
         }
         if (!full_loaded) {
+            std::fprintf(stderr, "[deepseek4] model tensor load failed: %s\n", luce_last_error());
             if (prefill_attention_mode_is_approximate(cfg_.prefill_mode)) {
                 std::fprintf(stderr,
                     "[deepseek4] monolithic HIP load required for %s prefill\n",
