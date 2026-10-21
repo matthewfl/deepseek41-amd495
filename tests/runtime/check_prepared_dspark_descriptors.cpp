@@ -1,3 +1,6 @@
+#include "ggml-cuda.h"
+#include "deepseek4/mtp_graph_working_set.h"
+#include "deepseek4/prepared_model_descriptors.h"
 #include "deepseek4/prepared_dspark_descriptors.h"
 #include "deepseek4/dspark_graph_sizing.h"
 #include "prefill/random_draft_artifact.h"
@@ -62,10 +65,40 @@ static void assert_metadata(const PreparedDSparkDescriptors &owner) {
 }
 
 int main(int argc, char **argv) {
-    if (argc == 3) {
+    if (argc == 3 || argc == 4 || argc == 5) {
         auto owner = PreparedDSparkDescriptors::load(argv[1], argv[2], PlacementBackend::Hip);
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
+        if (argc >= 4) {
+            const bool hip = argc == 5 && std::string(argv[4]) == "--hip";
+            auto *backend = hip ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init();
+            assert(backend);
+            auto *buft = ggml_backend_get_default_buffer_type(backend);
+            PreparedModelDescriptorRequest request;
+            request.slots = 2;
+            request.max_context = 73728;
+            request.physical_blocks = 1152;
+            request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
+            auto target = PreparedModelDescriptors::load(argv[3], argv[2], request);
+            const auto estimate =
+                size_mtp_graph_working_set(*owner, target->weights().output, buft, {128, true});
+            std::printf(
+                "MTP graphs: retained=%zu transient=%zu named_total=%zu projection_shapes=%zu\n",
+                estimate.retained_bytes, estimate.transient_peak_bytes, estimate.total_bytes,
+                estimate.projection_shapes);
+            size_t projections = 0;
+            for (const auto &slot : estimate.projections)
+                projections += slot.charged_bytes;
+            std::printf("draft=%zu projections=%zu projection_stage=%zu greedy=%zu fallback=%zu "
+                        "draft_host_cache=%zu hidden_graph=%zu hidden_logits_host=%zu "
+                        "fallback_hidden=%zu\n",
+                        estimate.draft.charged_bytes, projections, estimate.projection_stage_bytes,
+                        estimate.greedy_head.charged_bytes, estimate.fallback_head.charged_bytes,
+                        estimate.draft_host_cache_bytes, estimate.hidden_logits.charged_bytes,
+                        estimate.hidden_logits_host_bytes,
+                        estimate.fallback_candidate_hidden_bytes);
+            ggml_backend_free(backend);
+        }
         return 0;
     }
     char temp[] = "/tmp/ds41-draft-descriptors-XXXXXX";
@@ -89,6 +122,69 @@ int main(int argc, char **argv) {
         assert(draft.arena_bytes && draft.graph_nodes && projection.arena_bytes &&
                projection.graph_nodes);
         assert_metadata(*owner);
+        auto *head =
+            ggml_new_tensor_2d(metadata.draft.core.ctx, GGML_TYPE_BF16,
+                               owner->drafter().core.n_embd, owner->drafter().core.n_vocab);
+        const auto estimate = size_mtp_graph_working_set(*owner, head, buft, {128, true});
+        assert(estimate.projection_shapes == 128 && estimate.draft_shapes == 1);
+        assert(estimate.head_shapes == 9);
+        assert(estimate.greedy_head.pinned_stage_bytes &&
+               !estimate.fallback_head.pinned_stage_bytes);
+        assert(estimate.transient_peak_bytes >= estimate.hidden_logits.charged_bytes +
+                                                    estimate.hidden_logits_host_bytes +
+                                                    estimate.fallback_candidate_hidden_bytes);
+        const auto page = [](size_t bytes) { return (bytes + 4095) / 4096 * 4096; };
+        size_t retained = estimate.draft.charged_bytes + estimate.greedy_head.charged_bytes +
+                          estimate.fallback_head.charged_bytes +
+                          page(estimate.projection_stage_bytes);
+        std::array<size_t, DSparkContextProjectionGraphSlots> arenas{}, metadata_sizes{};
+        for (int cols = 1; cols <= 128; ++cols) {
+            const auto value =
+                deepseek4_size_dspark_context_projection(owner->drafter(), cols, buft);
+            arenas[value.cache_slot] = std::max(arenas[value.cache_slot], value.arena_bytes);
+            metadata_sizes[value.cache_slot] =
+                std::max(metadata_sizes[value.cache_slot], value.metadata_bytes);
+        }
+        for (size_t slot = 0; slot < estimate.projections.size(); ++slot) {
+            assert(estimate.projections[slot].arena_bytes == arenas[slot]);
+            assert(estimate.projections[slot].metadata_bytes == metadata_sizes[slot]);
+            retained += estimate.projections[slot].charged_bytes;
+        }
+        retained += estimate.draft_host_cache_bytes;
+        assert(retained == estimate.retained_bytes);
+        assert(estimate.total_bytes == retained + estimate.transient_peak_bytes);
+        assert(estimate.transient_host_capacity_bytes ==
+               estimate.hidden_logits_host_bytes + estimate.fallback_candidate_hidden_bytes);
+        // Mirror the actual fill-assign paths, including a temporary empty
+        // logical window. Fixed maximum shapes must not ratchet capacities.
+        for (size_t bytes : {estimate.draft_host_padding_bytes, estimate.draft_host_mask_bytes,
+                             estimate.draft_host_scale_bytes}) {
+            std::vector<float> cache;
+            const size_t count = bytes / sizeof(float);
+            for (int round = 0; round < 32; ++round) {
+                cache.assign(count, 0.f);
+                assert(cache.capacity() == count);
+                cache.assign(0, 0.f);
+                assert(cache.capacity() == count);
+            }
+        }
+        const auto short_window = size_mtp_graph_working_set(*owner, head, buft, {7, true});
+        assert(short_window.projection_shapes == 7 && !short_window.projections[0].charged_bytes);
+        assert(short_window.draft.charged_bytes == estimate.draft.charged_bytes);
+        bool unprojected_rejected = false;
+        try {
+            (void)size_mtp_graph_working_set(*owner, head, buft, {8, false});
+        } catch (const std::invalid_argument &) {
+            unprojected_rejected = true;
+        }
+        assert(unprojected_rejected);
+        bool rejected = false;
+        try {
+            (void)size_mtp_graph_working_set(*owner, head, buft, {129, true});
+        } catch (const std::invalid_argument &) {
+            rejected = true;
+        }
+        assert(rejected);
     }
     auto fails = [&] {
         bool failed = false;

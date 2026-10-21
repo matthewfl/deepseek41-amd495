@@ -1,3 +1,4 @@
+#include "dspark_head_bindings.h"
 // DeepSeek-V4-Flash DSpark speculative decode: DFlashTarget adapter + spec loop.
 //
 // The drafter (DSparkDrafter, deepseek4_dspark.{h,cpp}) proposes block_size
@@ -380,22 +381,6 @@ struct MtpDecodeWorkspacePhase {
     }
 };
 #endif
-
-// Build the DraftWeights shim the target-agnostic dspark head expects (only the
-// DSpark head fields + n_embd are read).
-DraftWeights make_dspark_shim(const DSparkDrafter & d) {
-    DraftWeights dw{};
-    dw.n_embd = d.core.n_embd;
-    dw.dspark.enabled = d.dspark_enabled;
-    dw.dspark.markov_rank = d.markov_rank;
-    dw.dspark.vocab_size = d.vocab_size;
-    dw.dspark.confidence_dim = d.confidence_dim;
-    dw.dspark.markov_w1 = d.markov_w1;
-    dw.dspark.markov_w2 = d.markov_w2;
-    dw.dspark.confidence_w = d.confidence_w;
-    dw.dspark.confidence_b = d.confidence_b;
-    return dw;
-}
 
 // Owns the serial call's numerical resources, not its borrowed request/cache
 // bindings. Declaration order is intentional: rollback and target snapshots

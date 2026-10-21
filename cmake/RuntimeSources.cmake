@@ -35,6 +35,7 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_backend.cpp
     src/deepseek4/sequence_quality_owner.cpp
     src/deepseek4/deepseek4_dspark.cpp
+    src/deepseek4/mtp_graph_working_set.cpp
     src/deepseek4/deepseek4_dspark_spec.cpp
     src/deepseek4/deepseek4_cluster.cpp
     src/deepseek4/deepseek4_vision.cpp
