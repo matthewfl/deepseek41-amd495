@@ -21,6 +21,7 @@ endfunction()
 ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-candidate-native-oracle tests/runtime/check_candidate_native_oracle.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-indexer tests/runtime/check_paged_indexer.cpp)
+ds41_gpu_fixture(ds41-gpu-paged-history tests/runtime/check_paged_history_gpu.cpp)
 target_compile_definitions(ds41-gpu-paged-indexer PRIVATE
     $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
 ds41_gpu_fixture(ds41-gpu-dspark-session tests/runtime/check_dspark_session.cpp)
