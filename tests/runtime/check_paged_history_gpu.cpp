@@ -36,7 +36,7 @@ struct Pipeline {
              ggml_tensor *index, ggml_tensor *map, ggml_tensor *mask,
              ggml_tensor *index_mask, int position, bool mapped,
              ggml_tensor *emitted_comp = nullptr, ggml_tensor *emitted_index = nullptr,
-             ggml_tensor *emitted_row = nullptr) {
+             ggml_tensor *emitted_row = nullptr, ggml_tensor *sinks = nullptr) {
         auto *ctx = context.value;
         graph = ggml_new_graph_custom(ctx, 1024, false);
         if (emitted_row) {
@@ -65,6 +65,9 @@ struct Pipeline {
         topk_end = ggml_graph_n_nodes(graph);
         output = ggml_flash_attn_ext(ctx, q, kv, kv, mask, 1.f / std::sqrt(512.f), 0, 0);
         ggml_flash_attn_ext_set_prec(output, GGML_PREC_F32);
+        if (sinks) ggml_flash_attn_ext_add_sinks(output, sinks);
+        ggml_flash_attn_ext_set_ds4_inverse_rope(output, position, 10000.f, 1.f / 16.f,
+                                               1.f, 1.f, 32.f, 1.f, 4096, true);
         ggml_flash_attn_ext_set_ds4_sparse(output, raw_rows, raw_rows, -keep, 32);
         ggml_flash_attn_ext_set_ds4_indexer_topk(output, selected);
         if (mapped) ggml_flash_attn_ext_set_ds4_paged_kv(output, compressed, map);
@@ -109,7 +112,10 @@ template<class T> std::vector<T> read(ggml_tensor *tensor) {
     ggml_backend_tensor_get(tensor, result.data(), 0, result.size() * sizeof(T));
     return result;
 }
-void check_case(ggml_backend_t backend, int tokens, bool emitted) {
+void check_case(ggml_backend_t backend, int tokens, bool emitted, unsigned seed,
+                float query_scale = 1.f) {
+    setenv("GGML_CUDA_MLA_STREAM_TOPK", "0", 1);
+    setenv("GGML_CUDA_MLA_STREAM_WMMA", "0", 1);
     const int visible = tokens / 4 + int(emitted);
     const int logical = ((visible + 127) / 128) * 128 + 128; // masked bucket tail
     const int pages = (logical + 31) / 32 + 2; // compressed rows per128-token page
@@ -119,6 +125,7 @@ void check_case(ggml_backend_t backend, int tokens, bool emitted) {
     auto *query = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, dimension, 1, heads);
     auto *iq = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 128, index_heads, 1);
     auto *weights = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, index_heads, 1);
+    auto *sinks = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, heads);
     auto *raw = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, dimension, raw_rows);
     auto *compressed = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, dimension, physical);
     auto *index = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, 128, physical);
@@ -131,11 +138,11 @@ void check_case(ggml_backend_t backend, int tokens, bool emitted) {
     Buffer buffer;
     buffer.value = ggml_backend_alloc_ctx_tensors(ctx, backend);
     assert(buffer.value);
-    std::mt19937 random(495 + tokens + int(emitted));
+    std::mt19937 random(seed + tokens + int(emitted));
     std::uniform_real_distribution<float> value(-.25f, .25f);
-    for (auto *tensor : {query, iq, weights, raw, compressed, index}) {
+    for (auto *tensor : {query, iq, weights, sinks, raw, compressed, index}) {
         std::vector<float> values(size_t(ggml_nelements(tensor)));
-        for (float &item : values) item = value(random);
+        for (float &item : values) item = value(random) * (tensor == query ? query_scale : 1.f);
         if (tensor->type == GGML_TYPE_F16) {
             std::vector<ggml_fp16_t> half(values.size());
             for (size_t i = 0; i < half.size(); ++i) half[i] = ggml_fp32_to_fp16(values[i]);
@@ -164,9 +171,9 @@ void check_case(ggml_backend_t backend, int tokens, bool emitted) {
     const int64_t physical_append = rows[size_t(visible - 1)];
     ggml_backend_tensor_set(emitted_row, &physical_append, 0, sizeof(physical_append));
     Pipeline old(backend, query, iq, weights, raw, compressed, index, map, mask, index_mask, tokens + int(emitted) * 4, false,
-                 emitted ? emitted_comp : nullptr, emitted ? emitted_index : nullptr, emitted ? emitted_row : nullptr);
+                 emitted ? emitted_comp : nullptr, emitted ? emitted_index : nullptr, emitted ? emitted_row : nullptr, sinks);
     Pipeline mapped(backend, query, iq, weights, raw, compressed, index, map, mask, index_mask, tokens + int(emitted) * 4, true,
-                    emitted ? emitted_comp : nullptr, emitted ? emitted_index : nullptr, emitted ? emitted_row : nullptr);
+                    emitted ? emitted_comp : nullptr, emitted ? emitted_index : nullptr, emitted ? emitted_row : nullptr, sinks);
     const size_t payload = ggml_backend_buffer_get_size(buffer.value) +
         ggml_gallocr_get_buffer_size(old.allocator, 0) +
         ggml_gallocr_get_buffer_size(mapped.allocator, 0);
@@ -193,8 +200,41 @@ void check_case(ggml_backend_t backend, int tokens, bool emitted) {
     std::fprintf(stderr, "oracle context=%d emit=%d logical=%d physical=%d topk=exact attention_nmse=%.12g maxabs=%.12g\n",
                  tokens, emitted, logical, physical, nmse, maximum);
     assert(nmse <= 1e-12 && maximum <= 2e-6);
-    old.timings(backend, "gathered", tokens, emitted);
-    mapped.timings(backend, "mapped", tokens, emitted);
+    if (seed == 495 && query_scale == 1.f) {
+        old.timings(backend, "gathered", tokens, emitted);
+        mapped.timings(backend, "mapped", tokens, emitted);
+    }
+    // Production numerical policy: F16 Q/K/V/P, F32 accumulation/output.
+    // Compare against the same F32 scalar query/raw-ring contract, including
+    // nonrepresentable current values, per-head sinks, masks and both RoPEs.
+    setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
+    setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
+    const size_t launches = ggml_backend_cuda_get_mla_stream_topk_launch_count();
+    mapped.compute(backend);
+    assert(ggml_backend_cuda_get_mla_stream_topk_launch_count() > launches);
+    assert(read<int32_t>(mapped.selected) == old_topk);
+    const auto approximate = read<float>(mapped.output);
+    double wmma_error = 0, wmma_maximum = 0, reference_peak = 0;
+    for (size_t i = 0; i < reference.size(); ++i) {
+        assert(std::isfinite(approximate[i]));
+        const double delta = double(approximate[i]) - reference[i];
+        wmma_error += delta * delta;
+        wmma_maximum = std::max(wmma_maximum, std::abs(delta));
+        reference_peak = std::max(reference_peak, std::abs(double(reference[i])));
+    }
+    const double wmma_nmse = wmma_error / std::max(energy, 1e-30);
+    const bool stressed = query_scale > 1.f;
+    const double nmse_limit = stressed ? 2e-5 : 2e-7;
+    const double absolute_limit = stressed ? .01 * reference_peak + 1e-5
+                                         : std::max(5e-5, .002 * reference_peak);
+    std::fprintf(stderr,
+        "wmma context=%d emit=%d seed=%u qscale=%.1f topk=exact dispatched=1 nmse=%.12g maxabs=%.12g peak=%.12g limits=%.12g/%.12g attention_pipeline_ms=%.6f\n",
+        tokens, emitted, seed, query_scale, wmma_nmse, wmma_maximum, reference_peak,
+        nmse_limit, absolute_limit, mapped.time(backend, 0, ggml_graph_n_nodes(mapped.graph)));
+    assert(wmma_nmse <= nmse_limit && wmma_maximum <= absolute_limit);
+    // Restore the exact scalar control for malformed-index checks below.
+    setenv("GGML_CUDA_MLA_STREAM_TOPK", "0", 1);
+    setenv("GGML_CUDA_MLA_STREAM_WMMA", "0", 1);
     // Invalid IDs may occur only in invisible padding. Exercise the scorer's
     // checked-load rule separately: the old get_rows baseline cannot safely
     // dereference malformed IDs. Unmask these entries for the indexer so the
@@ -218,7 +258,10 @@ int main() {
     auto backend = ggml_backend_cuda_init(0);
     assert(backend);
     for (int tokens : {32768, 65536})
-        for (bool emitted : {false, true}) check_case(backend, tokens, emitted);
+        for (bool emitted : {false, true})
+            for (unsigned seed : {495u, 733u})
+                for (float query_scale : {1.f, 8.f, 64.f})
+                    check_case(backend, tokens, emitted, seed, query_scale);
     ggml_backend_synchronize(backend);
     ggml_backend_free(backend);
 }
