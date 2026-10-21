@@ -128,6 +128,8 @@ int main(int argc, char **argv) {
                 w, ggml_backend_cpu_buffer_type(), request);
             assert(envelope.topology_cases && envelope.native_bytes && envelope.host_bytes);
             assert(envelope.retained_small_ffn_bytes);
+            assert(envelope.shared_hc_native_bytes && envelope.shared_hc_host_bytes &&
+                   envelope.shared_hc_metadata_bytes);
             assert(!envelope.kernel_scratch.complete); // CPU metadata is not a HIP pool qualification.
             assert(!envelope.kernel_scratch.reason.empty());
             request.maximum_chunk_rows = 6144;

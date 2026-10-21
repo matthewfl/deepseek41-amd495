@@ -12101,6 +12101,9 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     DeepSeek4PrefillOwnerEnvelope result;
     result.maximum_context = request.max_context;
     result.maximum_chunk_rows = request.maximum_chunk_rows;
+    result.shared_hc_native_bytes = concrete.shared_hc_native_bytes;
+    result.shared_hc_host_bytes = concrete.shared_hc_host_bytes;
+    result.shared_hc_metadata_bytes = concrete.shared_hc_metadata_bytes;
     result.cache_and_selection_bytes = prefill_owner_sum(
         pinned(concrete.cache_native_bytes), pinned(concrete.selection_native_bytes));
     size_t metadata = 0, pre_metadata = 0, post_metadata = 0, engram_metadata = 0;

@@ -68,6 +68,9 @@ struct DeepSeek4PrefillOwnerEnvelope {
     size_t shared_attention_ffn_bytes = 0, retained_small_ffn_bytes = 0;
     size_t hc_pre_bytes = 0, hc_post_bytes = 0, engram_apply_bytes = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
+    // Shared model mirrors: report separately, admit once across executors.
+    size_t shared_hc_native_bytes = 0, shared_hc_host_bytes = 0;
+    size_t shared_hc_metadata_bytes = 0;
     GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
 };
 DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
