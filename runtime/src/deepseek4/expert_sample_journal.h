@@ -22,11 +22,14 @@ void consume_sample_records(const ds41_sample_tail &tail, bool paged,
         cursor.request = request;
         cursor.sequence = 0;
     }
+    // Speculative verification can discard a partially rejected batch of
+    // optional samples while retaining its accepted KV prefix. Absolute token
+    // positions can therefore have gaps relative to the journal counter.
     for (const auto &record : tail.records) {
         if (record.sequence > cursor.sequence && record.sequence <= tail.counter &&
             record.request_hash &&
             (paged || (record.request_hash == request &&
-                       record.position == tail.base_position + record.sequence - 1))) {
+                       record.position >= tail.base_position))) {
             offer(generation, record);
         }
     }

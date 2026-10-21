@@ -200,6 +200,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     };
     std::shared_ptr<PagedJournalState> paged_journal_;
     bool paged_journal_mode_ = false;
+    std::array<ds41_sample_row,DS41_SAMPLE_MAX_ROWS> verification_rows_{};
 
     struct Ready {
         Key key;
@@ -486,6 +487,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             throw CapacityDeferred(
                 "baseline readiness degraded by host memory pressure; recovery is asynchronous");
     }
+    const ds41_sample_row *verification_rows(int64_t position, size_t count);
     bool execution_ready() const noexcept;
     void wait_for_execution_ready(const std::function<bool()> &cancelled = {}) const;
     std::shared_ptr<void> acquire_expert_routes(const void *weights, const ggml_tensor *ids,
@@ -873,8 +875,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         if (owner_freeze_) {
             if (owner_freeze_->keep_journal)
                 throw std::logic_error("release committed transaction before another graph");
-            if (transaction && active_hot_ && !sequential_q1_verification)
-                throw std::logic_error("native mixed batched verification is not qualified");
+            if (transaction && active_hot_ && !sequential_q1_verification &&
+                owner_freeze_->purpose == TransactionPurpose::inspection)
+                throw std::logic_error("diagnostic freeze does not admit mixed batched verification");
             if (owner_freeze_->purpose == TransactionPurpose::inspection)
                 return; // Diagnostic model snapshot explicitly freezes its versions.
             // Speculation selects the best ready versions on every invocation.
@@ -940,7 +943,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             throw;
         }
     }
-    void after_graph(hipStream_t stream, bool successful_q1 = true) {
+    void after_graph(hipStream_t stream, bool successful_q1 = true, size_t verified_rows = 0) {
         const auto after_begin = std::chrono::steady_clock::now();
         owner(stream);
         if (owner_freeze_) {
@@ -948,6 +951,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 throw std::logic_error("graph completed after transaction commit");
             if (successful_q1)
                 ++owner_freeze_->q1_forwards;
+            else if (verified_rows>0 && verified_rows<=DS41_SAMPLE_MAX_ROWS &&
+                     owner_freeze_->purpose == TransactionPurpose::speculation)
+                owner_freeze_->batch_forwards+=verified_rows;
             else
                 owner_freeze_->invalid_forward = true;
             try {

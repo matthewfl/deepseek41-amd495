@@ -11885,7 +11885,8 @@ bool deepseek4_step_layer_range(
 #if defined(LUCE_BACKEND_HIP)
         if(w.adaptive_runtime){
             try{
-                w.adaptive_runtime->after_graph(adaptive_stream,vrc>0&&n_tokens==1);
+                w.adaptive_runtime->after_graph(adaptive_stream,vrc>0&&n_tokens==1,
+                                                vrc>0?size_t(n_tokens):0);
                 const auto stats=w.adaptive_runtime->stats();
                 if(vrc>0&&n_tokens==1&&stats.steps%16==0){
                     const auto phases=w.adaptive_runtime->phase_timings();

@@ -57,6 +57,15 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
     return std::static_pointer_cast<void>(state);
 }
 
+const ds41_sample_row *AdaptiveMixedRegistry::verification_rows(int64_t position,size_t count) {
+    if (position<0 || count<1 || count>DS41_SAMPLE_MAX_ROWS || !maintenance_request_hash_)
+        throw std::invalid_argument("invalid bounded verification observation rows");
+    for (size_t i=0;i<count;++i)
+        verification_rows_[i]={maintenance_request_hash_,uint64_t(position)+i,
+                               std::max<uint64_t>(1,capture_generation_),1};
+    return verification_rows_.data();
+}
+
 hipError_t AdaptiveMixedRegistry::refresh_journal_epochs(hipStream_t stream) noexcept {
     if (journal_stride_ <= size_t(2*experts_)) return hipSuccess;
     for (const auto &entry : layers_) {

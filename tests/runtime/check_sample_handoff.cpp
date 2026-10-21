@@ -50,6 +50,17 @@ int main() {
     consume_sample_records(tail, false, 15, 15, cursor, count);
     assert(offered == 2); // next request sequence starts at one again
 
+    tail.counter = 2;
+    tail.records[0].sequence = 2;
+    tail.records[0].position = tail.base_position + 7;
+    consume_sample_records(tail, false, 15, 15, cursor, count);
+    assert(offered == 3); // accepted KV can advance past discarded observations
+    tail.counter = 3;
+    tail.records[0].sequence = 3;
+    tail.records[0].position = tail.base_position - 1;
+    consume_sample_records(tail, false, 15, 15, cursor, count);
+    assert(offered == 3); // stale positions still cannot enter the current cohort
+
     // Feed the same production journal consumer into the real pinned worker,
     // then run the real compact quantizer and artifact store on a tiny expert.
     // This is expert-output error testing, with no full-model/token-rank gate.

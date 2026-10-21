@@ -457,12 +457,20 @@ bool init_pinned_rollback(const DeepSeek4Cache & cache, DeepSeek4SpecRollback & 
     const size_t total = assign_rollback_spans(cache, rb);
     if (total == 0) return false;
 
-    ggml_backend_dev_t device = ggml_backend_get_device(backend);
-    ggml_backend_buffer_type_t buft =
-        device ? ggml_backend_dev_host_buffer_type(device) : nullptr;
-    if (!buft) return false;
-
-    rb.pinned_buf = ggml_backend_buft_alloc_buffer(buft, total);
+    if (rb.pinned_allocator) {
+        rb.pinned_context=ggml_init({2*ggml_tensor_overhead(),nullptr,true});
+        if (!rb.pinned_context) throw std::bad_alloc();
+        ggml_new_tensor_1d(rb.pinned_context,GGML_TYPE_I8,int64_t(total));
+        rb.pinned_buf=rb.pinned_allocator(rb.pinned_context);
+        if (!rb.pinned_buf)
+            throw std::runtime_error("bounded MTP tail rollback arena exhausted");
+    } else {
+        ggml_backend_dev_t device = ggml_backend_get_device(backend);
+        ggml_backend_buffer_type_t buft =
+            device ? ggml_backend_dev_host_buffer_type(device) : nullptr;
+        if (!buft) return false;
+        rb.pinned_buf = ggml_backend_buft_alloc_buffer(buft, total);
+    }
     if (!rb.pinned_buf) return false;
     rb.pinned_base =
         static_cast<uint8_t *>(ggml_backend_buffer_get_base(rb.pinned_buf));
@@ -621,12 +629,14 @@ void restore_rollback_state(ggml_backend_t backend, ggml_tensor * t,
 void spec_rollback_save(const DeepSeek4Cache & cache, DeepSeek4SpecRollback & rb,
                         ggml_backend_t backend, bool async_copy,
                         bool pinned_copy, int raw_pos, int raw_count) {
+    if (rb.pinned_allocator && !backend)
+        throw std::invalid_argument("admitted MTP rollback requires an execution backend");
     // Device staging does not depend on the legacy async/pinned switches:
     // without them every row would otherwise be a blocking host copy.
-    const bool use_device = backend && device_rollback_enabled() &&
+    const bool use_device = !rb.pinned_allocator && backend && device_rollback_enabled() &&
         init_device_rollback(cache, rb, backend);
     ggml_backend_t saved_backend =
-        (use_device || async_copy || pinned_copy) ? backend : nullptr;
+        (use_device || async_copy || pinned_copy || rb.pinned_allocator) ? backend : nullptr;
     if (rb.async_backend && rb.async_backend != saved_backend) {
         ggml_backend_synchronize(rb.async_backend);
     }
@@ -635,7 +645,7 @@ void spec_rollback_save(const DeepSeek4Cache & cache, DeepSeek4SpecRollback & rb
     rb.raw_count = std::clamp(raw_count, 0, kRollbackMaxTokens);
     rb.layers.resize(cache.layers.size());
     const bool use_pinned =
-        !use_device && pinned_copy && init_pinned_rollback(cache, rb, backend);
+        !use_device && (pinned_copy || rb.pinned_allocator) && init_pinned_rollback(cache, rb, backend);
     rb.uses_pinned_copy = use_pinned;
     rb.uses_device_copy = use_device;
     const bool use_staged = use_device || use_pinned;
@@ -976,6 +986,7 @@ DeepSeek4SpecRollback::~DeepSeek4SpecRollback() {
     if (pinned_buf) {
         ggml_backend_buffer_free(pinned_buf);
     }
+    if (pinned_context) ggml_free(pinned_context);
     if (device_buf) {
         ggml_backend_buffer_free(device_buf);
     }
@@ -1218,6 +1229,7 @@ bool run_deepseek4_dspark_spec_decode(
             q_cap = full_snap ? v : std::min(v, fast_cap);
         }
     }
+    if (target_w.adaptive_runtime) q_cap=std::min(q_cap,DS41_SAMPLE_MAX_ROWS);
     if (seq_verify_mode &&
         q_cap > DS4_CONSERVATIVE_VERIFY_MAX_TOKENS) {
         std::fprintf(stderr,
@@ -1259,10 +1271,6 @@ bool run_deepseek4_dspark_spec_decode(
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     std::shared_ptr<MtpDecodeWorkspacePhase> adaptive_workspace_phase;
     if(target_w.adaptive_runtime) {
-        if(!reference_exact) {
-            std::fprintf(stderr,"[ds4-spec] adaptive mixed MTP requires LUCE_DS4_SPEC_REFERENCE_EXACT=1; batched mixed verification remains unqualified\n");
-            return false;
-        }
         try {
             auto runtime=target_w.adaptive_runtime;
             runtime->require_execution_ready();
@@ -1271,7 +1279,10 @@ bool run_deepseek4_dspark_spec_decode(
                 throw std::runtime_error("native MTP journal was not admitted inside its weight reservation");
             const int64_t max_end=std::min<int64_t>(target_cache.max_ctx,
                 int64_t(committed)+std::max(0,n_gen)+std::max(0,block)+1);
-            if(drafter.adaptive_short_rollback_allocator&&max_end<=512) {
+            if (!full_snap) {
+                if (!drafter.adaptive_short_rollback_allocator)
+                    throw std::runtime_error("MTP bounded tail rollback arena was not admitted");
+            } else if(drafter.adaptive_short_rollback_allocator&&max_end<=512) {
                 // This permanently charged bounded arena belongs to the same
                 // <=8GiB draft reservation, never a workspace/free-memory loan.
                 adaptive_snapshot_allocator=drafter.adaptive_short_rollback_allocator;
@@ -1315,6 +1326,8 @@ bool run_deepseek4_dspark_spec_decode(
                                  std::move(adaptive_snapshot_allocator));
     DraftWeights dw = make_dspark_shim(drafter);
     DeepSeek4SpecRollback rollback;
+    if (target_w.adaptive_runtime && !full_snap)
+        rollback.pinned_allocator=drafter.adaptive_short_rollback_allocator;
     DeepSeek4StepTelemetry tel{};
     if (timing) target.set_telemetry(&tel);
 
@@ -2076,9 +2089,11 @@ bool run_deepseek4_dspark_spec_decode(
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
         if(adaptive_transaction) {
             auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
-            const bool committed_journal=target_w.adaptive_runtime->commit_owner_freeze_journal(stream,uint64_t(accept));
-            if(!committed_journal)
-                std::fprintf(stderr,"[ds4-spec] committed journal dropped: target q1 success count did not match retained prefix=%d\n",accept);
+            const bool retain_learning=full_snap || accept==q;
+            const bool committed_journal=retain_learning &&
+                target_w.adaptive_runtime->commit_owner_freeze_journal(stream,uint64_t(accept));
+            if(!committed_journal && retain_learning)
+                std::fprintf(stderr,"[ds4-spec] incomplete target journal discarded retained_prefix=%d\n",accept);
             // The bonus was emitted but is not in KV yet. It is deliberately
             // excluded; the next transaction records it as that step's seed.
             adaptive_transaction.reset();

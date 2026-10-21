@@ -246,6 +246,10 @@ struct DeepSeek4SpecRollback {
     std::vector<Layer> layers;
     std::vector<uint8_t> hc_state;
     PinnedSpan pinned_hc;
+    // Adaptive serving borrows its already-admitted bounded MTP arena.
+    // Its size depends on touched compressor/raw-ring rows, never full context.
+    std::function<ggml_backend_buffer_t(ggml_context*)> pinned_allocator;
+    ggml_context *pinned_context = nullptr;
     ggml_backend_buffer_t pinned_buf = nullptr;
     uint8_t * pinned_base = nullptr;
     // Device-resident staging with the same span layout as pinned_buf: save

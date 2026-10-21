@@ -594,7 +594,7 @@ static bool ds4_build_fused_verify_graph(
         cluster_nodes.push_back(engram_keys_all);
     }
     ex.q = q;
-    if(paged_mode && w.adaptive_runtime) {
+    if(w.adaptive_runtime && (paged_mode || q>1 || !capture_ids.empty())) {
         if(q>5 || hybrid)return false;
         ex.adaptive_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,q);
         ggml_set_input(ex.adaptive_rows);
@@ -2287,6 +2287,11 @@ static int ds4_try_fused_verify_step(
     const bool pinned_io =
         vc.stage.reserve(backend, ds4_fused_stage_bytes(w, *fg, *ex, q, hooks));
     vc.stage.reset();
+#if defined(LUCE_BACKEND_HIP)
+    if (ex->adaptive_rows && w.adaptive_runtime)
+        ds4_fv_set(ex->adaptive_rows,w.adaptive_runtime->verification_rows(kv_start,size_t(q)),
+                    size_t(q)*sizeof(ds41_sample_row));
+#endif
     // The async read needs a place in the stream right before its consumer:
     // the cluster's Engram broadcast callback (after layer 0's attention),
     // which the graph has only when it was built for the hybrid cluster path.
