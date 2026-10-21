@@ -72,10 +72,26 @@ in Git. Component correctness and full-model qualification are distinguished bel
   request with baseline holes: 19 groups / 378 MB demand-loaded, 16 waits
   totaling 0.575 seconds, healthy output and zero swap. Aggregate holes did not
   increase, and extra optional retirement was not observed during idle pressure.
-  Source review identified an idle-owner guard that blocks reclamation when
-  baseline coverage is incomplete; this liveness gap is not yet fixed.
+  Commit `eec4806` fixes the idle-owner guard that blocked reclamation with
+  incomplete baseline coverage. A real GPU regression released optional
+  physical charge 106,496→0 bytes using idle ticks only. Full-model pressure
+  acceptance of this fix remains pending.
   Quiet recovery was not established in the bounded 20-second observation.
-- The standard CPU workflow currently passes **56/56** registered tests.
+- The last complete CPU workflow passed **56/56** registered tests; subsequent
+  focused configuration and upload tests also passed. The coherent `72c08a5`
+  build passed all six selected GPU regressions with actual executor defaults,
+  including exact baseline/wide/WMMA engine controls, MTP session ownership,
+  idle reclamation and the new expert-batching oracle.
+
+Single-slot adaptive MTP now uses one multirow expert FFN per layer instead of
+one per proposed token (`72c08a5`). All 24 actual-dimension native/compact/mixed
+operator cases were bit-identical to independent q1 evaluation, with correct
+route counters and retained sample identities. Compact/mixed q3–5 operator
+speedups were approximately 1.19–1.32×; this is not an end-to-end TPS claim.
+A separate diagnostic branch (`fb7d77c`) reduces execution-cache capacity from
+16 to 12 GiB with the same hard pool bounds and 8 GiB host reserve. Startup
+admits full baseline plus MTP on this machine. Its full-model run is pending;
+the smaller allowance is not yet a production default or a universal shape bound.
 
 ## Implemented system
 
