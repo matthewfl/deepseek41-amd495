@@ -1686,8 +1686,9 @@ ggml_cuda_pool_fragment ggml_cuda_size_top_k_pool(const ggml_tensor *op, int dev
             // QSA batches only the block/tiled radix routes. Every other
             // large route recurses into a generic CUB sort, rejected below.
             if (!topk_qsa_rows_in_one_call(columns, device)) {
-                result.reason = "QSA device-wide sort temporary size is not qualified";
-                return result;
+                // Production serializes these rows through the generic path;
+                // scratch lifetime is one row, not their aggregate row count.
+                rows = 1;
             }
             if (topk_qsa_block_radix(columns, device)) {
                 if (columns > 5120) {
@@ -1712,13 +1713,18 @@ ggml_cuda_pool_fragment ggml_cuda_size_top_k_pool(const ggml_tensor *op, int dev
             result.supported = true; result.reason = nullptr; return result;
         }
 #endif
-        if (columns > 1024) { result.reason = "generic CUB/argsort scratch is not qualified"; return result; }
 #if defined(GGML_CUDA_USE_CUB) || defined(GGML_CUDA_USE_HIPCUB)
-        const size_t shared = size_t(next_power_of_2(columns)) * sizeof(int);
-        if (shared > ggml_cuda_info().devices[device].smpb) {
-            result.reason = "CUB sort selected by shared-memory limit"; return result;
-        }
         result.add(topk_elements(topk_elements(rows, size_t(columns)), sizeof(int)));
+        const size_t shared = size_t(next_power_of_2(columns)) * sizeof(int);
+        if (columns > 1024 || shared > ggml_cuda_info().devices[device].smpb) {
+            const auto sort = ggml_cuda_size_argsort_cub_pool(int(columns), int(rows),
+                GGML_SORT_ORDER_DESC, device);
+            if (!sort.supported) { result.reason = sort.reason; return result; }
+            result.transient_charge = ggml_cuda_pool_checked_add(result.transient_charge, sort.transient_charge);
+            result.largest_request = std::max(result.largest_request, sort.largest_request);
+        }
+#else
+        if (columns > 1024) { result.reason = "generic top-k has no available sorting backend"; return result; }
 #endif
         result.supported = true; result.reason = nullptr; return result;
 #endif

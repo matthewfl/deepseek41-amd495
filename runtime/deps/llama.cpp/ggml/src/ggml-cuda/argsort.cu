@@ -1,4 +1,5 @@
 #include "argsort.cuh"
+#include "pool-sizing.h"
 
 #ifdef GGML_CUDA_USE_CUB
 #    include <cub/cub.cuh>
@@ -33,6 +34,53 @@ static __global__ void init_offsets(int * offsets, const int ncols, const int nr
 #endif  // STRIDED_ITERATOR_AVAILABLE
 
 #if defined(GGML_CUDA_USE_CUB) || defined(GGML_CUDA_USE_HIPCUB)
+template <class OffsetIterator>
+static cudaError_t argsort_cub_temporary_size(size_t &temp_storage_bytes, float *temp_keys,
+                                              int *temp_indices, int *dst, int ncols, int nrows,
+                                              ggml_sort_order order, bool is_capturing,
+                                              OffsetIterator offset_begin,
+                                              OffsetIterator offset_end, cudaStream_t stream) {
+    if (order == GGML_SORT_ORDER_ASC) {
+        if (nrows == 1) {
+            return (DeviceRadixSort::SortPairs(nullptr, temp_storage_bytes, temp_keys,
+                                               temp_keys,         // keys (in-place)
+                                               temp_indices, dst, // values (indices)
+                                               ncols, 0, sizeof(float) * 8, stream));
+        } else if (is_capturing) {
+            return (DeviceSegmentedRadixSort::SortPairs(
+                nullptr, temp_storage_bytes, temp_keys, temp_keys, // keys (in-place)
+                temp_indices, dst,                                 // values (indices)
+                ncols * nrows, nrows,                              // num items, num segments
+                offset_begin, offset_end, 0, sizeof(float) * 8, stream));
+        } else {
+            return (DeviceSegmentedSort::SortPairs(nullptr, temp_storage_bytes, temp_keys,
+                                                   temp_keys,            // keys (in-place)
+                                                   temp_indices, dst,    // values (indices)
+                                                   ncols * nrows, nrows, // num items, num segments
+                                                   offset_begin, offset_end, stream));
+        }
+    } else {
+        if (nrows == 1) {
+            return (DeviceRadixSort::SortPairsDescending(nullptr, temp_storage_bytes, temp_keys,
+                                                         temp_keys,         // keys (in-place)
+                                                         temp_indices, dst, // values (indices)
+                                                         ncols, 0, sizeof(float) * 8, stream));
+        } else if (is_capturing) {
+            return (DeviceSegmentedRadixSort::SortPairsDescending(
+                nullptr, temp_storage_bytes, temp_keys, temp_keys, temp_indices, dst, ncols * nrows,
+                nrows, offset_begin, offset_end, 0, sizeof(float) * 8, stream));
+        } else {
+            return (DeviceSegmentedSort::SortPairsDescending(
+                nullptr, temp_storage_bytes, temp_keys, temp_keys, temp_indices, dst, ncols * nrows,
+                nrows, offset_begin, offset_end, stream));
+        }
+    }
+}
+
+static size_t argsort_elements(int columns, int rows) {
+    return ggml_cuda_pool_checked_mul(size_t(columns), size_t(rows));
+}
+
 void argsort_f32_i32_cuda_cub(ggml_cuda_pool & pool,
                               const float *    x,
                               int *            dst,
@@ -40,8 +88,8 @@ void argsort_f32_i32_cuda_cub(ggml_cuda_pool & pool,
                               const int        nrows,
                               ggml_sort_order  order,
                               cudaStream_t     stream) {
-    ggml_cuda_pool_alloc<int>   temp_indices_alloc(pool, ncols * nrows);
-    ggml_cuda_pool_alloc<float> temp_keys_alloc(pool, ncols * nrows);
+    ggml_cuda_pool_alloc<int>   temp_indices_alloc(pool, argsort_elements(ncols, nrows));
+    ggml_cuda_pool_alloc<float> temp_keys_alloc(pool, argsort_elements(ncols, nrows));
 
     int *   temp_indices = temp_indices_alloc.get();
     float * temp_keys    = temp_keys_alloc.get();
@@ -74,40 +122,9 @@ void argsort_f32_i32_cuda_cub(ggml_cuda_pool & pool,
     is_capturing = (capture_status != cudaStreamCaptureStatusNone);
 #endif  // USE_CUDA_GRAPH
 
-    if (order == GGML_SORT_ORDER_ASC) {
-        if (nrows == 1) {
-            CUDA_CHECK(DeviceRadixSort::SortPairs(nullptr, temp_storage_bytes, temp_keys, temp_keys,  // keys (in-place)
-                                                  temp_indices, dst,  // values (indices)
-                                                  ncols, 0, sizeof(float) * 8, stream));
-        } else if (is_capturing) {
-            CUDA_CHECK(DeviceSegmentedRadixSort::SortPairs(
-                nullptr, temp_storage_bytes, temp_keys, temp_keys,  // keys (in-place)
-                temp_indices, dst,                                  // values (indices)
-                ncols * nrows, nrows,                               // num items, num segments
-                offset_iterator, offset_iterator + 1, 0, sizeof(float) * 8, stream));
-        } else {
-            CUDA_CHECK(DeviceSegmentedSort::SortPairs(nullptr, temp_storage_bytes, temp_keys,
-                                                      temp_keys,             // keys (in-place)
-                                                      temp_indices, dst,     // values (indices)
-                                                      ncols * nrows, nrows,  // num items, num segments
-                                                      offset_iterator, offset_iterator + 1, stream));
-        }
-    } else {
-        if (nrows == 1) {
-            CUDA_CHECK(DeviceRadixSort::SortPairsDescending(nullptr, temp_storage_bytes, temp_keys,
-                                                            temp_keys,          // keys (in-place)
-                                                            temp_indices, dst,  // values (indices)
-                                                            ncols, 0, sizeof(float) * 8, stream));
-        } else if (is_capturing) {
-            CUDA_CHECK(DeviceSegmentedRadixSort::SortPairsDescending(
-                nullptr, temp_storage_bytes, temp_keys, temp_keys, temp_indices, dst, ncols * nrows, nrows,
-                offset_iterator, offset_iterator + 1, 0, sizeof(float) * 8, stream));
-        } else {
-            CUDA_CHECK(DeviceSegmentedSort::SortPairsDescending(nullptr, temp_storage_bytes, temp_keys, temp_keys,
-                                                                temp_indices, dst, ncols * nrows, nrows,
-                                                                offset_iterator, offset_iterator + 1, stream));
-        }
-    }
+    CUDA_CHECK(argsort_cub_temporary_size(temp_storage_bytes, temp_keys,
+        temp_indices, dst, ncols, nrows, order, is_capturing,
+        offset_iterator, offset_iterator + 1, stream));
 
     ggml_cuda_pool_alloc<uint8_t> temp_storage_alloc(pool, temp_storage_bytes);
     void *                        d_temp_storage = temp_storage_alloc.get();
@@ -146,6 +163,55 @@ void argsort_f32_i32_cuda_cub(ggml_cuda_pool & pool,
 }
 #endif  // GGML_CUDA_USE_CUB || GGML_CUDA_USE_HIPCUB
 
+ggml_cuda_pool_fragment ggml_cuda_size_argsort_cub_pool(int columns, int rows,
+                                                        ggml_sort_order order, int device) {
+    ggml_cuda_pool_fragment result;
+    result.reason = "unqualified CUB sort/capture backend";
+#if defined(GGML_CUDA_USE_HIPCUB) && !defined(USE_CUDA_GRAPH)
+    if (columns < 1 || rows < 1 || rows == INT_MAX || device < 0 ||
+        device >= ggml_cuda_info().device_count ||
+        (order != GGML_SORT_ORDER_ASC && order != GGML_SORT_ORDER_DESC))
+        return result;
+    try {
+        const size_t elements = argsort_elements(columns, rows);
+        if (elements > INT_MAX) {
+            result.reason = "CUB item count exceeds execution int range";
+            return result;
+        }
+        struct DeviceRestore {
+            int prior;
+            ~DeviceRestore() { ggml_cuda_set_device(prior); }
+        } restore{ggml_cuda_get_device()};
+        ggml_cuda_set_device(device);
+        size_t temporary = 0;
+        // rocPRIM's null-temporary query reads no tensor or offset payload.
+        // Pass separate null iterators; never form an offset from a null pointer.
+        int *offset_begin = nullptr, *offset_end = nullptr;
+        const auto status =
+            argsort_cub_temporary_size(temporary, nullptr, nullptr, nullptr, columns, rows, order,
+                                       false, offset_begin, offset_end, nullptr);
+        if (status != cudaSuccess) {
+            result.reason = "hipCUB temporary-size query failed";
+            return result;
+        }
+        result.add(ggml_cuda_pool_checked_mul(elements, sizeof(int)));
+        result.add(ggml_cuda_pool_checked_mul(elements, sizeof(float)));
+        result.add(ggml_cuda_pool_checked_mul(size_t(rows) + 1, sizeof(int)));
+        result.add(temporary);
+        result.supported = true;
+        result.reason = nullptr;
+    } catch (const std::bad_alloc &) {
+        result.reason = "CUB scratch request overflow";
+    }
+#else
+    GGML_UNUSED(columns);
+    GGML_UNUSED(rows);
+    GGML_UNUSED(order);
+    GGML_UNUSED(device);
+#endif
+    return result;
+}
+
 // Bitonic sort implementation
 template<typename T>
 static inline __device__ void ggml_cuda_swap(T & a, T & b) {
@@ -163,6 +229,7 @@ static inline __device__ void ggml_cuda_swap(T & a, T & b) {
 #else
 #    define GGML_ARGSORT_SHFL_XOR(v, mask) __shfl_xor_sync(0xffffffffu, (v), (mask))
 #endif
+
 
 template<ggml_sort_order order>
 static __global__ void k_argsort_f32_i32(const float * x, int * dst, const int capacity, int ncols_pad,

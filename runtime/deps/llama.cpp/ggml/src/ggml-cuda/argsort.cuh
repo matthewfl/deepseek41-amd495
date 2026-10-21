@@ -19,3 +19,8 @@ void argsort_f32_i32_cuda_bitonic(const float *   x,
                                   const int       nrows,
                                   ggml_sort_order order,
                                   cudaStream_t    stream);
+
+#include "pool-sizing.h"
+// Eager HIP null-temporary query, mirroring production sort dispatch.
+ggml_cuda_pool_fragment ggml_cuda_size_argsort_cub_pool(
+    int columns, int rows, ggml_sort_order order, int device);
