@@ -88,7 +88,9 @@ SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
         }
         state->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
             b_.backend_, b_.cfg_.device.gpu, b_.w_, *b_.spec_drafter_, state->target,
-            slot.cur_pos, input.token, input.max_new_tokens, state->budget,
+            // Session lifetime follows its remaining context. The scheduler's
+            // iteration cap is applied by step(), and can change next round.
+            slot.cur_pos, input.token, slots_.max_context() - slot.cur_pos, state->budget,
             target_windows_.at(size_t(input.slot)), state->sampler ? &*state->sampler : nullptr, {}, std::move(host_scratch)});
         if (!state->session->initialize(target_features_.at(size_t(input.slot))))
             throw std::runtime_error("DeepSeek4 MTP feature initialization failed");
