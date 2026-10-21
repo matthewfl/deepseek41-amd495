@@ -96,6 +96,26 @@ class ServerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "draft preparation"):
             config.command(Path('/server'))
 
+    def test_official_mtp_startup_prepares_main_before_draft(self):
+        config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n')
+        converter = Path('/converter')
+        calls = []
+        def main(checkpoint, state, executable, threads):
+            calls.append(('main', checkpoint, state, executable, threads))
+            return Path('/prepared/main.gguf'), Path('/prepared/experts.json')
+        def draft(checkpoint, state, executable, threads):
+            self.assertEqual(calls[0][0], 'main')
+            calls.append(('draft', checkpoint, state, executable, threads))
+            return Path('/prepared/draft.gguf')
+        with patch('prepare_checkpoint.prepare', side_effect=main), patch(
+                'prepare_checkpoint.prepare_draft', side_effect=draft):
+            prepared = config.prepared(converter)
+        self.assertEqual(calls[0][1:], calls[1][1:])
+        command = prepared.command(Path('/server'))
+        self.assertEqual(command[1], '/prepared/main.gguf')
+        self.assertEqual(command[-2:], ['--draft', '/prepared/draft.gguf'])
+        self.assertEqual(prepared.hot_index, Path('/prepared/experts.json'))
+
     def test_mtp_owns_single_copy_placement_without_legacy_override(self):
         config=self.load('[model]\ncheckpoint="weights"\nmtp=true\n')
         env=config.environment({'LUCE_DS4_DRAFT_SWAP':'1', 'LUCE_DS41_MTP_HOST_MAPPED':'0'})

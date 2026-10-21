@@ -5,6 +5,9 @@ checkpoint = "/path/to/DeepSeek-V4.1-Flash-1017"
 # Explicit imports remain available for previously prepared artifacts.
 prepared_model = ""
 hot_index = ""
+# Optional DSpark speculation; requires concurrency = 1.
+# The server prepares the draft from the same official checkpoint.
+mtp = false
 
 [server]
 host = "127.0.0.1"
