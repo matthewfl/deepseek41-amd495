@@ -142,3 +142,27 @@ against an independent decoded oracle, with output canaries and full refund on
 retirement. Graph buffers and opaque BLAS allocations are separate component
 domains in this test. The existing narrow/default/explicit-F32 output matrix
 also passes. Evidence: `/tmp/ds41-matrix-pack-fixture.log`.
+
+### Engram projection result rounding
+
+The three Engram projection construction sites now share a precision policy:
+native MXFP8 products use the backend default; every other weight codec retains
+an explicit F32 request. This preserves the legacy F16 accumulation safeguard.
+The native wide path still uses BF16 operands and F32 accumulation, with BF16
+result rounding before F32 graph storage. Widths 1–8 retain their existing GEMV
+arithmetic. No KV state or persistent weight representation changes.
+
+The model-free full Engram fixture independently decodes the weights, computes
+a F32 projection, and rounds that projection through BF16 before the complete
+nonlinear Engram update. It also compares projection and complete update against
+the previous F32-output reference. Widths 1, 8, 9, 32 and 513 pass. Rounded-oracle
+projection NMSE is at most 5.27e-9 and complete-update NMSE at most 2.06e-13;
+the tiny nonzero projection difference is a BF16 tie affected by accumulation
+order. Against the old F32 result, projection NMSE is at most 2.99e-6 and
+complete-update NMSE at most 1.14e-8; maximum update error is 0.000755 against
+reference peak 0.744. The fixture separately enforces the tight rounded oracle
+and a 1e-5 NMSE / 1% peak error budget against the old F32 reference.
+
+Evidence: `/tmp/ds41-engram-rounded.log`. These are component numerical checks;
+full-model quality and the expected Engram phase speedup still require the next
+actual model run.

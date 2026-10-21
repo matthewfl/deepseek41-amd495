@@ -14,6 +14,13 @@
 
 namespace luce::common {
 
+void deepseek4_engram_projection_precision(ggml_tensor * product,
+                                           const ggml_tensor * weight) {
+    if (weight->type != GGML_TYPE_MXFP8) {
+        ggml_mul_mat_set_prec(product, GGML_PREC_F32);
+    }
+}
+
 bool DeepSeek4EngramHasher::init(const DeepSeek4Weights & w, std::string * err) {
     const auto & e = w.engram;
     n_layers_ = 0;
@@ -82,9 +89,7 @@ ggml_tensor * deepseek4_build_engram_apply(ggml_context * ctx,
             projection = ggml_cast(ctx, projection, GGML_TYPE_F32);
         }
         kv = ggml_mul_mat(ctx, projection, keys);
-        // The F16 projection must accumulate in F32: with F16 accumulation (the
-        // BLAS default on gfx1151) the update drifts past 2e-3 of its RMS.
-        ggml_mul_mat_set_prec(kv, GGML_PREC_F32);
+        deepseek4_engram_projection_precision(kv, projection);
     }
     GGML_ASSERT(kv->ne[0] == L.engram_wkv->ne[1] && kv->ne[1] == n_tokens);
     ggml_tensor * key = ggml_view_3d(ctx, kv, n_embd, n_hc, n_tokens,

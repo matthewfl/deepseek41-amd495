@@ -12,8 +12,9 @@
 
 // No checkpoint: exercise native row264 projection through the ordinary Engram
 // graph, including the wide-column BF16 GEMM fallback (no kv_pre bypass).
-static std::vector<float> evaluate(ggml_backend_t backend, int tokens, bool native) {
+static std::vector<float> evaluate(ggml_backend_t backend, int tokens, int mode) {
     using namespace luce::common;
+    const bool native = mode == 1;
     constexpr int width=32, copies=4, key_width=256, projected_width=width*(copies+1);
     ggml_init_params params{256*ggml_tensor_overhead()+ggml_graph_overhead_custom(256,false),nullptr,true};
     auto *ctx=ggml_init(params);
@@ -47,8 +48,16 @@ static std::vector<float> evaluate(ggml_backend_t backend, int tokens, bool nati
     ggml_backend_tensor_set(h,hidden.data(),0,ggml_nbytes(h));
     ggml_backend_tensor_set(keys,input.data(),0,ggml_nbytes(keys));
     auto *projection=ggml_mul_mat(ctx,layer.engram_wkv,keys);
-    ggml_mul_mat_set_prec(projection,GGML_PREC_F32);
-    auto *out=deepseek4_build_engram_apply(ctx,h,keys,layer,width,copies,1e-6f);
+    // Independent decoded-weight oracle: keep F32 accumulation, then impose
+    // the native wide result rounding before the complete nonlinear apply.
+    if (native) deepseek4_engram_projection_precision(projection, layer.engram_wkv);
+    else ggml_mul_mat_set_prec(projection, GGML_PREC_F32);
+    if (mode == 2 && tokens > 8) {
+        projection = ggml_cast(ctx, ggml_cast(ctx, projection, GGML_TYPE_BF16), GGML_TYPE_F32);
+    }
+    ggml_set_output(projection);
+    auto *out=deepseek4_build_engram_apply(ctx,h,keys,layer,width,copies,1e-6f,nullptr,
+                                         native ? nullptr : projection);
     auto *graph=ggml_new_graph_custom(ctx,256,false);
     ggml_build_forward_expand(graph,projection);
     ggml_build_forward_expand(graph,out);
@@ -64,23 +73,44 @@ static std::vector<float> evaluate(ggml_backend_t backend, int tokens, bool nati
     return result;
 }
 int main() {
+    std::cout << std::unitbuf;
     auto backend=ggml_backend_cuda_init(0);
     assert(backend);
-    for(int tokens:{1,32}) {
-        const auto reference=evaluate(backend,tokens,false), actual=evaluate(backend,tokens,true);
-        const size_t projection_size=160*tokens;
-        for (int part=0;part<2;++part) {
-        double error=0,energy=0; float max_error=0;
-        const size_t begin=part?projection_size:0, end=part?actual.size():projection_size;
-        for(size_t i=begin;i<end;++i) {
-            assert(std::isfinite(actual[i]) && std::isfinite(reference[i]));
-            const float delta=actual[i]-reference[i];
-            error+=double(delta)*delta; energy+=double(reference[i])*reference[i];
-            max_error=std::max(max_error,std::abs(delta));
-        }
-        const double nmse=error/std::max(energy,1e-20);
-        std::cout<<"Engram native MXFP8 tokens="<<tokens<<" component="<<(part?"apply":"projection")<<" NMSE="<<nmse<<" max_error="<<max_error<<'\n';
-        assert(nmse<1e-8 && max_error<1e-3f);
+    for (int tokens : {1, 8, 9, 32, 513}) {
+        const auto legacy = evaluate(backend, tokens, 0);
+        const auto reference = evaluate(backend, tokens, 2);
+        const auto actual = evaluate(backend, tokens, 1);
+        const size_t projection_size = 160 * tokens;
+        for (int comparison = 0; comparison < 2; ++comparison) {
+            const auto & expected = comparison ? legacy : reference;
+            for (int part = 0; part < 2; ++part) {
+                double error = 0, energy = 0;
+                float max_error = 0, reference_peak = 0;
+                const size_t begin = part ? projection_size : 0;
+                const size_t end = part ? actual.size() : projection_size;
+                for (size_t i = begin; i < end; ++i) {
+                    assert(std::isfinite(actual[i]) && std::isfinite(expected[i]));
+                    const float delta = actual[i] - expected[i];
+                    error += double(delta) * delta;
+                    energy += double(expected[i]) * expected[i];
+                    max_error = std::max(max_error, std::abs(delta));
+                    reference_peak = std::max(reference_peak, std::abs(expected[i]));
+                }
+                const double nmse = error / std::max(energy, 1e-20);
+                std::cout << "Engram tokens=" << tokens
+                          << " reference=" << (comparison ? "old-F32" : "rounded-oracle")
+                          << " component=" << (part ? "apply" : "projection")
+                          << " NMSE=" << nmse << " max_error=" << max_error
+                          << " reference_peak=" << reference_peak << '\n';
+                if (!comparison || tokens <= 8) {
+                    assert(nmse < 1e-8 && max_error < 1e-3f);
+                } else {
+                    // BF16 rounding budget screened separately from the exact
+                    // rounded oracle; never relax the complete-apply oracle.
+                    assert(nmse < 1e-5);
+                    assert(max_error < .01f * std::max(reference_peak, 1e-6f));
+                }
+            }
         }
     }
     ggml_backend_free(backend);

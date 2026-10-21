@@ -247,6 +247,12 @@ private:
 
 // ── 3. the apply ──────────────────────────────────────────────────────────
 
+// Native MXFP8 wide products use BF16 operands and F32 accumulation. Their
+// default result rounding is safe for Engram; other codecs retain the explicit
+// F32 request required to avoid low-precision accumulation on this hardware.
+void deepseek4_engram_projection_precision(ggml_tensor * product,
+                                           const ggml_tensor * weight);
+
 // Builds the Engram update for one layer as a ggml subgraph.
 //   h:    [n_embd, n_hc, n_tokens] F32, the residual copies entering the layer
 //   keys: [cols * key_len, n_tokens] F32, the decoded rows of every token,

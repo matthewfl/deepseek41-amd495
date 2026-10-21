@@ -799,7 +799,7 @@ static bool ds4_build_fused_verify_graph(
                         ggml_view_2d(ctx, L.engram_wkv, L.engram_wkv->ne[0], rows - done,
                                      L.engram_wkv->nb[1], (size_t) done * L.engram_wkv->nb[1]),
                         keys);
-                    ggml_mul_mat_set_prec(rest, GGML_PREC_F32);
+                    deepseek4_engram_projection_precision(rest, L.engram_wkv);
                     kv_pre = ggml_concat(ctx, kv_pre, rest, 0);
                 }
             }
@@ -1679,7 +1679,7 @@ static bool ds4_build_fused_verify_graph(
                             ggml_view_2d(ctx, Le.engram_wkv, Le.engram_wkv->ne[0], rows,
                                          Le.engram_wkv->nb[1], (size_t) engram_r0 * Le.engram_wkv->nb[1]),
                             keys_e);
-                        ggml_mul_mat_set_prec(part, GGML_PREC_F32);
+                        deepseek4_engram_projection_precision(part, Le.engram_wkv);
                         ggml_build_forward_expand(gf, part);
                         cluster_nodes.push_back(part);
                         engram_kv_parts[(size_t) engram_e].push_back(part);
