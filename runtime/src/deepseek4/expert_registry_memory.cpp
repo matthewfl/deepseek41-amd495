@@ -366,8 +366,10 @@ void AdaptiveMixedRegistry::bind_mandatory_workspace(
     if (mandatory_workspace_bank_ && mandatory_workspace_bank_ != bank)
         throw std::logic_error("replace mandatory workspace only after model teardown");
     mandatory_workspace_bank_ = std::move(bank);
-    mandatory_workspace_bank_->pause(pressure_.pause_promotions || pressure_.severe || stopping_ ||
-                                     failed_.load() || metadata_failed_.load());
+    // The bank is the already-admitted inference promise, not optional cache
+    // growth. Freezing it during promotion hysteresis deadlocks progress: even
+    // tiny HC constants cannot allocate, while reclamation waits for this job.
+    mandatory_workspace_bank_->pause(stopping_ || failed_.load() || metadata_failed_.load());
 }
 
 void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision &decision) {
@@ -397,8 +399,7 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
         if (decision.pause_promotions || decision.severe)
             cancel_pending_upgrades_locked();
         if (mandatory_workspace_bank_)
-            mandatory_workspace_bank_->pause(decision.pause_promotions || decision.severe ||
-                                             stopping_ || failed_.load() ||
+            mandatory_workspace_bank_->pause(stopping_ || failed_.load() ||
                                              metadata_failed_.load());
     }
     wake_.notify_one();

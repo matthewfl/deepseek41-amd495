@@ -101,7 +101,15 @@ int main() {
         [](size_t,void *dest,size_t n){std::memset(dest,0,n);});
     assert(registry->submit_compact_candidate(0,0,std::move(candidate),0,""));
     assert(registry->stats().ready==1);
+    auto mandatory=MandatoryWorkspaceBank::create_pinned(pool,1u<<20);
+    registry->bind_mandatory_workspace(mandatory);
     registry->notify_pressure({true,false,0,PressureReason::moderate});
+    assert(!mandatory->snapshot().paused);
+    // Ordinary pressure pauses optional promotions, never the execution
+    // workspace promise needed to finish the foreground request and drain.
+    auto permit=mandatory->try_acquire(4096,MandatoryWorkspaceBank::Domain::Foreground);
+    assert(permit);
+    permit.reset();
     const auto release_deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     while(registry->candidate_budget().stats()[0]) {
         assert(std::chrono::steady_clock::now()<release_deadline);
