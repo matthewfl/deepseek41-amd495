@@ -5,10 +5,12 @@ HTTP serving, native execution, expert residency, quantization and idle refineme
 The native code incorporates the existing Lucebox/GGML work directly; building or
 launching does not use another checkout or a preserved experiment binary.
 
-**Implementation is incomplete.** The existing fast executor and adaptive worker
-are consolidated here. Official-checkpoint preparation is connected to startup,
-but full-model preparation and serving still need integrated qualification. Existing
-prepared IQ2/Q2 imports remain an explicit compatibility path. See [current status](docs/STATUS.md).
+**Implementation is incomplete.** Official-checkpoint preparation and single-stream
+serving have passed a complete cold 64K request at 512.28 prefill TPS and 10.753
+decode TPS, plus serial KV reuse. Concurrent 64K serving, pressure recovery,
+cold-process learned-artifact reuse and continued MTP remain unqualified.
+Prepared IQ2/Q2 imports remain an explicit compatibility path. See
+[current status](docs/STATUS.md) for the measured configuration and remaining work.
 
 ## Build and check
 
@@ -118,9 +120,10 @@ E4M3 codes and E8M0 scales in the existing MXFP8 execution layout.
 Engram remains FP8 plus its original scales, interleaved into disk-backed rows.
 Preparation reports progress, resumes at completed tensor boundaries after
 interruption, and atomically publishes a checkpoint-identified artifact manifest.
-Subsequent starts reuse compatible artifacts. This path has synthetic CPU coverage
-and real-checkpoint metadata/layout validation; full-model startup and its memory
-headroom still need integrated qualification.
+Subsequent starts reuse compatible artifacts. This path has synthetic CPU coverage,
+real-checkpoint metadata/layout validation and completed full-model startup with
+a cold 64K inference request. Memory-pressure recovery and concurrent 64K serving
+require separate qualification.
 
 The same preparation component also builds an independent native MTP artifact
 from the checkpoint's `mtp.*` tensors. It retains official expert FP4 values and
