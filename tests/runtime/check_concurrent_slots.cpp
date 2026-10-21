@@ -10,6 +10,10 @@
 #include <vector>
 using namespace luce::common;
 int main() {
+    assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,true));
+    assert(!ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,false));
+    assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Exact,false));
+    assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Sparse,false));
     PagedKvPool pool(32,2,4);
     SeqSlotManager slots(pool,64);
     SamplerCfg sampler;

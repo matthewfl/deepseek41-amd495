@@ -1,0 +1,101 @@
+import json
+import math
+from pathlib import Path
+import sys
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import qualify_concurrency as qualify
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        with self.server.lock:
+            active = self.server.active
+        body = json.dumps({'server': {'active_requests': active, 'phase': 'decode'}}).encode()
+        self.send_response(200)
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        marker = body['messages'][0]['content']
+        with self.server.lock:
+            self.server.active += 1
+        try:
+            self.server.barrier.wait(3)
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream')
+            self.end_headers()
+            if self.server.heartbeats:
+                for _ in range(40):
+                    self.wfile.write(b': heartbeat\n\n')
+                    self.wfile.flush()
+                    time.sleep(.05)
+                return
+            time.sleep(.35)  # Let the metrics observer witness the live pair.
+            usage = {'prompt_tokens': 1024, 'completion_tokens': 8,
+                     'timings': {'prefilled_tokens': 1024, 'cached_prefix_tokens': 0,
+                                 'prefill_ms': 100, 'decode_ms': 200}}
+            for event in ({'id': marker, 'choices': [{'delta': {'content': marker}}]}, {'id': marker, 'usage': usage}):
+                self.wfile.write(('data: ' + json.dumps(event) + '\n\n').encode())
+            self.wfile.write(b'data: [DONE]\n\n')
+            self.wfile.flush()
+        except (OSError, threading.BrokenBarrierError):
+            pass
+        finally:
+            with self.server.lock:
+                self.server.active -= 1
+
+
+class ConcurrentAcceptanceTests(unittest.TestCase):
+    def setUp(self):
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.server.active = 0
+        self.server.lock = threading.Lock()
+        self.server.barrier = threading.Barrier(2)
+        self.server.heartbeats = False
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.url = f'http://127.0.0.1:{self.server.server_port}'
+        self.messages = [[{'role': 'user', 'content': marker}] for marker in ('ORBIT_A', 'MAPLE_B')]
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+
+    def test_actual_parallel_http_streams_and_metrics(self):
+        results, telemetry = qualify.run_pair(self.url, self.messages, 64, 1024, 5)
+        self.assertEqual(telemetry['peak_active_requests'], 2)
+        self.assertTrue(telemetry['saw_two_decoding'])
+        for index, result in enumerate(results):
+            qualify.validate_stream(result, self.messages[index][0]['content'],
+                                    self.messages[1-index][0]['content'], 1024)
+            self.assertEqual(result['committed_output_tokens'], 8)
+
+    def test_hard_deadline_cancels_even_when_heartbeats_keep_socket_alive(self):
+        self.server.heartbeats = True
+        started = time.monotonic()
+        with self.assertRaises(TimeoutError):
+            qualify.run_pair(self.url, self.messages, 64, 1024, .6)
+        self.assertLess(time.monotonic() - started, 2)
+
+    def test_finite_api_numbers_and_private_marker_checks(self):
+        with self.assertRaises(ValueError):
+            qualify.finite_numbers({'usage': [1, math.nan]})
+        result = {'response_id': 'test-A', 'usage': {}, 'generated_text': 'ORBIT_A MAPLE_B', 'actual_prompt_tokens': 65536,
+                  'committed_output_tokens': 8, 'cached_prefix_tokens': 0, 'prefilled_tokens': 65536}
+        with self.assertRaisesRegex(ValueError, 'other conversation'):
+            qualify.validate_stream(result, 'ORBIT_A', 'MAPLE_B', 65536)
+        result.update(generated_text='ORBIT_A', cached_prefix_tokens=65520, prefilled_tokens=16)
+        qualify.validate_stream(result, 'ORBIT_A', 'MAPLE_B', 65536, True, 65536)
+        result.update(cached_prefix_tokens=0, prefilled_tokens=65536)
+        with self.assertRaisesRegex(ValueError, 'reuse'):
+            qualify.validate_stream(result, 'ORBIT_A', 'MAPLE_B', 65536, True, 65536)

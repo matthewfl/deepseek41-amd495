@@ -57,6 +57,10 @@ endforeach()
 add_test(NAME server-config COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_server_config.py -v)
 set_tests_properties(server-config PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+add_test(NAME concurrent-acceptance-client COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_concurrency.py -v)
+set_tests_properties(concurrent-acceptance-client PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+
 add_test(NAME http-benchmark COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_benchmark.py -v)
 set_tests_properties(http-benchmark PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
@@ -76,6 +80,16 @@ find_library(DS41_URING_LIBRARY uring REQUIRED)
 target_include_directories(ds41_engram_test_support PRIVATE ${DS41_URING_INCLUDE_DIR})
 target_compile_definitions(ds41_engram_test_support PRIVATE LUCE_HAVE_LIBURING=1)
 target_link_libraries(ds41_engram_test_support PRIVATE ${DS41_URING_LIBRARY})
+
+if(DS41_BUILD_SERVER)
+    add_executable(ds41-paged-launch tests/runtime/check_paged_launch.cpp)
+    target_compile_features(ds41-paged-launch PRIVATE cxx_std_17)
+    target_compile_options(ds41-paged-launch PRIVATE -UNDEBUG)
+    target_include_directories(ds41-paged-launch PRIVATE runtime/src runtime/src/common)
+    target_link_libraries(ds41-paged-launch PRIVATE luce_common)
+    add_test(NAME ds41-paged-launch COMMAND ds41-paged-launch)
+    set_tests_properties(ds41-paged-launch PROPERTIES LABELS cpu TIMEOUT 10)
+endif()
 
 if(DS41_BUILD_SERVER AND UNIX)
     # Executes real transport, worker and disk-cache code with a model-free

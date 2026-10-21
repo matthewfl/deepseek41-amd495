@@ -30,6 +30,12 @@ class BenchmarkTests(unittest.TestCase):
         self.assertTrue(result["performance_sample_complete"])
         self.assertEqual(measured["generated_text"], "some output")
 
+    def test_one_stream_cannot_change_response_identity(self):
+        response = self.stream([{"id": "first", "choices": [{"delta": {"content": "a"}}]},
+                                {"id": "other", "usage": {"completion_tokens": 1}}])
+        with self.assertRaisesRegex(RuntimeError, "identity"):
+            benchmark.read_stream(response, benchmark.time.monotonic())
+
     def test_cached_decode_is_separate_from_cold_prefill_qualification(self):
         usage = {"prompt_tokens": 65600, "completion_tokens": 128,
                  "timings": {"prefilled_tokens": 8, "cached_prefix_tokens": 65592,

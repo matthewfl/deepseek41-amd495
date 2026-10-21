@@ -1,7 +1,14 @@
 #pragma once
 #include "common/concurrency/seq_engine.h"
+#include "common/prefill_attention_mode.h"
 #include <stdexcept>
 namespace luce::common {
+// Dense bulk staging is implemented for the adaptive local executor; legacy
+// paged owners retain their existing exact/sparse capability restriction.
+inline bool ds41_paged_prefill_allowed(PrefillAttentionMode mode,bool adaptive) {
+    return mode==PrefillAttentionMode::Exact||mode==PrefillAttentionMode::Sparse||
+        (adaptive&&mode==PrefillAttentionMode::Dense);
+}
 inline StepPlanLimits ds41_adaptive_paged_limits(int slots, int decode_rows) {
     if (slots < 1 || slots > 4 || decode_rows < 0 || decode_rows > slots)
         throw std::invalid_argument("invalid adaptive paged cohort");

@@ -1,4 +1,5 @@
 #include "quality_forced_decode.h"
+#include "adaptive_paged_policy.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
 #include "../common/mandatory_workspace_cuda_provider.h"
@@ -3192,14 +3193,13 @@ bool DeepSeek4Backend::init() {
         (cfg_.max_concurrency < 1 ||
          cfg_.max_concurrency > DEEPSEEK4_MAX_PAGED_SEQUENCES ||
          cfg_.device.is_layer_split() ||
-         (cfg_.prefill_mode != PrefillAttentionMode::Exact &&
-          cfg_.prefill_mode != PrefillAttentionMode::Sparse) ||
+         !ds41_paged_prefill_allowed(cfg_.prefill_mode,adaptive_paged) ||
          cfg_.fused_decode || cfg_.fused_verify_f16_kv ||
          env_flag_enabled("LUCE_DS4_FUSED_DECODE") ||
          spec_requested_)) {
         std::fprintf(stderr,
-            "[deepseek4] paged serving requires 1..%d local slots, exact "
-            "or sparse prefill, and autoregressive non-fused decode\n",
+            "[deepseek4] paged serving requires 1..%d local slots, exact/sparse "
+            "or adaptive dense prefill, and autoregressive non-fused decode\n",
             DEEPSEEK4_MAX_PAGED_SEQUENCES);
         return false;
     }

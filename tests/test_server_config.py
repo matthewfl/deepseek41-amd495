@@ -69,8 +69,8 @@ class ServerConfigTests(unittest.TestCase):
         self.assertEqual(command[:2], [str(binary), str(config.prepared_model)])
         self.assertNotIn("--profile", command)
 
-    def test_serial_live_prefix_reuse_is_enabled_without_copied_snapshots(self):
-        for concurrency, slots in ((1, "1"), (2, "0")):
+    def test_serial_alias_and_concurrent_paged_prefix_reuse_are_enabled(self):
+        for concurrency, slots in ((1, "1"), (2, "2"), (4, "4")):
             config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\n'
                                f'[server]\nconcurrency={concurrency}\n')
             command = config.command(ROOT / "build/server/ds41-server")

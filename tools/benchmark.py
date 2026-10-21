@@ -71,6 +71,7 @@ def read_stream(response, started: float) -> dict:
     finished = False
     error = None
     content = []
+    response_id = None
     for raw in response:
         line = raw.decode("utf-8").strip()
         if not line.startswith("data:"):
@@ -80,6 +81,10 @@ def read_stream(response, started: float) -> dict:
             finished = True
             break
         event = json.loads(data)
+        if event.get("id"):
+            if response_id is not None and response_id != event["id"]:
+                raise RuntimeError("stream changed response identity")
+            response_id = event["id"]
         if event.get("error"):
             error = event["error"]
         if event.get("usage"):
@@ -96,7 +101,8 @@ def read_stream(response, started: float) -> dict:
     if not finished or usage is None:
         raise RuntimeError("incomplete stream: final usage and [DONE] are required")
     return {"usage": usage, "time_to_first_token_s": first_token,
-            "wall_s": time.monotonic() - started, "generated_text": "".join(content)}
+            "wall_s": time.monotonic() - started, "generated_text": "".join(content),
+            "response_id": response_id}
 
 
 def summarize(measured: dict, target: int, requested_output: int) -> dict:

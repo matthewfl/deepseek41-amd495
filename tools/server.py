@@ -114,7 +114,7 @@ class ServerConfig:
             "--target-device", "hip:0", "--max-ctx", str(self.context),
             "--ds4-prefill", "dense", "--chunk", str(self.chunk),
             "--max-concurrency", str(self.concurrency),
-            "--prefix-cache-slots", "1" if self.concurrency == 1 else "0",
+            "--prefix-cache-slots", str(self.concurrency),
             "--disk-prefix-cache", "off",
         ] + (["--draft", str(self.draft_model)] if self.mtp else [])
 

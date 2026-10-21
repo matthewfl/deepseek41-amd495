@@ -270,10 +270,13 @@ std::string check_feature_compatibility(
             if (target_backend != PlacementBackend::Hip) {
                 return "DeepSeek4 paged attention requires a local HIP target";
             }
+            // The adaptive local backend supports dense bulk staging. Its
+            // resolved runtime capability is checked during backend init.
             if (args.ds4_prefill_mode != PrefillAttentionMode::Exact &&
-                args.ds4_prefill_mode != PrefillAttentionMode::Sparse) {
-                return "DeepSeek4 paged attention requires --ds4-prefill exact "
-                       "or sparse";
+                args.ds4_prefill_mode != PrefillAttentionMode::Sparse &&
+                args.ds4_prefill_mode != PrefillAttentionMode::Dense) {
+                return "DeepSeek4 paged attention requires --ds4-prefill exact, "
+                       "sparse, or adaptive dense";
             }
             if (args.ds4_fused_decode || args.ds4_fused_verify_f16_kv) {
                 return "DeepSeek4 paged attention requires non-fused "
