@@ -14,8 +14,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
   All 7,680 baseline groups remained resident, with **zero demand loads,
   zero waits and zero swap**. The generated text exactly matched the prior
   12 GiB run. Decode improved **32.75%** over 7.810 TPS; the prior prefill was
-  518.413 TPS. Both runs use one active request with concurrency2 configured,
-  context limit73,728, chunk8,192 and32 threads. Main experts remain
+  518.413 TPS. Both runs use one active request with concurrency 2 configured,
+  context limit 73,728, chunk 8,192 and 32 threads. Main experts remain
   IQ2_XXS gate/up plus Q2_K down; no optional native FP4 upgrades were
   resident. Other tensors retain the official-preserving BF16/FP8 policy and
   native MTP; canonical compressed KV remains F16. No
@@ -24,12 +24,12 @@ in Git. Component correctness and full-model qualification are distinguished bel
   with healthy readiness and no demand or swap. The 1K/32 smoke measured
   184.196 prefill / 12.343 decode TPS.
   A subsequent 65,800-token continuation generated all 128 outputs at
-  **9.630 decode TPS**, acceptance0.6786. It reused65,535 prompt tokens but
-  recomputed265 tokens in28.723 s. Thus the cold benchmark clears both goals,
-  while the continued workload remains below the decode target. The current
-  scheduler intentionally discards generated KV on retirement and publishes
-  prompt checkpoints only; completion-prefix reuse is being implemented with
-  consumed/delivered-token validation. Evidence: `continued-64k-128.json`.
+  **9.630 decode TPS**, acceptance 0.6786. It reused 65,535 prompt tokens but
+  recomputed 265 tokens in 28.723 s. Thus the cold benchmark clears both goals,
+  while the continued workload remains below the decode target. That
+  benchmark binary discarded generated KV on retirement and published prompt
+  checkpoints only; the completion-prefix fix below now has component
+  qualification with consumed/delivered-token validation. Evidence: `continued-64k-128.json`.
   Evidence: `~/.cache/ds41-runs/paged-wmma/mtp-prefix-commit/`
   (`cold-64k-256.json`, matching metrics, `post-64k-short.json`,
   `build-evidence.json`, `server-gdb.log`). Binary SHA256:
@@ -47,15 +47,15 @@ in Git. Component correctness and full-model qualification are distinguished bel
   cancellation, disconnected clients and image requests are conservatively
   excluded when unsafe. The bounded engine fixture passes exact restored KV,
   feature, position and next-token comparisons against cold q1 execution;
-  baseline/wide/WMMA controls also passed (four GPU checks in14.38s under GDB).
+  baseline/wide/WMMA controls also passed (four GPU checks in 14.38 s under GDB).
   The focused CPU eligibility test passes. Actual HTTP continuation reuse is
   still pending the next full-model load. Evidence:
   `~/.cache/ds41-runs/completion-kv-gpu-312ad2d/`.
 - **Wider-width investigation:** three actual native-MXFP8 projection shapes
   with synthetic weights were measured under the same production TLS overrides
-  and executor defaults. All12 q2–5 results were bit-exact to q1. Combined
-  per-layer burst time was q3=0.600ms, q4=1.044ms and q5=1.575ms; production q5
-  uses4+1 columns. This does not support blindly raising the cap from3.
+  and executor defaults. All 12 q2–5 results were bit-exact to q1. Combined
+  per-layer burst time was q3 = 0.600 ms, q4 = 1.044 ms and q5 = 1.575 ms; production q5
+  uses 4+1 columns. This does not support blindly raising the cap from 3.
   The earlier run without production TLS is preserved separately and is not
   serving-qualified. Evidence: `~/.cache/ds41-runs/projection-qwidth/`.
 - **Accepted-prefix commit:** `c2e9a80` replaces rejected-prefix target
@@ -68,7 +68,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
   is rerun. Journal images use q1 cadence and record replacement semantics.
   The coherent native rebuild passed all eight selected GPU fixtures under
   GDB, including q2–5/every retained prefix, an independent ordinary-q1
-  byte-exact journal oracle, the synthetic 64K ratios2/128 boundary, exact
+  byte-exact journal oracle, the synthetic 64K ratios 2/128 boundary, exact
   baseline/wide/WMMA engine controls and session ownership. The synthetic 64K
   one-row partial commit measured 0.130 ms; this is a component result, not
   server throughput. Three focused CPU geometry/rollback/width checks passed.
