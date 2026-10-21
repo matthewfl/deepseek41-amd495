@@ -5,6 +5,7 @@
 #include "ggml-backend-impl.h"
 
 #include "ggml-cuda/common.cuh"
+#include "ggml-cuda/pool-allocation.h"
 #include "ggml-cuda/vision-bias.cuh"
 #include "ggml-cuda/f16-lt.cuh"
 #include "ggml-cuda/vision-rotary.cuh"
@@ -390,7 +391,7 @@ static size_t ggml_cuda_lockable_host_bytes() {
 // them for cold and swaps them out, and every swap-in evicts all GPU queues of
 // the process until the pages are back.
 static bool ggml_cuda_host_spill_malloc(void ** ptr, size_t size, int device,
-                                       bool admitted=false,bool force=false) {
+                                       bool admitted=false,bool force=false,const char *kind="GraphBuffer") {
     // The budget is reserved up front and refunded on failure, so concurrent
     // allocations cannot overdraw it.
     size_t carve_reserve = 0;
@@ -398,7 +399,7 @@ static bool ggml_cuda_host_spill_malloc(void ** ptr, size_t size, int device,
         std::lock_guard<std::mutex> lock(g_host_spill_mutex);
         ggml_cuda_host_spill_state & st = g_host_spill[device];
         if(admitted) {
-            // The GraphBuffer already holds its mandatory host-physical ticket.
+            // The allocation already holds its mandatory host-physical ticket.
             // Preserve small native runway for kernel pools/driver metadata.
             carve_reserve=size_t(512)<<20;
         } else {
@@ -441,7 +442,7 @@ static bool ggml_cuda_host_spill_malloc(void ** ptr, size_t size, int device,
     std::lock_guard<std::mutex> lock(g_host_spill_mutex);
     g_host_spill[device].host_used += size;
     g_host_spill_ptrs[*ptr] = {device,size,!admitted};
-    if(admitted)GGML_LOG_INFO("ggml_cuda: admitted GraphBuffer %.2f MiB uses locked host mapping on device %d (native runway512MiB)\n",size/1048576.0,device);
+    if(admitted)GGML_LOG_INFO("ggml_cuda: admitted %s %.2f MiB uses locked host mapping on device %d\n",kind,size/1048576.0,device);
     return true;
 }
 #endif
@@ -760,29 +761,46 @@ const ggml_cuda_device_info & ggml_cuda_info() {
 // includes pools from every context on a device, never private-job attribution.
 static ggml_cuda_scratch_accounting ggml_cuda_device_scratch[GGML_CUDA_MAX_DEVICES];
 static ggml_cuda_workspace_binding ggml_cuda_workspace_devices[GGML_CUDA_MAX_DEVICES];
-using ggml_cuda_workspace_record_value=std::pair<void* const,std::unique_ptr<ggml_cuda_workspace_reservation>>;
-using ggml_cuda_workspace_records=std::map<void *,std::unique_ptr<ggml_cuda_workspace_reservation>,std::less<void*>,ggml_cuda_workspace_allocator<ggml_cuda_workspace_record_value>>;
+using ggml_cuda_workspace_record = ggml_cuda_pool_physical_record;
+using ggml_cuda_workspace_record_value = std::pair<void *const, ggml_cuda_workspace_record>;
+using ggml_cuda_workspace_records = std::map<void *, ggml_cuda_workspace_record,
+    std::less<void *>, ggml_cuda_workspace_allocator<ggml_cuda_workspace_record_value>>;
+
 static ggml_cuda_workspace_records::node_type ggml_cuda_workspace_prepare_record(
-        int device,size_t bytes,ggml_cuda_workspace_kind kind) {
-    auto ticket=ggml_cuda_workspace_devices[device].reserve(ggml_cuda_workspace_page_charge(bytes),kind);
-    if(!ticket)return {};
+        int device, size_t bytes, ggml_cuda_workspace_kind kind) {
+    auto ticket = ggml_cuda_workspace_devices[device].reserve(ggml_cuda_workspace_page_charge(bytes), kind);
+    if (!ticket) return {};
     // Allocate bookkeeping BEFORE the driver allocation. Node insertion below
     // transfers an existing std::map node without another heap allocation.
-    ggml_cuda_workspace_records staging{ggml_cuda_workspace_allocator<ggml_cuda_workspace_record_value>(&ggml_cuda_workspace_devices[device])};
-    staging.emplace(nullptr,std::move(ticket));
+    ggml_cuda_workspace_records staging{
+        ggml_cuda_workspace_allocator<ggml_cuda_workspace_record_value>(&ggml_cuda_workspace_devices[device])};
+    staging.emplace(nullptr, ggml_cuda_workspace_record{std::move(ticket), false});
     return staging.extract(staging.begin());
 }
+
 static void ggml_cuda_workspace_commit_record(ggml_cuda_workspace_records &records,
-        void *ptr,ggml_cuda_workspace_records::node_type record) {
-    if(record.empty())return;
-    record.key()=ptr;record.mapped()->mark_materialized();
-    auto result=records.insert(std::move(record));GGML_ASSERT(result.inserted);
-}
-static void ggml_cuda_workspace_retire_record(ggml_cuda_workspace_records &records,void *ptr) noexcept {
-    auto it=records.find(ptr);if(it==records.end())return;
-    it->second->retire_after_physical_free();records.erase(it);
+        void *ptr, ggml_cuda_workspace_records::node_type record, bool locked_host = false) {
+    if (record.empty()) return;
+    record.key() = ptr;
+    record.mapped().materialized(locked_host);
+    auto result = records.insert(std::move(record));
+    GGML_ASSERT(result.inserted);
 }
 
+// Retire placement and admission together only after the driver confirms free.
+static void ggml_cuda_pool_release_physical(ggml_cuda_workspace_records &records, void *ptr) {
+    const auto record = records.find(ptr);
+    if (record == records.end()) {
+        CUDA_CHECK(cudaFree(ptr));
+        return;
+    }
+    CUDA_CHECK(record->second.release([&] { return cudaFree(ptr); }, [&] {
+        const auto status = cudaFreeHost(ptr);
+        if (status == cudaSuccess) GGML_ASSERT(ggml_cuda_host_spill_take(ptr));
+        return status;
+    }));
+    records.erase(record);
+}
 
 // buffer pool for cuda (legacy)
 struct ggml_cuda_pool_leg : public ggml_cuda_pool {
@@ -812,8 +830,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     ~ggml_cuda_pool_leg() {
         ggml_cuda_set_device(device);
         for (auto & entry : free_buffers) {
-            CUDA_CHECK(cudaFree(entry.second));
-            ggml_cuda_workspace_retire_record(workspace_records,entry.second);
+            ggml_cuda_pool_release_physical(workspace_records,entry.second);
             pool_size -= entry.first;
             if(accounting)accounting->release(entry.first);
         }
@@ -836,8 +853,25 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         ggml_cuda_set_device(device);
         auto record=ggml_cuda_workspace_prepare_record(device,look_ahead_size,ggml_cuda_workspace_kind::PoolPhysical);
         if(accounting)accounting->reserve(look_ahead_size);
-        CUDA_CHECK(ggml_cuda_device_malloc(&ptr, look_ahead_size, device));
-        ggml_cuda_workspace_commit_record(workspace_records,ptr,std::move(record));
+        bool locked_host = false;
+        const bool admitted_mapping = !record.empty() &&
+            record.mapped().ticket->allows_locked_host_mapping() &&
+            ggml_cuda_device_is_integrated(device) &&
+            ggml_cuda_info().devices[device].cc == GGML_CUDA_CC_OFFSET_AMD + 0x1151;
+        const auto status = ggml_cuda_pool_allocate_physical(admitted_mapping, locked_host,
+            [&] { return ggml_cuda_device_malloc(&ptr, look_ahead_size, device); },
+            [&] {
+#if defined(GGML_USE_HIP) && defined(__linux__)
+                return ggml_cuda_host_spill_malloc(&ptr, look_ahead_size, device, true, true, "PoolPhysical");
+#else
+                return false;
+#endif
+            });
+        if (status != cudaSuccess) {
+            if (accounting) accounting->release(look_ahead_size);
+            CUDA_CHECK(status);
+        }
+        ggml_cuda_workspace_commit_record(workspace_records, ptr, std::move(record), locked_host);
         *actual_size = look_ahead_size;
         pool_size += look_ahead_size;
         if(accounting)accounting->acquire(look_ahead_size);
@@ -855,8 +889,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         }
         GGML_LOG_DEBUG(GGML_CUDA_NAME " buffer pool full, increase MAX_CUDA_BUFFERS\n");
         ggml_cuda_set_device(device);
-        CUDA_CHECK(cudaFree(ptr));
-        ggml_cuda_workspace_retire_record(workspace_records,ptr);
+        ggml_cuda_pool_release_physical(workspace_records,ptr);
         pool_size -= size;
         if(accounting)accounting->release(size);
     }
@@ -869,8 +902,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         ggml_cuda_set_device(device);
         size_t freed = 0;
         for (auto & entry : free_buffers) {
-            CUDA_CHECK(cudaFree(entry.second));
-            ggml_cuda_workspace_retire_record(workspace_records,entry.second);
+            ggml_cuda_pool_release_physical(workspace_records,entry.second);
             freed += entry.first;
             pool_size -= entry.first;
             if(accounting)accounting->release(entry.first);

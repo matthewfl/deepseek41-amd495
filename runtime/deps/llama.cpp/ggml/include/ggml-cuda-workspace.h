@@ -37,7 +37,7 @@ public:
     static void operator delete(void*p,std::shared_ptr<void>,std::pmr::memory_resource*)noexcept{operator delete(p);}
     virtual ~ggml_cuda_workspace_reservation() = default;
     // Only a provider that already reserved host physical capacity may permit
-    // GraphBuffer placement outside the native integrated-GPU heap.
+    // GraphBuffer or PoolPhysical placement outside the native integrated-GPU heap.
     virtual bool allows_locked_host_mapping() const noexcept { return false; }
     virtual void mark_materialized() noexcept = 0;
     // Attribution only: managed/hostmapped allocations must not be subtracted
