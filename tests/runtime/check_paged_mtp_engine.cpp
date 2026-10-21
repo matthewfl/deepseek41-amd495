@@ -86,10 +86,10 @@ struct Domain {
         assert(admitted.status == SeqEngine::AdmitResult::Status::admitted && admitted.slot == 0);
         ++generations[0];
     }
-    Request & add(int label, bool restore = false, bool capture = false, int limit = 7) {
+    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0) {
         auto request = std::make_unique<Request>();
         request->label = label;
-        request->prompt = prompt_for(label, bulk ? 257 : 4);
+        request->prompt = prompt_for(label, prompt_count ? prompt_count : (bulk ? 257 : 4));
         request->id = request_id(label, request->prompt);
         request->limit = limit;
         SamplerCfg sampler;
@@ -378,6 +378,41 @@ void check_many_shape_pressure(DeepSeek4Backend & backend,
         "two-slot continuation tokens/KV/features/samples exact isolated q1\n",
         rounds, snapshot.capacity, snapshot.peak, snapshot.physical);
 }
+// Exercise a long-to-short handoff followed by enough greedy output steps to
+// revisit the bounded gathered-graph cache. This fixture has no Engram tables.
+void check_long_short_transition(DeepSeek4Backend & backend,
+        ds41_fixture::AdaptiveFixture & adaptive, ggml_backend_t gpu) {
+    constexpr int limit = 40;
+    auto finish = [](Domain & domain, Request & request) {
+        int rounds = 0;
+        while (request.outcome.tokens.size() < limit) {
+            domain.advance(false, false);
+            assert(++rounds < 400);
+        }
+        domain.retire(request);
+    };
+    Outcome expected;
+    {
+        Domain isolated(backend, adaptive, gpu, 0, true);
+        isolated.prime_generation();
+        auto & request = isolated.add(2, false, false, limit, 112);
+        finish(isolated, request);
+        expected = request.outcome;
+    }
+    Domain reused(backend, adaptive, gpu, 0, true);
+    auto & long_request = reused.add(0, false, false, limit, 257);
+    finish(reused, long_request);
+    auto & short_request = reused.add(2, false, false, limit, 112);
+    finish(reused, short_request);
+    assert(expected.tokens == short_request.outcome.tokens);
+    assert(expected.features == short_request.outcome.features);
+    assert(expected.samples == short_request.outcome.samples);
+    // Outcome::cache includes unused compressed-page tails retained from the
+    // longer request. Equality of that raw allocation is not a valid oracle.
+    std::fprintf(stderr,
+        "PASS same-engine cold257/40 -> fresh112/40 greedy tokens/features/samples "
+        "exact isolated short; unused cache storage not compared\n");
+}
 // Derived gathered graphs may be retired between execution phases. Canonical
 // KV, pool ownership and request feature tails must survive that retirement.
 void check_gathered_retirement(DeepSeek4Backend & backend,
@@ -423,8 +458,10 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle");
-    const bool bulk_only = selected == "bulk", lru_only = selected == "lru";
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru" ||
+           selected == "lifecycle" || selected == "transition");
+    const bool transition_only = selected == "transition";
+    const bool bulk_only = selected == "bulk" || transition_only, lru_only = selected == "lru";
     const bool lifecycle_only = selected == "lifecycle";
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
@@ -454,7 +491,7 @@ int main() {
         weights.kv_source_layer_ids = weights.index_source_layer_ids = {0};
     }
     if (!lru_only) {
-        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30);
+        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30, transition_only ? size_t(8) << 30 : size_t(4) << 30);
         const auto &layer = Access::weights(backend).layers[0];
         std::array<const void *, 3> bases{layer.ffn_gate_exps->data, layer.ffn_up_exps->data, layer.ffn_down_exps->data};
         for (auto *tensor : {layer.ffn_gate_exps, layer.ffn_up_exps, layer.ffn_down_exps})
@@ -477,6 +514,8 @@ int main() {
             check(backend, adaptive, gpu, reject, false, false, 1);
             check(backend, adaptive, gpu, reject, true, true, 1);
             check(backend, adaptive, gpu, reject, true, true, 8);
+            } else if (transition_only) {
+                if (!reject) check_long_short_transition(backend, adaptive, gpu);
             } else check(backend, adaptive, gpu, reject, false, false, 0, true);
             Access::release_draft(backend);
         }
