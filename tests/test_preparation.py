@@ -14,9 +14,21 @@ sys.path.insert(0, str(ROOT / "tools"))
 from prepare_checkpoint import artifact_record, atomic_json, official_index, prepare, prepare_draft
 from build_catalog import build_catalog
 from catalog_fixture import make_checkpoint
+from checkpoint_metadata import main_compress_ratios
 
 
 class PreparationTests(unittest.TestCase):
+    def test_main_compression_metadata_excludes_predictor_tail(self):
+        text = {"num_hidden_layers": 4, "num_nextn_predict_layers": 3,
+                "compress_ratios": [0, 0, 2, 1, 0, 0, 0]}
+        self.assertEqual(main_compress_ratios(text), [0, 0, 2, 1])
+        self.assertEqual(len(text["compress_ratios"]), 7)
+        text["compress_ratios"] = [0, 0, 2, 1]
+        self.assertEqual(main_compress_ratios(text), [0, 0, 2, 1])
+        text["compress_ratios"] = [0, 0, 2]
+        with self.assertRaises(ValueError):
+            main_compress_ratios(text)
+
     def test_index_matches_validated_catalog_and_has_descriptor_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

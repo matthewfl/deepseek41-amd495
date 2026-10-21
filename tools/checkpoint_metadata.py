@@ -65,6 +65,19 @@ def engram_layout(config, tokenizer):
 
 
 
+def main_compress_ratios(text: dict) -> list[int]:
+    """The checkpoint describes main and predictor layers in one array."""
+    count = int(text["num_hidden_layers"])
+    draft_count = int(text.get("num_nextn_predict_layers", 0))
+    ratios = text["compress_ratios"]
+    if len(ratios) not in (count, count + draft_count):
+        raise ValueError("compression ratios must describe main layers and optional MTP tail")
+    main = ratios[:count]
+    if any(type(value) is not int or value not in (0, 1, 2) for value in main):
+        raise ValueError("unsupported main-layer compression ratio")
+    return main
+
+
 def build_metadata(root: Path, identity: str) -> dict:
     from tokenizers import Tokenizer
     config = json.loads((root / "config.json").read_text())
@@ -109,6 +122,7 @@ def build_metadata(root: Path, identity: str) -> dict:
         elif isinstance(value, (int, float, bool, str)) or key in (
             "compress_ratios", "kv_source_layer_ids", "index_source_layer_ids"):
             metadata[prefix + key] = value
+    metadata[prefix + "compress_ratios"] = main_compress_ratios(text)
     return metadata
 
 
