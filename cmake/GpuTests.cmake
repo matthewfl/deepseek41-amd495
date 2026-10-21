@@ -47,6 +47,8 @@ set_tests_properties(ds41-gpu-stager-cone-large PROPERTIES LABELS gpu TIMEOUT 60
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_CONE_FIXTURE=1;DS41_CONE_LARGE=1")
 
 # Explicit, argument-driven diagnostic; never registered as an automatic test.
+# GGML discovers this dependency in a child directory; import it in this scope.
+find_package(hipblas REQUIRED)
 add_executable(ds41-dense-precision-probe runtime/tools/dense_precision_probe/main.cpp)
 target_compile_features(ds41-dense-precision-probe PRIVATE cxx_std_17)
 target_include_directories(ds41-dense-precision-probe PRIVATE
