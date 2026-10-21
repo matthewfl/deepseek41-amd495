@@ -85,6 +85,13 @@ target_compile_definitions(ds41_engram_test_support PRIVATE LUCE_HAVE_LIBURING=1
 target_link_libraries(ds41_engram_test_support PRIVATE ${DS41_URING_LIBRARY})
 
 if(DS41_BUILD_SERVER)
+    add_executable(ds41-server-options tests/runtime/check_server_options.cpp)
+    target_compile_features(ds41-server-options PRIVATE cxx_std_17)
+    target_compile_options(ds41-server-options PRIVATE -UNDEBUG)
+    target_include_directories(ds41-server-options PRIVATE runtime/src runtime/src/common runtime/src/server)
+    target_link_libraries(ds41-server-options PRIVATE luce_common)
+    add_test(NAME ds41-server-options COMMAND ds41-server-options)
+    set_tests_properties(ds41-server-options PROPERTIES LABELS cpu TIMEOUT 10)
     add_executable(ds41-paged-launch tests/runtime/check_paged_launch.cpp)
     target_compile_features(ds41-paged-launch PRIVATE cxx_std_17)
     target_compile_options(ds41-paged-launch PRIVATE -UNDEBUG)

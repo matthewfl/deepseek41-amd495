@@ -1,0 +1,30 @@
+#include "server/server_options.h"
+#include <cassert>
+#include <string>
+#include <vector>
+
+static int parse(std::vector<std::string> values, ModelOptions &options) {
+    std::vector<char *> argv;
+    for (auto &value : values) argv.push_back(value.data());
+    return parse_model_options(static_cast<int>(argv.size()), argv.data(), options);
+}
+int main() {
+    for (const int slots : {0, 1, 2, 4}) {
+        ModelOptions options;
+        assert(parse({"server", "unused.gguf", "--max-concurrency", "2",
+                      "--ds4-prefill", "dense", "--prefix-cache-slots", std::to_string(slots)}, options) == 0);
+        assert(options.bargs.paged_attention && options.bargs.max_concurrency == 2);
+        assert(options.sconfig.prefix_cache_cap == slots);
+        assert(options.sconfig.agent_turn_cache == (slots > 0));
+    }
+    ModelOptions serial;
+    assert(parse({"server", "unused.gguf", "--prefix-cache-slots", "1"}, serial) == 0);
+    assert(!serial.bargs.paged_attention && serial.sconfig.agent_turn_cache);
+    for (const auto &args : std::vector<std::vector<std::string>>{
+             {"server", "unused.gguf", "--prefix-cache-slots", "2"},
+             {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "5"},
+             {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "-1"}}) {
+        ModelOptions invalid;
+        assert(parse(args, invalid) == 2);
+    }
+}

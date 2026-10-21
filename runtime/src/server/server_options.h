@@ -1,0 +1,98 @@
+#pragma once
+// Shared native CLI parser: tested without constructing a backend or loading a model.
+#include "http_server.h"
+#include "common/backend_factory.h"
+#include "placement/device_select.h"
+#include <charconv>
+#include <cstdio>
+#include <string>
+using namespace luce::common;
+
+static void print_usage(const char *prog) {
+    std::fprintf(stderr,
+                 "Usage: %s model.gguf [--host ADDRESS] [--port PORT]\n"
+                 "  --max-ctx N        Context capacity\n"
+                 "  --chunk N          Prefill chunk size (6..8192)\n"
+                 "  --max-concurrency N  Active sequences (1..4; qualification pending)\n"
+                 "Use scripts/serve.sh with config/local.toml for the supported launch.\n",
+                 prog);
+}
+
+struct ModelOptions {
+    BackendArgs bargs;
+    ServerConfig sconfig;
+};
+
+// Native arguments are the narrow transport for the validated project config.
+// Model arithmetic and backend selection are fixed by the AMD495 implementation.
+static int parse_model_options(int argc, char **argv, ModelOptions &model) {
+    if (argc < 2 || argv[1][0] == '-') {
+        print_usage(argv[0]);
+        return 2;
+    }
+    auto &backend = model.bargs;
+    auto &server = model.sconfig;
+    backend.model_path = argv[1];
+    parse_placement_device("hip:0", backend.device);
+    backend.ds4_prefill_mode = PrefillAttentionMode::Dense;
+    backend.ds4_prefill_mode_set = true;
+    server.model_name = "ds41";
+    server.disk_cache_dir.clear();
+    server.disk_cache_policy = DiskPrefixCachePolicy{};
+    server.prefix_cache_cap = 0;
+    auto integer = [](const std::string &value, int &out, int low, int high) {
+        const auto result = std::from_chars(value.data(), value.data() + value.size(), out);
+        return result.ec == std::errc{} && result.ptr == value.data() + value.size() &&
+               out >= low && out <= high;
+    };
+    for (int i = 2; i < argc; ++i) {
+        const std::string key = argv[i];
+        if (i + 1 >= argc) {
+            std::fprintf(stderr, "[server] missing value for %s\n", key.c_str());
+            return 2;
+        }
+        const std::string value = argv[++i];
+        bool valid = false;
+        if (key == "--host") {
+            server.host = value;
+            valid = !value.empty();
+        } else if (key == "--port") {
+            valid = integer(value, server.port, 1, 65535);
+        } else if (key == "--max-ctx") {
+            valid = integer(value, backend.device.max_ctx, 128, 1048576);
+            server.max_ctx = backend.device.max_ctx;
+        } else if (key == "--chunk") {
+            valid = integer(value, backend.chunk, 6, 8192);
+            backend.chunk_set = true;
+        } else if (key == "--max-concurrency") {
+            valid = integer(value, backend.max_concurrency, 1, 4);
+        } else if (key == "--target-device") {
+            valid = value == "hip:0";
+        } else if (key == "--ds4-prefill") {
+            valid = value == "dense";
+        } else if (key == "--prefix-cache-slots") {
+            // Serial uses one live alias; paged serving retains bounded shared-page prefixes.
+            valid = integer(value, server.prefix_cache_cap, 0, 4);
+        } else if (key == "--disk-prefix-cache") {
+            valid = value == "off";
+            parse_disk_prefix_cache_policy("off", server.disk_cache_policy);
+        }
+        if (!valid) {
+            std::fprintf(stderr, "[server] unsupported option/value: %s %s\n", key.c_str(),
+                         value.c_str());
+            return 2;
+        }
+    }
+    if (backend.chunk > backend.device.max_ctx) {
+        std::fprintf(stderr, "[server] chunk must not exceed context\n");
+        return 2;
+    }
+    backend.paged_attention = backend.max_concurrency > 1;
+    if (!backend.paged_attention && server.prefix_cache_cap > 1) {
+        std::fprintf(stderr, "[server] serial prefix reuse supports at most one live entry\n");
+        return 2;
+    }
+    server.agent_turn_cache = server.prefix_cache_cap > 0;
+    return 0;
+}
+
