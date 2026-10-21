@@ -50,3 +50,20 @@ constructs production graphs with real external CPU buffers and populated host
 bindings, then compares ordinary gallocr allocation with the metadata estimate
 for all five phases. It executes no inference and does not claim full-model
 throughput or whole-bank admission qualification.
+
+The same executable has a separate allocation-only HIP qualification mode,
+`DS41_PREFILL_SIZING_HIP=1`, registered as
+`ds41-gpu-prefill-metadata-sizing`. It uses the real HIP buffer type and real
+external model/cache/residual buffers, including borrowed HC pre/post inputs.
+It performs no graph compute. Small cases allocate all five phases; the maximum
+8192-row ratio-128 case allocates attention, FFN and both HC phases. The other
+8192-row ratio-1/ratio-2 cases remain metadata-only, explicitly printed as
+`physical=0`; this avoids repeating multi-GiB allocation tests unnecessarily.
+Engram's real allocation comparisons use 129-row chunks, not the maximum chunk.
+
+Both modes passed under GDB with the normal AMD executor defaults (CPU 1.15s,
+HIP 1.12s). The HIP maximum attention arena was 2,390,951,680 bytes; ordinary
+allocation matched the metadata estimate, and the allocated HC/FFN phases also
+matched independently. Evidence is in
+`~/.cache/ds41-runs/prefill-sizing/{cpu-gdb.log,hip-gdb.log,results.json,provenance.json}`.
+This proves phase allocation/topology, not a complete bank or full-model run.

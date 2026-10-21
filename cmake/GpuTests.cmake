@@ -108,3 +108,10 @@ add_test(NAME ds41-gpu-dspark-projection-sizing COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-projection-sizing>")
 set_tests_properties(ds41-gpu-dspark-projection-sizing PROPERTIES LABELS gpu TIMEOUT 60
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PROJECTION_HIP=1")
+
+# Same phase oracle, real HIP external buffers and allocations, no execution.
+add_dependencies(ds41-gpu-tests ds41-prefill-metadata-sizing)
+add_test(NAME ds41-gpu-prefill-metadata-sizing COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-prefill-metadata-sizing>")
+set_tests_properties(ds41-gpu-prefill-metadata-sizing PROPERTIES LABELS gpu TIMEOUT 90
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PREFILL_SIZING_HIP=1")
