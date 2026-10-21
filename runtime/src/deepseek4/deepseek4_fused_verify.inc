@@ -461,7 +461,8 @@ static bool ds4_build_fused_verify_graph(
         std::vector<int64_t> && shape_key,
         DeepSeek4PagedCache * paged_cache = nullptr,
         const std::vector<std::vector<DeepSeek4GatheredLaneRows>> * paged_rows = nullptr,
-        bool paged_history_buckets = false) {
+        bool paged_history_buckets = false,
+        const std::function<void(size_t)> &before_native_allocate = {}) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
@@ -2048,6 +2049,14 @@ static bool ds4_build_fused_verify_graph(
             fg.sg.alloc = ggml_gallocr_new(
                 ggml_backend_get_default_buffer_type(backend));
         }
+        if (before_native_allocate) {
+            auto sizing = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+            if (!sizing) return false;
+            size_t required = 0;
+            ggml_gallocr_reserve_n_size(sizing, fg.sg.gf, nullptr, nullptr, &required);
+            ggml_gallocr_free(sizing);
+            before_native_allocate(required);
+        }
         if (!fg.sg.alloc || !ggml_gallocr_alloc_graph(fg.sg.alloc, fg.sg.gf)) {
             std::fprintf(stderr, "[ds4-fused-verify] graph alloc failed\n");
             return false;
@@ -2114,6 +2123,42 @@ static void ds4_fused_cache_make_room(Ds4FusedVerifyCache & vc, size_t slot_limi
             vc.extra[lru].reset();
             ggml_backend_dev_memory(dev, &free_b, &total_b);
         }
+    }
+}
+
+// Native free VRAM excludes admitted locked-host arenas. Use the real bank
+// at a new graph's exact sizing boundary, preserving its in-progress owner.
+static void ds4_fused_cache_admit_bank(Ds4FusedVerifyCache &vc, size_t slot_limit,
+        ggml_backend_t backend, DeepSeek4FusedDecodeGraph *protected_graph,
+        const std::shared_ptr<MandatoryWorkspaceBank> &bank, size_t required) {
+    if (!bank || required > SIZE_MAX - 4095) return;
+    required = (required + 4095) / 4096 * 4096;
+    auto before = bank->snapshot();
+    size_t evicted = 0;
+    while (true) {
+        const auto state = bank->snapshot();
+        if (state.used <= state.capacity && required <= state.capacity - state.used) break;
+        size_t victim = slot_limit;
+        for (size_t i = 0; i < slot_limit; ++i)
+            if (&vc.slots[i] != protected_graph && vc.slots[i].built() &&
+                (victim == slot_limit || vc.slots[i].last_use < vc.slots[victim].last_use))
+                victim = i;
+        if (victim == slot_limit) break; // Normal allocation reports genuine insufficient capacity.
+        if (!evicted) {
+            ggml_backend_synchronize(backend);
+            if (vc.peer_backend && vc.peer_backend != backend)
+                ggml_backend_synchronize(vc.peer_backend);
+        }
+        vc.slots[victim].destroy(vc.backend, vc.peer_backend);
+        vc.extra[victim].reset();
+        ++evicted;
+    }
+    if (evicted) {
+        const auto after = bank->snapshot();
+        std::fprintf(stderr,
+            "[deepseek4-paged] bank-aware graph LRU evicted=%zu required=%zu "
+            "bank_used=%zu->%zu bank_physical=%zu->%zu capacity=%zu\n",
+            evicted, required, before.used, after.used, before.physical, after.physical, after.capacity);
     }
 }
 

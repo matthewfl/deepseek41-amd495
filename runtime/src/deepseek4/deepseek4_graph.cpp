@@ -10843,7 +10843,16 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hc_layer_weights, rt->model.hc_output_weights,
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
-                &cache, &prepared, bucket_history)) {
+                &cache, &prepared, bucket_history, [&](size_t required) {
+#if defined(LUCE_BACKEND_HIP)
+                    if (w.adaptive_runtime) {
+                        auto bank = std::atomic_load(&w.adaptive_runtime->maintenance_state()->workspace);
+                        ds4_fused_cache_admit_bank(vc, slot_limit, backend, fg, bank, required);
+                    }
+#else
+                    (void)required;
+#endif
+                })) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
