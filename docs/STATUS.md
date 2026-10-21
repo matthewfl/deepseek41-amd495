@@ -38,6 +38,15 @@ in Git. Component correctness and full-model qualification are distinguished bel
   112-token/40-output request completed at 12.207 decode TPS. Both the single-long reproduction and the two-long/continuation/fresh-short
   lifecycle now pass on the fixed build.
   Both throughput targets remain unmet on this build.
+- **Full-resident MTP diagnostic:** `fb7d77c` (12 GiB execution-cache allowance,
+  otherwise current product fixes) completed cold 65,536/256 at
+  **518.41 prefill / 7.810 decode TPS**, acceptance 0.698. All baseline groups
+  remained resident, with zero expert demand loads/waits and zero swap. The
+  following fresh 112/40 request completed at 12.070 decode TPS. This clears
+  the prefill target for this diagnostic profile, not the decode target or the
+  complete goal. Cold verification averaged approximately 214 ms per burst
+  plus 56 ms of rejected-prefix apply/replay; eliminating expert I/O exposed
+  those compute costs. Evidence: `paged-wmma/mtp-cache-12g/`.
 - **Concurrent AR and lifecycle:** the fixed build completed two cold
   65,550-token requests in 273.94 seconds, then both continuations in 7.26
   seconds. Each continuation reused 65,549 tokens and computed only a
@@ -90,8 +99,9 @@ route counters and retained sample identities. Compact/mixed q3–5 operator
 speedups were approximately 1.19–1.32×; this is not an end-to-end TPS claim.
 A separate diagnostic branch (`fb7d77c`) reduces execution-cache capacity from
 16 to 12 GiB with the same hard pool bounds and 8 GiB host reserve. Startup
-admits full baseline plus MTP on this machine. Its full-model run is pending;
-the smaller allowance is not yet a production default or a universal shape bound.
+admits full baseline plus MTP on this machine. Its full-model run now demonstrates full residency and 518.41 prefill TPS,
+but only 7.810 decode TPS; the smaller allowance is not a production default
+or a universal shape bound.
 
 ## Implemented system
 
