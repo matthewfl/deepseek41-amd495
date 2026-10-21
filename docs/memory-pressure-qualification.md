@@ -78,13 +78,25 @@ swap, no poisoned backend, and no active requests. A useful first sequence is:
    8 GiB host reserve makes this a severe headroom decision. Optional retirement
    must happen first. Baseline holes are evidence only if optional bytes reach
    zero and `baseline.missing_groups` subsequently increases. Do not keep
-   tightening the limit if it does not happen within this bounded window.
-5. Restore `max` unconditionally, then submit a different short request with a
-   120-second deadline. Record whether baseline groups reload, the request
+   tightening the limit if it does not happen within this bounded window. If
+   actual holes are observed, start one short HTTP request in another terminal
+   before releasing the cap; never wait for that request before restoring the
+   limit. Keep this distinct from the earlier reserve-only stage.
+5. Restore `max` unconditionally at the ten-second deadline, then let that
+   pending request finish (120-second request deadline). If no request was
+   started during observed holes, submit a different short request afterward
+   and label it only as recovery evidence. Record whether baseline groups reload, the request
    finishes, and subsequent requests remain usable. A request pending during
    pressure must not turn a recoverable hole into HTTP 503 or a process crash.
    Cancellation and queue latency are separate observations from successful
    completion. Do not require the same generated text after precision changes.
+
+The short-request command, launched from the repository in a second terminal, is:
+
+```sh
+python3 tools/benchmark.py --context-tokens 1024 --output-tokens 32 \
+  --deadline 120 --output ~/ds41-results/memory-pressure-request.json
+```
 
 The controlled portion should take under five minutes. No request benchmark
 may exceed ten minutes. Do not run the full 64K workload under the severe cap
