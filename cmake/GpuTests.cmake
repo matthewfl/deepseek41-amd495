@@ -18,6 +18,7 @@ function(ds41_gpu_fixture name source)
         "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:${name}>")
     set_tests_properties(${name} PROPERTIES LABELS gpu TIMEOUT 600 SKIP_RETURN_CODE 77)
 endfunction()
+ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
 foreach(test IN ITEMS mtp_rollback speculation_ffn initial_hc engram_affine expert_demand_graph expert_demand_catalog registry registry_shutdown mixed_graph global_quality registry_coverage
         registry_contention sample_capture compact_registry mmq_expert_pointers)
     if(EXISTS "${PROJECT_SOURCE_DIR}/tests/runtime/check_${test}.cu")

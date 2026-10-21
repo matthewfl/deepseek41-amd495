@@ -124,10 +124,33 @@ __device__ __forceinline__ void mmb_store_tile(const v8f & acc, float * __restri
     }
     __syncthreads();
 }
+// Canonical native E2M1 payload and separate per-32 E8M0 scales. Decode
+// directly into the existing WMMA LDS tile; no expanded/repacked weight owner.
+template <int BM>
+__device__ __forceinline__ void mmb_load_native_fp4_tile(
+        const uint8_t *weights, const uint8_t *scales, int rows, int ks,
+        int K, uint16_t *tile) {
+    constexpr float levels[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+    for (int row = threadIdx.x / 8; row < BM; row += blockDim.x / 8) {
+        for (int column = threadIdx.x % 8; column < MMB_BK; column += 8) {
+            float value = 0;
+            if (row < rows) {
+                const int k = ks * MMB_BK + column;
+                const unsigned code = (weights[size_t(row) * (K / 2) + k / 2] >> (4 * (k & 1))) & 15;
+                const unsigned exponent = scales[size_t(row) * (K / 32) + k / 32];
+                const float scale = __uint_as_float(exponent == 255 ? 0x7fc00000u : exponent ? exponent << 23 : 0x00400000u);
+                value = scale * ((code & 8) ? -levels[code & 7] : levels[code & 7]);
+            }
+            tile[row * MMB_LDS_STRIDE + column] = q4x_f2bf(value);
+        }
+    }
+}
+
 template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DH_F16 = false, typename XRowFn, typename DRowFn>
 __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase, const size_t wrow_bytes, const int a_rows,
         const uint16_t * __restrict__ Xh, const int K, XRowFn xrow, float * __restrict__ D, uint16_t * __restrict__ Dh, const bool store_f32, const int M, DRowFn drow, const int m0,
-        const int n_cols, uint16_t * As, uint16_t * Bs) {
+        const int n_cols, uint16_t * As, uint16_t * Bs,
+        const uint8_t *native_scales = nullptr) {
     constexpr int WAVES_M = BM / WTM, TM = WTM / 16, TN = WTN / 16;
     constexpr int A_ITEMS = (BM + MMB_NT - 1) / MMB_NT;
     constexpr int B_ITEMS = (BN * 8) / MMB_NT;
@@ -256,7 +279,8 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
             }
         } else
 #endif
-        if constexpr (WTYPE >= 32 && WTYPE != 32 + GGML_TYPE_Q5_1) mmb_load_quant_tile<WTYPE, BM, MMB_LDS_STRIDE>(Wbase, wrow_bytes, a_rows, weight_ks, As);
+        if constexpr (WTYPE == -4) mmb_load_native_fp4_tile<BM>(Wbase, native_scales, a_rows, weight_ks, K, As);
+        else if constexpr (WTYPE >= 32 && WTYPE != 32 + GGML_TYPE_Q5_1) mmb_load_quant_tile<WTYPE, BM, MMB_LDS_STRIDE>(Wbase, wrow_bytes, a_rows, weight_ks, As);
         if constexpr (Q51_SPLIT) {
             const uint32_t w[6] = {a0[0].x, a0[0].y, a0[0].z, a0[0].w, a2[0], a3[0].x};
             mmb_dq_q51_one(w, (uint32_t *)(As + (tid >> 1) * MMB_LDS_STRIDE) + 16 * (tid & 1));
@@ -442,12 +466,14 @@ __global__ void __launch_bounds__(MMB_NT, 2)
 mmb_routed_kernel(const uint8_t * __restrict__ W, const void * const * __restrict__ expert_pointers, const size_t expert_bytes, const uint16_t * __restrict__ Xh, float * __restrict__ D,
         uint16_t * __restrict__ Dh, const bool store_f32,
         const int32_t * __restrict__ ids_src, const int32_t * __restrict__ ids_dst, const int32_t * __restrict__ bounds,
-        const uint32_t * __restrict__ desc, const int M, const int K) {
+        const uint32_t * __restrict__ desc, const int M, const int K,
+        const uint8_t *formats = nullptr) {
     __shared__ __align__(16) uint16_t As[BM * MMB_LDS_STRIDE];
     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
     const uint32_t dsc = desc[blockIdx.y];
     if (dsc == UINT32_MAX) return;   // uniform across the block, before any barrier
     const int e = dsc & 0xffff, jt = dsc >> 16;
+    if (formats && formats[e] != 16) return;
     const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
     const int m0 = blockIdx.x * BM;
     const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
@@ -464,7 +490,9 @@ mmb_routed_kernel(const uint8_t * __restrict__ W, const void * const * __restric
 template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DS4, typename XRowFn, typename DRowFn>
 __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ Wg, const uint8_t * __restrict__ Wu, const size_t wrow_bytes, const int a_rows,
         const uint16_t * __restrict__ Xh, const int K, XRowFn xrow, float * __restrict__ D, uint16_t * __restrict__ Dh, const bool store_f32, const int M, DRowFn drow, const int m0,
-        const int n_cols, uint16_t * Ag, uint16_t * Au, uint16_t * Bs, const float limit) {
+        const int n_cols, uint16_t * Ag, uint16_t * Au, uint16_t * Bs, const float limit,
+        const uint8_t *gate_scales = nullptr, const uint8_t *up_scales = nullptr,
+        const float *native_routing = nullptr) {
     constexpr int WAVES_M = BM / WTM, TM = WTM / 16, TN = WTN / 16;
     constexpr int A_ITEMS = (BM + MMB_NT - 1) / MMB_NT;
     constexpr int B_ITEMS = (BN * 8) / MMB_NT;
@@ -562,7 +590,10 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
             }
         } else
 #endif
-        if constexpr (WTYPE != 0 && WTYPE != 32 + GGML_TYPE_Q4_K) {
+        if constexpr (WTYPE == -4) {
+            mmb_load_native_fp4_tile<BM>(Wg, gate_scales, a_rows, weight_ks, K, Ag);
+            mmb_load_native_fp4_tile<BM>(Wu, up_scales, a_rows, weight_ks, K, Au);
+        } else if constexpr (WTYPE != 0 && WTYPE != 32 + GGML_TYPE_Q4_K) {
             constexpr int LOAD_TYPE = WTYPE == 1 ? 32 + GGML_TYPE_Q8_0 : WTYPE;
             mmb_load_quant_tile<LOAD_TYPE, BM, MMB_LDS_STRIDE>(Wg, wrow_bytes, a_rows, weight_ks, Ag);
             mmb_load_quant_tile<LOAD_TYPE, BM, MMB_LDS_STRIDE>(Wu, wrow_bytes, a_rows, weight_ks, Au);
@@ -705,8 +736,20 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
             if (ok && jact[j]) {
                 v8f v;
 #pragma unroll
-                for (int e = 0; e < 8; ++e) { if constexpr (DS4) v[e] = ggml_cuda_op_swiglu_ds4_single(accg[i][j][e], accu[i][j][e], limit);
-                        else v[e] = ggml_cuda_op_silu_single(accg[i][j][e]) * accu[i][j][e]; }
+                for (int e = 0; e < 8; ++e) {
+                    if constexpr (WTYPE == -4) {
+                        const float g = __uint_as_float(unsigned(q4x_f2bf(accg[i][j][e])) << 16);
+                        const float u = __uint_as_float(unsigned(q4x_f2bf(accu[i][j][e])) << 16);
+                        const int row = drow(wn * WTN + j * 16 + 2 * e + (lane >> 4));
+                        const float gate = fminf(g, limit);
+                        const float up = fminf(fmaxf(u, -limit), limit);
+                        v[e] = row < 0 ? 0.f : (gate / (1.f + expf(-gate))) * up * native_routing[row];
+                    } else if constexpr (DS4) {
+                        v[e] = ggml_cuda_op_swiglu_ds4_single(accg[i][j][e], accu[i][j][e], limit);
+                    } else {
+                        v[e] = ggml_cuda_op_silu_single(accg[i][j][e]) * accu[i][j][e];
+                    }
+                }
                 mmb_store_tile(v, stg, D, Dh, store_f32, M, drow, wn * WTN + j * 16, m0 + ml, lane);
             } else { __syncthreads(); __syncthreads(); }
         }
@@ -719,13 +762,15 @@ mmb_routed_glu_kernel(const uint8_t * __restrict__ Wg, const uint8_t * __restric
         const void * const * __restrict__ gate_pointers, const void * const * __restrict__ up_pointers, const size_t expert_bytes, const uint16_t * __restrict__ Xh,
         float * __restrict__ D, uint16_t * __restrict__ Dh, const bool store_f32,
         const int32_t * __restrict__ ids_src, const int32_t * __restrict__ ids_dst, const int32_t * __restrict__ bounds,
-        const uint32_t * __restrict__ desc, const int M, const int K, const float limit) {
+        const uint32_t * __restrict__ desc, const int M, const int K, const float limit,
+        const uint8_t *formats = nullptr) {
     __shared__ __align__(16) uint16_t Ag[BM * MMB_LDS_STRIDE];
     __shared__ __align__(16) uint16_t Au[BM * MMB_LDS_STRIDE];
     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
     const uint32_t dsc = desc[blockIdx.y];
     if (dsc == UINT32_MAX) return;
     const int e = dsc & 0xffff, jt = dsc >> 16;
+    if (formats && formats[e] != 16) return;
     const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
     const int m0 = blockIdx.x * BM;
     const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
@@ -1411,6 +1456,8 @@ void ggml_cuda_mmb_shadow_prepare(ggml_backend_cuda_context & ctx, const ggml_te
     g_mmb_shadow_bytes += bytes;
 }
 
+#include "mmb-ds41-bulk.cuh"
+
 #else
 
 // MMB's WMMA kernels use gfx1151-only BF16/F16 intrinsics. Keep the API
@@ -1439,5 +1486,8 @@ void ggml_cuda_mmb_mark_f16_only(const ggml_tensor *) {}
 bool ggml_cuda_mmb_is_f16_only(const ggml_tensor *) { return false; }
 int8_t * ggml_cuda_mmb_q8_reserve(ggml_backend_cuda_context &, const ggml_tensor *, size_t) { return nullptr; }
 size_t ggml_cuda_mmb_w8a8_tile_bytes(int, int) { return 0; }
+
+bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *) { return false; }
+void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &, ggml_tensor *) { GGML_ABORT("DS41 bulk FFN requires gfx1151"); }
 
 #endif // defined(__gfx1151__)

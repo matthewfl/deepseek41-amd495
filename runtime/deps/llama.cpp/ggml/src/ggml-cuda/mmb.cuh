@@ -30,3 +30,7 @@ bool ggml_cuda_mmb_supported_glu(const ggml_tensor * gw, const ggml_tensor * uw,
 void ggml_cuda_mul_mat_id_mmb_glu(ggml_backend_cuda_context & ctx, const ggml_tensor * gw, const ggml_tensor * uw, const ggml_tensor * src1, const ggml_tensor * ids, ggml_tensor * glu);
 void ggml_cuda_mmb_shadow_prepare(ggml_backend_cuda_context & ctx, const ggml_tensor * w);
 void ggml_cuda_mmb_release_all();
+
+// Resident mixed-codec grouped prefill; never expands a weight owner.
+bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *);
+void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &, ggml_tensor *);

@@ -2107,6 +2107,7 @@ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggm
                 ggml_compute_forward_mul_mat_id(params, tensor);
             } break;
         case GGML_OP_DS41_PREFILL_CAPTURE:
+        case GGML_OP_DS41_BULK_FFN:
         case GGML_OP_DS41_ADAPTIVE_FFN:
             GGML_ABORT("GGML_OP_DS41_ADAPTIVE_FFN is HIP-only inference");
         case GGML_OP_MOE_FUSED:

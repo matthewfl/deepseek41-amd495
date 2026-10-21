@@ -1,3 +1,4 @@
+#include "ggml-ds41-bulk.h"
 #define _CRT_SECURE_NO_DEPRECATE // Disables "unsafe" warnings on Windows
 #define _USE_MATH_DEFINES // For M_PI on MSVC
 
@@ -1230,9 +1231,10 @@ static const char * GGML_OP_NAME[GGML_OP_COUNT] = {
     "QSA_DECODE_IDS",
     "DS41_PREFILL_CAPTURE",
     "DS41_ADAPTIVE_FFN",
+    "DS41_BULK_FFN",
 };
 
-static_assert(GGML_OP_COUNT == 115, "GGML_OP_COUNT != 115");
+static_assert(GGML_OP_COUNT == 116, "GGML_OP_COUNT != 116");
 
 static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "none",
@@ -1368,9 +1370,10 @@ static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "qsa_decode_ids(blocks,positions)",
     "ds41_prefill_capture(ffn,x,ids,w,journal)",
     "ds41_adaptive_ffn(x,ids,w,descriptors,shared)",
+    "ds41_bulk_ffn(x,ids,w,descriptors,shared)",
 };
 
-static_assert(GGML_OP_COUNT == 115, "GGML_OP_COUNT != 115");
+static_assert(GGML_OP_COUNT == 116, "GGML_OP_COUNT != 116");
 
 static_assert(GGML_OP_POOL_COUNT == 2, "GGML_OP_POOL_COUNT != 2");
 
@@ -9972,6 +9975,38 @@ struct ggml_tensor * ggml_ds41_adaptive_ffn(
     // Bounded graph-owned scratch: no allocation/file IO in operator dispatch.
     const int64_t scratch_bytes = ggml_nelements(ids)*(intermediate*40 + input->ne[0]*(input->ne[1] == 1 ? 12 : 16)) + input->ne[0]*8 + 65536;
     result->src[5] = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, (scratch_bytes+3)/4);
+    result->src[6] = shared_out;
+    struct { int32_t intermediate; float clamp; } params = { intermediate, clamp };
+    ggml_set_op_params(result, &params, sizeof(params));
+    return result;
+}
+
+struct ggml_tensor * ggml_ds41_bulk_ffn(
+        struct ggml_context * ctx, struct ggml_tensor * input,
+        struct ggml_tensor * ids, struct ggml_tensor * routing,
+        struct ggml_tensor * pointers, struct ggml_tensor * formats,
+        struct ggml_tensor * shared_out, int intermediate, float clamp) {
+    GGML_ASSERT(input && ids && routing && pointers && formats && shared_out);
+    GGML_ASSERT(input->type == GGML_TYPE_F32 && ggml_is_contiguous(input));
+    GGML_ASSERT(input->ne[2] == 1 && input->ne[3] == 1);
+    GGML_ASSERT(ids->type == GGML_TYPE_I32 && ggml_is_contiguous(ids));
+    GGML_ASSERT(ids->ne[1] == input->ne[1] && ids->ne[2] == 1 && ids->ne[3] == 1);
+    GGML_ASSERT(routing->type == GGML_TYPE_F32 && ggml_is_contiguous(routing));
+    GGML_ASSERT(ggml_are_same_shape(ids, routing));
+    GGML_ASSERT(pointers->type == GGML_TYPE_I64 && ggml_is_contiguous(pointers));
+    GGML_ASSERT(pointers->ne[1] == 6 && pointers->ne[2] == 1 && pointers->ne[3] == 1);
+    GGML_ASSERT(formats->type == GGML_TYPE_I8 && ggml_is_contiguous(formats));
+    GGML_ASSERT(ggml_nelements(formats) == pointers->ne[0]);
+    GGML_ASSERT(shared_out->type == GGML_TYPE_F32 && ggml_is_contiguous(shared_out));
+    GGML_ASSERT(ggml_are_same_shape(input, shared_out) && isfinite(clamp) && clamp > 0);
+    const struct ggml_ds41_bulk_workspace layout = ggml_ds41_bulk_layout(
+        input->ne[0], intermediate, ids->ne[0], input->ne[1], pointers->ne[0]);
+    GGML_ASSERT(layout.bytes);
+    struct ggml_tensor * result = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, input->ne[0], input->ne[1]);
+    result->op = GGML_OP_DS41_BULK_FFN;
+    result->src[0] = input; result->src[1] = ids; result->src[2] = routing;
+    result->src[3] = pointers; result->src[4] = formats;
+    result->src[5] = ggml_new_tensor_1d(ctx, GGML_TYPE_I8, layout.bytes);
     result->src[6] = shared_out;
     struct { int32_t intermediate; float clamp; } params = { intermediate, clamp };
     ggml_set_op_params(result, &params, sizeof(params));

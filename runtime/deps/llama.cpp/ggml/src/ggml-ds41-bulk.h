@@ -1,0 +1,40 @@
+#pragma once
+#include <limits.h>
+#include <stddef.h>
+
+// One graph-owned allocation. The same layout is used by graph construction,
+// HIP dispatch and model-free ownership tests; no hidden persistent repacks.
+struct ggml_ds41_bulk_workspace {
+    size_t compact_input, native_input, hidden, native_hidden, routed;
+    size_t ids_src, ids_dst, bounds, desc_big, desc_small, bytes;
+    int big_tiles, small_tiles;
+};
+static inline size_t ggml_ds41_bulk_take(size_t *offset, size_t bytes) {
+    const size_t result = (*offset + 15) & ~(size_t)15;
+    *offset = result + bytes;
+    return result;
+}
+static inline struct ggml_ds41_bulk_workspace ggml_ds41_bulk_layout(
+        int dim, int inter, int routes, int tokens, int experts) {
+    struct ggml_ds41_bulk_workspace w = {0};
+    if (dim < 256 || dim > 8192 || dim % 256 || inter < 256 || inter > 8192 || inter % 256 ||
+        routes < 1 || routes > 32 || tokens < 6 || tokens > 16384 || experts < routes || experts > 4096)
+        return w;
+    const size_t rows = (size_t)routes * tokens;
+    if (rows * (size_t)(dim > inter ? dim : inter) > INT_MAX) return w;
+    size_t n = 0;
+    w.compact_input = ggml_ds41_bulk_take(&n, (size_t)tokens * dim * 2);
+    w.native_input = ggml_ds41_bulk_take(&n, (size_t)tokens * dim * 2);
+    w.hidden = ggml_ds41_bulk_take(&n, rows * inter * 2);
+    w.native_hidden = ggml_ds41_bulk_take(&n, rows * inter * 2);
+    w.routed = ggml_ds41_bulk_take(&n, rows * dim * 4);
+    w.ids_src = ggml_ds41_bulk_take(&n, rows * 4);
+    w.ids_dst = ggml_ds41_bulk_take(&n, rows * 4);
+    w.bounds = ggml_ds41_bulk_take(&n, (size_t)(experts + 1) * 4);
+    w.big_tiles = (int)(rows / 128) + experts + 1;
+    w.small_tiles = experts * 2 + 1;
+    w.desc_big = ggml_ds41_bulk_take(&n, (size_t)w.big_tiles * 4);
+    w.desc_small = ggml_ds41_bulk_take(&n, (size_t)w.small_tiles * 4);
+    w.bytes = (n + 15) & ~(size_t)15;
+    return w;
+}

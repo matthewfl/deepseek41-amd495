@@ -637,6 +637,7 @@ extern "C" {
 
         GGML_OP_DS41_PREFILL_CAPTURE, // HIP-only evidence after completed FFN
         GGML_OP_DS41_ADAPTIVE_FFN, // HIP-only one-token typed expert FFN, already weighted
+        GGML_OP_DS41_BULK_FFN, // Grouped WMMA prefill using each resident expert version
 
         GGML_OP_COUNT,
     };
@@ -3093,6 +3094,12 @@ extern "C" {
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
         struct ggml_tensor * shared_out, int intermediate, float clamp);
 
+    // Grouped mixed-codec prefill, consuming current resident expert tables.
+    GGML_API struct ggml_tensor * ggml_ds41_bulk_ffn(
+        struct ggml_context * ctx, struct ggml_tensor * input,
+        struct ggml_tensor * ids, struct ggml_tensor * routing,
+        struct ggml_tensor * pointers, struct ggml_tensor * formats,
+        struct ggml_tensor * shared_out, int intermediate, float clamp);
     // Optional cumulative GPU-only expert usage journal; no route readback.
     GGML_API void ggml_ds41_adaptive_ffn_set_journal(struct ggml_tensor * op,struct ggml_tensor * counts);
 

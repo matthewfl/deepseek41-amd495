@@ -387,6 +387,10 @@ static ggml_tensor * build_shared_ffn(ggml_context * ctx,
                                        ggml_tensor * cur,
                                        const DeepSeek4Weights & w,
                                        const DeepSeek4Layer & L);
+static ggml_tensor * ds4_build_hash_routed_ffn(
+        ggml_context *ctx, const DeepSeek4Weights &w, const DeepSeek4Layer &L,
+        ggml_tensor *input, ggml_tensor *ids, int tokens,
+        ggml_tensor *adaptive_rows = nullptr, ggml_tensor **routing_out = nullptr);
 static ggml_tensor * build_moe_ffn(ggml_context * ctx,
                                     ggml_tensor * cur,
                                     const DeepSeek4Weights & w,
@@ -689,45 +693,9 @@ static bool build_cached_decode_ffn_graph(
         out.hash_ids = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_I32, n_used, n_tokens);
         ggml_set_input(out.hash_ids);
 
-        ggml_tensor * shared_out = build_shared_ffn(out.sg.ctx, ffn_normed, w, L);
-        ggml_tensor * logits = ggml_mul_mat(out.sg.ctx, L.ffn_gate_inp, ffn_normed);
-        ggml_tensor * probs = ggml_sqrt(out.sg.ctx, ggml_softplus(out.sg.ctx, logits));
-
-        const int n_ff_exp = w.n_ff_exp;
-        ggml_tensor * cur_3d = ggml_reshape_3d(out.sg.ctx, ffn_normed, w.n_embd, 1, n_tokens);
-        ggml_tensor * gate_e = ggml_mul_mat_id(out.sg.ctx, L.ffn_gate_exps, cur_3d, out.hash_ids);
-        ggml_tensor * up_e = ggml_mul_mat_id(out.sg.ctx, L.ffn_up_exps, cur_3d, out.hash_ids);
-        ggml_mul_mat_set_mixed_mmq(gate_e, w.mixed_mmq_policy);
-        ggml_mul_mat_set_mixed_mmq(up_e, w.mixed_mmq_policy);
-        gate_e = ggml_reshape_3d(out.sg.ctx, gate_e, n_ff_exp, n_used, n_tokens);
-        up_e = ggml_reshape_3d(out.sg.ctx, up_e, n_ff_exp, n_used, n_tokens);
-        ggml_tensor * mid_e = build_clamped_swiglu(out.sg.ctx, gate_e, up_e, w.swiglu_clamp_exp);
-        ggml_tensor * down_e = ggml_mul_mat_id(out.sg.ctx, L.ffn_down_exps, mid_e, out.hash_ids);
-        ggml_mul_mat_set_mixed_mmq(down_e, w.mixed_mmq_policy);
-        down_e = ggml_reshape_3d(out.sg.ctx, down_e, w.n_embd, n_used, n_tokens);
-
-        ggml_tensor * probs_3d = ggml_reshape_3d(out.sg.ctx, probs, 1, w.n_expert, n_tokens);
-        ggml_tensor * weights = ggml_get_rows(out.sg.ctx, probs_3d, out.hash_ids);
-        weights = ggml_reshape_2d(out.sg.ctx, weights, n_used, n_tokens);
-        ggml_tensor * w_sum = ggml_sum_rows(out.sg.ctx, weights);
-        w_sum = ggml_clamp(out.sg.ctx, w_sum, 6.103515625e-5f, INFINITY);
-        weights = ggml_div(out.sg.ctx, weights, w_sum);
-        if (w.expert_weight_scale != 1.0f) {
-            weights = ggml_scale(out.sg.ctx, weights, w.expert_weight_scale);
-        }
-
-        if (ds4_moe_fused_combine_enabled()) {
-            ffn_out = ggml_ds4_moe_fused_combine_shared(out.sg.ctx, down_e, weights, shared_out);
-        } else {
-            ggml_tensor * weights_3d = ggml_reshape_3d(out.sg.ctx, weights, 1, n_used, n_tokens);
-            ggml_tensor * routed_out = ggml_mul(out.sg.ctx, down_e, weights_3d);
-            routed_out = ggml_cont(
-                out.sg.ctx, ggml_permute(out.sg.ctx, routed_out, 1, 0, 2, 3));
-            routed_out = ggml_sum_rows(out.sg.ctx, routed_out);
-            routed_out = ggml_reshape_2d(out.sg.ctx, routed_out, w.n_embd, n_tokens);
-
-            ffn_out = ggml_add(out.sg.ctx, shared_out, routed_out);
-        }
+        ggml_tensor *weights = nullptr;
+        ffn_out = ds4_build_hash_routed_ffn(out.sg.ctx, w, L,
+            ffn_normed, out.hash_ids, n_tokens, nullptr, &weights);
         if(capture_journal)out.capture_completion=ggml_ds41_prefill_capture(
             out.sg.ctx,ffn_out,ffn_normed,out.hash_ids,ggml_is_contiguous(weights)?weights:ggml_cont(out.sg.ctx,weights),capture_journal,w.n_expert);
     } else {
@@ -5413,6 +5381,11 @@ static ggml_tensor * build_moe_ffn(
             if(adaptive_rows)adaptive->src[8]=ggml_cont(ctx,adaptive_rows);
             return adaptive;
         }
+        if (n_tokens > 5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
+            return captured(ggml_ds41_bulk_ffn(ctx, cur, routing.selected, routing.weights,
+                L.adaptive_expert_pointers, L.adaptive_expert_formats, shared_out,
+                n_ff_exp, w.swiglu_clamp_exp), routing.selected, routing.weights);
+        }
         ggml_tensor * cur_3d = ggml_reshape_3d(ctx, cur, n_embd, 1, n_tokens);
         ggml_tensor * gate_e = ggml_mul_mat_id(ctx, L.ffn_gate_exps, cur_3d, routing.selected);
         ggml_tensor * up_e = ggml_mul_mat_id(ctx, L.ffn_up_exps, cur_3d, routing.selected);
@@ -7654,7 +7627,7 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
         const DeepSeek4Layer & L,
         ggml_tensor * ffn_normed,
         ggml_tensor * hash_ids,
-        int n_tokens, ggml_tensor * adaptive_rows = nullptr) {
+        int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out) {
     ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L);
     ggml_tensor * logits = ggml_mul_mat(ctx, L.ffn_gate_inp, ffn_normed);
     ggml_tensor * probs = ggml_sqrt(ctx, ggml_softplus(ctx, logits));
@@ -7676,6 +7649,8 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
         weights = ggml_scale(ctx, weights, w.expert_weight_scale);
     }
 
+    if (routing_out) *routing_out = weights;
+
     if ((n_tokens == 1 || (adaptive_rows && n_tokens<=5)) && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
         auto * adaptive=ggml_ds41_adaptive_ffn(ctx,ffn_normed,hash_ids,weights,
             L.adaptive_expert_pointers,L.adaptive_expert_formats,shared_out,
@@ -7683,6 +7658,12 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
         if(L.adaptive_expert_usage)ggml_ds41_adaptive_ffn_set_journal(adaptive,L.adaptive_expert_usage);
         if(adaptive_rows)adaptive->src[8]=ggml_cont(ctx,adaptive_rows);
         return adaptive;
+    }
+
+    if (n_tokens > 5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
+        return ggml_ds41_bulk_ffn(ctx, ffn_normed, hash_ids, weights,
+            L.adaptive_expert_pointers, L.adaptive_expert_formats, shared_out,
+            n_ff_exp, w.swiglu_clamp_exp);
     }
 
     ggml_tensor * gate_e = ggml_mul_mat_id(ctx, L.ffn_gate_exps, cur_3d, hash_ids);

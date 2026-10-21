@@ -4212,6 +4212,13 @@ static bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct gg
 #else
             return false;
 #endif
+        case GGML_OP_DS41_BULK_FFN:
+#if defined(GGML_USE_HIP)
+            ggml_cuda_op_ds41_bulk_ffn(ctx, dst);
+            break;
+#else
+            return false;
+#endif
         case GGML_OP_DS41_ADAPTIVE_FFN:
 #if defined(GGML_USE_HIP)
             ggml_cuda_op_ds41_adaptive_ffn(ctx, dst);
@@ -6085,7 +6092,7 @@ struct ggml_cuda_demand_scope {
         if (node->op == GGML_OP_MUL_MAT_ID)
             lease = ctx.expert_demand->acquire(node->src[0]->data,
                 node->src[2], reinterpret_cast<void *>(stream));
-        else if (node->op == GGML_OP_DS41_ADAPTIVE_FFN)
+        else if (node->op == GGML_OP_DS41_ADAPTIVE_FFN || node->op == GGML_OP_DS41_BULK_FFN)
             lease = ctx.expert_demand->acquire(node->src[3]->data,
                 node->src[1], reinterpret_cast<void *>(stream));
     }
@@ -8107,6 +8114,12 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
         case GGML_OP_DS41_PREFILL_CAPTURE:
 #if defined(GGML_USE_HIP)
             return ggml_cuda_ds41_prefill_capture_supported(op);
+#else
+            return false;
+#endif
+        case GGML_OP_DS41_BULK_FFN:
+#if defined(GGML_USE_HIP)
+            return ggml_cuda_ds41_bulk_ffn_supported(op);
 #else
             return false;
 #endif

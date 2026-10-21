@@ -1,0 +1,230 @@
+#pragma once
+// Included after MMB's tile engines and grouped routing helpers. Compact
+// experts reuse those kernels unchanged; native experts use the SAME WMMA
+// accumulator with a separate-payload FP4 loader and official BF16/FP8 edges.
+#include "../ggml-ds41-bulk.h"
+
+namespace {
+__device__ __forceinline__ float ds41_bulk_fp8(unsigned code) {
+    const unsigned e = (code & 127) >> 3, m = code & 7;
+    if ((code & 127) == 127) return __uint_as_float(0x7fc00000u);
+    if (!e) return (code & 128) ? -float(m) / 512 : float(m) / 512;
+    return __uint_as_float(((code & 128) << 24) | ((e + 120) << 23) | (m << 20));
+}
+__device__ __forceinline__ unsigned ds41_bulk_encode_fp8(float value) {
+    const unsigned sign = __float_as_uint(value) >> 31;
+    const float v = fminf(fabsf(value), 448.f);
+    unsigned lo = 0, hi = 126;
+    while (lo < hi) {
+        const unsigned mid = (lo + hi) / 2;
+        if (ds41_bulk_fp8(mid) < v) lo = mid + 1; else hi = mid;
+    }
+    if (lo) {
+        const float a = v - ds41_bulk_fp8(lo - 1), b = ds41_bulk_fp8(lo) - v;
+        if (a < b || (a == b && !((lo - 1) & 1))) --lo;
+    }
+    return lo | (sign << 7);
+}
+__device__ __forceinline__ float ds41_bulk_bf16(uint16_t value) {
+    return __uint_as_float(unsigned(value) << 16);
+}
+__device__ __forceinline__ uint16_t ds41_bulk_quantize(float value) {
+    // Caller supplies one warp per contiguous 32-value group.
+    float maximum = fabsf(value);
+    for (int offset = 16; offset; offset /= 2)
+        maximum = fmaxf(maximum, __shfl_xor(maximum, offset, 32));
+    maximum = fmaxf(maximum, 1e-4f);
+    const unsigned bits = __float_as_uint(maximum * (1.f / 448.f));
+    const unsigned exponent = ((bits >> 23) & 255) + ((bits & 0x7fffff) != 0);
+    const float scale = __uint_as_float(exponent == 255 ? 0x7fc00000u : exponent ? exponent << 23 : 0x00400000u);
+    return q4x_f2bf(ds41_bulk_fp8(ds41_bulk_encode_fp8(value / scale)) * scale);
+}
+__global__ void ds41_bulk_input(const float *input, uint16_t *compact, uint16_t *native, int count) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= count) return;
+    compact[i] = q4x_f2bf(input[i]);
+    native[i] = ds41_bulk_quantize(ds41_bulk_bf16(compact[i]));
+}
+
+// Native projection tiles stream the exact six-address resident expert
+// version. There is no persistent packed shadow and no token-wise GEMV loop.
+template <int Projection, int BN, int WTM, int WTN>
+__global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_project(
+        const uint64_t *pointers, const uint8_t *formats, const uint16_t *input,
+        float *output, const int32_t *ids_src, const int32_t *ids_dst,
+        const int32_t *bounds, const uint32_t *desc, int M, int K, int experts) {
+    constexpr int BM = 64;
+    __shared__ __align__(16) uint16_t As[BM * MMB_LDS_STRIDE];
+    __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+    const uint32_t descriptor = desc[blockIdx.y];
+    if (descriptor == UINT32_MAX) return;
+    const int expert = descriptor & 0xffff, tile = descriptor >> 16;
+    if (formats[expert] != 4) return;
+    const int row0 = bounds[expert] + tile * BN;
+    const int count = bounds[expert + 1] - row0;
+    const int m0 = blockIdx.x * BM;
+    const auto *weight = reinterpret_cast<const uint8_t *>(pointers[Projection * experts + expert]);
+    const auto *scale = reinterpret_cast<const uint8_t *>(pointers[(Projection + 3) * experts + expert]);
+    if (!weight || !scale) {
+        mmb_invalid_expert_tile<BM, BN, false>(output, nullptr, true, ids_dst, row0, count, M, m0);
+        return;
+    }
+    mmb_tile_gemm<BM, BN, WTM, WTN, -4, true>(
+        weight + size_t(m0) * (K / 2), K / 2, M - m0, input, K,
+        [&](int row) { return row < count ? ids_src[row0 + row] : -1; },
+        output, nullptr, true, M,
+        [&](int row) { return row < count ? ids_dst[row0 + row] : -1; },
+        m0, count, As, Bs, scale + size_t(m0) * (K / 32));
+}
+
+template <int BN, int WTM, int WTN>
+__global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_gate_up(
+        const uint64_t *pointers, const uint8_t *formats, const uint16_t *input,
+        uint16_t *hidden, const float *routing, const int32_t *ids_src,
+        const int32_t *ids_dst, const int32_t *bounds, const uint32_t *desc,
+        int M, int K, int experts, float limit) {
+    constexpr int BM = 64;
+    __shared__ __align__(16) uint16_t Ag[BM * MMB_LDS_STRIDE];
+    __shared__ __align__(16) uint16_t Au[BM * MMB_LDS_STRIDE];
+    __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+    const uint32_t descriptor = desc[blockIdx.y];
+    if (descriptor == UINT32_MAX) return;
+    const int expert = descriptor & 0xffff, tile = descriptor >> 16;
+    if (formats[expert] != 4) return;
+    const int row0 = bounds[expert] + tile * BN;
+    const int count = bounds[expert + 1] - row0;
+    const int m0 = blockIdx.x * BM;
+    const auto *gate = reinterpret_cast<const uint8_t *>(pointers[expert]);
+    const auto *up = reinterpret_cast<const uint8_t *>(pointers[experts + expert]);
+    const auto *gs = reinterpret_cast<const uint8_t *>(pointers[3 * experts + expert]);
+    const auto *us = reinterpret_cast<const uint8_t *>(pointers[4 * experts + expert]);
+    if (!gate || !up || !gs || !us) {
+        mmb_invalid_expert_tile<BM, BN, false>(nullptr, hidden, false, ids_dst, row0, count, M, m0);
+        return;
+    }
+    mmb_tile_gemm_glu<BM, BN, WTM, WTN, -4, true, true>(
+        gate + size_t(m0) * (K / 2), up + size_t(m0) * (K / 2), K / 2,
+        M - m0, input, K,
+        [&](int row) { return row < count ? ids_src[row0 + row] : -1; },
+        nullptr, hidden, false, M,
+        [&](int row) { return row < count ? ids_dst[row0 + row] : -1; },
+        m0, count, Ag, Au, Bs, limit,
+        gs + size_t(m0) * (K / 32), us + size_t(m0) * (K / 32), routing);
+}
+
+__global__ void ds41_bulk_native_hidden(const uint16_t *input, uint16_t *output,
+        const int32_t *ids, const uint8_t *formats, int inter, int rows, int experts) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= rows * inter) return;
+    const int expert = ids[i / inter];
+    if (expert < 0 || expert >= experts || formats[expert] != 4) return;
+    output[i] = ds41_bulk_quantize(ds41_bulk_bf16(input[i]));
+}
+__global__ void ds41_bulk_combine(const float *routed, const float *shared,
+        const float *routing, const int32_t *ids, const uint8_t *formats,
+        float *output, int dim, int routes, int tokens, int experts) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= dim * tokens) return;
+    const int token = i / dim, column = i % dim;
+    float sum = 0;
+    for (int route = 0; route < routes; ++route) {
+        const int row = token * routes + route;
+        const int expert = ids[row];
+        if (expert < 0 || expert >= experts || routing[row] == 0) continue;
+        const float value = routed[size_t(row) * dim + column];
+        // Native hidden was route weighted before FP8/down. Compact MMB
+        // retains its established route-weight-after-down arithmetic.
+        const float contribution = formats[expert] == 4
+            ? ds41_bulk_bf16(q4x_f2bf(value)) : __fmul_rn(value, routing[row]);
+        sum = __fadd_rn(sum, contribution);
+    }
+    output[i] = __fadd_rn(sum, shared[i]);
+}
+} // namespace
+
+bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *op) {
+    if (!op || op->type != GGML_TYPE_F32) return false;
+    for (int i = 0; i <= 6; ++i) if (!op->src[i] || !ggml_is_contiguous(op->src[i])) return false;
+    int inter; float limit;
+    memcpy(&inter, op->op_params, sizeof(inter));
+    memcpy(&limit, reinterpret_cast<const char *>(op->op_params) + sizeof(inter), sizeof(limit));
+    const auto w = ggml_ds41_bulk_layout(op->ne[0], inter, op->src[1]->ne[0], op->ne[1], op->src[3]->ne[0]);
+    return w.bytes && std::isfinite(limit) && limit > 0 &&
+        op->src[0]->type == GGML_TYPE_F32 && ggml_are_same_shape(op, op->src[0]) &&
+        op->src[1]->type == GGML_TYPE_I32 && op->src[1]->ne[1] == op->ne[1] &&
+        op->src[2]->type == GGML_TYPE_F32 && ggml_are_same_shape(op->src[1], op->src[2]) &&
+        op->src[3]->type == GGML_TYPE_I64 && ggml_nelements(op->src[3]) == 6 * op->src[3]->ne[0] &&
+        op->src[4]->type == GGML_TYPE_I8 && ggml_nelements(op->src[4]) == op->src[3]->ne[0] &&
+        op->src[5]->type == GGML_TYPE_I8 && ggml_nbytes(op->src[5]) >= w.bytes &&
+        op->src[6]->type == GGML_TYPE_F32 && ggml_are_same_shape(op, op->src[6]);
+}
+
+void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op) {
+    GGML_ASSERT(ggml_cuda_ds41_bulk_ffn_supported(op));
+    int inter; float limit;
+    memcpy(&inter, op->op_params, sizeof(inter));
+    memcpy(&limit, reinterpret_cast<const char *>(op->op_params) + sizeof(inter), sizeof(limit));
+    const int dim = op->ne[0], tokens = op->ne[1], routes = op->src[1]->ne[0];
+    const int experts = op->src[3]->ne[0], rows = routes * tokens;
+    const auto w = ggml_ds41_bulk_layout(dim, inter, routes, tokens, experts);
+    auto *scratch = static_cast<uint8_t *>(op->src[5]->data);
+    auto *compact = reinterpret_cast<uint16_t *>(scratch + w.compact_input);
+    auto *native = reinterpret_cast<uint16_t *>(scratch + w.native_input);
+    auto *hidden = reinterpret_cast<uint16_t *>(scratch + w.hidden);
+    auto *native_hidden = reinterpret_cast<uint16_t *>(scratch + w.native_hidden);
+    auto *routed = reinterpret_cast<float *>(scratch + w.routed);
+    auto *ids_src = reinterpret_cast<int32_t *>(scratch + w.ids_src);
+    auto *ids_dst = reinterpret_cast<int32_t *>(scratch + w.ids_dst);
+    auto *bounds = reinterpret_cast<int32_t *>(scratch + w.bounds);
+    auto *big = reinterpret_cast<uint32_t *>(scratch + w.desc_big);
+    auto *small = reinterpret_cast<uint32_t *>(scratch + w.desc_small);
+    const auto *ids = static_cast<const int32_t *>(op->src[1]->data);
+    const auto *routing = static_cast<const float *>(op->src[2]->data);
+    const auto *pointers = static_cast<const uint64_t *>(op->src[3]->data);
+    const auto *formats = static_cast<const uint8_t *>(op->src[4]->data);
+    const auto table = reinterpret_cast<const void *const *>(pointers);
+    auto stream = ctx.stream();
+    ds41_bulk_input<<<(dim * tokens + 255) / 256, 256, 0, stream>>>(
+        static_cast<const float *>(op->src[0]->data), compact, native, dim * tokens);
+    if (!ggml_cuda_launch_mm_ids_bounded(ctx, ids, ids_src, ids_dst, bounds,
+            experts, tokens, routes, 1, routes, 1, stream))
+        ggml_cuda_launch_mm_ids_helper(ids, ids_src, ids_dst, bounds,
+            experts, tokens, routes, 1, routes, 1, stream);
+    mmb_build_desc2<<<1, 1024, 0, stream>>>(bounds, big, small, experts, w.big_tiles, w.small_tiles, 128, 64, 128);
+    const dim3 big_inter((inter + 63) / 64, w.big_tiles), small_inter((inter + 63) / 64, w.small_tiles);
+    const dim3 big_dim((dim + 63) / 64, w.big_tiles), small_dim((dim + 63) / 64, w.small_tiles);
+    constexpr int IQ2 = 32 + GGML_TYPE_IQ2_XXS, Q2 = 32 + GGML_TYPE_Q2_K;
+#if defined(DS41_MMB_PAIRED_BM128)
+    const dim3 paired_big((inter + 127) / 128, w.big_tiles);
+    mmb_routed_glu_kernel<128,128,32,64,IQ2,true><<<paired_big,MMB_NT,0,stream>>>(
+        nullptr,nullptr,table,table+experts,0,compact,nullptr,hidden,false,
+        ids_src,ids_dst,bounds,big,inter,dim,limit,formats);
+#else
+    mmb_routed_glu_kernel<64,128,32,32,IQ2,true><<<big_inter,MMB_NT,0,stream>>>(
+        nullptr,nullptr,table,table+experts,0,compact,nullptr,hidden,false,
+        ids_src,ids_dst,bounds,big,inter,dim,limit,formats);
+#endif
+    mmb_routed_glu_kernel<64,64,16,32,IQ2,true><<<small_inter,MMB_NT,0,stream>>>(
+        nullptr,nullptr,table,table+experts,0,compact,nullptr,hidden,false,
+        ids_src,ids_dst,bounds,small,inter,dim,limit,formats);
+#define DS41_NATIVE_PROJECT(P, INPUT, OUTPUT, M, K, BIG, SMALL, SOURCE) \
+    ds41_bulk_native_project<P,128,32,32><<<BIG,MMB_NT,0,stream>>>(pointers,formats,INPUT,OUTPUT,SOURCE,ids_dst,bounds,big,M,K,experts); \
+    ds41_bulk_native_project<P,64,16,32><<<SMALL,MMB_NT,0,stream>>>(pointers,formats,INPUT,OUTPUT,SOURCE,ids_dst,bounds,small,M,K,experts)
+    ds41_bulk_native_gate_up<128,32,32><<<big_inter,MMB_NT,0,stream>>>(
+        pointers,formats,native,hidden,routing,ids_src,ids_dst,bounds,big,inter,dim,experts,limit);
+    ds41_bulk_native_gate_up<64,16,32><<<small_inter,MMB_NT,0,stream>>>(
+        pointers,formats,native,hidden,routing,ids_src,ids_dst,bounds,small,inter,dim,experts,limit);
+    ds41_bulk_native_hidden<<<(rows*inter+255)/256,256,0,stream>>>(hidden,native_hidden,ids,formats,inter,rows,experts);
+    const dim3 compact_big_dim((dim + 127) / 128, w.big_tiles);
+    const dim3 compact_small_dim((dim + 127) / 128, w.small_tiles);
+    mmb_routed_kernel<128,128,32,64,Q2><<<compact_big_dim,MMB_NT,0,stream>>>(
+        nullptr,table+2*experts,0,hidden,routed,nullptr,true,ids_dst,ids_dst,bounds,big,dim,inter,formats);
+    mmb_routed_kernel<128,64,32,32,Q2><<<compact_small_dim,MMB_NT,0,stream>>>(
+        nullptr,table+2*experts,0,hidden,routed,nullptr,true,ids_dst,ids_dst,bounds,small,dim,inter,formats);
+    DS41_NATIVE_PROJECT(2,native_hidden,routed,dim,inter,big_dim,small_dim,ids_dst);
+#undef DS41_NATIVE_PROJECT
+    ds41_bulk_combine<<<(dim*tokens+255)/256,256,0,stream>>>(routed,
+        static_cast<const float *>(op->src[6]->data),routing,ids,formats,
+        static_cast<float *>(op->data),dim,routes,tokens,experts);
+    CUDA_CHECK(cudaGetLastError());
+}
