@@ -76,10 +76,11 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  DeepSeek4PagedTargetCapturePlan feature_plan{{layers-1},128};
  std::string error;need(executor->begin(782,tokens.data(),N,decoders,error,0,large?&feature_plan:nullptr),error.c_str());
  if(large){
-  // Model a competing, reclaimable derived owner. Leave256MiB: the real
-  // first attention graph needs>300MiB, forcing the production fenced retry.
+  // Admit the HC-pre phase before forcing the larger combined attention
+  // working set: three HC row slabs leave480MiB for this2048x5120x4 fixture.
+  // The previous256MiB bound failed before entering the attention retry.
   const auto state=bank->snapshot();
-  const size_t runway=256u<<20;
+  const size_t runway=size_t(N)*size_t(w.n_embd)*size_t(w.n_hc)*sizeof(float)*3;
   need(state.capacity>state.used+runway,"conepeerreservationheadroom");
   peer_admission=bank->try_acquire(state.capacity-state.used-runway,MandatoryWorkspaceBank::Domain::Foreground);
   need(bool(peer_admission),"conepeerreservation");
