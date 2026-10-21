@@ -25,6 +25,15 @@ in Git. Component correctness and full-model qualification are distinguished bel
   `~/.cache/ds41-runs/paged-wmma/server/` (`cold-64k-256.json`,
   `post-64k-short.json`, `server-gdb.log`, source and binary/library hashes).
   The server is stopped; subsequent two-stream checks were correctly skipped.
+- **Lifecycle root cause and fix:** marker-gated per-operation synchronization
+  isolated the current-build fault to raw-KV `GET_ROWS`, before its current-row
+  `SET_ROWS`. The reserved placeholder index was unwritten and could retain an
+  old compressed-history index when graph upload storage was reused. Commit
+  `27506d1` initializes reserved raw/empty-compressed/indexer dummy entries on
+  every upload, without clearing the full history again. The old behavior fails
+  a poisoned-buffer regression; fixed CPU and actual GPU gather-before-overwrite
+  tests pass, as does the mapped-to-legacy transition. Full-model lifecycle
+  acceptance is pending the normal rerun in `paged-wmma/initialized-gathers/`.
 - **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
   runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
   Early EOS leaves concurrent decode throughput unqualified.
