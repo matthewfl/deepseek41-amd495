@@ -33,16 +33,23 @@ static void catalog_lifecycle(){
 }
 static void catalog_host_recovery(){
  using namespace luce::common;using Catalog=BaselineCatalog<FakeGroup>;
- auto physical=std::make_shared<std::atomic<int>>(0);auto pool=PinnedOwnerPool::create(1u<<20);std::atomic<uint64_t> headroom=0;
+ auto physical=std::make_shared<std::atomic<int>>(0);auto pool=PinnedOwnerPool::create(1u<<20);auto headroom=std::make_shared<std::atomic<uint64_t>>(0);
+ const std::weak_ptr<std::atomic<uint64_t>> weak_headroom=headroom;
  auto catalog=Catalog::create_pinned(pool,[&](int,size_t){return std::make_shared<FakeGroup>(physical);});
- catalog->set_resident_limit(1024);catalog->set_growth_probe([&]{return headroom.load();});
+ catalog->set_resident_limit(1024);catalog->set_growth_probe([weak_headroom]{const auto owner=weak_headroom.lock();return owner?owner->load():0;});
  catalog->adopt(0,0,std::make_shared<FakeGroup>(physical));catalog->adopt_missing(0,1,1024);catalog->start();
  // A stale quiet sample cannot allocate past the fresh physical admission.
  catalog->recover_with_headroom(1024);std::this_thread::sleep_for(std::chrono::milliseconds(60));assert(*physical==1);
- headroom=1024;catalog->recover_with_headroom(1024);
+ *headroom=1024;catalog->recover_with_headroom(1024);
  const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(2);
  while(!catalog->ready()&&std::chrono::steady_clock::now()<end)std::this_thread::sleep_for(std::chrono::milliseconds(2));
- assert(catalog->ready()&&*physical==2&&!catalog->has_missing_groups());catalog->shutdown();catalog.reset();assert(*physical==0);
+ assert(catalog->ready()&&*physical==2&&!catalog->has_missing_groups());
+ headroom.reset(); // The catalog may outlive its telemetry/registry owner.
+ catalog->request_severe_reclaim(1024);catalog->grant_reclaim_after_drain();
+ while(*physical!=1&&std::chrono::steady_clock::now()<end)std::this_thread::sleep_for(std::chrono::milliseconds(2));
+ assert(*physical==1);catalog->recover_with_headroom(1024);
+ std::this_thread::sleep_for(std::chrono::milliseconds(60));assert(*physical==1);
+ catalog->shutdown();catalog.reset();assert(*physical==0);
 }
 int main(){
  catalog_lifecycle();catalog_host_recovery();
