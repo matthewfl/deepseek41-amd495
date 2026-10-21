@@ -276,6 +276,7 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     free_deepseek4_cache(dense);
 }
 } // namespace
+#include "prefill/paged_target_long_fixture.h"
 int main() {
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS41_VERIFY_GRAPH_DECODE", "1", 1);
@@ -284,19 +285,28 @@ int main() {
     assert(backend);
     DeepSeek4Weights weights;
     std::vector<uint64_t> pointers;
-    ds41_fixture::initialize_random_target(weights, backend, 2, 0, pointers);
+    const bool long_position = std::getenv("DS41_PAGED_TARGET_64K");
+    ds41_fixture::initialize_random_target(weights, backend, long_position ? 128 : 2, 0, pointers);
     weights.layers[1] = weights.layers[0];
     weights.n_indexer_top_k = 512; // all compressed rows; indexed semantics tested separately.
-    for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
+    if (!long_position)
+        for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
     ds41_fixture::initialize_embeddings(weights);
     ggml_backend_cuda_trim_pool(backend);
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
-        for (int retained : {0, 1, 3}) check_adapter(backend, weights, adaptive, retained, false);
-        check_adapter(backend, weights, adaptive, 0, true);
-        check_adapter(backend, weights, adaptive, 0, false, true);
+        if (long_position) {
+            weights.compress_ratios = {2, 128};
+            weights.layers[0].attn_compressor_ape = nullptr; // V4.1 ratio2 has no APE.
+            for (int retained : {0, 1, 3}) check_long_adapter(backend, weights, adaptive, retained, false);
+            check_long_adapter(backend, weights, adaptive, 0, true);
+        } else {
+            for (int retained : {0, 1, 3}) check_adapter(backend, weights, adaptive, retained, false);
+            check_adapter(backend, weights, adaptive, 0, true);
+            check_adapter(backend, weights, adaptive, 0, false, true);
+        }
     }
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();

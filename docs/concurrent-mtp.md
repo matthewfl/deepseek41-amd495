@@ -475,3 +475,28 @@ the compatibility request state currently retains a legacy host vector, which
 must not become an extra untracked paged-session allocation. Prefix/tail owner
 transfer, final-state views, scheduler integration and launch qualification remain
 separate required changes. The concurrent-MTP launch guard remains in place.
+
+### Synthetic 64K address qualification
+
+`ds41-gpu-paged-mtp-target-64k` advances only host page/slot accounting to
+position 65,535 and seeds persistent KV and compressor state with zeros. It
+forwards no prompt. Its two random target layers use compression ratios 2 and
+128, so a three-input burst crosses both a physical page boundary at 65,536
+and compressor emission boundaries. It exercises the actual admitted target
+adapter, private-page reservation and adaptive observation transaction.
+
+Zero, one and all three retained inputs, plus executed cancellation, match
+independent q1 paged verification exactly for logits and target features. The
+next actual target forward also matches exactly after each decision. Accepted
+route increments and sample positions exclude rejected inputs; every byte of
+the other slot's compressed/index pages and its bounded rolling state remains
+unchanged before the reference slot is advanced.
+
+One observed component run allocated 86,952,448 bytes of paged cache,
+1,122,304 bytes of admitted round scratch and 800,256 bytes of bounded rollback.
+The first three-row verification took 88.9 ms; subsequent cases took
+20.6–21.4 ms. Full acceptance committed in 0.035 ms, one-row retained replay in
+11.9 ms, and cancellation in 0.279 ms. These include component graph execution
+and applicable graph construction; they are neither full-model throughput nor
+64K prefill measurements. The zero history deliberately qualifies long-address
+and transaction behavior, not realistic attention quality or request latency.

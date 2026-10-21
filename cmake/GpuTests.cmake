@@ -25,6 +25,10 @@ target_compile_definitions(ds41-gpu-paged-indexer PRIVATE
     $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
 ds41_gpu_fixture(ds41-gpu-dspark-session tests/runtime/check_dspark_session.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-mtp-target tests/runtime/check_paged_mtp_target.cpp)
+add_test(NAME ds41-gpu-paged-mtp-target-64k COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
+set_tests_properties(ds41-gpu-paged-mtp-target-64k PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PAGED_TARGET_64K=1")
 ds41_gpu_fixture(ds41-gpu-expert-rollback tests/runtime/check_expert_rollback_gpu.cpp)
 set_property(TARGET ds41-gpu-candidate-native-oracle PROPERTY CXX_STANDARD 20)
 foreach(test IN ITEMS pool_trim_retry pool_host_mapping weights_shutdown mxfp8_output mmvq_ragged mtp_native_ops graph_host_mapping mtp_rollback speculation_ffn initial_hc hc_mirrors engram_affine engram_mxfp8 expert_demand_graph expert_demand_catalog registry registry_shutdown mixed_graph global_quality registry_coverage
