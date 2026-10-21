@@ -4,6 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 namespace luce::deepseek4 {
+inline bool compact_incumbent_version_matches(uint64_t expected, uint64_t current, int format) {
+    return expected == current && format == 16;
+}
 // Registry-mutex protected, one bounded intent. No payload ownership or memory
 // credit: physical storage must retire/refund before admission succeeds.
 struct CompactCapacityIntent {

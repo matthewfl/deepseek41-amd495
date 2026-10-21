@@ -3,19 +3,15 @@
 // paths.
 #pragma once
 #include "vmm_baseline_catalog.h"
+#include "canonical_expert_file.h"
+#include "pinned_shared_owner.h"
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 namespace luce::common {
 class VmmBaselineSource {
 public:
-  struct LayerSpec {
-    int layer = 0;
-    size_t experts = 0;
-    std::array<size_t, 3> bytes_per_expert{};
-    std::array<uint64_t, 3> file_offset{};
-    std::array<size_t, 3> tail_padding{};
-  };
+  using LayerSpec = CanonicalExpertFile::LayerSpec;
   static constexpr size_t metadata_bytes = 8u << 20, staging_bytes = 8u << 20;
 
 private:
@@ -29,6 +25,7 @@ private:
   std::vector<Layer> layers_; // immutable worker-only source metadata
   PinnedExpertBudget physical_, staging_budget_{staging_bytes};
   std::shared_ptr<PinnedExpertStorage> staging_;
+  std::shared_ptr<const CanonicalExpertFile> canonical_file_;
   void check_source() {
     struct stat now{};
     if (fstat(fd_, &now) || now.st_dev != original_.st_dev ||
@@ -63,6 +60,7 @@ public:
       if (fstat(fd_, &original_) || !S_ISREG(original_.st_mode) ||
           original_.st_size < 0)
         throw std::runtime_error("baseline source is not regular");
+      canonical_file_ = pinned_shared_owner<CanonicalExpertFile>(pool_, fd_, specs, pool_);
       if (hipSetDevice(device) != hipSuccess)
         throw std::runtime_error("baseline source device failed");
       for (auto &s : specs) {
@@ -108,39 +106,8 @@ public:
         return l.arena;
     throw std::out_of_range("baseline source layer");
   }
-  // CPU calibration worker only: read ORIGINAL canonical incumbent bytes
-  // directly into the caller's already admitted pinned arena. GPU VMM virtual
-  // addresses are not CPU-readable by default. This uses pread on the retained
-  // validated FD, never the shared HIP upload staging area or a GPU copy.
-  // Caller retains its incumbent/group generation lease across the operation.
-  void read_expert_projection(int layer, size_t expert, size_t slot, void *dest,
-                              size_t bytes) {
-    if (!dest || slot >= 3)
-      throw std::invalid_argument("invalid canonical projection destination");
-    const Layer *found = nullptr;
-    for (const auto &l : layers_)
-      if (l.spec.layer == layer) {
-        found = &l;
-        break;
-      }
-    if (!found || expert >= found->spec.experts ||
-        bytes != found->spec.bytes_per_expert[slot])
-      throw std::invalid_argument(
-          "canonical expert projection geometry mismatch");
-    check_source();
-    const uint64_t start = found->spec.file_offset[slot] + expert * bytes;
-    size_t done = 0;
-    while (done < bytes) {
-      ssize_t got = pread(fd_, static_cast<char *>(dest) + done, bytes - done,
-                          off_t(start + done));
-      if (got < 0 && errno == EINTR)
-        continue;
-      if (got <= 0)
-        throw std::runtime_error("canonical expert projection short read");
-      done += size_t(got);
-    }
-    check_source();
-  }
+  // CPU maintenance retains this immutable FD owner independently of GPU groups.
+  std::shared_ptr<const CanonicalExpertFile> canonical_file() const { return canonical_file_; }
   // Serialized startup/background worker only. No inference-thread calls.
   std::shared_ptr<VmmExpertArena::Group> load(int layer, size_t group) {
     if (hipSetDevice(device_) != hipSuccess)

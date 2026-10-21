@@ -11,6 +11,7 @@
 #include "../common/optional_workspace_loans.h"
 #include "../common/pinned_shared_owner.h"
 #include "../common/vmm_baseline_catalog.h"
+#include "../common/canonical_expert_file.h"
 #include "adaptive_hot_policy.h"
 #include "../common/reserve_only_replacement.h"
 #include "mtp_memory_admission.h"
@@ -49,6 +50,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         std::shared_ptr<const void> owner;
         uint64_t version = 0;
         bool cpu_readable = false;
+        std::shared_ptr<const common::CanonicalExpertFile> canonical_file;
     };
     struct Usage {
         uint64_t count = 0, hot_count = 0, last_window = 0;
@@ -114,6 +116,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     uint64_t capture_request_ = 0, capture_generation_ = 0, compact_published_ = 0;
     std::shared_ptr<maintenance::SampleWorker> sample_worker_;
     std::shared_ptr<common::VmmBaselineCatalog> baseline_catalog_;
+    std::shared_ptr<const common::CanonicalExpertFile> canonical_file_;
     std::atomic<bool> demand_bound_{false};
     std::shared_ptr<common::OptionalWorkspaceLoans> optional_workspace_;
     std::shared_ptr<common::OptionalWorkspaceLoans> quality_workspace_;
@@ -576,7 +579,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         return {std::static_pointer_cast<const void>(state), layer.prefill_epoch};
     }
     void bind_baseline_catalog(std::shared_ptr<common::VmmBaselineCatalog> catalog,
-                               size_t group_experts = 2);
+                               size_t group_experts = 2,
+                               std::shared_ptr<const common::CanonicalExpertFile> canonical_file = {});
     void set_optional_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
     void set_quality_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
     std::shared_ptr<common::OptionalWorkspaceLoans> quality_workspace_loans() const noexcept {

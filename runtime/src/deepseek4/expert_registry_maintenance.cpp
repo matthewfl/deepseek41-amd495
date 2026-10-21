@@ -92,7 +92,8 @@ bool AdaptiveMixedRegistry::request_compact_capacity(int layer, int expert, uint
         throw CapacityDeferred("compact candidate exceeds optional payload capacity");
     std::lock_guard<std::mutex> lock(mutex_);
     auto &target = *layers_.at(layer);
-    if (expert < 0 || expert >= experts_ || target.versions.at(size_t(expert)) != expected)
+    if (expert < 0 || expert >= experts_ || !compact_incumbent_version_matches(
+            expected, target.versions.at(size_t(expert)), target.preferred.at(size_t(expert)).format))
         throw CapacityDeferred("stale compact incumbent version");
     if (!compact_replacement_allowed_locked())
         return false;
@@ -125,6 +126,12 @@ AdaptiveMixedRegistry::IncumbentSnapshot AdaptiveMixedRegistry::incumbent_snapsh
     }
     result.owner = selected.storage;
     result.cpu_readable = bool(selected.storage);
+    if (!result.owner && canonical_file_) {
+        canonical_file_->validate_geometry(layer, size_t(expert), result.bytes);
+        result.canonical_file = canonical_file_;
+        result.owner = canonical_file_;
+        result.pointers = {}; // File-backed canonical tensors are never CPU/GPU dereferenced.
+    }
     if (!result.owner)
         if (auto catalog = std::atomic_load(&baseline_catalog_)) {
             result.owner = catalog->group_lease(layer, size_t(expert) / baseline_group_experts_);

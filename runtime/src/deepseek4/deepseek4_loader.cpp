@@ -3125,7 +3125,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
 #if defined(__linux__) && defined(LUCE_BACKEND_HIP)
         if(baseline_catalog){
             if(!out.adaptive_runtime){set_last_error("baseline catalog requires native runtime coverage guard");free_deepseek4_weights(out);return false;}
-            try{out.adaptive_runtime->bind_baseline_catalog(baseline_catalog,baseline_group_experts);}
+            try{out.adaptive_runtime->bind_baseline_catalog(baseline_catalog,baseline_group_experts,baseline_source->canonical_file());}
             catch(const std::exception&error){set_last_error(std::string("baseline coverage binding failed: ")+error.what());free_deepseek4_weights(out);return false;}
         }
 #endif
@@ -3134,7 +3134,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             try {
                 std::weak_ptr<luce::deepseek4::AdaptiveMixedRegistry> weak=out.adaptive_runtime;
                 const int dim=out.n_embd,inter=out.n_ff_exp;
-                auto provider=[weak,dim,inter,baseline_source](int layer,int expert){
+                auto provider=[weak,dim,inter](int layer,int expert){
                     auto registry=weak.lock();if(!registry)throw std::runtime_error("model runtime no longer present");
                     auto source=registry->incumbent_snapshot(layer,expert);
                     luce::deepseek4::maintenance::IncumbentLease result;result.owner=std::move(source.owner);result.version=source.version;
@@ -3142,8 +3142,9 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                         auto &part=result.parts[j];part.type=j<2?16:10;part.rows=size_t(j<2?inter:dim);part.cols=size_t(j<2?dim:inter);part.bytes=source.bytes[j];
                         if(source.cpu_readable)part.data=reinterpret_cast<const void*>(source.pointers[j]);
                         else {
-                            if(!baseline_source)throw std::runtime_error("canonical expert FD source is absent");
-                            part.read=[baseline_source,layer,expert,j](void*dest,size_t bytes){baseline_source->read_expert_projection(layer,size_t(expert),size_t(j),dest,bytes);};
+                            const auto file=source.canonical_file;
+                            if(!file)throw std::runtime_error("canonical expert FD source is absent");
+                            part.read=[file,layer,expert,j](void*dest,size_t bytes){file->read(layer,size_t(expert),size_t(j),dest,bytes);};
                         }
                     }
                     return result;

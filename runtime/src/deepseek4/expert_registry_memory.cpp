@@ -144,7 +144,8 @@ uint64_t AdaptiveMixedRegistry::unallocated_execution_reserve() {
 }
 
 void AdaptiveMixedRegistry::bind_baseline_catalog(
-    std::shared_ptr<common::VmmBaselineCatalog> catalog, size_t group_experts) {
+    std::shared_ptr<common::VmmBaselineCatalog> catalog, size_t group_experts,
+    std::shared_ptr<const common::CanonicalExpertFile> canonical_file) {
     if (!catalog || !group_experts || coverage_worker_.joinable() || owner_ != std::thread::id{})
         throw std::invalid_argument("invalid baseline coverage binding");
     const auto accounting = baseline_growth_;
@@ -154,6 +155,7 @@ void AdaptiveMixedRegistry::bind_baseline_catalog(
             return 0;
         return accounting->physical_headroom();
     });
+    canonical_file_ = std::move(canonical_file);
     baseline_group_experts_ = group_experts;
     std::atomic_store(&baseline_catalog_, std::move(catalog));
     coverage_worker_ = std::thread([this, group_experts] {
