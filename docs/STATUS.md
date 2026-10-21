@@ -51,10 +51,17 @@ in Git. Component correctness and full-model qualification are distinguished bel
 - **MTP:** normal local 2..4-stream launch is now implemented and enabled after
   component tests. Current-build full-model MTP, continued MTP and speed remain
   unqualified. Earlier serial full-model MTP was slower than AR.
-- **Learning:** real served activations have produced persisted, improved compact
-  candidates and live publication. Successful cold-process reuse is unqualified.
-- **Rollback and pressure:** implemented and component-tested; actual full-model
-  HTTP rollback, controlled host pressure and recovery remain unqualified.
+- **Learning:** the fixed build completed a 32-request observed-input cohort
+  plus one owner-publication probe. Expert 0/237 improved current held-out NMSE
+  0.128595→0.115883 and older held-out NMSE 0.100342→0.084892; candidate
+  `a7043033…` was persisted and selected by the live owner. Strict reuse of IDs
+  from a different prior process remains inconclusive; remaining idle observation
+  was operator-stopped and recorded separately, not counted as successful restart
+  qualification.
+- **Rollback:** full-model HTTP rollback of expert 0/237 completed durably in
+  1.02 seconds, restoring the recorded baseline target and advancing owner
+  version 1→2. The drained server then shut down normally (GDB exit 0).
+- **Pressure:** controlled host pressure and recovery remain unqualified.
 - The standard CPU workflow currently passes **56/56** registered tests.
 
 ## Implemented system
@@ -68,8 +75,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
 | KV and prefix reuse | Serial continuation retains a live alias. Paged prefixes share complete compressed pages, copy a private partial page and snapshot bounded raw/compressor/indexer/Engram state. Expert upgrades do not rewrite KV. | Passed two-stream 64K continuation; broader reuse and MTP remain pending. |
 | Cold prefill | Shared dependency-cone planning reduces redundant FFN rows. Bulk checkpoint/resume preserves bounded state and target-feature tails without token-wise processing of a long cold suffix. | Current-build concurrent performance. Very long restored suffixes still use gathered prefill. |
 | MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, rollback/replay, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Full-model normal-launch concurrency, cache reuse and useful speed. |
-| Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Cold-process candidate reuse and long-run adaptation quality. |
-| Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | Full-model API and cold recovery. |
+| Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Real current/older held-out improvement and publication passed; cold-process candidate reuse and long-run adaptation quality remain unqualified. |
+| Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | Cold rollback recovery remains unqualified. |
 
 ## Current paged decode performance
 
