@@ -312,6 +312,14 @@ GGML_BACKEND_API bool ggml_backend_cuda_ds41_commit_prefill(
     size_t stride_u64, int experts, int layers, uint64_t rows,
     const void * layer_epochs, void * device_status, int * host_status);
 
+// As above, with a device [layers,2] u64 manifest: absolute base, executed
+// FFN rows for each layer. Zero rows truthfully represent KV-only/skipped work.
+GGML_BACKEND_API bool ggml_backend_cuda_ds41_commit_prefill_ranges(
+    ggml_backend_t backend, void * committed, const void * tentative,
+    size_t stride_u64, int experts, int layers, uint64_t rows,
+    const void * layer_epochs, const void * layer_ranges,
+    void * device_status, int * host_status);
+
 // Integrated GPUs only. While on, a buffer allocation on `device` that would
 // leave less than `carve_reserve` bytes free in the carve goes to locked host
 // memory instead, up to `host_bytes` in total; the GPU reads it from the same

@@ -10,6 +10,7 @@
 #include <cstdio>
 using namespace luce::common;
 static void need(bool b,const char*m){if(!b)throw std::runtime_error(m);}
+#include "stager_cone_fixture.h"
 static void check(int ratio,int hot){
  AdaptivePrefillProfile profile{true,true,ds4_env_flag("LUCE_DS41_MONOLITHIC_LAYER_MAJOR"),ds4_env_flag("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC"),ds4_env_flag("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL")};
  if(const char*error=ds41_stager_profile_error(profile))throw std::runtime_error(error);
@@ -31,6 +32,12 @@ w.n_hc=4;w.n_hc_sinkhorn_iter=20;w.compress_ratios={uint32_t(ratio),uint32_t(rat
  std::vector<uint64_t>ptr(36);for(int j=0;j<3;j++)for(int e=0;e<6;e++){auto*t=j==0?L.ffn_gate_exps:j==1?L.ffn_up_exps:L.ffn_down_exps;ptr[j*6+e]=reinterpret_cast<uintptr_t>(e<hot?native[j]->data:t->data)+size_t(e)*(e<hot?ggml_nbytes(native[j])/6:t->nb[2]);ptr[(j+3)*6+e]=e<hot?reinterpret_cast<uintptr_t>(scales[j]->data)+size_t(e)*ggml_nbytes(scales[j])/6:0;}ggml_backend_tensor_set(L.adaptive_expert_pointers,ptr.data(),0,ptr.size()*8);std::vector<uint8_t>formats(6,16);for(int e=0;e<hot;e++)formats[e]=4;ggml_backend_tensor_set(L.adaptive_expert_formats,formats.data(),0,6);
 
 
+ if(std::getenv("DS41_CONE_FIXTURE")) {
+  check_stager_cone(w,backend,test_bank,ptr);
+  deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);
+  ggml_backend_cuda_trim_pool(backend);need(ggml_backend_cuda_clear_workspace_provider(0,test_provider),"coneproviderclear");
+  ggml_backend_free(backend);test_provider->context_destroyed();need(test_bank->snapshot().used==0,"coneticketsrefunded");return;
+ }
  w.layers[1]=w.layers[0]; // bounded two-layer fixture; immutable weight sharing is explicit
  DeepSeek4Cache a,b,c;need(create_deepseek4_cache(backend,w,128,a),"a");need(create_deepseek4_cache(backend,w,128,b),"b");need(create_deepseek4_cache(backend,w,128,c),"c");
  a.prefill_mode=b.prefill_mode=c.prefill_mode=PrefillAttentionMode::Dense;

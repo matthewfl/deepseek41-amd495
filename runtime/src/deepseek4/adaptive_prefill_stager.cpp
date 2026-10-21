@@ -1,6 +1,7 @@
 #include "adaptive_prefill_stager.h"
 #include "adaptive_prefill_handoff.h"
 #include "adaptive_prefill_policy.h"
+#include "deepseek4_prefill_plan.h"
 #include "common/pinned_ggml_context.h"
 #include "ggml-cuda.h"
 #include "ggml-cuda-ds41-prefill.h"
@@ -78,9 +79,10 @@ void AdaptivePrefillStager::release_chunk() noexcept {
     cpu_.reset();
     engram_keys_.reset();
     engram_scratch_.reset();
-    residual_ = journal_ = epochs_ = status_ = nullptr;
+    residual_ = journal_ = epochs_ = ranges_ = status_ = nullptr;
     embedding_ = nullptr;
-    cpu_journal_ = cpu_epochs_ = nullptr;
+    cpu_journal_ = cpu_epochs_ = cpu_ranges_ = nullptr;
+    hc_pre_ = hc_split_ = nullptr;
     cpu_status_ = nullptr;
 }
 void AdaptivePrefillStager::reset() noexcept {
@@ -147,6 +149,18 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
         if(checkpoint&&(checkpoint<6||checkpoint>prefix-6))
             throw std::invalid_argument("bulk checkpoint requires six rows on each side");
         checkpoint_=checkpoint;
+        causal_tail_ = enabled("LUCE_DS41_CAUSAL_DECODER_TAIL");
+        kv_only_enabled_ = enabled("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
+        decoder_cut_ = -1;
+        if (causal_tail_) {
+            for (int il=0; il<w_.n_layer; ++il)
+                decoder_cut_ = std::max(decoder_cut_, deepseek4_kv_source_layer(w_, il));
+            if (w_.n_swa < 2 || decoder_cut_ < 0 || decoder_cut_+1 >= w_.n_layer)
+                throw std::invalid_argument("unsupported staged causal dependency cone");
+            for (int il=decoder_cut_+1; il<w_.n_layer; ++il)
+                if (deepseek4_is_kv_source(w_, il) || w_.layers[size_t(il)].engram_q)
+                    throw std::invalid_argument("staged causal cone has a late KV/Engram source");
+        }
         prefix_ = prefix;
         if (!start_chunk(decoders, error)) {
             reset();
@@ -167,17 +181,18 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         const size_t hc_bytes = size_t(rows_) * 28 * 4;
         const size_t journal_bytes = size_t(w_.n_layer) * stride_ * 8;
         const size_t epoch_bytes = size_t(w_.n_layer) * 8;
+        const size_t range_bytes = size_t(w_.n_layer) * 16;
         cpu_ = AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_,
                                                     embedding_bytes + hc_bytes + journal_bytes +
-                                                        epoch_bytes + 16);
+                                                        epoch_bytes + range_bytes + 16);
         auto *raw = static_cast<unsigned char *>(cpu_->data());
         embedding_ = reinterpret_cast<float *>(raw);
         auto *hc = reinterpret_cast<float *>(raw + embedding_bytes);
         cpu_journal_ = reinterpret_cast<uint64_t *>(raw + embedding_bytes + hc_bytes);
         cpu_epochs_ = reinterpret_cast<uint64_t *>(reinterpret_cast<unsigned char *>(cpu_journal_) +
                                                    journal_bytes);
-        cpu_status_ =
-            reinterpret_cast<int *>(reinterpret_cast<unsigned char *>(cpu_epochs_) + epoch_bytes);
+        cpu_ranges_ = reinterpret_cast<uint64_t *>(reinterpret_cast<unsigned char *>(cpu_epochs_) + epoch_bytes);
+        cpu_status_ = reinterpret_cast<int *>(reinterpret_cast<unsigned char *>(cpu_ranges_) + range_bytes);
         // Header memory is private pinned payload, not an untracked ggml arena.
         tensor_meta_ = AdaptivePrefillPinnedStorage::create(
             metadata_, bank_, permit_, size_t(w_.n_layer + 12) * ggml_tensor_overhead() + 4096);
@@ -188,6 +203,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         residual_ = ggml_new_tensor_2d(ctx_, GGML_TYPE_F32, w_.n_embd * w_.n_hc, rows_);
         journal_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I64, int64_t(stride_) * w_.n_layer);
         epochs_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I64, w_.n_layer);
+        ranges_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I64, w_.n_layer * 2);
         status_ = ggml_new_tensor_1d(ctx_, GGML_TYPE_I32, 1);
         for (int il = 0; il < w_.n_layer; il++)
             layer_journals_[il] = ggml_view_1d(ctx_, journal_, stride_, size_t(il) * stride_ * 8);
@@ -210,6 +226,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         band_.device_residual = residual_;
         band_.device_only_boundary = true;
         band_.pinned_hc_owner = cpu_;
+        hc_pre_ = hc; hc_split_ = hc + size_t(rows_) * 4;
         band_.pinned_staggered_pre = hc;
         band_.pinned_staggered_pre_count = size_t(rows_) * 4;
         band_.pinned_hc_split = hc + size_t(rows_) * 4;
@@ -360,18 +377,32 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
             band_.pinned_engram_owner = engram_keys_;
         }
 
+        const int endpoint = checkpoint_ > position_ ? checkpoint_ : prefix_;
+        const auto cone = ds4_prefill_layer_rows(endpoint, w_.n_layer, layer_,
+                                                decoder_cut_, w_.n_swa, causal_tail_);
+        const auto slice = ds4_prefill_suffix_slice(position_, rows_, cone.first);
+        const int offset = slice.first - position_;
+        const bool kv_only = causal_tail_ && layer_ == decoder_cut_ &&
+            w_.compress_ratios[size_t(layer_)] == 1 && !w_.layers[size_t(layer_)].engram_q &&
+            kv_only_enabled_ &&
+            ds4_prefill_kv_only_band(layer_, decoder_cut_, position_, rows_, cone);
+        const int executed_rows = kv_only ? 0 : slice.count;
         auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
         runtime->prepare_model_admission(stream);
         auto snapshot = runtime->prefill_layer_snapshot(layer_, stream);
         auto *counts = cpu_journal_ + size_t(layer_) * stride_;
+        std::memset(counts, 0, stride_ * 8);
         auto *tail = reinterpret_cast<ds41_sample_tail *>(counts + 2 * w_.n_expert);
         tail->magic = DS41_SAMPLE_MAGIC;
         tail->enabled = 1;
         tail->request_hash = request_hash_;
-        tail->base_position = uint64_t(position_);
+        tail->base_position = uint64_t(kv_only ? position_ : slice.first);
         tail->epoch = snapshot.epoch;
         tail->cadence = 32;
         ggml_backend_tensor_set(layer_journals_[layer_], counts, 0, stride_ * 8);
+        cpu_ranges_[2*layer_] = tail->base_position;
+        cpu_ranges_[2*layer_+1] = uint64_t(executed_rows);
+        ggml_backend_tensor_set(ranges_, cpu_ranges_ + 2*layer_, size_t(layer_)*16, 16);
         cpu_epochs_[layer_] = snapshot.epoch;
         ggml_backend_tensor_set(epochs_, cpu_epochs_ + layer_, size_t(layer_) * 8, 8);
         band_.tentative_layer_journal = layer_journals_[layer_];
@@ -380,17 +411,35 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         band_.tentative_epoch_valid = true;
         cache_.engram_tokens = engram_before_;
         bool written = false;
-        band_.device_output_written = &written;
-        cache_.layer_major_band = &band_;
         std::vector<float> unused; // Device-only slices must never allocate this payload.
-        bool ok = deepseek4_step_layer_range(
-            backend_, device_, w_, cache_, unused, layer_ ? nullptr : embedding_, rows_, position_,
-            layer_, layer_ + 1, nullptr, static_cast<const int32_t *>(tokens_->data()) + position_);
-        ggml_backend_synchronize(backend_);
-        cache_.layer_major_band = nullptr;
-        band_.device_output_written = nullptr;
+        bool ok = true;
+        if (slice.count) {
+            band_.device_output_written = &written;
+            band_.selection_first = offset;
+            band_.pinned_staggered_pre = hc_pre_ + size_t(offset)*4;
+            band_.pinned_staggered_pre_count = size_t(slice.count)*4;
+            band_.pinned_hc_split = hc_split_;
+            band_.pinned_hc_split_count = size_t(rows_)*24;
+            band_.kv_only_prefix = kv_only;
+            cache_.layer_major_band = &band_;
+            struct FloorRestore {
+                int &floor; int old;
+                ~FloorRestore() { floor = old; }
+            } floor{cache_.layers[size_t(layer_)].swa_floor,
+                    cache_.layers[size_t(layer_)].swa_floor};
+            if (cone.first) floor.floor = cone.first;
+            ok = deepseek4_step_layer_range(
+                backend_, device_, w_, cache_, unused,
+                layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
+                slice.count, slice.first, layer_, layer_ + 1, nullptr,
+                static_cast<const int32_t *>(tokens_->data()) + slice.first);
+            ggml_backend_synchronize(backend_);
+            cache_.layer_major_band = nullptr;
+            band_.device_output_written = nullptr;
+            band_.kv_only_prefix = false;
+        }
         band_.preferred_version_lease.reset();
-        if (!ok || !written || !unused.empty())
+        if (!ok || (slice.count && !kv_only && !written) || !unused.empty())
             throw std::runtime_error(
                 "adaptive prefill layer did not preserve device-only canonical state");
         if (reader_layer_ == layer_) {
@@ -404,9 +453,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
             return Progress::Yielded;
         if (!runtime->commit_prefill_chunk(
                 stream, rows_, [&](void *global, size_t stride, int experts, int layers) {
-                    return ggml_backend_cuda_ds41_commit_prefill(
+                    return ggml_backend_cuda_ds41_commit_prefill_ranges(
                         backend_, global, journal_->data, stride, experts, layers, rows_,
-                        epochs_->data, status_->data, cpu_status_);
+                        epochs_->data, ranges_->data, status_->data, cpu_status_);
                 }))
             throw std::runtime_error("adaptive prefill chunk provenance validation rejected");
         cache_.engram_tokens = engram_before_;

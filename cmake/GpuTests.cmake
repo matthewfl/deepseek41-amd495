@@ -34,3 +34,9 @@ foreach(test IN ITEMS engram_read_ahead stager_executor prefill_journal resumabl
         ds41_gpu_fixture(ds41-gpu-${test} tests/runtime/prefill/check_${test}.cpp)
     endif()
 endforeach()
+
+# Reuse the same random-weight executable with a four-layer pruning geometry.
+add_test(NAME ds41-gpu-stager-cone COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
+set_tests_properties(ds41-gpu-stager-cone PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_CONE_FIXTURE=1")

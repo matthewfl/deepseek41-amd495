@@ -44,6 +44,33 @@ int main(){
  }
  reset();capture(0);capture(1);merge();OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==0);OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));
  for(int layer=0;layer<L;++layer){auto*base=read.data()+layer*stride;for(int e=0;e<E;++e){assert(base[e]==20+N);assert(base[E+e]==uint64_t(e%2?0:9));}auto*tail=reinterpret_cast<ds41_sample_tail*>(base+2*E);assert(tail->counter==20+N);for(auto&record:tail->records){assert(record.position>=64&&record.position<128&&record.position%32==0);assert(record.sequence==20+(record.position-64)+1);assert(record.precision_epoch==uint64_t(100+layer));assert(record.values[0]==float(record.position-64));for(auto format:record.formats)assert(format==16);}}
+ // Honest pruned manifests: layer1 has a suffix interval or no FFN work.
+ uint64_t *ranges; OK(hipMalloc(&ranges,L*16));
+ for(int kept : {16,0}) {
+  reset(); capture(0); OK(hipStreamSynchronize(stream));
+  OK(hipMemcpy(temporary.data(),local,bytes,hipMemcpyDeviceToHost));
+  auto *tail=reinterpret_cast<ds41_sample_tail*>(temporary.data()+stride+2*E);
+  tail->base_position=kept?96:128;
+  OK(hipMemcpyAsync(local,temporary.data(),bytes,hipMemcpyHostToDevice,stream));
+  if(kept) ds41_capture_prefill_slice<<<1,256,0,stream>>>(local+stride,
+      reinterpret_cast<ds41_sample_tail*>(local+stride+2*E),input+32*D,ids+32*E,weight+32*E,E,kept);
+  uint64_t intervals[]={64,N,uint64_t(kept?96:128),uint64_t(kept)};
+  OK(hipMemcpyAsync(ranges,intervals,sizeof(intervals),hipMemcpyHostToDevice,stream));
+  OK(hipMemsetAsync(invalid,0,4,stream));
+  ds41_validate_prefill_journal<<<1,256,0,stream>>>(local,stride,E,L,N,epochs,invalid,ranges);
+  OK(hipStreamSynchronize(stream)); OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost)); assert(flag==0);
+  // A dishonest executed count or out-of-chunk base must fail before merge.
+  for(int mismatch=0;mismatch<2;++mismatch) {
+   auto bad=std::vector<uint64_t>(intervals,intervals+4);
+   if(mismatch==0)++bad[3]; else bad[2]=129;
+   OK(hipMemcpyAsync(ranges,bad.data(),L*16,hipMemcpyHostToDevice,stream));
+   OK(hipMemsetAsync(invalid,0,4,stream));
+   ds41_validate_prefill_journal<<<1,256,0,stream>>>(local,stride,E,L,N,epochs,invalid,ranges);
+   OK(hipStreamSynchronize(stream)); OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost)); assert(flag==1);
+  }
+ }
+ OK(hipFree(ranges));
+ puts("PASS GPU prunedprefill interval manifest: suffix and zero-FFN layers accepted; falsecounts/outofchunk rejected");
  puts("PASS GPU tentativeprefill: partial/cancel nevererase interleaveddecode; wholechunk validation+merge exactusage/counters/sourceepoch/positions/activation/base16precision; no FFNreplay");
  for(void*p:{static_cast<void*>(epochs),static_cast<void*>(local),static_cast<void*>(global),static_cast<void*>(input),static_cast<void*>(weight),static_cast<void*>(ids),static_cast<void*>(invalid)})OK(hipFree(p));OK(hipStreamDestroy(stream));
 }

@@ -57,17 +57,21 @@ static __global__ void ds41_capture_prefill_slice(
 // Separate validation launch precedes merge on the owner stream. A partially
 // completed/cancelled pass cannot mutate ANY layer of the committed journal.
 static __global__ void ds41_validate_prefill_journal(
-    const uint64_t*local,size_t stride,int experts,int layers,uint64_t rows,const uint64_t*layer_epochs,int*invalid) {
+    const uint64_t*local,size_t stride,int experts,int layers,uint64_t rows,const uint64_t*layer_epochs,int*invalid,const uint64_t*ranges=nullptr) {
     if(layers<1){if(threadIdx.x==0)atomicExch(invalid,1);return;}
     const auto*chunk=reinterpret_cast<const ds41_sample_tail*>(local+2*experts);
     for(int layer=int(threadIdx.x);layer<layers;layer+=int(blockDim.x)) {
         const auto*tail=reinterpret_cast<const ds41_sample_tail*>(local+size_t(layer)*stride+2*experts);
-        if(tail->magic!=DS41_SAMPLE_MAGIC||!tail->enabled||!tail->request_hash||tail->counter!=rows||
-           tail->request_hash!=chunk->request_hash||tail->base_position!=chunk->base_position||
+        const uint64_t expected_rows=ranges?ranges[2*layer+1]:rows;
+        const uint64_t expected_base=ranges?ranges[2*layer]:chunk->base_position;
+        if(expected_rows>rows || expected_base<chunk->base_position ||
+           expected_base-chunk->base_position>rows-expected_rows)atomicExch(invalid,1);
+        if(tail->magic!=DS41_SAMPLE_MAGIC||!tail->enabled||!tail->request_hash||tail->counter!=expected_rows||
+           tail->request_hash!=chunk->request_hash||tail->base_position!=expected_base||
            !layer_epochs||tail->epoch!=layer_epochs[layer]||tail->cadence!=chunk->cadence)
             atomicExch(invalid,1);
         for(const auto&record:tail->records)if(record.sequence &&
-            (record.sequence>rows || record.request_hash!=tail->request_hash ||
+            (record.sequence>expected_rows || record.request_hash!=tail->request_hash ||
              record.position!=tail->base_position+record.sequence-1 ||
              record.precision_epoch!=tail->epoch))atomicExch(invalid,1);
         for(const auto&record:tail->records)if(record.sequence)
