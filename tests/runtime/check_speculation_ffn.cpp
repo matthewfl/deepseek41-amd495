@@ -10,7 +10,7 @@
 #include <iostream>
 #include <random>
 #include <vector>
-static void check(int tokens) {
+static void check(int tokens,bool positioned) {
     constexpr int dim=5120,inter=2304;
     constexpr int experts=6,routes=6;
     auto backend=ggml_backend_cuda_init(0);assert(backend);
@@ -34,7 +34,7 @@ static void check(int tokens) {
     auto journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*experts+sizeof(ds41_sample_tail)/8);
     auto rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,tokens);
     ggml_ds41_adaptive_ffn_set_journal(mixed,journal);
-    mixed->src[8]=rows;
+    if(positioned)mixed->src[8]=rows;
     assert(ggml_backend_supports_op(backend,mixed));
     auto graph=ggml_new_graph_custom(ctx,128,false);
     ggml_build_forward_expand(graph,reference);ggml_build_forward_expand(graph,mixed);
@@ -66,6 +66,7 @@ static void check(int tokens) {
     std::vector<uint64_t> empty(2*experts+sizeof(ds41_sample_tail)/8);
     auto *header=reinterpret_cast<ds41_sample_tail *>(empty.data()+2*experts);
     header->magic=DS41_SAMPLE_MAGIC;header->enabled=1;header->cadence=1;header->epoch=17;
+    header->request_hash=991;header->base_position=65536;
     ggml_backend_tensor_set(journal,empty.data(),0,empty.size()*8);
     std::vector<ds41_sample_row> controls(tokens);
     for(int t=0;t<tokens;++t)controls[t]={991,uint64_t(65536+t),1,1};
@@ -77,7 +78,7 @@ static void check(int tokens) {
     double squared=0,denominator=0,max_abs=0;
     for(int i=0;i<dim*tokens;++i){assert(std::isfinite(actual[i])&&std::isfinite(expected[i]));double delta=double(actual[i])-expected[i];squared+=delta*delta;denominator+=double(expected[i])*expected[i];max_abs=std::max(max_abs,std::abs(delta));}
     const double nmse=squared/std::max(denominator,1e-30);
-    std::cout<<"mixed GGML all-cold vs canonical FFN dim="<<dim<<" inter="<<inter<<" NMSE="<<nmse<<" max_abs="<<max_abs<<std::endl;
+    std::cout<<"mixed GGML all-cold vs canonical FFN dim="<<dim<<" inter="<<inter<<" tokens="<<tokens<<" positioned="<<positioned<<" NMSE="<<nmse<<" max_abs="<<max_abs<<std::endl;
     assert(nmse<1e-6);
     std::vector<uint64_t> observed(empty.size());
     ggml_backend_tensor_get(journal,observed.data(),0,observed.size()*8);
@@ -93,4 +94,4 @@ static void check(int tokens) {
     ggml_backend_buffer_free(buffer);ggml_free(ctx);ggml_backend_free(backend);
     std::cout<<"PASS GGML adaptive whole-FFN allocation/dispatch/weighting/shared/reused graph\n";
 }
-int main(){for(int tokens=2;tokens<=5;++tokens)check(tokens);}
+int main(){for(int tokens=2;tokens<=5;++tokens)for(bool positioned:{false,true})check(tokens,positioned);}

@@ -5374,7 +5374,7 @@ static ggml_tensor * build_moe_ffn(
     } else {
         Ds4MoeRouting routing = build_moe_routing(ctx, cur, w, L, n_tokens, selection_bias);
         n_used = (int) routing.selected->ne[0];
-        if ((n_tokens == 1 || (adaptive_rows && n_tokens<=5)) && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
+        if (n_tokens<=5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
             auto * adaptive=ggml_ds41_adaptive_ffn(ctx,cur,routing.selected,routing.weights,
                 L.adaptive_expert_pointers,L.adaptive_expert_formats,shared_out,
                 n_ff_exp,w.swiglu_clamp_exp);
@@ -7661,7 +7661,7 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
 
     if (routing_out) *routing_out = weights;
 
-    if ((n_tokens == 1 || (adaptive_rows && n_tokens<=5)) && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
+    if (n_tokens<=5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
         auto * adaptive=ggml_ds41_adaptive_ffn(ctx,ffn_normed,hash_ids,weights,
             L.adaptive_expert_pointers,L.adaptive_expert_formats,shared_out,
             n_ff_exp,w.swiglu_clamp_exp);

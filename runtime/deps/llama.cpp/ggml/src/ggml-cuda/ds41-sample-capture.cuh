@@ -35,7 +35,7 @@ static __device__ __forceinline__ void ds41_capture_sample(
 // request, rather than global counter%cadence (which starves 3 of 4 streams).
 // This launch is ordered after the batched FFN. Journal transaction rollback
 // restores all tentative counts and records on unsuccessful gathered steps.
-static __global__ void ds41_capture_paged_rows(
+static __device__ __forceinline__ void ds41_capture_rows(
     unsigned long long *counts,ds41_sample_tail *samples,
     const ds41_sample_row *rows,const float *input,const int32_t *ids,
     const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens) {
@@ -80,4 +80,28 @@ static __global__ void ds41_capture_paged_rows(
         }
         __syncthreads();
     }
+}
+
+// Explicit scheduler/speculation positions and contiguous ordinary-prefill rows
+// share exactly the same counting and bounded capture implementation.
+static __global__ void ds41_capture_paged_rows(
+    unsigned long long *counts,ds41_sample_tail *samples,
+    const ds41_sample_row *rows,const float *input,const int32_t *ids,
+    const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens) {
+    ds41_capture_rows(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens);
+}
+static __global__ void ds41_capture_contiguous_rows(
+    unsigned long long *counts,ds41_sample_tail *samples,const float *input,
+    const int32_t *ids,const float *weights,const uint8_t *formats,
+    int dim,int used,int experts,int tokens) {
+    __shared__ ds41_sample_row rows[DS41_SAMPLE_MAX_ROWS];
+    if (tokens<1 || tokens>DS41_SAMPLE_MAX_ROWS) return;
+    if (int(threadIdx.x)<tokens) {
+        const uint64_t sequence=samples?samples->counter:0;
+        const uint64_t request=samples?samples->request_hash:1;
+        const uint64_t position=samples?samples->base_position+sequence:0;
+        rows[threadIdx.x]={request?request:1,position+threadIdx.x,1,1};
+    }
+    __syncthreads();
+    ds41_capture_rows(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens);
 }

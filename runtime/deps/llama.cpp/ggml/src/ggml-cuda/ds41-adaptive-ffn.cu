@@ -26,7 +26,6 @@ static __global__ void ds41_sum_weighted_routes(const float * routes,const float
 
 bool ggml_cuda_ds41_adaptive_ffn_supported(const ggml_tensor * dst) {
     if(!dst || dst->type!=GGML_TYPE_F32)return false;
-    if(dst->ne[1]>1 && dst->src[7] && !dst->src[8])return false;
     if(dst->src[8] && (!dst->src[7] || dst->src[8]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[8]) || dst->src[8]->ne[0]!=4 || ggml_nelements(dst->src[8])!=4*dst->ne[1]))return false;
     for(int j=0;j<7;++j)if(!dst->src[j] || !ggml_is_contiguous(dst->src[j]))return false;
     if(dst->src[7] && (dst->src[7]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[7]) || (ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0] && ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0]+sizeof(ds41_sample_tail)/8)))return false;
@@ -77,6 +76,16 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
             auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
             auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
             ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens);
+            CUDA_CHECK(cudaGetLastError());
+        } else if(dst->src[7]) {
+            auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
+            auto *samples=ggml_nelements(dst->src[7])>2*experts?
+                reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
+            ds41_capture_contiguous_rows<<<1,256,0,stream>>>(counts,samples,
+                static_cast<const float*>(dst->src[0]->data),
+                static_cast<const int32_t*>(dst->src[1]->data),
+                static_cast<const float*>(dst->src[2]->data),
+                static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens);
             CUDA_CHECK(cudaGetLastError());
         }
         return;
