@@ -2,6 +2,7 @@
 #include "ds4-env.cuh"
 #include "top-k.cuh"
 #include "pool-sizing.h"
+#include <climits>
 
 #ifdef GGML_CUDA_USE_CUB
 #    include <cub/cub.cuh>
@@ -1667,7 +1668,13 @@ ggml_cuda_pool_fragment ggml_cuda_size_top_k_pool(const ggml_tensor *op, int dev
         op->type != GGML_TYPE_I32 || !ggml_is_contiguous(op->src[0])) return result;
     const auto *source = op->src[0];
     const int64_t columns = source->ne[0], k = op->ne[0];
-    if (columns < 1 || columns > 65536 || k < 1 || k > columns) return result;
+    // The canonical history can include the current row (65,537 at 64K).
+    // Bound the actual int indexing/next-power arithmetic, not a context size;
+    // the same tiled dispatch handles larger admitted histories unchanged.
+    if (columns < 1 || columns > INT_MAX / 2 || k < 1 || k > columns) {
+        result.reason = "top-k dimensions outside checked index range";
+        return result;
+    }
     try {
         size_t rows = 1;
         for (int axis = 1; axis < GGML_MAX_DIMS; ++axis) {
