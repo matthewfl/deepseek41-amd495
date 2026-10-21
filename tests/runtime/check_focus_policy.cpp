@@ -40,13 +40,35 @@ int main() {
   mature.next_record(1);
   mature.observe(0, 1, 1, 0);
   mature.admitted(0, 1);
-  for (uint64_t request = 2; request <= 5; ++request) {
+  for (uint64_t request = 2; request <= 9; ++request) {
     mature.next_record(request);
     mature.observe(0, 2, request, 0);
-    if (request < 5)
+    if (request < 9)
       assert(mature.victim(mature_banks, 0, 2) == mature_banks.end());
     else
       assert(mature.victim(mature_banks, 0, 2) == mature_banks.begin());
+  }
+
+
+  // One retained validation is protected before the complete cohort is ready.
+  SampleFocusHistory partial;
+  std::map<std::pair<int, int>, SampleBatch> partial_banks;
+  Sample heldout; heldout.request_hash = 5; heldout.split = SampleSplit::validation;
+  partial_banks[{0, 1}].samples.push_back(heldout);
+  partial.next_record(5); partial.observe(0, 1, 5, 0); partial.admitted(0, 1);
+  for (uint64_t i = 1; i <= 8; ++i) {
+    partial.next_record(100 + i); partial.observe(0, 2, 100 + i, 0);
+    assert((partial.victim(partial_banks, 0, 2) != partial_banks.end()) == (i == 8));
+  }
+  // Popular heldout banks still yield at the existing finite tenure boundary.
+  SampleFocusHistory finite;
+  std::map<std::pair<int, int>, SampleBatch> finite_banks;
+  finite_banks[{0, 1}].samples.push_back(heldout);
+  for (uint64_t i = 1; i <= 33; ++i) {
+    finite.next_record(i); finite.observe(0, 1, i, 0);
+    if (i == 1) finite.admitted(0, 1);
+    finite.observe(0, 2, i, 0);
+    assert((finite.victim(finite_banks, 0, 2) != finite_banks.end()) == (i == 33));
   }
 
   // Recurring stable experts survive 64 unrelated records per request, including

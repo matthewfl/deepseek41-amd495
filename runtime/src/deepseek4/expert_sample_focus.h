@@ -19,19 +19,10 @@ class SampleFocusHistory {
     const Use &get(int layer, int expert) const {
         return use_[size_t(layer) * 384 + size_t(expert)];
     }
-    static bool ready(const SampleBatch &bank) {
-        std::array<uint64_t, 2> train{}, validation{};
-        size_t nt = 0, nv = 0;
-        for (const auto &s : bank.samples) {
-            auto &ids = s.split == SampleSplit::train ? train : validation;
-            auto &n = s.split == SampleSplit::train ? nt : nv;
-            bool found = false;
-            for (size_t i = 0; i < n; ++i)
-                found |= ids[i] == s.request_hash;
-            if (!found && n < 2)
-                ids[n++] = s.request_hash;
-        }
-        return nt == 2 && nv == 2;
+    static bool has_validation(const SampleBatch &bank) {
+        return std::any_of(bank.samples.begin(), bank.samples.end(), [](const Sample &sample) {
+            return sample.split == SampleSplit::validation;
+        });
     }
 
   public:
@@ -98,9 +89,12 @@ class SampleFocusHistory {
             const auto tenure = request_epoch_ - u.admitted_request_epoch;
             // A request may contribute many records across all 40 layers. Keep a
             // partially collected cohort through subsequent requests, not merely
-            // through the next few layers of the same request. Rare experts lose
-            // this protection after 2 requests (4 for a mature cohort).
-            const uint64_t grace = ready(it->second) ? 4 : 2;
+            // through the next few layers of the same request. A retained heldout
+            // is scarce: keep it through the existing 8-identity popularity
+            // horizon so another independent validation request can coexist.
+            // Training-only rare experts still expire after 2 requests; heldout
+            // banks expire after 8, and the finite tenure override remains.
+            const uint64_t grace = has_validation(it->second) ? 8 : 2;
             const bool fairness_turn = tenure >= 32;
             if (age < grace && !fairness_turn)
                 continue;

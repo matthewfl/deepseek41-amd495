@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <set>
 using namespace luce::deepseek4::maintenance;
-static void request_volume_and_sparse_validation() {
+static void request_volume_and_sparse_validation(bool sparse_expert = false) {
   auto state = std::make_shared<IdleState>();
   state->foreground = 1;
   SampleWorker worker(state);
@@ -55,12 +55,18 @@ static void request_volume_and_sparse_validation() {
   offer(0, 1, 6, 0, 1, 6);
   offer(0, 1, 6, 1, 7, 2);
   drain();
-  for (uint64_t request = 1; request <= 17; ++request) {
-    const bool validation = request == 3 || request == 7 || request == 11 || request == 15;
+  // The sparse variant competes with twelve recurring experts for eight banks.
+  // Its validation observations are six requests apart, with an intervening
+  // training observation; the old two-request grace loses the first heldout.
+  for (uint64_t request = 1; request <= (sparse_expert ? 20 : 17); ++request) {
+    const bool validation = sparse_expert ? (request == 1 || request == 7 || request == 13 || request == 19)
+                                          : (request == 3 || request == 7 || request == 11 || request == 15);
     const uint64_t identity = request * 5 + (validation ? 0 : 1);
-    offer(0, request + 1, identity, 2, 1, 1);
+    if (!sparse_expert || validation || request % 6 == 2)
+      offer(0, request + 1, identity, 2, 1, 1);
     for (uint64_t row = 0; row < 64; ++row)
-      offer(1, request + 1, identity, row + 3, 29, 6);
+      offer(1, request + 1, identity, row + 3,
+            29 + (sparse_expert ? 6 * int(row % 2) : 0), 6);
     drain();
   }
   state->foreground = 0;
@@ -69,12 +75,16 @@ static void request_volume_and_sparse_validation() {
   const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(4);
   while (!complete && std::chrono::steady_clock::now() < end)
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  assert(complete && maximum <= 24 && worker.focus_replaced() <= 7 && !worker.failed());
-  puts("PASS real worker retains sparse validation across 65 records per request within eight bounded banks");
+  assert(complete);
+  assert(maximum <= 24 && worker.focus_replaced() <= 7 && !worker.failed());
+  printf("PASS real worker retained four independent heldouts, sparse_expert=%d, "
+         "65 records per request, eight banks, max_rows=%zu replacements=%llu\n",
+         int(sparse_expert), maximum.load(), (unsigned long long)worker.focus_replaced());
 }
 
 int main() {
   request_volume_and_sparse_validation();
+  request_volume_and_sparse_validation(true);
   auto state = std::make_shared<IdleState>();
   state->foreground = 1;
   SampleWorker worker(state);
