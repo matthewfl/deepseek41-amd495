@@ -23,6 +23,8 @@ foreach(test IN ITEMS catalog reader)
         ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>;DS41_TENSOR_PROBE=$<TARGET_FILE:ds41-tensor-probe>")
 endforeach()
 
+ds41_cpu_test(ds41-indexer-row-map tests/runtime/check_indexer_row_map.cpp)
+
 ds41_cpu_test(ds41-canonical-expert-file tests/runtime/check_canonical_expert_file.cpp)
 ds41_cpu_test(ds41-reserve-only-replacement tests/runtime/check_reserve_only_replacement.cpp)
 ds41_cpu_test(ds41-baseline-startup-admission tests/runtime/check_baseline_startup_admission.cpp)

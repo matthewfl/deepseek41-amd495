@@ -3052,6 +3052,22 @@ extern "C" {
             struct ggml_tensor  * visibility_mask,
             int                   ratio);
 
+    // Direct paged variant: index_comp is the canonical contiguous F16
+    // [128,physical_rows] cache; row_map is contiguous I32 [logical_rows].
+    // Each output row keeps its logical index while only its key load follows
+    // row_map. Optional F32 mask is [logical_rows,n_tokens]. Invalid physical
+    // row ids produce the invisible score, without reading outside the cache.
+    // Uses the existing per-token arithmetic for every query token.
+    GGML_API struct ggml_tensor * ggml_ds4_indexer_score_tokenwise_mapped(
+            struct ggml_context * ctx,
+            struct ggml_tensor  * q,
+            struct ggml_tensor  * head_weights,
+            struct ggml_tensor  * index_comp,
+            struct ggml_tensor  * row_map,
+            struct ggml_tensor  * visibility_mask,
+            int                   kv_start,
+            int                   ratio);
+
     // Sort each row of already-selected block ids ascending (does not select or change top-k ties).
     // blocks: I32 [budget,T], 1 <= budget <= 1024, contiguous dim 0; positions: contiguous I32 [T].
     // Block ids and positions must be nonnegative. ratio >= 2. Returns I32 [budget*ratio+ratio-1,T].

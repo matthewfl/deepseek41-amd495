@@ -277,7 +277,9 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
         int           n_comp,
         int           kv_start,
         int           n_head,
-        int           ratio) {
+        int           ratio,
+        const int32_t * row_map = nullptr,
+        int           physical_rows = 0) {
     const int token = (int) blockIdx.y;
     q += (size_t) token * n_head * 128;
     weights += (size_t) token * n_head;
@@ -298,8 +300,10 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
         const int c = i >> 7;
         const int d = i & 127;
         const int comp = tile_c + c;
-        b_sh[d + c * 128] = comp < n_comp
-            ? index_comp[(size_t) comp * 128 + d]
+        const int physical = comp < n_comp ? (row_map ? row_map[comp] : comp) : -1;
+        const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
+        b_sh[d + c * 128] = comp < n_comp && valid
+            ? index_comp[(size_t) physical * 128 + d]
             : __float2half(0.0f);
     }
     __syncthreads();
@@ -360,11 +364,13 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
     if (tid < 128) {
         const int comp = tile_c + tid;
         if (comp < n_comp) {
-            const int visible = (kv_start + 1) / ratio;
+            const int visible = (kv_start + token + 1) / ratio;
             const bool row_visible = visibility_mask
                 ? visibility_mask[comp] > -1.0e20f
                 : comp < visible;
-            scores[comp] = row_visible ? score : -1.0e30f;
+            const int physical = row_map ? row_map[comp] : comp;
+            const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
+            scores[comp] = row_visible && valid ? score : -1.0e30f;
         }
     }
 }
@@ -888,7 +894,9 @@ static __global__ void ds4_indexer_score_scalar_kernel(
         int           n_tokens,
         int           kv_start,
         int           n_head,
-        int           ratio) {
+        int           ratio,
+        const int32_t * row_map = nullptr,
+        int           physical_rows = 0) {
     const int comp = (int) blockIdx.x;
     const int token = (int) blockIdx.y;
     const int tid = (int) threadIdx.x;
@@ -897,7 +905,9 @@ static __global__ void ds4_indexer_score_scalar_kernel(
     const bool row_visible = visibility_mask
         ? visibility_mask[(size_t) token * n_comp + comp] > -1.0e20f
         : comp < visible;
-    if (!row_visible) {
+    const int physical = row_map ? row_map[comp] : comp;
+    const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
+    if (!row_visible || !valid) {
         if (tid == 0) {
             scores[(size_t) token * n_comp + comp] = -1.0e30f;
         }
@@ -906,7 +916,7 @@ static __global__ void ds4_indexer_score_scalar_kernel(
 
     __shared__ float partial[256];
     float total = 0.0f;
-    const half * k = index_comp + (size_t) comp * 128;
+    const half * k = index_comp + (size_t) physical * 128;
     for (int h = 0; h < n_head; ++h) {
         const size_t q_offset = ((size_t) token * n_head + h) * 128;
         float dot = 0.0f;
@@ -938,6 +948,7 @@ void ggml_cuda_op_ds4_indexer_score(
     const ggml_tensor * weights = dst->src[1];
     const ggml_tensor * comp = dst->src[2];
     const ggml_tensor * visibility_mask = dst->src[3];
+    const ggml_tensor * row_map = dst->src[4];
     GGML_ASSERT(q && weights && comp);
     GGML_ASSERT((q->type == GGML_TYPE_F32 || q->type == GGML_TYPE_F16) &&
                 q->ne[0] == 128);
@@ -954,7 +965,9 @@ void ggml_cuda_op_ds4_indexer_score(
 
     const int n_head = (int) q->ne[1];
     const int n_tokens = (int) q->ne[2];
-    const int n_comp = (int) comp->ne[1];
+    GGML_ASSERT(!row_map || (row_map->type == GGML_TYPE_I32 && ggml_is_contiguous(row_map) &&
+                            ggml_is_vector(row_map)));
+    const int n_comp = (int) (row_map ? row_map->ne[0] : comp->ne[1]);
     const int kv_start = ggml_get_op_params_i32(dst, 0);
     const int ratio = ggml_get_op_params_i32(dst, 1);
     GGML_ASSERT(weights->ne[0] == n_head && weights->ne[1] == n_tokens);
@@ -968,6 +981,38 @@ void ggml_cuda_op_ds4_indexer_score(
         warp_size == 32 &&
         (!GGML_CUDA_CC_IS_NVIDIA(device_info.cc) ||
          device_info.cc >= GGML_CUDA_CC_VOLTA);
+    // A row map changes addresses, never logical score order or arithmetic.
+    // Keep this bounded decode path on the existing per-token kernels instead
+    // of materializing a context-sized contiguous key tensor.
+    if (row_map) {
+        const auto * mapping = static_cast<const int32_t *>(row_map->data);
+        const auto * mask = visibility_mask ? static_cast<const float *>(visibility_mask->data) : nullptr;
+#if DS4_INDEXER_WMMA_AVAILABLE
+        if (wmma_capable && q->type == GGML_TYPE_F32) {
+            const dim3 grid((unsigned) ((n_comp + 127) / 128), (unsigned) n_tokens, 1);
+            ds4_indexer_score_decode_wmma_kernel<<<grid, 256, 0, stream>>>(
+                static_cast<float *>(dst->data), static_cast<const float *>(q->data),
+                static_cast<const float *>(weights->data), static_cast<const half *>(comp->data),
+                mask, n_comp, kv_start, n_head, ratio, mapping, (int) comp->ne[1]);
+        } else
+#endif
+        {
+            const dim3 grid((unsigned) n_comp, (unsigned) n_tokens, 1);
+            if (q->type == GGML_TYPE_F16) {
+                ds4_indexer_score_scalar_kernel<true><<<grid, 256, 0, stream>>>(
+                    static_cast<float *>(dst->data), q->data, static_cast<const float *>(weights->data),
+                    static_cast<const half *>(comp->data), mask, n_comp, n_tokens, kv_start,
+                    n_head, ratio, mapping, (int) comp->ne[1]);
+            } else {
+                ds4_indexer_score_scalar_kernel<false><<<grid, 256, 0, stream>>>(
+                    static_cast<float *>(dst->data), q->data, static_cast<const float *>(weights->data),
+                    static_cast<const half *>(comp->data), mask, n_comp, n_tokens, kv_start,
+                    n_head, ratio, mapping, (int) comp->ne[1]);
+            }
+        }
+        CUDA_CHECK(cudaGetLastError());
+        return;
+    }
     const char * packed_small_name = "GGML_DS4_INDEXER_PACK_SMALL";
     const char * packed_small_env = std::getenv(packed_small_name);
     if (!packed_small_env) {
