@@ -17,7 +17,7 @@ The intended behavior is defined in [design.md](design.md).
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
 | Engram | NVMe lookup and io_uring batching remain. Adaptive read-ahead uses two reusable admitted, pinned bands with cancellation and error wakeup; the extracted tiny-table lifecycle fixture passes. | Current-build latency/overlap profile at 64K. |
-| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. The first combined startup failed admission. A subsequent quiescent baseline-retirement handoff resampled actual headroom and successfully admitted the draft without weakening the host guard. Actual integrated MTP generated 32 tokens at 1K context, with native acceptance rate 0.85 and 8.966 decode TPS. Streaming usage propagation is fixed and the unchanged strict qualifier now passes the actual 1K/32-token MTP smoke test (0.85 acceptance, 9.064 decode TPS). The current 64K run is in progress; long-context MTP throughput and full-model rollback remain unqualified. Concurrent MTP still needs the integration described in concurrent-mtp.md. |
+| MTP | Official draft preparation, explicit reserve transitions, bounded touched-row rollback and position-aware speculative sampling are implemented. | The native 7.404 GiB official artifact is prepared; opt-in serial launch and materialized-workspace accounting are wired. Native FP4/BF16 operator probes pass. An isolated actual-artifact load/free succeeds in 5.901 seconds with one 7.404 GiB pinned copy, VmLck 7,763,648 KiB and zero process swap. The first combined startup failed admission. A subsequent quiescent baseline-retirement handoff resampled actual headroom and successfully admitted the draft without weakening the host guard. Actual integrated MTP generated 32 tokens at 1K context, with native acceptance rate 0.85 and 8.966 decode TPS. Streaming usage propagation is fixed and the unchanged strict qualifier now passes the actual 1K/32-token MTP smoke test (0.85 acceptance, 9.064 decode TPS). The complete 64K MTP request passes the strict execution qualifier but is slower: 243.47 prefill TPS and 5.764 decode TPS, with 0.7268 acceptance. Its continuation repeats prefill rather than reusing KV; it was cancelled. Full-model rollback and continued MTP remain unqualified. Concurrent MTP still needs the integration described in concurrent-mtp.md. |
 
 ## Reading idle-learning evidence
 
@@ -424,3 +424,24 @@ Combined concurrent MTP is not implemented: its bounded session state, paged
 verification/rollback and scheduler integration are planned in
 [concurrent-mtp.md](concurrent-mtp.md). Removing current launch guards would not
 implement that feature.
+
+## Complete 64K MTP comparison
+
+`official-integrated/mtp-stream-metadata/cold-64k.json` completed all 65,536
+uncached prompt tokens and 256 committed outputs, with truthful streaming
+speculation metadata and no request error. Prefill took 269.174 seconds
+(**243.471 TPS**), decode 44.413 seconds (**5.764 TPS**), and draft acceptance
+was 0.726775944. These are measured regressions against the official strict-AR
+512.279/10.753 TPS result, not evidence of an MTP speedup. Both use the same
+main/draft preparation lineage; MTP adds its resident draft and execution costs.
+During prefill, memory telemetry showed partial baseline coverage (290 missing
+groups, 8,141,783,040 bytes reclaimed and 3,841,966,080 bytes reloaded at one
+snapshot), zero process swap and zero PSI averages. This identifies a possible
+cost to investigate; it does not isolate the regression's cause.
+
+The 65,800-token continuation began another layer-major bulk prefill rather than
+retaining the long KV prefix. Its client was cancelled to avoid a redundant
+benchmark; `continued-cancelled.json` records that decision. No continuation TPS
+or successful MTP cache reuse is claimed. The server returned idle after client
+cancellation and exited normally on SIGTERM. Serial MTP cache reuse needs repair
+before another full-context continuation qualification.
