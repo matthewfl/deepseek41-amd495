@@ -654,3 +654,14 @@ yield returns the shared rollback arena; completed sessions release their
 projected windows and teardown returns the bank to zero usage. Evidence:
 `/tmp/dspark-interleaved-owned.log`. This establishes serial-session interleaving,
 not paged MTP scheduling or a new full-model throughput measurement.
+
+The paged MTP fixture exposed a pre-existing concurrent-attention qualification
+gap. Gathered Explicit attention disables learned indexer/top-k selection and
+omits its compressor subgraph, whereas the dense indexed path can select a
+smaller compressed history. Once history exceeds top-k, these are different
+attention row sets. This must be addressed before claiming dense-model
+equivalence for long-context concurrent serving. A separate, smaller arithmetic
+difference is documented in the source: gathered attention uses the current
+transient F32 KV row, while dense masked-ring attention reads its F16 stored
+version. Exact three-row versus sequential paged execution isolates batching
+correctness but cannot qualify either difference against the dense model.
