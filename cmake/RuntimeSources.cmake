@@ -114,6 +114,7 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/expert_registry_publication.cpp
     src/deepseek4/expert_registry_memory.cpp
     src/deepseek4/expert_speculation.cpp
+    src/deepseek4/engram_read_ahead.cpp
     src/deepseek4/prefill_initial_hc.cpp
     src/deepseek4/expert_registry_maintenance.cpp
     src/deepseek4/expert_registry_quality.cpp
