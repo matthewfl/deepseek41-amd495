@@ -1,3 +1,7 @@
+#include <filesystem>
+#include <initializer_list>
+#include "prepared_model_descriptors.h"
+#include "ds41/catalog_identity.hpp"
 #include "dspark_startup_metadata.h"
 #include "paged_mtp_target_memory.h"
 #include "startup_workspace_plan.h"
@@ -1875,43 +1879,111 @@ bool load_deepseek4_gguf(const std::string & path,
     return load_deepseek4_gguf_partial(path, backend, plan, out);
 }
 
-bool load_deepseek4_gguf_partial(const std::string & path,
-                                  ggml_backend_t backend,
-                                  const TargetLoadPlan & plan_in,
-                                  DeepSeek4Weights & out) {
-    ggml_context * meta_ctx = nullptr;
-    gguf_init_params gip{};
-    gip.no_alloc = true;
-    gip.ctx      = &meta_ctx;
-    gguf_context * gctx = gguf_init_from_file(path.c_str(), gip);
-    if (!gctx) { set_last_error("gguf_init failed: " + path); return false; }
+static void bind_deepseek4_model_tensor(DeepSeek4Weights &out, ggml_tensor *tensor,
+                                          bool load_image_bias) {
+    const auto n_layer=out.layers.size();
 
-    // Validate arch
-    {
-        int64_t aid = gguf_find_key(gctx, "general.architecture");
-        if (aid < 0) {
-            set_last_error("missing general.architecture");
-            gguf_free(gctx);
-            if (meta_ctx) ggml_free(meta_ctx);
-            return false;
-        }
-        const char * arch = gguf_get_val_str(gctx, aid);
-        if (std::string(arch) != "deepseek4" && std::string(arch) != "deepseek41") {
-            set_last_error(std::string("unexpected arch: ") + arch + " (expected deepseek4 or deepseek41)");
-            gguf_free(gctx);
-            if (meta_ctx) ggml_free(meta_ctx);
-            return false;
-        }
-        out.arch = arch;
+    const char * name = ggml_get_name(tensor);
+
+    const int image_layer = image_bias_layer(name);
+    if (load_image_bias && image_layer >= 0 && image_layer < int(n_layer)) {
+        out.layers[size_t(image_layer)].ffn_gate_bias_vl = tensor;
+        return;
+    }
+
+    // Global tensors
+    if (std::strcmp(name, "token_embd.weight") == 0) { out.tok_embd = tensor; return; }
+    if (std::strcmp(name, "output_norm.weight") == 0) { out.out_norm = tensor; return; }
+    if (std::strcmp(name, "output.weight") == 0) { out.output = tensor; return; }
+    if (std::strcmp(name, "output_hc_base.weight") == 0) { out.output_hc_base = tensor; return; }
+    if (std::strcmp(name, "output_hc_fn.weight") == 0) { out.output_hc_fn = tensor; return; }
+    if (std::strcmp(name, "output_hc_scale.weight") == 0) { out.output_hc_scale = tensor; return; }
+
+    // Per-layer tensors
+    int il = -1;
+    if (!parse_block_tensor_name(name, il) || il < 0 || il >= (int)n_layer) return;
+    DeepSeek4Layer & L = out.layers[il];
+
+    // Find the suffix after "blk.<il>."
+    const char * p = name;
+    while (*p && *p != '.') p++;  // skip "blk"
+    if (*p == '.') p++;           // skip first '.'
+    while (*p && *p != '.') p++;  // skip layer number
+    if (*p == '.') p++;           // skip second '.'
+    const std::string suffix(p);
+
+    // Attention
+    if (suffix == "attn_norm.weight")          { L.attn_norm = tensor; return; }
+    if (suffix == "attn_q_a.weight")           { L.attn_q_a = tensor; return; }
+    if (suffix == "attn_q_a_norm.weight")      { L.attn_q_a_norm = tensor; return; }
+    if (suffix == "attn_q_b.weight")           { L.attn_q_b = tensor; return; }
+    if (suffix == "attn_kv.weight")            { L.attn_kv = tensor; return; }
+    if (suffix == "attn_kv_a_norm.weight")     { L.attn_kv_a_norm = tensor; return; }
+    if (suffix == "attn_sinks.weight")         { L.attn_sinks = tensor; return; }
+    if (suffix == "attn_output_a.weight")      { L.attn_output_a = tensor; return; }
+    if (suffix == "attn_output_b.weight")      { L.attn_output_b = tensor; return; }
+
+    // Compressor
+    if (suffix == "attn_compressor_ape.weight")  { L.attn_compressor_ape = tensor; return; }
+    if (suffix == "attn_compressor_kv.weight")   { L.attn_compressor_kv = tensor; return; }
+    if (suffix == "attn_compressor_gate.weight") { L.attn_compressor_gate = tensor; return; }
+    if (suffix == "attn_compressor_norm.weight") { L.attn_compressor_norm = tensor; return; }
+
+    // Indexer
+    if (suffix == "indexer.attn_q_b.weight")     { L.indexer_attn_q_b = tensor; return; }
+    if (suffix == "indexer.proj.weight")          { L.indexer_proj = tensor; return; }
+    if (suffix == "indexer_compressor_ape.weight")  { L.indexer_compressor_ape = tensor; return; }
+    if (suffix == "indexer_compressor_kv.weight")   { L.indexer_compressor_kv = tensor; return; }
+    if (suffix == "indexer_compressor_gate.weight") { L.indexer_compressor_gate = tensor; return; }
+    if (suffix == "indexer_compressor_norm.weight") { L.indexer_compressor_norm = tensor; return; }
+    // V4.1 index keys from the latent (kv source layers that are index sources)
+    if (suffix == "indexer.attn_k.weight")        { L.indexer_k = tensor; return; }
+    if (suffix == "indexer.k_norm.weight")        { L.indexer_k_norm = tensor; return; }
+
+    // Engram (V4.1 engram layers; engram_embd is filtered out above).
+    // llama.cpp PR #28696 names first, DwarfStar names second.
+    if (suffix == "engram_q.weight"   || suffix == "engram_q_norm.weight") { L.engram_q = tensor; return; }
+    if (suffix == "engram_k.weight"   || suffix == "engram_k_norm.weight") { L.engram_k = tensor; return; }
+    if (suffix == "engram_wkv.weight" || suffix == "engram_kv.weight")     { L.engram_wkv = tensor; return; }
+
+    // HC attention
+    if (suffix == "hc_attn_fn.weight")         { L.hc_attn_fn = tensor; return; }
+    if (suffix == "hc_attn_scale.weight")      { L.hc_attn_scale = tensor; return; }
+    if (suffix == "hc_attn_base.weight")       { L.hc_attn_base = tensor; return; }
+
+    // FFN
+    if (suffix == "ffn_norm.weight")           { L.ffn_norm = tensor; return; }
+    if (suffix == "ffn_gate_inp.weight")       { L.ffn_gate_inp = tensor; return; }
+    if (suffix == "exp_probs_b.bias")          { L.ffn_exp_probs_b = tensor; return; }
+    if (suffix == "ffn_gate_tid2eid.weight")   { L.ffn_gate_tid2eid = tensor; return; }
+    if (suffix == "ffn_gate_exps.weight")      { L.ffn_gate_exps = tensor; return; }
+    if (suffix == "ffn_up_exps.weight")        { L.ffn_up_exps = tensor; return; }
+    if (suffix == "ffn_down_exps.weight")      { L.ffn_down_exps = tensor; return; }
+    if (suffix == "ffn_gate_shexp.weight")     { L.ffn_gate_shexp = tensor; return; }
+    if (suffix == "ffn_up_shexp.weight")       { L.ffn_up_shexp = tensor; return; }
+    if (suffix == "ffn_down_shexp.weight")     { L.ffn_down_shexp = tensor; return; }
+
+    // HC FFN
+    if (suffix == "hc_ffn_fn.weight")          { L.hc_ffn_fn = tensor; return; }
+    if (suffix == "hc_ffn_scale.weight")       { L.hc_ffn_scale = tensor; return; }
+    if (suffix == "hc_ffn_base.weight")        { L.hc_ffn_base = tensor; return; }
+
+}
+
+// Shared by physical loading and payload-free startup descriptors.
+static bool read_deepseek4_model_metadata(gguf_context *gctx, ggml_context *meta_ctx,
+                                          DeepSeek4Weights &out) {
+    const int64_t arch_key = gguf_find_key(gctx,"general.architecture");
+    if (arch_key < 0 || gguf_get_kv_type(gctx,arch_key) != GGUF_TYPE_STRING) {
+        set_last_error("missing or invalid general.architecture");
+        return false;
+    }
+    out.arch = gguf_get_val_str(gctx,arch_key);
+    if (out.arch != "deepseek4" && out.arch != "deepseek41") {
+        set_last_error("unexpected model architecture: " + out.arch);
+        return false;
     }
     const bool is_v41 = out.arch == "deepseek41";
-    try {
-        (void)luce::deepseek4::diagnostic_workspace_bytes(plan_in.ds41_diagnostic_max_context);
-        if(plan_in.ds41_diagnostic_max_context && !is_v41)
-            throw std::invalid_argument("short diagnostic profile requires DeepSeek4.1");
-        out.admitted_diagnostic_max_context=plan_in.ds41_diagnostic_max_context;
-        out.admitted_workspace_capacity=luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context);
-    } catch(const std::exception &error) {set_last_error(error.what());gguf_free(gctx);ggml_free(meta_ctx);return false;}
     // Every model key is `<arch>.<name>`. Two converters write deepseek41 files:
     // llama.cpp PR #28696 uses llama.cpp names (block_count, attention.head_count,
     // ...) and antirez's DwarfStar converter uses the HF config names
@@ -1969,8 +2041,6 @@ bool load_deepseek4_gguf_partial(const std::string & path,
     };
     auto fail = [&](const std::string & msg) {
         set_last_error(msg);
-        gguf_free(gctx);
-        if (meta_ctx) ggml_free(meta_ctx);
         return false;
     };
 
@@ -2222,6 +2292,239 @@ bool load_deepseek4_gguf_partial(const std::string & path,
     }
 
     out.layers.resize(n_layer);
+    return true;
+}
+
+static bool define_adaptive_graph_tables(DeepSeek4Weights &out, bool capture_samples) {
+    out.adaptive_ctx =
+        ggml_init({(3 * out.layers.size() + 12) * ggml_tensor_overhead(), nullptr, true});
+    if (!out.adaptive_ctx)
+        return false;
+    const size_t stride =
+        2 * size_t(out.n_expert) + (capture_samples ? sizeof(ds41_sample_tail) / 8 : 0);
+    out.adaptive_usage_counts =
+        ggml_new_tensor_2d(out.adaptive_ctx, GGML_TYPE_I64, stride, out.layers.size());
+    size_t layer_index = 0;
+    for (auto &layer : out.layers) {
+        layer.adaptive_expert_usage =
+            ggml_view_1d(out.adaptive_ctx, out.adaptive_usage_counts, stride,
+                         layer_index++ * stride * sizeof(uint64_t));
+        layer.adaptive_expert_pointers =
+            ggml_new_tensor_2d(out.adaptive_ctx, GGML_TYPE_I64, out.n_expert, 6);
+        layer.adaptive_expert_formats =
+            ggml_new_tensor_1d(out.adaptive_ctx, GGML_TYPE_I8, out.n_expert);
+    }
+    return true;
+}
+static bool adaptive_graph_captures_samples() {
+    const char *value = std::getenv("LUCE_DS41_CAPTURE_SAMPLES");
+    return value && std::strcmp(value, "1") == 0;
+}
+
+struct PreparedModelDescriptors::Impl {
+    DeepSeek4Weights model;
+    DeepSeek4PagedCache paged;
+    DeepSeek4VerificationSizingInputs verification;
+    std::string identity;
+    ~Impl() {
+        free_deepseek4_paged_cache(paged);
+        if (model.adaptive_ctx)
+            ggml_free(model.adaptive_ctx);
+        if (model.ctx)
+            ggml_free(model.ctx);
+    }
+};
+
+PreparedModelDescriptors::PreparedModelDescriptors(std::unique_ptr<Impl> impl)
+    : impl_(std::move(impl)) {}
+PreparedModelDescriptors::~PreparedModelDescriptors() = default;
+const DeepSeek4Weights &PreparedModelDescriptors::weights() const { return impl_->model; }
+DeepSeek4PagedCache &PreparedModelDescriptors::cache() { return impl_->paged; }
+const DeepSeek4VerificationSizingInputs &PreparedModelDescriptors::verification_inputs() const {
+    return impl_->verification;
+}
+const std::string &PreparedModelDescriptors::source_identity() const { return impl_->identity; }
+
+static void validate_descriptor_tensors(const DeepSeek4Weights &w) {
+    if (w.n_embd < 256 || w.n_embd > 8192 || w.n_embd % 256 || w.n_ff_exp < 256 ||
+        w.n_ff_exp > 8192 || w.n_ff_exp % 256 || w.n_expert < 1 || w.n_expert > 4096 ||
+        w.n_expert_used < 1 || w.n_expert_used > w.n_expert || w.n_hc < 1 || w.n_head < 1 ||
+        w.n_out_group < 1 || w.n_head % w.n_out_group)
+        throw std::runtime_error(
+            "prepared descriptor geometry is outside adaptive operator support");
+    auto shape = [](const ggml_tensor *tensor, std::initializer_list<int64_t> expected,
+                    const char *name) {
+        if (!tensor)
+            throw std::runtime_error(std::string("prepared descriptor missing tensor: ") + name);
+        size_t axis = 0;
+        for (const int64_t value : expected)
+            if (value <= 0 || tensor->ne[axis++] != value)
+                throw std::runtime_error(
+                    std::string("prepared descriptor tensor shape mismatch: ") + name);
+        for (; axis < GGML_MAX_DIMS; ++axis)
+            if (tensor->ne[axis] != 1)
+                throw std::runtime_error(
+                    std::string("prepared descriptor unexpected tensor axis: ") + name);
+    };
+    const int64_t e = w.n_embd, f = w.n_ff_exp, experts = w.n_expert;
+    const int64_t mix = 2 * w.n_hc + int64_t(w.n_hc) * w.n_hc;
+    shape(w.tok_embd, {e, w.n_vocab}, "token_embd.weight");
+    shape(w.out_norm, {e}, "output_norm.weight");
+    shape(w.output, {e, w.n_vocab}, "output.weight");
+    for (size_t i = 0; i < w.layers.size(); ++i) {
+        const auto &l = w.layers[i];
+        shape(l.attn_norm, {e}, "attn_norm");
+        shape(l.attn_q_a, {e, w.n_lora_q}, "attn_q_a");
+        shape(l.attn_q_a_norm, {w.n_lora_q}, "attn_q_a_norm");
+        shape(l.attn_q_b, {w.n_lora_q, int64_t(w.head_dim) * w.n_head}, "attn_q_b");
+        shape(l.attn_kv, {e, w.head_dim}, "attn_kv");
+        shape(l.attn_kv_a_norm, {w.head_dim}, "attn_kv_a_norm");
+        shape(l.attn_sinks, {w.n_head}, "attn_sinks");
+        shape(l.attn_output_a,
+              {int64_t(w.head_dim) * w.n_head / w.n_out_group, int64_t(w.n_lora_o) * w.n_out_group},
+              "attn_output_a");
+        shape(l.attn_output_b, {int64_t(w.n_lora_o) * w.n_out_group, e}, "attn_output_b");
+        for (const auto *fn : {l.hc_attn_fn, l.hc_ffn_fn}) {
+            shape(fn, {e * w.n_hc, mix}, "HC function");
+            if (fn->type != GGML_TYPE_F16 && fn->type != GGML_TYPE_F32)
+                throw std::runtime_error("prepared HC descriptor requires native F16/F32 storage");
+        }
+        for (const auto *scale : {l.hc_attn_scale, l.hc_ffn_scale})
+            shape(scale, {3}, "HC scale");
+        for (const auto *base : {l.hc_attn_base, l.hc_ffn_base})
+            shape(base, {mix}, "HC base");
+        shape(l.ffn_norm, {e}, "ffn_norm");
+        shape(l.ffn_gate_inp, {e, experts}, "ffn_gate_inp");
+        for (const auto *tensor : {l.ffn_gate_exps, l.ffn_up_exps})
+            shape(tensor, {e, f, experts}, "expert gate/up");
+        shape(l.ffn_down_exps, {f, e, experts}, "expert down");
+        for (const auto *tensor : {l.ffn_gate_shexp, l.ffn_up_shexp})
+            shape(tensor, {e, f * w.n_expert_shared}, "shared gate/up");
+        shape(l.ffn_down_shexp, {f * w.n_expert_shared, e}, "shared down");
+        if (deepseek4_is_index_source(w, int(i))) {
+            shape(l.indexer_attn_q_b,
+                  {w.n_lora_q, int64_t(w.n_indexer_head) * w.n_indexer_head_dim}, "indexer query");
+            shape(l.indexer_proj, {e, w.n_indexer_head}, "indexer head weights");
+            if (deepseek4_is_kv_source(w, int(i))) {
+                shape(l.indexer_k, {w.head_dim, w.n_indexer_head_dim}, "indexer key");
+                shape(l.indexer_k_norm, {w.n_indexer_head_dim}, "indexer key norm");
+            }
+        }
+        if (w.kv_source_flags[i] && w.compress_ratios[i]) {
+            shape(l.attn_compressor_kv, {e, w.head_dim}, "compressor projection");
+            shape(l.attn_compressor_norm, {w.head_dim}, "compressor norm");
+            if (w.compress_ratios[i] > 1)
+                shape(l.attn_compressor_gate, {e, w.head_dim}, "compressor gate");
+        }
+    }
+}
+
+std::unique_ptr<PreparedModelDescriptors>
+PreparedModelDescriptors::load(const std::string &path, const std::string &catalog,
+                               const PreparedModelDescriptorRequest &request) {
+    if (!request.backend_capabilities || !request.slots || !request.max_context ||
+        !request.physical_blocks)
+        throw std::invalid_argument(
+            "prepared descriptor needs explicit target geometry/capabilities");
+    auto impl = std::make_unique<Impl>();
+    impl->identity = ds41::catalog_source_identity(catalog);
+    ggml_context *metadata = nullptr;
+    auto *raw = gguf_init_from_file(path.c_str(), {true, &metadata});
+    if (!raw)
+        throw std::runtime_error("cannot read prepared GGUF metadata");
+    std::unique_ptr<gguf_context, decltype(&gguf_free)> gguf(raw, gguf_free);
+    impl->model.ctx = metadata;
+    const int64_t identity = gguf_find_key(raw, "general.source.identity");
+    if (identity < 0 || gguf_get_kv_type(raw, identity) != GGUF_TYPE_STRING ||
+        impl->identity != gguf_get_val_str(raw, identity))
+        throw std::runtime_error("prepared GGUF source identity differs from official catalog");
+    if (!read_deepseek4_model_metadata(raw, metadata, impl->model))
+        throw std::runtime_error(luce_last_error());
+    auto &w = impl->model;
+    if (w.arch != "deepseek41")
+        throw std::invalid_argument("official descriptor factory requires deepseek41");
+    const uint64_t file_bytes = std::filesystem::file_size(path);
+    for (int64_t tensor = 0; tensor < gguf_get_n_tensors(raw); ++tensor) {
+        if (!gguf_tensor_in_file(gguf_get_data_offset(raw), gguf_get_tensor_offset(raw, tensor),
+                                 gguf_get_tensor_size(raw, tensor), file_bytes))
+            throw std::runtime_error("prepared descriptor tensor exceeds model file");
+        bind_deepseek4_model_tensor(w, ggml_get_tensor(metadata, gguf_get_tensor_name(raw, tensor)),
+                                    false);
+    }
+    validate_descriptor_tensors(w);
+    // Match production's registry descriptor topology: one contiguous usage
+    // roster, with per-layer external views. No table or journal payload.
+    if (!define_adaptive_graph_tables(w, adaptive_graph_captures_samples()))
+        throw std::bad_alloc();
+    if (!describe_deepseek4_paged_cache(w, request.slots, request.max_context,
+                                        request.physical_blocks, impl->paged))
+        throw std::runtime_error("cannot define prepared paged-cache geometry");
+    auto &facts = impl->verification;
+    facts.backend_capabilities = request.backend_capabilities;
+    facts.adaptive = true;
+    facts.capture_layers = request.capture_layers;
+    facts.hash_routing_loaded.resize(size_t(w.n_layer));
+    for (int layer = 0; layer < w.n_layer; ++layer)
+        facts.hash_routing_loaded[size_t(layer)] =
+            layer < w.n_hash_layer && w.layers[size_t(layer)].ffn_gate_tid2eid;
+    DeepSeek4EngramHasher hasher;
+    std::string error;
+    if (!hasher.init(w, &error))
+        throw std::runtime_error(error);
+    if (w.engram.tables.size() != w.engram.layer_ids.size())
+        throw std::runtime_error("prepared descriptor is missing embedded Engram tables");
+    for (int layer : w.engram.layer_ids) {
+        const auto &l = w.layers.at(size_t(layer));
+        const int64_t key_width = int64_t(hasher.cols()) * DeepSeek4EngramTable::kDim;
+        if (!l.engram_q || !l.engram_k || !l.engram_wkv || l.engram_q->ne[0] != w.n_embd ||
+            l.engram_q->ne[1] != w.n_hc || l.engram_k->ne[0] != w.n_embd ||
+            l.engram_k->ne[1] != w.n_hc || l.engram_wkv->ne[0] != key_width ||
+            l.engram_wkv->ne[1] != int64_t(w.n_embd) * (w.n_hc + 1))
+            throw std::runtime_error("prepared descriptor Engram projection shape mismatch");
+    }
+    facts.engram_key_floats = size_t(hasher.cols()) * DeepSeek4EngramTable::kDim;
+    facts.engram_layer_ids = w.engram.layer_ids;
+    for (int layer : request.capture_layers)
+        if (layer < 0 || layer >= w.n_layer)
+            throw std::invalid_argument("capture layer outside model");
+    return std::unique_ptr<PreparedModelDescriptors>(new PreparedModelDescriptors(std::move(impl)));
+}
+
+bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend,
+                                 const TargetLoadPlan &plan_in, DeepSeek4Weights &out) {
+    ggml_context *meta_ctx = nullptr;
+    gguf_init_params gip{};
+    gip.no_alloc = true;
+    gip.ctx = &meta_ctx;
+    gguf_context *gctx = gguf_init_from_file(path.c_str(), gip);
+    if (!gctx) {
+        set_last_error("gguf_init failed: " + path);
+        return false;
+    }
+
+    auto fail = [&](const std::string &msg) {
+        set_last_error(msg);
+        gguf_free(gctx);
+        if (meta_ctx) ggml_free(meta_ctx);
+        return false;
+    };
+    if (!read_deepseek4_model_metadata(gctx,meta_ctx,out)) {
+        gguf_free(gctx);
+        if (meta_ctx) ggml_free(meta_ctx);
+        return false;
+    }
+    const bool is_v41 = out.arch == "deepseek41";
+    try {
+        (void)luce::deepseek4::diagnostic_workspace_bytes(plan_in.ds41_diagnostic_max_context);
+        if(plan_in.ds41_diagnostic_max_context && !is_v41)
+            throw std::invalid_argument("short diagnostic profile requires DeepSeek4.1");
+        out.admitted_diagnostic_max_context=plan_in.ds41_diagnostic_max_context;
+        out.admitted_workspace_capacity=luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context);
+    } catch (const std::exception &error) { return fail(error.what()); }
+    const uint32_t n_layer=out.n_layer, n_embd=out.n_embd, n_vocab=out.n_vocab,
+        n_head=out.n_head, head_dim=out.head_dim, n_lora_o=out.n_lora_o,
+        n_out_group=out.n_out_group, n_expert=out.n_expert, n_ff_exp=out.n_ff_exp;
+    const auto &compress_ratios=out.compress_ratios;
     out.backend = backend;
 
     // ── Build load plan ─────────────────────────────────────────────────
@@ -2967,93 +3270,9 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                      sliced_bytes_saved / 1073741824.0);
     }
 
-    // ── Bind tensors to weight struct fields ────────────────────────────
-    for (auto & a : allocs) {
-        const char * name = ggml_get_name(a.tensor);
-
-        const int image_layer = image_bias_layer(name);
-        if (plan.load_ds4_image_bias && image_layer >= 0 && image_layer < int(n_layer)) {
-            out.layers[size_t(image_layer)].ffn_gate_bias_vl = a.tensor;
-            continue;
-        }
-
-        // Global tensors
-        if (std::strcmp(name, "token_embd.weight") == 0) { out.tok_embd = a.tensor; continue; }
-        if (std::strcmp(name, "output_norm.weight") == 0) { out.out_norm = a.tensor; continue; }
-        if (std::strcmp(name, "output.weight") == 0) { out.output = a.tensor; continue; }
-        if (std::strcmp(name, "output_hc_base.weight") == 0) { out.output_hc_base = a.tensor; continue; }
-        if (std::strcmp(name, "output_hc_fn.weight") == 0) { out.output_hc_fn = a.tensor; continue; }
-        if (std::strcmp(name, "output_hc_scale.weight") == 0) { out.output_hc_scale = a.tensor; continue; }
-
-        // Per-layer tensors
-        int il = -1;
-        if (!parse_block_tensor_name(name, il) || il < 0 || il >= (int)n_layer) continue;
-        DeepSeek4Layer & L = out.layers[il];
-
-        // Find the suffix after "blk.<il>."
-        const char * p = name;
-        while (*p && *p != '.') p++;  // skip "blk"
-        if (*p == '.') p++;           // skip first '.'
-        while (*p && *p != '.') p++;  // skip layer number
-        if (*p == '.') p++;           // skip second '.'
-        const std::string suffix(p);
-
-        // Attention
-        if (suffix == "attn_norm.weight")          { L.attn_norm = a.tensor; continue; }
-        if (suffix == "attn_q_a.weight")           { L.attn_q_a = a.tensor; continue; }
-        if (suffix == "attn_q_a_norm.weight")      { L.attn_q_a_norm = a.tensor; continue; }
-        if (suffix == "attn_q_b.weight")           { L.attn_q_b = a.tensor; continue; }
-        if (suffix == "attn_kv.weight")            { L.attn_kv = a.tensor; continue; }
-        if (suffix == "attn_kv_a_norm.weight")     { L.attn_kv_a_norm = a.tensor; continue; }
-        if (suffix == "attn_sinks.weight")         { L.attn_sinks = a.tensor; continue; }
-        if (suffix == "attn_output_a.weight")      { L.attn_output_a = a.tensor; continue; }
-        if (suffix == "attn_output_b.weight")      { L.attn_output_b = a.tensor; continue; }
-
-        // Compressor
-        if (suffix == "attn_compressor_ape.weight")  { L.attn_compressor_ape = a.tensor; continue; }
-        if (suffix == "attn_compressor_kv.weight")   { L.attn_compressor_kv = a.tensor; continue; }
-        if (suffix == "attn_compressor_gate.weight") { L.attn_compressor_gate = a.tensor; continue; }
-        if (suffix == "attn_compressor_norm.weight") { L.attn_compressor_norm = a.tensor; continue; }
-
-        // Indexer
-        if (suffix == "indexer.attn_q_b.weight")     { L.indexer_attn_q_b = a.tensor; continue; }
-        if (suffix == "indexer.proj.weight")          { L.indexer_proj = a.tensor; continue; }
-        if (suffix == "indexer_compressor_ape.weight")  { L.indexer_compressor_ape = a.tensor; continue; }
-        if (suffix == "indexer_compressor_kv.weight")   { L.indexer_compressor_kv = a.tensor; continue; }
-        if (suffix == "indexer_compressor_gate.weight") { L.indexer_compressor_gate = a.tensor; continue; }
-        if (suffix == "indexer_compressor_norm.weight") { L.indexer_compressor_norm = a.tensor; continue; }
-        // V4.1 index keys from the latent (kv source layers that are index sources)
-        if (suffix == "indexer.attn_k.weight")        { L.indexer_k = a.tensor; continue; }
-        if (suffix == "indexer.k_norm.weight")        { L.indexer_k_norm = a.tensor; continue; }
-
-        // Engram (V4.1 engram layers; engram_embd is filtered out above).
-        // llama.cpp PR #28696 names first, DwarfStar names second.
-        if (suffix == "engram_q.weight"   || suffix == "engram_q_norm.weight") { L.engram_q = a.tensor; continue; }
-        if (suffix == "engram_k.weight"   || suffix == "engram_k_norm.weight") { L.engram_k = a.tensor; continue; }
-        if (suffix == "engram_wkv.weight" || suffix == "engram_kv.weight")     { L.engram_wkv = a.tensor; continue; }
-
-        // HC attention
-        if (suffix == "hc_attn_fn.weight")         { L.hc_attn_fn = a.tensor; continue; }
-        if (suffix == "hc_attn_scale.weight")      { L.hc_attn_scale = a.tensor; continue; }
-        if (suffix == "hc_attn_base.weight")       { L.hc_attn_base = a.tensor; continue; }
-
-        // FFN
-        if (suffix == "ffn_norm.weight")           { L.ffn_norm = a.tensor; continue; }
-        if (suffix == "ffn_gate_inp.weight")       { L.ffn_gate_inp = a.tensor; continue; }
-        if (suffix == "exp_probs_b.bias")          { L.ffn_exp_probs_b = a.tensor; continue; }
-        if (suffix == "ffn_gate_tid2eid.weight")   { L.ffn_gate_tid2eid = a.tensor; continue; }
-        if (suffix == "ffn_gate_exps.weight")      { L.ffn_gate_exps = a.tensor; continue; }
-        if (suffix == "ffn_up_exps.weight")        { L.ffn_up_exps = a.tensor; continue; }
-        if (suffix == "ffn_down_exps.weight")      { L.ffn_down_exps = a.tensor; continue; }
-        if (suffix == "ffn_gate_shexp.weight")     { L.ffn_gate_shexp = a.tensor; continue; }
-        if (suffix == "ffn_up_shexp.weight")       { L.ffn_up_shexp = a.tensor; continue; }
-        if (suffix == "ffn_down_shexp.weight")     { L.ffn_down_shexp = a.tensor; continue; }
-
-        // HC FFN
-        if (suffix == "hc_ffn_fn.weight")          { L.hc_ffn_fn = a.tensor; continue; }
-        if (suffix == "hc_ffn_scale.weight")       { L.hc_ffn_scale = a.tensor; continue; }
-        if (suffix == "hc_ffn_base.weight")        { L.hc_ffn_base = a.tensor; continue; }
-    }
+    // Physical and metadata-only loading use identical tensor bindings.
+    for (auto &allocation : allocs)
+        bind_deepseek4_model_tensor(out,allocation.tensor,plan.load_ds4_image_bias);
 
     // Server-prepared models bind promotions to their validated official source.
     // Older explicit imports predate this metadata and retain their original ID.
@@ -3120,20 +3339,12 @@ bool load_deepseek4_gguf_partial(const std::string & path,
                 free_deepseek4_weights(out); return false;
             }
         }
-        ggml_init_params descriptor_params{};
-        descriptor_params.mem_size = (3*out.layers.size()+12)*ggml_tensor_overhead();
-        descriptor_params.no_alloc = true;
-        out.adaptive_ctx = ggml_init(descriptor_params);
-        if (!out.adaptive_ctx) { set_last_error("mixed FFN descriptor context allocation failed"); free_deepseek4_weights(out); return false; }
-        const bool capture_samples = std::getenv("LUCE_DS41_CAPTURE_SAMPLES") && std::strcmp(std::getenv("LUCE_DS41_CAPTURE_SAMPLES"),"1")==0;
-        const size_t journal_stride=2*out.n_expert+(capture_samples?sizeof(ds41_sample_tail)/8:0);
-        out.adaptive_usage_counts=ggml_new_tensor_2d(out.adaptive_ctx,GGML_TYPE_I64,journal_stride,out.layers.size());
-        size_t adaptive_layer_index=0;
-        for (auto & layer : out.layers) {
-            layer.adaptive_expert_usage=ggml_view_1d(out.adaptive_ctx,out.adaptive_usage_counts,journal_stride,adaptive_layer_index++*journal_stride*sizeof(uint64_t));
-            layer.adaptive_expert_pointers = ggml_new_tensor_2d(out.adaptive_ctx,GGML_TYPE_I64,out.n_expert,6);
-            layer.adaptive_expert_formats = ggml_new_tensor_1d(out.adaptive_ctx,GGML_TYPE_I8,out.n_expert);
+        const bool capture_samples=adaptive_graph_captures_samples();
+        if (!define_adaptive_graph_tables(out,capture_samples)) {
+            set_last_error("mixed FFN descriptor context allocation failed");
+            free_deepseek4_weights(out); return false;
         }
+        const size_t journal_stride=size_t(out.adaptive_usage_counts->ne[0]);
         out.adaptive_buf = ggml_backend_alloc_ctx_tensors(out.adaptive_ctx,backend);
         if (!out.adaptive_buf) { set_last_error("mixed FFN descriptor device allocation failed"); free_deepseek4_weights(out); return false; }
         std::vector<uint64_t> empty_usage(journal_stride*out.layers.size(),0);

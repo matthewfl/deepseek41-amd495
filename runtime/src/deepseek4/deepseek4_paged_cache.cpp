@@ -217,6 +217,81 @@ bool plan_deepseek4_paged_cache(uint32_t head_dim, uint32_t indexer_head_dim,
 }
 
 #ifndef LUCE_DS4_PLAN_ONLY
+static bool define_deepseek4_paged_tensors(const DeepSeek4Weights &w,
+                                           const std::vector<DeepSeek4LayerGeometry> &geometry,
+                                           const DeepSeek4PagedCachePlan &plan,
+                                           DeepSeek4PagedCache &out) {
+    out.plan = plan;
+    out.layers.resize(w.n_layer);
+    out.engram_tokens.resize(plan.slots);
+    const auto slots = plan.slots;
+    // Readers of a shared compressed cache (V4.1) keep their ratio but own no
+    // rows; bind through ds4_comp_cache() to reach the source's tensors.
+    for (int il = 0; il < w.n_layer; ++il) {
+        auto &l = out.layers[il];
+        const DeepSeek4LayerGeometry &g = geometry[il];
+        l.ratio = g.ratio;
+        l.physical_rows = plan.physical_rows[il];
+        l.raw_kv = ggml_new_tensor_3d(out.ctx, GGML_TYPE_F16, w.head_dim, DS4_PAGE_TOKENS, slots);
+        if (!g.has_comp)
+            continue;
+        l.comp_kv = ggml_new_tensor_2d(out.ctx, GGML_TYPE_F16, w.head_dim, l.physical_rows);
+        if (g.has_comp_state()) {
+            l.attn_compressor.state_kv =
+                ggml_new_tensor_3d(out.ctx, GGML_TYPE_F32, g.comp_width, g.comp_state_rows, slots);
+            l.attn_compressor.state_score =
+                ggml_new_tensor_3d(out.ctx, GGML_TYPE_F32, g.comp_width, g.comp_state_rows, slots);
+        }
+        if (g.has_index) {
+            l.index_comp_kv =
+                ggml_new_tensor_2d(out.ctx, GGML_TYPE_F16, g.index_dim, l.physical_rows);
+            if (g.has_index_state()) {
+                l.indexer_compressor.state_kv = ggml_new_tensor_3d(
+                    out.ctx, GGML_TYPE_F32, g.index_state_width, g.index_state_rows, slots);
+                l.indexer_compressor.state_score = ggml_new_tensor_3d(
+                    out.ctx, GGML_TYPE_F32, g.index_state_width, g.index_state_rows, slots);
+            }
+        }
+    }
+    uint64_t raw_bytes = 0, compressed_bytes = 0, state_bytes = 0;
+    for (const auto &layer : out.layers) {
+        raw_bytes += ggml_nbytes(layer.raw_kv);
+        for (const auto *tensor : {layer.comp_kv, layer.index_comp_kv}) {
+            if (tensor)
+                compressed_bytes += ggml_nbytes(tensor);
+        }
+        for (const auto *tensor :
+             {layer.attn_compressor.state_kv, layer.attn_compressor.state_score,
+              layer.indexer_compressor.state_kv, layer.indexer_compressor.state_score}) {
+            if (tensor)
+                state_bytes += ggml_nbytes(tensor);
+        }
+    }
+    if (raw_bytes != plan.raw_bytes || compressed_bytes != plan.compressed_bytes ||
+        state_bytes != plan.state_bytes) {
+        std::fprintf(stderr,
+                     "[deepseek4] paged cache tensor sizes disagree with allocation plan\n");
+        free_deepseek4_paged_cache(out);
+        return false;
+    }
+    return true;
+}
+
+bool describe_deepseek4_paged_cache(const DeepSeek4Weights &w, uint32_t slots, uint32_t max_ctx,
+                                    uint32_t physical_blocks, DeepSeek4PagedCache &out) {
+    free_deepseek4_paged_cache(out);
+    const auto geometry = deepseek4_layer_geometries(w);
+    DeepSeek4PagedCachePlan plan;
+    if (w.n_layer <= 0 || geometry.size() != size_t(w.n_layer) ||
+        !plan_deepseek4_paged_cache(w.head_dim, w.n_indexer_head_dim, slots, max_ctx,
+                                    physical_blocks, geometry, plan))
+        return false;
+    out.ctx = ggml_init({ggml_tensor_overhead() * size_t(w.n_layer * 9 + 5) + 4096, nullptr, true});
+    if (!out.ctx)
+        return false;
+    return define_deepseek4_paged_tensors(w, geometry, plan, out);
+}
+
 bool create_deepseek4_paged_cache(ggml_backend_t backend,
                                   const DeepSeek4Weights & w, uint32_t slots,
                                   uint32_t max_ctx, uint32_t physical_blocks,
@@ -233,10 +308,6 @@ bool create_deepseek4_paged_cache(ggml_backend_t backend,
 #endif
     try { out.pool = std::make_unique<PagedKvPool>(physical_blocks, slots, DS4_PAGE_TOKENS,page_metadata_resource); }
     catch (...) { free_deepseek4_paged_cache(out); return false; }
-    out.plan = plan;
-    out.layers.resize(w.n_layer);
-    // Admission-time state roster: import/retirement must not grow host storage.
-    out.engram_tokens.resize(slots);
     ggml_init_params ip{ggml_tensor_overhead() * size_t(w.n_layer * 9 + 5) + 4096, nullptr, true};
     try {
 #if defined(LUCE_BACKEND_HIP)
@@ -252,45 +323,7 @@ bool create_deepseek4_paged_cache(ggml_backend_t backend,
     out.ctx = ggml_init(ip);
     } catch(...) { free_deepseek4_paged_cache(out);return false; }
     if (!out.ctx) { free_deepseek4_paged_cache(out); return false; }
-    // Readers of a shared compressed cache (V4.1) keep their ratio but own no
-    // rows; bind through ds4_comp_cache() to reach the source's tensors.
-    for (int il = 0; il < w.n_layer; ++il) {
-        auto & l = out.layers[il]; const DeepSeek4LayerGeometry & g = geometry[il];
-        l.ratio = g.ratio; l.physical_rows = plan.physical_rows[il];
-        l.raw_kv = ggml_new_tensor_3d(out.ctx, GGML_TYPE_F16, w.head_dim, DS4_PAGE_TOKENS, slots);
-        if (!g.has_comp) continue;
-        l.comp_kv = ggml_new_tensor_2d(out.ctx, GGML_TYPE_F16, w.head_dim, l.physical_rows);
-        if (g.has_comp_state()) {
-            l.attn_compressor.state_kv = ggml_new_tensor_3d(out.ctx, GGML_TYPE_F32, g.comp_width, g.comp_state_rows, slots);
-            l.attn_compressor.state_score = ggml_new_tensor_3d(out.ctx, GGML_TYPE_F32, g.comp_width, g.comp_state_rows, slots);
-        }
-        if (g.has_index) {
-            l.index_comp_kv = ggml_new_tensor_2d(out.ctx, GGML_TYPE_F16, g.index_dim, l.physical_rows);
-            if (g.has_index_state()) {
-                l.indexer_compressor.state_kv = ggml_new_tensor_3d(out.ctx, GGML_TYPE_F32, g.index_state_width, g.index_state_rows, slots);
-                l.indexer_compressor.state_score = ggml_new_tensor_3d(out.ctx, GGML_TYPE_F32, g.index_state_width, g.index_state_rows, slots);
-            }
-        }
-    }
-    uint64_t raw_bytes = 0, compressed_bytes = 0, state_bytes = 0;
-    for (const auto & layer : out.layers) {
-        raw_bytes += ggml_nbytes(layer.raw_kv);
-        for (const auto * tensor : {layer.comp_kv, layer.index_comp_kv}) {
-            if (tensor) compressed_bytes += ggml_nbytes(tensor);
-        }
-        for (const auto * tensor : {layer.attn_compressor.state_kv,
-                                   layer.attn_compressor.state_score,
-                                   layer.indexer_compressor.state_kv,
-                                   layer.indexer_compressor.state_score}) {
-            if (tensor) state_bytes += ggml_nbytes(tensor);
-        }
-    }
-    if (raw_bytes != plan.raw_bytes || compressed_bytes != plan.compressed_bytes ||
-        state_bytes != plan.state_bytes) {
-        std::fprintf(stderr, "[deepseek4] paged cache tensor sizes disagree with allocation plan\n");
-        free_deepseek4_paged_cache(out);
-        return false;
-    }
+    if (!define_deepseek4_paged_tensors(w,geometry,plan,out)) return false;
     out.buf = ggml_backend_alloc_ctx_tensors(out.ctx, backend);
     if (!out.buf) { free_deepseek4_paged_cache(out); return false; }
     ggml_backend_buffer_clear(out.buf, 0);

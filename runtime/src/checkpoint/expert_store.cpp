@@ -1,3 +1,4 @@
+#include "ds41/catalog_identity.hpp"
 #include "ds41/expert_store.hpp"
 #include <algorithm>
 #include <array>
@@ -458,5 +459,12 @@ ExpertStore::load(ExpertId id, std::stop_token stop) const {
     check_stat(opened[i]->value, ranges[i].shard_bytes, ranges[i].mtime);
   out->sha256 = sha256(out->data.data(), out->data.size());
   return out;
+}
+} // namespace ds41
+
+namespace ds41 {
+std::string catalog_source_identity(const std::filesystem::path &catalog) {
+  ExpertStore store(catalog);
+  return store.source_identity();
 }
 } // namespace ds41

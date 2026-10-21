@@ -60,7 +60,7 @@ target_include_directories(ds41_quantization PUBLIC
     PRIVATE runtime/deps/llama.cpp/ggml/src)
 target_link_libraries(ds41_quantization PUBLIC ggml-base ds41_json)
 if(DS41_BUILD_SERVER)
-    target_link_libraries(luce_common PRIVATE ds41_quantization)
+    target_link_libraries(luce_common PRIVATE ds41_quantization ds41_checkpoint)
 endif()
 
 if(DS41_BUILD_TESTS)

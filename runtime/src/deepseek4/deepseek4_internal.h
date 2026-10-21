@@ -797,6 +797,10 @@ inline int64_t deepseek4_hc_state_elements(const DeepSeek4Weights & w) {
 
 void deepseek4_release_cache_graphs(DeepSeek4Cache & c);
 void free_deepseek4_cache(DeepSeek4Cache & c);
+// Same tensor definitions as physical creation, with no pool/backend payload.
+bool describe_deepseek4_paged_cache(const DeepSeek4Weights &w, uint32_t slots,
+                                    uint32_t max_ctx, uint32_t physical_blocks,
+                                    DeepSeek4PagedCache &out);
 bool create_deepseek4_paged_cache(ggml_backend_t backend,
                                   const DeepSeek4Weights & w,
                                   uint32_t slots, uint32_t max_ctx,
