@@ -12,7 +12,7 @@ The existing checkpoint converter and Codex must stay in their existing cgroups.
 This machine has systemd 262. Its installed `systemd.resource-control(5)`
 documents `Delegate=memory` and `DelegateSubgroup=` (introduced in 254).
 The current Codex process belongs to another user's tmux scope, whose memory
-controller files are root-owned. Do not alter that shared scope or its limits.
+controller files are owned by uid 1000 and are not writable by llm-server. Do not alter that shared scope or its limits.
 A process cannot generally move itself from there into an unrelated delegated
 unit without permission on their common ancestor. The launch below starts a
 new process directly in its own unit instead.
@@ -69,8 +69,10 @@ swap, no poisoned backend, and no active requests. A useful first sequence is:
    `backend.memory.required_unallocated_bytes` minus 512 MiB, but never less
    than `memory.current` plus 9 GiB. This should create a reserve-only moderate
    decision when enough future workspace remains. Poll once per second. Expect
-   promotions to pause and optional owners to retire; do not demand an exact
-   amount of reclamation or an instantaneous RSS drop.
+   native optional growth to pause. Reserve-only policy can retain its frozen,
+   already-owned optional footprint and replace within that ceiling; this stage
+   does not require optional retirement. Retirement is tested under an actual
+   headroom deficit below. Do not infer reclaimed bytes from a policy label.
 3. Restore `memory.high` to `max` and allow up to 45 seconds for the 30-second
    recovery hold. Record quiet/recovery transitions and any remaining expert
    holes. Repeat the short request if no inference fault occurred.
