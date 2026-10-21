@@ -31,8 +31,21 @@ static void catalog_lifecycle(){
  bool denied=false;try{catalog->acquire_groups({{0,0},{0,1},{0,2}});}catch(const std::runtime_error&){denied=true;}assert(denied);
  restored.clear();second.clear();catalog->shutdown();catalog.reset();assert(*physical==0);
 }
+static void catalog_host_recovery(){
+ using namespace luce::common;using Catalog=BaselineCatalog<FakeGroup>;
+ auto physical=std::make_shared<std::atomic<int>>(0);auto pool=PinnedOwnerPool::create(1u<<20);std::atomic<uint64_t> headroom=0;
+ auto catalog=Catalog::create_pinned(pool,[&](int,size_t){return std::make_shared<FakeGroup>(physical);});
+ catalog->set_resident_limit(1024);catalog->set_growth_probe([&]{return headroom.load();});
+ catalog->adopt(0,0,std::make_shared<FakeGroup>(physical));catalog->adopt_missing(0,1,1024);catalog->start();
+ // A stale quiet sample cannot allocate past the fresh physical admission.
+ catalog->recover_with_headroom(1024);std::this_thread::sleep_for(std::chrono::milliseconds(60));assert(*physical==1);
+ headroom=1024;catalog->recover_with_headroom(1024);
+ const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+ while(!catalog->ready()&&std::chrono::steady_clock::now()<end)std::this_thread::sleep_for(std::chrono::milliseconds(2));
+ assert(catalog->ready()&&*physical==2&&!catalog->has_missing_groups());catalog->shutdown();catalog.reset();assert(*physical==0);
+}
 int main(){
- catalog_lifecycle();
+ catalog_lifecycle();catalog_host_recovery();
  using namespace luce::common;
  constexpr uint64_t GiB=1ull<<30,mandatory=40*GiB,full=140*GiB,layer=4*GiB;
  auto all=admit_baseline_startup(192*GiB,mandatory,full,layer);assert(!all.partial&&all.resident_limit==full);

@@ -54,7 +54,9 @@ private:
   ExpertDemandQueue demands_;
   mutable std::mutex mutex_;
   std::mutex demand_gate_;
-  size_t resident_limit_=SIZE_MAX,resident_bytes_=0;
+  size_t resident_limit_=SIZE_MAX,resident_bytes_=0,total_bytes_=0;
+  uint64_t demand_epoch_=0;
+  std::function<uint64_t()> growth_probe_;
   std::mutex shutdown_mutex_;
   bool shutdown_done_ = false;
   std::condition_variable wake_;
@@ -159,13 +161,17 @@ private:
         // Only the catalog worker replaces physical groups. Invocation leases
         // and pending demands protect users; never unmap a live GPU reader.
         bool room=false;
+        bool postpone=false;
         while(!room) {
+          const uint64_t physical_headroom=growth_probe_?growth_probe_():UINT64_MAX;
           std::shared_ptr<Group> retired;
           {
             std::unique_lock<std::mutex> lock(mutex_);
             if(stop_||fatal_)return;
-            room=entries_[i].bytes<=resident_limit_-resident_bytes_;
+            const uint64_t growth=std::min<uint64_t>(physical_headroom,resident_limit_-resident_bytes_);
+            room=entries_[i].bytes<=growth;
             if(room)break;
+            if(!demands_.requested(i)){recovery_=false;postpone=true;break;}
             size_t victim=entries_.size();
             BaselineVictim best;
             for(size_t j=0;j<entries_.size();++j) {
@@ -176,11 +182,13 @@ private:
             if(victim==entries_.size()){wake_.wait_for(lock,std::chrono::milliseconds(25));continue;}
             retired=std::move(entries_[victim].owner);
             resident_bytes_-=retired->charged_bytes();
+            status_.reclaimed_bytes+=retired->charged_bytes();
             ++status_.missing_groups;missing_.store(true,std::memory_order_release);status_.ready=false;
           }
           auto health=retired->health_probe();retired.reset();
           if(!health->load()){std::lock_guard<std::mutex> lock(mutex_);fatal_=true;status_.reason=Reason::source_failure;wake_.notify_all();return;}
         }
+        if(postpone)break;
         std::shared_ptr<Group> owner;
         try {
           owner = loader_(layer, group);
@@ -279,6 +287,23 @@ public:
     // mutex is held and no worker can still enter the loader.
     shutdown_done_ = true;
   }
+  // Probe is installed once before execution ownership starts. It returns
+  // spendable NEW physical bytes after current host/cgroup/execution guards.
+  void set_growth_probe(std::function<uint64_t()> probe) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(growth_probe_)throw std::logic_error("baseline growth probe already bound");
+    growth_probe_=std::move(probe);
+  }
+  void recover_with_headroom(uint64_t headroom) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(stop_||fatal_||headroom==UINT64_MAX)return;
+    constexpr uint64_t runway=1ull<<30;
+    const uint64_t growth=std::min(runway,headroom);
+    const size_t target=resident_bytes_+size_t(std::min<uint64_t>(growth,total_bytes_-resident_bytes_));
+    resident_limit_=std::max(resident_limit_,target);
+    recovery_=resident_limit_>resident_bytes_&&status_.missing_groups;
+    wake_.notify_all();
+  }
   void set_resident_limit(size_t bytes) {
     if(worker_.joinable()||!bytes||bytes<resident_bytes_)throw std::invalid_argument("baseline resident limit");
     resident_limit_=bytes;
@@ -287,7 +312,7 @@ public:
   void adopt_missing(int layer,size_t group,size_t bytes) {
     if(stop_||worker_.joinable()||!bytes||bytes>resident_limit_||index_.count({layer,group}))throw std::invalid_argument("invalid missing baseline adoption");
     const size_t i=entries_.size();entries_.push_back({layer,group,0,0,{},bytes});
-    try{index_.emplace(std::make_pair(layer,group),i);}catch(...){entries_.pop_back();throw;}
+    try{index_.emplace(std::make_pair(layer,group),i);total_bytes_+=bytes;}catch(...){entries_.pop_back();throw;}
   }
   // Startup-only adoption; ownership remains bounded by the admitted limit.
   void adopt(int layer, size_t group, std::shared_ptr<Group> owner) {
@@ -302,6 +327,7 @@ public:
     try {
       index_.emplace(std::make_pair(layer, group), i);
       resident_bytes_+=bytes;
+      total_bytes_+=bytes;
     } catch (...) {
       entries_.pop_back();
       throw;
@@ -404,8 +430,11 @@ public:
       wake_.notify_all();
       throw;
     }
-    for (size_t i : indices)
+    const uint64_t epoch=++demand_epoch_;
+    for (size_t i : indices) {
+      entries_[i].frequency+=1;entries_[i].last=epoch;
       demands_.release(i);
+    }
     return result;
   }
   // Batch at a pressure boundary, not a whole-roster loop per decode token.

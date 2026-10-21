@@ -147,6 +147,19 @@ void AdaptiveMixedRegistry::bind_baseline_catalog(
     std::shared_ptr<common::VmmBaselineCatalog> catalog, size_t group_experts) {
     if (!catalog || !group_experts || coverage_worker_.joinable() || owner_ != std::thread::id{})
         throw std::invalid_argument("invalid baseline coverage binding");
+    const std::weak_ptr<AdaptiveMixedRegistry> weak=shared_from_this();
+    catalog->set_growth_probe([weak]() -> uint64_t {
+        const auto self=weak.lock();
+        if(!self||self->maintenance_state_->stopping.load())return 0;
+        try {
+        const auto before=self->unallocated_execution_reserve();
+        const auto sample=common::LinuxPressureProbe{}.sample();
+        const uint64_t available=std::min(sample.available,sample.cgroup_headroom);
+        const uint64_t reserve=host_reserve+self->future_mtp_bytes_.load()+
+            std::max(before,self->unallocated_execution_reserve());
+        return available>reserve?available-reserve:0;
+        }catch(...){return 0;} // Unavailable telemetry freezes allocation.
+    });
     baseline_group_experts_ = group_experts;
     std::atomic_store(&baseline_catalog_, std::move(catalog));
     coverage_worker_ = std::thread([this, group_experts] {
@@ -382,8 +395,11 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
         severe_cancel_.store(true, std::memory_order_release);
         catalog->request_severe_reclaim(decision.reclaim_bytes);
     }
-    if (catalog)
+    if (catalog) {
+        if(!decision.pause_promotions&&!decision.severe)
+            catalog->recover_with_headroom(decision.optional_headroom);
         catalog->set_recovery_allowed(!decision.pause_promotions && !decision.severe);
+    }
     else if (!decision.pause_promotions && !decision.severe)
         severe_cancel_ = false;
     {

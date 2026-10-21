@@ -53,9 +53,9 @@ private:
 
 public:
   VmmBaselineSource(const std::string &path, std::vector<LayerSpec> specs,
-                    size_t group_experts, int device, size_t resident_limit=SIZE_MAX)
+                    size_t group_experts, int device)
       : device_(device), pool_(PinnedOwnerPool::create(metadata_bytes)),
-        physical_(std::min(total(specs),resident_limit)) {
+        physical_(total(specs)) {
     fd_ = open(path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd_ < 0)
       throw std::runtime_error("baseline source open failed");

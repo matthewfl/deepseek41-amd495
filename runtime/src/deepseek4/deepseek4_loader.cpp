@@ -2621,7 +2621,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             }
             for(auto&coverage:seen)for(bool present:coverage)if(!present)throw std::runtime_error("incomplete baseline projection roster");
             int device=0;if(hipGetDevice(&device)!=hipSuccess)throw std::runtime_error("baseline device lookup failed");
-            baseline_source=std::make_shared<Source>(path,std::move(specs),baseline_group_experts,device,baseline_resident_limit);
+            baseline_source=std::make_shared<Source>(path,std::move(specs),baseline_group_experts,device);
             baseline_catalog=Source::bootstrap(baseline_source,baseline_resident_limit);
             for(size_t layer=0;layer<n_layer;layer++)for(size_t slot=0;slot<3;slot++){
                 auto arena=baseline_source->arena(int(layer));
