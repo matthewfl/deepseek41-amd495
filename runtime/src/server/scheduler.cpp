@@ -335,6 +335,69 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         }
     };
 
+    auto preserve_completed_prefix = [&](int idx, SchedSlot &s) {
+        const ParsedRequest &req = s.job->req;
+        // Keep only an exact, consumed prefix whose tokens were delivered.
+        // A pending bonus is excluded by the engine's consumed-history check;
+        // a stop inside a wider committed burst is rejected by that same check.
+        if (!s.error && !s.client_disconnected && s.completion_cache_safe && !req.images &&
+            !s.job->client_disconnected.load(std::memory_order_acquire) &&
+            !prefix_cache_.disabled() && !engine.prefix_store_in_backend_snapshots()) {
+            try {
+                auto delivered = req.prompt_tokens;
+                delivered.insert(delivered.end(), s.gen_tokens.begin(), s.gen_tokens.end());
+                const int consumed = engine.completion_prefix_tokens(idx, delivered);
+                if (consumed > int(req.prompt_tokens.size())) {
+                    auto reservation = prefix_cache_.reserve_inline_snap(
+                        delivered, 0, false, consumed, -1,
+                        [&engine](int cut) { return engine.estimate_prefix_store_bytes(cut); },
+                        engine.prefix_store_min_tokens());
+                    // Completion state can only be saved at its current exact
+                    // boundary, never at a policy-selected earlier chat cut.
+                    if (reservation.active() && reservation.target_cut() == consumed) {
+                        const int destination = reservation.slot();
+                        PrefixCaptureTicket ticket{next_prefix_capture_id++,
+                            {uint64_t(destination) + 1, consumed}};
+                        if (next_prefix_capture_id == 0) next_prefix_capture_id = 1;
+                        PrefixCaptureTxn transaction(std::move(reservation), engine, ticket);
+                        auto event = engine.capture_completion_prefix(idx, ticket);
+                        prefix_cache_.record_capture_attempt(event.elapsed_us,
+                            event.status == PrefixStoreEvent::Status::saved);
+                        // Cancellation may arrive during the bounded snapshot.
+                        // A saved but unpublishable payload invalidates its
+                        // destination through the transaction's abort path.
+                        if (s.job->client_disconnected.load(std::memory_order_acquire) &&
+                            event.status == PrefixStoreEvent::Status::saved)
+                            event.ticket = {};
+                        const auto resolution = transaction.resolve(event, delivered);
+                        if (event.ticket == ticket &&
+                            event.status == PrefixStoreEvent::Status::saved &&
+                            resolution != PrefixCaptureTxn::Resolution::saved)
+                            engine.discard_prefix_store(ticket.checkpoint);
+                        for (const auto &evicted : prefix_cache_.take_evicted()) {
+                            if (evicted.slot != destination)
+                                engine.discard_prefix_store(
+                                    {uint64_t(evicted.slot) + 1, int(evicted.ids.size())});
+                            forget_inline_slot_metadata(evicted.slot);
+                        }
+                        if (resolution == PrefixCaptureTxn::Resolution::saved) {
+                            forget_inline_slot_metadata(destination);
+                            std::vector<int> positions;
+                            const auto pruned = prefix_cache_.prune_superseded_ancestors(
+                                destination, &positions);
+                            for (size_t i = 0; i < pruned.size(); ++i) {
+                                forget_inline_slot_metadata(pruned[i]);
+                                engine.discard_prefix_store({uint64_t(pruned[i]) + 1, positions[i]});
+                            }
+                        }
+                    }
+                }
+            } catch (const std::exception &error) {
+                std::fprintf(stderr, "[parallel-pc] completion capture skipped: %s\n", error.what());
+            }
+        }
+    };
+
     auto retire_slot = [&](int idx) {
         SchedSlot & s = slots[(size_t)idx];
         if (!s.job) return;
@@ -420,65 +483,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             idx, s.prefill_s, decode_s,
             decode_s > 0.0 ? out_tokens / decode_s : 0.0);
 
-        // Keep only an exact, consumed prefix whose tokens were delivered.
-        // A pending bonus is excluded by the engine's consumed-history check;
-        // a stop inside a wider committed burst is rejected by that same check.
-        if (!s.error && !s.client_disconnected && s.completion_cache_safe && !req.images &&
-            !s.job->client_disconnected.load(std::memory_order_acquire) &&
-            !prefix_cache_.disabled() && !engine.prefix_store_in_backend_snapshots()) {
-            try {
-                auto delivered = req.prompt_tokens;
-                delivered.insert(delivered.end(), s.gen_tokens.begin(), s.gen_tokens.end());
-                const int consumed = engine.completion_prefix_tokens(idx, delivered);
-                if (consumed > prompt_tokens) {
-                    auto reservation = prefix_cache_.reserve_inline_snap(
-                        delivered, 0, false, consumed, -1,
-                        [&engine](int cut) { return engine.estimate_prefix_store_bytes(cut); },
-                        engine.prefix_store_min_tokens());
-                    // Completion state can only be saved at its current exact
-                    // boundary, never at a policy-selected earlier chat cut.
-                    if (reservation.active() && reservation.target_cut() == consumed) {
-                        const int destination = reservation.slot();
-                        PrefixCaptureTicket ticket{next_prefix_capture_id++,
-                            {uint64_t(destination) + 1, consumed}};
-                        if (next_prefix_capture_id == 0) next_prefix_capture_id = 1;
-                        PrefixCaptureTxn transaction(std::move(reservation), engine, ticket);
-                        auto event = engine.capture_completion_prefix(idx, ticket);
-                        prefix_cache_.record_capture_attempt(event.elapsed_us,
-                            event.status == PrefixStoreEvent::Status::saved);
-                        // Cancellation may arrive during the bounded snapshot.
-                        // A saved but unpublishable payload invalidates its
-                        // destination through the transaction's abort path.
-                        if (s.job->client_disconnected.load(std::memory_order_acquire) &&
-                            event.status == PrefixStoreEvent::Status::saved)
-                            event.ticket = {};
-                        const auto resolution = transaction.resolve(event, delivered);
-                        if (event.ticket == ticket &&
-                            event.status == PrefixStoreEvent::Status::saved &&
-                            resolution != PrefixCaptureTxn::Resolution::saved)
-                            engine.discard_prefix_store(ticket.checkpoint);
-                        for (const auto &evicted : prefix_cache_.take_evicted()) {
-                            if (evicted.slot != destination)
-                                engine.discard_prefix_store(
-                                    {uint64_t(evicted.slot) + 1, int(evicted.ids.size())});
-                            forget_inline_slot_metadata(evicted.slot);
-                        }
-                        if (resolution == PrefixCaptureTxn::Resolution::saved) {
-                            forget_inline_slot_metadata(destination);
-                            std::vector<int> positions;
-                            const auto pruned = prefix_cache_.prune_superseded_ancestors(
-                                destination, &positions);
-                            for (size_t i = 0; i < pruned.size(); ++i) {
-                                forget_inline_slot_metadata(pruned[i]);
-                                engine.discard_prefix_store({uint64_t(pruned[i]) + 1, positions[i]});
-                            }
-                        }
-                    }
-                }
-            } catch (const std::exception &error) {
-                std::fprintf(stderr, "[parallel-pc] completion capture skipped: %s\n", error.what());
-            }
-        }
+        preserve_completed_prefix(idx, s);
         engine.retire(idx);
         // A retirement may have released the blocks the head job needs.
         deferred_retry_at = {};
