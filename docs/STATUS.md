@@ -16,11 +16,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
   owner/descriptors, engine lifecycle/completion/bulk/wide/WMMA, and official
   combined sizing. The production launch admits **all 142.383 GiB of baseline
   experts**, selects 15,085,643,776 execution bytes from available memory, and
-  retains the unchanged 8 GiB host reserve. Full-model throughput qualification
-  is running; these are admission and component results, not a new TPS claim.
+  retains the unchanged 8 GiB host reserve. **The subsequent full-model smoke
+  failed the intended residency behavior:** MTP materialization reclaimed
+  1,094,860,800 baseline bytes (55 groups), despite full initial admission.
+  The 1,024/32 request then loaded 925 groups (18,413,568,000 bytes) and spent
+  59.374 seconds waiting. It measured only **15.970 prefill / 9.422 decode TPS**.
+  The following cold 64K request was deliberately stopped early because this
+  setup was already clearly unsuitable; its incomplete output is not a sample.
+  Initial admission had consumed all remaining memory with optional execution
+  capacity. Removing that surplus explains 968,976,384 bytes of the later
+  1,088,243,712-byte materialization deficit; **119,267,328 bytes remain
+  unattributed**. The next change must preserve genuine materialization
+  headroom and qualify a smaller chunk's derived floor, rather than reducing
+  the host guard or claiming unmeasured opaque bytes as physical credit.
+  These are admission/component results and a failed smoke, not new 64K TPS.
   Evidence: `~/.cache/ds41-runs/workspace-sizing/production-execution/`
   (`results.json`, `official-execution.log`, `pool.log`) and
-  `~/.cache/ds41-runs/paged-wmma/production-execution/server-gdb.log`.
+  `~/.cache/ds41-runs/paged-wmma/production-execution/`
+  (`server-gdb.log`, `ready-metrics.json`, `smoke-1024-32.json`, matching metrics).
   The first launch was stopped before readiness because automatic GDB shared
   symbols consumed approximately 1.3 GiB and caused partial admission. The new
   launch disables automatic shared-library symbols (GDB RSS about 79 MiB),
