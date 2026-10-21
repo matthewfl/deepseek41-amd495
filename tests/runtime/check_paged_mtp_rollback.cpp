@@ -1,0 +1,66 @@
+#include "deepseek4/deepseek4_internal.h"
+#include "deepseek4/deepseek4_paged_mtp.h"
+#include "ggml-cpu.h"
+#include <cassert>
+#include <cstring>
+#include <vector>
+using namespace luce::common;
+int main() {
+    auto * ctx = ggml_init({ggml_tensor_overhead() * 32 + 4096, nullptr, true});
+    assert(ctx);
+    DeepSeek4PagedCache cache;
+    cache.plan.slots = 2;
+    cache.plan.max_ctx = 512;
+    cache.plan.physical_blocks = 4;
+    cache.engram_tokens.resize(2);
+    cache.layers.resize(2);
+    for (auto & layer : cache.layers) {
+        layer.ratio = 2;
+        layer.raw_kv = ggml_new_tensor_3d(ctx, GGML_TYPE_F16, 4, 128, 2);
+        layer.comp_kv = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, 4, 256);
+        layer.index_comp_kv = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, 2, 256);
+        layer.attn_compressor.state_kv = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 8, 2, 2);
+        layer.attn_compressor.state_score = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 8, 2, 2);
+    }
+    auto * buffer = ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
+    assert(buffer);
+    const int32_t blocks[]{2, 0, 3, 1};
+    // Cross the page/compressor boundary; only rows 191, 0 and 1 can change.
+    for (uint32_t count : {1U, 2U, 5U}) {
+        ggml_backend_buffer_clear(buffer, 0x37);
+        cache.engram_tokens[0].put(126, 77);
+        cache.engram_tokens[1].put(126, 88);
+        std::vector<unsigned char> arena(DeepSeek4PagedMtpRollback::required_bytes(cache, count));
+        DeepSeek4PagedMtpRollback rollback;
+        rollback.save(cache, 0, 127, count, blocks, 4, arena.data(), arena.size());
+        for (auto & layer : cache.layers) {
+            ggml_backend_tensor_memset(layer.raw_kv, 0xAA, 0, layer.raw_kv->nb[2]);
+            for (auto * state : {layer.attn_compressor.state_kv, layer.attn_compressor.state_score})
+                ggml_backend_tensor_memset(state, 0xAA, 0, state->nb[2]);
+            for (uint32_t t = 0; t < count; ++t) {
+                const uint32_t pos = 127 + t;
+                if ((pos + 1) % 2) continue;
+                const size_t row = blocks[pos / 128] * 64 + (pos % 128) / 2;
+                for (auto * plane : {layer.comp_kv, layer.index_comp_kv})
+                    ggml_backend_tensor_memset(plane, 0xAA, row * plane->nb[1], plane->nb[1]);
+            }
+        }
+        cache.engram_tokens[0].put(127, 99);
+        rollback.restore(cache);
+        assert(cache.engram_tokens[0].at(126) == 77);
+        assert(cache.engram_tokens[1].at(126) == 88);
+        for (auto & layer : cache.layers)
+            for (auto * plane : {layer.raw_kv, layer.comp_kv, layer.index_comp_kv,
+                                  layer.attn_compressor.state_kv, layer.attn_compressor.state_score}) {
+                std::vector<unsigned char> actual(ggml_nbytes(plane));
+                ggml_backend_tensor_get(plane, actual.data(), 0, actual.size());
+                for (auto byte : actual) assert(byte == 0x37);
+            }
+        bool rejected = false;
+        try { rollback.save(cache, 0, 127, count, blocks, 1, arena.data(), arena.size()); }
+        catch (const std::invalid_argument &) { rejected = true; }
+        assert(rejected == (count > 1));
+    }
+    ggml_backend_buffer_free(buffer);
+    ggml_free(ctx);
+}

@@ -29,6 +29,13 @@ ds41_cpu_test(ds41-baseline-startup-admission tests/runtime/check_baseline_start
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 ds41_cpu_test(ds41-dspark-request-progress tests/runtime/check_dspark_request_progress.cpp)
 
+ds41_cpu_test(ds41-paged-mtp-rollback tests/runtime/check_paged_mtp_rollback.cpp)
+target_sources(ds41-paged-mtp-rollback PRIVATE
+    runtime/src/deepseek4/deepseek4_paged_mtp.cpp
+    runtime/src/deepseek4/deepseek4_paged_prefix.cpp
+    runtime/src/common/concurrency/paged_kv_pool.cpp)
+target_link_libraries(ds41-paged-mtp-rollback PRIVATE ggml-cpu)
+
 ds41_cpu_test(ds41-paged-prefix-state tests/runtime/check_paged_prefix_state.cpp)
 target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp
     runtime/src/common/concurrency/paged_kv_pool.cpp)

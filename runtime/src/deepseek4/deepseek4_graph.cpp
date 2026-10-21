@@ -10621,8 +10621,20 @@ bool deepseek4_paged_gathered_step(
         MoeHybridStorage * hybrid,
         MoeHybridRoutingStats * routing_stats,
         DeepSeek4StepTelemetry * telemetry, const uint64_t * adaptive_rows,
-        float * pinned_logits, size_t pinned_logits_capacity) {
+        float * pinned_logits, size_t pinned_logits_capacity,
+        const std::vector<int> * capture_layers,
+        float * captured_features, size_t captured_features_capacity) {
     const auto step_t0 = Ds4TimingClock::now();
+    const std::vector<int> no_capture;
+    const auto & capture_ids = capture_layers ? *capture_layers : no_capture;
+    if (!capture_ids.empty()) {
+        if (!captured_features || w.n_embd <= 0 ||
+            capture_ids.size() > size_t(w.n_layer) ||
+            captured_features_capacity / size_t(w.n_embd) / capture_ids.size() < lanes)
+            return false;
+        for (int layer : capture_ids)
+            if (layer < 0 || layer >= w.n_layer) return false;
+    }
     // Adaptive callers must never silently regain a pageable vocabulary
     // readback through the portable legacy vector transport.
     if(w.adaptive_runtime&&!pinned_logits)return false;
@@ -10725,6 +10737,8 @@ bool deepseek4_paged_gathered_step(
                                 token_ids ? 1 : 0, hybrid ? 1 : 0,
                                 bucket_history ? 1 : 0};
     for (uint32_t lane = 0; lane < lanes; ++lane) key.push_back(slots[lane]);
+    key.push_back(int64_t(capture_ids.size()));
+    for (int layer : capture_ids) key.push_back(layer);
     // The gathered lane rows depend on the layer only through its compress
     // ratio, so prepare each distinct ratio once per round and copy; the
     // per-layer copies are still padded independently below.
@@ -10807,7 +10821,7 @@ bool deepseek4_paged_gathered_step(
                 mc, *fg, *ex, backend, w, nullptr,
                 rt->model.hc_layer_weights, rt->model.hc_output_weights,
                 rt->model.hash_routing_tables, 0, (int) lanes,
-                token_ids != nullptr, {}, hybrid, /*vocab_split=*/false, std::move(key),
+                token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
                 &cache, &prepared, bucket_history)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
@@ -11038,6 +11052,11 @@ bool deepseek4_paged_gathered_step(
     if (telemetry) telemetry->full_graph_compute_us += ds4_elapsed_us(compute_t0, Ds4TimingClock::now());
     const auto read_t0 = Ds4TimingClock::now();
     ds4_fused_consume_route_diagnostics(*fg, hybrid, routing_stats, slots);
+    if (!capture_ids.empty()) {
+        if (!ex->capture) return false;
+        ggml_backend_tensor_get(ex->capture, captured_features, 0,
+            size_t(lanes) * capture_ids.size() * size_t(w.n_embd) * sizeof(float));
+    }
     out_argmax.resize(lanes);
     ggml_backend_tensor_get(ex->argmax, out_argmax.data(), 0,
                             out_argmax.size() * sizeof(int32_t));

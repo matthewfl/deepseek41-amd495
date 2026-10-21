@@ -364,3 +364,39 @@ slot/scratch owners a second time. Existing serial and autoregressive plans
 remain unchanged. The new pure planning tests establish arithmetic and ownership
 counts, not a working paged MTP launch: startup wiring, admitted owner allocation,
 pinning, lease exclusion, and the numerical adapter still require integration.
+
+## Paged target capture and rollback foundation
+
+The gathered target interface now accepts explicit capture-layer IDs and a
+caller-owned output span. Its graph emits the same mean-over-hyperconnection
+features used by the serial drafter, in token-major order. Capture layers are
+part of the graph-cache key; ordinary gathered calls retain their existing
+interface defaults. This captures only the rows passed to that gathered call.
+It does not yet preserve the cold bulk-prefill or retained-prefix feature tail.
+
+`DeepSeek4PagedMtpRollback` is a bounded storage primitive for one slot and at
+most five target inputs. Its checked size helper includes that slot's raw ring,
+compressor/indexer state and Engram history, plus only the compressed/index
+rows those inputs may overwrite. The caller supplies an admitted arena and
+keeps both it and the target cache alive until the round is fenced. Restoring
+returns to the pre-round state; a rejected round then replays its retained
+inputs. Page reservation, private writable-page ownership, scheduler position
+and accepted-row calibration transactions remain the enclosing round owner's
+responsibility. A range-checked block ID alone is not proof of copy-on-write.
+
+The random two-layer GPU fixture verifies three gathered inputs against three
+independent single-input paged forwards, then retains zero, one or all three
+inputs and checks the next actual forward. Features, logits and continuation
+results match exactly; a different slot's rolling state and compressed/index
+pages remain unchanged. The CPU fixture separately crosses a page/compressor
+boundary and verifies restoration and admission bounds. These are storage and
+numerical component checks, not concurrent MTP serving qualification.
+
+The same GPU fixture records a dense-cache comparison with all compressed rows
+visible. Dense fused decode reads the current KV through its F16 persistent
+ring, whereas gathered attention retains the current transient F32 row. Thus
+cross-path features and logits are diagnostics, not an exact-equality or model
+quality gate. One observed synthetic run had feature NMSE 6.76e-5 and logit NMSE
+1.62e-4; this does not define a universal error allowance. The exact paged
+single-input reference is the rollback and batching oracle. This distinction
+must remain visible when connecting the adapter to the scheduler.

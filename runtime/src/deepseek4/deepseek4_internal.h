@@ -828,7 +828,9 @@ bool deepseek4_paged_gathered_step(
     MoeHybridRoutingStats * routing_stats = nullptr,
     DeepSeek4StepTelemetry * telemetry = nullptr,
         const uint64_t * adaptive_rows = nullptr,
-        float * pinned_logits = nullptr, size_t pinned_logits_capacity = 0);
+        float * pinned_logits = nullptr, size_t pinned_logits_capacity = 0,
+    const std::vector<int> * capture_layers = nullptr,
+    float * captured_features = nullptr, size_t captured_features_capacity = 0);
 void log_deepseek4_step_telemetry(
     const char * phase, int tokens, int steps, double wall_s,
     const DeepSeek4StepTelemetry & telemetry);
