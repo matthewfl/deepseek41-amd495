@@ -70,7 +70,17 @@ void check_restore(Scenario scenario) {
     // Supply the immutable source geometry used by production restore admission.
     // Keep one real catalog group resident throughout this publication test.
     const auto pool = registry.owner_metadata_pool();
-    auto arena = std::make_shared<luce::common::VmmExpertArena>(0, 1, 1, sizes, true, pool);
+    hipMemAllocationProp allocation{};
+    allocation.type = hipMemAllocationTypePinned;
+    allocation.location.type = hipMemLocationTypeDevice;
+    allocation.location.id = 0;
+    size_t granule = 0;
+    hip_check(hipMemGetAllocationGranularity(&granule, &allocation,
+                                            hipMemAllocationGranularityMinimum));
+    assert(granule);
+    auto backing_sizes = sizes;
+    for (auto &bytes : backing_sizes) bytes = ((bytes + granule - 1) / granule) * granule;
+    auto arena = std::make_shared<luce::common::VmmExpertArena>(0, 1, 1, backing_sizes, true, pool);
     auto baseline_budget = std::make_shared<luce::common::PinnedExpertBudget>(arena->group_bytes());
     const auto load_baseline = [arena, baseline_budget](int, size_t group) {
         return arena->load(*baseline_budget, group, [](size_t, void *out, size_t count) {
@@ -131,12 +141,17 @@ void check_restore(Scenario scenario) {
                     throw std::runtime_error("injected failure after intent publication");
             }
         });
-    assert(registry.submit_compact_candidate(0, 0, payload(20), 0, a));
-    registry.before_graph(device.stream);
-    registry.after_graph(device.stream);
-    assert(registry.submit_compact_candidate(0, 0, payload(30), 1, b));
-    registry.before_graph(device.stream);
-    registry.after_graph(device.stream);
+    const auto publish = [&](uint8_t value, uint64_t previous, const std::string &id) {
+        assert(registry.submit_compact_candidate(0, 0, payload(value), previous, id));
+        await([&] {
+            registry.before_graph(device.stream);
+            registry.after_graph(device.stream);
+            hip_check(hipStreamSynchronize(device.stream));
+            return registry.expert_rollback_info(0, 0).version == previous + 1;
+        });
+    };
+    publish(20, 0, a);
+    publish(30, 1, b);
     if (native_overlay) {
         registry.request_upgrade(0, 0);
         await([&] {
@@ -165,9 +180,7 @@ void check_restore(Scenario scenario) {
     }
     if (stale_publication) {
         await([&] { return loader_entered.load(); });
-        assert(registry.submit_compact_candidate(0, 0, payload(40), 2, std::string(64, 'c')));
-        registry.before_graph(device.stream);
-        registry.after_graph(device.stream);
+        publish(40, 2, std::string(64, 'c'));
         release_loader.store(true);
         await([&] {
             registry.before_graph(device.stream);

@@ -12,7 +12,7 @@ The intended behavior is defined in [design.md](design.md).
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. The normal prompt embedding and HC host payloads now use admitted page-owned pinned storage. | Integrated pressure/recovery and request latency tests. Partial baseline startup and automatic coverage recovery are implemented and tested with the actual catalog worker; real-model low-memory qualification remains. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
-| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. The official-artifact run produced six newly persisted local refinements and actual compact publication (0→1). Process-restart reuse remains unqualified. Default rollback to a previous learned version is not implemented; rollback currently depends on the optional global-quality gate. All six persisted official-artifact candidates now pass candidate-specific native decode/bulk numerical checks against an independently decoded CPU reference on synthetic activations. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
+| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. The official-artifact run produced six newly persisted local refinements and actual compact publication (0→1). Process-restart reuse remains unqualified. Default asynchronous rollback is implemented independently of the optional global-quality gate; CPU store/history, actual GPU owner/CAS/retry and fake-backend HTTP checks pass. Full-model rollback and cold-process reuse remain unqualified. All six persisted official-artifact candidates now pass candidate-specific native decode/bulk numerical checks against an independently decoded CPU reference on synthetic activations. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
@@ -599,12 +599,10 @@ Expected-version checks discard stale evaluations before publication. A native
 FP4 overlay does not change the compact incumbent: improving the resident
 fallback is distinct from approximating an already exact native overlay.
 
-The same audit identifies a remaining implementation gap: default publication
-retires previous learned payloads after GPU completion. Restoring a previous
-learned version currently works only with the optional global-quality gate,
-which retains that version. Persisting accepted artifacts alone is not a
-default rollback interface. A bounded, admitted restore path needs implementation
-without making full-model teacher validation a prerequisite.
+That audit identified the missing default rollback path: publication retired
+previous payloads and restoration depended on the optional global-quality gate.
+The bounded restore implementation described below addresses that gap without
+requiring a full-model teacher.
 
 Default expert rollback keeps one previous artifact ID (or canonical baseline)
 per expert in the running process, without retaining its payload. Restoration
@@ -616,5 +614,43 @@ historical artifact is authenticated against the official source and proposed
 for fresh local held-out revalidation, not granted stale quality approval.
 Ordinary multi-generation publication lineage is not retained across cold
 restarts: the previous in-process version can then be the canonical baseline.
-CPU store/history checks pass; integrated GPU owner/CAS and HTTP qualification
-remain separate acceptance checks for this addition.
+CPU store/history, GPU owner/CAS and fake-backend HTTP checks pass as detailed
+below. Full-model HTTP rollback and cold-process recovery remain unqualified.
+
+
+## Rollback and interleaved MTP component qualification
+
+The rollback core (`4be9439`) and loopback HTTP interface (`67b7fea`) are
+integrated. The CPU build passes all 46 registered tests. The real HTTP
+fake-backend fixture passes local/nonloopback peer checks, strict input and
+version validation, bounded-queue errors and idle owner completion without a
+generation request. See [expert-rollback-api.md](expert-rollback-api.md).
+
+The synthetic GPU rollback fixture passes under GDB with a matching 33-object
+overlay linked against unchanged HIP libraries. Its four cases establish:
+
+- A learned B version can restore the previous A through asynchronous loading
+  and real device-table publication.
+- An active native FP4 overlay remains active while its compact fallback is
+  restored; a failed durable commit is retried before success is reported.
+- A newer C publication defeats an already-loading A restore through the owner
+  version check, and the stale operation's intent is durably aborted.
+- A writer failure after possible intent publication leaves B in place and
+  completes abort cleanup before reporting failure.
+
+The fixture also verifies rejection of control work after shutdown. Initial
+fixture failures were physical-granule alignment and an omitted wait for stream
+event retirement; corrections changed test setup, not production guards.
+Evidence: `/tmp/ds41-rollback-gpu-publication-gdb.log` (inferior 959420 exited
+normally), `/tmp/ds41-rollback-overlay/manifest.json` and `link-command.json`.
+No full model was loaded, and this is not a full-model HTTP/restart claim.
+
+The DSpark session fix (`e87b712`, fence follow-up `708669c`) gives each session
+its own incremental projected KV windows while sharing serialized projection
+graphs. All four acceptance/rejection and incremental-off/on numerical cases
+match isolated execution exactly: draft hidden/confidence outputs, target
+KV/compressor state, logits/features/tokens and retained learning records. Each
+yield returns the shared rollback arena; completed sessions release their
+projected windows and teardown returns the bank to zero usage. Evidence:
+`/tmp/dspark-interleaved-owned.log`. This establishes serial-session interleaving,
+not paged MTP scheduling or a new full-model throughput measurement.
