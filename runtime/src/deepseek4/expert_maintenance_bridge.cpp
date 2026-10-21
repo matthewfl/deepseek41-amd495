@@ -285,7 +285,9 @@ void configure_expert_maintenance(AdaptiveMixedRegistry &registry,
             throw;
         } catch (const quantization::Cancelled &) {
             state->registry.record_maintenance_verdict(batch.layer, batch.expert, "cancelled");
-            throw;
+            // The codec has its own cancellation type. Normalize at this
+            // boundary so SampleWorker counts foreground preemption, not errors.
+            throw IdleCancelled();
         } catch (const AdaptiveMixedRegistry::CapacityDeferred &error) {
             state->registry.record_maintenance_verdict(batch.layer, batch.expert,
                                                        "capacity_deferred");
