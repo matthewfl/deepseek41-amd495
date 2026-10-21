@@ -400,3 +400,25 @@ quality gate. One observed synthetic run had feature NMSE 6.76e-5 and logit NMSE
 1.62e-4; this does not define a universal error allowance. The exact paged
 single-input reference is the rollback and batching oracle. This distinction
 must remain visible when connecting the adapter to the scheduler.
+
+For paged target execution, `SeqSlotManager::reserve_target_round` now supplies
+an actual pool-backed, move-only reservation for one to five input rows. It
+uses ordinary prefix admission: completed pages remain shared and a partial
+prefix tail is copied into a private page. Before returning, the reservation
+checks that every page touched by the burst has exactly one pool owner. Its
+block table includes read-only shared prefix pages and pads future entries to
+the model context stride. No gathered-page sharing guard is removed.
+
+The reservation stages host positions and token history without committing
+them. The target adapter must restore rejected numerical state first, then
+roll the reservation back; an uncommitted reservation also rolls back on scope
+exit. Acceptance commits only after the target has completed successfully.
+`commit(retained_rows)` keeps the accepted prefix and rewinds only the rejected
+host suffix, without releasing and reacquiring retained pages.
+The slot-generation check prevents an old reservation from changing a retired
+and reused slot. The pool and manager must outlive all reservations, and model
+rollback storage remains a separate admitted resource. A CPU fixture uses real
+pool/prefix ownership and physical-page markers to verify a three-row burst
+crossing a page boundary, immutable-prefix sharing, unchanged other-slot and
+checkpoint payloads, exception cleanup, retry destinations and commit. Actual
+paged numerical verification and scheduler integration remain separate checks.

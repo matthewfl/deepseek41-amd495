@@ -141,6 +141,10 @@ PagedKvAppendResult PagedKvPool::append(PagedKvSequenceHandle handle,
 
     const uint32_t old_kv_seq_len = sequence.kv_seq_len;
     const uint32_t new_kv_seq_len = old_kv_seq_len + token_count;
+    // All allocations needed by a later rollback must precede mutation.
+    // A target-round lease can then retire without allocating during unwind.
+    sequence.retry_blocks.reserve(blocks_for_tokens(new_kv_seq_len));
+    if (!only_first_last_slots) result.write_slots.reserve(token_count);
     result.status =
         extend_block_table(sequence, blocks_for_tokens(new_kv_seq_len));
     if (result.status != PagedKvStatus::Ok) return result;
@@ -170,6 +174,18 @@ PagedKvAppendResult PagedKvPool::append(PagedKvSequenceHandle handle,
 
     sequence.kv_seq_len = new_kv_seq_len;
     return result;
+}
+
+bool PagedKvPool::write_range_is_private(PagedKvSequenceHandle handle,
+                                         uint32_t first, uint32_t count) const {
+    if (validate(handle) != PagedKvStatus::Ok || !count) return false;
+    const auto & sequence = sequences_[handle.slot];
+    if (first < sequence.immutable_tokens || first > sequence.kv_seq_len ||
+        count > sequence.kv_seq_len - first) return false;
+    const uint32_t last = (first + count - 1) / block_size_;
+    for (uint32_t logical = first / block_size_; logical <= last; ++logical)
+        if (references_[sequence.block_table[logical]] != 1) return false;
+    return true;
 }
 
 PagedKvStatus PagedKvPool::rollback_append(

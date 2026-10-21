@@ -131,6 +131,36 @@ public:
         int first_new_block = -1;
     };
 
+    // Serialized host reservation for one bounded speculative target round.
+    // The manager/pool outlive this lease. Model-state rollback is separate:
+    // restore it before rollback(), or before destroying an uncommitted lease.
+    class TargetRound {
+        friend class SeqSlotManager;
+        SeqSlotManager * owner_ = nullptr;
+        int slot_ = -1;
+        PagedKvSequenceHandle handle_;
+        StepAppend append_;
+        std::vector<int32_t> blocks_;
+        bool matches() const noexcept;
+      public:
+        TargetRound() = default;
+        TargetRound(const TargetRound &) = delete;
+        TargetRound & operator=(const TargetRound &) = delete;
+        TargetRound(TargetRound && other) noexcept;
+        TargetRound & operator=(TargetRound &&) = delete;
+        ~TargetRound();
+        explicit operator bool() const noexcept { return owner_ && append_.ok; }
+        const StepAppend & append() const noexcept { return append_; }
+        const std::vector<int32_t> & block_table() const noexcept { return blocks_; }
+        // Commit a numerically retained prefix; -1 means every staged row.
+        bool commit(int retained_rows = -1);
+        bool rollback() noexcept;
+    };
+    // Existing prefix admission already shares full immutable pages and copies
+    // the partial tail. This verifies exclusive ownership of every touched page
+    // after staging 1..5 rows; it never unshares read-only prefix pages.
+    TargetRound reserve_target_round(int slot, const int32_t * tokens, int count);
+
     StepAppend append_tokens(int slot, const int32_t * fed_tokens,
                              int n_tokens);
 

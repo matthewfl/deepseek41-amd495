@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <new>
+#include <stdexcept>
+#include <utility>
 
 namespace luce::common {
 
@@ -280,6 +282,15 @@ SeqSlotManager::StepAppend SeqSlotManager::append_tokens(
         n_tokens > max_ctx_ - s.cur_pos) {
         return out;
     }
+    // No metadata allocation after pool length changes, including commit.
+    out.physical_rows.reserve(size_t(n_tokens));
+    out.new_blocks.reserve(size_t(n_tokens));
+    s.staged_tokens.reserve(size_t(n_tokens));
+    const size_t history_needed = s.sample_history.size() + size_t(n_tokens);
+    if (history_needed > s.sample_history.capacity()) {
+        const size_t growth = std::min(size_t(max_ctx_), s.sample_history.capacity() * 2);
+        s.sample_history.reserve(std::max(history_needed, growth));
+    }
     PagedKvAppendResult app = pool_.append(
         s.handle, static_cast<uint32_t>(n_tokens));
     if (!app || app.token_count != static_cast<uint32_t>(n_tokens)) {
@@ -324,6 +335,68 @@ SeqSlotManager::StepAppend SeqSlotManager::append_tokens(
         out.new_block_index = out.first_new_block;
     }
     return out;
+}
+
+SeqSlotManager::TargetRound::TargetRound(TargetRound && other) noexcept
+    : owner_(std::exchange(other.owner_, nullptr)), slot_(other.slot_),
+      handle_(other.handle_), append_(std::move(other.append_)), blocks_(std::move(other.blocks_)) {}
+
+bool SeqSlotManager::TargetRound::matches() const noexcept {
+    if (!owner_ || !owner_->is_active(slot_)) return false;
+    const auto & slot = owner_->slot(slot_);
+    return slot.handle.slot == handle_.slot && slot.handle.generation == handle_.generation &&
+           slot.cur_pos == append_.position && slot.staged_tokens.size() == size_t(append_.count);
+}
+bool SeqSlotManager::TargetRound::commit(int retained_rows) {
+    if (!matches()) return false;
+    if (retained_rows == -1) retained_rows = append_.count;
+    if (retained_rows < 0 || retained_rows > append_.count) return false;
+    const int rejected = append_.count - retained_rows;
+    if (rejected && owner_->pool_.rollback_append(handle_, uint32_t(rejected)) != PagedKvStatus::Ok)
+        return false;
+    owner_->slot(slot_).staged_tokens.resize(size_t(retained_rows));
+    owner_->commit_step(slot_);
+    owner_ = nullptr;
+    return true;
+}
+bool SeqSlotManager::TargetRound::rollback() noexcept {
+    if (!owner_) return true;
+    const bool valid = matches();
+    const bool restored = valid && owner_->rollback_step(slot_);
+    owner_ = nullptr;
+    return restored;
+}
+SeqSlotManager::TargetRound::~TargetRound() { (void)rollback(); }
+
+SeqSlotManager::TargetRound SeqSlotManager::reserve_target_round(
+        int slot, const int32_t * tokens, int count) {
+    TargetRound round;
+    if (!tokens || count < 1 || count > 5 || !is_active(slot) ||
+        !slots_[size_t(slot)].decoding() || !slots_[size_t(slot)].staged_tokens.empty() ||
+        count > max_ctx_ - slots_[size_t(slot)].cur_pos) return round;
+    const auto handle = slots_[size_t(slot)].handle;
+    auto status = protect_decode_headroom();
+    if (status == PagedKvStatus::Ok)
+        status = pool_.reserve_capacity(handle,
+            uint32_t(slots_[size_t(slot)].cur_pos) + uint32_t(count));
+    if (status != PagedKvStatus::Ok) {
+        round.append_.busy = status == PagedKvStatus::BlocksExhausted;
+        return round;
+    }
+    round.append_ = append_tokens(slot, tokens, count);
+    if (!round.append_.ok) return round;
+    round.owner_ = this;
+    round.slot_ = slot;
+    round.handle_ = handle;
+    if (!pool_.write_range_is_private(handle, uint32_t(round.append_.position), uint32_t(count)))
+        throw std::logic_error("target round attempted to write shared prefix pages");
+    PagedKvSequenceSnapshot snapshot;
+    if (pool_.sequence(handle, snapshot) != PagedKvStatus::Ok)
+        throw std::logic_error("target round lost its pool reservation");
+    const size_t stride = (uint64_t(max_ctx_) + pool_.block_size() - 1) / pool_.block_size();
+    round.blocks_.assign(stride, -1);
+    std::copy(snapshot.block_table.begin(), snapshot.block_table.end(), round.blocks_.begin());
+    return round;
 }
 
 SeqSlotManager::StepAppend SeqSlotManager::append_token(

@@ -203,6 +203,11 @@ public:
     PagedKvStatus restore_prefix(PagedKvSequenceHandle handle,const PagedKvPrefix &prefix,
                                 PagedKvPrefixCopy &copy,bool reservation_includes_prefix=true);
 
+    // Inspect only appended rows. Immutable retained-prefix pages may be
+    // shared; every page this range can write must have exactly one owner.
+    bool write_range_is_private(PagedKvSequenceHandle handle, uint32_t first,
+                                uint32_t count) const;
+
     // Copy one sequence's current length and block table.
     PagedKvStatus sequence(PagedKvSequenceHandle handle,
                            PagedKvSequenceSnapshot & out_sequence) const;
