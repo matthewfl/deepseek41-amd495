@@ -94,7 +94,7 @@ bool AdaptiveMixedRegistry::request_compact_capacity(int layer, int expert, uint
     auto &target = *layers_.at(layer);
     if (expert < 0 || expert >= experts_ || target.versions.at(size_t(expert)) != expected)
         throw CapacityDeferred("stale compact incumbent version");
-    if (stopping_ || paused_)
+    if (!compact_replacement_allowed_locked())
         return false;
     if (!compact_capacity_.request({layer, expert}, expected, bytes,
                                    std::chrono::steady_clock::now()))
@@ -157,7 +157,7 @@ bool AdaptiveMixedRegistry::submit_compact_candidate(int layer, int expert,
         throw std::invalid_argument("candidate expert out of range");
     std::lock_guard<std::mutex> lock(mutex_);
     Key key{layer, expert};
-    if (stopping_ || paused_ || ready_.size() >= 8 || outstanding_.count(key))
+    if (!compact_replacement_allowed_locked() || ready_.size() >= 8 || outstanding_.count(key))
         return false;
     outstanding_.insert(key);
     try {

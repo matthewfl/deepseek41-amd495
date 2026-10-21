@@ -12,6 +12,7 @@
 #include "../common/pinned_shared_owner.h"
 #include "../common/vmm_baseline_catalog.h"
 #include "adaptive_hot_policy.h"
+#include "../common/reserve_only_replacement.h"
 #include "mtp_memory_admission.h"
 #include "ggml-cuda.h"
 #include "sequence_evidence_identity.h"
@@ -266,6 +267,13 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::thread worker_;
     std::unique_ptr<common::LinuxPressureMonitor> monitor_;
     bool stopping_ = false, paused_ = false;
+    common::ReserveOnlyReplacement reserve_only_replacement_;
+    bool compact_replacement_allowed_locked() const {
+        return reserve_only_replacement_.permits(budget_.stats()[0]) &&
+               common::compact_replacement_allowed(
+                   paused_, pressure_, stopping_, mtp_transition_.load(),
+                   failed_.load() || metadata_failed_.load());
+    }
     std::shared_ptr<common::MandatoryWorkspaceBank> mandatory_workspace_bank_;
     std::atomic<bool> failed_{false};
     common::LinuxPressureDecision pressure_{};
@@ -301,7 +309,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     size_t expected_bytes(int slot) const { return size_t(dim_) * inter_ / (slot < 3 ? 2 : 32); }
     void validate(const Version &v) const;
     void release_on_worker(std::shared_ptr<Storage> value);
-    void cancel_pending_upgrades_locked();
+    void cancel_pending_upgrades_locked(bool preserve_compact = false);
     void work();
     bool layer_has_owned_version(const Key &key) const;
     bool install(const Key &key, Version version, bool demotion, bool preferred_restore = false);

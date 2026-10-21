@@ -67,7 +67,7 @@ void AdaptiveMixedRegistry::schedule_compact_capacity() {
         compact_capacity_.clear();
         return;
     }
-    if (paused_)
+    if (!compact_replacement_allowed_locked())
         return;
     const size_t physical = budget_.stats()[0];
     if (physical <= hot_cap_ && compact_capacity_.bytes <= hot_cap_ - physical &&
@@ -179,12 +179,18 @@ void AdaptiveMixedRegistry::schedule_wanted() {
 void AdaptiveMixedRegistry::consume_pressure() {
     common::LinuxPressureDecision decision;
     bool pending = false;
+    common::ExpertMemoryAllowance allowance;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         pending = pressure_pending_;
         if (pending) {
             decision = pressure_;
             pressure_pending_ = false;
+            allowance = reserve_only_replacement_.active()
+                ? common::ExpertMemoryAllowance{reserve_only_replacement_.ceiling(), 0}
+                : common::expert_memory_allowance(budget_.stats()[0], decision);
+            hot_cap_.store(size_t(allowance.limit));
+            budget_.set_limit(size_t(allowance.limit));
             maintenance_state_->pressure.store(common::blocks_admitted_maintenance(decision) ||
                                                    mtp_transition_.load(),
                                                std::memory_order_seq_cst);
@@ -197,9 +203,6 @@ void AdaptiveMixedRegistry::consume_pressure() {
     if (!pending)
         return;
     wake_.notify_one();
-    const auto allowance = common::expert_memory_allowance(budget_.stats()[0], decision);
-    hot_cap_.store(size_t(allowance.limit));
-    budget_.set_limit(size_t(allowance.limit));
     if (!allowance.reclaim)
         return;
     struct Candidate {

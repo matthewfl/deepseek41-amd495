@@ -248,12 +248,14 @@ void AdaptiveMixedRegistry::publish_ready_versions() {
         bool have = false;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            if (!paused_ && !ready_.empty()) {
-                auto selected = ready_.begin();
-                if (global_quality_enabled_ &&
-                    (!global_quality_baseline_ready_ || global_quality_pending_))
-                    selected = std::find_if(ready_.begin(), ready_.end(),
-                                            [](const Ready &r) { return r.version.format != 16; });
+            if (!ready_.empty()) {
+                const bool compact_allowed = compact_replacement_allowed_locked();
+                const bool compact_quality_blocked = global_quality_enabled_ &&
+                    (!global_quality_baseline_ready_ || global_quality_pending_);
+                auto selected = std::find_if(ready_.begin(), ready_.end(), [&](const Ready &r) {
+                    return common::ready_publication_allowed(
+                        r.version.format, paused_, compact_allowed, compact_quality_blocked);
+                });
                 if (selected != ready_.end()) {
                     item = std::move(*selected);
                     ready_.erase(selected);

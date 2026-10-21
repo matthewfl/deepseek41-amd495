@@ -18,7 +18,7 @@ void AdaptiveMixedRegistry::release_on_worker(std::shared_ptr<Storage> value) {
 // moving their ownership to the release queue avoids any HIP free under lock.
 // A popped/in-flight load is deliberately absent from requests_: its worker
 // keeps its reservation and retires the payload itself if pressure remains.
-void AdaptiveMixedRegistry::cancel_pending_upgrades_locked() {
+void AdaptiveMixedRegistry::cancel_pending_upgrades_locked(bool preserve_compact) {
     while (!requests_.empty()) {
         const auto key = requests_.front();
         retry_pending_.insert(key); // Allocate retry metadata before mutation.
@@ -26,15 +26,20 @@ void AdaptiveMixedRegistry::cancel_pending_upgrades_locked() {
         pending_reserved_ -= version_bytes_;
         outstanding_.erase(key);
     }
-    while (!ready_.empty()) {
-        const auto key = ready_.front().key;
+    for (auto it = ready_.begin(); it != ready_.end();) {
+        if (preserve_compact && it->version.format == 16) {
+            ++it;
+            continue;
+        }
+        const auto key = it->key;
         retry_pending_.insert(key);
-        releases_.emplace_back(); // No owner is moved until queue space exists.
-        releases_.back() = std::move(ready_.front().version.storage);
-        ready_.pop_front();
+        releases_.emplace_back();
+        releases_.back() = std::move(it->version.storage);
+        it = ready_.erase(it);
         outstanding_.erase(key);
     }
-    compact_capacity_.clear();
+    if (!preserve_compact)
+        compact_capacity_.clear();
 }
 
 void AdaptiveMixedRegistry::work() {

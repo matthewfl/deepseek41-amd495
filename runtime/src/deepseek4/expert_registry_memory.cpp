@@ -276,6 +276,7 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         paused_ = true;
+        reserve_only_replacement_.reset();
     }
     if (auto loans = std::atomic_load(&optional_workspace_))
         loans->set_reserve_transition(true);
@@ -400,6 +401,11 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
     {
         std::lock_guard<std::mutex> lock(mutex_);
         pressure_ = decision;
+        reserve_only_replacement_.observe(budget_.physical_bytes(), decision, mtp_transition_.load());
+        if (reserve_only_replacement_.active()) {
+            hot_cap_.store(size_t(reserve_only_replacement_.ceiling()));
+            budget_.set_limit(size_t(reserve_only_replacement_.ceiling()));
+        }
         if(sample) {
             pressure_sample_=*sample;
             pressure_sample_valid_=true;
@@ -414,7 +420,7 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
         paused_ = mtp_transition_.load() || decision.pause_promotions || decision.severe ||
                   metadata_failed_.load(std::memory_order_relaxed);
         if (decision.pause_promotions || decision.severe)
-            cancel_pending_upgrades_locked();
+            cancel_pending_upgrades_locked(reserve_only_replacement_.active());
         if (mandatory_workspace_bank_)
             mandatory_workspace_bank_->pause(stopping_ || failed_.load() ||
                                              metadata_failed_.load());

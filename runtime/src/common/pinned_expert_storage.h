@@ -2,6 +2,7 @@
 // background scheduling and pressure selection; no inference-path file reads.
 #pragma once
 #include <hip/hip_runtime.h>
+#include "expert_payload_accounting.h"
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -37,10 +38,9 @@ struct PinnedExpertTiming {
     }
 };
 class PinnedExpertBudget {
-    struct State {
+    struct State : ExpertPayloadAccounting {
         std::mutex mutex;
-        size_t limit, used = 0;
-        explicit State(size_t bytes) : limit(bytes) {}
+        explicit State(size_t bytes) : ExpertPayloadAccounting(bytes) {}
     };
     std::shared_ptr<State> state_;
     friend class PinnedExpertStorage;
@@ -54,6 +54,12 @@ class PinnedExpertBudget {
     void set_limit(size_t bytes) {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->limit = bytes; // Existing immutable owners survive pressure.
+    }
+    // Materialized PinnedExpertStorage payloads only. VMM baseline ownership
+    // has its separate catalog ledger and does not fund compact replacement.
+    size_t physical_bytes() const {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        return state_->physical;
     }
     std::array<size_t, 2> stats() const {
         std::lock_guard<std::mutex> lock(state_->mutex);
@@ -77,7 +83,7 @@ class PinnedExpertStorage {
     void *device_ = nullptr;
     size_t bytes_ = 0;
     int device_id_ = 0;
-    bool locked_ = false;
+    bool locked_ = false, physical_charged_ = false;
     std::vector<size_t> offsets_, sizes_;
     std::mutex event_mutex_;
     std::vector<hipEvent_t> uses_;
@@ -101,15 +107,17 @@ class PinnedExpertStorage {
         if (locked_)
             (void)PinnedExpertTiming::timed(PinnedExpertTiming::unlock_ns,
                                             [&] { return munlock(host_, bytes_); });
+        bool physically_retired = true;
         if (host_) {
-            (void)PinnedExpertTiming::timed(PinnedExpertTiming::free_ns,
-                                            [&] { return hipHostFree(host_); });
-            ++PinnedExpertTiming::frees;
+            physically_retired = PinnedExpertTiming::timed(PinnedExpertTiming::free_ns,
+                                            [&] { return hipHostFree(host_); }) == hipSuccess;
+            if (physically_retired)
+                ++PinnedExpertTiming::frees;
         }
         (void)hipSetDevice(old);
-        if (budget_) {
+        if (budget_ && physically_retired) {
             std::lock_guard<std::mutex> lock(budget_->mutex);
-            budget_->used -= bytes_;
+            budget_->retired(bytes_, physical_charged_);
         }
     }
     template <size_t N> static size_t charged_size(const std::array<size_t, N> &sizes) {
@@ -145,10 +153,8 @@ class PinnedExpertStorage {
         const size_t charged = charged_size(sizes);
         {
             std::lock_guard<std::mutex> lock(budget.state_->mutex);
-            if (budget.state_->used > budget.state_->limit ||
-                charged > budget.state_->limit - budget.state_->used)
+            if (!budget.state_->reserve(charged))
                 throw PinnedExpertBudget::CapacityDeferred("per-expert pinned budget exhausted");
-            budget.state_->used += charged;
             result->budget_ = budget.state_;
             result->bytes_ = charged;
         }
@@ -156,6 +162,11 @@ class PinnedExpertStorage {
         check(PinnedExpertTiming::timed(PinnedExpertTiming::allocation_ns, [&] {
             return hipHostMalloc(&result->host_, charged, hipHostMallocNonCoherent);
         }));
+        {
+            std::lock_guard<std::mutex> lock(result->budget_->mutex);
+            result->budget_->materialized(charged);
+            result->physical_charged_ = true;
+        }
         ++PinnedExpertTiming::allocations;
         check(hipHostGetDevicePointer(&result->device_, result->host_, 0));
         if (result->device_ != result->host_)
