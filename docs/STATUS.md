@@ -74,14 +74,20 @@ prefilled only nine new tokens, and generated all 128 requested tokens at 10.878
 TPS. Its time to first token was 1.084 seconds, with `copied_kv_bytes=0` in the
 server log. Paged multi-stream reuse still needs full-model qualification.
 
-The actual two-stream 1K cold smoke passes: two admitted requests, complete
-streams, distinct stable response identities, and private marker isolation.
-The continued pair returns the correct sealed keys but misses both retained
-prefixes. A logged one-token checkpoint hits the bulk path's six-token minimum;
-terminal prefix retention needs investigation before the 64K concurrent run.
-These results are under `~/.cache/ds41-runs/concurrent-current/smoke/` and
-`smoke-continued/`, using runtime revision `063e1e3`. This is not successful
-concurrent KV-reuse qualification.
+The corrected two-stream 1K cold smoke and actual continuation both pass. The
+cold pair completes in 17.21 seconds. Both continued requests restore 1,037 cached
+tokens and prefill only 32 new tokens; both return their own sealed key, and the
+scheduler reports two active decoders. The continued pair completes in 5.55
+seconds. These are transport, cache and behavioral isolation checks, not a
+fixed-output throughput or broad model-quality benchmark.
+
+The original continued pair missed both prefixes because its sole capture ticket
+was spent on an unsupported one-token head. The scheduler now consults the
+engine's minimum capture boundary before reserving that ticket and selects the
+terminal prompt boundary. Corrected evidence is under
+`~/.cache/ds41-runs/concurrent-current/smoke-fixed/` and
+`smoke-fixed-continued/`, using runtime revision `7d34fe7`. The actual 64K
+concurrent acceptance run remains in progress.
 
 A separate 24-request learning qualification captured real activations, but did
 not advance numerical evaluation during more than a minute of fully idle time.
