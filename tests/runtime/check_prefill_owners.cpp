@@ -130,6 +130,7 @@ int main(int argc, char **argv) {
                 const auto envelope = deepseek4_size_prefill_owner_envelope(
                     w, ggml_backend_cpu_buffer_type(), request);
                 assert(envelope.topology_cases && envelope.native_bytes && envelope.host_bytes);
+                assert(envelope.metadata_bytes % 4096 == 0);
                 assert(envelope.retained_small_ffn_bytes);
                 assert(envelope.shared_hc_native_bytes && envelope.shared_hc_host_bytes &&
                        envelope.shared_hc_metadata_bytes);

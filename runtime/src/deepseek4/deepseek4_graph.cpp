@@ -12184,23 +12184,23 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                         layer, position, rows, buft, inputs);
                     result.shared_attention_ffn_bytes = std::max(
                         result.shared_attention_ffn_bytes, phase.attention.all_temporaries_bytes);
-                    metadata = std::max(metadata, phase.attention.metadata_bytes);
+                    metadata = std::max(metadata, pinned(phase.attention.metadata_bytes));
                     if (phase.ffn_retained_per_layer) {
                         retained[size_t(layer)] = std::max(retained[size_t(layer)],
                             phase.ffn.all_temporaries_bytes);
                         retained_metadata[size_t(layer)] = std::max(retained_metadata[size_t(layer)],
-                            phase.ffn.metadata_bytes);
+                            pinned(phase.ffn.metadata_bytes));
                     } else {
                         result.shared_attention_ffn_bytes = std::max(
                             result.shared_attention_ffn_bytes, phase.ffn.all_temporaries_bytes);
-                        metadata = std::max(metadata, phase.ffn.metadata_bytes);
+                        metadata = std::max(metadata, pinned(phase.ffn.metadata_bytes));
                     }
                     result.hc_pre_bytes = std::max(result.hc_pre_bytes, phase.hc_pre.all_temporaries_bytes);
                     result.hc_post_bytes = std::max(result.hc_post_bytes, phase.hc_post.all_temporaries_bytes);
                     result.engram_apply_bytes = std::max(result.engram_apply_bytes, phase.engram.all_temporaries_bytes);
-                    pre_metadata = std::max(pre_metadata, phase.hc_pre.metadata_bytes);
-                    post_metadata = std::max(post_metadata, phase.hc_post.metadata_bytes);
-                    engram_metadata = std::max(engram_metadata, phase.engram.metadata_bytes);
+                    pre_metadata = std::max(pre_metadata, pinned(phase.hc_pre.metadata_bytes));
+                    post_metadata = std::max(post_metadata, pinned(phase.hc_post.metadata_bytes));
+                    engram_metadata = std::max(engram_metadata, pinned(phase.engram.metadata_bytes));
                     attention_host = std::max(attention_host, phase.attention.host_input_bytes);
                     for (const auto *p : {&phase.attention, &phase.ffn, &phase.hc_pre,
                                           &phase.hc_post, &phase.engram}) {
