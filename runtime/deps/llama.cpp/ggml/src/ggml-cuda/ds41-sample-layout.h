@@ -34,6 +34,14 @@ struct ds41_sample_row {
 #else
 #define DS41_SAMPLE_HD
 #endif
+// Sample the first real decode input even for a short request, then retain
+// the bounded cadence. Counter zero is the uninitialized/non-produced state.
+static DS41_SAMPLE_HD inline bool ds41_sample_serial_due(uint64_t sequence, uint64_t cadence) {
+    return sequence && cadence && (sequence - 1) % cadence == 0;
+}
+static DS41_SAMPLE_HD inline unsigned ds41_sample_serial_slot(uint64_t sequence, uint64_t cadence) {
+    return unsigned(((sequence - 1) / cadence) % DS41_SAMPLE_SLOTS);
+}
 static DS41_SAMPLE_HD inline bool ds41_sample_row_due(const ds41_sample_row &row,uint64_t cadence) {
     return row.valid == 1 && row.request_hash && row.slot_generation && cadence &&
         row.position % cadence == row.request_hash % cadence;

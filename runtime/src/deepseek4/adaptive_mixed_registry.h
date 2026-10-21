@@ -16,6 +16,7 @@
 #include "adaptive_compact_capacity.h"
 #include "expert_maintenance.h"
 #include "expert_sample_worker.h"
+#include "expert_sample_journal.h"
 #include "../../deps/llama.cpp/ggml/src/ggml-cuda/ds41-sample-layout.h"
 #include <atomic>
 #include <chrono>
@@ -149,7 +150,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         hipEvent_t copied = nullptr;
         uint64_t epoch = 0;
         std::array<uint64_t, 8> sample_control{};
-        uint64_t last_capture_sequence = 0, prefill_epoch = 0;
+        maintenance::SampleJournalCursor sample_cursor;
+        uint64_t prefill_epoch = 0;
         void *prefill_device = nullptr, *prefill_staging = nullptr;
         std::function<bool(void *, uint64_t, hipStream_t)> prefill_publish;
         ~Layer() {
@@ -268,7 +270,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     uint64_t *snapshot_ = nullptr;
     size_t journal_count_ = 0, journal_stride_ = 0;
     bool sampling_ = false;
-    uint64_t snapshot_sequence_ = 0;
+    uint64_t snapshot_sequence_ = 0, snapshot_request_ = 0, snapshot_generation_ = 0;
     uint64_t routed_total_ = 0, hot_total_ = 0, window_routes_ = 0, window_hot_ = 0;
     static constexpr uint64_t host_reserve = 8ull << 30, mtp_reserve = 8ull << 30;
     static void check(hipError_t e) {
@@ -580,6 +582,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                                   std::string_view evidence_id = {});
     void set_maintenance_evaluator(maintenance::SampleWorker::Evaluator evaluator);
     void begin_sample_request(uint64_t request_hash, uint64_t start_position);
+    void finish_sample_request(hipStream_t stream) noexcept;
     void bind_journal(void *device_counts, int layer_count, bool activation_samples = false);
     // Configure on serialized backend startup before exposing new graph work.
     // Pressure callback and attachment share registry->bank lock order; the bank
@@ -715,6 +718,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         if (snapshot) {
             sampling_ = true;
             snapshot_sequence_ = committed_sequence;
+            snapshot_request_ = capture_request_;
+            snapshot_generation_ = capture_generation_;
         }
         state->keep_journal = true;
         return true;
@@ -830,6 +835,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 check(hipEventRecord(sampled_, stream));
                 sampling_ = true;
                 snapshot_sequence_ = committed;
+                snapshot_request_ = capture_request_;
+                snapshot_generation_ = capture_generation_;
             }
             sequence_ = committed;
         } catch (...) {
@@ -843,7 +850,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // sampling event is created; the caller holds its sole foreground lease.
     bool has_owner_idle_work() {
         std::lock_guard<std::mutex> lock(mutex_);
-        return compact_capacity_.bytes || !ready_.empty() || !pending_demotions_.empty() ||
+        return sampling_ || compact_capacity_.bytes || !ready_.empty() || !pending_demotions_.empty() ||
                !retired_.empty() || pressure_pending_;
     }
     bool pump_owner_idle(hipStream_t stream) {
@@ -869,6 +876,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             // Foreground ownership excludes new GPU inference. Event-aware collect
             // and install preserve existing upload/use completion and payload leases.
             collect();
+            consume_journal();
             consume_pressure();
             apply_demotions();
             schedule_compact_capacity();
@@ -905,7 +913,6 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
              capture_generation_ != maintenance_state_->generation.load())) {
             if (hipEventQuery(last_use_) == hipSuccess) {
                 for (auto &entry : layers_) {
-                    entry.second->last_capture_sequence = 0;
                     auto &control = entry.second->sample_control;
                     control = {
                         DS41_SAMPLE_MAGIC,   1,  0, maintenance_request_hash_, uint64_t(position),
@@ -984,6 +991,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 check(hipEventRecord(sampled_, stream));
                 sampling_ = true;
                 snapshot_sequence_ = sequence_;
+                snapshot_request_ = capture_request_;
+                snapshot_generation_ = capture_generation_;
             }
         } catch (...) {
             failed_ = true;

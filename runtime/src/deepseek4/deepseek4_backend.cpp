@@ -5569,6 +5569,12 @@ GenerateResult DeepSeek4Backend::generate_from_state(
         ~GenerationScope() { flag = false; }
     } generation_scope(generating_);
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    struct SampleRequestCompletion {
+        luce::deepseek4::AdaptiveMixedRegistry *registry;
+        hipStream_t stream;
+        ~SampleRequestCompletion() { if (registry) registry->finish_sample_request(stream); }
+    } sample_completion{w_.adaptive_runtime.get(),
+        reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_))};
     if (w_.adaptive_runtime) {
         static std::atomic<uint64_t> request_nonce{0};
         uint64_t hash = 14695981039346656037ull;

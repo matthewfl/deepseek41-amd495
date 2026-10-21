@@ -11,8 +11,8 @@ static __device__ __forceinline__ void ds41_capture_sample(
         if(threadIdx.x==0) capture_sequence=++samples->counter;
         __syncthreads();
         const uint64_t cadence=samples->cadence;
-        if(cadence && capture_sequence%cadence==0) {
-            ds41_sample_record &record=samples->records[(capture_sequence/cadence)%DS41_SAMPLE_SLOTS];
+        if(ds41_sample_serial_due(capture_sequence,cadence)) {
+            ds41_sample_record &record=samples->records[ds41_sample_serial_slot(capture_sequence,cadence)];
             for(int k=threadIdx.x;k<dim;k+=blockDim.x) record.values[k]=input[k];
             if(threadIdx.x<used) {
                 int expert=ids[threadIdx.x];

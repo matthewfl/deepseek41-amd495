@@ -16,18 +16,12 @@ void AdaptiveMixedRegistry::consume_journal() {
         for (auto &entry : layers_) {
             const auto *tail = reinterpret_cast<const ds41_sample_tail *>(
                 snapshot_ + size_t(entry.first) * journal_stride_ + 2 * experts_);
-            if (tail->magic != DS41_SAMPLE_MAGIC ||
-                (!paged_journal_mode_ && tail->request_hash != capture_request_))
-                continue;
-            for (const auto &record : tail->records)
-                if (record.sequence > entry.second->last_capture_sequence &&
-                    record.sequence <= tail->counter && record.request_hash &&
-                    (paged_journal_mode_ ||
-                     (record.request_hash == capture_request_ &&
-                      record.position == tail->base_position + record.sequence - 1))) {
-                    sampler->offer(entry.first, capture_generation_, record);
-                }
-            entry.second->last_capture_sequence = tail->counter;
+            maintenance::consume_sample_records(
+                *tail, paged_journal_mode_, snapshot_request_, snapshot_generation_,
+                entry.second->sample_cursor,
+                [&](uint64_t generation, const ds41_sample_record &record) {
+                    sampler->offer(entry.first, generation, record);
+                });
         }
     struct Candidate {
         Key key;

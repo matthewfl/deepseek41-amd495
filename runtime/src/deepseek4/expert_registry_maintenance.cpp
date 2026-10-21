@@ -161,6 +161,31 @@ void AdaptiveMixedRegistry::begin_sample_request(uint64_t request_hash, uint64_t
     maintenance_start_position_ = start_position;
 }
 
+void AdaptiveMixedRegistry::finish_sample_request(hipStream_t stream) noexcept {
+    if (!journal_ || !capture_request_ || capture_request_ != maintenance_request_hash_)
+        return;
+    try {
+        owner(stream);
+        // Retire an earlier readback before reusing its pinned destination.
+        // Query only: no synchronization or wait on the inference path.
+        consume_journal();
+        if (sampling_ || owner_freeze_)
+            return;
+        check(hipMemcpyAsync(snapshot_, journal_, journal_count_ * sizeof(uint64_t),
+                             hipMemcpyDeviceToHost, stream));
+        check(hipEventRecord(sampled_, stream));
+        sampling_ = true;
+        snapshot_sequence_ = sequence_;
+        snapshot_request_ = capture_request_;
+        snapshot_generation_ = capture_generation_;
+    } catch (const std::exception & error) {
+        failed_ = true;
+        std::fprintf(stderr, "[ds41-maintenance] final sample readback failed: %s\n", error.what());
+    } catch (...) {
+        failed_ = true;
+    }
+}
+
 void AdaptiveMixedRegistry::bind_journal(void *device_counts, int layer_count,
                                          bool activation_samples) {
     if (owner_ != std::thread::id{} || !device_counts || layer_count < 1 || layer_count > 128 ||

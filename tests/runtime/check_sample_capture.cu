@@ -18,6 +18,6 @@ int main(){
  hipStream_t stream;H(hipStreamCreate(&stream));hipGraph_t graph;hipGraphExec_t exec;
  H(hipStreamBeginCapture(stream,hipStreamCaptureModeThreadLocal));capture<<<20,256,0,stream>>>(device,x,ids,routing,formats);H(hipStreamEndCapture(stream,&graph));H(hipGraphInstantiate(&exec,graph,nullptr,nullptr,0));
  for(int i=0;i<5;++i)H(hipGraphLaunch(exec,stream));H(hipStreamSynchronize(stream));H(hipMemcpy(&host,device,sizeof(host),hipMemcpyDeviceToHost));assert(host.counter==5);
- for(auto &record:host.records){assert(record.sequence==2||record.sequence==4);assert(record.position==65536+record.sequence-1);assert(record.precision_epoch==17&&record.request_hash==991);for(int i=0;i<5120;++i)assert(record.values[i]==input[i]);for(int j=0;j<6;++j){assert(record.ids[j]==selected[j]&&record.routing[j]==weights[j]);assert(record.formats[j]==(selected[j]<0?0:codecs[selected[j]]));}}
+ for(auto &record:host.records){assert(record.sequence==3||record.sequence==5);assert(record.position==65536+record.sequence-1);assert(record.precision_epoch==17&&record.request_hash==991);for(int i=0;i<5120;++i)assert(record.values[i]==input[i]);for(int j=0;j<6;++j){assert(record.ids[j]==selected[j]&&record.routing[j]==weights[j]);assert(record.formats[j]==(selected[j]<0?0:codecs[selected[j]]));}}
  H(hipGraphExecDestroy(exec));H(hipGraphDestroy(graph));H(hipStreamDestroy(stream));H(hipFree(device));H(hipFree(x));H(hipFree(ids));H(hipFree(routing));H(hipFree(formats));std::puts("sample capture graph replay PASS");
 }
