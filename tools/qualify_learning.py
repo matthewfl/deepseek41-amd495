@@ -30,6 +30,8 @@ class Evidence:
     candidate_queue_observed: bool = False
     compact_publication_observed: bool = False
     artifact_revalidation_observed: bool = False
+    preexisting_artifact_revalidation_observed: bool = False
+    revalidated_preexisting_candidate_ids: list[str] | None = None
     persisted_candidate_ids: list[str] | None = None
 
 
@@ -64,7 +66,8 @@ def counter(value: dict, group: str, key: str) -> int:
     return int(value.get(group, {}).get(key, 0))
 
 
-def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], log: str = ""):
+def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], log: str = "",
+                    preexisting: set[str] | None = None):
     for sample in snapshots:
         value = sample["backend"]
         evidence.sampling_observed |= counter(value, "maintenance", "samples_offered") > counter(initial, "maintenance", "samples_offered")
@@ -90,13 +93,19 @@ def update_evidence(evidence: Evidence, initial: dict, snapshots: list[dict], lo
     evidence.candidate_queue_observed |= bool(queued)
     evidence.local_acceptance_observed |= evidence.candidate_queue_observed
     evidence.artifact_revalidation_observed |= bool(reused & queued)
+    matched = reused & queued & (preexisting or set())
+    evidence.revalidated_preexisting_candidate_ids = sorted(
+        set(evidence.revalidated_preexisting_candidate_ids or []) | matched)
+    evidence.preexisting_artifact_revalidation_observed |= bool(matched)
     # Generic idle_evaluated includes cohort waiting; it is NOT numerical proof.
     evidence.evaluation_observed = evidence.local_acceptance_observed or evidence.local_rejection_observed
 
 
-def qualification_complete(evidence: Evidence, require_artifact_revalidation: bool) -> bool:
+def qualification_complete(evidence: Evidence, require_artifact_revalidation: bool,
+                           require_preexisting: bool = False) -> bool:
     return evidence.compact_publication_observed and (
-        not require_artifact_revalidation or evidence.artifact_revalidation_observed)
+        not require_artifact_revalidation or evidence.artifact_revalidation_observed) and (
+        not require_preexisting or evidence.preexisting_artifact_revalidation_observed)
 
 
 def valid_artifacts(directory: Path | None) -> set[str]:
@@ -152,8 +161,14 @@ def main():
     parser.add_argument("--sidecars", type=Path, help="optional existing state/experts directory for artifact hash checks")
     parser.add_argument("--require-artifact-revalidation", action="store_true",
                         help="require stored-candidate revalidation plus compact publication; does not prove a process restart")
+    parser.add_argument("--require-preexisting-artifact-revalidation", action="store_true",
+                        help="require revalidation of a candidate authenticated before traffic, plus publication; process identity remains separate evidence")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.require_preexisting_artifact_revalidation:
+        if not args.sidecars or not args.server_log:
+            parser.error("preexisting revalidation requires --sidecars and --server-log")
+        args.require_artifact_revalidation = True
     if not 1 <= args.requests <= 32 or not 2 <= args.output_tokens <= 256 or args.deadline <= 0:
         parser.error("requests1..32, output-tokens2..256 and positive deadline required")
     if args.start_index < 0:
@@ -169,6 +184,7 @@ def main():
               "deadline_s": args.deadline, "requested_cohort": args.requests,
               "prompt_start_index": args.start_index,
               "artifact_revalidation_required": args.require_artifact_revalidation,
+              "preexisting_artifact_revalidation_required": args.require_preexisting_artifact_revalidation,
               "requests": [], "metrics": [], "idle_started_s": None,
               "scope": "actual HTTP sampled local expert approximation; no whole-model quality claim"}
     log_offset = args.server_log.stat().st_size if args.server_log else 0
@@ -184,7 +200,7 @@ def main():
             with args.server_log.open("rb") as source:
                 source.seek(log_offset)
                 log = source.read(8 << 20).decode("utf-8", errors="replace")
-        update_evidence(evidence, initial, result["metrics"], log)
+        update_evidence(evidence, initial, result["metrics"], log, old_artifacts)
         result["summary"] = asdict(evidence)
         save(args.output, result)
         return value
@@ -202,6 +218,9 @@ def main():
         initial = metrics(url, min(30, remaining()))
         result["initial_metrics"] = initial
         old_artifacts = valid_artifacts(args.sidecars)
+        result["initial_candidate_ids"] = sorted(old_artifacts)
+        if args.require_preexisting_artifact_revalidation and not old_artifacts:
+            raise ValueError("no authenticated preexisting candidate is available")
         try:
             with deadline(max(.001, traffic_end-time.monotonic())):
                 for i in range(args.start_index, args.start_index + args.requests):
@@ -223,8 +242,11 @@ def main():
                 if evidence.candidate_queue_observed and not publication_probe_sent:
                     publication_probe_sent = True
                     generate(args.start_index + args.requests, "owner_publication_probe")
-                if qualification_complete(evidence, args.require_artifact_revalidation):
-                    result["stopped_reason"] = ("compact_publication_and_artifact_revalidation_observed"
+                if qualification_complete(evidence, args.require_artifact_revalidation,
+                                          args.require_preexisting_artifact_revalidation):
+                    result["stopped_reason"] = ("compact_publication_and_preexisting_artifact_revalidation_observed"
+                        if args.require_preexisting_artifact_revalidation else
+                        "compact_publication_and_artifact_revalidation_observed"
                         if args.require_artifact_revalidation else "compact_publication_observed")
                     break
                 time.sleep(min(args.poll_seconds, remaining()))
@@ -245,7 +267,8 @@ def main():
         result["artifact_inspection_error"] = str(exc)
     if args.require_artifact_revalidation:
         result["qualification_status"] = (
-            "complete" if qualification_complete(evidence, True) and not result.get("error")
+            "complete" if qualification_complete(evidence, True,
+                args.require_preexisting_artifact_revalidation) and not result.get("error")
             else "inconclusive")
     result["elapsed_s"] = time.monotonic() - started
     result["summary"] = asdict(evidence)
@@ -255,7 +278,8 @@ def main():
                       **({"qualification_status": result["qualification_status"]}
                          if args.require_artifact_revalidation else {})}, indent=2))
     return 1 if (result.get("error") or (args.require_artifact_revalidation and
-                 not qualification_complete(evidence, True))) else 0
+                 not qualification_complete(evidence, True,
+                     args.require_preexisting_artifact_revalidation))) else 0
 
 
 if __name__ == "__main__":

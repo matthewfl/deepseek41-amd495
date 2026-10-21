@@ -58,6 +58,58 @@ class QualificationEvidenceTests(unittest.TestCase):
                 self.assertEqual(MODULE.qualification_complete(evidence, True),
                                  publication and revalidated)
 
+    def test_newly_created_artifact_is_not_preexisting_revalidation(self):
+        old, new = 'a' * 64, 'b' * 64
+        evidence = MODULE.Evidence(compact_publication_observed=True)
+        def log(candidate):
+            return (f'[ds41-requantize] restart={candidate} calibration=old\n'
+                    f'[ds41-requantize] layer=1 expert=85 sidecar={candidate} queued=1\n')
+        MODULE.update_evidence(evidence, {}, [], log(new), {old})
+        self.assertTrue(MODULE.qualification_complete(evidence, True))
+        self.assertFalse(MODULE.qualification_complete(evidence, True, True))
+        MODULE.update_evidence(evidence, {}, [], log(old), {old})
+        self.assertTrue(MODULE.qualification_complete(evidence, True, True))
+        self.assertEqual(evidence.revalidated_preexisting_candidate_ids, [old])
+
+    def test_preexisting_cli_rejects_same_run_artifact_and_accepts_initial_id(self):
+        class Clock:
+            now = 0
+            def monotonic(self): return self.now
+            def sleep(self, seconds): self.now += seconds
+        old, new = 'a' * 64, 'b' * 64
+        for candidate in (new, old):
+            with self.subTest(candidate=candidate), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                output, log = directory/'result.json', directory/'server.log'
+                log.write_text('')
+                clock = Clock()
+                initial = {'maintenance': {}, 'owner': {'compact_published': 0}}
+                published = {'maintenance': {}, 'owner': {'compact_published': 1}}
+                observations = iter([initial] + [published] * 30)
+                def post(*_args):
+                    log.write_text(f'[ds41-requantize] restart={candidate} calibration=old\n'
+                                   f'[ds41-requantize] layer=1 expert=85 sidecar={candidate} queued=1\n')
+                    usage = {'prompt_tokens': 100, 'completion_tokens': 2}
+                    return io.BytesIO(('data: '+json.dumps({'usage': usage})+
+                                       '\n\ndata: [DONE]\n\n').encode())
+                argv = ['qualify', '--requests', '1', '--output-tokens', '2', '--deadline', '.03',
+                        '--settle-seconds', '0', '--poll-seconds', '.01', '--output', str(output),
+                        '--require-preexisting-artifact-revalidation', '--sidecars', str(directory),
+                        '--server-log', str(log)]
+                with patch.object(sys, 'argv', argv), patch.object(MODULE, 'metrics',
+                        side_effect=lambda *_args: next(observations)), patch.object(
+                        MODULE, 'post', side_effect=post), patch.object(MODULE, 'valid_artifacts',
+                        return_value={old}), patch.object(MODULE, 'deadline',
+                        side_effect=lambda *_args: nullcontext()), patch.object(
+                        MODULE.time, 'monotonic', side_effect=clock.monotonic), patch.object(
+                        MODULE.time, 'sleep', side_effect=clock.sleep), redirect_stdout(io.StringIO()):
+                    code = MODULE.main()
+                result = json.loads(output.read_text())
+                self.assertEqual(code, 0 if candidate == old else 1)
+                self.assertEqual(result['initial_candidate_ids'], [old])
+                self.assertEqual(result['summary']['preexisting_artifact_revalidation_observed'],
+                                 candidate == old)
+
     def test_strict_deadline_without_revalidation_is_inconclusive_nonzero(self):
         class Clock:
             now = 0
