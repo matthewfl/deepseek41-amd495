@@ -154,6 +154,30 @@ opportunity, but shared-expert matrix multiplication, HC and Engram paths also
 need scrutiny. Operator probes must establish which dispatch changes explain
 these differences before further long end-to-end benchmarks.
 
+### Wide-MXFP8 dispatch change and current limitation
+
+Commit `51fdaf5` stages default-precision wide MXFP8 products through BF16
+output with F32 accumulation, then restores F32 graph storage. Narrow decode,
+explicit F32 precision and padded destinations retain their previous behavior.
+The independent grouped/odd-dimension output fixture and existing Engram fixture
+pass in the integrated build. Real-weight component speedups are 6.8–8.4×;
+[the dispatch audit](native-dense-dispatch-audit.md) records the precision boundary.
+
+The first actual-model run of this change completed a 1K/32-output smoke request
+at 184.23 prefill TPS and 12.21 decode TPS. Its subsequent cold 64K request
+**aborted on native GPU scratch allocation** before completing prefill. No 64K
+throughput result is accepted for this revision. The stack points to
+`ggml_cuda_pool_leg::alloc` called by the generic matrix staging path, after
+2280 MiB graph scratch had spilled to an admitted locked host mapping with about
+1142 MiB native heap free. The allocator caches unused buffers and cannot spill
+pool allocations through its graph-buffer path; exact peak attribution and a
+bounded allocation fix are under investigation. This is a native heap failure,
+not evidence of Linux swap or host memory pressure.
+
+Raw evidence is in `~/.cache/ds41-runs/official-integrated/bf16-output/`:
+`smoke-1k.json`, its memory snapshot, the incomplete `cold-64k.json`, build
+provenance and `server-gdb.log` with first-chance allocation and abort stacks.
+
 ### Legacy import comparison
 
 Two completed HTTP requests used 65,536 **uncached** input tokens, one stream,
