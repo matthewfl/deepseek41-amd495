@@ -99,6 +99,23 @@ class PressureTest(unittest.TestCase):
                          ['request_before', 'request_after'])
         self.assertTrue(result['restored'])
 
+    def test_request_reports_real_catalog_demand_deltas_when_available(self):
+        completed = False
+        def fetch():
+            value = metrics()
+            value['backend']['baseline'].update(demand_wait_count=2+int(completed),
+                demand_wait_ns=1000+5000*int(completed),
+                demand_loaded_groups=4+int(completed), demand_loaded_bytes=256+64*int(completed))
+            return value
+        def request(_timeout):
+            nonlocal completed
+            completed = True
+            return {'usage': {'completion_tokens': 2}}
+        result = self.run_sample(fetch=fetch, request=request)
+        self.assertEqual(result['evidence']['routed_demand_restore'], 'demand_wait_and_worker_load_observed')
+        self.assertEqual(result['evidence']['request_demand_counter_deltas'], {
+            'demand_wait_count':1, 'demand_wait_ns':5000, 'demand_loaded_groups':1, 'demand_loaded_bytes':64})
+
     def test_request_error_is_saved_not_retried_and_limit_stays_restored(self):
         calls = 0
         def request(_timeout):

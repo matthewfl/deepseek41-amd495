@@ -5588,7 +5588,11 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         {"missing_groups", coverage.missing_groups},
         {"total_groups", coverage.total_groups},
         {"reclaimed_bytes", coverage.reclaimed_bytes},
-        {"reloaded_bytes", coverage.reloaded_bytes}};
+        {"reloaded_bytes", coverage.reloaded_bytes},
+        {"demand_wait_count", coverage.demand_wait_count},
+        {"demand_wait_ns", coverage.demand_wait_ns},
+        {"demand_loaded_groups", coverage.demand_loaded_groups},
+        {"demand_loaded_bytes", coverage.demand_loaded_bytes}};
     out["owner_snapshot_valid"] = snapshot.owner_valid;
     if (snapshot.owner_valid) {
         const auto &owner = snapshot.owner;

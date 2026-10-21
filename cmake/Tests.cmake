@@ -196,3 +196,5 @@ target_sources(ds41-paged-mtp-memory PRIVATE runtime/src/deepseek4/deepseek4_pag
 target_compile_definitions(ds41-paged-mtp-memory PRIVATE LUCE_DS4_PLAN_ONLY)
 
 ds41_cpu_test(ds41-paged-feature-layout tests/runtime/check_paged_feature_layout.cpp)
+
+ds41_cpu_test(ds41-baseline-demand-metrics tests/runtime/check_baseline_demand_metrics.cpp)

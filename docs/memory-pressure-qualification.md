@@ -259,3 +259,14 @@ is integration evidence: the existing synthetic tests inject pressure decisions
 or explicitly grant reclamation, rather than proving the complete real-kernel
 signal to full-model HTTP recovery path. This procedure closes that gap in
 stages without presenting a synthetic fixture as a full-model qualification.
+
+The baseline catalog also reports cumulative `demand_wait_count` and
+`demand_wait_ns` (missing-group waits, including cancelled waits), and
+`demand_loaded_groups`/`demand_loaded_bytes` for worker loads selected by the
+demand queue. Resident leases do not increment these counters. Quiet background
+loads contribute only to `reloaded_bytes`; a background load already in flight
+can satisfy a later waiter without becoming a demand-selected load. The optional
+request phase records deltas when these fields exist and labels combined wait
+and worker-load evidence separately. Older servers retain the conservative
+aggregate-counter fallback. These are catalog totals, not a per-sequence or
+per-expert precision ledger.

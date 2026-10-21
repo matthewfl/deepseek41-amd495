@@ -36,6 +36,11 @@ public:
     Reason reason = Reason::stopped;
     size_t missing_groups = 0, total_groups = 0;
     uint64_t generation = 0, reclaimed_bytes = 0, reloaded_bytes = 0;
+    // Counts invocations that actually wait for missing groups, including
+    // cancelled waits. Loaded counters classify work selected by demand;
+    // background loads already in flight can satisfy a wait without these.
+    uint64_t demand_wait_count = 0, demand_wait_ns = 0;
+    uint64_t demand_loaded_groups = 0, demand_loaded_bytes = 0;
   };
 
 private:
@@ -146,11 +151,13 @@ private:
         size_t i = 0;
         int layer = 0;
         size_t group = 0;
+        bool demanded_load = false;
         {
           std::lock_guard<std::mutex> lock(mutex_);
           if (stop_)
             return;
           i = next_demand_locked();
+          demanded_load = i != entries_.size();
           if (i == entries_.size() && recovery_) {
             i = 0;
             while (i < entries_.size() &&
@@ -245,6 +252,10 @@ private:
           --status_.missing_groups;
           missing_.store(status_.missing_groups != 0, std::memory_order_release);
           status_.reloaded_bytes += entries_[i].owner->charged_bytes();
+          if (demanded_load) {
+            ++status_.demand_loaded_groups;
+            status_.demand_loaded_bytes += entries_[i].owner->charged_bytes();
+          }
           ++status_.generation;
           wake_.notify_all();
         }
@@ -458,6 +469,15 @@ public:
         working_set += bytes;
       }
     size_t admitted = 0;
+    bool waited = false;
+    std::chrono::steady_clock::time_point wait_started;
+    const auto finish_wait = [&] {
+      if (waited) {
+        status_.demand_wait_ns += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - wait_started).count());
+        waited = false;
+      }
+    };
     try {
       for (size_t i : indices) {
         demands_.request(i);
@@ -477,9 +497,16 @@ public:
         }
         if (complete)
           break;
+        if (!waited) {
+          waited = true;
+          wait_started = std::chrono::steady_clock::now();
+          ++status_.demand_wait_count;
+        }
         wake_.wait_for(lock, std::chrono::milliseconds(25));
       }
+      finish_wait();
     } catch (...) {
+      finish_wait();
       for (size_t i = 0; i < admitted; ++i)
         demands_.release(indices[i]);
       wake_.notify_all();

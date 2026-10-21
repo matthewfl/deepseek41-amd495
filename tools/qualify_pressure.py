@@ -139,12 +139,26 @@ def classify(records: list[dict]) -> dict:
             healthy_after = after_request['kernel']['memory.high'] == 'max'
         except (KeyError, ValueError):
             pass
+    demand_deltas = None
+    if before_request and after_request:
+        before_baseline = before_request['metrics']['backend']['baseline']
+        after_baseline = after_request['metrics']['backend']['baseline']
+        names = ('demand_wait_count', 'demand_wait_ns', 'demand_loaded_groups', 'demand_loaded_bytes')
+        if all(name in before_baseline and name in after_baseline for name in names):
+            deltas = {name: int(after_baseline[name]) - int(before_baseline[name]) for name in names}
+            if all(value >= 0 for value in deltas.values()):
+                demand_deltas = deltas
+    demand_observed = bool(request_completed and healthy_after and demand_deltas
+        and demand_deltas['demand_wait_count'] > 0 and demand_deltas['demand_wait_ns'] > 0
+        and demand_deltas['demand_loaded_groups'] > 0 and demand_deltas['demand_loaded_bytes'] > 0)
     return {'optional_charge_reduction_observed': hot_reduction,
             'baseline_holes_observed': holes, 'baseline_reload_observed': reloads,
             'soft_limit_observed': constraint_observed,
             'reserve_only_decision_observed': reserve_only, 'severe_decision_observed': severe,
             'quiet_after_restore_observed': quiet,
-            'routed_demand_restore': ('not_established_by_aggregate_metrics' if before_request else 'not_tested'),
+            'routed_demand_restore': ('demand_wait_and_worker_load_observed' if demand_observed else
+                                      'not_established_by_aggregate_metrics' if before_request else 'not_tested'),
+            'request_demand_counter_deltas': demand_deltas,
             'http_request_completion': ('completed' if request_completed else
                                         'not_completed' if before_request else 'not_tested'),
             'baseline_holes_immediately_before_request': holes_before,
