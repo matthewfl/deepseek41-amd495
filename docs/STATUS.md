@@ -104,6 +104,29 @@ in Git. Component correctness and full-model qualification are distinguished bel
   preserved. Admission remains unchanged. Evidence:
   `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/`
   (`official-header-results.json`, `draft-fixture-test.log`).
+- **Cropped attention mask removed:** `d5dc66b` admits chronological cropped
+  prefixes to the existing indexed analytic-causal kernel. It validates the
+  retained floor and compressed frontier and leaves dense attention admission
+  unchanged. All 18 small GPU cases (ratios 1/2/4, prior rows 0/64/128, F16/F32
+  KV, sinks and fused RoPE) are bit-exact against the explicit-mask path.
+  CPU bounds, engine lifecycle, completion and WMMA controls pass. The real
+  header-only 64K schedule now reports **396,613,648 host bytes**, down from
+  1,091,745,792; final-chunk staging is 81,936 bytes rather than 697,313,280.
+  Native peak remains 8,582,646,112 bytes because another phase dominates.
+  This removes the large pageable mask; it does not prove all remaining host
+  staging is pinned or establish a new full-model TPS. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/scratch-cropped-integrated/`
+  (`cropped-attention.log`, `official-header-gdb.log`, `results.json`).
+- **Kernel scratch queries qualified on small operators:** `94f8fb7`,
+  `ebc833c`, `20a9ebb` and `f523d20` derive checked pool requests from the
+  same size helpers as execution. Unknown operators/branches remain explicitly
+  incomplete. Real MXFP8 matrix-pack peak matches its 3,792,896-byte bound;
+  six k2048 CUB selection cases produce exact outputs and remain within their
+  independently rounded bounds. Querying metadata creates no pool payload.
+  The coherent GDB batch also passed the attention and engine controls above.
+  This is operator evidence, not complete model/phase coverage; graph sizing
+  consumers and final pool-capacity admission remain in progress. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/scratch-cropped-integrated/`.
 - **Concrete prefill owners:** `7a05e7f` shares physical chunk tensor/layout
   definitions with the owner planner. The actual 64K cold schedule (eight 8K
   chunks, 187 layer intervals) reports 8,582,646,112 native bytes,
@@ -112,8 +135,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
   peak or a universal envelope. Shared HC mirrors and active target/MTP owners
   are separate. The coherent build passed the CPU owner fixture, actual-header
   probe under GDB, HIP phase allocation oracle and lifecycle/completion controls.
-  The final chunk includes 697,313,280 bytes of pageable attention inputs;
-  eliminating or pinning that staging remains work. Evidence:
+  This initial schedule included 697,313,280 bytes of pageable attention inputs;
+  the qualified cropped-path change above removes that large mask. Evidence:
   `~/.cache/ds41-runs/workspace-sizing/prefill-owners-integrated/`.
 - **Baseline-first startup policy:** `5972594` separates a required execution
   floor from preferred reproducible graph-cache capacity. It preserves complete
