@@ -197,6 +197,54 @@ int main() {
   catalog_host_recovery();
   using namespace luce::common;
   constexpr uint64_t GiB = 1ull << 30, mandatory = 40 * GiB, full = 140 * GiB, layer = 4 * GiB;
+  // A larger preferred cache must not force experts to disk when the actual
+  // working floor and complete baseline fit alongside the unchanged host guard.
+  auto fit = admit_baseline_execution_startup(192 * GiB, mandatory, full, layer,
+                                             10 * GiB, 16 * GiB);
+  assert(fit.execution_capacity == 12 * GiB && !fit.baseline.partial);
+  assert(fit.baseline.resident_limit == full);
+  auto spacious = admit_baseline_execution_startup(200 * GiB, mandatory, full, layer,
+                                                  10 * GiB, 16 * GiB);
+  assert(spacious.execution_capacity == 16 * GiB && !spacious.baseline.partial);
+  auto tight = admit_baseline_execution_startup(120 * GiB, mandatory, full, layer,
+                                               10 * GiB, 16 * GiB);
+  assert(tight.execution_capacity == 10 * GiB && tight.baseline.partial);
+  assert(tight.baseline.resident_limit == 70 * GiB);
+  // Exhaust the boundary budgets with small exact values. Fixed mandatory
+  // owners never fund a cache or expert allocation, including partial fallback.
+  for (uint64_t available = 0; available <= 40; ++available) {
+    bool rejected = false;
+    try {
+      const auto plan = admit_baseline_execution_startup(available, 7, 20, 3, 5, 10);
+      assert(available >= 15);
+      assert(plan.execution_capacity >= 5 && plan.execution_capacity <= 10);
+      assert(plan.baseline.resident_limit >= 3 && plan.baseline.resident_limit <= 20);
+      assert(7 + plan.execution_capacity + plan.baseline.resident_limit <= available);
+      assert(plan.baseline.partial == (plan.baseline.resident_limit < 20));
+      if (plan.baseline.partial)
+        assert(plan.execution_capacity == 5);
+      if (available >= 32)
+        assert(!plan.baseline.partial);
+    } catch (const std::runtime_error &) {
+      rejected = true;
+    }
+    assert(rejected == (available < 15));
+  }
+  const auto huge = admit_baseline_execution_startup(UINT64_MAX, UINT64_MAX - 10,
+                                                     6, 1, 2, UINT64_MAX);
+  assert(huge.execution_capacity == 4 && huge.baseline.resident_limit == 6);
+  for (const auto args : {std::array<uint64_t, 6>{100, 1, 20, 3, 6, 5},
+                          {100, 1, 20, 21, 5, 10},
+                          {UINT64_MAX, UINT64_MAX - 1, 2, 1, 2, 2}}) {
+    bool failed = false;
+    try {
+      (void)admit_baseline_execution_startup(args[0], args[1], args[2], args[3], args[4],
+                                             args[5]);
+    } catch (const std::runtime_error &) {
+      failed = true;
+    }
+    assert(failed);
+  }
   auto all = admit_baseline_startup(192 * GiB, mandatory, full, layer);
   assert(!all.partial && all.resident_limit == full);
   auto partial = admit_baseline_startup(120 * GiB, mandatory, full, layer);
