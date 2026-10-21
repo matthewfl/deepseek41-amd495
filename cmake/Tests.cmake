@@ -264,3 +264,5 @@ ds41_cpu_test(ds41-graph-backend-capabilities tests/runtime/check_graph_backend_
 ds41_cpu_test(ds41-pool-request-sizes tests/runtime/check_pool_request_sizes.cpp)
 ds41_cpu_test(ds41-graph-kernel-scratch tests/runtime/check_graph_kernel_scratch.cpp)
 ds41_cpu_test(ds41-cropped-causal-bounds tests/runtime/check_cropped_causal_bounds.cpp)
+
+ds41_cpu_test(ds41-mtp-kernel-scratch tests/runtime/check_mtp_kernel_scratch.cpp)

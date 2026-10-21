@@ -15704,6 +15704,7 @@ DSparkContextProjectionArenaEstimate deepseek4_size_dspark_context_projection(
     result.metadata_used_bytes = ggml_used_mem(G.ctx);
     result.transport_bytes = std::max(dspark_projection_transport_bytes(G), size_t(1) << 20);
     result.graph_nodes = ggml_graph_n_nodes(G.gf);
+    result.kernel_scratch = size_graph_kernel_scratch(buffer_type, G.gf);
     result.cache_slot = columns < int(DSparkContextProjectionGraphSlots) ? size_t(columns) : 0;
     return result;
 }
@@ -15745,6 +15746,7 @@ DSparkGraphArenaEstimate deepseek4_size_dspark_draft_graph(
     // PinnedStage reserves at least one MiB even for tiny graph inputs.
     result.transport_bytes = std::max(dspark_draft_transport_bytes(C), size_t(1) << 20);
     result.graph_nodes = ggml_graph_n_nodes(C.gf);
+    result.kernel_scratch = size_graph_kernel_scratch(buffer_type, C.gf);
     return result;
 }
 

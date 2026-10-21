@@ -97,6 +97,26 @@ int main(int argc, char **argv) {
                         estimate.draft_host_cache_bytes, estimate.hidden_logits.charged_bytes,
                         estimate.hidden_logits_host_bytes,
                         estimate.fallback_candidate_hidden_bytes);
+            const auto &scratch = estimate.kernel_scratch;
+            std::printf("MTP scratch: complete=%d transient=%zu retained=%zu total=%zu "
+                        "unsupported=%zu reason=%s\n",
+                        int(scratch.complete), scratch.transient_charge, scratch.retained_charge,
+                        scratch.total_charge, scratch.unsupported_nodes, scratch.reason.c_str());
+            assert(estimate.total_with_kernel_scratch.has_value() == scratch.complete);
+            if (scratch.complete)
+                assert(*estimate.total_with_kernel_scratch ==
+                       estimate.total_bytes + scratch.total_charge);
+            const auto report = [](const char *name, const GraphKernelScratchEstimate &value) {
+                std::printf("%s scratch: complete=%d transient=%zu retained=%zu unsupported=%zu "
+                            "reason=%s\n",
+                            name, int(value.complete), value.transient_charge,
+                            value.retained_charge, value.unsupported_nodes, value.reason.c_str());
+            };
+            report("draft", estimate.draft.kernel_scratch);
+            report("projection slot0", estimate.projections[0].kernel_scratch);
+            report("greedy head", estimate.greedy_head.kernel_scratch);
+            report("fallback head", estimate.fallback_head.kernel_scratch);
+            report("hidden logits", estimate.hidden_logits.kernel_scratch);
             ggml_backend_free(backend);
         }
         return 0;
@@ -127,6 +147,8 @@ int main(int argc, char **argv) {
                                owner->drafter().core.n_embd, owner->drafter().core.n_vocab);
         const auto estimate = size_mtp_graph_working_set(*owner, head, buft, {128, true});
         assert(estimate.projection_shapes == 128 && estimate.draft_shapes == 1);
+        assert(!estimate.kernel_scratch.complete && !estimate.total_with_kernel_scratch);
+        assert(!draft.kernel_scratch.complete && !projection.kernel_scratch.complete);
         assert(estimate.head_shapes == 9);
         assert(estimate.greedy_head.pinned_stage_bytes &&
                !estimate.fallback_head.pinned_stage_bytes);

@@ -3,12 +3,14 @@
 #include "ggml-backend.h"
 #include <array>
 #include <cstddef>
+#include <optional>
 namespace luce::common {
 class PreparedDSparkDescriptors;
 struct MtpRetainedGraphOwner {
     size_t arena_bytes = 0;
     size_t metadata_bytes = 0;
     size_t pinned_stage_bytes = 0;
+    GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
     size_t charged_bytes = 0; // Sum page-rounded physical owners, not one rounded subtotal.
 };
 struct MtpGraphWorkingSetRequest {
@@ -35,6 +37,10 @@ struct MtpGraphWorkingSet {
     size_t retained_bytes = 0;
     size_t total_bytes =
         0; // Named normal-serving owners, not a complete bank/host admission bound.
+    // Evaluation memos retire at the next graph compute, unlike graph arenas.
+    // Complete branches use the serialized maxima, never sum all cache slots.
+    GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
+    std::optional<size_t> total_with_kernel_scratch;
     size_t projection_shapes = 0;
     size_t draft_shapes = 0;
     size_t head_shapes = 0;

@@ -1,4 +1,5 @@
 #include "mtp_graph_working_set.h"
+#include "mtp_kernel_scratch_accumulator.h"
 #include "prepared_dspark_descriptors.h"
 #include "dspark_head_bindings.h"
 #include "common/dspark_head_sizing.h"
@@ -22,6 +23,11 @@ size_t charge(size_t bytes) {
     if (!bytes)
         return 0;
     return add(bytes, 4095) / 4096 * 4096;
+}
+void retain_scratch(MtpGraphWorkingSet &result, MtpRetainedGraphOwner &owner,
+                    const GraphKernelScratchEstimate &scratch, const char *phase) {
+    merge_mtp_evaluation_scratch(owner.kernel_scratch, scratch, phase);
+    merge_mtp_evaluation_scratch(result.kernel_scratch, scratch, phase);
 }
 void retain(MtpRetainedGraphOwner &owner, size_t arena, size_t metadata, size_t stage = 0) {
     owner.arena_bytes = std::max(owner.arena_bytes, arena);
@@ -47,6 +53,7 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
             deepseek4_size_dspark_draft_graph(d, rows, request.projected_context, buffer_type);
         retain(result.draft, estimate.arena_bytes, estimate.metadata_bytes,
                estimate.transport_bytes);
+        retain_scratch(result, result.draft, estimate.kernel_scratch, "draft");
         ++result.draft_shapes;
     };
     // The normal projected policy fixes the draft graph at n_swa even before
@@ -59,6 +66,7 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
         retain(slot, estimate.arena_bytes, estimate.metadata_bytes);
         result.projection_stage_bytes =
             std::max(result.projection_stage_bytes, estimate.transport_bytes);
+        retain_scratch(result, slot, estimate.kernel_scratch, "context projection");
         ++result.projection_shapes;
     }
     const bool have_confidence = d.confidence_w && d.confidence_b && d.confidence_dim > 0;
@@ -72,10 +80,12 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
                                                        confidence != 0, false, buffer_type);
             retain(result.greedy_head, greedy.arena_bytes, greedy.metadata_bytes,
                    greedy.pinned_stage_bytes);
+            retain_scratch(result, result.greedy_head, greedy.kernel_scratch, "greedy head");
             ++result.head_shapes;
         }
         const auto hidden = dspark_size_hidden_logits_graph(target_output, count, buffer_type);
         retain(result.hidden_logits, hidden.arena_bytes, hidden.metadata_bytes);
+        retain_scratch(result, result.hidden_logits, hidden.kernel_scratch, "hidden logits");
         result.hidden_logits_host_bytes =
             std::max(result.hidden_logits_host_bytes, hidden.host_logits_bytes);
     }
@@ -84,6 +94,7 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
     const auto fallback = dspark_size_head_graph(
         shim, target_output, 1, DSparkHeadGraphMode::fallback_step, false, false, buffer_type);
     retain(result.fallback_head, fallback.arena_bytes, fallback.metadata_bytes);
+    retain_scratch(result, result.fallback_head, fallback.kernel_scratch, "fallback head");
     ++result.head_shapes;
     // Fallback first copies candidate hiddens, then projects them. Its logits
     // remain alive while the separate retained step allocator corrects each row.
@@ -119,6 +130,13 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
     result.retained_bytes = add(result.retained_bytes, charge(result.projection_stage_bytes));
     result.retained_bytes = add(result.retained_bytes, result.draft_host_cache_bytes);
     result.total_bytes = add(result.retained_bytes, result.transient_peak_bytes);
+    // ggml_backend_cuda_graph_compute clears luce_q8_memo before each new
+    // evaluation. Backend sizing rejects MMB's cross-evaluation slot owners,
+    // so every complete retained estimate here has that retirement boundary.
+    // Cached graph arenas are already summed above; their memos are not.
+    if (result.kernel_scratch.complete)
+        result.total_with_kernel_scratch =
+            add(result.total_bytes, result.kernel_scratch.total_charge);
     return result;
 }
 } // namespace luce::common

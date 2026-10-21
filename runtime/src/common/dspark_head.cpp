@@ -502,6 +502,7 @@ static void size_head_arena(DSparkHeadGraphEstimate &result, ggml_context *ctx,
         external, count, &result.arena_bytes);
     result.metadata_used_bytes = ggml_used_mem(ctx);
     result.graph_nodes = size_t(ggml_graph_n_nodes(graph));
+    result.kernel_scratch = size_graph_kernel_scratch(buffer_type, graph);
 }
 
 DSparkHeadGraphEstimate dspark_size_head_graph(const DraftWeights &dw,
