@@ -21,6 +21,7 @@ struct Case {
     ggml_tensor *x, *ids, *weights, *shared, *pointers, *formats, *wide, *reference = nullptr;
     ggml_tensor *wide_journal, *serial_journal, *rows;
     ggml_tensor *prefix_images, *serial_images, *offset_images;
+    std::vector<ggml_tensor *> q1_operators;
     ggml_backend_buffer_t buffer;
     Case(ggml_backend_t backend, int tokens) {
         x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, dim, tokens);
@@ -48,7 +49,7 @@ struct Case {
                                                pointers, formats, column(shared), hidden, 10.f);
             ggml_ds41_adaptive_ffn_set_journal(one, serial_journal);
             one->src[8] = column(rows);
-            ggml_ds41_adaptive_ffn_set_prefix_journals(one, offset_images, token);
+            q1_operators.push_back(one);
             // The reference records the actual cumulative journal AFTER each
             // chronological q1 operator, independently of the prefix API.
             ggml_build_forward_expand(serial, one);
@@ -240,8 +241,18 @@ void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec
         ggml_backend_tensor_get(test.serial_images, oracle.data(), 0, image_words * 8);
         ggml_backend_tensor_get(test.prefix_images, prefix.data(), 0, image_words * 8);
         assert(prefix == oracle);
+        // Exercise nonzero prefix offsets separately. The oracle above ran
+        // the established q1 path with src9 absent, so it cannot share a bug
+        // in the newly introduced prefix-image capture branch.
+        ggml_backend_tensor_set(test.serial_journal, empty.data(), 0, empty.size() * 8);
+        ggml_backend_tensor_memset(test.offset_images, 0xa5, 0, image_words * 8);
+        for (int token = 0; token < tokens; ++token)
+            ggml_ds41_adaptive_ffn_set_prefix_journals(
+                test.q1_operators[size_t(token)], test.offset_images, token);
+        assert(ggml_backend_graph_compute(backend, test.serial) == GGML_STATUS_SUCCESS);
         ggml_backend_tensor_get(test.offset_images, offset.data(), 0, image_words * 8);
         assert(offset == oracle);
+        for (auto *op : test.q1_operators) op->src[9] = nullptr;
         ggml_backend_tensor_get(test.serial_journal, one_journal.data(), 0, empty.size() * 8);
         ggml_backend_tensor_get(test.wide_journal, batch_journal.data(), 0, empty.size() * 8);
         assert(one_journal == batch_journal);
