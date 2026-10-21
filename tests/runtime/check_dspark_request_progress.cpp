@@ -1,8 +1,43 @@
 #include "deepseek4/dspark_request_progress.h"
 #include <cassert>
+#include <array>
 #include <iostream>
 #include <limits>
 using namespace luce::common;
+
+static void admitted_feature_window() {
+    DSparkEndState end;
+    std::weak_ptr<std::array<float, 6>> lifetime;
+    {
+        auto owner = std::make_shared<std::array<float, 6>>(std::array<float, 6>{1, 10, 2, 20, 9, 90});
+        lifetime = owner;
+        DSparkRequestProgress request(2, 11, 8, 5, 2, false);
+        request.bind_feature_window({3, 2, owner->data(), owner});
+        // Cold transfer aliases the admitted source. Seeding must not zero it.
+        request.seed_features(owner->data(), 2, 2, 3);
+        assert(request.features.empty() && request.feature_data() == owner->data());
+        for (int value : {3, 4}) {
+            const float column[]{float(value), float(value * 10)};
+            request.advance_round([&] {
+                request.push_features(column, 1);
+                ++request.position; ++request.generated; ++request.steps;
+            });
+        }
+        assert((*owner == std::array<float, 6>{2, 20, 3, 30, 4, 40}));
+        assert(request.feature_view().first_position == 1 && request.feature_view().rows == 3);
+        const auto ready = request.finish_pending(2, end,
+            [](int32_t, int, std::vector<float> & logits, std::vector<float> & captured) {
+                logits = {1, 2}; captured = {5, 50}; return true;
+            }, [] { return false; });
+        assert(ready == DSparkEndStateStatus::ready && end.ready());
+        assert(end.feature_tail.empty() && end.feature_view.data == owner->data());
+        assert(end.feature_view.first_position == 2 && end.feature_view.rows == 3);
+        assert((*owner == std::array<float, 6>{3, 30, 4, 40, 5, 50}));
+    }
+    assert(!lifetime.expired()); // final state keeps the same charged mapping alive
+    end = {};
+    assert(lifetime.expired());
+}
 
 static void end_state_handoff() {
     const float initial[]{1, 10, 2, 20};
@@ -67,6 +102,7 @@ static void end_state_handoff() {
 }
 
 int main() {
+    admitted_feature_window();
     end_state_handoff();
     DSparkRequestProgress a(64, 11, 6, 5, 2, true);
     DSparkRequestProgress b(128, 22, 3, 5, 2, true);

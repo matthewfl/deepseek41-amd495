@@ -1202,6 +1202,7 @@ struct DSparkSessionBindings {
     std::function<bool()> is_cancelled;
     luce::cluster::Ds4ClusterHooks * cluster_hooks;
     std::shared_ptr<DSparkTargetOperations> target_operations = {};
+    DeepSeek4PagedTargetFeatureWindow feature_window = {};
 };
 
 // Backend-internal owning numerical session. Model/cache and request authority
@@ -1293,7 +1294,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
     }
     n_tgt = drafter.n_target_layers;
     block = drafter.block_size;
-    n_swa = target_w.n_swa;
+    n_swa = target_operations ? std::min(target_w.n_swa, drafter.core.n_swa) : target_w.n_swa;
     feat_row = n_tgt * n_embd;
 
     debug = spec_env_flag("LUCE_DS4_DSPARK_DEBUG");
@@ -1503,6 +1504,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
 
     // CPU request state is separate from this call's numerical/workspace
     // owners. The latter still must outlive every synchronous round below.
+    if (target_operations) request_state->bind_feature_window(feature_window);
     request_state->seed_features(prompt_feature_window, win_len, feat_row, n_swa);
     noise_embed.resize((size_t) n_embd * block);
     noise_ids.resize(block);
@@ -1633,7 +1635,7 @@ void DSparkSerialSession::Impl::numerical_round() {
     auto & target = execution->target;
     auto & dw = execution->draft;
     auto & rollback = execution->rollback;
-    auto & feat_win = request_state->features;
+    const auto feature_data = [&] { return request_state->feature_data(); };
     auto & feat_count = request_state->feature_count;
     auto & lt = request_state->pending_token;
     auto & pos = request_state->position;
@@ -1672,7 +1674,7 @@ void DSparkSerialSession::Impl::numerical_round() {
             const bool draft_ok = deepseek4_dspark_draft_forward(
                 drafter_backend,
                 drafter, noise_embed.data(),
-                ctx_len > 0 ? feat_win.data() : nullptr,
+                ctx_len > 0 ? feature_data() : nullptr,
                 ctx_len, pos, local_hidden,
                 use_confidence_width ? &confidence_hidden : nullptr);
             if (!draft_ok) {
@@ -1901,7 +1903,7 @@ void DSparkSerialSession::Impl::numerical_round() {
                     drafter_backend, drafter, noise_embed.data(), ctx_len, pos)
                 : deepseek4_dspark_draft_forward_async(
                     drafter_backend, drafter, noise_embed.data(),
-                    ctx_len > 0 ? feat_win.data() : nullptr, ctx_len, pos);
+                    ctx_len > 0 ? feature_data() : nullptr, ctx_len, pos);
             tm_probe_submit += spec_ms_since(probe_t0);
             if (!probe.active) {
                 draft_overlap_probe_enabled = false;
@@ -2311,7 +2313,7 @@ void DSparkSerialSession::Impl::numerical_round() {
                     if (!target.embed_tokens(noise_ids.data(), block, noise_embed.data()) ||
                         !deepseek4_dspark_draft_forward(
                             drafter_backend, drafter, noise_embed.data(),
-                            stop_ctx_len > 0 ? feat_win.data() : nullptr, stop_ctx_len, pos,
+                            stop_ctx_len > 0 ? feature_data() : nullptr, stop_ctx_len, pos,
                             local_hidden, use_confidence_width ? &confidence_hidden : nullptr)) {
                         std::fprintf(stderr, "[ds4-spec] split drafter before the end marker failed\n");
                         ok = false;
@@ -2557,19 +2559,32 @@ bool DSparkSerialSession::finish(float * rate, DSparkEndState * state) { return 
 } // namespace
 
 struct DSparkTargetSession::Impl {
+    int committed, columns, window_rows;
     DSparkSerialSession session;
     explicit Impl(DSparkTargetSessionOptions options)
-        : session({options.backend, options.device, options.weights, nullptr,
+        : committed(options.committed),
+          columns(options.drafter.n_target_layers * options.weights.n_embd),
+          window_rows(std::min(options.weights.n_swa, options.drafter.core.n_swa)),
+          session({options.backend, options.device, options.weights, nullptr,
                    options.drafter, options.committed, options.pending_token,
                    options.output_limit, options.budget, {}, nullptr, nullptr, nullptr,
-                   options.sampling, std::move(options.cancelled), nullptr, std::move(options.target)}) {}
+                   options.sampling, std::move(options.cancelled), nullptr, std::move(options.target),
+                   std::move(options.feature_window)}) {}
 };
 DSparkTargetSession::DSparkTargetSession(DSparkTargetSessionOptions options) {
     if (!options.target) throw std::invalid_argument("DSpark numerical target is required");
     impl_ = std::make_unique<Impl>(std::move(options));
 }
 DSparkTargetSession::~DSparkTargetSession() = default;
-bool DSparkTargetSession::initialize(const float * features, int count) { return impl_->session.initialize(features, count); }
+bool DSparkTargetSession::initialize(const DeepSeek4PagedTargetFeatures & features) {
+    const int required = std::min(impl_->committed, impl_->window_rows);
+    if (required < 0 || features.rows != size_t(required) ||
+        features.columns != size_t(impl_->columns) ||
+        features.first_position != int64_t(impl_->committed) - required ||
+        (required && (!features.data || !features.owner)))
+        throw std::invalid_argument("DSpark incoming target feature interval mismatch");
+    return impl_->session.initialize(features.data, required);
+}
 bool DSparkTargetSession::can_step() const { return impl_->session.can_step(); }
 DSparkTargetSessionRound DSparkTargetSession::step(int remaining, bool allow) { return impl_->session.target_step(remaining, allow); }
 bool DSparkTargetSession::finish(float * acceptance, DSparkEndState * state) { return impl_->session.finish(acceptance, state); }

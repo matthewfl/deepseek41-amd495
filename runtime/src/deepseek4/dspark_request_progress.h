@@ -4,6 +4,9 @@
 // cache and workspace owners must remain alive in the enclosing serial call.
 // It is not an owning/resumable numerical session or a paged-MTP API.
 #include "common/adaptive_spec_width.h"
+#include "deepseek4_paged_target_features.h"
+#include <limits>
+#include <climits>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -15,7 +18,8 @@ namespace luce::common {
 struct DSparkEndState {
     int position = -1;
     std::vector<float> logits;
-    std::vector<float> feature_tail;
+    std::vector<float> feature_tail; // dense compatibility storage only
+    DeepSeek4PagedTargetFeatures feature_view;
     bool ready() const { return position >= 0 && !logits.empty(); }
 };
 enum class DSparkEndStateStatus { unavailable, ready, failed };
@@ -31,6 +35,7 @@ class DSparkRequestProgress {
     int output_limit_;
     int feature_rows_ = 0, feature_capacity_ = 0;
     bool in_round_ = false, terminal_ = false, finalization_attempted_ = false;
+    DeepSeek4PagedTargetFeatureWindow feature_window_;
 
   public:
     int pending_token;
@@ -49,15 +54,33 @@ class DSparkRequestProgress {
           width_steps(size_t(max_width) + 1, 0),
           width_controller(max_width, min_width, adaptive) {}
 
+    void bind_feature_window(DeepSeek4PagedTargetFeatureWindow window) {
+        if (in_round_ || feature_capacity_ || !window.owner || !window.data ||
+            !window.rows || !window.columns || window.rows > size_t(INT_MAX) ||
+            window.columns > size_t(INT_MAX) || window.rows > SIZE_MAX / window.columns)
+            throw std::invalid_argument("invalid admitted DSpark feature window");
+        feature_window_ = std::move(window);
+    }
+    float * feature_data() noexcept { return feature_window_.data ? feature_window_.data : features.data(); }
+    const float * feature_data() const noexcept { return feature_window_.data ? feature_window_.data : features.data(); }
+    DeepSeek4PagedTargetFeatures feature_view() const {
+        if (!feature_window_.owner || !feature_count) return {};
+        return {int64_t(position) - feature_count, size_t(feature_count), size_t(feature_rows_),
+                feature_window_.data, feature_window_.owner};
+    }
+
     void seed_features(const float * source, int count, int rows, int capacity) {
         if (in_round_ || rows < 1 || capacity < 1 || count < 0)
             throw std::invalid_argument("invalid DSpark feature window initialization");
+        if (feature_window_.owner && (feature_window_.rows < size_t(capacity) ||
+            feature_window_.columns != size_t(rows)))
+            throw std::invalid_argument("admitted DSpark feature shape mismatch");
         feature_rows_ = rows;
         feature_capacity_ = capacity;
-        features.assign(size_t(rows) * capacity, 0.f);
+        if (!feature_window_.owner) features.assign(size_t(rows) * capacity, 0.f);
         feature_count = std::min(count, capacity);
         if (source && feature_count > 0)
-            std::memcpy(features.data(), source + size_t(count - feature_count) * rows,
+            std::memmove(feature_data(), source + size_t(count - feature_count) * rows,
                         sizeof(float) * size_t(rows) * feature_count);
     }
 
@@ -66,7 +89,7 @@ class DSparkRequestProgress {
         if (feature_rows_ <= 0 || feature_capacity_ <= 0)
             throw std::logic_error("DSpark feature window is not initialized");
         if (count >= feature_capacity_) {
-            std::memcpy(features.data(), columns + size_t(count - feature_capacity_) * feature_rows_,
+            std::memmove(feature_data(), columns + size_t(count - feature_capacity_) * feature_rows_,
                         sizeof(float) * size_t(feature_rows_) * feature_capacity_);
             feature_count = feature_capacity_;
             return;
@@ -74,9 +97,9 @@ class DSparkRequestProgress {
         const int keep = std::min(feature_count, feature_capacity_ - count);
         const int drop = feature_count - keep;
         if (drop > 0 && keep > 0)
-            std::memmove(features.data(), features.data() + size_t(drop) * feature_rows_,
+            std::memmove(feature_data(), feature_data() + size_t(drop) * feature_rows_,
                          sizeof(float) * size_t(feature_rows_) * keep);
-        std::memcpy(features.data() + size_t(keep) * feature_rows_, columns,
+        std::memmove(feature_data() + size_t(keep) * feature_rows_, columns,
                     sizeof(float) * size_t(feature_rows_) * count);
         feature_count = keep + count;
     }
@@ -108,7 +131,8 @@ class DSparkRequestProgress {
         DSparkEndState complete;
         complete.position = position;
         complete.logits = std::move(logits);
-        complete.feature_tail = features;
+        if (feature_window_.owner) complete.feature_view = feature_view();
+        else complete.feature_tail = features;
         output = std::move(complete);
         return DSparkEndStateStatus::ready;
     }

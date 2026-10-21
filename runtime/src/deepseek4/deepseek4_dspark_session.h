@@ -15,6 +15,7 @@ struct DSparkTargetSessionOptions {
     std::shared_ptr<DSparkTargetOperations> target;
     int committed, pending_token, output_limit;
     ThinkingBudget & budget;
+    DeepSeek4PagedTargetFeatureWindow feature_window;
     DSparkSpecSampling * sampling = nullptr;
     std::function<bool()> cancelled;
 };
@@ -33,7 +34,7 @@ class DSparkTargetSession {
 public:
     explicit DSparkTargetSession(DSparkTargetSessionOptions options);
     ~DSparkTargetSession();
-    bool initialize(const float * features, int count);
+    bool initialize(const DeepSeek4PagedTargetFeatures & features);
     bool can_step() const;
     DSparkTargetSessionRound step(int remaining_outputs, bool allow_speculation = true);
     bool finish(float * acceptance = nullptr, DSparkEndState * state = nullptr);

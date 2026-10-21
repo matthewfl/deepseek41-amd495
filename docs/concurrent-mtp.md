@@ -511,3 +511,11 @@ Restored immutable tails must be seeded into an admitted mutable window before
 update. Normal gathered prompt suffix rows append captured features so the
 valid tail ends at the actual committed token position. Missing or discontinuous
 features remain explicitly unavailable rather than serving as warm context.
+
+The injected session requires a separately admitted mutable feature window.
+Its request state writes directly into that mapping, including when cold
+prefill transfers the same mapping as its incoming tail. An immutable prefix
+tail is copied once into the request's own admitted window. Final handoff
+returns an owning feature view rather than copying a second full window.
+The legacy host vector remains only for dense compatibility. Prefix/tail owner
+transfer into the real scheduler and launch qualification remain required. The concurrent-MTP launch guard remains in place.
