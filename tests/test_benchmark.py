@@ -28,6 +28,17 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(result["decode_tokens_per_s"], 16)
         self.assertAlmostEqual(result["prefill_tokens_per_s"], 655.36)
         self.assertTrue(result["performance_sample_complete"])
+        self.assertEqual(measured["generated_text"], "some output")
+
+    def test_cached_decode_is_separate_from_cold_prefill_qualification(self):
+        usage = {"prompt_tokens": 65600, "completion_tokens": 128,
+                 "timings": {"prefilled_tokens": 8, "cached_prefix_tokens": 65592,
+                             "prefill_ms": 20, "decode_ms": 10000}}
+        result = benchmark.summarize({"usage": usage}, 65536, 128)
+        self.assertTrue(result["decode_sample_complete"])
+        self.assertFalse(result["cold_prefill_sample_complete"])
+        self.assertFalse(result["performance_sample_complete"])
+        self.assertEqual(result["cached_prefix_tokens"], 65592)
 
     def test_prefix_hits_and_early_stops_cannot_certify_cold_target(self):
         for prompt, output, cached in ((65536, 64, 1024), (65536, 1, 0), (1024, 64, 0)):

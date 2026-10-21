@@ -70,6 +70,7 @@ def read_stream(response, started: float) -> dict:
     first_token = None
     finished = False
     error = None
+    content = []
     for raw in response:
         line = raw.decode("utf-8").strip()
         if not line.startswith("data:"):
@@ -85,6 +86,8 @@ def read_stream(response, started: float) -> dict:
             usage = event["usage"]
         for choice in event.get("choices", []):
             delta = choice.get("delta", {})
+            if isinstance(delta.get("content"), str):
+                content.append(delta["content"])
             if first_token is None and any(delta.get(key) for key in
                                            ("content", "reasoning_content", "tool_calls")):
                 first_token = time.monotonic() - started
@@ -93,7 +96,7 @@ def read_stream(response, started: float) -> dict:
     if not finished or usage is None:
         raise RuntimeError("incomplete stream: final usage and [DONE] are required")
     return {"usage": usage, "time_to_first_token_s": first_token,
-            "wall_s": time.monotonic() - started}
+            "wall_s": time.monotonic() - started, "generated_text": "".join(content)}
 
 
 def summarize(measured: dict, target: int, requested_output: int) -> dict:
@@ -106,6 +109,7 @@ def summarize(measured: dict, target: int, requested_output: int) -> dict:
     decode_s = float(timing.get("decode_ms", 0)) / 1000
     cold = int(timing.get("cached_prefix_tokens", 0)) == 0 and prefilled == prompt
     enough_output = output >= requested_output
+    decode_complete = prompt >= target and enough_output and decode_s > 0
     return {
         "requested_context_tokens": target,
         "actual_prompt_tokens": prompt,
@@ -113,12 +117,14 @@ def summarize(measured: dict, target: int, requested_output: int) -> dict:
         "requested_output_tokens": requested_output,
         "uncached_prompt": cold,
         "prefilled_tokens": prefilled,
+        "cached_prefix_tokens": int(timing.get("cached_prefix_tokens", 0)),
         "prefill_s": prefill_s,
         "decode_s": decode_s,
         "prefill_tokens_per_s": prefilled / prefill_s if prefill_s > 0 else None,
         "decode_tokens_per_s": output / decode_s if decode_s > 0 else None,
-        "performance_sample_complete": cold and prompt >= target and enough_output
-                                       and prefill_s > 0 and decode_s > 0,
+        "decode_sample_complete": decode_complete,
+        "cold_prefill_sample_complete": cold and prompt >= target and prefill_s > 0,
+        "performance_sample_complete": cold and decode_complete and prefill_s > 0,
         **measured,
     }
 
@@ -129,7 +135,10 @@ def main():
     parser.add_argument("--context-tokens", type=int, default=65536)
     parser.add_argument("--output-tokens", type=int, default=64)
     parser.add_argument("--deadline", type=float, default=600, help="whole-run deadline in seconds")
-    parser.add_argument("--prompt-file", type=Path, help="corpus repeated/cropped to requested length")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--prompt-file", type=Path, help="corpus repeated/cropped to requested length")
+    source.add_argument("--continue-from", type=Path,
+                        help="continue a saved conversation and require actual prefix reuse")
     parser.add_argument("--output", type=Path, required=True, help="JSON result file outside tracked source")
     args = parser.parse_args()
     if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 600:
@@ -144,9 +153,24 @@ def main():
               "concurrency": 1, "deadline_s": args.deadline}
     try:
         with deadline(args.deadline):
-            content, counted = fit_prompt(args.url.rstrip("/"), args.context_tokens,
-                                          corpus, args.deadline)
-            body = {"model": "ds41", "messages": [{"role": "user", "content": content}],
+            if args.continue_from:
+                previous = json.loads(args.continue_from.read_text())
+                if not isinstance(previous.get("request_messages"), list) or not previous.get("generated_text"):
+                    raise ValueError("continuation artifact must contain messages and generated text")
+                messages = previous["request_messages"] + [
+                    {"role": "assistant", "content": previous["generated_text"]},
+                    {"role": "user", "content": "Continue your explanation."}]
+                with post(args.url.rstrip("/") + "/v1/messages/count_tokens",
+                          {"model": "ds41", "messages": messages, "max_tokens": 1,
+                           "temperature": 0, "reasoning_effort": "none"}, args.deadline) as response:
+                    counted = int(json.load(response)["input_tokens"])
+            else:
+                content, counted = fit_prompt(args.url.rstrip("/"), args.context_tokens,
+                                              corpus, args.deadline)
+                messages = [{"role": "user", "content": content}]
+            result["request_messages"] = messages
+            result["continuation_requested"] = bool(args.continue_from)
+            body = {"model": "ds41", "messages": messages,
                     "max_tokens": args.output_tokens, "temperature": 0, "stream": True,
                     "stream_options": {"include_usage": True}, "reasoning_effort": "none"}
             started = time.monotonic()
@@ -154,12 +178,17 @@ def main():
                 measured = read_stream(response, started)
             result.update(summarize(measured, args.context_tokens, args.output_tokens))
             result["count_endpoint_prompt_tokens"] = counted
+            if args.continue_from and not result["cached_prefix_tokens"]:
+                raise RuntimeError("continuation did not reuse any cached prefix")
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
         result.update(error=str(exc), performance_sample_complete=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps(result, indent=2))
-    return 0 if result.get("performance_sample_complete") else 1
+    print(json.dumps({key: value for key, value in result.items()
+                      if key not in ("request_messages", "generated_text")}, indent=2))
+    complete = (result.get("decode_sample_complete") and result.get("cached_prefix_tokens", 0) > 0
+                if args.continue_from else result.get("performance_sample_complete"))
+    return 0 if complete and not result.get("error") else 1
 
 
 if __name__ == "__main__":

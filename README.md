@@ -95,6 +95,20 @@ latency. Its whole-run deadline is at most ten minutes. A cached prompt, truncat
 stream or early EOS does not qualify as a complete target sample. The default
 corpus is a repeated synthetic engineering paragraph; use `--prompt-file` for a
 representative corpus. This is a throughput check, not a model-quality evaluation.
+
+The JSON artifact also retains the request messages and generated text. To test
+actual conversation reuse, continue that artifact rather than repeating its
+original prompt:
+
+```sh
+python3 tools/benchmark.py --context-tokens 65536 --output-tokens 128 \
+  --continue-from state/benchmark-64k.json --output state/continuation-64k.json
+```
+
+Continuation mode requires a reported cache hit. `decode_sample_complete` can
+qualify decode at the requested context while `cold_prefill_sample_complete`
+remains false; cached work never qualifies the cold prefill target.
+
 ## Checkpoint preparation
 
 Initial preparation validates a bounded safetensors catalog, constructs the official
