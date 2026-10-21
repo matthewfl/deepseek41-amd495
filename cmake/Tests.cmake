@@ -23,6 +23,8 @@ foreach(test IN ITEMS catalog reader)
         ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>;DS41_TENSOR_PROBE=$<TARGET_FILE:ds41-tensor-probe>")
 endforeach()
 
+ds41_cpu_test(ds41-http-framing tests/runtime/check_http_framing.cpp)
+
 ds41_cpu_test(ds41-worker-boundary tests/runtime/check_worker_boundary.cpp)
 
 foreach(test IN ITEMS expert_demand memory_pressure hot_policy policy_decay focus_policy focus_replacement
@@ -57,6 +59,21 @@ find_library(DS41_URING_LIBRARY uring REQUIRED)
 target_include_directories(ds41_engram_test_support PRIVATE ${DS41_URING_INCLUDE_DIR})
 target_compile_definitions(ds41_engram_test_support PRIVATE LUCE_HAVE_LIBURING=1)
 target_link_libraries(ds41_engram_test_support PRIVATE ${DS41_URING_LIBRARY})
+
+if(DS41_BUILD_SERVER AND UNIX)
+    # Executes real transport, worker and disk-cache code with a model-free
+    # backend. Linking the native library does not initialize a GPU.
+    add_executable(ds41-http-lifecycle tests/runtime/check_http_lifecycle.cpp
+        runtime/src/server/http_server.cpp runtime/src/server/scheduler.cpp
+        runtime/src/server/model_card.cpp runtime/src/server/prompt_normalize.cpp)
+    target_compile_features(ds41-http-lifecycle PRIVATE cxx_std_17)
+    target_compile_options(ds41-http-lifecycle PRIVATE -UNDEBUG)
+    target_include_directories(ds41-http-lifecycle PRIVATE runtime/src runtime/src/common
+        runtime/src/server runtime/include runtime/deps/llama.cpp/common)
+    target_link_libraries(ds41-http-lifecycle PRIVATE luce_common Threads::Threads)
+    add_test(NAME ds41-http-lifecycle COMMAND ds41-http-lifecycle)
+    set_tests_properties(ds41-http-lifecycle PROPERTIES LABELS cpu TIMEOUT 30)
+endif()
 
 if(DS41_BUILD_SERVER)
     add_test(NAME native-cli COMMAND ${Python3_EXECUTABLE} -m unittest discover

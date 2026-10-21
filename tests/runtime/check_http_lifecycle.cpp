@@ -1,0 +1,246 @@
+#include "server/http_server.h"
+#include "engine/luce_engine.h"
+#include "gguf.h"
+#include "fake_serving_backend.h"
+
+#include <arpa/inet.h>
+#include <cassert>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <sys/socket.h>
+#include <unistd.h>
+
+using namespace luce::common;
+using namespace std::chrono_literals;
+
+namespace {
+int connect_to(int port) {
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    assert(fd >= 0);
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_port = htons(port);
+    if (connect(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)) < 0) {
+        close(fd);
+        return -1;
+    }
+    timeval timeout{5, 0};
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    return fd;
+}
+int unused_port() {
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    assert(fd >= 0);
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    assert(bind(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)) == 0);
+    socklen_t size = sizeof(address);
+    assert(getsockname(fd, reinterpret_cast<sockaddr *>(&address), &size) == 0);
+    const int port = ntohs(address.sin_port);
+    close(fd);
+    return port;
+}
+std::string request(int port, const std::string & text) {
+    const int fd = connect_to(port);
+    assert(fd >= 0);
+    assert(send(fd, text.data(), text.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(text.size()));
+    shutdown(fd, SHUT_WR); // A normal HTTP half-close must keep the response readable.
+    std::string response;
+    char bytes[4096];
+    for (;;) {
+        const auto count = recv(fd, bytes, sizeof(bytes), 0);
+        assert(count >= 0);
+        if (!count) break;
+        response.append(bytes, static_cast<size_t>(count));
+    }
+    close(fd);
+    return response;
+}
+void contains(const std::string & text, const std::string & expected) {
+    if (text.find(expected) == std::string::npos) {
+        std::fprintf(stderr, "Expected %s in response:\n%s\n", expected.c_str(), text.c_str());
+        std::abort();
+    }
+}
+}
+
+// Exercise the production asynchronous writer, restart scanner and checksum
+// failure path with real GGML host storage and an isolated temporary directory.
+void disk_lifecycle() {
+    char directory[] = "/tmp/ds41-disk-lifecycle-XXXXXX";
+    assert(mkdtemp(directory));
+    struct Cleanup {
+        const char * path;
+        ~Cleanup() { std::filesystem::remove_all(path); }
+    } cleanup{directory};
+    test::FakeServingBackend backend;
+    DiskCacheConfig config;
+    config.cache_dir = directory;
+    config.min_tokens = 1;
+    config.budget_bytes = 1 << 20;
+    config.free_space_reserve_bytes = 0;
+    auto snapshot = [] {
+        ggml_init_params params{};
+        params.mem_size = 16384;
+        params.no_alloc = true;
+        auto * ctx = ggml_init(params);
+        assert(ctx);
+        auto * tensor = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, 4);
+        ggml_set_name(tensor, "fixture.kv");
+        auto * buffer = ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
+        assert(buffer);
+        const float values[] = {1, 2, 3, 4};
+        ggml_backend_tensor_set(tensor, values, 0, sizeof(values));
+        return OwnedSnapshot(ctx, buffer, 3, 17);
+    };
+    const std::vector<int32_t> key{1,2,3};
+    {
+        DiskPrefixCache cache(config, backend);
+        assert(cache.init());
+        assert(cache.save_async(snapshot(), key, "fixture auxiliary"));
+        cache.drain();
+        auto restored = cache.load(key);
+        assert(!restored.empty());
+        assert(restored.cur_pos() == 3);
+        assert(restored.last_tok() == 17);
+        float values[4]{};
+        ggml_backend_tensor_get(ggml_get_first_tensor(restored.ctx()), values, 0, sizeof(values));
+        assert(values[0] == 1 && values[3] == 4);
+        assert(cache.load({9,9,9}).empty());
+        // The destructor must also drain a pending write, without an explicit
+        // drain call or external waiter releasing its payload.
+        assert(cache.save_async(snapshot(), {3,2,1}));
+    }
+    {
+        DiskPrefixCache cache(config, backend);
+        assert(cache.init());
+        assert(!cache.load(key).empty());
+        assert(!cache.load({3,2,1}).empty());
+    }
+    // Corrupt every persisted payload after a successful restart. The next
+    // reader must report misses and retire the files rather than adopt data.
+    for (const auto & entry : std::filesystem::recursive_directory_iterator(directory)) {
+        if (entry.path().extension() != ".dkv") continue;
+        std::fstream file(entry.path(), std::ios::in | std::ios::out | std::ios::binary);
+        assert(file.is_open());
+        file.seekg(-1, std::ios::end);
+        char byte = 0;
+        file.get(byte);
+        file.seekp(-1, std::ios::end);
+        file.put(static_cast<char>(static_cast<unsigned char>(byte) ^ 0xff));
+        assert(file.good());
+    }
+    {
+        DiskPrefixCache cache(config, backend);
+        assert(cache.init());
+        assert(cache.load(key).empty());
+        assert(cache.load({3,2,1}).empty());
+    }
+}
+
+int main() {
+    disk_lifecycle();
+    auto backend = std::make_unique<test::FakeServingBackend>();
+    auto * observer = backend.get();
+    luce::engine::LuceEngine engine(std::move(backend));
+    Tokenizer tokenizer;
+    // A tiny vocabulary exercises real token rendering without a model file.
+    char vocabulary[] = "/tmp/ds41-http-vocabulary-XXXXXX";
+    const int vocabulary_fd = mkstemp(vocabulary);
+    assert(vocabulary_fd >= 0);
+    close(vocabulary_fd);
+    auto * metadata = gguf_init_empty();
+    const char * words[] = {"a", "b", "c", "<|endoftext|>"};
+    gguf_set_arr_str(metadata, "tokenizer.ggml.tokens", words, 4);
+    gguf_set_val_u32(metadata, "tokenizer.ggml.eos_token_id", 3);
+    assert(gguf_write_to_file(metadata, vocabulary, true));
+    gguf_free(metadata);
+    assert(tokenizer.load_from_gguf(vocabulary));
+    unlink(vocabulary);
+    ServerConfig config;
+    config.host = "127.0.0.1";
+    config.port = unused_port();
+    config.model_name = "fixture";
+    config.max_ctx = 1024;
+    HttpServer server(engine, tokenizer, config);
+    int exit_status = -1;
+    std::thread listener([&] { exit_status = server.run(); });
+    bool ready = false;
+    for (int i = 0; i < 500; ++i) {
+        const int fd = connect_to(config.port);
+        if (fd >= 0) { close(fd); ready = true; break; }
+        std::this_thread::sleep_for(2ms);
+    }
+    assert(ready);
+    contains(request(config.port, "GET /health HTTP/1.1\r\nHost: local\r\n\r\n"), "200 OK");
+    contains(request(config.port, "GET /metrics HTTP/1.1\r\n\r\n"), "200 OK");
+    for (const auto * fields : {"Content-Length: 1junk\r\n", "Content-Length: -1\r\n",
+            "Content-Length: 1\r\nContent-Length: 1\r\n", "Transfer-Encoding: chunked\r\n"}) {
+        const auto response = request(config.port, std::string("POST /v1/chat/completions HTTP/1.1\r\n") + fields + "\r\n");
+        contains(response, "400 Bad Request");
+        contains(response, "invalid_request_error");
+    }
+    // This previously escaped the detached handler and terminated the process.
+    observer->invalid_metrics = true;
+    contains(request(config.port, "GET /metrics HTTP/1.1\r\n\r\n"), "server_error");
+    observer->invalid_metrics = false;
+    contains(request(config.port, "GET /health HTTP/1.1\r\n\r\n"), "200 OK");
+
+    const std::string body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":1,"stream":true})";
+    const auto completion = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Type: application/json\r\nContent-Length: " +
+        std::to_string(body.size()) + "\r\n\r\n" + body);
+    contains(completion, "text/event-stream");
+    contains(completion, "data: [DONE]");
+    contains(completion, "\"content\":\"a\"");
+    assert(observer->entered.load());
+
+    observer->resource_exhausted.store(true);
+    const std::string failed_body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":1,"stream":false})";
+    const auto unavailable = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(failed_body.size()) + "\r\n\r\n" + failed_body);
+    contains(unavailable, "503 Service Unavailable");
+    contains(unavailable, "resource_exhausted");
+    contains(unavailable, "\"type\":\"server_error\"");
+    observer->resource_exhausted.store(false);
+
+    // A disconnected generation must cancel without killing the worker.
+    observer->entered.store(false);
+    observer->wait_for_cancel.store(true);
+    const int disconnected = connect_to(config.port);
+    const std::string wire = "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(body.size()) + "\r\n\r\n" + body;
+    assert(send(disconnected, wire.data(), wire.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(wire.size()));
+    for (int i = 0; i < 500 && !observer->entered.load(); ++i) std::this_thread::sleep_for(2ms);
+    assert(observer->entered.load());
+    linger reset{1, 0};
+    setsockopt(disconnected, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset));
+    close(disconnected);
+    for (int i = 0; i < 500 && !observer->cancelled.load(); ++i) std::this_thread::sleep_for(2ms);
+    assert(observer->cancelled.load());
+    observer->wait_for_cancel.store(false);
+
+    // Shutdown must release a client still reading an incomplete request.
+    const int partial = connect_to(config.port);
+    const char prefix[] = "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: 100\r\n\r\n{";
+    assert(send(partial, prefix, sizeof(prefix)-1, MSG_NOSIGNAL) > 0);
+    observer->entered.store(false);
+    observer->cancelled.store(false);
+    observer->wait_for_cancel.store(true);
+    const int in_flight = connect_to(config.port);
+    assert(send(in_flight, wire.data(), wire.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(wire.size()));
+    for (int i = 0; i < 500 && !observer->entered.load(); ++i) std::this_thread::sleep_for(2ms);
+    assert(observer->entered.load());
+    server.request_stop();
+    listener.join();
+    assert(observer->cancelled.load());
+    close(in_flight);
+    close(partial);
+    assert(exit_status == 0);
+    assert(!engine.is_serving());
+}

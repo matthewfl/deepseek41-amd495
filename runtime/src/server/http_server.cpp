@@ -25,6 +25,7 @@
 #include "common/model_capabilities.h"
 #include "response_error.h"
 #include "worker_boundary.h"
+#include "http_framing.h"
 #include "sse_emitter.h"
 #include "prompt_normalize.h"
 #include "tool_hint.h"
@@ -9910,7 +9911,7 @@ void HttpServer::remember_agent_turn(
     replay.snap_slot = slot;
     replay.snap_pos = canonical_end;
     DaemonIO replay_io;
-    replay_io.should_cancel = [this]() { return has_pending_jobs(); };
+    replay_io.should_cancel = [this]() { return stopping_.load() || has_pending_jobs(); };
     const GenerateResult replay_result = backend_.restore_and_generate(
         source_slot, replay, replay_io);
     backend_.release_scratch();
@@ -10020,8 +10021,9 @@ void HttpServer::configure_generation_io(
         ServerJob * job, const ParsedRequest & req, SseEmitter & emitter,
         GenerationOutputState & output, DaemonIO & io) {
     io.stream_fd = -1;
-    io.should_cancel = [job]() {
-        return job->client_disconnected.load(std::memory_order_acquire);
+    io.should_cancel = [this, job]() {
+        return stopping_.load(std::memory_order_relaxed) ||
+            job->client_disconnected.load(std::memory_order_acquire);
     };
     io.observer = [this](const char *, const std::vector<int32_t> & tokens) {
         std::vector<std::string> token_strings;
@@ -10695,26 +10697,15 @@ bool HttpServer::read_http_request(SocketHandle fd, HttpRequest & out) {
     }
     out.query = std::move(query_string);
 
-    // Find Content-Length.
-    long content_length = 0;
-    {
-        std::string headers = buf.substr(0, hend);
-        std::string lower_headers = headers;
-        std::transform(lower_headers.begin(), lower_headers.end(),
-                       lower_headers.begin(), ::tolower);
-        size_t cl_pos = lower_headers.find("content-length:");
-        if (cl_pos != std::string::npos) {
-            size_t val_start = cl_pos + 15;
-            while (val_start < lower_headers.size() &&
-                   lower_headers[val_start] == ' ') val_start++;
-            content_length = std::strtol(headers.c_str() + val_start, nullptr, 10);
-        }
+    size_t content_length = 0;
+    if (static_cast<size_t>(hend) > 65536 ||
+        !http_detail::request_content_length(
+            std::string_view(buf.data(), static_cast<size_t>(hend)), content_length)) {
+        return false;
     }
 
-    if (content_length < 0 || content_length > 64 * 1024 * 1024) return false;
-
     // Read body.
-    while ((ssize_t)buf.size() < hend + content_length) {
+    while (buf.size() < static_cast<size_t>(hend) + content_length) {
         ssize_t n = receive(tmp, sizeof(tmp));
         if (n <= 0) return false;
         buf.append(tmp, n);
