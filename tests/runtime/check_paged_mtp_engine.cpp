@@ -286,6 +286,7 @@ int main() {
     Access::initialize(backend, gpu, pointers);
     {
         ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers);
+        Access::bind_activity(backend);
         for (bool reject : {false, true}) {
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));

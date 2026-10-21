@@ -17,6 +17,9 @@ struct PagedEngineFixtureAccess {
         std::vector<unsigned char> zero(ggml_nbytes(b.w_.output));
         ggml_backend_tensor_set(b.w_.output, zero.data(), 0, zero.size());
     }
+    static void bind_activity(luce::common::DeepSeek4Backend & b) {
+        b.publish_foreground_handle();
+    }
     static luce::common::DSparkDrafter & draft(luce::common::DeepSeek4Backend & b) { return *b.spec_drafter_; }
     static void install_draft(luce::common::DeepSeek4Backend & b, ggml_backend_t backend, bool reject) {
         b.spec_drafter_ = std::make_unique<luce::common::DSparkDrafter>();
