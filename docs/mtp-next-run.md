@@ -94,7 +94,7 @@ HTTP lifecycle API is outside this focused qualifier change. Until a safe
 owner-queued control seam exists, record this gate as pending rather than call
 backend controls from an HTTP worker or debug thread.
 
-The focused component lifecycle profile is now registered (execution pending):
+The focused component lifecycle profile is registered and passes under GDB:
 
 ```sh
 cmake --build build/server --target ds41-gpu-paged-mtp-engine -j4
@@ -106,3 +106,8 @@ a complete synthetic draft GGUF, runs real backend park/unpark on the execution
 thread, and restores a retained engine prefix against an isolated q1 reference.
 It covers the internal lifecycle without adding public control routes. Its small
 artifact/bank does not replace actual official-artifact admission/reload acceptance.
+
+The 2026-10-21 component run exited normally (inferior 1002118). Evidence:
+`/tmp/ds41-draft-lifecycle-gdb.log`. Active refusal, genuine file-backed reload
+and retained-prefix MTP matched the isolated q1 reference. No production runtime
+change was required. Official-artifact reload remains a separate acceptance gate.
