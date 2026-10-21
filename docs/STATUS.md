@@ -6,6 +6,20 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
+- **Revised production startup is under qualification:** `bb2ddcc` uses the
+  qualified 3,072-row family and admits only its derived execution floor,
+  **12,334,473,216 bytes**, rather than filling available memory with optional
+  execution capacity. Canonical paged/MTP terms and the host margin are unchanged.
+  Individual prefill metadata owners now round before aggregation. The small
+  admission, pool, attention, descriptor and engine checks pass. The official
+  combined query also passes after correcting its stale 4,096-row expected
+  value; the first failed assertion and corrected rerun are both retained.
+  Evidence: `~/.cache/ds41-runs/workspace-sizing/production-floor/`, including
+  `corrected-profile-oracle/`. A fresh manual launch is loading under GDB with
+  low-memory symbol handling. Its queue requires zero missing baseline groups
+  before the smoke and again after every request; any expert demand load stops
+  the queue before a longer test. There is **no new verified 64K result yet**.
+  Live-run evidence: `~/.cache/ds41-runs/paged-wmma/production-floor/`.
 - **Production workspace admission implemented:** `d537c45` derives a complete
   supported-profile execution floor from authenticated target/draft descriptors.
   The official header-only query reports **14,116,667,392 bytes** of execution
