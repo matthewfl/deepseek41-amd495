@@ -170,3 +170,5 @@ set_tests_properties(checkpoint-compression-repair PROPERTIES
 ds41_cpu_test(ds41-startup-workspace tests/runtime/check_startup_workspace.cpp)
 target_sources(ds41-startup-workspace PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
 target_compile_definitions(ds41-startup-workspace PRIVATE LUCE_DS4_PLAN_ONLY)
+
+ds41_cpu_test(ds41-expert-rollback tests/runtime/check_expert_rollback.cpp)

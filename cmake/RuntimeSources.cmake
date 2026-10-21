@@ -109,6 +109,7 @@ set(DS41_RUNTIME_SOURCES
     src/common/specla_commit_cuda.cu
     src/deepseek4/expert_maintenance_bridge.cpp
     src/deepseek4/expert_sample_export.cpp
+    src/deepseek4/expert_registry_rollback.cpp
     src/deepseek4/expert_registry_worker.cpp
     src/deepseek4/expert_registry_policy.cpp
     src/deepseek4/expert_registry_publication.cpp

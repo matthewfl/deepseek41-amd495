@@ -33,6 +33,17 @@ void AdaptiveMixedRegistry::cancel_pending_upgrades_locked(bool preserve_compact
             continue;
         }
         const auto key = it->key;
+        if (it->rollback_operation)
+            for (auto &op : rollback_operations_)
+                if (op.status.operation == it->rollback_operation) {
+                    op.status.state = RollbackState::cancelled;
+                    op.status.error = "pressure cancelled unpublished rollback";
+                    if (op.intent) {
+                        op.abort = true;
+                        op.completion = RollbackState::cancelled;
+                        op.status.state = RollbackState::persisting;
+                    }
+                }
         retry_pending_.insert(key);
         releases_.emplace_back();
         releases_.back() = std::move(it->version.storage);
@@ -52,12 +63,13 @@ void AdaptiveMixedRegistry::work() {
         return;
     }
     for (;;) {
+        if(process_rollback_worker())continue;
         Key key{};
         std::shared_ptr<Storage> release;
         bool do_load = false;
         {
             std::unique_lock<std::mutex> lock(mutex_);
-            wake_.wait(lock, [&] {
+            wake_.wait_for(lock, std::chrono::milliseconds(100), [&] {
                 return stopping_ || !releases_.empty() || (!paused_ && !requests_.empty());
             });
             if (!releases_.empty()) {
@@ -65,7 +77,7 @@ void AdaptiveMixedRegistry::work() {
                 releases_.pop_front();
             } else if (stopping_)
                 return;
-            else {
+            else if(!paused_ && !requests_.empty()) {
                 key = requests_.front();
                 requests_.pop_front();
                 do_load = true;

@@ -277,6 +277,110 @@ Candidate load_candidate(const std::filesystem::path &root, const std::string &i
     out.accepted = false;
     return out;
 }
+Candidate load_historical_candidate(const std::filesystem::path &root, const std::string &id,
+                                    const Provenance &binding, const Checkpoint &alive,
+                                    std::pmr::memory_resource *resource) {
+    if (!hash(id))
+        throw std::invalid_argument("historical candidate identity");
+    const auto text = read(root / id / "manifest.json", 1 << 20, alive);
+    if (ds41_official::detail::sha256(text.data(), text.size()) != id)
+        throw std::runtime_error("historical manifest hash");
+    const auto j = Json::parse(text.begin(), text.end());
+    const auto &v = j.at("provenance");
+    Provenance original;
+    original.layer = v.at("layer");
+    original.expert = v.at("expert");
+    original.generation = v.at("generation");
+    original.source_identity = v.at("source_identity");
+    original.official_component_hashes =
+        v.at("official_components").get<std::array<std::string, 6>>();
+    original.incumbent_component_hashes =
+        v.at("incumbent_components").get<std::array<std::string, 3>>();
+    original.calibration_hash = v.at("calibration");
+    original.current_hash = v.at("current_heldout");
+    original.older_hash = v.at("older_heldout");
+    if (original.layer != binding.layer || original.expert != binding.expert ||
+        original.source_identity != binding.source_identity ||
+        original.official_component_hashes != binding.official_component_hashes)
+        throw std::runtime_error("historical candidate official binding mismatch");
+    return load_candidate(root, id, original, alive, resource);
+}
+namespace {
+std::filesystem::path rollback_path(const std::filesystem::path &root, int layer, int expert) {
+    if (layer < 0 || layer >= 40 || expert < 0 || expert >= 384)
+        throw std::invalid_argument("rollback expert");
+    return root / ".rollback" / (std::to_string(layer) + "-" + std::to_string(expert) + ".json");
+}
+} // namespace
+void write_rollback_selection(const std::filesystem::path &root, int layer, int expert,
+                              uint64_t generation, const std::string &source,
+                              const std::string &current, const std::string &target, bool committed,
+                              const Checkpoint &alive, bool aborted) {
+    (void)rollback_artifact_id(current);
+    (void)rollback_artifact_id(target);
+    if (!hash(source))
+        throw std::invalid_argument("rollback source identity");
+    checkpoint(alive);
+    std::filesystem::create_directories(root);
+    Json j{{"schema", 1},
+           {"source", source},
+           {"layer", layer},
+           {"expert", expert},
+           {"expected_version", generation},
+           {"quarantined", current},
+           {"selected", target},
+           {"committed", committed},
+           {"aborted", aborted}};
+    const auto path = rollback_path(root, layer, expert);
+    std::filesystem::create_directories(path.parent_path());
+    syncdir(root); // Persist the journal directory entry too.
+    const auto pending = path.string() + ".pending";
+    // Single native worker owns rollback journal writes; readers never see partial JSON.
+    std::error_code ignored;
+    std::filesystem::remove(pending, ignored);
+    const auto text = j.dump();
+    write_file(pending, text.data(), text.size(), alive);
+    syncdir(path.parent_path());
+    checkpoint(alive);
+    std::filesystem::rename(pending, path);
+    syncdir(path.parent_path());
+}
+std::optional<std::string> rollback_selected_candidate(const std::filesystem::path &root, int layer,
+                                                       int expert, const std::string &source,
+                                                       const Checkpoint &alive) {
+    const auto path = rollback_path(root, layer, expert);
+    if (!std::filesystem::exists(path))
+        return {};
+    const auto text = read(path, 4096, alive);
+    const auto j = Json::parse(text.begin(), text.end());
+    if (j.at("schema") != 1 || j.at("source") != source || j.at("layer") != layer ||
+        j.at("expert") != expert)
+        throw std::runtime_error("rollback selection source mismatch");
+    if (j.value("aborted", false))
+        return {};
+    const std::string selected = j.at("selected");
+    (void)rollback_artifact_id(selected);
+    const std::string quarantined = j.at("quarantined");
+    (void)rollback_artifact_id(quarantined);
+    if (selected == quarantined)
+        throw std::runtime_error("rollback selection is quarantined");
+    return selected;
+}
+bool candidate_quarantined(const std::filesystem::path &root, const std::string &id, int layer,
+                           int expert, const std::string &source, const Checkpoint &alive) {
+    const auto path = rollback_path(root, layer, expert);
+    if (!std::filesystem::exists(path))
+        return false;
+    const auto text = read(path, 4096, alive);
+    const auto j = Json::parse(text.begin(), text.end());
+    if (j.at("schema") != 1 || j.at("source") != source || j.at("layer") != layer ||
+        j.at("expert") != expert)
+        throw std::runtime_error("rollback selection source mismatch");
+    if (j.value("aborted", false))
+        return false;
+    // An interrupted intent is conservative: do not reintroduce its rejected ID.
+    return j.at("quarantined") == id;
+}
 std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &root,
                                                  const Provenance &expected,
                                                  const Checkpoint &alive, size_t maximum) {
@@ -294,6 +398,7 @@ std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &ro
         if (!hash(id) || entry.is_symlink() || !entry.is_directory())
             continue;
         try {
+            if(candidate_quarantined(root,id,expected.layer,expected.expert,expected.source_identity,alive))continue;
             const auto text = read(entry.path() / "manifest.json", 1 << 20, alive);
             if (ds41_official::detail::sha256(text.data(), text.size()) != id)
                 continue;

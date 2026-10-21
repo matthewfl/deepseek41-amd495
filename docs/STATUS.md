@@ -605,3 +605,16 @@ learned version currently works only with the optional global-quality gate,
 which retains that version. Persisting accepted artifacts alone is not a
 default rollback interface. A bounded, admitted restore path needs implementation
 without making full-model teacher validation a prerequisite.
+
+Default expert rollback keeps one previous artifact ID (or canonical baseline)
+per expert in the running process, without retaining its payload. Restoration
+loads asynchronously under existing admission, preserves the current version
+until an owner-boundary version check succeeds, and preserves native overlays.
+Explicit rollback selection/quarantine is journaled with intent, commit and abort
+states; interrupted intents recover conservatively. On restart, a selected
+historical artifact is authenticated against the official source and proposed
+for fresh local held-out revalidation, not granted stale quality approval.
+Ordinary multi-generation publication lineage is not retained across cold
+restarts: the previous in-process version can then be the canonical baseline.
+CPU store/history checks pass; integrated GPU owner/CAS and HTTP qualification
+remain separate acceptance checks for this addition.

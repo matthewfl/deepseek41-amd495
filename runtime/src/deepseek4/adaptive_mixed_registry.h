@@ -19,6 +19,7 @@
 #include "sequence_evidence_identity.h"
 #include "adaptive_compact_capacity.h"
 #include "expert_maintenance.h"
+#include "expert_rollback.h"
 #include "expert_sample_worker.h"
 #include "expert_sample_journal.h"
 #include "../../deps/llama.cpp/ggml/src/ggml-cuda/ds41-sample-layout.h"
@@ -158,8 +159,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         std::pmr::vector<Version> baseline, preferred, active;
         std::pmr::vector<Usage> usage;
         std::pmr::vector<uint64_t> versions;
+        std::pmr::vector<ExpertRollbackHistory> rollback_history;
         explicit Layer(std::pmr::memory_resource *r)
-            : baseline(r), preferred(r), active(r), usage(r), versions(r) {}
+            : baseline(r), preferred(r), active(r), usage(r), versions(r), rollback_history(r) {}
         void *staging = nullptr;
         hipEvent_t copied = nullptr;
         uint64_t epoch = 0;
@@ -220,15 +222,32 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         Key key;
         Version version;
         uint64_t expected_version = UINT64_MAX;
+        uint64_t rollback_operation = 0;
     };
     struct Retired {
         std::shared_ptr<Storage> storage;
         hipEvent_t event = nullptr;
     };
+    struct RollbackOperation {
+        RollbackStatus status;
+        std::string current_id;
+        bool intent = false, intent_durable = false, commit = false, abort = false;
+        RollbackState completion = RollbackState::stale;
+    };
+    std::array<RollbackOperation, 8> rollback_operations_{};
+    uint64_t rollback_serial_ = 0;
+    std::function<std::shared_ptr<Storage>(int, int, const std::string &,
+                                           const maintenance::IdleLease &)>
+        rollback_loader_;
+    std::function<void(const RollbackStatus &, const std::string &, bool, bool,
+                       const maintenance::IdleLease &)>
+        rollback_writer_;
+    bool process_rollback_worker();
+    void set_rollback_failure(uint64_t, RollbackState, const std::string &);
     int dim_, inter_, experts_, device_;
     std::atomic<size_t> hot_cap_;
-    size_t active_hot_ = 0, active_owned_bytes_ = 0, fallback_hidden_bytes_ = 0,
-                     version_bytes_ = 0, pending_reserved_ = 0;
+    size_t active_hot_ = 0, active_owned_bytes_ = 0, fallback_hidden_bytes_ = 0, version_bytes_ = 0,
+           pending_reserved_ = 0;
     std::pmr::vector<Key> active_hot_keys_;
     CompactCapacityIntent compact_capacity_;
     bool auto_promote_ = true;
@@ -475,6 +494,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         }
         layer->usage.resize(experts_);
         layer->versions.resize(experts_);
+        layer->rollback_history.resize(experts_);
         check(hipHostMalloc(&layer->staging,
                             ((size_t(6) * experts_ * sizeof(uintptr_t) + experts_ + 7) / 8 + 1) * 8,
                             hipHostMallocDefault));
@@ -629,6 +649,17 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     bool submit_compact_candidate(int layer, int expert, std::shared_ptr<Storage> storage,
                                   uint64_t expected_version = UINT64_MAX,
                                   std::string_view evidence_id = {});
+    RollbackStatus request_expert_rollback(int layer, int expert, uint64_t expected_version);
+    std::optional<RollbackStatus> expert_rollback_status(uint64_t operation) const;
+    ExpertRollbackInfo expert_rollback_info(int layer, int expert) const;
+    // Eight operation records; oldest terminal record is evicted on overflow.
+    void configure_rollback_services(
+        std::function<std::shared_ptr<Storage>(int, int, const std::string &,
+                                               const maintenance::IdleLease &)>
+            loader,
+        std::function<void(const RollbackStatus &, const std::string &, bool, bool,
+                           const maintenance::IdleLease &)>
+            writer);
     void set_maintenance_evaluator(maintenance::SampleWorker::Evaluator evaluator);
     // Serialized inference-owner state, captured by a session before another request binds.
     std::array<uint64_t, 2> sample_request_identity() const noexcept {
@@ -642,7 +673,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // never calls back into this registry and this path performs no IO/GPU wait.
     void bind_mandatory_workspace(std::shared_ptr<common::MandatoryWorkspaceBank> bank);
     void notify_pressure(const common::LinuxPressureDecision &decision,
-                         const common::LinuxPressureSample *sample=nullptr);
+                         const common::LinuxPressureSample *sample = nullptr);
     void request_demotion(int layer, int expert) {
         if (owner_ != std::this_thread::get_id())
             throw std::logic_error("demotion requires owner boundary");

@@ -28,7 +28,11 @@ struct WorkerBridge {
     std::map<std::pair<int, int>, Frozen> older;
     uint64_t clock = 0;
     quantization::RestartQuarantine restart_quarantine{};
+    std::shared_ptr<std::mutex> job_mutex = std::make_shared<std::mutex>();
     bool evaluate(const SampleBatch &batch, const IdleLease &lease) {
+        std::unique_lock<std::mutex> job_lock(*job_mutex, std::try_to_lock);
+        if (!job_lock)
+            return false;
         lease.checkpoint();
         export_calibration_samples(batch, lease);
         const auto key = std::make_pair(batch.layer, batch.expert);
@@ -152,8 +156,15 @@ struct WorkerBridge {
             source_bytes += hash;
         const auto source_key =
             ds41_official::detail::sha256(source_bytes.data(), source_bytes.size());
-        const auto saved = quantization::discover_candidates(
+        auto saved = quantization::discover_candidates(
             directory, job->provenance, [&] { return !lease.cancelled(); }, 8);
+        const auto selected=quantization::rollback_selected_candidate(directory,batch.layer,batch.expert,
+            index->source_identity,[&]{return !lease.cancelled();});
+        if(selected && !selected->empty()) {
+            saved.erase(std::remove_if(saved.begin(),saved.end(),[&](const auto &entry){return entry.id==*selected;}),saved.end());
+            saved.insert(saved.begin(),quantization::StoredCandidate{*selected,job->provenance,true});
+            if(saved.size()>8)saved.resize(8);
+        }
         auto choice = quantization::try_restart_proposals(
             saved, source_key, restart_quarantine,
             [&](const quantization::StoredCandidate &proposal) {
@@ -277,6 +288,48 @@ void configure_expert_maintenance(AdaptiveMixedRegistry &registry,
         throw std::invalid_argument("maintenance source/provider/directory/clamp");
     auto state = std::make_shared<WorkerBridge>(WorkerBridge{
         registry, std::move(index), std::move(provider), std::move(directory), clamp, {}});
+    registry.configure_rollback_services(
+        [state](int layer, int expert, const std::string &id, const IdleLease &lease) {
+            lease.checkpoint();
+            std::unique_lock<std::mutex> job_lock(*state->job_mutex, std::try_to_lock);
+            if (!job_lock)
+                throw AdaptiveMixedRegistry::CapacityDeferred("quantization arena is busy");
+            auto arena = std::make_shared<quantization::PinnedQuantArena>(lease.workspace_bank());
+            quantization::Provenance binding;
+            binding.layer = layer;
+            binding.expert = expert;
+            binding.source_identity = state->index->source_identity;
+            const auto &ranges = state->index->lookup(layer, expert);
+            // Authenticate official component contents in the same admitted arena;
+            // retain hashes only for this operation, not per expert.
+            for (int part = 0; part < 6; ++part) {
+                lease.checkpoint();
+                std::pmr::vector<uint8_t> bytes(arena->resource());
+                bytes.resize(ranges.parts[part].bytes);
+                ds41_official::OpenRange source(ranges.parts[part]);
+                binding.official_component_hashes[part] =
+                    source.read_into(bytes.data(), bytes.size());
+            }
+            auto candidate = quantization::load_historical_candidate(
+                state->directory, id, binding, [&] { return !lease.cancelled(); },
+                arena->resource());
+            std::array<size_t, 3> bytes{};
+            for (int part = 0; part < 3; ++part)
+                bytes[part] = candidate.weights[part].payload.size();
+            return common::PinnedExpertStorage::allocate_and_fill(
+                state->registry.candidate_budget(), bytes,
+                [&](size_t part, void *out, size_t count) {
+                    lease.checkpoint();
+                    std::memcpy(out, candidate.weights[part].payload.data(), count);
+                });
+        },
+        [state](const RollbackStatus &status, const std::string &current, bool committed,
+                bool aborted, const IdleLease &lease) {
+            quantization::write_rollback_selection(
+                state->directory, status.layer, status.expert, status.expected_version,
+                state->index->source_identity, current, status.target_id, committed,
+                [&] { return !lease.cancelled(); }, aborted);
+        });
     registry.set_maintenance_evaluator([state](const SampleBatch &batch, const IdleLease &lease) {
         try {
             return state->evaluate(batch, lease);

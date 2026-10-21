@@ -96,10 +96,15 @@ std::optional<Candidate> revalidate_stored_candidate(
     if (p.layer != current.layer || p.expert != current.expert || p.layer != current_source.layer ||
         p.expert != current_source.expert || p.source_identity != current_source.source_identity ||
         p.official_component_hashes != current_source.official_component_hashes ||
-        p.incumbent_component_hashes != current_source.incumbent_component_hashes)
+        (!saved.historical_restore &&
+         p.incumbent_component_hashes != current_source.incumbent_component_hashes))
         throw std::runtime_error("restart current source/incumbent mismatch");
-    auto restored = load_candidate(
-        directory, saved.id, saved.provenance, [&] { return !idle.cancelled(); }, resource);
+    auto restored = saved.historical_restore ? load_historical_candidate(
+                                                   directory, saved.id, current_source,
+                                                   [&] { return !idle.cancelled(); }, resource)
+                                             : load_candidate(
+                                                   directory, saved.id, saved.provenance,
+                                                   [&] { return !idle.cancelled(); }, resource);
     if (restored.accepted)
         throw std::logic_error("restored bytes carry stale approval");
     for (size_t p = 0; p < 3; ++p)

@@ -25,6 +25,21 @@ void AdaptiveMixedRegistry::shutdown_maintenance() noexcept {
     wake_.notify_all();
     if (worker_.joinable())
         worker_.join();
+    // Callback owners retain sampled/source metadata. Retire them while the
+    // admitted workspace provider still exists, after both workers have joined.
+    decltype(rollback_loader_) retired_rollback_loader;
+    decltype(rollback_writer_) retired_rollback_writer;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        retired_rollback_loader = std::move(rollback_loader_);
+        retired_rollback_writer = std::move(rollback_writer_);
+        for (auto &op : rollback_operations_)
+            if (op.status.operation && op.status.state != RollbackState::published &&
+                op.status.state != RollbackState::stale && op.status.state != RollbackState::failed)
+                op.status.state = RollbackState::cancelled;
+    }
+    retired_rollback_loader = {};
+    retired_rollback_writer = {};
     (void)hipEventSynchronize(last_use_);
     (void)hipEventSynchronize(sampled_);
     for (auto &retired : retired_)

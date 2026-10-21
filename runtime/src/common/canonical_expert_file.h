@@ -81,6 +81,9 @@ public:
         now.st_ctim.tv_nsec != original_.st_ctim.tv_nsec)
       throw std::runtime_error("canonical expert source changed");
   }
+  std::array<size_t,3> projection_bytes(int id, size_t expert) const {
+    return layer(id,expert).bytes_per_expert;
+  }
   void validate_geometry(int id, size_t expert, const std::array<size_t, 3> &bytes) const {
     if (layer(id, expert).bytes_per_expert != bytes)
       throw std::invalid_argument("canonical incumbent projection geometry mismatch");

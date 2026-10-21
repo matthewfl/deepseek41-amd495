@@ -83,8 +83,53 @@ int main() {
   provenance.official_component_hashes.fill(std::string(64, 'e'));
   provenance.incumbent_component_hashes.fill(std::string(64, 'f'));
   const auto id = save_candidate(dir, result, provenance, [] { return true; });
-  const auto discovered =
-      discover_candidates(dir, provenance, [] { return true; });
+  // Rollback history restores original evidence, never fresh acceptance.
+  auto changed_incumbent = provenance;
+  changed_incumbent.incumbent_component_hashes.fill(std::string(64, 'c'));
+  const auto historical =
+      load_historical_candidate(dir, id, changed_incumbent, [] { return true; });
+  assert(!historical.accepted);
+  auto wrong_source = provenance;
+  wrong_source.source_identity = std::string(64, 'b');
+  bool historical_rejected = false;
+  try {
+      (void)load_historical_candidate(dir, id, wrong_source, [] { return true; });
+  } catch (...) {
+      historical_rejected = true;
+  }
+  assert(historical_rejected);
+  auto wrong_hash = provenance;
+  wrong_hash.official_component_hashes[0] = std::string(64, 'b');
+  historical_rejected = false;
+  try {
+      (void)load_historical_candidate(dir, id, wrong_hash, [] { return true; });
+  } catch (...) {
+      historical_rejected = true;
+  }
+  assert(historical_rejected);
+  // Interrupted intent remains durable and conservatively excludes B while
+  // retaining A as a restart proposal; selected bytes still need revalidation.
+  const std::string bad(64, 'b');
+  write_rollback_selection(dir, 0, 76, 7, provenance.source_identity, bad, id, false,
+                           [] { return true; });
+  assert(rollback_selected_candidate(dir, 0, 76, provenance.source_identity, [] { return true; }) ==
+         id);
+  assert(candidate_quarantined(dir, bad, 0, 76, provenance.source_identity, [] { return true; }));
+  write_rollback_selection(dir, 0, 76, 7, provenance.source_identity, bad, id, true,
+                           [] { return true; });
+  assert(rollback_selected_candidate(dir, 0, 76, provenance.source_identity, [] { return true; }) ==
+         id);
+  write_rollback_selection(dir, 0, 76, 7, provenance.source_identity, id, "", false,
+                           [] { return true; });
+  assert(discover_candidates(dir, provenance, [] { return true; }).empty());
+  assert(rollback_selected_candidate(dir, 0, 76, provenance.source_identity, [] { return true; }) ==
+         "");
+  // A stale owner CAS durably aborts the selection and quarantine intent.
+  write_rollback_selection(
+      dir, 0, 76, 7, provenance.source_identity, id, "", false, [] { return true; }, true);
+  assert(!rollback_selected_candidate(dir, 0, 76, provenance.source_identity, [] { return true; }));
+  assert(!candidate_quarantined(dir, id, 0, 76, provenance.source_identity, [] { return true; }));
+  const auto discovered = discover_candidates(dir, provenance, [] { return true; });
   assert(discovered.size() == 1 && discovered[0].id == id);
   auto stale = provenance;
   stale.incumbent_component_hashes[0] = std::string(64, 'b');
@@ -92,14 +137,12 @@ int main() {
   std::filesystem::create_directory(dir / ".pending-incomplete");
   assert(discover_candidates(dir, provenance, [] { return true; }).size() == 1);
   std::array<std::byte, 1 << 20> pinned_test_buffer{};
-  std::pmr::monotonic_buffer_resource bounded(pinned_test_buffer.data(),
-                                              pinned_test_buffer.size(),
+  std::pmr::monotonic_buffer_resource bounded(pinned_test_buffer.data(), pinned_test_buffer.size(),
                                               std::pmr::null_memory_resource());
-  const auto loaded =
-      load_candidate(dir, id, provenance, [] { return true; }, &bounded);
+  const auto loaded = load_candidate(dir, id, provenance, [] { return true; }, &bounded);
   assert(loaded.weights[0].payload.get_allocator().resource() == &bounded);
   for (int p = 0; p < 3; ++p)
-    assert(loaded.weights[p].payload == result.weights[p].payload);
+      assert(loaded.weights[p].payload == result.weights[p].payload);
   assert(id == save_candidate(dir, result, provenance, [] { return true; }));
   // A fresh process owns no candidate payload: restart discovery and reload
   // must reconstruct bytes from disk, then pass independent new cohorts.

@@ -89,6 +89,16 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
     if (global_quality_pending_ && global_quality_pending_.layer == key.layer &&
         global_quality_pending_.expert == key.expert && preferred_change && !preferred_restore)
         return false;
+    RollbackArtifactId published_id{};
+    if (compact_publication && version.evidence_id) {
+        static constexpr char hex[] = "0123456789abcdef";
+        for (size_t i = 0; i < 32; ++i) {
+            published_id[2 * i] = hex[(*version.evidence_id)[i] >> 4];
+            published_id[2 * i + 1] = hex[(*version.evidence_id)[i] & 15];
+        }
+        if (published_id == layer.rollback_history[key.expert].quarantined)
+            throw std::invalid_argument("quarantined compact candidate");
+    }
     Version retained_previous;
     std::shared_ptr<const void> retained_canonical;
     if (global_quality_enabled_ && compact_publication) {
@@ -175,6 +185,8 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         fallback_hidden_bytes_ -= charge(preferred);
     const bool was_hot = bool(active.storage);
     auto previous = fallback_only ? preferred.storage : active.storage;
+    if (compact_publication && published_id[0])
+        layer.rollback_history[key.expert].publication(published_id);
     if (compact_publication || preferred_restore) {
         preferred = version;
         ++layer.versions[key.expert];
@@ -273,13 +285,26 @@ void AdaptiveMixedRegistry::publish_ready_versions() {
                         item.expected_version ||
                     layers_.at(item.key.layer)->preferred[item.key.expert].format != 16))) {
             release_on_worker(std::move(item.version.storage));
+            if (item.rollback_operation)
+                set_rollback_failure(item.rollback_operation, RollbackState::stale,
+                                     "incumbent changed before owner restore");
             std::lock_guard<std::mutex> lock(mutex_);
             outstanding_.erase(item.key);
             continue;
         }
-        if (install(item.key, item.version, false)) {
+        if (install(item.key, item.version, false, item.rollback_operation != 0)) {
             std::lock_guard<std::mutex> lock(mutex_);
             outstanding_.erase(item.key);
+            if (item.rollback_operation) {
+                auto &history = layers_.at(item.key.layer)->rollback_history[item.key.expert];
+                for (auto &op : rollback_operations_)
+                    if (op.status.operation == item.rollback_operation) {
+                        history.restore(rollback_artifact_id(op.status.target_id));
+                        op.commit = true;
+                        op.status.state = RollbackState::persisting;
+                    }
+                wake_.notify_one();
+            }
             ++published;
         } else {
             std::lock_guard<std::mutex> lock(mutex_);

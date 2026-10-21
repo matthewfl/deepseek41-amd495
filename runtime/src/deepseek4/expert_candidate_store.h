@@ -1,6 +1,8 @@
 #pragma once
 #include "expert_candidate_eval.h"
 #include <filesystem>
+#include <optional>
+#include "expert_rollback.h"
 
 namespace luce::deepseek4::quantization {
 struct Provenance {
@@ -22,6 +24,7 @@ Candidate load_candidate(const std::filesystem::path &root, const std::string &i
 struct StoredCandidate {
     std::string id;
     Provenance provenance;
+    bool historical_restore = false; // Only authenticated rollback selection.
 };
 // Metadata-only discovery visits at most1024 directory entries (filesystem
 // order). Ordering is deterministic ONLY within that visited subset; no global
@@ -29,6 +32,20 @@ struct StoredCandidate {
 std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &,
                                                  const Provenance &source_and_incumbent,
                                                  const Checkpoint &, size_t maximum = 8);
+// Historical restore authenticates original manifest evidence and official source,
+// but deliberately does not grant fresh local quality approval.
+Candidate load_historical_candidate(const std::filesystem::path &, const std::string &,
+                                    const Provenance &source_binding, const Checkpoint &,
+                                    std::pmr::memory_resource * = std::pmr::get_default_resource());
+void write_rollback_selection(const std::filesystem::path &, int layer, int expert,
+                              uint64_t generation, const std::string &source,
+                              const std::string &current, const std::string &target, bool committed,
+                              const Checkpoint &, bool aborted = false);
+std::optional<std::string> rollback_selected_candidate(const std::filesystem::path &, int layer,
+                                                       int expert, const std::string &source,
+                                                       const Checkpoint &);
+bool candidate_quarantined(const std::filesystem::path &, const std::string &id, int layer,
+                           int expert, const std::string &source, const Checkpoint &);
 std::string sample_digest(std::span<const WeightedSample>);
 std::string activation_digest(std::span<const float>);
 } // namespace luce::deepseek4::quantization
