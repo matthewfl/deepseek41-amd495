@@ -699,6 +699,7 @@ bool clone_deepseek4_dspark_heads(DSparkDrafter & d,
 
 void free_deepseek4_dspark_drafter(DSparkDrafter & d) {
     dspark_note_drafter_lifecycle();
+    dspark_release_thread_runtime_cache();
     reset_deepseek4_dspark_runtime_cache();
     if (d.head_buf) { ggml_backend_buffer_free(d.head_buf); d.head_buf = nullptr; }
     if (d.head_ctx) { ggml_free(d.head_ctx); d.head_ctx = nullptr; }

@@ -14,6 +14,12 @@ namespace luce::common {
 // addresses can never reuse a graph built over freed weights. The counter is
 // process-wide, atomic, and monotonic.
 void dspark_note_drafter_lifecycle();
+// Retire calling-thread head graphs, pinned staging and allocators after a
+// backend fence. Invoke on every numerical execution owner before backend or
+// workspace-provider retirement; joining an owner thread also runs its RAII
+// destructors while the backend must still be alive. The process-wide lifecycle
+// generation does not retire another thread's allocations.
+void dspark_release_thread_runtime_cache();
 uint64_t dspark_drafter_generation();
 // Number of fused chain graphs built so far (diagnostic; lets tests assert a
 // cache hit or miss without reaching into the cache).

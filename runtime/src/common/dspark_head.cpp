@@ -14,6 +14,36 @@ namespace luce::common {
 
 namespace {
 
+struct ThreadHeadAllocator {
+    ggml_gallocr_t allocator = nullptr;
+    ggml_backend_t backend = nullptr;
+    std::vector<uint8_t> arena;
+    ~ThreadHeadAllocator() { release(); }
+    void release() {
+        if (backend) ggml_backend_synchronize(backend);
+        if (allocator) ggml_gallocr_free(allocator);
+        allocator = nullptr;
+        backend = nullptr;
+        std::vector<uint8_t>().swap(arena);
+    }
+    ggml_gallocr_t get(ggml_backend_t candidate) {
+        if (allocator && backend != candidate) release();
+        if (!allocator) {
+            allocator = ggml_gallocr_new(ggml_backend_get_default_buffer_type(candidate));
+            backend = candidate;
+        }
+        return allocator;
+    }
+};
+ThreadHeadAllocator & step_allocator() {
+    static thread_local ThreadHeadAllocator owner;
+    return owner;
+}
+ThreadHeadAllocator & topk_allocator() {
+    static thread_local ThreadHeadAllocator owner;
+    return owner;
+}
+
 bool dspark_step(const DraftWeights & dw,
                  ggml_backend_t backend,
                  int32_t prev_token,
@@ -35,7 +65,10 @@ bool dspark_step(const DraftWeights & dw,
 
     const size_t arena_size =
         ggml_tensor_overhead() * 256 + ggml_graph_overhead() + 2 * 1024 * 1024;
-    static thread_local std::vector<uint8_t> g_arena;
+    auto & owner = step_allocator();
+    auto galloc = owner.get(backend);
+    if (!galloc) return false;
+    auto & g_arena = owner.arena;
     if (g_arena.size() < arena_size) g_arena.resize(arena_size);
 
     ggml_init_params ip{};
@@ -77,10 +110,6 @@ bool dspark_step(const DraftWeights & dw,
         ggml_build_forward_expand(gf, conf);
     }
 
-    static thread_local ggml_gallocr_t galloc = nullptr;
-    if (!galloc) {
-        galloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    }
     if (!ggml_gallocr_alloc_graph(galloc, gf)) {
         std::fprintf(stderr, "dspark_step: gallocr_alloc_graph failed\n");
         ggml_free(ctx);
@@ -240,6 +269,17 @@ struct MarkovChainGraphCache {
                confidence_b == dw.dspark.confidence_b;
     }
 
+    ~MarkovChainGraphCache() { release(); }
+    void release() {
+        if (backend) ggml_backend_synchronize(backend);
+        stage = PinnedStage{};
+        invalidate();
+        if (allocator) ggml_gallocr_free(allocator);
+        allocator = nullptr;
+        backend = nullptr;
+        std::vector<uint8_t>().swap(arena);
+    }
+
     // Free the context before build_markov_chain_graph() may grow the arena
     // that backs it. Keep the allocator so its backend buffer can be reused.
     void invalidate() {
@@ -248,6 +288,10 @@ struct MarkovChainGraphCache {
         built = false;
     }
 };
+MarkovChainGraphCache & markov_chain_cache() {
+    static thread_local MarkovChainGraphCache owner;
+    return owner;
+}
 
 bool dspark_chain_graph_cache_disabled() {
     static const bool disabled = [] {
@@ -411,7 +455,7 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
     const int hdim   = dw.n_embd;
     const int n_cand = q_len - 1;
 
-    static thread_local MarkovChainGraphCache cache;
+    auto & cache = markov_chain_cache();
     const bool want_confidence = confidence_out != nullptr;
     const bool want_logit_margin = logit_margin_out != nullptr;
     if (confidence_out) confidence_out->clear();
@@ -436,6 +480,7 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
         if (cache.allocator && cache.backend != backend) {
             // The allocator is bound to a buffer type; a new backend needs
             // its own or the graph lands in the previous device's buffers.
+            if (cache.backend) ggml_backend_synchronize(cache.backend);
             ggml_gallocr_free(cache.allocator);
             cache.allocator = nullptr;
         }
@@ -555,6 +600,17 @@ struct SplitChainCache {
     int n_candidates = -1;
     bool want_confidence = false;
 
+    ~SplitChainCache() { release(); }
+    void release() {
+        if (alloc_backend) ggml_backend_synchronize(alloc_backend);
+        stage = PinnedStage{};
+        invalidate();
+        if (allocator) ggml_gallocr_free(allocator);
+        allocator = nullptr;
+        alloc_backend = backend = nullptr;
+        std::vector<uint8_t>().swap(arena);
+    }
+
     void invalidate() {
         if (ctx) ggml_free(ctx);
         ctx = nullptr;
@@ -565,6 +621,11 @@ struct SplitChainCache {
         built = false;
     }
 };
+
+SplitChainCache & split_chain_cache() {
+    static thread_local SplitChainCache owner;
+    return owner;
+}
 
 }  // namespace
 
@@ -594,7 +655,7 @@ bool dspark_markov_chain_vocab_split(const DraftWeights & dw,
          dw.dspark.confidence_dim == hdim + dw.dspark.markov_rank);
     if (confidence_out) confidence_out->clear();
 
-    static thread_local SplitChainCache c;
+    auto & c = split_chain_cache();
     const uint64_t generation = dspark_drafter_generation();
     const bool reuse = c.built && c.generation == generation && c.lm_head == lm_head &&
         c.w1 == split.markov_w1 && c.w2 == split.markov_w2 && c.id == split.id &&
@@ -663,6 +724,7 @@ bool dspark_markov_chain_vocab_split(const DraftWeights & dw,
             return false;
         }
         if (c.allocator && c.alloc_backend != backend) {
+            if (c.alloc_backend) ggml_backend_synchronize(c.alloc_backend);
             ggml_gallocr_free(c.allocator);
             c.allocator = nullptr;
         }
@@ -737,6 +799,13 @@ bool dspark_markov_chain_vocab_split(const DraftWeights & dw,
     return true;
 }
 
+void dspark_release_thread_runtime_cache() {
+    markov_chain_cache().release();
+    split_chain_cache().release();
+    step_allocator().release();
+    topk_allocator().release();
+}
+
 bool dspark_markov_project_topk(const DraftWeights & dw,
                                 ggml_backend_t backend,
                                 ggml_tensor * lm_head,
@@ -750,7 +819,10 @@ bool dspark_markov_project_topk(const DraftWeights & dw,
     const int hdim  = dw.n_embd;
     const int vocab = (int)lm_head->ne[1];
 
-    static thread_local std::vector<uint8_t> g_arena_topk;
+    auto & owner = topk_allocator();
+    auto galloc_topk = owner.get(backend);
+    if (!galloc_topk) return false;
+    auto & g_arena_topk = owner.arena;
     MarkovChainGraph g;
     if (!build_markov_chain_graph(dw, lm_head, n_tokens, /*first_corrected=*/1,
                                   /*corrected_are_outputs=*/true,
@@ -760,10 +832,6 @@ bool dspark_markov_project_topk(const DraftWeights & dw,
         return false;
     }
 
-    static thread_local ggml_gallocr_t galloc_topk = nullptr;
-    if (!galloc_topk) {
-        galloc_topk = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    }
     if (!ggml_gallocr_alloc_graph(galloc_topk, g.gf)) {
         std::fprintf(stderr, "dspark_topk: gallocr_alloc_graph failed\n");
         ggml_free(g.ctx);

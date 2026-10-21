@@ -519,3 +519,32 @@ tail is copied once into the request's own admitted window. Final handoff
 returns an owning feature view rather than copying a second full window.
 The legacy host vector remains only for dense compatibility. Prefix/tail owner
 transfer into the real scheduler and launch qualification remain required. The concurrent-MTP launch guard remains in place.
+
+### Public sessions over real paged target transactions
+
+`DeepSeek4PagedDSparkTarget` now connects `DSparkTargetOperations` to the
+admitted one-slot target round. It validates the slot generation and absolute
+position, obtains actual registry observation rows after the session restores
+its request identity, and copies verification outputs before shared scratch
+can be reused. The public `DSparkTargetSession` continues to run the existing
+drafter, sampling and acceptance implementation.
+
+The two-slot random-model fixture compares alternating public sessions against
+isolated paged sessions. It covers accepted and rejected drafts, q1 fallback,
+per-step output allowances of two, one and three tokens, and cancellation of one
+request while the other completes. Tokens, logits, target feature tails, all
+slot-owned cache bytes and actual learning-record activation/routing bytes
+match exactly. Another slot's cache, host position and admitted feature window
+remain unchanged across each step. The two accepted streams produce distinct
+request IDs in real GPU calibration records. This remains a numerical component
+qualification, not scheduler or HTTP concurrency qualification.
+
+That test also exposed retained Markov-head graph allocator/staging tickets at
+model teardown. Head caches now have explicit calling-thread retirement and
+RAII cleanup, including the legacy step/top-k allocators. The owner fences its
+backend before release. A process-wide drafter generation invalidates graph
+identities but cannot free another thread's allocations. Normal serving joins
+the numerical worker in `LuceEngine::stop_serving()` before backend destruction,
+so its thread-local cache destructors run while the backend remains alive;
+explicit same-thread drafter release also retires that thread's caches. The
+fixture now passes provider detachment and the final zero-bank-usage check.

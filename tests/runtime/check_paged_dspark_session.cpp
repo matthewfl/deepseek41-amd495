@@ -1,0 +1,285 @@
+// Public DSpark session + production paged bridge, using real random weights.
+#include "deepseek4/deepseek4_internal.h"
+#include "deepseek4/deepseek4_dspark_session.h"
+#include "deepseek4/deepseek4_paged_dspark_target.h"
+#include "deepseek4/deepseek4_paged_target.h"
+#include "deepseek4/deepseek4_paged_prefix.h"
+#include "deepseek4/paged_target_feature_storage.h"
+#include "common/concurrency/seq_slot_manager.h"
+#include "common/thinking_budget.h"
+#include "prefill/random_dspark_fixture.h"
+#include "prefill/adaptive_target_fixture.h"
+#include "ggml-cuda.h"
+#include <cassert>
+#include <cstdio>
+#include <map>
+#include <set>
+#include <tuple>
+using namespace luce::common;
+namespace {
+using SampleKey = std::tuple<uint64_t, uint64_t, int>;
+using Samples = std::map<SampleKey, std::vector<unsigned char>>;
+struct Outcome {
+    std::vector<int32_t> tokens;
+    std::vector<float> logits, features;
+    std::vector<unsigned char> cache;
+    Samples samples;
+    uint64_t accepted = 0, proposed = 0;
+    int position = -1;
+    bool ready = false;
+    float acceptance = -1;
+};
+struct Request {
+    uint64_t identity;
+    int slot;
+    bool cancelled = false;
+    size_t rounds = 0;
+    ThinkingBudget budget;
+    DeepSeek4PagedTargetFeatureWindow window;
+    std::shared_ptr<DeepSeek4PagedDSparkTarget> target;
+    std::unique_ptr<DSparkTargetSession> session;
+    Outcome result;
+};
+struct Domain {
+    ggml_backend_t backend;
+    DeepSeek4Weights & weights;
+    DSparkDrafter & draft;
+    ds41_fixture::AdaptiveFixture & adaptive;
+    DeepSeek4PagedCache cache;
+    std::unique_ptr<SeqSlotManager> slots;
+    std::shared_ptr<PinnedGraphMetadata> scratch;
+    std::vector<std::unique_ptr<Request>> requests;
+    bool poisoned = false;
+    Domain(ggml_backend_t b, DeepSeek4Weights & w, DSparkDrafter & d,
+           ds41_fixture::AdaptiveFixture & a) : backend(b), weights(w), draft(d), adaptive(a) {
+        assert(create_deepseek4_paged_cache(backend, weights, 2, 64, 2, cache));
+        slots = std::make_unique<SeqSlotManager>(*cache.pool, 64);
+        scratch = allocate_paged_feature_owner(backend, adaptive.registry->owner_metadata_pool(),
+            DeepSeek4PagedTargetRound::scratch_bytes(weights, cache, draft.capture_layer_ids.size()));
+    }
+    ~Domain() {
+        requests.clear();
+        ggml_backend_synchronize(backend);
+        scratch.reset();
+        slots.reset();
+        free_deepseek4_paged_cache(cache);
+    }
+    std::vector<unsigned char> snapshot(int slot) const {
+        std::vector<unsigned char> result(deepseek4_paged_prefix_state_bytes(cache));
+        deepseek4_paged_prefix_save(cache, slot, result.data(), result.size());
+        PagedKvSequenceSnapshot sequence;
+        assert(cache.pool->sequence(slots->slot(slot).handle, sequence) == PagedKvStatus::Ok);
+        for (const auto & layer : cache.layers) {
+            if (!layer.ratio) continue;
+            for (auto * plane : {layer.comp_kv, layer.index_comp_kv}) {
+                if (!plane) continue;
+                const size_t bytes = size_t(128 / layer.ratio) * plane->nb[1];
+                for (auto block : sequence.block_table) {
+                    const size_t start = result.size();
+                    result.resize(start + bytes);
+                    ggml_backend_tensor_get(plane, result.data() + start, size_t(block) * bytes, bytes);
+                }
+            }
+        }
+        return result;
+    }
+    Request & add(uint64_t identity, int prefix_offset) {
+        auto request = std::make_unique<Request>();
+        request->identity = identity;
+        const std::vector<int32_t> prompt{prefix_offset, prefix_offset + 1,
+                                          prefix_offset + 2, prefix_offset + 3};
+        SamplerCfg sampler;
+        sampler.temp = 0;
+        const auto admitted = slots->admit(identity, prompt, sampler);
+        assert(admitted.status == SeqEngine::AdmitResult::Status::admitted);
+        request->slot = admitted.slot;
+        assert(slots->append_prefill(request->slot, 4).ok);
+        PagedKvSequenceSnapshot sequence;
+        assert(cache.pool->sequence(slots->slot(request->slot).handle, sequence) == PagedKvStatus::Ok);
+        std::vector<int32_t> blocks(sequence.block_table.begin(), sequence.block_table.end());
+        assert(blocks.size() == 1);
+        request->window = allocate_paged_target_feature_window(backend,
+            adaptive.registry->owner_metadata_pool(), std::min(weights.n_swa, draft.core.n_swa),
+            draft.capture_layer_ids.size() * size_t(weights.n_embd));
+        auto output_owner = allocate_paged_feature_owner(backend,
+            adaptive.registry->owner_metadata_pool(), size_t(weights.n_vocab) * sizeof(float));
+        auto * output = static_cast<float *>(output_owner->data());
+        std::vector<float> embedding(weights.n_embd), unused;
+        adaptive.registry->begin_sample_request(identity, 0);
+        for (int t = 0; t < 4; ++t) {
+            assert(weights.embedder.embed(prompt.data() + t, 1, embedding.data()));
+            const int32_t slot = request->slot;
+            const int64_t position = t;
+            const uint8_t want = 1;
+            std::vector<int32_t> argmax;
+            const auto * rows = adaptive.registry->verification_rows(t, 1);
+            assert(deepseek4_paged_gathered_step(backend, 0, weights, cache, embedding.data(),
+                prompt.data() + t, &position, &slot, 1, blocks.data(), 1, false, &want,
+                unused, argmax, nullptr, nullptr, nullptr, reinterpret_cast<const uint64_t *>(rows),
+                output, weights.n_vocab, &draft.capture_layer_ids,
+                request->window.data + size_t(t) * request->window.columns, request->window.columns));
+        }
+        slots->commit_prefill(request->slot);
+        request->target = std::make_shared<DeepSeek4PagedDSparkTarget>(backend, 0, weights,
+            cache, *slots, request->slot, draft.capture_layer_ids, scratch, [this] { poisoned = true; });
+        adaptive.registry->begin_sample_request(identity, 4);
+        Request * stable = request.get();
+        request->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
+            backend, 0, weights, draft, request->target, 4, 0, 8, request->budget,
+            request->window, nullptr, [stable] { return stable->cancelled; }});
+        const DeepSeek4PagedTargetFeatures prefix{0, 4, request->window.columns,
+                                                  request->window.data, request->window.owner};
+        assert(request->session->initialize(prefix));
+        requests.push_back(std::move(request));
+        return *requests.back();
+    }
+    std::array<uint64_t, 2> counters() const {
+        std::vector<uint64_t> journal(2 * adaptive.stride);
+        ggml_backend_tensor_get(adaptive.journal, journal.data(), 0, journal.size() * 8);
+        std::array<uint64_t, 2> result{};
+        for (int layer = 0; layer < 2; ++layer) {
+            const auto * tail = reinterpret_cast<const ds41_sample_tail *>(
+                journal.data() + size_t(layer) * adaptive.stride + 12);
+            result[layer] = tail->counter;
+        }
+        return result;
+    }
+    void collect(Request & request, const std::array<uint64_t, 2> & before) const {
+        assert(adaptive.registry->sample_request_identity()[0] == request.identity);
+        std::vector<uint64_t> journal(2 * adaptive.stride);
+        ggml_backend_tensor_get(adaptive.journal, journal.data(), 0, journal.size() * 8);
+        for (int layer = 0; layer < 2; ++layer) {
+            const auto * tail = reinterpret_cast<const ds41_sample_tail *>(
+                journal.data() + size_t(layer) * adaptive.stride + 12);
+            for (const auto & record : tail->records) {
+                if (record.sequence <= before[layer] || record.sequence > tail->counter) continue;
+                assert(record.request_hash == request.identity && record.position >= 4 && record.position < 16);
+                std::vector<unsigned char> bytes;
+                auto append = [&](const auto & values) {
+                    const auto * first = reinterpret_cast<const unsigned char *>(&values);
+                    bytes.insert(bytes.end(), first, first + sizeof(values));
+                };
+                append(record.ids); append(record.routing); append(record.formats); append(record.values);
+                request.result.samples[{record.request_hash, record.position, layer}] = std::move(bytes);
+            }
+        }
+    }
+    void step(Request & request, bool fallback, bool cancel_first) {
+        if (cancel_first && request.rounds == 1) request.cancelled = true;
+        const int cap = std::min(8 - int(request.result.tokens.size()),
+                                 std::array<int, 3>{2, 1, 3}[request.rounds % 3]);
+        assert(cap > 0);
+        const bool allow = !fallback || request.rounds % 3 != 1;
+        const auto before = counters();
+        const auto round = request.session->step(cap, allow);
+        assert(round.progress.ok && round.emitted_tokens.size() <= size_t(cap));
+        assert(!request.cancelled || round.emitted_tokens.empty());
+        if (!allow) assert(round.proposed == 0);
+        request.result.tokens.insert(request.result.tokens.end(), round.emitted_tokens.begin(), round.emitted_tokens.end());
+        request.result.accepted += round.accepted;
+        request.result.proposed += round.proposed;
+        ++request.rounds;
+        assert(request.rounds <= 16 && slots->slot(request.slot).cur_pos == round.position);
+        collect(request, before);
+        adaptive.probe_arena();
+        assert(!poisoned && !request.target->poisoned());
+    }
+    Outcome finish(Request & request) {
+        DSparkEndState state;
+        const auto before = counters();
+        const bool ok = request.session->finish(&request.result.acceptance, &state);
+        assert(ok);
+        collect(request, before);
+        request.result.ready = state.ready();
+        request.result.position = slots->slot(request.slot).cur_pos;
+        request.result.logits = state.logits;
+        assert(state.feature_tail.empty());
+        if (state.feature_view.rows)
+            request.result.features.assign(state.feature_view.data,
+                state.feature_view.data + state.feature_view.rows * state.feature_view.columns);
+        request.result.cache = snapshot(request.slot);
+        assert(request.cancelled || (request.result.tokens.size() == 8 && request.result.ready));
+        return request.result;
+    }
+};
+void compare(const Outcome & expected, const Outcome & actual) {
+    assert(expected.tokens == actual.tokens && expected.logits == actual.logits);
+    assert(expected.features == actual.features && expected.cache == actual.cache);
+    assert(expected.accepted == actual.accepted && expected.proposed == actual.proposed);
+    assert(expected.position == actual.position && expected.ready == actual.ready);
+    assert(expected.acceptance == actual.acceptance && expected.samples == actual.samples);
+}
+Outcome isolated(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & draft,
+                  ds41_fixture::AdaptiveFixture & adaptive, uint64_t identity, int offset,
+                  bool fallback, bool cancel) {
+    Domain domain(backend, weights, draft, adaptive);
+    auto & request = domain.add(identity, offset);
+    while (request.session->can_step()) domain.step(request, fallback, cancel);
+    return domain.finish(request);
+}
+void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & draft,
+           ds41_fixture::AdaptiveFixture & adaptive, bool reject, bool fallback, bool cancel) {
+    const auto a_reference = isolated(backend, weights, draft, adaptive, 69, 0, fallback, cancel);
+    const auto b_reference = isolated(backend, weights, draft, adaptive, 102, 8, fallback, false);
+    Domain domain(backend, weights, draft, adaptive);
+    auto & a = domain.add(69, 0);
+    auto & b = domain.add(102, 8);
+    assert(!std::equal(a.window.data, a.window.data + 4 * a.window.columns, b.window.data));
+    while (a.session->can_step() || b.session->can_step()) {
+        for (auto pair : {std::pair<Request *, Request *>{&a, &b}, {&b, &a}}) {
+            if (!pair.first->session->can_step()) continue;
+            const auto other = domain.snapshot(pair.second->slot);
+            const int position = domain.slots->slot(pair.second->slot).cur_pos;
+            const std::vector<float> window(pair.second->window.data,
+                pair.second->window.data + pair.second->window.rows * pair.second->window.columns);
+            domain.step(*pair.first, fallback, cancel && pair.first == &a);
+            assert(domain.snapshot(pair.second->slot) == other);
+            assert(domain.slots->slot(pair.second->slot).cur_pos == position);
+            assert(std::equal(window.begin(), window.end(), pair.second->window.data));
+        }
+    }
+    const auto a_actual = domain.finish(a), b_actual = domain.finish(b);
+    compare(a_reference, a_actual);
+    compare(b_reference, b_actual);
+    if (!reject && !cancel) assert(!a_actual.samples.empty() && !b_actual.samples.empty());
+    assert(reject ? b_actual.acceptance == 0 : b_actual.acceptance > 0);
+    std::fprintf(stderr,
+        "PASS two-slot public DSpark paged sessions reject%d q1fallback%d cancelA%d "
+        "tokens%zu/%zu proposals%llu/%llu samples%zu/%zu isolated exact; other slot unchanged\n",
+        reject, fallback, cancel, a_actual.tokens.size(), b_actual.tokens.size(),
+        static_cast<unsigned long long>(a_actual.proposed), static_cast<unsigned long long>(b_actual.proposed),
+        a_actual.samples.size(), b_actual.samples.size());
+}
+} // namespace
+int main() {
+    setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
+    setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
+    setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
+    setenv("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1", 1);
+    auto backend = ggml_backend_cuda_init(0);
+    assert(backend);
+    DeepSeek4Weights weights;
+    std::vector<uint64_t> pointers;
+    ds41_fixture::initialize_random_target(weights, backend, 2, 0, pointers);
+    weights.layers[1] = weights.layers[0];
+    ds41_fixture::initialize_embeddings(weights);
+    std::vector<unsigned char> zero(ggml_nbytes(weights.output));
+    ggml_backend_tensor_set(weights.output, zero.data(), 0, zero.size());
+    {
+        ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
+        for (bool reject : {false, true}) {
+            DSparkDrafter draft;
+            ds41_fixture::initialize_random_drafter(draft, weights, backend, reject);
+            adaptive.attach(draft);
+            for (bool fallback : {false, true}) check(backend, weights, draft, adaptive, reject, fallback, false);
+            check(backend, weights, draft, adaptive, reject, true, true);
+            deepseek4_release_runtime_graphs(draft.core);
+            free_deepseek4_dspark_drafter(draft);
+        }
+    }
+    deepseek4_release_runtime_graphs(weights);
+    weights.shared_hc_mirrors.reset();
+    ggml_backend_buffer_free(weights.buf);
+    ggml_free(weights.ctx);
+    ggml_backend_free(backend);
+}
