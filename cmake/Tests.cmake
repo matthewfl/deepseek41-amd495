@@ -60,6 +60,9 @@ set_tests_properties(server-config PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURC
 add_test(NAME concurrent-acceptance-client COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_qualify_concurrency.py -v)
 set_tests_properties(concurrent-acceptance-client PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+add_test(NAME learning-acceptance-client COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_learning.py -v)
+set_tests_properties(learning-acceptance-client PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
 
 add_test(NAME http-benchmark COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_benchmark.py -v)
