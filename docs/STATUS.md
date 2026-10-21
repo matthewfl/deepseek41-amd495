@@ -23,9 +23,10 @@ These are implementation statements, not claims of integrated acceptance.
    codec mix expected by the current adaptive baseline. Do not use it as an
    automatic substitute without that integration. Startup currently requires an
    explicit prepared model and official expert source-index import.
-2. Staged prefill lost the previous conservative suffix/KV-only work reduction:
-   the recorded 65,553-token case schedules 2,622,120 FFN rows rather than
-   1,346,344. Cleanup has not changed this algorithm or fixed its regression.
+2. The experimental adaptive prefill stager does not perform the earlier
+   suffix/KV-only work reduction: its recorded 65,553-token case schedules
+   2,622,120 FFN rows rather than 1,346,344. This is not a measurement of the
+   default launcher path, whose model/layout gates need separate verification.
 3. Current 64K throughput, full adaptive HTTP concurrency, continued-request KV
    reuse, pressure/recovery and safe shutdown still need integrated qualification.
 4. No real learned replacement has passed every gate in the latest live campaign.
@@ -54,5 +55,7 @@ must not appear as current-build results.
 - Fresh-cache configuration reproduces the same native/GPU arithmetic flags and compiler definitions as the verified configuration; the fixed build refactor introduced no differences in those settings.
 - No model, GPU fixture, benchmark, HTTP service or tuning campaign was run.
 
-Only cleanup/build/test work is authorized in this phase. Restoring algorithms,
-initial quantization orchestration and new runtime features are separate work.
+Implementation toward docs/design.md is now authorized. Work proceeds decode-first,
+with isolated worktrees for checkpoint preparation, memory adaptation and serving
+reliability. Current-build end-to-end measurements remain necessary; historical
+results do not establish the performance target.

@@ -78,3 +78,19 @@ shares an exclusive `build/gpu-tests.lock` with the manual server launcher; set 
 file when sharing the GPU with other jobs. Busy-lock skips are reported as skips.
 The optional `ds41-bench-mixed-ffn` target is an operator benchmark, not a model
 quality or end-to-end throughput test.
+
+## HTTP throughput measurement
+
+With the manual server already running, run one bounded, single-stream sample:
+
+```sh
+python3 tools/benchmark.py --context-tokens 65536 --output-tokens 64 \
+  --output state/benchmark-64k.json
+```
+
+The client uses the server tokenizer to size the prompt, requests streaming usage,
+and reports cold prefill, committed-token decode, time to first token and total
+latency. Its whole-run deadline is at most ten minutes. A cached prompt, truncated
+stream or early EOS does not qualify as a complete target sample. The default
+corpus is a repeated synthetic engineering paragraph; use `--prompt-file` for a
+representative corpus. This is a throughput check, not a model-quality evaluation.
