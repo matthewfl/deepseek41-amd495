@@ -25,6 +25,7 @@ It installs no persistent service and enables no boot startup.
 ```sh
 sudo systemd-run --unit=ds41-pressure-test --service-type=exec \
   --uid=llm-server --gid=llm-server \
+  --setenv=DS41_GPU_LOCK=/home/llm-server/.cache/ds41-gpu.lock \
   --property=Delegate=memory --property=DelegateSubgroup=supervisor \
   --property=WorkingDirectory=/home/llm-server/ds41-adaptive-runtime \
   --property=LimitMEMLOCK=infinity --property=LimitNOFILE=1048576 \
