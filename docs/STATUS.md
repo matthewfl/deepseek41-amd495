@@ -35,69 +35,48 @@ layer-major path's causal-tail reduction was observed in the current 1K run.
 
 ## Current measurements
 
-The first current-source HTTP sample used an explicit existing IQ2/Q2 prepared
-import, single-stream strict decode, and no prefix reuse. At 1,024 uncached input
-tokens it measured 7.364 seconds prefill and 2.753 seconds for 32 committed output
-tokens: **139.1 prefill TPS and 11.6 decode TPS**. These are short-context results,
-not qualification of either 64K target.
+Two completed HTTP requests used 65,536 **uncached** input tokens, one stream,
+strict autoregressive decode, and the explicit existing
+`DeepSeek-V4.1-Flash-1017-IQ2-Q2-bootstrap.gguf` import. Resident experts use
+IQ2_XXS gate/up and Q2_K down; adaptive native FP4 promotions stayed enabled.
+The new official BF16/FP8 preparation pipeline is not the measured artifact.
 
-The subsequent 65,536-token request failed early in prefill with an uncaught
-`std::bad_alloc`; there is no valid 64K result. A separate small CPU reproducer
-then exposed a pinned-metadata allocator defect: retired allocations above the
-standard pool's size limit were never reclaimed by its monotonic upstream. That
-allocator now uses bounded coalescing free spans inside the same pinned mapping.
-The reproducer fails before the fix and passes afterward, including concurrent
-retirement. A subsequent GDB run localized the actual 64K throw to a different
-issue: optional-promotion pressure paused mandatory admitted HC workspace
-allocations. The admission bank now distinguishes these cases. A focused GPU
-fixture passes; full-model verification is in progress. Initial prompt HC
-replication also now uses bounded GPU staging instead of a full host copy.
+| Request | Prefill time | Prefill TPS | Committed outputs | Decode time | Decode TPS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First cold request | 128.1846 s | 511.26 | 64 | 6.4229 s | 9.964 |
+| Repeated prompt, also uncached | 163.9480 s | 399.74 | 256 | 23.4099 s | 10.936 |
 
-The following retry continued past first-chance AMD-runtime exceptions and
-confirmed a real GPU-heap failure: HIP returned out-of-memory, the 2,390,786,048-byte
-graph allocation and its retry failed, and HTTP reported `prefill_failed` at
-layer 0. Host RAM availability and the 160 GiB GPU heap are separate constraints.
-An automatic locked-host mapping fallback for already-admitted graph buffers is
-now implemented; its allocator/kernel fixture passes and a new full-model
-retry is loading. It preserves explicit physical admission and does not enable pageable
-managed-memory fallback.
-The first fallback-enabled full-model retry still failed because the tracked
-reservation wrapper did not forward its provider's placement permission. The
-original GPU test forced explicit placement and missed that integration seam.
-The wrapper now forwards the capability, and a regression checks both permitted
-and denied tickets through the same binding used by serving. The corrected GPU
-test passes; another full-model retry is loading. No 64K rate is established yet.
-The 64 MiB GPU copy fixture measured 243.0 GB/s native-to-native, 239.4 GB/s
-native-to-mapped, and 238.0 GB/s mapped-to-native, counting read plus write bytes.
-This supports the placement choice on this UMA machine; it is not an inference
-throughput measurement or proof that all kernels have identical mapping costs.
+The thresholds have each been observed, but the repeated-request regression must
+be resolved before claiming the serving performance goal. The repeated prompt
+was not a conversation continuation and did not reuse KV. The second request took
+a legacy pageable-host residual path after a native-heap preflight rejected the
+GPU-addressable path. It also lost device-only HC and layer-scoped Engram release.
+Adaptive residual allocation now always reaches the admitted native-or-pinned
+allocator; combined-build and repeated-64K qualification are pending.
 
-The same process subsequently completed a cold 1,024-token request after the
-error: 173.3 prefill TPS and 9.73 decode TPS for 32 output tokens. This verifies
-request recovery and the new bulk path at short context, not either 64K target.
-Actual journal usage appeared on subsequent requests, but activation samples were
-dropped while maintenance pressure was active; live learning is still unqualified.
+The first successful request needed a 2,280 MiB graph buffer while the 160 GiB
+native heap had insufficient safe headroom. Admitted graph buffers can now use
+locked, same-address host mappings. A missing placement-permission forwarding
+method in the tracked reservation wrapper was found by full-model testing and
+fixed with a binding regression. The 64 MiB copy fixture measured 243.0 GB/s
+native-to-native, 239.4 GB/s native-to-mapped and 238.0 GB/s mapped-to-native,
+counting read plus write bytes; these are copy rates, not inference throughput.
 
-Mixed-codec bulk FFN now reads the currently published expert pointer/codec tables
-rather than always using static compact weights. Model-free GPU tests passed for
-native FP4, compact and mixed routes, including real 5,120/2,304 matrix geometry.
-The largest observed output NMSE against the single-token codec kernels was
-0.000121. Compact small-chunk execution uses BF16 grouped tiles rather than the
-older MMQ activation rounding. This numerical screen does not establish model
-quality or end-to-end throughput. Native HC mirror, BF16 Engram and native MXFP8 projection/apply GPU checks pass.
-The speculative five-row fixture exposed a canonical dispatch change above four
-rows; an independent single-token reference now tests the intended decode
-arithmetic without relaxing the tolerance. The updated q2–q5 GPU checks pass
-for explicit and implicit token positions; q5 error against independent one-token
-references is 2.8e-15 NMSE.
+Actual serving also published native FP4 expert upgrades and accepted activation
+samples. That establishes live promotion/capture, not learned compact replacement
+quality or publication. A separate HTTP conversation test restored 1,039 cached
+tokens, prefilled only nine new tokens, and logged `copied_kv_bytes=0`.
+This establishes serial live reuse at short context; 64K continuation and paged
+multi-stream reuse still need qualification.
 
-Raw baseline output is local data under
-`~/.cache/ds41-runs/current-baseline/`; it is not tracked source. The measured
-binary predates subsequent checkpoint, KV, sampling and demand-loading changes.
+Raw outputs, server logs and binary hashes are local data under
+`~/.cache/ds41-runs/current-baseline/`, outside tracked source. The completed
+64K artifacts are `http-64k-permission.json` and `http-64k-warm-decode.json`;
+the latter filename does not imply a cache hit. The runtime binary corresponds
+to `c0e1761`; later source commits were not part of these measurements.
 
-The earlier preserved configuration measured 513.51–520.29 prefill TPS and
-11.77–11.93 strict decode TPS after 65,553 uncached input tokens. Those historical
-measurements are comparison evidence, not current-build acceptance results.
+Earlier preserved measurements of 513.51–520.29 prefill TPS and 11.77–11.93 strict
+decode TPS are historical comparison evidence, not current-build acceptance.
 
 ## Verification and immediate priorities
 
@@ -116,7 +95,7 @@ measurements are comparison evidence, not current-build acceptance results.
   parameters that the legacy-import path did not support directly. Native HC
   support and explicit F32 Engram execution casts are being implemented; the new
   prepared artifact is not yet qualified.
-- The 64K failure must be localized and resolved before recording throughput.
+- The repeated-64K residual-path regression must be qualified after rebuilding.
   Work remains decode-first: at least 10 decode TPS at 64K, then at least 500
   uncached prefill TPS at 64K. No completion claim has been made.
 
