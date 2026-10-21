@@ -2213,7 +2213,11 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         int           indexed_capacity,
         ds4_inverse_rope_params inverse_rope,
         const float * inverse_rope_coefficients,
-        const float * forward_rope_coefficients) {
+        const float * forward_rope_coefficients,
+        const float * paged_raw = nullptr,
+        const half  * paged_compressed = nullptr,
+        const int   * compressed_row_map = nullptr,
+        int           raw_rows = 0) {
     constexpr int D = 512;
     constexpr int WAVE = 32;
     constexpr int HEADS = 16;
@@ -2334,8 +2338,21 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
             const int key = index / D;
             const int dim = index - key * D;
             const int row = selected_row_ids[key];
-            staged_rows_major[index] = row >= 0 && row < n_kv
-                ? kv[(size_t) row * D + dim] : half{};
+            half value{};
+            if (row >= 0 && row < n_kv) {
+                if (compressed_row_map) {
+                    // The canonical compressed cache is F16 already. Raw
+                    // rows, including the transient current row, cross the
+                    // explicit WMMA F16 boundary here rather than in a full
+                    // context-sized staging allocation.
+                    value = row < raw_rows
+                        ? __float2half_rn(paged_raw[(size_t) row * D + dim])
+                        : paged_compressed[(size_t) compressed_row_map[row - raw_rows] * D + dim];
+                } else {
+                    value = kv[(size_t) row * D + dim];
+                }
+            }
+            staged_rows_major[index] = value;
         }
         __syncthreads();
 
@@ -3787,14 +3804,21 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
         constexpr int streaming_min_tokens = 64;
         const int active_row_upper_bound = raw_window + indexed_capacity;
         const int device_warp_size = device_info.warp_size;
-        if (!paged_kv && streaming_topk_enabled && indexed_mask && indexer_topk &&
+        // Paged q1 has 64 independent query heads sharing the same selected
+        // latent rows. The existing WMMA kernel treats those heads as matrix
+        // rows; it does not need a large token batch. Its qualified precision
+        // is F16 Q/K/V and softmax weights, with F32 accumulation/output.
+        const bool paged_wmma = paged_kv && n_tokens == 1 && n_heads == 64 &&
+            ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") &&
+            ds4_fa_wmma_device(device_info.cc);
+        if (streaming_topk_enabled && indexed_mask && indexer_topk &&
             (ratio4_causal || mask->type == GGML_TYPE_F16) &&
             K->data == V->data && n_heads % 16 == 0 &&
-            device_warp_size == 32 && n_tokens >= streaming_min_tokens &&
-            active_row_upper_bound > 0 &&
-            n_kv >= 3 * active_row_upper_bound) {
+            device_warp_size == 32 && active_row_upper_bound > 0 &&
+            (paged_wmma || (!paged_kv && n_tokens >= streaming_min_tokens &&
+                            n_kv >= 3 * active_row_upper_bound))) {
 #if defined(GGML_USE_HIP)
-            if (kv_f32) {
+            if (kv_f32 && !paged_kv) {
                 // Eight heads reuse each K/V load. Four adjacent values per
                 // thread share score loads and row-loop control while each
                 // dimension retains its original accumulation order.
@@ -3824,7 +3848,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
 #endif
             // Off unless the gfx1151 profile sets GGML_CUDA_MLA_STREAM_WMMA;
             // =0 is the kill switch back to the scalar streaming kernel.
-            const bool use_wmma = kv_f16 &&
+            const bool use_wmma = (kv_f16 || paged_wmma) &&
                 ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") &&
                 ds4_fa_wmma_device(device_info.cc);
             if (use_wmma) {
@@ -3854,7 +3878,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                                 (float *) dst->data,
                                 (const float *) Q->data,
                                 q_stride_token, q_stride_head,
-                                (const half *) K->data,
+                                paged_wmma ? nullptr : (const half *) K->data,
                                 maskless ? nullptr
                                          : (const half *) mask->data,
                                 sinks ? (const float *) sinks->data : nullptr,
@@ -3862,7 +3886,11 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                                 visibility_bounds, indexed_rows,
                                 indexed_counts, indexed_capacity,
                                 inverse_rope, inverse_rope_coefficients,
-                                forward_rope_coefficients);
+                                forward_rope_coefficients,
+                                paged_wmma ? (const float *) K->data : nullptr,
+                                paged_wmma ? (const half *) kv_compressed->data : nullptr,
+                                paged_wmma ? (const int *) compressed_row_map->data : nullptr,
+                                raw_rows);
                     };
                     const char * waves_env = getenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES");
                     if (waves_env && strcmp(waves_env, "8") == 0)
@@ -3892,6 +3920,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                     }
                 }
                 CUDA_CHECK(cudaGetLastError());
+                ++g_mla_stream_topk_launch_count;
                 return true;
             }
             const char * f32_stage_env =

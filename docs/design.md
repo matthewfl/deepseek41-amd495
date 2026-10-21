@@ -135,6 +135,14 @@ recode the KV cache nor change the attention precision. The actual cache encodin
 must be established from the attention implementation and its quality/performance
 requirements; this design does not assume that official weight FP4 implies FP4 KV.
 
+The indexed WMMA attention path reads canonical F16 compressed KV through the
+page map and rounds the small raw/current segment to F16 inside its tile loader.
+It also uses F16 query operands and softmax weights, with F32 accumulation,
+softmax state, and output. This is an explicit arithmetic precision choice,
+independent of official weight encodings or expert tiers; it is not bitwise
+equivalent to the scalar F32 attention path. The existing streaming-attention
+switch retains that scalar reference/fallback for numerical qualification.
+
 ## Resident fallbacks and asynchronous upgrades
 
 Under normal conditions there should be a runnable resident version of **every**
