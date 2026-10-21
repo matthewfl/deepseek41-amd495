@@ -28,6 +28,8 @@ class ServerConfig:
     chunk: int = 8192
     threads: int = 32
     concurrency: int = 1
+    mtp: bool = False
+    draft_model: Path | None = None
 
     @classmethod
     def read(cls, path: Path) -> ServerConfig:
@@ -35,7 +37,7 @@ class ServerConfig:
         with path.open("rb") as stream:
             data = tomllib.load(stream)
         allowed = {
-            "model": {"checkpoint", "prepared_model", "hot_index"},
+            "model": {"checkpoint", "prepared_model", "hot_index", "mtp"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
         }
@@ -65,7 +67,12 @@ class ServerConfig:
                 raise ValueError(f"{key} must be an integer in {minimum}..{maximum}")
             return value
 
+        mtp = model.get("mtp", False)
+        if type(mtp) is not bool:
+            raise ValueError("model.mtp must be a boolean")
+
         config = cls(
+            mtp=mtp,
             checkpoint=location(model.get("checkpoint"), "model.checkpoint"),
             prepared_model=location(model.get("prepared_model"), "model.prepared_model", True),
             hot_index=location(model.get("hot_index"), "model.hot_index", True),
@@ -79,20 +86,28 @@ class ServerConfig:
         )
         if config.chunk > config.context:
             raise ValueError("chunk must not exceed context")
+        if config.mtp and config.concurrency != 1:
+            raise ValueError("MTP currently supports only concurrency=1")
         return config
 
     def prepared(self, converter: Path) -> ServerConfig:
-        if self.prepared_model is not None:
-            return self
-        from prepare_checkpoint import prepare
-        model, index = prepare(self.checkpoint, self.state, converter, self.threads)
-        return replace(self, prepared_model=model, hot_index=index)
+        from prepare_checkpoint import prepare, prepare_draft
+        config = self
+        if config.prepared_model is None:
+            model, index = prepare(self.checkpoint, self.state, converter, self.threads)
+            config = replace(config, prepared_model=model, hot_index=index)
+        if config.mtp:
+            draft = prepare_draft(self.checkpoint, self.state, converter, self.threads)
+            config = replace(config, draft_model=draft)
+        return config
 
     def command(self, binary: Path) -> list[str]:
         if self.prepared_model is None:
             raise ValueError(
                 "Checkpoint preparation must finish before constructing the executor command."
             )
+        if self.mtp and (self.concurrency != 1 or self.draft_model is None):
+            raise ValueError("MTP requires completed draft preparation and concurrency=1")
         return [
             str(binary), str(self.prepared_model),
             "--host", self.host, "--port", str(self.port),
@@ -101,7 +116,7 @@ class ServerConfig:
             "--max-concurrency", str(self.concurrency),
             "--prefix-cache-slots", "1" if self.concurrency == 1 else "0",
             "--disk-prefix-cache", "off",
-        ]
+        ] + (["--draft", str(self.draft_model)] if self.mtp else [])
 
     def environment(self, inherited: dict[str, str]) -> dict[str, str]:
         # Historical shell flags must not silently change the selected engine.
@@ -123,6 +138,8 @@ class ServerConfig:
             raise ValueError(f"build the in-repository server first: {binary}")
         if not self.prepared_model.is_file():
             raise ValueError(f"prepared model does not exist: {self.prepared_model}")
+        if self.mtp and not self.draft_model.is_file():
+            raise ValueError(f"prepared MTP model does not exist: {self.draft_model}")
         if self.hot_index is None or not self.hot_index.is_file():
             raise ValueError("model.hot_index must name the official expert source index")
 

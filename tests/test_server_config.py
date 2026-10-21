@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from dataclasses import replace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -73,6 +75,33 @@ class ServerConfigTests(unittest.TestCase):
                                f'[server]\nconcurrency={concurrency}\n')
             command = config.command(ROOT / "build/server/ds41-server")
             self.assertEqual(command[command.index("--prefix-cache-slots") + 1], slots)
+
+    def test_mtp_is_explicit_strict_and_serial(self):
+        base='[model]\ncheckpoint="weights"\n'
+        self.assertFalse(self.load(base).mtp)
+        for value in ('1', '"true"', '[]'):
+            with self.assertRaisesRegex(ValueError, "boolean"):
+                self.load(base+'mtp='+value+'\n')
+        with self.assertRaisesRegex(ValueError, "concurrency=1"):
+            self.load(base+'mtp=true\n[server]\nconcurrency=2\n')
+
+    def test_mtp_prepares_official_draft_even_with_main_import(self):
+        config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')
+        converter=Path('/converter'); draft=Path('/prepared/mtp.gguf')
+        with patch('prepare_checkpoint.prepare') as main, patch('prepare_checkpoint.prepare_draft', return_value=draft) as prepare:
+            prepared=config.prepared(converter)
+        main.assert_not_called()
+        prepare.assert_called_once_with(config.checkpoint,config.state,converter,config.threads)
+        self.assertEqual(prepared.command(Path('/server'))[-2:], ['--draft',str(draft)])
+        with self.assertRaisesRegex(ValueError, "draft preparation"):
+            config.command(Path('/server'))
+
+    def test_ar_does_not_prepare_or_launch_draft(self):
+        config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\n')
+        with patch('prepare_checkpoint.prepare_draft') as prepare:
+            prepared=config.prepared(Path('/converter'))
+        prepare.assert_not_called()
+        self.assertNotIn('--draft',prepared.command(Path('/server')))
 
     def test_gpu_lock_excludes_other_launches_and_releases_on_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
