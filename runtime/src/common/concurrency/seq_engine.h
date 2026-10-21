@@ -215,6 +215,8 @@ public:
     // Conservative resident-byte estimate for one checkpoint. Returning zero
     // means the engine cannot safely participate in a configured byte budget.
     virtual size_t estimate_prefix_store_bytes(int) const { return 0; }
+    // Earliest exact position this engine can checkpoint; policy skips tiny heads.
+    virtual int prefix_store_min_tokens() const { return 0; }
     virtual AdmitResult admit_with_prefix(
             uint64_t request_id,
             const std::vector<int32_t> & prompt,

@@ -633,7 +633,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 [&engine](int target_cut) {
                     return engine.estimate_prefix_store_bytes(target_cut);
                 },
-                /*reachable_from=*/0, backend_.restore_point_spacing());
+                /*reachable_from=*/engine.prefix_store_min_tokens(), backend_.restore_point_spacing());
             if (capture_reservation.active()) {
                 const uint64_t capture_id = next_prefix_capture_id++;
                 if (next_prefix_capture_id == 0)
