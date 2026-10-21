@@ -6,6 +6,32 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
+- **64K throughput targets achieved in the tested configuration:** current
+  product code `e7dd64b`, with diagnostic `bfb901a` changing only the execution
+  allowance from 16 to 12 GiB, completed a completely uncached 65,536-token
+  prompt and all 256 outputs at **510.325 prefill TPS / 10.368 decode TPS**.
+  Prefill took 128.420 s; decode took 24.691 s. MTP acceptance was 0.7670.
+  All 7,680 baseline groups remained resident, with **zero demand loads,
+  zero waits and zero swap**. The generated text exactly matched the prior
+  12 GiB run. Decode improved **32.75%** over 7.810 TPS; the prior prefill was
+  518.413 TPS. Both runs use one active request with concurrency2 configured,
+  context limit73,728, chunk8,192 and32 threads. Main experts remain
+  IQ2_XXS gate/up plus Q2_K down, native FP4 upgrades, official BF16/FP8
+  preservation and native MTP; canonical compressed KV remains F16. No
+  instrumented timing overlay was loaded in the new performance run.
+  The following fresh 112/40 request completed at **14.928 decode TPS**,
+  with healthy readiness and no demand or swap. The 1K/32 smoke measured
+  184.196 prefill / 12.343 decode TPS.
+  Evidence: `~/.cache/ds41-runs/paged-wmma/mtp-prefix-commit/`
+  (`cold-64k-256.json`, matching metrics, `post-64k-short.json`,
+  `build-evidence.json`, `server-gdb.log`). Binary SHA256:
+  `f5e56d44053fc94b6f5df7d34213430aad64d8990b427b26de30c972020517d5`.
+  This is a measured performance milestone, **not completion of the design**:
+  the smaller allowance remains diagnostic rather than a universally sized
+  production policy; generated-token KV reuse, full adaptive restart/recovery,
+  optional-before-baseline pressure ordering and broader quality qualification
+  still have their separate outstanding evidence. See
+  [execution-workspace-sizing.md](execution-workspace-sizing.md).
 - **Accepted-prefix commit:** `c2e9a80` replaces rejected-prefix target
   replay with admitted per-prefix numerical state images. Tiny GPU tests caught
   two integration errors before any model run: binding before graph reset
@@ -21,8 +47,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
   one-row partial commit measured 0.130 ms; this is a component result, not
   server throughput. Three focused CPU geometry/rollback/width checks passed.
   Evidence: `~/.cache/ds41-runs/prefix-commit-gpu-e7dd64b/`.
-  A full-model run is underway using diagnostic `bfb901a` (only the same
-  12 GiB execution allowance); no new server speed claim is made yet.
+  The completed full-model qualification is recorded above.
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
 - **Earlier paged performance:** production mapped WMMA with per-lane eligibility
