@@ -101,6 +101,10 @@ class ServerConfigTests(unittest.TestCase):
             command=prepared.command(Path('/server'))
             self.assertEqual(command[command.index('--max-concurrency')+1],str(concurrency))
             self.assertEqual(command[-2:],['--draft','/prepared/draft.gguf'])
+            # --draft does not select paged attention. Native parsing uses
+            # max_concurrency>1; serial MTP keeps the one-entry live alias.
+            self.assertEqual(command[command.index('--prefix-cache-slots')+1],
+                             '1' if concurrency == 1 else '4')
 
     def test_mtp_prepares_official_draft_even_with_main_import(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')
