@@ -292,3 +292,27 @@ identify interleaved conversations. Until these changes and interleaved
 numerical tests pass, the internal member-step API must not be used to bypass
 the serial-only MTP guard. Reference-exact whole-call workspace-loan policy is
 unchanged by this extraction.
+
+The next boundary is now implemented for the normal local profile. Each step
+exclusively enters the DSpark execution domain, waits for any asynchronous
+probe, retires its rollback views after their copy fence, and releases the
+domain before returning. The model-owned locked arena remains allocated and
+charged; another session may borrow its storage. Journal transactions remain
+round-local. Full-snapshot and cluster sessions retain whole-call exclusion and
+report that they cannot yield. Profiling ranges also end within the call.
+
+A session captures the registry's request sampling identity when initialized,
+restores it on every round and final handoff, and flushes accepted observations
+before yielding using the existing bounded journal readback. No expert-version
+roster is attached to a sequence. The incremental drafter context cache now
+invalidates its contents when the session identity changes while retaining its
+graph allocations; matching positions from different conversations cannot
+reuse each other's context.
+
+The actual-owner CPU fixture verifies locked-arena reuse after normal and
+exceptional retirement, probe cleanup, cancellation, and exclusion of another
+round while a full-snapshot session is alive. These lifecycle checks do not
+qualify concurrent serving: independent complete-model wrapper/step and
+interleaved numerical tests, followed by paged target verification integration,
+remain required before the launch guard can change. The borrowed model, cache,
+backend, request budget and callback bindings must outlive their session.

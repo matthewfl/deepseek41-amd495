@@ -14471,6 +14471,7 @@ struct DsparkContextKvGraph {
 };
 
 struct DsparkContextKvProjector {
+    uint64_t request_identity = 0;
     const void * drafter = nullptr;
     ggml_backend_t backend = nullptr;
     // A step projects accepted + 1 new columns, so the count changes from step
@@ -14716,6 +14717,16 @@ struct DsparkDraftCache {
 thread_local DsparkDraftCache g_dspark_draft_cache;
 
 }  // namespace
+
+void deepseek4_dspark_bind_request(uint64_t request_identity) {
+    if (!request_identity) throw std::invalid_argument("DSpark request identity must be nonzero");
+    auto & projector = g_dspark_ctx_kv;
+    if (projector.request_identity != request_identity) {
+        projector.end_pos = -1;
+        projector.valid = 0;
+        projector.request_identity = request_identity;
+    }
+}
 
 void reset_deepseek4_dspark_runtime_cache() {
     DsparkDraftCache & cache = g_dspark_draft_cache;

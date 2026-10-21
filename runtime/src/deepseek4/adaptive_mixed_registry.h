@@ -630,6 +630,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                                   uint64_t expected_version = UINT64_MAX,
                                   std::string_view evidence_id = {});
     void set_maintenance_evaluator(maintenance::SampleWorker::Evaluator evaluator);
+    // Serialized inference-owner state, captured by a session before another request binds.
+    std::array<uint64_t, 2> sample_request_identity() const noexcept {
+        return {maintenance_request_hash_, maintenance_start_position_};
+    }
     void begin_sample_request(uint64_t request_hash, uint64_t start_position);
     void finish_sample_request(hipStream_t stream) noexcept;
     void bind_journal(void *device_counts, int layer_count, bool activation_samples = false);

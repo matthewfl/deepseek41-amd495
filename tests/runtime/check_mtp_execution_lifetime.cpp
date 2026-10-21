@@ -2,6 +2,7 @@
 // Only CPU GGML buffers are created. No GPU backend/model is initialized.
 #include "deepseek4/deepseek4_dspark_spec.cpp"
 #include "ggml-backend-impl.h"
+#include "common/pinned_mtp_rollback.h"
 #include <array>
 #include <cassert>
 #include <iostream>
@@ -91,6 +92,53 @@ void check(bool unwind) {
     ggml_free(cache.ctx);
     ggml_backend_free(model_backend);
 }
+// Borrow the production locked arena, then prove both normal and exceptional
+// round retirement return its exclusive GGML view for the next session.
+void round_arena_lifecycle(bool unwind) {
+    using namespace luce::common;
+    auto arena = std::make_shared<PinnedMtpRollback>(4096);
+    DeepSeek4SpecRollback rollback;
+    rollback.pinned_context = ggml_init({4 * ggml_tensor_overhead(), nullptr, true});
+    ggml_new_tensor_1d(rollback.pinned_context, GGML_TYPE_I8, 64);
+    rollback.pinned_buf = arena->allocate_context(rollback.pinned_context);
+    assert(rollback.pinned_buf);
+    try {
+        DSparkRoundRollbackLease lease{rollback, true};
+        if (unwind) throw std::runtime_error("round failure");
+        lease.retire();
+        lease.retire(); // explicit retirement and destruction are idempotent
+    } catch (const std::runtime_error &) {}
+    assert(!rollback.pinned_buf && !rollback.pinned_context);
+    auto context = ggml_init({4 * ggml_tensor_overhead(), nullptr, true});
+    ggml_new_tensor_1d(context, GGML_TYPE_I8, 64);
+    auto next = arena->allocate_context(context);
+    assert(next);
+    ggml_backend_buffer_free(next);
+    ggml_free(context);
+}
+
+int probe_wait_count = 0;
+void probe_wait(ggml_backend_t) { ++probe_wait_count; }
+void probe_lifecycle() {
+    using namespace luce::common;
+    auto backend = ggml_backend_cpu_init();
+    const auto original = backend->iface.synchronize;
+    backend->iface.synchronize = probe_wait;
+    probe_wait_count = 0;
+    try {
+        DSparkDraftProbeLease lease{backend, true};
+        throw std::runtime_error("snapshot admission failure after probe launch");
+    } catch (const std::runtime_error &) {}
+    assert(probe_wait_count == 1);
+    {
+        DSparkDraftProbeLease lease{backend, true};
+        lease.wait();
+    }
+    assert(probe_wait_count == 2);
+    backend->iface.synchronize = original;
+    ggml_backend_free(backend);
+}
+
 // Exercise the real session facade and compatibility wrapper without a model
 // forward. Numerical equivalence requires the separate random draft fixture.
 void session_lifecycle() {
@@ -119,9 +167,11 @@ void session_lifecycle() {
         assert(first.initialize(features.data(), 1));
         assert(second.initialize(features.data(), 1));
         assert(first.can_step() && second.can_step());
+        assert(first.can_yield() && second.can_yield());
         const auto stopped = first.step();
         assert(stopped.terminal && stopped.ok && !stopped.emitted && !stopped.committed);
         assert(!first.can_step() && second.can_step());
+        assert(first.can_yield() && second.can_yield());
         assert(first.last_emitted_tokens().empty());
         assert(second.step().terminal && !second.can_step());
         float rate = -1;
@@ -139,6 +189,26 @@ void session_lifecycle() {
             {}, nullptr, nullptr, nullptr, nullptr, cancelled, nullptr, &end_state));
         assert((output == std::vector<int32_t>{-7}) && rate == 0 && !end_state.ready());
 
+        // The legacy full-snapshot owner cannot coexist with another round.
+        // Cancellation keeps this an actual lifecycle test without a forward.
+        ThinkingBudget exclusive_budget, waiting_budget;
+        setenv("LUCE_DS4_FULL_SNAP", "1", 1);
+        DSparkSerialSession exclusive({backend, 0, weights, cache, drafter, 4, 7, 2,
+            exclusive_budget, {}, nullptr, nullptr, nullptr, nullptr, cancelled, nullptr});
+        assert(exclusive.initialize(features.data(), 1));
+        unsetenv("LUCE_DS4_FULL_SNAP");
+        assert(!exclusive.can_yield());
+        DSparkSerialSession waiting({backend, 0, weights, cache, drafter, 4, 7, 2,
+            waiting_budget, {}, nullptr, nullptr, nullptr, nullptr, cancelled, nullptr});
+        assert(waiting.initialize(features.data(), 1));
+        caught = false;
+        try { waiting.step(); } catch (const std::logic_error &) { caught = true; }
+        assert(caught && waiting.can_step());
+        assert(exclusive.step().terminal);
+        assert(exclusive.finish(nullptr, nullptr));
+        assert(waiting.step().terminal && waiting.can_yield());
+        assert(waiting.finish(nullptr, nullptr));
+
         ThinkingBudget failing_budget;
         DSparkSerialSession failing({backend, 0, weights, cache, drafter, 4, 7, 2,
             failing_budget, {}, nullptr, nullptr, nullptr, nullptr,
@@ -146,7 +216,7 @@ void session_lifecycle() {
         assert(failing.initialize(features.data(), 1));
         caught = false;
         try { failing.step(); } catch (const std::runtime_error &) { caught = true; }
-        assert(caught && !failing.can_step());
+        assert(caught && !failing.can_step() && failing.can_yield());
         end_state.position = 99;
         end_state.logits = {1.f};
         assert(!failing.finish(nullptr, &end_state) && !end_state.ready());
@@ -157,6 +227,9 @@ void session_lifecycle() {
 int main() {
     check(false);
     check(true);
+    round_arena_lifecycle(false);
+    round_arena_lifecycle(true);
+    probe_lifecycle();
     session_lifecycle();
     std::cout << "PASS actual serial MTP owner: rollback/snapshot/backend/workspace retirement on return and exception\n";
 }

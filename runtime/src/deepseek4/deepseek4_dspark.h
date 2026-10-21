@@ -132,6 +132,8 @@ void free_deepseek4_dspark_drafter(DSparkDrafter & d);
 
 // Drop thread-local graph/allocation state that retains drafter tensor and
 // backend references. Called before releasing the drafter weights.
+// Invalidate incremental context contents when switching requests, retaining graph allocations.
+void deepseek4_dspark_bind_request(uint64_t request_identity);
 void reset_deepseek4_dspark_runtime_cache();
 
 const char * deepseek4_dspark_last_error();

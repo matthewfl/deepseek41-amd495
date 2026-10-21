@@ -47,6 +47,9 @@
 #include "ggml-cpu.h"
 
 #include <algorithm>
+#include <atomic>
+#include <array>
+#include <limits>
 #include <optional>
 #include <chrono>
 #include <cstdio>
@@ -1010,18 +1013,45 @@ bool deepseek4_spec_restore_seed_row(ggml_backend_t backend, ggml_tensor * state
     return ok;
 }
 
-DeepSeek4SpecRollback::~DeepSeek4SpecRollback() {
-    if (async_backend) {
-        ggml_backend_synchronize(async_backend);
-    }
-    if (pinned_buf) {
-        ggml_backend_buffer_free(pinned_buf);
-    }
-    if (pinned_context) ggml_free(pinned_context);
-    if (device_buf) {
-        ggml_backend_buffer_free(device_buf);
-    }
+namespace {
+// Free only the borrowed GGML views. The admitted physical arena and its
+// allocator stay model-owned; the next round can borrow the same storage.
+void retire_rollback_views(DeepSeek4SpecRollback & rollback) {
+    if (rollback.async_backend) ggml_backend_synchronize(rollback.async_backend);
+    if (rollback.pinned_buf) ggml_backend_buffer_free(rollback.pinned_buf);
+    if (rollback.pinned_context) ggml_free(rollback.pinned_context);
+    if (rollback.device_buf) ggml_backend_buffer_free(rollback.device_buf);
+    rollback.pinned_buf = nullptr;
+    rollback.pinned_context = nullptr;
+    rollback.pinned_base = nullptr;
+    rollback.device_buf = nullptr;
+    rollback.device_base = nullptr;
+    rollback.device_backend = nullptr;
+    rollback.device_bytes = 0;
+    rollback.async_backend = nullptr;
+    rollback.uses_pinned_copy = rollback.uses_device_copy = false;
 }
+struct DSparkRoundRollbackLease {
+    DeepSeek4SpecRollback & rollback;
+    bool scoped;
+    void retire() { if (scoped) { retire_rollback_views(rollback); scoped = false; } }
+    ~DSparkRoundRollbackLease() { retire(); }
+};
+// An async probe can be launched before journal/snapshot admission fails. Its
+// inputs cannot be lent to another session until even that early exit waits.
+struct DSparkDraftProbeLease {
+    ggml_backend_t backend;
+    bool active = false;
+    void wait() {
+        if (!active) return;
+        deepseek4_dspark_draft_wait(backend);
+        active = false;
+    }
+    ~DSparkDraftProbeLease() { wait(); }
+};
+} // namespace
+
+DeepSeek4SpecRollback::~DeepSeek4SpecRollback() { retire_rollback_views(*this); }
 
 void deepseek4_spec_rollback_save(const DeepSeek4Cache & cache,
                                   DeepSeek4SpecRollback & rollback,
@@ -1148,6 +1178,7 @@ public:
     ~DSparkSerialSession();
     bool initialize(const float * features, int count);
     bool can_step() const;
+    bool can_yield() const;
     DSparkRoundProgress step();
     const std::vector<int32_t> & last_emitted_tokens() const;
     bool finish(float * accept_rate_out, DSparkEndState * end_state);
@@ -1157,13 +1188,20 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     int n_embd=0, n_tgt=0, block=0, n_swa=0, feat_row=0, q_cap=0;
     bool cluster_spec=false, cluster_spec_head=false, draft_split=false, worker_skips_draft=false;
     uint64_t cluster_req=0;
+    uint64_t request_identity=0;
+    std::array<uint64_t, 2> observation_identity{};
+    void bind_request();
+    void flush_observations();
     bool debug=false, timing=false, reference_exact=false, full_snap=false, seq_verify_mode=false;
     InferencePhase roctx_phase=InferencePhase::Unspecified;
-    std::optional<DeepSeek4RoctxRange> roctx_range;
     bool async_rollback=false, pinned_rollback=false, boundary_checkpoint_enabled=false, token_trace=false;
     bool q5_verify=false, wide_verify=false, draft_overlap_probe=false, draft_overlap_reuse_context=false;
     ggml_backend_t drafter_backend=nullptr;
     bool draft_overlap_probe_enabled=false, adaptive_width=false, use_confidence_width=false, tokenwise_verify=false;
+    // Held for legacy full-snapshot/cluster execution only. Normal local
+    // rounds take the same domain for one call and release it before yield.
+    std::unique_lock<std::mutex> whole_call_lease;
+    static std::mutex & execution_domain() { static std::mutex mutex; return mutex; }
     std::unique_ptr<DSparkRequestProgress> request_state;
     std::unique_ptr<DSparkSerialExecutionOwner> execution;
     std::vector<float> noise_embed, local_hidden, confidence_hidden, padded_hidden, padded_confidence_hidden;
@@ -1225,13 +1263,17 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
         spec_env_flag("LUCE_DS4_SPEC_REFERENCE_EXACT");
     full_snap = reference_exact ||
         spec_env_flag("LUCE_DS4_FULL_SNAP");
+    std::unique_lock<std::mutex> call_lease;
+    if (full_snap || cluster_spec) {
+        call_lease = std::unique_lock<std::mutex>(execution_domain(), std::try_to_lock);
+        if (!call_lease.owns_lock())
+            throw std::logic_error("noninterleavable DSpark execution domain is busy");
+    }
     seq_verify_mode = reference_exact ||
         spec_env_flag("LUCE_DS4_SEQ_VERIFY");
     roctx_phase = reference_exact
         ? InferencePhase::ReferenceExact
         : (seq_verify_mode ? InferencePhase::Sequential : InferencePhase::Batched);
-    roctx_range.emplace("ds4.spec_decode",
-        DeepSeek4RoctxMetadata{roctx_phase, n_gen, 0, target_w.n_layer, device});
     async_rollback = spec_env_flag("LUCE_DS4_ASYNC_ROLLBACK");
     pinned_rollback = spec_env_flag("LUCE_DS4_PINNED_ROLLBACK");
     // Kill switch for the q5 two-boundary checkpoint restore (falls back to
@@ -1478,9 +1520,38 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
                          vocab_split.markov_w1 == dw.dspark.markov_w1 ? "drafter's" : "copied");
         }
     }
+    static std::atomic<uint64_t> next_identity{1};
+    request_identity = next_identity.load(std::memory_order_relaxed);
+    do {
+        if (request_identity == std::numeric_limits<uint64_t>::max())
+            throw std::overflow_error("DSpark request identity exhausted");
+    } while (!next_identity.compare_exchange_weak(request_identity, request_identity + 1,
+                                                  std::memory_order_relaxed));
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (target_w.adaptive_runtime) observation_identity = target_w.adaptive_runtime->sample_request_identity();
+#endif
     round_tokens.reserve(size_t(q_cap));
+    whole_call_lease = std::move(call_lease);
     initialized = true;
     return true;
+}
+
+void DSparkSerialSession::Impl::bind_request() {
+    deepseek4_dspark_bind_request(request_identity);
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (target_w.adaptive_runtime) {
+        target_w.adaptive_runtime->begin_sample_request(observation_identity[0], observation_identity[1]);
+    }
+#endif
+}
+
+void DSparkSerialSession::Impl::flush_observations() {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (target_w.adaptive_runtime) {
+        target_w.adaptive_runtime->finish_sample_request(
+            reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend)));
+    }
+#endif
 }
 
 bool DSparkSerialSession::Impl::run_split_head(const float * hidden, bool read,
@@ -1768,17 +1839,17 @@ void DSparkSerialSession::Impl::numerical_round() {
         }
 
         // Feasibility-only control: duplicate the current draft and discard it.
-        bool probe_inflight = false;
+        DSparkDraftProbeLease probe{drafter_backend};
         if (draft_overlap_probe_enabled && q_cap >= 2 && !forcing) {   // no fresh draft on forced steps
             const SpecClock::time_point probe_t0 = SpecClock::now();
-            probe_inflight = draft_overlap_reuse_context
+            probe.active = draft_overlap_reuse_context
                 ? deepseek4_dspark_draft_forward_async_reuse_context(
                     drafter_backend, drafter, noise_embed.data(), ctx_len, pos)
                 : deepseek4_dspark_draft_forward_async(
                     drafter_backend, drafter, noise_embed.data(),
                     ctx_len > 0 ? feat_win.data() : nullptr, ctx_len, pos);
             tm_probe_submit += spec_ms_since(probe_t0);
-            if (!probe_inflight) {
+            if (!probe.active) {
                 draft_overlap_probe_enabled = false;
                 std::fprintf(stderr,
                     "[ds4-spec] draft overlap probe launch failed; disabling\n");
@@ -1840,9 +1911,9 @@ void DSparkSerialSession::Impl::numerical_round() {
         const bool verify_ok =
             target.verify_batch(draft_tok, pos, verify_last, &tgt_am);
         tm_verify += spec_ms_since(t0);
-        if (probe_inflight) {
+        if (probe.active) {
             const SpecClock::time_point probe_t0 = SpecClock::now();
-            deepseek4_dspark_draft_wait(drafter_backend);
+            probe.wait();
             tm_probe_wait += spec_ms_since(probe_t0);
         }
         // Drop the whole verified batch from the cache (restore to pos).
@@ -2208,6 +2279,14 @@ void DSparkSerialSession::Impl::numerical_round() {
 
 bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState * end_state) {
     if (!initialized || finished) throw std::logic_error("DSpark session cannot finish");
+    std::unique_lock<std::mutex> round_lease;
+    if (!whole_call_lease.owns_lock()) {
+        round_lease = std::unique_lock<std::mutex>(execution_domain(), std::try_to_lock);
+        if (!round_lease.owns_lock()) throw std::logic_error("DSpark execution domain is busy");
+    }
+    const DeepSeek4RoctxRange range("ds4.spec_decode.finish",
+        {roctx_phase, n_gen, 0, target_w.n_layer, device});
+    bind_request();
     if (end_state) *end_state = {};
     finished = true;
     auto & target = execution->target;
@@ -2335,8 +2414,11 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
             (unsigned long long) tel.ffn_hot_graph_hits,
             (unsigned long long) tel.ffn_hot_graph_builds);
     }
-    // execution retires snapshots/rollback before the CPU backend and returns
-    // any workspace credit last, on normal return and every exception path.
+    // Retire whole-call resources before releasing their exclusion domain.
+    // Normal local rounds have already returned each rollback view at yield.
+    execution.reset();
+    flush_observations();
+    if (whole_call_lease.owns_lock()) whole_call_lease.unlock();
     return ok;
 }
 
@@ -2347,11 +2429,30 @@ bool DSparkSerialSession::initialize(const float * features, int count) { return
 bool DSparkSerialSession::can_step() const {
     return impl_->initialized && !impl_->finished && impl_->request_state->can_advance();
 }
+bool DSparkSerialSession::can_yield() const {
+    if (!impl_->initialized || impl_->full_snap || impl_->cluster_spec) return false;
+    if (!impl_->execution) return true;
+    const auto & rollback = impl_->execution->rollback;
+    return !rollback.pinned_buf && !rollback.device_buf && !impl_->whole_call_lease.owns_lock();
+}
 DSparkRoundProgress DSparkSerialSession::step() {
     if (!impl_->initialized || impl_->finished) throw std::logic_error("DSpark session cannot step");
+    std::unique_lock<std::mutex> round_lease;
+    if (!impl_->whole_call_lease.owns_lock()) {
+        round_lease = std::unique_lock<std::mutex>(Impl::execution_domain(), std::try_to_lock);
+        if (!round_lease.owns_lock()) throw std::logic_error("DSpark execution domain is busy");
+    }
+    DSparkRoundRollbackLease rollback{impl_->execution->rollback, !impl_->full_snap && !impl_->cluster_spec};
+    const DeepSeek4RoctxRange range("ds4.spec_decode.round",
+        {impl_->roctx_phase, impl_->n_gen, 0, impl_->target_w.n_layer, impl_->device});
+    impl_->bind_request();
     impl_->round_tokens.clear();
-    return impl_->request_state->advance_round([this] { impl_->numerical_round(); });
+    const auto result = impl_->request_state->advance_round([this] { impl_->numerical_round(); });
+    rollback.retire();
+    impl_->flush_observations();
+    return result;
 }
+
 const std::vector<int32_t> & DSparkSerialSession::last_emitted_tokens() const { return impl_->round_tokens; }
 bool DSparkSerialSession::finish(float * rate, DSparkEndState * state) { return impl_->finish(rate, state); }
 } // namespace
