@@ -32,8 +32,12 @@ in Git. Component correctness and full-model qualification are distinguished bel
   `27506d1` initializes reserved raw/empty-compressed/indexer dummy entries on
   every upload, without clearing the full history again. The old behavior fails
   a poisoned-buffer regression; fixed CPU and actual GPU gather-before-overwrite
-  tests pass, as does the mapped-to-legacy transition. Full-model lifecycle
-  acceptance is pending the normal rerun in `paged-wmma/initialized-gathers/`.
+  tests pass, as does the mapped-to-legacy transition. The normal full-model
+  rerun in `paged-wmma/initialized-gathers/` completed cold 64K/256 at
+  **469.10 prefill / 8.239 decode TPS**, then the previously failing fresh
+  112-token/40-output request completed at 12.207 decode TPS. That single-long
+  reproduction is fixed; the two-long/continuation lifecycle is being tested.
+  Both throughput targets remain unmet on this build.
 - **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
   runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
   Early EOS leaves concurrent decode throughput unqualified.
