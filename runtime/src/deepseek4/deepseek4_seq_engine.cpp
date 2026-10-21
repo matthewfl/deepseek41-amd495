@@ -98,7 +98,12 @@ DeepSeek4SeqEngine::~DeepSeek4SeqEngine() {
     if(adaptive_paged_) {
         for(int i=0;i<slots_.slot_count();++i)if(slots_.is_active(i))retire(i);
         release_adaptive_activity_if_idle();
-        if(adaptive_transport_)ggml_backend_synchronize(b_.backend_);
+        // Drop all checkpoint page/state owners while the backend's pool and
+        // workspace provider are still alive. Backend teardown resets this
+        // engine before free_deepseek4_paged_cache() or any cache reallocation.
+        ggml_backend_synchronize(b_.backend_);
+        prefix_store_.clear();
+        for(auto &event:prefix_events_)event={};
     }
 }
 void DeepSeek4SeqEngine::release_adaptive_activity_if_idle() {

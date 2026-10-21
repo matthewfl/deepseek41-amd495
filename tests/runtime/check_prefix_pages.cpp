@@ -71,4 +71,15 @@ int main() {
     assert(!aligned.valid());
     aligned.reset();
     assert(pool.free_block_count() == 16);
+    // A leaked control object cannot call through a dangling pool pointer.
+    // Default metadata allocator outlives both objects in this misuse case.
+    PagedKvPrefix orphan;
+    {
+        PagedKvPool temporary(4,1,4);
+        PagedKvSequenceHandle handle;
+        assert(temporary.acquire(9,handle)==PagedKvStatus::Ok);
+        assert(temporary.append(handle,4));
+        assert(temporary.retain_prefix(handle,4,orphan,capture)==PagedKvStatus::Ok);
+    }
+    assert(!orphan.valid());orphan.reset();
 }

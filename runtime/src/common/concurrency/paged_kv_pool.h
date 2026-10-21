@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory_resource>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -84,10 +85,13 @@ struct PagedKvSequenceSnapshot {
 
 class PagedKvPool;
 // Immutable completed pages plus one private partial tail. Metadata can live in
-// the runtime's pinned owner arena. The pool must outlive its prefix leases.
+// the runtime's pinned owner arena. Normal ownership destroys leases before
+// their pool; a lifetime token also makes stale leases harmless after teardown.
+// The metadata memory_resource must outlive both pool and prefix objects.
 class PagedKvPrefix {
     friend class PagedKvPool;
-    PagedKvPool *pool_ = nullptr;
+    PagedKvPool *pool_ = nullptr; // Non-owning; dereferenced only with a live token.
+    std::weak_ptr<const uint64_t> lifetime_;
     uint64_t epoch_ = 0;
     uint32_t tokens_ = 0;
     std::pmr::vector<uint32_t> pages_;
@@ -118,6 +122,9 @@ public:
                          uint32_t max_sequences,
                          uint32_t block_size,
                          std::pmr::memory_resource *resource=std::pmr::get_default_resource());
+    ~PagedKvPool();
+    PagedKvPool(const PagedKvPool&)=delete;
+    PagedKvPool&operator=(const PagedKvPool&)=delete;
 
     uint32_t block_size() const { return block_size_; }
     uint32_t physical_block_count() const { return physical_block_count_; }
@@ -257,6 +264,7 @@ private:
     std::vector<SequenceState> sequences_;
     std::pmr::vector<uint32_t> references_;
     uint64_t epoch_=1;
+    std::shared_ptr<uint64_t> lifetime_;
     // Min-heaps (std::greater) used as lowest-index-first free lists, so a
     // released index is handed out again before any higher untouched one. A
     // heap keeps release at O(k log n) in the blocks actually returned, where

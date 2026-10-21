@@ -58,6 +58,7 @@ PagedKvPool::PagedKvPool(uint32_t physical_block_count,
         throw std::invalid_argument("invalid paged KV pool dimensions");
     }
 
+    lifetime_=std::allocate_shared<uint64_t>(std::pmr::polymorphic_allocator<uint64_t>(resource),epoch_);
     sequences_.resize(max_sequences);
     references_.resize(physical_block_count,0);
     refill(free_sequence_slots_, max_sequences);
@@ -221,6 +222,7 @@ PagedKvStatus PagedKvPool::release(PagedKvSequenceHandle handle) {
 
 void PagedKvPool::reset() {
     if(++epoch_==0)++epoch_;
+    *lifetime_=epoch_;
     std::fill(references_.begin(),references_.end(),0);
     request_to_slot_.clear();
 
@@ -328,17 +330,23 @@ void PagedKvPool::release_block(uint32_t block) noexcept {
     if (--references_[block] == 0)
         give_back(free_blocks_, block);
 }
+PagedKvPool::~PagedKvPool(){*lifetime_=0;}
 PagedKvPrefix::~PagedKvPrefix() { reset(); }
 void PagedKvPrefix::reset() noexcept {
-    if (pool_)
-        pool_->release_prefix(*this);
+    auto lifetime=lifetime_.lock();
+    if(pool_&&lifetime&&*lifetime)pool_->release_prefix(*this);
+    else{pool_=nullptr;tokens_=0;pages_.clear();lifetime_.reset();}
 }
-bool PagedKvPrefix::valid() const noexcept { return pool_ && epoch_ == pool_->epoch_; }
+bool PagedKvPrefix::valid() const noexcept {
+    auto lifetime=lifetime_.lock();
+    return pool_&&lifetime&&*lifetime==epoch_;
+}
 void PagedKvPool::release_prefix(PagedKvPrefix &prefix) noexcept {
     if (prefix.pool_ == this && prefix.epoch_ == epoch_)
         for (auto block : prefix.pages_)
             release_block(block);
     prefix.pool_ = nullptr;
+    prefix.lifetime_.reset();
     prefix.tokens_ = 0;
     prefix.pages_.clear();
 }
@@ -369,6 +377,7 @@ PagedKvStatus PagedKvPool::retain_prefix(PagedKvSequenceHandle handle, uint32_t 
     }
     source.immutable_tokens = std::max(source.immutable_tokens, full * block_size_);
     prefix.pool_ = this;
+    prefix.lifetime_=lifetime_;
     prefix.epoch_ = epoch_;
     prefix.tokens_ = tokens;
     return PagedKvStatus::Ok;
