@@ -17,18 +17,22 @@ A process cannot generally move itself from there into an unrelated delegated
 unit without permission on their common ancestor. The launch below starts a
 new process directly in its own unit instead.
 
-After stopping the existing server, the following is the one root command
-needed. It uses the machine-local manual configuration and the normal launcher,
-including its environment construction, checkpoint preparation and GPU lock.
-It installs no persistent service and enables no boot startup.
+The `llm-server` user manager is now available with a writable memory
+controller. A transient probe on 2026-10-21 successfully created the dedicated
+leaf below with unlimited soft/hard memlock and a 524,288 descriptor limit.
+No root command is needed for this machine's current setup. This probe establishes
+delegation only; it is not a full-model pressure result.
+
+After stopping the existing server, launch through the user manager. This uses
+the normal launcher, preparation and GPU lock, creates no persistent service,
+and enables no boot startup:
 
 ```sh
-sudo systemd-run --unit=ds41-pressure-test --service-type=exec \
-  --uid=llm-server --gid=llm-server \
+systemd-run --user --unit=ds41-pressure-test --collect --service-type=exec \
   --setenv=DS41_GPU_LOCK=/home/llm-server/.cache/ds41-gpu.lock \
   --property=Delegate=memory --property=DelegateSubgroup=supervisor \
   --property=WorkingDirectory=/home/llm-server/ds41-adaptive-runtime \
-  --property=LimitMEMLOCK=infinity --property=LimitNOFILE=1048576 \
+  --property=LimitMEMLOCK=infinity --property=LimitNOFILE=524288 \
   /home/llm-server/ds41-adaptive-runtime/.venv/bin/python /home/llm-server/ds41-adaptive-runtime/tools/run_pressure_cgroup.py \
   --config /home/llm-server/ds41-adaptive-runtime/config/local.toml
 ```
@@ -43,8 +47,8 @@ other processes. Any startup preparation finishes before pressure is applied;
 the already-running external conversion process is never moved.
 
 The expected leaf is
-`/sys/fs/cgroup/system.slice/ds41-pressure-test.service/server`.
-Check the unit's startup log with `journalctl -u ds41-pressure-test`, wait for
+`/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/ds41-pressure-test.service/server`.
+Check the unit's startup log with `journalctl --user -u ds41-pressure-test`, wait for
 HTTP readiness, and verify the printed cgroup path, server PID membership,
 `memory.high` writability, and `memory.max` equal to `max` before proceeding.
 If an ancestor imposes a smaller limit, record it and reassess the test rather
@@ -58,8 +62,8 @@ After the isolated server is ready, run from the repository as `llm-server`:
 
 ```sh
 python3 tools/qualify_pressure.py \
-  --leaf /sys/fs/cgroup/system.slice/ds41-pressure-test.service/server \
-  --pid "$(systemctl show --property=MainPID --value ds41-pressure-test.service)" \
+  --leaf /sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/ds41-pressure-test.service/server \
+  --pid "$(systemctl --user show --property=MainPID --value ds41-pressure-test.service)" \
   --phase moderate --seconds 15 --recovery-seconds 45 \
   --output ~/ds41-results/pressure-moderate.json
 ```
@@ -173,7 +177,7 @@ import signal
 import time
 from urllib.request import urlopen
 
-leaf = Path('/sys/fs/cgroup/system.slice/ds41-pressure-test.service/server')
+leaf = Path('/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/ds41-pressure-test.service/server')
 limit = leaf / 'memory.high'
 assert limit.read_text().strip() == 'max'
 assert (leaf / 'memory.max').read_text().strip() == 'max'
@@ -211,13 +215,13 @@ Terminate this stage immediately if the server is poisoned, swap appears,
 separate recovery command is:
 
 ```sh
-printf 'max\n' > /sys/fs/cgroup/system.slice/ds41-pressure-test.service/server/memory.high
+printf 'max\n' > /sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/ds41-pressure-test.service/server/memory.high
 ```
 
 At the end, stop the transient unit explicitly:
 
 ```sh
-sudo systemctl stop ds41-pressure-test
+systemctl --user stop ds41-pressure-test
 ```
 
 ## Evidence and limits
