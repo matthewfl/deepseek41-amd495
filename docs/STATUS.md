@@ -65,7 +65,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
   missing-fact/unsupported-F16-raw guards pass. This covers the supported
   F32-raw/F16-compressed profile, not optional legacy F16-raw verification.
   Admission is unchanged: prefill, phase overlap, kernel-pool bounds and
-  prepared-header descriptors remain necessary. The coherent `21204f3` build
+  full simultaneous-owner accounting remain necessary. Prepared target and draft
+  descriptors are now integrated below. The coherent `21204f3` build
   passed metadata/topology plus completion/wide/WMMA controls under GDB.
   Evidence: `~/.cache/ds41-runs/workspace-sizing/integrated-21204f3/`.
 - **Fresh-process candidate component:** `5f62683` / `bc6a0f7` exercise real
@@ -97,9 +98,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
   factory. The sparse artifact fixture covers provenance, required tensors,
   truncation and consumption by verifier sizing. The actual 40-layer prepared
   header/catalog probe passed in 22 ms without weight or GPU allocation.
-  These isolated checks passed before integration; the coherent registered
-  factory build is next. Admission remains unchanged. Evidence:
-  `~/.cache/ds41-runs/workspace-sizing/descriptor-{cpu,official-header}.log`.
+  The factory is integrated, and both actual target (40 layers) and draft
+  (3 layers) headers passed the coherent header/catalog-only probes. The sparse
+  draft fixture now declares its actual single layer; loader validation was
+  preserved. Admission remains unchanged. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/`
+  (`official-header-results.json`, `draft-fixture-test.log`).
+- **Integrated prefill and MTP head sizing:** main-tree `30792ef` passed all
+  eight GDB checks in 15.88 seconds: head and prefill allocation oracles on CPU
+  and HIP, plus engine lifecycle, completion reuse, wide verification and WMMA
+  controls. These use small fixtures and no model weights. Head sizing covers
+  retained chain/correction owners and transient hidden-to-logits graphs;
+  prefill sizing covers the shared production attention, FFN, HC and Engram
+  definitions. This proves the tested graph slices and engine controls, not a
+  complete memory bound or a new throughput result. Retained phase owners,
+  reachable shape coverage and backend scratch accounting must be aggregated
+  before replacing the production execution allowance. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/results.json`
+  (source commit, binary hashes, exit status and duration for every case).
 - **Shared test exclusion:** `de4c057` makes the Python launch/test helper
   default to `~/.cache/ds41-gpu.lock` across worktrees. The former default was
   checkout-local, although explicit benchmark/build commands already used the
