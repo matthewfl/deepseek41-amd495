@@ -8,17 +8,23 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
-- **Current paged performance:** `a49be12` completed cold 64K/256 at
-  **483.57 prefill / 5.469 decode TPS**, versus 506.24 / 3.066 before mapped
-  history. Decode improved about 78%, but the combined target remains unmet.
+- **Current paged performance:** production mapped WMMA with per-lane eligibility
+  completed cold 64K/256 at **494.64 prefill / 8.312 decode TPS**. All outputs
+  completed; both targets remain unmet. Earlier mapped scalar measured
+  483.57 / 5.469, so WMMA improved full decode by about 52%.
 - **Mapped WMMA qualification:** production-default operator tests passed all 32
   numerical cases. The rebuilt engine passed baseline, bulk, LRU, lifecycle,
   long-to-short transition and wide speculative-verification fixtures. A
   per-lane eligibility fix prevents another request's history length from
   changing a sequence's attention arithmetic; exact token/KV/feature/sample
-  comparisons pass without relaxed tolerances. Full-model throughput for this
-  change is being measured; the previous 5.469 TPS remains the latest completed
-  paged result.
+  comparisons pass without relaxed tolerances.
+- **Current-build lifecycle failure:** immediately after the single cold 64K/256
+  run, a fresh 112-token/40-output request triggered HIP illegal memory access
+  in paged graph execution. Thus synthetic transition tests do not qualify the
+  actual model/Engram path. Evidence is in
+  `~/.cache/ds41-runs/paged-wmma/server/` (`cold-64k-256.json`,
+  `post-64k-short.json`, `server-gdb.log`, source and binary/library hashes).
+  The server is stopped; subsequent two-stream checks were correctly skipped.
 - **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
   runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
   Early EOS leaves concurrent decode throughput unqualified.
