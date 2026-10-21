@@ -54,9 +54,18 @@ and recasting before bounded selected attention. At 64K, minimum avoidable histo
 traffic is approximately 12.7 GiB per token across the layers, before useful
 selected attention. Per-step logs show roughly 210–222 ms compute and 22–24 ms
 build/upload in steady steps. Removing CPU overhead alone cannot reach the target.
-A direct physical-row-map path for the existing indexer and segmented attention
-is being implemented and will be checked against a small fragmented-history oracle
-before another full-model performance claim.
+The direct physical-row-map path is now implemented, using the existing indexer
+and segmented-attention kernels with canonical F16 compressed cache and F32
+raw/current rows. The fragmented 32K/64K GPU oracle passes exact top-k and
+bit-identical attention, including actual append writes. At 64K its isolated
+history pipeline improves 1.24–1.25×; this excludes the rest of the layer/model.
+See [paged-history-mapped.md](paged-history-mapped.md) for phase timings and scope.
+
+The coherent `a49be12` native build passes baseline, bulk/MTP, 2 GiB LRU, real
+draft reload and long-to-short engine GPU profiles under GDB, plus the linked
+HTTP and incremental SSE CPU tests. The new full-model server is loading in
+`paged-history-mapped/server/`, with a smoke test and cold 64K/256 request queued.
+No new full-model speed or crash-resolution claim is made yet.
 
 ## Measured single-stream performance
 
@@ -170,7 +179,13 @@ It completed 32 varied short requests without a GPU fault, then passed a cold
 concurrent 1K pair, both continuations, and a fresh 112-token/40-output request.
 The earlier post-64K crash remains unresolved; these short tests do not reproduce
 or disprove it. A subsequent single cold 64K/256 request completed without a fault (performance
-above). The original two-long-context history is now being retried under GDB.
+above). The original two-long-context history was retried under GDB: both cold requests
+and both continuations passed, then the same fresh short request again failed
+near the 24-entry replacement boundary. The all-thread trace places the error
+at graph-compute synchronization in the scheduler; sampling and registry workers
+were waiting. Native HIP graph capture is disabled in this build, and focused
+reader/registry audits found no concrete lifetime defect. The old-path crash is
+reproduced, not resolved. The mapped build still needs full lifecycle acceptance.
 
 The restart-learning cohort is **inconclusive**, not passed. Its 32 requests
 completed, but every retained calibration bank had fewer than two independent
