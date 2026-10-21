@@ -1442,7 +1442,6 @@ private:
 
 // ─── Job (stack-owned by client thread) ─────────────────────────────────
 struct ServerJob {
-    std::shared_ptr<void> foreground_activity; // spans queue and request lifetime
     SocketHandle  fd = kInvalidSocket;
     ParsedRequest req;
     bool          done = false;

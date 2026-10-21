@@ -270,9 +270,9 @@ struct ModelBackend {
         return merge_empty_spec_retry_result(result, generate_impl(retry, io));
     }
 
-    // Thread-safe optional lifetime guard acquired before a request is queued.
-    // Adaptive backends use it to cancel idle maintenance before GPU admission.
-    // The returned token releases activity on completion/cancellation/destruction.
+    // Execution-owner lifetime guard; queued HTTP requests must not hold it.
+    // Backend admission acquires it after waiting for any pressure drain, then
+    // holds it while graphs may reference resident expert storage.
     virtual std::shared_ptr<void> acquire_foreground_activity() { return {}; }
     struct ServingReadiness { bool ready; const char *state; };
     // Operational observation only: the owning executor rechecks admission

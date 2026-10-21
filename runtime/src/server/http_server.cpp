@@ -10559,8 +10559,6 @@ void HttpServer::process_job(ServerJob * job) {
 // ─── Job queue ──────────────────────────────────────────────────────────
 
 void HttpServer::enqueue(ServerJob * job) {
-    if (!job->foreground_activity)
-        job->foreground_activity = backend_.acquire_foreground_activity();
     std::lock_guard<std::mutex> lk(queue_mu_);
     if (stopping_.load()) {
         // Return routed requests to the listener for a shutdown response.
