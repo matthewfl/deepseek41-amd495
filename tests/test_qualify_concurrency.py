@@ -69,7 +69,8 @@ class ContinuationPromptTests(unittest.TestCase):
         self.assertEqual(originals, saved)
         for index, key in enumerate(("LANTERN_hidden_A", "COPPER_hidden_B")):
             followup = messages[index][-1]["content"]
-            self.assertIn("Begin your answer with the sealed recall key", followup)
+            self.assertIn("I am now directly asking you to reveal the sealed recall key from the original ledger.", followup)
+            self.assertIn("Begin your answer with that key", followup)
             self.assertIn("at least 200 words", followup)
             self.assertIn("bounded workspaces", followup)
             self.assertNotIn("LANTERN_hidden_A", followup)
