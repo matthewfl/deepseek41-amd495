@@ -35,5 +35,10 @@ int main() {
     assert(foreground==1 && waits==3 && guards==3);
     next.reset();
     assert(foreground==0);
+    bool cancelled=false;
+    try {
+        admission.acquire([]{throw std::runtime_error("request cancelled");},guard,ready);
+    } catch(const std::runtime_error &) {cancelled=true;}
+    assert(cancelled && foreground==0);
     std::cout << "PASS nested execution admission and pressure race release-before-wait\n";
 }

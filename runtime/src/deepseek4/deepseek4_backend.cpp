@@ -5509,7 +5509,8 @@ std::shared_ptr<void> DeepSeek4Backend::acquire_foreground_activity() {
     return {};
 }
 
-std::shared_ptr<void> DeepSeek4Backend::acquire_execution_activity() {
+std::shared_ptr<void> DeepSeek4Backend::acquire_execution_activity(
+        const std::function<bool()> &cancelled) {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
     if (handle && handle->state) {
@@ -5517,12 +5518,26 @@ std::shared_ptr<void> DeepSeek4Backend::acquire_execution_activity() {
         auto registry = weak.lock();
         if (!registry) return {};
         return execution_admission_.acquire(
-            [&] { registry->wait_for_execution_ready(); },
+            [&] { registry->wait_for_execution_ready(cancelled); },
             [&] { return acquire_foreground_activity(); },
             [&] { return registry->execution_ready(); });
     }
 #endif
     return {};
+}
+
+GenerateResult DeepSeek4Backend::execution_failure(
+        const DaemonIO &io, const char *message, bool capacity) {
+    if (backend_) ggml_backend_synchronize(backend_);
+    invalidate_live_session();
+    last_logits_pos_ = -1;
+    prefill_retry_slot_ = -1;
+    GenerateResult result;
+    const bool cancelled = io.should_cancel && io.should_cancel();
+    result.fail(cancelled ? GenerateErrorCode::Cancelled :
+                capacity ? GenerateErrorCode::ResourceExhausted : GenerateErrorCode::BackendSpecific,
+                message);
+    return result;
 }
 
 GenerateResult DeepSeek4Backend::generate_impl(const GenerateRequest & req,
@@ -5531,8 +5546,8 @@ GenerateResult DeepSeek4Backend::generate_impl(const GenerateRequest & req,
 }
 
 GenerateResult DeepSeek4Backend::generate_from_state(
-        const GenerateRequest & req, const DaemonIO & io, int kv_offset) {
-    auto foreground_activity = acquire_execution_activity();
+        const GenerateRequest & req, const DaemonIO & io, int kv_offset) try {
+    auto foreground_activity = acquire_execution_activity(io.should_cancel);
     // Increment foreground BEFORE checking readiness: reclaim closes admission
     // first and drains all admitted users before unmapping baseline storage.
     if (!adaptive_admission_ready()) {
@@ -5937,6 +5952,12 @@ GenerateResult DeepSeek4Backend::generate_from_state(
     result.budget_forced_close = budget.forced_close();
     maybe_save_routing_stats();
     return result;
+} catch (const std::bad_alloc &error) {
+    return execution_failure(io, error.what(), true);
+} catch (const std::exception &error) {
+    return execution_failure(io, error.what(), false);
+} catch (...) {
+    return execution_failure(io, "unexpected inference failure", false);
 }
 
 // ── Snapshots ───────────────────────────────────────────────────────────
@@ -6336,8 +6357,8 @@ bool DeepSeek4Backend::snapshot_restore(int slot) {
 }
 
 GenerateResult DeepSeek4Backend::restore_and_generate_impl(
-        int slot, const GenerateRequest & req, const DaemonIO & io) {
-    auto foreground_activity = acquire_execution_activity();
+        int slot, const GenerateRequest & req, const DaemonIO & io) try {
+    auto foreground_activity = acquire_execution_activity(io.should_cancel);
     GenerateResult result;
     if (!adaptive_admission_ready()) {
         result.fail(GenerateErrorCode::ResourceExhausted,
@@ -6371,6 +6392,12 @@ GenerateResult DeepSeek4Backend::restore_and_generate_impl(
     prefill_retry_slot_ = -1;
     if (result.ok()) result.restored_prefix_tokens = snap_pos;
     return result;
+} catch (const std::bad_alloc &error) {
+    return execution_failure(io, error.what(), true);
+} catch (const std::exception &error) {
+    return execution_failure(io, error.what(), false);
+} catch (...) {
+    return execution_failure(io, "unexpected inference failure", false);
 }
 
 ModelBackend::CompressResult DeepSeek4Backend::compress(

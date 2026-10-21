@@ -187,7 +187,9 @@ private:
     bool generating_ = false;
     void invalidate_live_session();
     bool adaptive_admission_ready() const noexcept;
-    std::shared_ptr<void> acquire_execution_activity();
+    std::shared_ptr<void> acquire_execution_activity(
+        const std::function<bool()> &cancelled = {});
+    GenerateResult execution_failure(const DaemonIO &io, const char *message, bool capacity);
     ExecutionAdmission execution_admission_;
     struct ForegroundHandle;
     std::shared_ptr<ForegroundHandle> foreground_handle_;

@@ -82,12 +82,17 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_expert_routes(
     if (!catalog || !catalog->has_missing_groups())
         return {};
     int layer_id = -1;
+    bool typed = false;
     for (const auto &entry : layers_) {
         const auto &layer = *entry.second;
         bool matches = layer.pointers == weights;
         for (int slot = 0; slot < 3; ++slot)
             matches = matches || reinterpret_cast<const void *>(layer.baseline[0].pointers[slot]) == weights;
-        if (matches) { layer_id = entry.first; break; }
+        if (matches) {
+            layer_id = entry.first;
+            typed = layer.pointers == weights;
+            break;
+        }
     }
     if (layer_id < 0)
         return {}; // Nonexpert/group-independent matrices need no baseline lease.
@@ -108,6 +113,11 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_expert_routes(
                                 i2*ids->nb[2]+i3*ids->nb[3], sizeof(expert));
             if (expert < 0 || expert >= experts_)
                 continue; // Padded/zero-weight route IDs are ignored by kernels.
+            // The typed operator consumes its published per-expert table;
+            // an owned ready FP4/learned compact version needs no cold baseline.
+            // Generic static matrix readers still require their baseline group.
+            if (typed && layers_.at(layer_id)->active[expert].storage)
+                continue;
             const size_t group = size_t(expert)/baseline_group_experts_;
             if (!seen[group]) { seen[group]=true; groups.emplace_back(layer_id,group); }
         }
