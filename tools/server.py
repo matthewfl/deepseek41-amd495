@@ -124,6 +124,12 @@ class ServerConfig:
                if not key.startswith(("LUCE_", "GGML_", "DS41_"))
                and key != "LD_LIBRARY_PATH"}
         env.update(EXECUTOR_DEFAULTS)
+        if self.mtp:
+            # The device carve cannot hold a second 7.4GiB weight buffer.
+            # Use the existing single pinned, GPU-visible copy; never its
+            # legacy mirrored/swap path. Physical admission still applies.
+            env["LUCE_DS41_MTP_HOST_MAPPED"] = "1"
+            env["LUCE_DS4_DRAFT_SWAP"] = "0"
         env["OMP_NUM_THREADS"] = str(self.threads)
         env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
         if self.hot_index is not None:

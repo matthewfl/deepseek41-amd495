@@ -96,6 +96,15 @@ class ServerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "draft preparation"):
             config.command(Path('/server'))
 
+    def test_mtp_owns_single_copy_placement_without_legacy_override(self):
+        config=self.load('[model]\ncheckpoint="weights"\nmtp=true\n')
+        env=config.environment({'LUCE_DS4_DRAFT_SWAP':'1', 'LUCE_DS41_MTP_HOST_MAPPED':'0'})
+        self.assertEqual(env['LUCE_DS41_MTP_HOST_MAPPED'],'1')
+        self.assertEqual(env['LUCE_DS4_DRAFT_SWAP'],'0')
+        ar=replace(config,mtp=False).environment({})
+        self.assertNotIn('LUCE_DS41_MTP_HOST_MAPPED',ar)
+        self.assertNotIn('LUCE_DS4_DRAFT_SWAP',ar)
+
     def test_ar_does_not_prepare_or_launch_draft(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\n')
         with patch('prepare_checkpoint.prepare_draft') as prepare:
