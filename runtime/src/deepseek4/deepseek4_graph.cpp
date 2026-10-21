@@ -11713,6 +11713,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         const DeepSeek4PrefillOwnerRequest &request) {
     if (!buft || !request.backend_capabilities || request.max_context < 6 ||
         request.prefix_tokens < 6 || request.prefix_tokens > request.max_context ||
+        request.maximum_chunk_rows < 6 || request.maximum_chunk_rows > 8192 ||
         (request.checkpoint && (request.checkpoint < 6 ||
                                request.checkpoint > request.prefix_tokens - 6)) ||
         !w.hc_staggered_pre || w.moe_hybrid || w.n_layer < 1 || w.n_layer > 128 ||
@@ -11814,7 +11815,8 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         DeepSeek4PrefillChunkOwners chunk;
         chunk.first = position;
         chunk.rows = ds41_stager_chunk_rows(position, request.prefix_tokens,
-                                            request.checkpoint, request.decoders_present);
+                                            request.checkpoint, request.decoders_present,
+                                            request.maximum_chunk_rows);
         const auto layout = adaptive_prefill_chunk_layout(w, chunk.rows);
         chunk.pinned_transport_bytes = pinned(layout.cpu_payload_bytes);
         chunk.pinned_tensor_metadata_bytes = pinned(layout.tensor_metadata_bytes);

@@ -6,6 +6,7 @@
 namespace luce::common {
 struct DeepSeek4PrefillOwnerRequest {
     int max_context = 0, prefix_tokens = 0, checkpoint = 0;
+    int maximum_chunk_rows = 8192;
     bool decoders_present = false;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     std::optional<DeepSeek4PagedTargetCapturePlan> capture;

@@ -45,13 +45,17 @@ int main(int argc, char **argv) {
         auto owner = PreparedModelDescriptors::load(argv[1], argv[2], descriptors);
         DeepSeek4PrefillOwnerRequest request;
         request.max_context = descriptors.max_context;
-        request.prefix_tokens = 65536;
+        request.prefix_tokens = 73728;
         request.backend_capabilities = descriptors.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{descriptors.capture_layers,
                                                          size_t(owner->weights().n_swa)};
-        auto plan = deepseek4_size_prefill_owners(owner->weights(),
-            ggml_backend_cpu_buffer_type(), request);
-        report(plan);
+        for (int cap : {2048, 4096, 6144, 8192}) {
+            request.maximum_chunk_rows = cap;
+            std::printf("candidate maximum_chunk_rows=%d context=%d\n", cap, request.max_context);
+            auto plan = deepseek4_size_prefill_owners(owner->weights(),
+                ggml_backend_cpu_buffer_type(), request);
+            report(plan);
+        }
         return 0;
     }
     setenv("LUCE_DS41_CAUSAL_DECODER_TAIL", "0", 1);
@@ -59,40 +63,43 @@ int main(int argc, char **argv) {
         DeepSeek4Weights w;
         ds41_fixture::initialize_random_target_metadata(w, ratio);
         w.layers[1] = w.layers[0];
-        for (int prefix : {6, 8, 129, 8193}) {
-            DeepSeek4PrefillOwnerRequest request;
-            request.max_context = 16384;
-            request.prefix_tokens = prefix;
-            request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
-            request.capture = DeepSeek4PagedTargetCapturePlan{{0, 1}, 128};
-            std::printf("checking ratio=%d prefix=%d\n", ratio, prefix);
-            auto plan = deepseek4_size_prefill_owners(w, ggml_backend_cpu_buffer_type(), request);
-            assert(plan.peak_native_all_temporaries_bound >= plan.peak_stager_native_bytes);
-            assert(plan.cache_native_bytes && plan.selection_native_bytes && plan.shared_hc_native_bytes);
-            assert(plan.peak_stager_host_bytes && plan.peak_stager_metadata_bytes);
-            int next = 0;
-            for (const auto &c : plan.chunks) {
-                assert(c.first == next && c.rows >= 6 && c.rows <= 8192);
-                next += c.rows;
-                assert(c.phase_all_temporaries_bound >= c.phase_native_bytes);
-                assert(bool(c.retained_ffn_bytes) == (c.rows <= 8));
-                auto layout = adaptive_prefill_chunk_layout(w, c.rows);
-                auto *ctx = ggml_init({layout.tensor_metadata_bytes + 4096, nullptr, true});
-                assert(ctx);
-                auto tensors = define_adaptive_prefill_chunk_tensors(ctx, w, c.rows, layout);
-                assert(ggml_nbytes(tensors.initial_input) == layout.embedding_bytes);
-                assert(ggml_nbytes(tensors.journal) == layout.journal_bytes);
-                auto *backend = ggml_backend_cpu_init();
-                auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
-                assert(buffer);
-                assert(ggml_backend_buffer_get_size(buffer) == c.native_transport_bytes);
-                ggml_backend_buffer_free(buffer);
-                ggml_backend_free(backend);
-                ggml_free(ctx);
+        for (int cap : {2048, 4096, 6144, 8192}) {
+            for (int prefix : {6, 8, 129, 8193}) {
+                DeepSeek4PrefillOwnerRequest request;
+                request.max_context = 16384;
+                request.maximum_chunk_rows = cap;
+                request.prefix_tokens = prefix;
+                request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
+                request.capture = DeepSeek4PagedTargetCapturePlan{{0, 1}, 128};
+                std::printf("checking ratio=%d prefix=%d\n", ratio, prefix);
+                auto plan = deepseek4_size_prefill_owners(w, ggml_backend_cpu_buffer_type(), request);
+                assert(plan.peak_native_all_temporaries_bound >= plan.peak_stager_native_bytes);
+                assert(plan.cache_native_bytes && plan.selection_native_bytes && plan.shared_hc_native_bytes);
+                assert(plan.peak_stager_host_bytes && plan.peak_stager_metadata_bytes);
+                int next = 0;
+                for (const auto &c : plan.chunks) {
+                    assert(c.first == next && c.rows >= 6 && c.rows <= cap);
+                    next += c.rows;
+                    assert(c.phase_all_temporaries_bound >= c.phase_native_bytes);
+                    assert(bool(c.retained_ffn_bytes) == (c.rows <= 8));
+                    auto layout = adaptive_prefill_chunk_layout(w, c.rows);
+                    auto *ctx = ggml_init({layout.tensor_metadata_bytes + 4096, nullptr, true});
+                    assert(ctx);
+                    auto tensors = define_adaptive_prefill_chunk_tensors(ctx, w, c.rows, layout);
+                    assert(ggml_nbytes(tensors.initial_input) == layout.embedding_bytes);
+                    assert(ggml_nbytes(tensors.journal) == layout.journal_bytes);
+                    auto *backend = ggml_backend_cpu_init();
+                    auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
+                    assert(buffer);
+                    assert(ggml_backend_buffer_get_size(buffer) == c.native_transport_bytes);
+                    ggml_backend_buffer_free(buffer);
+                    ggml_backend_free(backend);
+                    ggml_free(ctx);
+                }
+                assert(next == prefix);
+                for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
+                    assert(!t->data && !t->buffer);
             }
-            assert(next == prefix);
-            for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
-                assert(!t->data && !t->buffer);
         }
         ggml_free(w.ctx);
     }
