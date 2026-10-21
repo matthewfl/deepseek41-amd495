@@ -89,6 +89,15 @@ in Git. Component correctness and full-model qualification are distinguished bel
   from a different prior process remains inconclusive; remaining idle observation
   was operator-stopped and recorded separately, not counted as successful restart
   qualification.
+  A second 32-request cohort in the distinct full-resident MTP process
+  observed sampling but no numerical evaluation, candidate acceptance,
+  publication or prior-artifact revalidation. The idle workers reported
+  insufficient held-out cohort support. Observation was deliberately stopped
+  after traffic, rather than waiting out the remaining idle deadline;
+  `learning-operator-stop.json` explains the injected observer alarm. The
+  qualifier's `request_timeout` label is not a server request timeout.
+  All 32 requests completed; strict cold reuse remains inconclusive. Evidence:
+  `paged-wmma/mtp-cache-12g/learning-cold-reuse.json`.
 - **Rollback:** full-model HTTP rollback of expert 0/237 completed durably in
   1.02 seconds, restoring the recorded baseline target and advancing owner
   version 1→2. The drained server then shut down normally (GDB exit 0).
@@ -111,6 +120,14 @@ in Git. Component correctness and full-model qualification are distinguished bel
   6.78 GB of promised workspace. This is not evidence of a stuck kernel limit;
   `memory.high` was restored to `max`. Evidence:
   `paged-wmma/mtp-cache-12g/pressure-moderate.json`.
+  A subsequent five-second severe constraint, explicit post-restore request,
+  and 45-second recovery observed baseline holes, 31 worker-loaded groups
+  (617 MB), and 27 waits totaling 1.014 s. The request completed, health remained
+  ready, quiet recovery was observed, and swap stayed zero. No optional versions
+  were resident, so this still does not establish optional-before-baseline
+  retirement ordering. The native server then drained and exited normally
+  (unit result SUCCESS/0). Evidence: `pressure-severe.json` and
+  `final-metrics.json` in the same run directory.
 - The CPU workflow was rerun at `815b3a4`: **56/56** registered tests passed
   in 6.46 seconds. Subsequent
   focused configuration and upload tests also passed. The coherent `72c08a5`
