@@ -95,3 +95,11 @@ inferred from this result.
 GDB inferior 1023301 exits normally against coherent production libraries
 including direct mapped WMMA (`03c1bac`), without an overlay. Evidence:
 `~/.cache/ds41-runs/paged-wmma/oracle-gdb.log` and `results.json`.
+
+A second complete 32-case run imports the actual `EXECUTOR_DEFAULTS` from
+`tools/amd495_defaults.py`, including head groups two and 16 waves. All controls,
+dispatch assertions and unchanged numerical limits pass; GDB inferior 1024342
+exits normally. The initial run above did not import these defaults and used the
+kernel's default head grouping. Production-profile evidence is separately saved
+as `oracle-defaults-gdb.log`, `executor-defaults.json` and `defaults-results.json`
+in the same `paged-wmma/` directory.
