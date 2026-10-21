@@ -57,4 +57,20 @@ struct DeepSeek4PrefillOwnerPlan {
 DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillOwnerRequest &);
+
+// Finite chronological cold-prefill topology family; separate from a concrete
+// schedule. This is not the complete execution bank (active requests, MTP,
+// paged KV and shared HC owners remain separately admitted).
+struct DeepSeek4PrefillOwnerEnvelope {
+    int maximum_context = 0, maximum_chunk_rows = 0;
+    size_t topology_cases = 0;
+    size_t cache_and_selection_bytes = 0, native_transport_bytes = 0;
+    size_t shared_attention_ffn_bytes = 0, retained_small_ffn_bytes = 0;
+    size_t hc_pre_bytes = 0, hc_post_bytes = 0, engram_apply_bytes = 0;
+    size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
+    GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
+};
+DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t,
+    const DeepSeek4PrefillOwnerRequest &);
 } // namespace luce::common

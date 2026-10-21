@@ -72,6 +72,7 @@
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
 
+#include <set>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -11905,6 +11906,194 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         position += chunk.rows;
     }
     return plan;
+}
+
+DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
+        const DeepSeek4PrefillOwnerRequest &request) {
+    // The two-row compressor period and chronological indexed-mask proof are
+    // audited here; larger/overlapping compressors require another family.
+    if (request.maximum_chunk_rows != 4096 || request.max_context < 4096 ||
+        request.max_context > 73728 || request.checkpoint || request.decoders_present ||
+        w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
+        !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
+        !request.backend_capabilities ||
+        !request.backend_capabilities->hip_backend)
+        throw std::invalid_argument("unsupported prefill envelope profile");
+    for (int ratio : w.compress_ratios)
+        if (ratio < 0 || ratio > 2)
+            throw std::invalid_argument("unsupported prefill envelope compressor period");
+    auto concrete_request = request;
+    concrete_request.prefix_tokens = request.max_context;
+    auto concrete = deepseek4_size_prefill_owners(w, buft, concrete_request);
+    struct CacheOwner {
+        DeepSeek4Cache cache;
+        ~CacheOwner() { if (cache.ctx) quality_ggml_free(cache.ctx); }
+    } owner;
+    // This is metadata only. Independent maximal history and maximal query
+    // dimensions deliberately exceed a realizable endpoint. Charge the real
+    // persistent cache above, never this larger non-executing descriptor.
+    if (!deepseek4_define_cache(w, request.max_context + request.maximum_chunk_rows + 2,
+                               owner.cache))
+        throw std::bad_alloc();
+    const long page_query = ::sysconf(_SC_PAGESIZE);
+    if (page_query <= 0) throw std::runtime_error("unknown prefill envelope page size");
+    const size_t page = size_t(page_query);
+    const auto pinned = [page](size_t n) {
+        return n ? prefill_owner_sum(n, page - 1) / page * page : 0;
+    };
+    DeepSeek4PrefillOwnerEnvelope result;
+    result.maximum_context = request.max_context;
+    result.maximum_chunk_rows = request.maximum_chunk_rows;
+    result.cache_and_selection_bytes = prefill_owner_sum(
+        pinned(concrete.cache_native_bytes), pinned(concrete.selection_native_bytes));
+    size_t metadata = 0, pre_metadata = 0, post_metadata = 0, engram_metadata = 0;
+    size_t attention_host = 0;
+    std::vector<size_t> retained(size_t(w.n_layer)), retained_metadata(size_t(w.n_layer));
+    // Within each row class, aligned allocation sizes are nondecreasing in
+    // query width: tensor dimensions are products/sums, compressor ceil/floor
+    // counts and monotone padding. Both parity endpoints cover ratio 1/2;
+    // thresholds change retention/HC/F16-transport topology, not just sizes.
+    for (int rows : {7, 8, 62, 63, 127, 128, 4095, 4096}) {
+        std::set<int> positions{0, 1, request.max_context, request.max_context + 1};
+        // Indexer identity/score and candidate-block branches depend on both
+        // query start and end. Include either side, including mixed prefixes.
+        for (int ratio : {1, 2}) {
+            for (int threshold : {w.n_indexer_top_k,
+                                  w.candidate_topk_blocks * w.candidate_block_size}) {
+                for (int delta : {-1, 0, 1}) {
+                    for (int edge : {0, rows}) {
+                        const int position = ratio * threshold - edge + delta;
+                        if (position >= 0 && position <= request.max_context + 1)
+                            positions.insert(position);
+                    }
+                }
+            }
+        }
+        for (int position : positions) {
+            // Zero prior removes the gather/concat branch. Positive prior
+            // dimensions increase up to 128; positions below 128 are already
+            // dominated by this full-prior metadata case at larger history.
+            for (int prior : {0, 128}) {
+                if (prior > position) continue;
+                for (int layer = 0; layer < w.n_layer; ++layer) {
+                    for (auto &cache_layer : owner.cache.layers) {
+                        cache_layer.n_comp = 0;
+                        cache_layer.n_index_comp = 0;
+                    }
+                    auto &cache_layer = owner.cache.layers[size_t(layer)];
+                    cache_layer.swa_floor = position - prior;
+                    ds4_advance_comp_counters(w, owner.cache, layer, position);
+                    DeepSeek4PrefillSizingInputs inputs;
+                    inputs.backend_capabilities = request.backend_capabilities;
+                    inputs.adaptive = true;
+                    inputs.hash_routing_loaded = layer < w.n_hash_layer &&
+                        w.layers[size_t(layer)].ffn_gate_tid2eid;
+                    inputs.selection_columns = request.maximum_chunk_rows;
+                    inputs.selection_first = request.maximum_chunk_rows - rows;
+                    const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
+                        layer, position, rows, buft, inputs);
+                    result.shared_attention_ffn_bytes = std::max(
+                        result.shared_attention_ffn_bytes, phase.attention.all_temporaries_bytes);
+                    metadata = std::max(metadata, phase.attention.metadata_bytes);
+                    if (phase.ffn_retained_per_layer) {
+                        retained[size_t(layer)] = std::max(retained[size_t(layer)],
+                            phase.ffn.all_temporaries_bytes);
+                        retained_metadata[size_t(layer)] = std::max(retained_metadata[size_t(layer)],
+                            phase.ffn.metadata_bytes);
+                    } else {
+                        result.shared_attention_ffn_bytes = std::max(
+                            result.shared_attention_ffn_bytes, phase.ffn.all_temporaries_bytes);
+                        metadata = std::max(metadata, phase.ffn.metadata_bytes);
+                    }
+                    result.hc_pre_bytes = std::max(result.hc_pre_bytes, phase.hc_pre.all_temporaries_bytes);
+                    result.hc_post_bytes = std::max(result.hc_post_bytes, phase.hc_post.all_temporaries_bytes);
+                    result.engram_apply_bytes = std::max(result.engram_apply_bytes, phase.engram.all_temporaries_bytes);
+                    pre_metadata = std::max(pre_metadata, phase.hc_pre.metadata_bytes);
+                    post_metadata = std::max(post_metadata, phase.hc_post.metadata_bytes);
+                    engram_metadata = std::max(engram_metadata, phase.engram.metadata_bytes);
+                    attention_host = std::max(attention_host, phase.attention.host_input_bytes);
+                    for (const auto *p : {&phase.attention, &phase.ffn, &phase.hc_pre,
+                                          &phase.hc_post, &phase.engram}) {
+                        auto &scratch = result.kernel_scratch;
+                        scratch.transient_charge = std::max(scratch.transient_charge,
+                            p->kernel_scratch.transient_charge);
+                        scratch.largest_request = std::max(scratch.largest_request,
+                            p->kernel_scratch.largest_request);
+                        // Qualified Q8 memos are cleared before each graph;
+                        // retain their largest invocation alongside the largest
+                        // transient. Persistent MMB caches remain unsupported
+                        // in the backend query and therefore fail completeness.
+                        scratch.retained_charge = std::max(scratch.retained_charge,
+                            p->kernel_scratch.retained_charge);
+                        if (!p->kernel_scratch.complete) {
+                            scratch.complete = false;
+                            if (scratch.reason.empty()) scratch.reason = p->kernel_scratch.reason;
+                        }
+                    }
+                    ++result.topology_cases;
+                }
+            }
+        }
+    }
+    const auto add = [](size_t &a, size_t b) { a = prefill_owner_sum(a, b); };
+    for (size_t n : retained) add(result.retained_small_ffn_bytes, pinned(n));
+    for (size_t n : retained_metadata) add(metadata, n);
+    add(metadata, pre_metadata); add(metadata, post_metadata); add(metadata, engram_metadata);
+    result.metadata_bytes = metadata;
+    // Charge maximum chunk transport directly, not the largest observed
+    // chunk: a 1..5-token remainder can shorten even the first real chunk.
+    const auto layout = adaptive_prefill_chunk_layout(w, request.maximum_chunk_rows);
+    std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> transport(
+        quality_ggml_init({pinned(layout.tensor_metadata_bytes), nullptr, true}), &quality_ggml_free);
+    if (!transport) throw std::bad_alloc();
+    define_adaptive_prefill_chunk_tensors(transport.get(), w, request.maximum_chunk_rows, layout);
+    result.native_transport_bytes = ggml_backend_alloc_ctx_tensors_from_buft_size(transport.get(), buft);
+    add(result.metadata_bytes, concrete.cache_metadata_bytes);
+    add(result.metadata_bytes, concrete.selection_metadata_bytes);
+    add(result.metadata_bytes, pinned(layout.tensor_metadata_bytes));
+    result.host_bytes = concrete.prompt_tokens_bytes;
+    for (size_t n : {concrete.feature_window_bytes, concrete.feature_hc_scratch_bytes,
+                    concrete.cache_hash_host_bytes, pinned(layout.cpu_payload_bytes), attention_host})
+        add(result.host_bytes, n);
+    if (w.engram.present()) {
+        DeepSeek4EngramHasher hasher;
+        std::string error;
+        if (!hasher.init(w, &error)) throw std::invalid_argument(error);
+        const size_t key_floats = paged_feature_product(size_t(hasher.cols()), DeepSeek4EngramTable::kDim);
+        add(result.host_bytes, pinned(paged_feature_product(
+            paged_feature_product(size_t(request.maximum_chunk_rows), key_floats), sizeof(float))));
+        add(result.host_bytes, pinned(DeepSeek4EngramReadScratch::required_bytes(
+            64, w.engram.layer_ids.size(), size_t(hasher.cols()))));
+        add(result.host_bytes, adaptive_prefill_reader_stack_charge());
+    }
+    // A mixed identity/scored prefix adds an input identity tensor and a
+    // concatenated selection. Charge their independent maximal dimensions
+    // on top of maximal-history scoring, even though these maxima cannot
+    // occur together. This avoids relying on a competing-prefix tradeoff.
+    std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> selection_descriptor(
+        quality_ggml_init({2 * ggml_tensor_overhead() + 4096, nullptr, true}), &quality_ggml_free);
+    if (!selection_descriptor) throw std::bad_alloc();
+    auto *selection = ggml_new_tensor_2d(selection_descriptor.get(), GGML_TYPE_I32,
+        w.n_indexer_top_k, request.maximum_chunk_rows);
+    const size_t alignment = ggml_backend_buft_get_alignment(buft);
+    const size_t selection_bytes = prefill_owner_sum(
+        ggml_backend_buft_get_alloc_size(buft, selection), alignment - 1) / alignment * alignment;
+    add(result.shared_attention_ffn_bytes, selection_bytes);
+    add(result.shared_attention_ffn_bytes, selection_bytes);
+    result.native_transport_bytes = pinned(result.native_transport_bytes);
+    result.shared_attention_ffn_bytes = pinned(result.shared_attention_ffn_bytes);
+    result.hc_pre_bytes = pinned(result.hc_pre_bytes);
+    result.hc_post_bytes = pinned(result.hc_post_bytes);
+    result.engram_apply_bytes = pinned(result.engram_apply_bytes);
+    result.native_bytes = result.cache_and_selection_bytes;
+    for (size_t n : {result.native_transport_bytes, result.shared_attention_ffn_bytes,
+                    result.retained_small_ffn_bytes, result.hc_pre_bytes,
+                    result.hc_post_bytes, result.engram_apply_bytes})
+        add(result.native_bytes, n);
+    result.kernel_scratch.total_charge = prefill_owner_sum(
+        result.kernel_scratch.transient_charge, result.kernel_scratch.retained_charge);
+    return result;
 }
 
 bool deepseek4_step_layer_range(

@@ -35,6 +35,7 @@ int main(int argc, char **argv) {
     setenv("LUCE_DS41_HC_PRE_BORROW_INPUT", "1", 1);
     setenv("LUCE_DS41_HC_POST_BORROW_BOUNDARY", "1", 1);
     setenv("LUCE_DS41_HC_POST_INPLACE", "1", 1);
+    setenv("LUCE_DS4_PREFILL_F16_KV_ALL", "1", 1);
     if (argc == 3) {
         PreparedModelDescriptorRequest descriptors;
         descriptors.slots = 2;
@@ -56,6 +57,21 @@ int main(int argc, char **argv) {
                 ggml_backend_cpu_buffer_type(), request);
             report(plan);
         }
+        request.maximum_chunk_rows = 4096;
+        auto *backend = std::getenv("DS41_PREFILL_OWNERS_HIP")
+            ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init();
+        assert(backend);
+        auto envelope = deepseek4_size_prefill_owner_envelope(owner->weights(),
+            ggml_backend_get_default_buffer_type(backend), request);
+        std::printf("envelope context=%d cap=%d cases=%zu native=%zu host=%zu metadata=%zu "
+            "shared=%zu retained=%zu pre=%zu post=%zu engram=%zu scratch=%zu complete=%d reason=%s\n",
+            envelope.maximum_context, envelope.maximum_chunk_rows, envelope.topology_cases,
+            envelope.native_bytes, envelope.host_bytes, envelope.metadata_bytes,
+            envelope.shared_attention_ffn_bytes, envelope.retained_small_ffn_bytes,
+            envelope.hc_pre_bytes, envelope.hc_post_bytes, envelope.engram_apply_bytes,
+            envelope.kernel_scratch.total_charge, envelope.kernel_scratch.complete,
+            envelope.kernel_scratch.reason.c_str());
+        ggml_backend_free(backend);
         return 0;
     }
     setenv("LUCE_DS41_CAUSAL_DECODER_TAIL", "0", 1);
@@ -100,6 +116,25 @@ int main(int argc, char **argv) {
                 for (auto *t = ggml_get_first_tensor(w.ctx); t; t = ggml_get_next_tensor(w.ctx, t))
                     assert(!t->data && !t->buffer);
             }
+        }
+        if (ratio <= 2) {
+            w.shared_comp_cache = true;
+            w.n_indexer_top_k = 512;
+            DeepSeek4PrefillOwnerRequest request;
+            request.max_context = 8192;
+            request.maximum_chunk_rows = 4096;
+            request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
+            const auto envelope = deepseek4_size_prefill_owner_envelope(
+                w, ggml_backend_cpu_buffer_type(), request);
+            assert(envelope.topology_cases && envelope.native_bytes && envelope.host_bytes);
+            assert(envelope.retained_small_ffn_bytes);
+            assert(!envelope.kernel_scratch.complete); // CPU metadata is not a HIP pool qualification.
+            assert(!envelope.kernel_scratch.reason.empty());
+            request.maximum_chunk_rows = 6144;
+            bool rejected = false;
+            try { (void)deepseek4_size_prefill_owner_envelope(w, ggml_backend_cpu_buffer_type(), request); }
+            catch (const std::invalid_argument &) { rejected = true; }
+            assert(rejected);
         }
         ggml_free(w.ctx);
     }
