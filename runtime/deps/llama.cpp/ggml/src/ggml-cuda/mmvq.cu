@@ -3025,8 +3025,6 @@ static void mul_mat_vec_q_switch_ncols_dst(
     const int                     cc        = ggml_cuda_info().devices[device].cc;
     // The gfx1151 ROCmFP4 dense weight-reuse kernel accepts up to sixteen
     // columns; every other path keeps the generic MMVQ batch limit.
-    const bool wide_rocmfp4_reuse =
-        type == GGML_TYPE_Q4_0_ROCMFP4_FAST && ids == nullptr && is_gfx1151(cc);
     GGML_ASSERT(ncols_dst <= (ids ? MMVQ_MAX_MOE_BATCH_SIZE
                               : get_mmvq_dense_max_batch(type, cc)));
 
