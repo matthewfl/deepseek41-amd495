@@ -113,12 +113,15 @@ struct DSparkLoadSplit {
 };
 
 // Load a "deepseek4-dflash-draft" GGUF into `out`. Returns false on error;
-// deepseek4_dspark_last_error() has the message.
+// deepseek4_dspark_last_error() has the message. The optional remaining bank
+// reserve credits only already materialized physical storage; standalone
+// callers retain the full context-specific future workspace promise.
 bool load_deepseek4_dspark_drafter(const std::string & path,
                                    ggml_backend_t backend,
                                    DSparkDrafter & out,
                                    const DSparkLoadSplit * split = nullptr,
-                                   int diagnostic_max_context = 0);
+                                   int diagnostic_max_context = 0,
+                                   uint64_t unallocated_workspace_bytes = UINT64_MAX);
 
 // Copy only the DSpark Markov/confidence heads to `backend` and repoint the
 // drafter fields. Decoder-block tensors remain on `core.backend`.

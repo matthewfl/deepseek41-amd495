@@ -1,5 +1,6 @@
 #include "quality_forced_decode.h"
 #include "diagnostic_workspace_plan.h"
+#include "mtp_memory_admission.h"
 #include "../common/mandatory_workspace_cuda_provider.h"
 #include "../common/pinned_graph_metadata.h"
 #include "../common/qualified_workspace_profile.h"
@@ -2761,9 +2762,18 @@ bool DeepSeek4Backend::load_spec_drafter() {
             draft_split.size = cluster_->cfg->size;
         }
     }
+    // The bank is already bound and KV storage may be physical by this phase.
+    // Keep its nominal capacity; avoid reserving those same bytes twice.
+    const auto mtp_future_workspace = [this]() -> uint64_t {
+        if (mandatory_workspace_provider_) {
+            const auto s=mandatory_workspace_provider_->bank()->snapshot();
+            return luce::deepseek4::mtp_unallocated_workspace(s.capacity,s.physical);
+        }
+        return luce::deepseek4::diagnostic_workspace_bytes(w_.admitted_diagnostic_max_context);
+    };
     if (!load_deepseek4_dspark_drafter(
             spec_draft_path_, draft_backend, *drafter,
-            draft_split.size > 1 ? &draft_split : nullptr,w_.admitted_diagnostic_max_context)) {
+            draft_split.size > 1 ? &draft_split : nullptr,w_.admitted_diagnostic_max_context,mtp_future_workspace())) {
         std::fprintf(stderr, "[deepseek4] DSpark drafter load FAILED: %s\n",
                      deepseek4_dspark_last_error());
         if (spec_backend_) {
@@ -2828,7 +2838,9 @@ bool DeepSeek4Backend::load_spec_drafter() {
         const uint64_t extra=pool_bytes+rollback_bytes;
         if(extra>(8ull<<30)-weights)throw std::runtime_error("MTP journal/short rollback do not fit 8GiB promise");
         const auto physical=LinuxPressureProbe{}.sample();
-        const uint64_t required=extra+(8ull<<30)+luce::deepseek4::diagnostic_workspace_bytes(w_.admitted_diagnostic_max_context);
+        const uint64_t remaining_workspace=mtp_future_workspace();
+        const uint64_t required=luce::deepseek4::mtp_additional_admission(extra,8ull<<30,remaining_workspace);
+        std::fprintf(stderr,"[ds41-mtp] journal_admission extra=%lluB unallocated_workspace=%lluB host_guard=8GiB available=%lluB\n",(unsigned long long)extra,(unsigned long long)remaining_workspace,(unsigned long long)std::min(physical.available,physical.cgroup_headroom));
         if(std::min(physical.available,physical.cgroup_headroom)<required)
             throw std::runtime_error("MTP pinned journal/rollback physical admission denied");
         auto pool=PinnedOwnerPool::create(pool_bytes);

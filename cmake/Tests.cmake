@@ -41,7 +41,7 @@ foreach(test IN ITEMS execution_admission pinned_owner_pool expert_demand memory
         expert_candidate quantizer_arena)
     ds41_cpu_test(ds41-${test} tests/runtime/check_${test}.cpp)
 endforeach()
-foreach(test IN ITEMS hc_function_weights profile workspace_profile workspace_bank workspace_immutable
+foreach(test IN ITEMS mtp_memory_admission hc_function_weights profile workspace_profile workspace_bank workspace_immutable
         pinned_storage engram_immutable engram_subbatch
         engram_read_scratch)
     ds41_cpu_test(ds41-${test} tests/runtime/prefill/check_${test}.cpp)

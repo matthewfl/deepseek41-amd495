@@ -1,0 +1,17 @@
+#pragma once
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+namespace luce::deepseek4 {
+// MemAvailable already excludes materialized bank storage. Only that measured
+// physical charge earns credit, never unused leases, receipts or capacity.
+inline uint64_t mtp_unallocated_workspace(uint64_t capacity,uint64_t physical) {
+    if(physical>capacity)throw std::logic_error("MTP workspace physical charge exceeds capacity");
+    return capacity-physical;
+}
+inline uint64_t mtp_additional_admission(uint64_t allocation,uint64_t host_guard,uint64_t unallocated_workspace) {
+    if(host_guard>UINT64_MAX-allocation || unallocated_workspace>UINT64_MAX-allocation-host_guard)
+        throw std::overflow_error("MTP physical admission overflow");
+    return allocation+host_guard+unallocated_workspace;
+}
+}

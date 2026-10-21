@@ -142,11 +142,16 @@ bool load_deepseek4_dspark_drafter(const std::string & path,
                                    ggml_backend_t backend,
                                    DSparkDrafter & out,
                                    const DSparkLoadSplit * split,
-                                   int diagnostic_max_context) {
+                                   int diagnostic_max_context,
+                                   uint64_t unallocated_workspace_bytes) {
     g_dspark_err.clear();
     uint64_t future_workspace_bytes = 0;
     try {future_workspace_bytes=luce::deepseek4::diagnostic_workspace_bytes(diagnostic_max_context);}
     catch(const std::exception &e){set_err(e.what());return false;}
+    if(unallocated_workspace_bytes!=UINT64_MAX) {
+        if(unallocated_workspace_bytes>future_workspace_bytes){set_err("MTP remaining workspace exceeds admitted capacity");return false;}
+        future_workspace_bytes=unallocated_workspace_bytes;
+    }
     const char*mapped_option=std::getenv("LUCE_DS41_MTP_HOST_MAPPED");
     const bool mapped_weights=mapped_option&&std::strcmp(mapped_option,"1")==0;
     if(mapped_weights){
