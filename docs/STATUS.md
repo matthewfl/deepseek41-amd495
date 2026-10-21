@@ -174,6 +174,22 @@ pool allocations through its graph-buffer path; exact peak attribution and a
 bounded allocation fix are under investigation. This is a native heap failure,
 not evidence of Linux swap or host memory pressure.
 
+The failure was subsequently resolved to noncontiguous activation packing,
+not the output buffer: grouped Output A requested a full 1 GiB F32 pack.
+`6406ef2` reuses one matrix pack across the existing serial group loop (128 MiB
+for that real shape), without additional GEMMs or changed arithmetic. Its
+constrained operator fixture covers actual permutation, gaps, broadcast and
+physical refund; the previous all-group pack exceeds its physical cap.
+`78b703b` separately allows explicitly admitted mandatory pool scratch to use
+same-address pinned host storage after native heap OOM, retaining placement and
+physical ownership through cache reuse and release. No destructive inline pool
+trim or unadmitted/pageable fallback was added.
+
+The combined build passes eight focused GPU checks: the new packing/output and
+pinned-pool tests, Engram, shutdown, graph host mapping, MTP rollback and both
+prefill cone geometries. These establish component behavior; a new actual-model
+64K run remains required.
+
 Raw evidence is in `~/.cache/ds41-runs/official-integrated/bf16-output/`:
 `smoke-1k.json`, its memory snapshot, the incomplete `cold-64k.json`, build
 provenance and `server-gdb.log` with first-chance allocation and abort stacks.
