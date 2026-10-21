@@ -8,7 +8,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
-- **Current paged performance:** production mapped WMMA with per-lane eligibility
+- **Earlier paged performance:** production mapped WMMA with per-lane eligibility
   completed cold 64K/256 at **494.64 prefill / 8.312 decode TPS**. All outputs
   completed; both targets remain unmet. Earlier mapped scalar measured
   483.57 / 5.469, so WMMA improved full decode by about 52%.
@@ -18,13 +18,14 @@ in Git. Component correctness and full-model qualification are distinguished bel
   per-lane eligibility fix prevents another request's history length from
   changing a sequence's attention arithmetic; exact token/KV/feature/sample
   comparisons pass without relaxed tolerances.
-- **Current-build lifecycle failure:** immediately after the single cold 64K/256
+- **Resolved lifecycle failure:** immediately after the single cold 64K/256
   run, a fresh 112-token/40-output request triggered HIP illegal memory access
   in paged graph execution. Thus synthetic transition tests do not qualify the
   actual model/Engram path. Evidence is in
   `~/.cache/ds41-runs/paged-wmma/server/` (`cold-64k-256.json`,
   `post-64k-short.json`, `server-gdb.log`, source and binary/library hashes).
-  The server is stopped; subsequent two-stream checks were correctly skipped.
+  That process was stopped and its subsequent two-stream checks were skipped;
+  the fixed-build qualification below supersedes this failure.
 - **Lifecycle root cause and fix:** marker-gated per-operation synchronization
   isolated the current-build fault to raw-KV `GET_ROWS`, before its current-row
   `SET_ROWS`. The reserved placeholder index was unwritten and could retain an
@@ -47,6 +48,21 @@ in Git. Component correctness and full-model qualification are distinguished bel
   complete goal. Cold verification averaged approximately 214 ms per burst
   plus 56 ms of rejected-prefix apply/replay; eliminating expert I/O exposed
   those compute costs. Evidence: `paged-wmma/mtp-cache-12g/`.
+  A normal 128-output continuation reused 65,535 prefix tokens and measured
+  **7.611 decode TPS**, acceptance 0.683. Its 265-token suffix took 28.745 s:
+  continued suffix prefill still uses the token-wise gathered path. This is a
+  separate latency limitation, not cold-prefill throughput.
+- **Decode operator profile:** a bounded eight-output continued request at 64K
+  captured source/output shapes and event timings. Separating its 137-token
+  suffix prefill at the speculative-loop start leaves 232 ms of matrix
+  multiplication, 149 ms of attention, 116 ms of adaptive expert FFN and
+  27 ms of indexer scoring. This short sample accepted every proposal and is
+  not representative of the normal rejection rate. Per-node synchronization
+  perturbs dispatch; these are diagnostic component totals, not a throughput
+  benchmark. The next substantial change targets accepted-prefix replay after
+  rejection, with exact synthetic cache/state proofs before another model run.
+  Evidence: `paged-wmma/mtp-cache-12g/profile-64k-8.{scope,phases}.json`;
+  the normal continuation is `continued-64k-128.json`.
 - **Concurrent AR and lifecycle:** the fixed build completed two cold
   65,550-token requests in 273.94 seconds, then both continuations in 7.26
   seconds. Each continuation reused 65,549 tokens and computed only a
