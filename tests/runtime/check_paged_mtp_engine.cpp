@@ -33,12 +33,13 @@ struct Request {
     bool active = true, prefilling = true;
     Outcome outcome;
 };
-std::vector<int32_t> prompt_for(int label) {
+std::vector<int32_t> prompt_for(int label, int count = 4) {
+    std::vector<int32_t> tokens(size_t(count), 0);
     const int start = label == 1 ? 8 : 0;
-    return {start, start + 1, start + 2, start + 3};
+    for (int i = 0; i < count; ++i) tokens[size_t(i)] = (start + i) % 64;
+    return tokens;
 }
-uint64_t request_id(int label) {
-    const auto prompt = prompt_for(label);
+uint64_t request_id(int label, const std::vector<int32_t> &prompt) {
     const unsigned slot = label == 1 ? 1 : 0;
     const uint64_t generation = label == 2 ? 2 : 1;
     for (uint64_t id = 1000 * uint64_t(label + 1); ; ++id)
@@ -56,11 +57,16 @@ struct Domain {
     PrefixStoreRef checkpoint{1, 3};
     bool checkpoint_saved = false;
     int sampling_top_k = 0;
-    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0)
+    bool bulk = false, observed_bulk_round = false;
+    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false)
         : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
-          sampling_top_k(top_k) {
+          sampling_top_k(top_k), bulk(use_bulk) {
         assert(create_deepseek4_paged_cache(gpu, weights, 2, 512, 8, cache));
         engine = std::make_unique<DeepSeek4SeqEngine>(backend, *cache.pool, 512, 4);
+        if (bulk) {
+            checkpoint.tokens = 128;
+            Access::bind_bulk_component(*engine, backend, adaptive.provider);
+        }
     }
     ~Domain() {
         engine.reset();
@@ -81,8 +87,8 @@ struct Domain {
     Request & add(int label, bool restore = false, bool capture = false, int limit = 7) {
         auto request = std::make_unique<Request>();
         request->label = label;
-        request->id = request_id(label);
-        request->prompt = prompt_for(label);
+        request->prompt = prompt_for(label, bulk ? 257 : 4);
+        request->id = request_id(label, request->prompt);
         request->limit = limit;
         SamplerCfg sampler;
         sampler.temp = sampling_top_k ? .8f : 0.f;
@@ -180,6 +186,7 @@ struct Domain {
         auto result = engine->step(plan);
         if (!result.ok()) std::fprintf(stderr, "ENGINE ERROR %s\n", result.error.c_str());
         assert(result.ok());
+        observed_bulk_round |= bulk && Access::bulk_round_live(*engine);
         const auto error = validate_step_result(plan, result, 2);
         if (!error.empty()) std::fprintf(stderr, "PROTOCOL ERROR %s\n", error.c_str());
         assert(error.empty());
@@ -221,32 +228,39 @@ void compare(const Outcome & expected, const Outcome & actual) {
     assert(expected.samples == actual.samples);
 }
 Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
-                  ggml_backend_t gpu, int label, int limit, int sampling_top_k) {
-    Domain domain(backend, adaptive, gpu, sampling_top_k);
+                  ggml_backend_t gpu, int label, int limit, int sampling_top_k, bool bulk = false) {
+    Domain domain(backend, adaptive, gpu, sampling_top_k, bulk);
     if (label == 1) domain.hold_prefilling_dummy();
-    if (label == 2) domain.prime_generation();
-    auto & request = domain.add(label, false, label == 0, limit);
+    if (label == 2) {
+        if (bulk) {
+            auto & seed = domain.add(0, false, true);
+            while (seed.prefilling) domain.advance(false, false);
+            assert(domain.checkpoint_saved);
+            domain.retire(seed);
+        } else domain.prime_generation();
+    }
+    auto & request = domain.add(label, bulk && label == 2, label == 0, limit);
     int iterations = 0;
     while (request.outcome.tokens.size() < size_t(limit)) {
         domain.advance(false, false);
-        assert(++iterations < 32);
+        assert(++iterations < (bulk ? 300 : 32));
     }
     domain.retire(request);
     return request.outcome;
 }
 void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
-           ggml_backend_t gpu, bool reject, bool fallback, bool cancel, int sampling_top_k = 0) {
+           ggml_backend_t gpu, bool reject, bool fallback, bool cancel, int sampling_top_k = 0, bool bulk = false) {
     // A one-token sampled distribution has an exact q1 stream oracle despite
     // different speculative RNG consumption. Nondegenerate sampling below is
     // a lifecycle/ownership smoke, not an exact stochastic-stream claim.
     const bool exact_reference = sampling_top_k <= 1;
     Outcome ref_a, ref_b, ref_c;
     if (exact_reference) {
-        ref_a = reference(backend, adaptive, gpu, 0, cancel ? 3 : 7, sampling_top_k);
-        ref_b = reference(backend, adaptive, gpu, 1, 7, sampling_top_k);
-        ref_c = reference(backend, adaptive, gpu, 2, 7, sampling_top_k);
+        ref_a = reference(backend, adaptive, gpu, 0, cancel ? 3 : 7, sampling_top_k, bulk);
+        ref_b = reference(backend, adaptive, gpu, 1, 7, sampling_top_k, bulk);
+        ref_c = reference(backend, adaptive, gpu, 2, 7, sampling_top_k, bulk);
     }
-    Domain domain(backend, adaptive, gpu, sampling_top_k);
+    Domain domain(backend, adaptive, gpu, sampling_top_k, bulk);
     auto & a = domain.add(0, false, true, cancel ? 3 : 7);
     auto & b = domain.add(1);
     Request * c = nullptr;
@@ -266,7 +280,7 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
             if (request && request->active && request->outcome.tokens.size() == size_t(request->limit))
                 domain.retire(*request);
         if (c && !a.active && !b.active && !c->active) break;
-        assert(++iterations < 64);
+        assert(++iterations < (bulk ? 600 : 64));
     }
     if (exact_reference) {
         compare(ref_a, a.outcome); compare(ref_b, b.outcome); compare(ref_c, c->outcome);
@@ -281,10 +295,15 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
     assert(a.hash != b.hash && a.hash != c->hash);
     if (!sampling_top_k) assert(reject ? b.outcome.accepted == 0 : b.outcome.accepted > 0);
     assert(b.outcome.proposed && c->outcome.proposed);
+    if (bulk) {
+        assert(domain.observed_bulk_round);
+        assert(adaptive.bank->snapshot().stager_generation == 0);
+        assert(!Access::bulk_round_live(*domain.engine));
+    }
     domain.engine->discard_prefix_store(domain.checkpoint);
     std::fprintf(stderr,
-        "PASS actual paged SeqEngine reject%d fallback%d cancelA%d topk%d reusedslot/prefix tokens%zu/%zu/%zu "
-        "samples%zu/%zu/%zu %s\n", reject, fallback, cancel, sampling_top_k,
+        "PASS actual paged SeqEngine reject%d fallback%d cancelA%d topk%d componentbulk%d reusedslot/prefix tokens%zu/%zu/%zu "
+        "samples%zu/%zu/%zu %s\n", reject, fallback, cancel, sampling_top_k, bulk,
         a.outcome.tokens.size(), b.outcome.tokens.size(), c->outcome.tokens.size(),
         a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size(),
         exact_reference ? "q1reference cache/features/samples exact" : "nondegenerate sampled lifecycle smoke");
@@ -337,6 +356,11 @@ int main() {
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
     setenv("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1", 1);
+    setenv("LUCE_DS41_MONOLITHIC_LAYER_MAJOR", "1", 1);
+    setenv("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC", "1", 1);
+    setenv("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL", "1", 1);
+    setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH", "1", 1);
+    setenv("LUCE_DS41_CAUSAL_DECODER_TAIL", "1", 1);
     DeepSeek4BackendConfig config;
     config.device.gpu = 0;
     config.paged_attention = true;
@@ -348,7 +372,16 @@ int main() {
     std::vector<uint64_t> pointers;
     Access::initialize(backend, gpu, pointers);
     {
-        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers);
+        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30);
+        const auto &layer = Access::weights(backend).layers[0];
+        std::array<const void *, 3> bases{layer.ffn_gate_exps->data, layer.ffn_up_exps->data, layer.ffn_down_exps->data};
+        for (auto *tensor : {layer.ffn_gate_exps, layer.ffn_up_exps, layer.ffn_down_exps})
+            assert(ggml_cuda_ds41_register_expert_pointers(tensor->data, tensor->nb[2], 6));
+        for (int il = 0; il < 2; ++il)
+            adaptive.registry->bind_prefill_publication(il, [bases](void *device, uint64_t epoch, hipStream_t stream) {
+                const void *tables[3]{device, static_cast<uintptr_t *>(device) + 6, static_cast<uintptr_t *>(device) + 12};
+                return ggml_cuda_ds41_publish_expert_triple(bases.data(), tables, 6, epoch, stream);
+            });
         Access::bind_activity(backend);
         for (bool reject : {false, true}) {
             Access::install_draft(backend, gpu, reject);
@@ -359,7 +392,9 @@ int main() {
             check(backend, adaptive, gpu, reject, false, false, 1);
             check(backend, adaptive, gpu, reject, true, true, 1);
             check(backend, adaptive, gpu, reject, true, true, 8);
+            check(backend, adaptive, gpu, reject, false, false, 0, true);
             Access::release_draft(backend);
         }
+        for (auto *base : bases) ggml_cuda_ds41_unregister_expert_pointers(base);
     }
 }

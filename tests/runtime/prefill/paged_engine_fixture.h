@@ -1,6 +1,9 @@
 #pragma once
 #include "deepseek4/deepseek4_backend.h"
 #include "random_dspark_fixture.h"
+#include "deepseek4/adaptive_prefill_stager.h"
+#include "deepseek4/adaptive_mixed_registry.h"
+#include "common/mandatory_workspace_cuda_provider.h"
 
 namespace ds41_fixture {
 // The single friend seam constructs actual owned backend components. All
@@ -16,6 +19,24 @@ struct PagedEngineFixtureAccess {
         initialize_embeddings(b.w_);
         std::vector<unsigned char> zero(ggml_nbytes(b.w_.output));
         ggml_backend_tensor_set(b.w_.output, zero.data(), 0, zero.size());
+    }
+    // Explicit component dependency construction, not fixed full-model
+    // platform qualification. These are the actual accounted provider/bank.
+    static void bind_bulk_component(luce::common::DeepSeek4SeqEngine &engine,
+                                    luce::common::DeepSeek4Backend &b,
+                                    const std::shared_ptr<luce::common::MandatoryWorkspaceCudaProvider> &provider) {
+        const auto bank = provider->bank();
+        const auto snapshot = bank->snapshot();
+        if (snapshot.opaque != size_t(1) << 30 || snapshot.capacity != b.w_.admitted_workspace_capacity ||
+            !bank->ready_for_staging() || !b.w_.adaptive_runtime || engine.adaptive_stager_)
+            throw std::logic_error("invalid actual bulk component workspace contract");
+        engine.adaptive_stager_ = luce::common::AdaptivePrefillStager::create(
+            b.w_.adaptive_runtime->owner_metadata_pool(), bank, b.backend_, b.cfg_.device.gpu,
+            b.w_, engine.max_context());
+        engine.adaptive_bulk_prefill_ = true;
+    }
+    static bool bulk_round_live(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.adaptive_stager_slot_ >= 0;
     }
     static void bind_activity(luce::common::DeepSeek4Backend & b) {
         b.publish_foreground_handle();

@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+namespace ds41_fixture { struct PagedEngineFixtureAccess; }
+
 namespace luce::common {
 class AdaptivePrefillStager;
 class PinnedGraphMetadata;
@@ -42,6 +44,7 @@ struct DeepSeek4StagedPrefill {
 // DeepSeek4PagedCache; this class owns only scheduler-facing slot state and
 // the host mirror of the model's block table.
 class DeepSeek4SeqEngine final : public SeqEngine {
+    friend struct ::ds41_fixture::PagedEngineFixtureAccess;
 public:
     DeepSeek4SeqEngine(DeepSeek4Backend & backend, PagedKvPool & pool,
                        int max_ctx, uint32_t table_stride);
