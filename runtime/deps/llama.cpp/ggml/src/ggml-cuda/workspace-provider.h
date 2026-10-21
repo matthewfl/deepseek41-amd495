@@ -17,6 +17,7 @@ class ggml_cuda_workspace_binding {
     public:
         tracked(ggml_cuda_workspace_binding *b,std::unique_ptr<ggml_cuda_workspace_reservation> p):binding_(b),inner_(std::move(p)){}
         ~tracked() override {inner_.reset();binding_->done();}
+        bool allows_locked_host_mapping() const noexcept override {return inner_->allows_locked_host_mapping();}
         void mark_materialized() noexcept override {inner_->mark_materialized();}
         void mark_materialized_device(bool charged) noexcept override {inner_->mark_materialized_device(charged);}
         void retire_after_physical_free() noexcept override {inner_->retire_after_physical_free();}

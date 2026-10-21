@@ -1,6 +1,7 @@
 #include "common/mandatory_workspace_cuda_provider.h"
 #include "ggml-cuda.h"
 #include "ggml-backend.h"
+#include "workspace-provider.h"
 #include <hip/hip_runtime.h>
 #include <cassert>
 #include <cstdio>
@@ -42,6 +43,18 @@ int main(){
     auto pool=PinnedOwnerPool::create();auto bank=MandatoryWorkspaceBank::create_pinned(pool,256*MiB);
     auto provider=std::make_shared<ForcedPlacement>();
     provider->delegate=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,bank,MiB,pool);
+    // Serving receives a tracked reservation, not the provider's inner ticket.
+    // Placement capabilities must survive this exact production wrapper.
+    ggml_cuda_workspace_binding binding;
+    assert(binding.set(provider->delegate));
+    auto admitted=binding.reserve(4096,ggml_cuda_workspace_kind::GraphBuffer);
+    assert(admitted && admitted->allows_locked_host_mapping());
+    admitted.reset();
+    assert(binding.set(provider));
+    auto restricted=binding.reserve(4096,ggml_cuda_workspace_kind::GraphBuffer);
+    assert(restricted && !restricted->allows_locked_host_mapping());
+    restricted.reset();
+    assert(binding.set(nullptr));
     assert(ggml_backend_cuda_set_workspace_provider(backend,provider));
     const auto buft=ggml_backend_get_default_buffer_type(backend);
     auto native=ggml_backend_buft_alloc_buffer(buft,bytes);assert(native);
