@@ -10614,7 +10614,7 @@ void deepseek4_release_paged_gathered_runtime(DeepSeek4PagedCache & cache) {
 
 // Owner-only admission boundary. Peer graph arenas are reproducible; paged
 // KV/compressor/Engram/slot state remains owned by the untouched paged cache.
-static void ds4_retire_peer_graphs(ggml_backend_t backend, DeepSeek4LayerMajorBand *band,
+static void ds4_retire_peer_graphs(ggml_backend_t backend, const DeepSeek4LayerMajorBand *band,
                                    int layer) {
     if (!band || !band->retire_peer_graphs)
         return;
