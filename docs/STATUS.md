@@ -23,6 +23,13 @@ in Git. Component correctness and full-model qualification are distinguished bel
   The following fresh 112/40 request completed at **14.928 decode TPS**,
   with healthy readiness and no demand or swap. The 1K/32 smoke measured
   184.196 prefill / 12.343 decode TPS.
+  A subsequent 65,800-token continuation generated all 128 outputs at
+  **9.630 decode TPS**, acceptance0.6786. It reused65,535 prompt tokens but
+  recomputed265 tokens in28.723 s. Thus the cold benchmark clears both goals,
+  while the continued workload remains below the decode target. The current
+  scheduler intentionally discards generated KV on retirement and publishes
+  prompt checkpoints only; completion-prefix reuse is being implemented with
+  consumed/delivered-token validation. Evidence: `continued-64k-128.json`.
   Evidence: `~/.cache/ds41-runs/paged-wmma/mtp-prefix-commit/`
   (`cold-64k-256.json`, matching metrics, `post-64k-short.json`,
   `build-evidence.json`, `server-gdb.log`). Binary SHA256:
