@@ -4,8 +4,6 @@
 #include "ggml-cuda.h"
 #include "ggml-alloc.h"
 #include "ggml-quants.h"
-#include <hip/hip_runtime.h>
-#include <hipblas/hipblas.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -15,6 +13,9 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+// ROCm defines __noinline__; parse standard C++ headers before those macros.
+#include <hip/hip_runtime.h>
+#include <hipblas/hipblas.h>
 static void need(bool value, const char *message) {
     if (!value)
         throw std::runtime_error(message);
