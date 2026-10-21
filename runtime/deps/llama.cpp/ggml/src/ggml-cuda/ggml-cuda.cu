@@ -1,4 +1,5 @@
 #include "ggml-cuda.h"
+#include "ggml-cuda-workspace.h"
 #include "ggml-cuda-ds41-prefill.h"
 #include "ggml-impl.h"
 #include "ggml-backend-impl.h"
