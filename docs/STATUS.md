@@ -37,8 +37,41 @@ in Git. Component correctness and full-model qualification are distinguished bel
   timing overlay or diagnostic execution-memory override in this run.
   Evidence: `~/.cache/ds41-runs/paged-wmma/production-floor/` (all request JSON,
   matching metrics, build manifest and GDB log). Decode remains the next
-  performance priority; a bounded same-process adaptation/restart qualifier
-  is running before further native relinks.
+  performance priority. The bounded learning/restart qualifier has finished;
+  its result and the subsequent short concurrency checks are recorded below.
+- **Subsequent bounded lifecycle checks:** The normal run completed a 32-request
+  learning cohort plus its owner probe. It published and saved an improved compact
+  candidate for layer 0/expert 237: current held-out NMSE improved from
+  0.111891876 to 0.101354864 and older held-out NMSE from 0.122751275 to
+  0.115529514. The candidate ID is
+  `1e3448fb22822b1e22ba3e15ffbbb0a75208630a5727b85da30c9421075893ed`.
+  The bounded run did **not** establish fresh validation/publication of an artifact
+  present before process startup; this restart requirement remains inconclusive.
+  These are expert-local approximation measurements, not full-model quality.
+  The server was stopped after recording final metrics; the qualifier is no
+  longer running. Evidence: `paged-wmma/production-floor/learning-cold-reuse.json`.
+
+  Short two-stream cold requests passed their runtime and behavioral screen.
+  One continued pair witnessed two actual decoders, retained both prefixes and
+  completed both 64-token outputs, but one stream refused the synthetic key
+  request. The behavioral screen therefore failed; refusal is not proof of KV
+  corruption or cross-stream leakage. A separate direct-prompt pair exposed a
+  real checkpoint retention defect: completion publication evicted the other
+  conversation with a two-entry cache. Paged launch now uses the already-admitted
+  four-checkpoint capacity; serial launch retains one entry. All 18 launcher CPU
+  tests pass, including MTP at concurrency 1 through 4. Actual HTTP qualification
+  of that fix is pending. Failed screens remain in
+  `paged-wmma/production-floor/pair-{1k,1k-continued,direct-1k,direct-1k-continued}/`.
+- **Batched mapped attention, operator qualification:** The existing WMMA
+  implementation now admits consecutive q2/q3 queries. Forty-eight synthetic
+  32K/64K cases cover both compression ratios, selected-row overlap, query scales,
+  independent original q1 windows and poisoned future rows. Outputs were exact
+  in these cases. Warm complete operator timing, including raw-row assembly,
+  improved by median **1.93× for q2 / 2.87× for q3**. Controls contain all q1 nodes
+  in one graph; this is not a comparison against separate backend calls.
+  These results do **not** establish cold-cache or whole-model gains. Production
+  graph batching is being checked separately before integration and model loading.
+  Evidence: `paged-attention-batch/{oracle-gdb.log,results.json}`.
 - **Production workspace admission implemented:** `d537c45` derives a complete
   supported-profile execution floor from authenticated target/draft descriptors.
   The official header-only query reports **14,116,667,392 bytes** of execution
