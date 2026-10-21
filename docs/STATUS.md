@@ -40,6 +40,22 @@ in Git. Component correctness and full-model qualification are distinguished bel
   optional-before-baseline pressure ordering and broader quality qualification
   still have their separate outstanding evidence. See
   [execution-workspace-sizing.md](execution-workspace-sizing.md).
+- **Completion reuse / q4 full-model follow-up:** product `99c86bb` with the
+  same 12 GiB diagnostic allowance and an explicit `LUCE_DS4_SPEC_Q=4` completed
+  cold 65,536/256 at **498.811 prefill / 9.984 decode TPS**, acceptance 0.7243.
+  The 65,800/128 continuation reused **65,791 tokens**, computing only **9**
+  in 1.0065 s, versus 265 in 28.723 s before completion-prefix capture. It
+  generated all 128 outputs at **8.725 decode TPS**, acceptance 0.6344.
+  A fresh 112/40 request then completed at 14.880 decode TPS. All baseline
+  groups remained resident, demand loads/waits and swap stayed zero, and no
+  timing overlay was loaded. These measurements qualify actual HTTP completion
+  reuse, but do **not** establish a q4 throughput improvement or meet either
+  cold target in this run. Different acceptance prevents attributing the rate
+  change solely to the projection kernel. The q4 cap remains an experiment;
+  the normal default is unchanged. Binary SHA256:
+  `e81b817eea2a870fa57f945faa3770afe37b24f6c8d76aec3da020730c0d3f60`.
+  Evidence: `~/.cache/ds41-runs/paged-wmma/mtp-completion-q4/` (request JSON,
+  corresponding metrics, build manifest and GDB log).
 - **Generated KV reuse:** `312ad2d` adds completion-prefix capture to the
   paged HTTP scheduler using the existing cache transaction and engine-owned
   snapshot machinery. Only the exact consumed prefix matching delivered token
@@ -48,8 +64,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
   excluded when unsafe. The bounded engine fixture passes exact restored KV,
   feature, position and next-token comparisons against cold q1 execution;
   baseline/wide/WMMA controls also passed (four GPU checks in 14.38 s under GDB).
-  The focused CPU eligibility test passes. Actual HTTP continuation reuse is
-  still pending the next full-model load. Evidence:
+  The focused CPU eligibility test passes. The full-model HTTP follow-up above
+  confirms generated-prefix reuse. Component evidence:
   `~/.cache/ds41-runs/completion-kv-gpu-312ad2d/`.
 - **Wider-width investigation:** three actual native-MXFP8 projection shapes
   with synthetic weights were measured under the same production TLS overrides
@@ -64,7 +80,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
   columns, fell from 1.575 to 1.178 ms. All 12 q2–5 comparisons remain bit-exact
   to ordinary q1. Completion, wide, WMMA and mixed-FFN engine fixtures passed
   under GDB. This is an operator improvement, not a measured server TPS gain.
-  The next model run uses the existing q4 cap and completion-prefix reuse.
+  The full-model follow-up above did not establish a server TPS improvement.
   Evidence: `~/.cache/ds41-runs/guarded-q4-gpu-99c86bb/`.
 - **Accepted-prefix commit:** `c2e9a80` replaces rejected-prefix target
   replay with admitted per-prefix numerical state images. Tiny GPU tests caught
