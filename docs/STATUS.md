@@ -52,6 +52,12 @@ An automatic locked-host mapping fallback for already-admitted graph buffers is
 now implemented; its allocator/kernel fixture passes and a new full-model
 retry is loading. It preserves explicit physical admission and does not enable pageable
 managed-memory fallback.
+The first fallback-enabled full-model retry still failed because the tracked
+reservation wrapper did not forward its provider's placement permission. The
+original GPU test forced explicit placement and missed that integration seam.
+The wrapper now forwards the capability, and a regression checks both permitted
+and denied tickets through the same binding used by serving. The corrected GPU
+test passes; another full-model retry is loading. No 64K rate is established yet.
 The 64 MiB GPU copy fixture measured 243.0 GB/s native-to-native, 239.4 GB/s
 native-to-mapped, and 238.0 GB/s mapped-to-native, counting read plus write bytes.
 This supports the placement choice on this UMA machine; it is not an inference
@@ -86,7 +92,7 @@ measurements are comparison evidence, not current-build acceptance results.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 29/29 targets pass, including real
+- Latest completed integrated CPU run: 30/30 targets pass, including real
   checkpoint-converter byte/resume checks and pinned arena retirement.
 - Native model-free HTTP/disk lifecycle and CLI checks pass against the
   repository-built server sources. Tests cover streaming, continuation without
