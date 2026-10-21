@@ -112,7 +112,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::mutex mtp_transition_mutex_;
     std::atomic<bool> mtp_transition_{false}, promotion_loading_{false};
     std::atomic<long> mtp_owner_control_tid_{0};
-    std::atomic<uint64_t> future_mtp_bytes_{8ull << 30}, resident_mtp_bytes_{0}, mtp_epoch_{0};
+    std::atomic<uint64_t> future_mtp_bytes_{0}, resident_mtp_bytes_{0}, mtp_epoch_{0};
     uint64_t monitor_mtp_epoch_ = 0; // Only accessed on monitor thread.
 
     std::mutex shutdown_mutex_;
@@ -205,7 +205,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         hipEvent_t event = nullptr;
     };
     int dim_, inter_, experts_, device_;
-    size_t hot_cap_, active_hot_ = 0, active_owned_bytes_ = 0, fallback_hidden_bytes_ = 0,
+    std::atomic<size_t> hot_cap_;
+    size_t active_hot_ = 0, active_owned_bytes_ = 0, fallback_hidden_bytes_ = 0,
                      version_bytes_ = 0, pending_reserved_ = 0;
     std::pmr::vector<Key> active_hot_keys_;
     CompactCapacityIntent compact_capacity_;
@@ -289,6 +290,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     void schedule_wanted();
 
     void consume_pressure();
+    uint64_t unallocated_execution_reserve();
     void apply_demotions();
 
     void publish_ready_versions();
@@ -332,11 +334,12 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         global_quality_baseline_ready_ = !global_quality_enabled_;
         publish_global_quality_metrics();
         if (dim < 256 || dim > 8192 || dim % 256 || inter < 256 || inter > 8192 || inter % 256 ||
-            experts < 1 || experts > 4096 || !load_ || hot_cap > 2ull << 30)
+            experts < 1 || experts > 4096 || !load_)
             throw std::invalid_argument("invalid bounded native expert registry");
         const size_t page = size_t(::sysconf(_SC_PAGESIZE));
         version_bytes_ = ((expected_bytes(0) * 3 + expected_bytes(3) * 3 + page - 1) / page) * page;
-        active_hot_keys_.reserve(hot_cap_ / (size_t(dim_) * inter_ * (66 * 2 + 84) / 256) + 2);
+        active_hot_keys_.reserve(std::min<size_t>(size_t(experts_) * 64,
+            hot_cap / (size_t(dim_) * inter_ * (66 * 2 + 84) / 256) + 2));
         // A bounded subset of the loader-admitted >=8GiB inference workspace.
         // Initially all256MiB are committed: no snapshot borrowing is possible
         // until the sole decode owner presents an actual trimmed-free receipt.
@@ -350,7 +353,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 monitor_ = std::make_unique<common::LinuxPressureMonitor>(
                     [this] {
                         monitor_mtp_epoch_ = mtp_epoch_.load();
+                        const auto reserve_before = unallocated_execution_reserve();
                         monitor_sample_ = common::LinuxPressureProbe{}.sample();
+                        monitor_sample_.additional_reserve = future_mtp_bytes_.load() +
+                            std::max(reserve_before, unallocated_execution_reserve());
                         return monitor_sample_;
                     },
                     [this](const common::LinuxPressureDecision &decision) {
@@ -359,7 +365,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                             return; // Never republish a pre-allocation sample.
                         auto current = decision;
                         if (std::min(monitor_sample_.available, monitor_sample_.cgroup_headroom) <
-                            host_reserve + future_mtp_bytes_.load()) {
+                            host_reserve + future_mtp_bytes_.load() + unallocated_execution_reserve()) {
                             current.pause_promotions = true;
                             if (!current.severe)
                                 current.reason = common::PressureReason::moderate;
@@ -373,7 +379,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                             loans->publish(monitor_sample_, current);
                     },
                     common::LinuxPressurePolicy(host_reserve), std::chrono::seconds(1),
-                    mtp_reserve);
+                    0);
             worker_ = std::thread([this] { work(); });
         } catch (...) {
             if (monitor_)

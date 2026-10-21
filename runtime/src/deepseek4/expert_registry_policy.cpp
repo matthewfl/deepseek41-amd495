@@ -203,28 +203,32 @@ void AdaptiveMixedRegistry::consume_pressure() {
     if (!pending)
         return;
     wake_.notify_one();
-    if (!decision.severe || !decision.reclaim_bytes)
+    const auto allowance = common::expert_memory_allowance(budget_.stats()[0], decision);
+    hot_cap_.store(size_t(allowance.limit));
+    budget_.set_limit(size_t(allowance.limit));
+    if (!allowance.reclaim)
         return;
     struct Candidate {
         Key key;
-        uint64_t count, last;
+        double frequency;
+        uint64_t last;
     };
     std::pmr::vector<Candidate> candidates(owner_pool_->resource());
     for (auto &entry : layers_)
         for (int expert = 0; expert < experts_; ++expert)
             if (entry.second->active[expert].storage) {
                 const auto &use = entry.second->usage[expert];
-                candidates.push_back({{entry.first, expert}, use.count, use.last_window});
+                candidates.push_back({{entry.first, expert}, use.frequency, use.last_window});
             }
     std::sort(candidates.begin(), candidates.end(), [](const Candidate &a, const Candidate &b) {
-        return a.count < b.count || (a.count == b.count && a.last < b.last);
+        return a.frequency < b.frequency || (a.frequency == b.frequency && a.last < b.last);
     });
     size_t selected = 0;
     for (const auto &candidate : candidates) {
         const auto &active = layers_.at(candidate.key.layer)->active[candidate.key.expert];
         if (pending_demotions_.insert(candidate.key).second)
             selected += active.storage->charged_bytes();
-        if (selected >= decision.reclaim_bytes)
+        if (selected >= allowance.reclaim)
             break;
     }
     // Pending intent survives a layer's in-flight publication staging event.

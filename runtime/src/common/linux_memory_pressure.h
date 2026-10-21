@@ -20,6 +20,7 @@ struct LinuxPressureSample {
     uint64_t cgroup_headroom = UINT64_MAX;
     uint64_t cgroup_high_events = 0, cgroup_oom_events = 0;
     uint64_t process_locked = 0, process_swap = 0;
+    uint64_t additional_reserve = 0;
     double some_avg10 = 0, full_avg10 = 0;
 };
 enum class PressureReason { quiet, moderate, severe, recovery, unavailable };
@@ -28,6 +29,9 @@ struct LinuxPressureDecision {
     bool severe = false;
     uint64_t reclaim_bytes = 0;
     PressureReason reason = PressureReason::unavailable;
+    // Spendable physical headroom after host and not-yet-materialized reserves.
+    // Updated by the background probe; UINT64_MAX means no usable sample.
+    uint64_t optional_headroom = UINT64_MAX;
 };
 
 class LinuxPressureProbe {
@@ -135,21 +139,55 @@ public:
         const bool oom = initialized_ && sample.cgroup_oom_events > last_oom_;
         initialized_ = true; last_high_ = sample.cgroup_high_events; last_oom_ = sample.cgroup_oom_events;
         const auto headroom = std::min(sample.available,sample.cgroup_headroom);
-        const bool severe = headroom < reserve_ || sample.full_avg10 >= 1 || oom;
-        const uint64_t admission = future_reserve_ > UINT64_MAX - reserve_ ? UINT64_MAX : reserve_ + future_reserve_;
+        const bool severe = headroom < reserve_ || sample.full_avg10 >= 1 || oom ||
+                            sample.process_swap != 0;
+        const uint64_t future = std::max(future_reserve_, sample.additional_reserve);
+        const uint64_t admission = future > UINT64_MAX - reserve_ ? UINT64_MAX : reserve_ + future;
         const bool moderate = severe || headroom < admission || sample.some_avg10 >= 5 || high;
         if (moderate) {
             last_pressure_ = now;
             // Only physical deficits prescribe a byte target. PSI/event-only
             // pressure signals urgency; the owner chooses optional eviction.
             return {true,severe,headroom < reserve_ ? reserve_-headroom : 0,
-                    severe ? PressureReason::severe : PressureReason::moderate};
+                    severe ? PressureReason::severe : PressureReason::moderate,
+                    headroom > admission ? headroom-admission : 0};
         }
         if (last_pressure_ != std::chrono::steady_clock::time_point{} && now-last_pressure_ < recovery_)
-            return {true,false,0,PressureReason::recovery};
-        return {false,false,0,PressureReason::quiet};
+            return {true,false,0,PressureReason::recovery,
+                    headroom > admission ? headroom-admission : 0};
+        return {false,false,0,PressureReason::quiet,headroom-admission};
     }
 };
+
+// Optional expert capacity is a moving admission window, not a configured cache
+// size. Physical samples already include currently pinned owners, so add only
+// genuinely free headroom. A bounded allocation runway prevents a quiet sample
+// from authorizing a burst consuming all spare memory before the next poll.
+struct ExpertMemoryAllowance {
+    uint64_t limit = 0;
+    uint64_t reclaim = 0;
+};
+inline ExpertMemoryAllowance expert_memory_allowance(
+        uint64_t owned, const LinuxPressureDecision &decision) {
+    constexpr uint64_t runway = 1ull << 30;
+    constexpr uint64_t pressure_step = 64ull << 20;
+    if (decision.reason == PressureReason::unavailable)
+        return {owned, 0}; // Telemetry failure freezes new allocation, not inference.
+    if (decision.pause_promotions || decision.severe) {
+        // Recovery hysteresis pauses allocation without repeatedly draining a
+        // healthy resident set. Active PSI/events with no byte deficit still
+        // require optional reclamation to relieve pressure.
+        uint64_t reclaim = decision.reclaim_bytes;
+        if (decision.reason == PressureReason::moderate ||
+            decision.reason == PressureReason::severe)
+            reclaim = std::max(reclaim, std::min(runway, std::max(pressure_step, owned / 8)));
+        reclaim = std::min(owned, reclaim);
+        return {owned-reclaim, reclaim};
+    }
+    const uint64_t growth = decision.optional_headroom == UINT64_MAX ? 0 :
+        std::min(runway, decision.optional_headroom);
+    return {owned > UINT64_MAX-growth ? UINT64_MAX : owned+growth, 0};
+}
 
 // Callback runs on this worker and must only enqueue/store a pending decision.
 // Never mutate GPU pointers, launch graphs, or destroy this sampler in callback.

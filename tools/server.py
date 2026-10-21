@@ -27,7 +27,6 @@ class ServerConfig:
     chunk: int = 8192
     threads: int = 32
     concurrency: int = 1
-    hot_mib: int = 256
 
     @classmethod
     def read(cls, path: Path) -> ServerConfig:
@@ -37,7 +36,7 @@ class ServerConfig:
         allowed = {
             "model": {"checkpoint", "prepared_model", "hot_index"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
-            "adaptive": {"state", "hot_mib"},
+            "adaptive": {"state"},
         }
         if data.keys() - allowed.keys():
             raise ValueError("unknown configuration section")
@@ -76,7 +75,6 @@ class ServerConfig:
             chunk=integer(server, "chunk", 8192, 6, 8192),
             threads=integer(server, "threads", 32, 1, 32),
             concurrency=integer(server, "concurrency", 1, 1, 4),
-            hot_mib=integer(adaptive, "hot_mib", 256, 64, 2048),
         )
         if config.chunk > config.context:
             raise ValueError("chunk must not exceed context")
@@ -104,7 +102,6 @@ class ServerConfig:
                and key != "LD_LIBRARY_PATH"}
         env.update(EXECUTOR_DEFAULTS)
         env["OMP_NUM_THREADS"] = str(self.threads)
-        env["LUCE_DS41_NATIVE_HOT_MIB"] = str(self.hot_mib)
         env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
         if self.hot_index is not None:
             env["LUCE_DS41_NATIVE_HOT_INDEX"] = str(self.hot_index)

@@ -2476,7 +2476,7 @@ bool load_deepseek4_gguf_partial(const std::string & path,
         const char * value=std::getenv(key);return value && std::strcmp(value,"1")==0;
     };
     if (adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
-        const uint64_t mtp_reserve = 8ull << 30; // native-value MTP artifact is 7.913GiB; reserve full 8GiB before materialization
+        const uint64_t mtp_reserve = 0; // Draft loading owns its explicit 8GiB reserve transition.
         const uint64_t workspace_and_io = luce::deepseek4::diagnostic_workspace_bytes(out.admitted_diagnostic_max_context); // default64K plan16GiB; explicit <=512 diagnostic8GiB
         const uint64_t host_reserve = 8ull<<30;
         const uint64_t cpu_embedding = tok_embd_alloc_idx != SIZE_MAX && !allocs[tok_embd_alloc_idx].upload_to_backend
@@ -2512,20 +2512,15 @@ bool load_deepseek4_gguf_partial(const std::string & path,
             const char * hot_index=std::getenv("LUCE_DS41_NATIVE_HOT_INDEX");
             if(hot_index&&*hot_index){
                 if(!adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN"))throw std::runtime_error("native hot index requires typed mixed FFN");
-                uint64_t requested=256ull<<20;
-                if(const char * value=std::getenv("LUCE_DS41_NATIVE_HOT_MIB")){
-                    char * end=nullptr;errno=0;const auto mib=std::strtoull(value,&end,10);
-                    if(errno||!end||*end||mib<32||mib>2048)throw std::runtime_error("native hot budget must be32..2048MiB");
-                    requested=mib<<20;
-                }
+                // Initial allowance is discovered from physical/cgroup surplus.
+                // The registry resamples it continuously after model loading;
+                // this is not a permanent cache size or a user policy knob.
                 const uint64_t surplus=available>required?available-required:0;
-                out.adaptive_hot_cap_bytes=size_t(std::min(requested,surplus));
-                if(adaptive_enabled("LUCE_DS41_CAPTURE_SAMPLES")) {
-                    if(out.adaptive_hot_cap_bytes<(96ull<<20))throw std::runtime_error("sampling requires64MiB idlequant reserve and32MiB hotcache");
-                    out.adaptive_hot_cap_bytes-=64ull<<20;
-                }
-                if(out.adaptive_hot_cap_bytes<(32ull<<20))throw std::runtime_error("no admissible native hot cache after retained baseline/MTP/workspace/host reserves");
-                std::fprintf(stderr,"[ds41-adaptive-admission] native_hot_requested=%.3fGiB native_hot_admitted=%.3fGiB from startup surplus; no baseline credit\n",requested/1073741824.,out.adaptive_hot_cap_bytes/1073741824.);
+                const uint64_t calibration=adaptive_enabled("LUCE_DS41_CAPTURE_SAMPLES")
+                    ? (64ull<<20) : 0;
+                out.adaptive_hot_cap_bytes=size_t(std::min<uint64_t>(1ull<<30,
+                    surplus>calibration?surplus-calibration:0));
+                std::fprintf(stderr,"[ds41-adaptive-admission] initial_optional_allowance=%.3fGiB; runtime follows Linux pressure\n",out.adaptive_hot_cap_bytes/1073741824.);
             }
             if (required>available) {
                 set_last_error("adaptive physical/cgroup memory admission failed before weight load; select a smaller baseline or reduce concurrent host load");

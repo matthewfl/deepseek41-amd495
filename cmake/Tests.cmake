@@ -25,7 +25,7 @@ endforeach()
 
 ds41_cpu_test(ds41-worker-boundary tests/runtime/check_worker_boundary.cpp)
 
-foreach(test IN ITEMS hot_policy policy_decay focus_policy focus_replacement
+foreach(test IN ITEMS memory_pressure hot_policy policy_decay focus_policy focus_replacement
         expert_quantizer
         expert_candidate quantizer_arena)
     ds41_cpu_test(ds41-${test} tests/runtime/check_${test}.cpp)

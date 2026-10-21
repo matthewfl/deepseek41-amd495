@@ -3,6 +3,18 @@
 
 namespace luce::deepseek4 {
 
+uint64_t AdaptiveMixedRegistry::unallocated_execution_reserve() {
+    std::shared_ptr<common::MandatoryWorkspaceBank> bank;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        bank = mandatory_workspace_bank_;
+    }
+    if (!bank)
+        return 16ull << 30; // Conservative until the admitted bank is bound.
+    const auto snapshot = bank->snapshot();
+    return snapshot.capacity > snapshot.physical ? snapshot.capacity-snapshot.physical : 0;
+}
+
 void AdaptiveMixedRegistry::bind_baseline_catalog(
     std::shared_ptr<common::VmmBaselineCatalog> catalog, size_t group_experts) {
     if (!catalog || !group_experts || coverage_worker_.joinable() || owner_ != std::thread::id{})
@@ -121,6 +133,8 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     if (mtp_transition_.exchange(true))
         throw std::logic_error("MTP transition already active");
     mtp_owner_control_tid_ = 0;
+    if (!resident_mtp_bytes_.load())
+        future_mtp_bytes_.store(mtp_reserve);
     ++mtp_epoch_;
     maintenance_state_->pressure.store(true);
     ++maintenance_state_->generation;
@@ -169,7 +183,7 @@ void AdaptiveMixedRegistry::set_mtp_materialized_bytes(uint64_t actual) {
     std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
     if (!mtp_transition_quiescent() || actual > mtp_reserve)
         throw std::logic_error("invalid MTP materialization boundary");
-    const uint64_t future = actual ? 0 : mtp_reserve;
+    const uint64_t future = 0; // Unloaded MTP is not a permanent physical reservation.
     resident_mtp_bytes_.store(actual);
     future_mtp_bytes_.store(future);
     ++mtp_epoch_;
@@ -187,6 +201,17 @@ void AdaptiveMixedRegistry::finish_mtp_reserve_transition() {
     std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
     if (!mtp_transition_quiescent())
         throw std::logic_error("MTP transition not drained");
+    if (!resident_mtp_bytes_.load()) {
+        future_mtp_bytes_.store(0);
+        if (monitor_)
+            monitor_->set_future_reserve(0);
+        if (auto loans = std::atomic_load(&optional_workspace_))
+            loans->set_fixed_unallocated_reserve(host_reserve);
+        if (auto loans = std::atomic_load(&quality_workspace_))
+            loans->set_fixed_unallocated_reserve(host_reserve);
+        if (auto loans = std::atomic_load(&mtp_decode_workspace_))
+            loans->set_fixed_unallocated_reserve(host_reserve);
+    }
     ++mtp_epoch_; // Discard physical samples taken before complete allocation/free.
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -219,11 +244,12 @@ void AdaptiveMixedRegistry::bind_mandatory_workspace(
 
 void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision &decision) {
     auto catalog = std::atomic_load(&baseline_catalog_);
-    if (decision.severe) {
+    // Reclaim optional upgrades first. Baseline holes interrupt serving and
+    // are justified only after optional owners have actually retired and a
+    // subsequent physical sample still reports a host-reserve deficit.
+    if (decision.severe && decision.reclaim_bytes && budget_.stats()[0] == 0 && catalog) {
         severe_cancel_.store(true, std::memory_order_release);
-        if (catalog)
-            catalog->request_severe_reclaim(
-                std::max<uint64_t>(decision.reclaim_bytes, 64ull << 20));
+        catalog->request_severe_reclaim(decision.reclaim_bytes);
     }
     if (catalog)
         catalog->set_recovery_allowed(!decision.pause_promotions && !decision.severe);

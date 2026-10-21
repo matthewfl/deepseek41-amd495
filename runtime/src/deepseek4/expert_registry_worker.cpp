@@ -60,12 +60,14 @@ void AdaptiveMixedRegistry::work() {
         } loading_guard{promotion_loading_};
         bool reservation_held = true;
         try {
+            const auto workspace_before = unallocated_execution_reserve();
             const auto sample = common::LinuxPressureProbe{}.sample();
             const uint64_t available = std::min(sample.available, sample.cgroup_headroom);
-            const uint64_t reserve = host_reserve + future_mtp_bytes_.load();
+            const uint64_t reserve = host_reserve + future_mtp_bytes_.load() +
+                std::max(workspace_before, unallocated_execution_reserve());
             const auto used = budget_.stats()[0];
             const uint64_t room = available > reserve ? available - reserve : 0;
-            budget_.set_limit(std::min<uint64_t>(hot_cap_, used + room));
+            budget_.set_limit(std::min<uint64_t>(hot_cap_.load(), used + room));
             // Native file validation and six bounded reads are exclusively here.
             const auto admitted = budget_.stats();
             if (admitted[0] > admitted[1] || version_bytes_ > admitted[1] - admitted[0])
