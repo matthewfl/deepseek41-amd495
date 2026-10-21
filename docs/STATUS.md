@@ -8,11 +8,12 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
-- **Concurrent AR:** two cold 64K requests pass runtime and private-marker
-  isolation, but each ended naturally after 13 outputs. Decode throughput is
-  not qualified. Their immediate continuation failed workspace-bank admission.
-- **Current rerun:** revision `75d64f3` is **IN PROGRESS**, using
-  `official-integrated/concurrent-admitted/bank-lru-fixed/`. No result is claimed.
+- **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
+  runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
+  Early EOS leaves concurrent decode throughput unqualified.
+- **Current rerun:** revision `75d64f3` completed the cold pair in 293.15 seconds and
+  the continued pair in 27.19 seconds. A bounded learning cohort is now running
+  on the same loaded process; no learning result is claimed yet.
 - **MTP:** normal local 2..4-stream launch is now implemented and enabled after
   component tests. Current-build full-model MTP, continued MTP and speed remain
   unqualified. Earlier serial full-model MTP was slower than AR.
@@ -30,7 +31,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
 | Preparation and precision | Official BF16 and FP8 values/scales are preserved through supported native layouts. Compact baseline uses IQ2_XXS gate/up and Q2_K down; native FP4 upgrades retain original scales. Engram stays on NVMe. | Broad full-model quality and additional compact tiers. |
 | Adaptive experts | Every routed expert uses its best loaded representation. Background loading and per-invocation leases protect replacements. Under extreme pressure missing baseline groups demand-load rather than rejecting otherwise valid requests. No per-sequence expert-version roster is retained. | Full-model pressure latency, eviction and coverage recovery. |
 | Memory ownership | Persistent inference payloads use admitted pinned/native owners. Linux available memory, PSI and cgroup signals drive optional allowance; optional work retires before mandatory inference. Startup derives concurrent/MTP ownership from actual geometry and draft metadata. | Controlled host-pressure acceptance and recovery without swapping. |
-| KV and prefix reuse | Serial continuation retains a live alias. Paged prefixes share complete compressed pages, copy a private partial page and snapshot bounded raw/compressor/indexer/Engram state. Expert upgrades do not rewrite KV. | Current-build full-model concurrent continuation. |
+| KV and prefix reuse | Serial continuation retains a live alias. Paged prefixes share complete compressed pages, copy a private partial page and snapshot bounded raw/compressor/indexer/Engram state. Expert upgrades do not rewrite KV. | Passed two-stream 64K continuation; broader reuse and MTP remain pending. |
 | Cold prefill | Shared dependency-cone planning reduces redundant FFN rows. Bulk checkpoint/resume preserves bounded state and target-feature tails without token-wise processing of a long cold suffix. | Current-build concurrent performance. Very long restored suffixes still use gathered prefill. |
 | MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, rollback/replay, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Full-model normal-launch concurrency, cache reuse and useful speed. |
 | Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Cold-process candidate reuse and long-run adaptation quality. |
@@ -89,7 +90,16 @@ The constrained **2 GiB** GPU test now passes **43 changing rounds**, with exact
 two-slot tokens, KV, features and learning samples against isolated q1 execution.
 Peak bank ownership is 2,147,454,976 bytes. Actual host-metadata and native-arena
 evictions occur; this closes the reproduced component failure, not full-model
-acceptance. The current `bank-lru-fixed` rerun tests that remaining boundary.
+acceptance. The `bank-lru-fixed` full-model rerun now passes that boundary: both cold
+65,550-token prompts and their immediate continuations recalled only their own
+markers. Each continuation reused 65,549 tokens and computed 33 new tokens.
+Cold pair wall time was 293.15 seconds; continuation pair was 27.19 seconds.
+Cold replies ended after 13 outputs and continued replies after 10 outputs, so
+neither is a complete decode performance sample. The first cold request reported
+480.58 prefill TPS; the second's 228.30 TPS includes staged waiting. Continued
+prefill latency was about 20.21 seconds and decode latency 6.79 seconds per
+stream: cache reuse is correct, but this is not a competitive concurrent latency
+result. It does not replace the older qualified single-stream target result.
 
 ## MTP component proof and remaining scope
 
@@ -140,8 +150,8 @@ matching resident artifact/generation advance. Full-model success is pending.
 
 ## Remaining qualification sequence
 
-1. Finish the current cold/continued AR2 run; preserve per-request errors, cache
-   counts, final outputs, bank ownership, swap/PSI and process/build identities.
+1. Cold/continued AR2 acceptance is complete. Finish the bounded learning cohort
+   on the still-loaded process, preserving publication and process identities.
 2. Qualify normal MTP startup, short two-stream behavior, then bounded long-context
    decode/continuation. Report acceptance and actual committed outputs; do not
    infer speed from acceptance or early EOS.
@@ -161,7 +171,7 @@ Paths are relative to `~/.cache/ds41-runs/` unless explicitly absolute.
 | --- | --- |
 | Qualified official single stream | `official-integrated/engram-bf16/{cold-64k.json,continued-64k.json,smoke-1k.json,build-evidence.json,process.json,server-gdb.log}` |
 | Completed cold AR2 / failed continuation | `official-integrated/concurrent-admitted/peer-retirement-fixed/` |
-| Current AR2 rerun (in progress) | `official-integrated/concurrent-admitted/bank-lru-fixed/{server.toml,server.log,process.json,build-evidence.json}` |
+| Passed current AR2 cold/continuation | `official-integrated/concurrent-admitted/bank-lru-fixed/{server.toml,server.log,process.json,build-evidence.json}` |
 | 43-round bank stress / bulk-to-MTP | `integrated-native-bank-lru/{lru-all-boundaries.log,bulk-all-boundaries.log}` |
 | Bounded finish / standard CPU55 | `integrated-native-bank-lru/{bounded-finish.log,public-cpu-check.log}` |
 | Actual engine sampled profiles | `integrated-native-lifetime/{engine.log,sampled-root.log}` |
