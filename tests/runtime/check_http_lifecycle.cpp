@@ -195,7 +195,44 @@ void disk_lifecycle() {
     }
 }
 
+// Inspect the real terminal serializer for every API shape, including a true
+// speculative run that accepted no proposals and an autoregressive fallback.
+void streaming_execution_metadata() {
+    for (auto format : {ApiFormat::OPENAI_CHAT, ApiFormat::ANTHROPIC, ApiFormat::RESPONSES}) {
+        for (const auto & execution : {std::pair<bool, double>{true, .85}, {true, 0.0}, {false, 0.0}}) {
+            SseEmitter emitter(format, "fixture-id", "fixture", 7, json::array(), nullptr);
+            emitter.emit_start();
+            emitter.emit_token("a");
+            GenTimings timings;
+            timings.spec_decode_ran = execution.first;
+            timings.accept_rate = execution.second;
+            json usage;
+            bool done = false;
+            for (const auto & chunk : emitter.emit_finish(1, &timings)) {
+                size_t start = 0;
+                while ((start = chunk.find("data: ", start)) != std::string::npos) {
+                    start += 6;
+                    const auto end = chunk.find('\n', start);
+                    const auto data = chunk.substr(start, end - start);
+                    if (data == "[DONE]") { done = true; continue; }
+                    const auto event = json::parse(data);
+                    if (event.contains("usage")) usage = event["usage"];
+                    if (event.value("type", "") == "response.completed") usage = event["response"]["usage"];
+                    start = end == std::string::npos ? chunk.size() : end;
+                }
+            }
+            assert(usage["spec_decode_ran"].is_boolean());
+            assert(usage["spec_decode_ran"].get<bool>() == execution.first);
+            assert(usage["accept_rate"].is_number());
+            assert(usage["accept_rate"].get<double>() == execution.second);
+            if (format == ApiFormat::OPENAI_CHAT) assert(done);
+            assert(emitter.emit_finish(1, &timings).empty());
+        }
+    }
+}
+
 int main() {
+    streaming_execution_metadata();
     disk_lifecycle();
     auto backend = std::make_unique<test::FakeServingBackend>();
     auto * observer = backend.get();
@@ -262,6 +299,8 @@ int main() {
     observer->invalid_metrics = false;
     contains(request(config.port, "GET /health HTTP/1.1\r\n\r\n"), "200 OK");
 
+    observer->spec_decode_ran = true;
+    observer->accept_rate = .85;
     const std::string body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":1,"stream":true})";
     const auto completion = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Type: application/json\r\nContent-Length: " +
         std::to_string(body.size()) + "\r\n\r\n" + body);
@@ -269,6 +308,10 @@ int main() {
     contains(completion, "data: [DONE]");
     contains(completion, "\"content\":\"a\"");
     assert(observer->entered.load());
+    contains(completion, "\"spec_decode_ran\":true");
+    contains(completion, "\"accept_rate\":0.85");
+    observer->spec_decode_ran = false;
+    observer->accept_rate = 0;
 
     assert(observer->deferred_saves.load() == 1);
     assert(observer->snapshot_copies.load() == 0);
@@ -276,6 +319,8 @@ int main() {
     const auto continued = request(config.port, "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
         std::to_string(continued_body.size()) + "\r\n\r\n" + continued_body);
     contains(continued, "data: [DONE]");
+    contains(continued, "\"spec_decode_ran\":false");
+    contains(continued, "\"accept_rate\":0.0");
     assert(observer->restores.load() == 1);
     assert(observer->deferred_saves.load() == 2);
     assert(observer->snapshot_copies.load() == 0);

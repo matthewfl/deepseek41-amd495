@@ -50,6 +50,10 @@ struct GenTimings {
     // PFlash compression details (compress time, kept/served tokens, the
     // multi-turn view and drafter-session outcome); null when not compressed.
     nlohmann::json pflash;
+    // Native execution metadata lives beside timings in terminal usage. These
+    // describe what actually ran, including zero-acceptance speculative runs.
+    bool spec_decode_ran = false;
+    double accept_rate = 0.0;
 };
 
 // Build the `timings` sub-object emitted under `usage`.

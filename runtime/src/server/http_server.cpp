@@ -10527,6 +10527,8 @@ void HttpServer::process_job_impl(ServerJob * job) {
         effective_prompt_tokens,
         agent_turn_cache_hit,
         prepared.pflash_stats,
+        result.spec_decode_ran,
+        result.accept_rate,
     };
 
     // Record performance for /status page.

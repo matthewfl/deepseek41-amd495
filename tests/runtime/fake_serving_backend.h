@@ -29,6 +29,8 @@ struct FakeServingBackend final : ModelBackend {
     std::atomic<bool> resource_exhausted{false};
     std::atomic<int> throw_execution{0};
     std::atomic<bool> invalid_metrics{false};
+    std::atomic<bool> spec_decode_ran{false};
+    std::atomic<double> accept_rate{0.0};
     OwnedSnapshot adopted;
     bool live_cache = false;
     bool concurrent = false;
@@ -76,6 +78,8 @@ struct FakeServingBackend final : ModelBackend {
             io.emit(0);
             result.tokens.push_back(0);
         }
+        result.spec_decode_ran = spec_decode_ran.load();
+        result.accept_rate = accept_rate.load();
         result.succeed();
         return result;
     }
