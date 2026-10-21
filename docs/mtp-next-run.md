@@ -93,3 +93,16 @@ owner cleanup; they do not prove this actual-file reload cycle. Adding a generic
 HTTP lifecycle API is outside this focused qualifier change. Until a safe
 owner-queued control seam exists, record this gate as pending rather than call
 backend controls from an HTTP worker or debug thread.
+
+The focused component lifecycle profile is now registered (execution pending):
+
+```sh
+cmake --build build/server --target ds41-gpu-paged-mtp-engine -j4
+ctest --test-dir build/server -R '^ds41-gpu-paged-mtp-engine-lifecycle$' --output-on-failure
+```
+
+Run only after the full-model process releases the GPU lock. This profile writes
+a complete synthetic draft GGUF, runs real backend park/unpark on the execution
+thread, and restores a retained engine prefix against an isolated q1 reference.
+It covers the internal lifecycle without adding public control routes. Its small
+artifact/bank does not replace actual official-artifact admission/reload acceptance.

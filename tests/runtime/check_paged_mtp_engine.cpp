@@ -1,4 +1,6 @@
 #include "prefill/paged_engine_fixture.h"
+#include "prefill/random_draft_artifact.h"
+#include <unistd.h>
 #include "common/pinned_graph_metadata.h"
 #include "prefill/adaptive_target_fixture.h"
 #include "deepseek4/deepseek4_paged_prefix.h"
@@ -310,6 +312,46 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         a.outcome.samples.size(), b.outcome.samples.size(), c->outcome.samples.size(),
         exact_reference ? "q1reference cache/features/samples exact" : "nondegenerate sampled lifecycle smoke");
 }
+// Synchronous calls execute on the same owner thread as actual request steps.
+// No HTTP control route or test-only production switch is involved.
+void check_draft_reload(DeepSeek4Backend &backend,
+                        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
+    const auto path = std::filesystem::temp_directory_path() /
+        ("ds41-lifecycle-draft-" + std::to_string(getpid()) + ".gguf");
+    struct RemoveFile {
+        std::filesystem::path path;
+        ~RemoveFile() { std::error_code error; std::filesystem::remove(path, error); }
+    } remove{path};
+    ds41_fixture::write_random_draft_artifact(Access::draft(backend), path);
+    Access::configure_draft_path(backend, path.string());
+    const auto reference_c = reference(backend, adaptive, gpu, 2, 7, 0);
+    Domain domain(backend, adaptive, gpu);
+    auto &a = domain.add(0, false, true);
+    while (a.outcome.tokens.size() < 2) domain.advance(true, false);
+    assert(domain.checkpoint_saved);
+    const auto before = domain.snapshot(a);
+    const auto sequence = domain.sequence(a);
+    auto *draft = &Access::draft(backend);
+    assert(!Access::draft_control(backend, domain.engine, false));
+    assert(&Access::draft(backend) == draft);
+    assert(domain.snapshot(a) == before);
+    assert(domain.sequence(a).block_table == sequence.block_table);
+    while (a.outcome.tokens.size() < 7) domain.advance(true, false);
+    domain.retire(a);
+    assert(!domain.engine->has_active_requests());
+    assert(Access::draft_control(backend, domain.engine, false));
+    // A successful park followed by a real file-backed load is required; a
+    // failed load must not be replaced by installing synthetic tensor aliases.
+    assert(Access::draft_control(backend, domain.engine, true));
+    auto &c = domain.add(2, true);
+    while (c.outcome.tokens.size() < 7) domain.advance(true, false);
+    domain.retire(c);
+    compare(reference_c, c.outcome);
+    assert(c.outcome.proposed > 0);
+    domain.engine->discard_prefix_store(domain.checkpoint);
+    Access::configure_draft_path(backend, "");
+    std::fprintf(stderr, "PASS active draft unload refusal; drained real GGUF reload; retained prefix MTP q1-reference exact\n");
+}
 // History length and lane topology change the real gathered graph shape.
 // This intentionally small component bank cannot retain all those arenas.
 void check_many_shape_pressure(DeepSeek4Backend & backend,
@@ -381,8 +423,9 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru");
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle");
     const bool bulk_only = selected == "bulk", lru_only = selected == "lru";
+    const bool lifecycle_only = selected == "lifecycle";
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
@@ -423,9 +466,11 @@ int main() {
             });
         Access::bind_activity(backend);
         for (bool reject : {false, true}) {
+            if (lifecycle_only && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if (!bulk_only) {
+            if (lifecycle_only) check_draft_reload(backend, adaptive, gpu);
+            else if (!bulk_only) {
             if (!reject) check_gathered_retirement(backend, adaptive, gpu);
             for (bool fallback : {false, true}) check(backend, adaptive, gpu, reject, fallback, false);
             check(backend, adaptive, gpu, reject, true, true);

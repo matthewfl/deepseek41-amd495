@@ -47,6 +47,26 @@ struct PagedEngineFixtureAccess {
         initialize_random_drafter(*b.spec_drafter_, b.w_, backend, reject);
         b.spec_enabled_ = true;
     }
+    static void configure_draft_path(luce::common::DeepSeek4Backend &b, const std::string &path) {
+        b.spec_draft_path_ = path;
+    }
+    // The normal backend owns this same engine. Transfer ownership only for
+    // the synchronous control call, returning it even when control throws.
+    static bool draft_control(luce::common::DeepSeek4Backend &b,
+                              std::unique_ptr<luce::common::DeepSeek4SeqEngine> &engine,
+                              bool load) {
+        if (b.seq_engine_ || !engine) throw std::logic_error("fixture engine ownership");
+        b.seq_engine_ = std::move(engine);
+        try {
+            const bool result = load ? b.unpark(luce::common::ParkTarget::DraftModel)
+                                     : b.park(luce::common::ParkTarget::DraftModel);
+            engine = std::move(b.seq_engine_);
+            return result;
+        } catch (...) {
+            engine = std::move(b.seq_engine_);
+            throw;
+        }
+    }
     static void release_draft(luce::common::DeepSeek4Backend & b) {
         if (b.spec_drafter_) {
             luce::common::deepseek4_release_runtime_graphs(b.spec_drafter_->core);
