@@ -2,6 +2,7 @@
 #include "mandatory_workspace_bank.h"
 #include "ggml-cuda-workspace.h"
 #include <algorithm>
+#include <cstdio>
 #include <mutex>
 #include <memory>
 #include <stdexcept>
@@ -175,6 +176,15 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
         }
     };
 
+    void report_denial(size_t bytes, ggml_cuda_workspace_kind kind) const noexcept {
+        const auto state = bank_->snapshot();
+        std::fprintf(stderr, "[ds41-workspace] reservation denied: bytes=%zu kind=%u "
+                             "used=%zu capacity=%zu physical=%zu pending=%zu "
+                             "paused=%d stopped=%d poisoned=%d\n",
+                     bytes, unsigned(kind), state.used, state.capacity, state.physical,
+                     state.pending, int(state.paused), int(state.stopped), int(state.poisoned));
+    }
+
   public:
     // 1GiB is a conservative RESERVED platform bound inside the startup promise,
     //  not measured private physical memory and NEVER an actual-free receipt.
@@ -209,8 +219,10 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     std::unique_ptr<ggml_cuda_workspace_reservation>
     reserve(size_t bytes, ggml_cuda_workspace_kind kind) override {
         const auto admission = bank_->snapshot();
-        if (admission.paused || admission.stopped || admission.poisoned)
+        if (admission.paused || admission.stopped || admission.poisoned) {
+            report_denial(bytes, kind);
             return {};
+        }
         auto *c = current_ && current_->owner == this ? current_ : nullptr;
         if ((kind == ggml_cuda_workspace_kind::GraphBuffer ||
              kind == ggml_cuda_workspace_kind::HostGraphBuffer) &&
@@ -232,8 +244,10 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
             ticket = bank_->try_acquire_stager(*c->stager, bytes);
         else
             ticket = bank_->try_acquire(bytes, domain);
-        if (!ticket)
+        if (!ticket) {
+            report_denial(bytes, kind);
             return {};
+        }
         return std::unique_ptr<Reservation>(new (metadata_pool_, metadata_resource())
                                                 Reservation(bank_, std::move(ticket)));
     }
