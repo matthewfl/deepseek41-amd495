@@ -6,17 +6,23 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-- **Current development gate:** accepted-prefix state snapshots are implemented
-  (`c2e9a80`), but are not yet qualified for serving. The first tiny GPU test
-  exposed snapshot binding before graph reset; `5ea7b39` fixes that ordering.
-  The next run exposed a second real issue: `commit_paged_batch(valid_rows)`
-  counts retained forwards but keeps the whole tentative observation journal.
-  A partial acceptance therefore retains rejected expert route/sample effects.
-  The exact journal assertion fails, and remains unchanged. A bounded prefix
-  observation merge is required before another full-model benchmark. Evidence:
-  `~/.cache/ds41-runs/prefix-commit-gpu-{c2e9a80,5ea7b39}/target.log`.
-  The previous full-model results below describe the earlier qualified binary;
-  the server is stopped while this development gate is resolved.
+- **Accepted-prefix commit:** `c2e9a80` replaces rejected-prefix target
+  replay with admitted per-prefix numerical state images. Tiny GPU tests caught
+  two integration errors before any model run: binding before graph reset
+  (`5ea7b39`) and keeping rejected observation effects. `e7dd64b` fixes the
+  latter with per-prefix route/sample journal images captured inside the
+  existing row-capture kernel. Partial commit restores the accepted image;
+  zero acceptance/cancellation restores the original journal. No accepted FFN
+  is rerun. Journal images use q1 cadence and record replacement semantics.
+  The coherent native rebuild passed all eight selected GPU fixtures under
+  GDB, including q2–5/every retained prefix, an independent ordinary-q1
+  byte-exact journal oracle, the synthetic 64K ratios2/128 boundary, exact
+  baseline/wide/WMMA engine controls and session ownership. The synthetic 64K
+  one-row partial commit measured 0.130 ms; this is a component result, not
+  server throughput. Three focused CPU geometry/rollback/width checks passed.
+  Evidence: `~/.cache/ds41-runs/prefix-commit-gpu-e7dd64b/`.
+  A full-model run is underway using diagnostic `bfb901a` (only the same
+  12 GiB execution allowance); no new server speed claim is made yet.
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
 - **Earlier paged performance:** production mapped WMMA with per-lane eligibility
