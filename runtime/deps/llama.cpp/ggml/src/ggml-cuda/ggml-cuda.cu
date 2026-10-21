@@ -3488,7 +3488,10 @@ static bool ggml_cuda_mul_mat_vec_q_eligible(const ggml_tensor * src0, const ggm
     if (!ggml_is_quantized(src0->type) || src0->type == GGML_TYPE_MXFP8 ||
         src0->type == GGML_TYPE_Q3_1_ROCMFP3_MIX || src0->type == GGML_TYPE_Q2_1_ROCMFP2_MIX ||
         ggml_cuda_src0_bad_padding_clear(src0) || src1->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 ||
-        src1->ne[1] > ggml_cuda_mmvq_max_ncols()) {
+        // Tuning thresholds cannot enlarge the selected kernel's launch capacity.
+        src1->ne[1] > ggml_cuda_mmvq_max_ncols() ||
+        src1->ne[1] > get_mmvq_dense_max_batch(
+            src0->type, ggml_cuda_info().devices[ggml_cuda_get_device()].cc)) {
         return false;
     }
 #ifdef ROCMFP2_AFFINE
@@ -3613,6 +3616,7 @@ static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
 
             const int cc            = ggml_cuda_info().devices[id].cc;
             const int warp_size     = ggml_cuda_info().devices[id].warp_size;
+            use_mul_mat_vec_q       = use_mul_mat_vec_q && src1->ne[1] <= get_mmvq_dense_max_batch(src0->type, cc);
             use_mul_mat_q           = use_mul_mat_q             && ggml_cuda_should_use_mmq(dst, cc, src1->ne[1], /*n_experts=*/0);
             use_mul_mat_f           = use_mul_mat_f             && ggml_cuda_should_use_mmf(src0->type, cc, warp_size, src0->ne, src0->nb, src1->ne[1], /*mul_mat_id=*/false);
             use_mul_mat_vec_f       = use_mul_mat_vec_f         && ggml_cuda_should_use_mmvf(src0->type, cc, src0->ne, src0->nb, src1->ne[1]);
@@ -3621,6 +3625,7 @@ static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
     } else {
         const int cc            = ggml_cuda_info().devices[ctx.device].cc;
         const int warp_size     = ggml_cuda_info().devices[ctx.device].warp_size;
+        use_mul_mat_vec_q       = use_mul_mat_vec_q && src1->ne[1] <= get_mmvq_dense_max_batch(src0->type, cc);
         use_mul_mat_q           = use_mul_mat_q             && ggml_cuda_should_use_mmq(dst, cc, src1->ne[1], /*n_experts=*/0);
         use_mul_mat_f           = use_mul_mat_f             && ggml_cuda_should_use_mmf(src0->type, cc, warp_size, src0->ne, src0->nb, src1->ne[1], /*mul_mat_id=*/false);
         use_mul_mat_vec_f       = use_mul_mat_vec_f         && ggml_cuda_should_use_mmvf(src0->type, cc, src0->ne, src0->nb, src1->ne[1]);

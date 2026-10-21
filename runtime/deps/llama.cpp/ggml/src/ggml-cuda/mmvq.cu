@@ -861,6 +861,12 @@ static bool is_gfx1151(const int cc) {
 // original per-column DP4A and floating-point accumulation order, so every
 // column equals the single-column kernel bit for bit at any width.
 #define ROCMFP4_REUSE_MAX_COLS 16
+
+int get_mmvq_dense_max_batch(ggml_type type, int cc) {
+    return type == GGML_TYPE_Q4_0_ROCMFP4_FAST && is_gfx1151(cc)
+        ? ROCMFP4_REUSE_MAX_COLS : MMVQ_MAX_BATCH_SIZE;
+}
+
 template <int ncols>
 static __device__ __forceinline__ void vec_dot_rocmfp4_fast_q8_1_ncols(
         const void * __restrict__ vbq, const block_q8_1 * __restrict__ y,
@@ -3022,8 +3028,7 @@ static void mul_mat_vec_q_switch_ncols_dst(
     const bool wide_rocmfp4_reuse =
         type == GGML_TYPE_Q4_0_ROCMFP4_FAST && ids == nullptr && is_gfx1151(cc);
     GGML_ASSERT(ncols_dst <= (ids ? MMVQ_MAX_MOE_BATCH_SIZE
-                              : wide_rocmfp4_reuse ? ROCMFP4_REUSE_MAX_COLS
-                                                   : MMVQ_MAX_BATCH_SIZE));
+                              : get_mmvq_dense_max_batch(type, cc)));
 
     const uint3 nchannels_y_fd   = ids ? init_fastdiv_values(nchannels_y) : make_uint3(0, 0, 0);
     const uint3 channel_ratio_fd = ids ? make_uint3(0, 0, 0)              : init_fastdiv_values(nchannels_dst / nchannels_x);

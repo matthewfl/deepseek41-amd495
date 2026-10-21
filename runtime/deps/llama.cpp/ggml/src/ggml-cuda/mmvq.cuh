@@ -13,6 +13,9 @@
 // A zero ceiling (unsupported type) is never raised.
 int get_mmvq_mmid_max_batch(ggml_type type, int cc);
 
+// Hard launch capacity, independent of user-selected dispatch thresholds.
+int get_mmvq_dense_max_batch(ggml_type type, int cc);
+
 bool ggml_cuda_mmvq_mmid_grouped_enabled(
     ggml_type type, int cc, int64_t ncols_dst, int64_t routed_pairs);
 
