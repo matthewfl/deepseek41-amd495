@@ -8,6 +8,9 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 - **Single-stream performance:** an older official-artifact build completed cold
   64K at **512.28 prefill TPS / 10.753 decode TPS**, with all 256 outputs.
+- **Current paged performance:** `a49be12` completed cold 64K/256 at
+  **483.57 prefill / 5.469 decode TPS**, versus 506.24 / 3.066 before mapped
+  history. Decode improved about 78%, but the combined target remains unmet.
 - **Concurrent AR:** two cold 64K requests and both immediate continuations now pass
   runtime, private-marker isolation and long-prefix reuse on revision `75d64f3`.
   Early EOS leaves concurrent decode throughput unqualified.
@@ -22,7 +25,7 @@ in Git. Component correctness and full-model qualification are distinguished bel
   candidates and live publication. Successful cold-process reuse is unqualified.
 - **Rollback and pressure:** implemented and component-tested; actual full-model
   HTTP rollback, controlled host pressure and recovery remain unqualified.
-- The standard CPU workflow currently passes **55/55** registered tests.
+- The standard CPU workflow currently passes **56/56** registered tests.
 
 ## Implemented system
 
@@ -40,14 +43,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current paged decode performance
 
-The frozen `75d64f3` native binary completed a new cold 65,536-token prompt and
-all 256 outputs under GDB, configured for concurrency two with one active request.
-Prefill was **129.4552 s / 506.24 TPS**; decode was **83.4929 s / 3.066 TPS**.
-The text was coherent, but this path fails the decode target. Its following fresh
-112-token/32-output request passed. Evidence is
-`official-integrated/short-gdb/{cold-64k-256.json,post-64k-short.json,server-gdb.log}`.
-This is a paged execution result; it must not be conflated with the older dense
-strict-AR measurements below.
+Both paged runs below used the official-preserving main artifact, one active
+strict-AR request, concurrency configured to two, context limit 73,728, chunk
+8,192, and all 256 outputs after a cold 65,536-token prompt. Both ran under GDB
+without launch blocking; these are distinct from the older dense path below.
+
+| Native build | Prefill time / TPS | Decode time / TPS |
+| --- | ---: | ---: |
+| `75d64f3`, gathered history | 129.4552 s / 506.24 | 83.4929 s / 3.066 |
+| `a49be12`, mapped history | 135.5247 s / 483.57 | 46.8115 s / 5.469 |
+
+The new decode rate improves about 78%, but still needs roughly 1.83× to reach
+10 TPS. Its following fresh 112-token/40-output request completed at 12.043 TPS.
+No GPU fault occurred in this single-long-context lifecycle. The two-long-context
+crash sequence remains unqualified on the mapped build. The drained server has
+been stopped deliberately to allow small kernel diagnostics.
+
+Evidence is `official-integrated/short-gdb/cold-64k-256.json` and
+`paged-history-mapped/server/{cold-64k-256.json,post-64k-short.json,build-evidence.json,post-benchmark-metrics.json}`.
 
 Source comparison identifies full compressed-history F32 gathering, concatenation
 and recasting before bounded selected attention. At 64K, minimum avoidable history
@@ -63,9 +76,16 @@ See [paged-history-mapped.md](paged-history-mapped.md) for phase timings and sco
 
 The coherent `a49be12` native build passes baseline, bulk/MTP, 2 GiB LRU, real
 draft reload and long-to-short engine GPU profiles under GDB, plus the linked
-HTTP and incremental SSE CPU tests. The new full-model server is loading in
-`paged-history-mapped/server/`, with a smoke test and cold 64K/256 request queued.
-No new full-model speed or crash-resolution claim is made yet.
+HTTP and incremental SSE CPU tests. A wider bulk/MTP fixture now also proves
+actual verification widths 2..5 with exact tokens, KV, features and samples.
+Its initial comparison used different bulk checkpoint partitions; aligning both
+executions resolved that fixture mismatch without changing production code.
+
+The next diagnostic reuses the existing DS4 streaming WMMA attention kernel at
+q1. It rounds Q and softmax weights to F16, with F32 accumulation; this is an
+explicit precision/performance experiment, not a bit-exact replacement or an
+enabled production default. It must earn a useful speedup and numerical acceptance
+before another full-model run.
 
 ## Measured single-stream performance
 
