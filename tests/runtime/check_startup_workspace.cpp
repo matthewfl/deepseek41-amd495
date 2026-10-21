@@ -71,6 +71,71 @@ int main() {
         invalid = true;
     }
     assert(invalid);
+    constexpr uint64_t GiB = 1ull << 30;
+    assert(serial.execution_floor == 16 * GiB && serial.preferred_execution == 16 * GiB);
+    assert(!serial.derived_execution_complete);
+    auto with_mtp = concurrent;
+    with_mtp.mtp_workspace = GiB;
+    with_mtp.shared_mtp_weights = 7 * GiB; // Immutable, outside capacity.
+    with_mtp.capacity = workspace_add(with_mtp.capacity, GiB);
+    const uint64_t fixed_workspace = startup_workspace_fixed_bytes(with_mtp);
+    const auto derived = with_derived_execution_workspace(with_mtp, {true, 10 * GiB});
+    assert(derived.execution_floor == 10 * GiB && derived.execution == 16 * GiB);
+    assert(derived.preferred_execution == 16 * GiB && derived.derived_execution_complete);
+    const uint64_t immutable = 100 * GiB + with_mtp.shared_mtp_weights;
+    const auto full = admit_startup_workspace(
+        derived, immutable + fixed_workspace + 50 * GiB + 12 * GiB,
+        immutable, 50 * GiB, 5 * GiB);
+    assert(!full.baseline.partial && full.baseline.resident_limit == 50 * GiB);
+    assert(full.workspace.execution == 12 * GiB);
+    assert(full.workspace.capacity == fixed_workspace + 12 * GiB);
+    const auto preferred = admit_startup_workspace(
+        derived, immutable + fixed_workspace + 50 * GiB + 20 * GiB,
+        immutable, 50 * GiB, 5 * GiB);
+    assert(preferred.workspace.execution == 16 * GiB && !preferred.baseline.partial);
+    const auto partial = admit_startup_workspace(
+        derived, immutable + fixed_workspace + 30 * GiB + 10 * GiB,
+        immutable, 50 * GiB, 5 * GiB);
+    assert(partial.baseline.partial && partial.baseline.resident_limit == 30 * GiB);
+    assert(partial.workspace.execution == 10 * GiB);
+    for (const auto &selected : {full.workspace, preferred.workspace, partial.workspace}) {
+        assert(selected.paged_persistent == with_mtp.paged_persistent);
+        assert(selected.checkpoint_state == with_mtp.checkpoint_state);
+        assert(selected.transport == with_mtp.transport);
+        assert(selected.mtp_workspace == with_mtp.mtp_workspace);
+        assert(selected.shared_mtp_weights == with_mtp.shared_mtp_weights);
+    }
+    // Without complete evidence the legacy16GiB remains compulsory; available
+    // memory which could fit all experts at10GiB does not lower it implicitly.
+    const auto legacy = admit_startup_workspace(
+        with_mtp, immutable + fixed_workspace + 50 * GiB + 12 * GiB,
+        immutable, 50 * GiB, 5 * GiB);
+    assert(legacy.workspace.execution == 16 * GiB);
+    assert(legacy.baseline.partial && legacy.baseline.resident_limit == 46 * GiB);
+    const auto larger = with_derived_execution_workspace(serial, {true, 18 * GiB});
+    assert(larger.execution_floor == 18 * GiB && larger.preferred_execution == 18 * GiB);
+    const auto rejects = [](const auto &operation) {
+        bool rejected = false;
+        try { operation(); } catch (const std::exception &) { rejected = true; }
+        assert(rejected);
+    };
+    rejects([&] { (void)with_derived_execution_workspace(serial, {false, 10 * GiB}); });
+    rejects([&] { (void)with_derived_execution_workspace(serial, {true, 0}); });
+    rejects([&] { (void)admit_startup_workspace(derived, 0, immutable, 50 * GiB, 5 * GiB); });
+    rejects([&] { (void)admit_startup_workspace(derived,
+        immutable + fixed_workspace + 14 * GiB, immutable, 50 * GiB, 5 * GiB); });
+    rejects([&] { (void)admit_startup_workspace(derived, UINT64_MAX, UINT64_MAX,
+                                               50 * GiB, 5 * GiB); });
+    auto overflowing = serial;
+    overflowing.mtp_workspace = UINT64_MAX;
+    overflowing.transport = 1;
+    rejects([&] { (void)startup_workspace_fixed_bytes(overflowing); });
+    rejects([&] { (void)with_derived_execution_workspace(concurrent, {true, UINT64_MAX}); });
+    auto forged_legacy = serial;
+    forged_legacy.execution_floor = 10 * GiB;
+    rejects([&] { (void)admit_startup_workspace(forged_legacy, 100 * GiB, 0,
+                                               50 * GiB, 5 * GiB); });
+    rejects([&] { (void)workspace_align(1, 0); });
     std::printf(
         "workspace capacity=%llu paged=%llu checkpoint=%llu transport=%llu\n",
         (unsigned long long)concurrent.capacity, (unsigned long long)concurrent.paged_persistent,

@@ -4,6 +4,7 @@
 #include "paged_mtp_memory_plan.h"
 #include "deepseek4_paged_cache.h"
 #include "common/paged_attention_config.h"
+#include "common/baseline_residency_policy.h"
 #include <utility>
 #include <algorithm>
 #include <limits>
@@ -12,7 +13,9 @@
 namespace luce::deepseek4 {
 
 struct StartupWorkspacePlan {
-    uint64_t execution = 0;
+    uint64_t execution = 0; // Selected capacity; initially the preferred value.
+    uint64_t execution_floor = 0, preferred_execution = 0;
+    bool derived_execution_complete = false;
     uint64_t paged_persistent = 0;
     uint64_t checkpoint_state = 0;
     uint64_t transport = 0;
@@ -31,6 +34,8 @@ inline uint64_t workspace_mul(uint64_t a, uint64_t b) {
     return a * b;
 }
 inline uint64_t workspace_align(uint64_t bytes, uint64_t alignment) {
+    if (!alignment)
+        throw std::invalid_argument("zero workspace alignment");
     return workspace_add(bytes, alignment - 1) / alignment * alignment;
 }
 
@@ -46,6 +51,7 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
                        const PagedMtpMemoryGeometry *mtp = nullptr) {
     StartupWorkspacePlan out;
     out.execution = diagnostic_workspace_bytes(diagnostic_context);
+    out.execution_floor = out.preferred_execution = out.execution;
     out.capacity = out.execution;
     if (!paged) {
         if (mtp)
@@ -107,6 +113,64 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
         out.shared_mtp_weights = mp.shared_weights; // Separate immutable admission bucket.
         out.capacity = workspace_add(out.capacity, out.mtp_workspace);
     }
+    return out;
+}
+
+// Only execution's reproducible cache surplus is optional. Paged canonical
+// payloads, snapshots, transport and MTP working owners remain fixed.
+inline uint64_t startup_workspace_fixed_bytes(const StartupWorkspacePlan &plan) {
+    return workspace_add(workspace_add(plan.paged_persistent, plan.checkpoint_state),
+                         workspace_add(plan.transport, plan.mtp_workspace));
+}
+
+struct DerivedExecutionWorkspace {
+    bool complete = false;
+    uint64_t minimum = 0;
+};
+
+inline StartupWorkspacePlan with_derived_execution_workspace(
+        const StartupWorkspacePlan &plan, const DerivedExecutionWorkspace &derived) {
+    if (!derived.complete || !derived.minimum)
+        throw std::invalid_argument("complete nonzero derived execution bound required");
+    const uint64_t fixed = startup_workspace_fixed_bytes(plan);
+    if (workspace_add(fixed, plan.execution) != plan.capacity ||
+        !plan.execution_floor || plan.execution_floor > plan.execution ||
+        plan.execution > plan.preferred_execution)
+        throw std::invalid_argument("inconsistent startup workspace plan");
+    StartupWorkspacePlan out = plan;
+    out.execution_floor = derived.minimum;
+    out.preferred_execution = std::max(plan.preferred_execution, derived.minimum);
+    out.execution = out.preferred_execution;
+    out.capacity = workspace_add(fixed, out.execution);
+    out.derived_execution_complete = true;
+    return out;
+}
+
+struct StartupWorkspaceAdmission {
+    StartupWorkspacePlan workspace;
+    luce::common::BaselineStartupAdmission baseline;
+};
+
+// fixed_nonworkspace includes immutable weights (including shared MTP), the
+// host guard and control owners, but excludes every term in plan.capacity.
+// Without a complete derived floor, the legacy execution allowance is fixed.
+inline StartupWorkspaceAdmission admit_startup_workspace(
+        const StartupWorkspacePlan &plan, uint64_t available,
+        uint64_t fixed_nonworkspace, uint64_t baseline,
+        uint64_t minimum_expert_working_set) {
+    const uint64_t fixed_workspace = startup_workspace_fixed_bytes(plan);
+    if (!plan.execution_floor || plan.execution_floor > plan.execution ||
+        plan.execution > plan.preferred_execution ||
+        workspace_add(fixed_workspace, plan.execution) != plan.capacity ||
+        (!plan.derived_execution_complete &&
+         (plan.execution_floor != plan.execution || plan.preferred_execution != plan.execution)))
+        throw std::invalid_argument("inconsistent startup workspace admission");
+    const auto selected = luce::common::admit_baseline_execution_startup(
+        available, workspace_add(fixed_nonworkspace, fixed_workspace), baseline,
+        minimum_expert_working_set, plan.execution_floor, plan.preferred_execution);
+    StartupWorkspaceAdmission out{plan, selected.baseline};
+    out.workspace.execution = selected.execution_capacity;
+    out.workspace.capacity = workspace_add(fixed_workspace, selected.execution_capacity);
     return out;
 }
 
