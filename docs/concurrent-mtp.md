@@ -422,3 +422,35 @@ pool/prefix ownership and physical-page markers to verify a three-row burst
 crossing a page boundary, immutable-prefix sharing, unchanged other-slot and
 checkpoint payloads, exception cleanup, retry destinations and commit. Actual
 paged numerical verification and scheduler integration remain separate checks.
+
+### Enclosing paged target round
+
+`DeepSeek4PagedTargetRound` now combines the numerical primitives with the
+pool-backed `TargetRound` reservation and the actual adaptive-registry journal
+transaction. One synchronous execution owner keeps the model, backend, cache,
+slot manager and pool alive; the round retains its admitted pinned scratch
+through the final fence. It is move-only and cannot escape that execution
+owner. Its scratch-size helper includes embeddings, full verify logits,
+captured features, bounded rollback and page-table/row controls.
+
+Verification leaves both host progress and routing/calibration observations
+tentative. Full acceptance commits the existing journal and pool prefix without
+a second target forward. Partial acceptance discards the tentative journal,
+restores bounded target state and replays only retained inputs before committing
+the host prefix. Cancellation restores state and releases staged page growth.
+An irrecoverable restore or host-commit failure poisons the enclosing execution
+owner instead of allowing inference to continue against uncertain cache state.
+
+Tentative features are available separately for verification. The owning
+`features()` span becomes available only after successful commit and contains
+only retained rows. Its owner preserves storage lifetime, not immutability:
+the session must consume or copy it before shared round scratch is reused.
+No per-sequence expert-version record is introduced.
+
+The actual-registry random-model test retains zero, one and all three verified
+inputs, cancels an executed round, and rejects malformed row metadata. It checks
+exact accepted route increments, absence of rejected suffix samples, deferred
+host position and exact retained logits against independent q1 paged forwards.
+This qualifies the one-slot target transaction. The drafter/session injection,
+bounded cold/prefix feature tail and scheduler connection remain separate work;
+serial-only launch guards remain in place.

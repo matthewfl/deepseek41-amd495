@@ -1,7 +1,12 @@
 // Actual paged target verification and rollback, using bounded random weights.
 #include "deepseek4/deepseek4_graph.cpp"
 #include "deepseek4/deepseek4_paged_mtp.cpp"
-#include "prefill/random_target_fixture.h"
+#include "deepseek4/deepseek4_paged_observation.cpp"
+#include "deepseek4/deepseek4_paged_target.cpp"
+#include "common/concurrency/seq_slot_manager.cpp"
+#include "common/concurrency/paged_kv_pool.cpp"
+#include "prefill/random_dspark_fixture.h"
+#include "prefill/adaptive_target_fixture.h"
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
@@ -153,6 +158,123 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, int accepted) {
     free_deepseek4_paged_cache(paged);
     free_deepseek4_cache(dense);
 }
+void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
+                   ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel, bool invalid_rows = false) {
+    DeepSeek4Cache dense;
+    assert(create_deepseek4_cache(backend, weights, 256, dense));
+    DeepSeek4PagedCache cache;
+    assert(create_deepseek4_paged_cache(backend, weights, 2, 256, 4, cache));
+    auto manager_owner = std::make_unique<SeqSlotManager>(*cache.pool, 256);
+    auto & manager = *manager_owner;
+    SamplerCfg sampler;
+    sampler.temp = 0;
+    const std::vector<int32_t> prompt{0, 1, 2, 3};
+    auto admission = manager.admit(69, prompt, sampler);
+    assert(admission.status == SeqEngine::AdmitResult::Status::admitted);
+    auto prefix = manager.append_prefill(admission.slot, 4);
+    assert(prefix.ok);
+    manager.commit_prefill(admission.slot);
+    PagedKvSequenceSnapshot sequence;
+    assert(cache.pool->sequence(manager.slot(admission.slot).handle, sequence) == PagedKvStatus::Ok);
+    std::vector<int32_t> blocks(2, -1);
+    std::copy(sequence.block_table.begin(), sequence.block_table.end(), blocks.begin());
+    std::vector<float> embedding(weights.n_embd), logits;
+    for (int t = 0; t < 4; ++t) {
+        assert(weights.embedder.embed(prompt.data() + t, 1, embedding.data()));
+        assert(deepseek4_step(backend, 0, weights, dense, embedding.data(), 1, t, logits,
+                              nullptr, prompt.data() + t));
+    }
+    std::string error;
+    assert(import_deepseek4_paged_slot(dense, 4, cache, admission.slot, blocks.data(), 2, error));
+    auto journal = [&] {
+        std::vector<uint64_t> result(2 * adaptive.stride);
+        ggml_backend_tensor_get(adaptive.journal, result.data(), 0, result.size() * 8);
+        return result;
+    };
+    const auto before = journal();
+    const auto rollback_bytes = deepseek4_paged_mtp_rollback_bytes(cache, 5);
+    std::vector<unsigned char> saved(rollback_bytes);
+    DeepSeek4PagedMtpRollback reference_rollback;
+    reference_rollback.save(cache, admission.slot, 4, 3, blocks.data(), 2,
+                            saved.data(), saved.size());
+    const size_t bytes = DeepSeek4PagedTargetRound::scratch_bytes(weights, cache, 2);
+    auto ticket = ggml_backend_cuda_reserve_workspace(backend, bytes,
+                                                    ggml_cuda_workspace_kind::HostGraphBuffer);
+    auto scratch = PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(), bytes,
+                                               std::move(ticket));
+    bool poisoned = false;
+    std::vector<float> target_logits;
+    const int32_t fed[]{4, 5, 6};
+    ds41_sample_row rows[3]{};
+    for (int i = 0; i < 3; ++i)
+        rows[i] = {69, uint64_t(4 + i), manager.slot(admission.slot).handle.generation, 1};
+    if (invalid_rows) rows[0].position = 500;
+    {
+        DeepSeek4PagedTargetRound round(backend, 0, weights, cache, manager,
+            admission.slot, {0, 1}, scratch, [&] { poisoned = true; });
+        const bool verified = round.verify(fed, 3, reinterpret_cast<const uint64_t *>(rows));
+        assert(verified != invalid_rows);
+        assert(round.features().rows == 0); // no tentative tail publication
+        if (invalid_rows) {
+            assert(round.cancel() && !round.poisoned());
+        }
+        assert(manager.slot(admission.slot).cur_pos == 4); // host commit deferred
+        if (cancel || invalid_rows) {
+            assert(round.cancel());
+            assert(round.features().rows == 0);
+        } else {
+            assert(round.commit(uint32_t(retained)));
+            const auto features = round.features();
+            assert(features.first_position == 4 && features.rows == size_t(retained));
+            assert(features.columns == size_t(weights.n_embd) * 2 && features.owner);
+            target_logits.assign(round.logits(), round.logits() + size_t(retained) * weights.n_vocab);
+        }
+    }
+    const int committed = cancel || invalid_rows ? 0 : retained;
+    assert(!poisoned && manager.slot(admission.slot).cur_pos == 4 + committed);
+    assert(manager.slot(admission.slot).staged_tokens.empty());
+    const auto after = journal();
+    for (int layer = 0; layer < 2; ++layer) {
+        uint64_t added = 0;
+        for (int expert = 0; expert < 6; ++expert)
+            added += after[size_t(layer) * adaptive.stride + expert] -
+                     before[size_t(layer) * adaptive.stride + expert];
+        assert(added == uint64_t(committed * 6)); // tentative suffix never counts
+        const auto * tail = reinterpret_cast<const ds41_sample_tail *>(
+            after.data() + size_t(layer) * adaptive.stride + 12);
+        const auto * old_tail = reinterpret_cast<const ds41_sample_tail *>(
+            before.data() + size_t(layer) * adaptive.stride + 12);
+        for (const auto & record : tail->records)
+            if (record.sequence > old_tail->counter && record.request_hash == 69 && record.position >= 4)
+                assert(record.position < uint64_t(4 + committed));
+    }
+    // Replay the same retained inputs independently from the bounded saved
+    // prefix using ordinary q1 paged forwards, including actual registry rows.
+    reference_rollback.restore(cache);
+    for (int i = 0; i < committed; ++i) {
+        assert(weights.embedder.embed(fed + i, 1, embedding.data()));
+        const int32_t slot = admission.slot;
+        const int64_t position = 4 + i;
+        const uint8_t want = 1;
+        std::vector<float> unused;
+        std::vector<int32_t> argmax;
+        assert(deepseek4_paged_gathered_step(backend, 0, weights, cache, embedding.data(),
+            fed + i, &position, &slot, 1, blocks.data(), 2, false, &want, unused, argmax,
+            nullptr, nullptr, nullptr, reinterpret_cast<const uint64_t *>(rows + i),
+            reinterpret_cast<float *>(scratch->data()), size_t(weights.n_vocab)));
+        std::vector<float> one(static_cast<float *>(scratch->data()),
+                                static_cast<float *>(scratch->data()) + weights.n_vocab);
+        std::vector<float> observed(target_logits.begin() + size_t(i) * weights.n_vocab,
+                                    target_logits.begin() + size_t(i + 1) * weights.n_vocab);
+        compare(observed, one, "adapter retained logits vs actual q1 registry target");
+    }
+    std::fprintf(stderr, "PASS admitted paged adapter retained%d cancel%d journal exact accepted routes\n",
+                 retained, cancel || invalid_rows);
+    scratch.reset();
+    manager_owner.reset();
+    free_deepseek4_paged_cache(cache);
+    free_deepseek4_cache(dense);
+}
 } // namespace
 int main() {
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
@@ -166,6 +288,16 @@ int main() {
     weights.layers[1] = weights.layers[0];
     weights.n_indexer_top_k = 512; // all compressed rows; indexed semantics tested separately.
     for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
+    deepseek4_release_runtime_graphs(weights);
+    weights.shared_hc_mirrors.reset();
+    ds41_fixture::initialize_embeddings(weights);
+    ggml_backend_cuda_trim_pool(backend);
+    {
+        ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
+        for (int retained : {0, 1, 3}) check_adapter(backend, weights, adaptive, retained, false);
+        check_adapter(backend, weights, adaptive, 0, true);
+        check_adapter(backend, weights, adaptive, 0, false, true);
+    }
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
     ggml_backend_buffer_free(weights.buf);

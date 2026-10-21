@@ -1,4 +1,5 @@
 #include "dspark_context_geometry.h"
+#include "deepseek4_paged_observation.h"
 #include "common/admitted_host_payload.h"
 #include "prefill_residual_policy.h"
 #include "engram_read_ahead.h"
@@ -10624,8 +10625,10 @@ bool deepseek4_paged_gathered_step(
         DeepSeek4StepTelemetry * telemetry, const uint64_t * adaptive_rows,
         float * pinned_logits, size_t pinned_logits_capacity,
         const std::vector<int> * capture_layers,
-        float * captured_features, size_t captured_features_capacity) {
+        float * captured_features, size_t captured_features_capacity,
+        DeepSeek4PagedObservationTransaction * deferred_observations) {
     const auto step_t0 = Ds4TimingClock::now();
+    if (deferred_observations && deferred_observations->active()) return false;
     const std::vector<int> no_capture;
     const auto & capture_ids = capture_layers ? *capture_layers : no_capture;
     if (!capture_ids.empty()) {
@@ -11099,7 +11102,14 @@ bool deepseek4_paged_gathered_step(
         telemetry->total_us += ds4_elapsed_us(step_t0, Ds4TimingClock::now());
     }
 #if defined(GGML_USE_HIP)
-    if(adaptive_runtime && !adaptive_runtime->commit_paged_batch(adaptive_stream,adaptive_valid))return false;
+    if (adaptive_runtime) {
+        if (deferred_observations) {
+            deferred_observations->adopt(adaptive_runtime, backend,
+                std::move(adaptive_transaction), uint32_t(adaptive_valid));
+        } else if (!adaptive_runtime->commit_paged_batch(adaptive_stream, adaptive_valid)) {
+            return false;
+        }
+    }
 #endif
     return true;
 }

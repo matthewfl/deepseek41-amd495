@@ -25,6 +25,8 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_roctx.cpp
     src/deepseek4/deepseek4_paged_prefix.cpp
     src/deepseek4/deepseek4_paged_mtp.cpp
+    src/deepseek4/deepseek4_paged_observation.cpp
+    src/deepseek4/deepseek4_paged_target.cpp
     src/deepseek4/deepseek4_paged_cache.cpp
     src/deepseek4/adaptive_prefill_stager.cpp
     src/deepseek4/deepseek4_seq_prefix.cpp

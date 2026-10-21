@@ -816,6 +816,7 @@ void free_deepseek4_paged_cache(DeepSeek4PagedCache & c);
 // lane-major; negative slots are inactive padding lanes. `logit_lanes` marks
 // the lanes that need full host logits. `out_logits` is empty when none do;
 // otherwise it is [n_vocab, lanes], with unrequested rows zeroed.
+class DeepSeek4PagedObservationTransaction;
 bool deepseek4_paged_gathered_step(
     ggml_backend_t backend, int device, const DeepSeek4Weights & w,
     DeepSeek4PagedCache & cache, const float * embeddings,
@@ -830,7 +831,8 @@ bool deepseek4_paged_gathered_step(
         const uint64_t * adaptive_rows = nullptr,
         float * pinned_logits = nullptr, size_t pinned_logits_capacity = 0,
     const std::vector<int> * capture_layers = nullptr,
-    float * captured_features = nullptr, size_t captured_features_capacity = 0);
+    float * captured_features = nullptr, size_t captured_features_capacity = 0,
+    DeepSeek4PagedObservationTransaction * deferred_observations = nullptr);
 void log_deepseek4_step_telemetry(
     const char * phase, int tokens, int steps, double wall_s,
     const DeepSeek4StepTelemetry & telemetry);
