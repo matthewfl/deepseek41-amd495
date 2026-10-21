@@ -115,8 +115,8 @@ add_test(NAME ds41-gpu-prefill-metadata-sizing COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-prefill-metadata-sizing>")
 set_tests_properties(ds41-gpu-prefill-metadata-sizing PROPERTIES LABELS gpu TIMEOUT 90
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PREFILL_SIZING_HIP=1")
-ds41_gpu_fixture(ds41-gpu-dspark-head-sizing tests/runtime/check_dspark_head_sizing.cpp)
-target_compile_definitions(ds41-gpu-dspark-head-sizing PRIVATE
-    $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
-set_tests_properties(ds41-gpu-dspark-head-sizing PROPERTIES
-    ENVIRONMENT "DS41_HEAD_SIZING_HIP=1")
+add_dependencies(ds41-gpu-tests ds41-dspark-head-sizing)
+add_test(NAME ds41-gpu-dspark-head-sizing COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-head-sizing>")
+set_tests_properties(ds41-gpu-dspark-head-sizing PROPERTIES LABELS gpu TIMEOUT 60
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_HEAD_SIZING_HIP=1")
