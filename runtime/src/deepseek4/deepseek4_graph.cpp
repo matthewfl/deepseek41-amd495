@@ -3324,7 +3324,8 @@ static ggml_tensor * build_mla_attention_lane_core(
         ds4_env_flag("GGML_CUDA_MLA_DENSE_WMMA");
     const bool direct_contiguous_causal = layer_major_batch &&
         !gathered_history && !indexer_topk && !image_spans.size && n_tokens > w.n_swa &&
-        (ratio == 0 || ratio > 1) &&
+        chronological_prefill_prior &&
+        (ratio == 0 || (ratio > 1 && n_comp_attn == (kv_start + n_tokens) / ratio)) &&
         (analytic_causal_shmem <= analytic_causal_lds_limit ||
          streaming_dense_high_ratio) &&
         ds4_env_flag("LUCE_DS4_DIRECT_CONTIGUOUS_CAUSAL");

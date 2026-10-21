@@ -3315,7 +3315,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
         const int prior_rows = raw_rows - n_tokens;
         if (mask || indexer_topk || n_tokens <= raw_window ||
             prior_rows < 0 ||
-            prior_rows != std::min(kv_start, raw_window) ||
+            !ds4_causal_prior_rows_valid(prior_rows, kv_start, raw_window) ||
             (n_comp_rows == 0 && causal_ratio != 1) ||
             (n_comp_rows > 0 &&
              (causal_ratio <= 1 || (rope_flags & 1) == 0 ||
@@ -3436,7 +3436,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     const int prior_rows = raw_rows - n_tokens;
     const bool contiguous_causal = !mask && !indexer_topk &&
         causal_ratio > 0 && n_tokens > raw_window &&
-        prior_rows >= 0 && prior_rows == min(causal_kv_start, raw_window) &&
+        ds4_causal_prior_rows_valid(prior_rows, causal_kv_start, raw_window) &&
         ((n_comp_rows == 0 && causal_ratio == 1) ||
          (n_comp_rows > 0 && causal_ratio > 1 &&
           (rope_flags & 1) != 0 &&
