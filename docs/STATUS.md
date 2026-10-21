@@ -104,6 +104,12 @@ in Git. Component correctness and full-model qualification are distinguished bel
   preserved. Admission remains unchanged. Evidence:
   `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/`
   (`official-header-results.json`, `draft-fixture-test.log`).
+- **Current CPU suite:** all 78 registered CPU tests pass in 2.93 seconds at
+  `2d30799`. The first invocation found seven test executables not yet built;
+  building those targets and rerunning the suite resolved all seven without
+  source changes. This covers the current registered component suite; GPU and
+  full-model qualification remain separate. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/cpu-all-2d30799.log`.
 - **Integrated prefill and MTP head sizing:** main-tree `30792ef` passed all
   eight GDB checks in 15.88 seconds: head and prefill allocation oracles on CPU
   and HIP, plus engine lifecycle, completion reuse, wide verification and WMMA
