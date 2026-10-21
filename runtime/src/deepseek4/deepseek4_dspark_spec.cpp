@@ -350,6 +350,35 @@ DraftWeights make_dspark_shim(const DSparkDrafter & d) {
     return dw;
 }
 
+// Owns the serial call's numerical resources, not its borrowed request/cache
+// bindings. Declaration order is intentional: rollback and target snapshots
+// retire before their CPU backend; workspace credit is returned last. No
+// suspended round may outlive this object or its external model/cache owners.
+using SnapshotBackendLease = std::unique_ptr<ggml_backend, void (*)(ggml_backend_t)>;
+struct DSparkSerialExecutionOwner {
+    std::shared_ptr<void> workspace_phase;
+    SnapshotBackendLease snapshot_backend;
+    DeepSeek4DFlashTarget target;
+    DeepSeek4SpecRollback rollback;
+    DeepSeek4StepTelemetry telemetry{};
+    DraftWeights draft;
+
+    DSparkSerialExecutionOwner(const DeepSeek4Weights & weights, DeepSeek4Cache & cache,
+            ggml_backend_t backend, int device, const DSparkDrafter & drafter,
+            SnapshotBackendLease snapshots, DeepSeek4SnapshotAllocator allocator,
+            std::shared_ptr<void> workspace, MoeHybridStorage * hybrid,
+            MoeExpertComputeRuntime * expert_runtime, MoeHybridRoutingStats * routing_stats)
+        : workspace_phase(std::move(workspace)), snapshot_backend(std::move(snapshots)),
+          target(weights, cache, backend, device, snapshot_backend.get(),
+                 drafter.capture_layer_ids, drafter.mask_token_id, hybrid,
+                 expert_runtime, routing_stats, std::move(allocator)),
+          draft(make_dspark_shim(drafter)) {}
+
+    DSparkSerialExecutionOwner(const DSparkSerialExecutionOwner &) = delete;
+    DSparkSerialExecutionOwner & operator=(const DSparkSerialExecutionOwner &) = delete;
+};
+
+
 bool spec_env_flag(const char * name) {
     const char * v = std::getenv(name);
     return v && *v && *v != '0';
@@ -1272,8 +1301,8 @@ bool run_deepseek4_dspark_spec_decode(
     }
 
     DeepSeek4SnapshotAllocator adaptive_snapshot_allocator;
+    std::shared_ptr<void> adaptive_workspace_phase;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    std::shared_ptr<MtpDecodeWorkspacePhase> adaptive_workspace_phase;
     if(target_w.adaptive_runtime) {
         try {
             auto runtime=target_w.adaptive_runtime;
@@ -1305,12 +1334,13 @@ bool run_deepseek4_dspark_spec_decode(
                 // as in the existing backend image-transition trim sequence.
                 reset_deepseek4_dspark_runtime_cache();
                 const size_t actual_trimmed=ggml_backend_cuda_trim_pool(backend);
-                adaptive_workspace_phase=std::make_shared<MtpDecodeWorkspacePhase>(runtime,actual_trimmed);
-                auto loans=adaptive_workspace_phase->loans;
+                auto phase=std::make_shared<MtpDecodeWorkspacePhase>(runtime,actual_trimmed);
+                adaptive_workspace_phase=phase;
+                auto loans=phase->loans;
                 adaptive_snapshot_allocator=[loans](ggml_context *ctx) {
                     return allocate_budgeted_pinned_snapshot_context(ctx,*loans);
                 };
-                std::fprintf(stderr,"[ds4-spec] MTP workspace actual_trimmed=%zuB credited=%zuB cap=256MiB; no prefill overlap\n",actual_trimmed,adaptive_workspace_phase->credit);
+                std::fprintf(stderr,"[ds4-spec] MTP workspace actual_trimmed=%zuB credited=%zuB cap=256MiB; no prefill overlap\n",actual_trimmed,phase->credit);
             }
             std::fprintf(stderr,"[ds4-spec] adaptive reference-exact journal transactions enabled journal=%zuB; only accepted target forwards contribute routing/calibration samples\n",runtime->owner_freeze_journal_bytes());
         } catch(const std::exception &error) {
@@ -1321,18 +1351,17 @@ bool run_deepseek4_dspark_spec_decode(
 #endif
 
     // Snapshot backend for the legacy full-snapshot rollback path.
-    ggml_backend_t snap_backend = ggml_backend_cpu_init();
-    if (!snap_backend) { std::fprintf(stderr, "[ds4-spec] no CPU snapshot backend\n"); return false; }
-
-    DeepSeek4DFlashTarget target(target_w, target_cache, backend, device, snap_backend,
-                                 drafter.capture_layer_ids, drafter.mask_token_id,
-                                 moe_hybrid, expert_runtime, routing_stats,
-                                 std::move(adaptive_snapshot_allocator));
-    DraftWeights dw = make_dspark_shim(drafter);
-    DeepSeek4SpecRollback rollback;
+    SnapshotBackendLease snapshot_backend(ggml_backend_cpu_init(), ggml_backend_free);
+    if (!snapshot_backend) { std::fprintf(stderr, "[ds4-spec] no CPU snapshot backend\n"); return false; }
+    DSparkSerialExecutionOwner execution(target_w, target_cache, backend, device, drafter,
+        std::move(snapshot_backend), std::move(adaptive_snapshot_allocator),
+        std::move(adaptive_workspace_phase), moe_hybrid, expert_runtime, routing_stats);
+    auto & target = execution.target;
+    auto & dw = execution.draft;
+    auto & rollback = execution.rollback;
+    auto & tel = execution.telemetry;
     if (target_w.adaptive_runtime && !full_snap)
         rollback.pinned_allocator=drafter.adaptive_short_rollback_allocator;
-    DeepSeek4StepTelemetry tel{};
     if (timing) target.set_telemetry(&tel);
 
     // CPU request state is separate from this call's numerical/workspace
@@ -2255,11 +2284,8 @@ bool run_deepseek4_dspark_spec_decode(
             (unsigned long long) tel.ffn_hot_graph_hits,
             (unsigned long long) tel.ffn_hot_graph_builds);
     }
-    // Snapshot buffers must be released while their backend is still alive.
-    // clear_snapshot() is idempotent, so the target destructor remains a
-    // safety net for future exits that are added above this point.
-    target.clear_snapshot();
-    ggml_backend_free(snap_backend);
+    // execution retires snapshots/rollback before the CPU backend and returns
+    // any workspace credit last, on normal return and every exception path.
     return ok;
 }
 

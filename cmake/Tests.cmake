@@ -122,6 +122,14 @@ endif()
 if(DS41_BUILD_SERVER AND UNIX)
     # Executes real transport, worker and disk-cache code with a model-free
     # backend. Linking the native library does not initialize a GPU.
+    add_executable(ds41-mtp-execution-lifetime tests/runtime/check_mtp_execution_lifetime.cpp)
+    set_property(TARGET ds41-mtp-execution-lifetime PROPERTY CXX_STANDARD 17)
+    target_compile_options(ds41-mtp-execution-lifetime PRIVATE -UNDEBUG)
+    target_include_directories(ds41-mtp-execution-lifetime PRIVATE runtime/src runtime/src/common
+        runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
+    target_link_libraries(ds41-mtp-execution-lifetime PRIVATE luce_common Threads::Threads)
+    add_test(NAME ds41-mtp-execution-lifetime COMMAND ds41-mtp-execution-lifetime)
+    set_tests_properties(ds41-mtp-execution-lifetime PROPERTIES LABELS cpu TIMEOUT 30)
     add_executable(ds41-http-lifecycle tests/runtime/check_http_lifecycle.cpp
         runtime/src/server/http_server.cpp runtime/src/server/scheduler.cpp
         runtime/src/server/model_card.cpp runtime/src/server/prompt_normalize.cpp)

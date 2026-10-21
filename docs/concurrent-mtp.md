@@ -232,3 +232,30 @@ and proposal counts, valid feature/logit handoff, cancellation before/during
 consumption, duplicate finalization and failure. Production backend and DSpark
 translation units compile independently; actual GPU state equivalence and
 short/long HTTP continuation reuse still require integrated qualification.
+
+## Numerical owner checkpoint
+
+`DSparkSerialExecutionOwner` now owns the real serial target adapter, snapshot
+CPU backend, rollback buffers, telemetry, draft shim and optional workspace-phase
+lease. Destruction retires rollback buffers and target snapshots first, frees
+their CPU backend next, then returns phase credit. This also closes the previous
+exception path in which a return through unwinding could bypass the manual
+`ggml_backend_free()` call. A CPU-only test uses this actual private owner and
+real GGML buffers to verify their free order on both normal return and an
+injected exception; it does not substitute a second ownership implementation.
+
+This checkpoint changes no numerical operation or launch capability. Scratch
+vectors, sampling row pool, latched policy and optional cluster closures still
+belong to the outer serial function. Cache/model/drafter and sampler/budget/
+callback bindings are still borrowed there. The whole-generation wrapper and
+final q1 continuation handoff remain in place.
+
+The next split should move scratch and latched configuration into the execution
+owner, then make the existing numerical body a member operation using explicit
+request bindings instead of its reference-capturing closure. Only then can a
+backend-owned session retain that owner between calls. Its lifecycle must keep
+the model/cache and request bindings alive until session retirement. Scoped
+journal transactions, graph overrides and draft probes must finish before a
+round yields. A reference-exact workspace loan also needs round-scoped release
+or an explicit exclusion of prefill while held. Keeping those obligations
+visible is preferable to exposing a resumable API around stack references.
