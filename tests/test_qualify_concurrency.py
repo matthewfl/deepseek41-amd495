@@ -34,6 +34,32 @@ class ReportClassificationTests(unittest.TestCase):
             self.assertTrue(all("incomplete stream" in error for error in report["runtime_errors"]))
 
 
+class SpeculationRequirementTests(unittest.TestCase):
+    def result(self, **changes):
+        return dict(response_id="stream-a", actual_prompt_tokens=1024,
+                    committed_output_tokens=8, cached_prefix_tokens=0,
+                    prefilled_tokens=1024, spec_decode_ran=True,
+                    speculation_accept_rate=0.0, **changes)
+
+    def test_zero_acceptance_is_valid_execution(self):
+        qualify.validate_runtime_result(self.result(), 1024, require_speculation=True)
+
+    def test_each_stream_must_have_execution_and_valid_ratio(self):
+        for field, values in (("spec_decode_ran", [None, False, 1]),
+                              ("speculation_accept_rate", [None, True, -1, 1.1, float("nan")])):
+            for value in values:
+                result = self.result()
+                result[field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    qualify.validate_runtime_result(result, 1024, require_speculation=True)
+
+    def test_ar_default_remains_supported(self):
+        result = self.result()
+        result.pop("spec_decode_ran")
+        result.pop("speculation_accept_rate")
+        qualify.validate_runtime_result(result, 1024)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass

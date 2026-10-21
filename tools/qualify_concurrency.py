@@ -36,7 +36,7 @@ def marker_screen(result, own_marker, other_marker):
             "scope": "behavioral recall/leakage screen; failure alone does not diagnose KV corruption"}
 
 
-def validate_runtime_result(result, target, continued=False, previous_prompt=0):
+def validate_runtime_result(result, target, continued=False, previous_prompt=0, require_speculation=False):
     if result.get("error"):
         raise ValueError(result["error"])
     finite_numbers(result)
@@ -44,6 +44,12 @@ def validate_runtime_result(result, target, continued=False, previous_prompt=0):
         raise ValueError("missing response identity")
     if result["actual_prompt_tokens"] < target or result["committed_output_tokens"] < 1:
         raise ValueError("missing requested context or committed output")
+    if require_speculation:
+        if result.get("spec_decode_ran") is not True:
+            raise ValueError("required speculation did not run for this stream")
+        rate = result.get("speculation_accept_rate")
+        if type(rate) not in (int, float) or not math.isfinite(rate) or not 0 <= rate <= 1:
+            raise ValueError("required speculation has invalid acceptance rate")
     cached, prefilled = result["cached_prefix_tokens"], result["prefilled_tokens"]
     if cached + prefilled != result["actual_prompt_tokens"]:
         raise ValueError("cached and computed tokens do not account for the prompt")
@@ -152,6 +158,8 @@ def main():
     parser.add_argument("--context-tokens", type=int, default=65536)
     parser.add_argument("--output-tokens", type=int, default=64)
     parser.add_argument("--deadline", type=float, default=600)
+    parser.add_argument("--require-speculation", action="store_true",
+                        help="require actual speculative decode and finite acceptance on both streams")
     parser.add_argument("--continue-from", type=Path, help="directory of a completed cold pair")
     parser.add_argument("--output", type=Path, required=True, help="result directory outside tracked source")
     args = parser.parse_args()
@@ -160,6 +168,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     report = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": args.url,
               "concurrency": 2, "deadline_s": args.deadline, "accepted": False,
+              "speculation_required": args.require_speculation,
               "scope": "HTTP marker-isolation screen and finite API timings; internal logits not exposed"}
     try:
         started = time.monotonic()
@@ -213,7 +222,8 @@ def main():
                 ) if screen["assessed"] else None
                 try:
                     validate_runtime_result(result, args.context_tokens, bool(previous),
-                                            previous[index]["actual_prompt_tokens"] if previous else 0)
+                                            previous[index]["actual_prompt_tokens"] if previous else 0,
+                                            require_speculation=args.require_speculation)
                     result["runtime_passed"] = True
                 except (ValueError, KeyError) as error:
                     result["runtime_passed"] = False
