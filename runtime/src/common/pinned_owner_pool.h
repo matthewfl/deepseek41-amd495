@@ -110,7 +110,11 @@ class PinnedOwnerPool {
     PinnedOwnerPool(void *mapping, size_t capacity)
         : mapping_(mapping), capacity_(capacity),
           upstream_(static_cast<char *>(mapping) + header_bytes(), capacity - header_bytes()),
-          pool_(std::pmr::pool_options{2, 1u << 20}, &upstream_) {}
+          // Pool only page-sized control nodes. Larger variable-size arrays
+          // must return directly to the coalescing upstream when retired:
+          // standard pool bins otherwise retain multi-block, power-of-two
+          // chunks for every historical graph/roster shape.
+          pool_(std::pmr::pool_options{2, 4096}, &upstream_) {}
 
   public:
     static constexpr size_t default_capacity = 16u << 20;

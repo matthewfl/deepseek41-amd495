@@ -1,4 +1,5 @@
 #include "common/pinned_owner_pool.h"
+#include "deepseek4/expert_rollback.h"
 #include <array>
 #include <cassert>
 #include <cstdio>
@@ -8,7 +9,67 @@
 #include <vector>
 
 using luce::common::PinnedOwnerPool;
+// The registry's Version layout: six device addresses, a storage lease,
+// codec byte and immutable evidence pointer. Exercise its production vector
+// growth pattern without HIP, weights, or a running registry worker.
+struct ExpertVersionShape {
+    std::array<uintptr_t, 6> pointers{};
+    std::shared_ptr<void> storage;
+    uint8_t format = 16;
+    const void *evidence = nullptr;
+};
+static void check_registry_geometry() {
+    auto pool = PinnedOwnerPool::create();
+    auto *resource = pool->resource();
+    const size_t empty = pool->upstream_used();
+    size_t live = 0, peak = 0;
+    {
+        std::vector<std::pmr::vector<ExpertVersionShape>> tables;
+        std::vector<std::pmr::vector<luce::deepseek4::ExpertRollbackHistory>> histories;
+        std::vector<std::pmr::vector<uint64_t>> usage_and_generations;
+        for (int layer = 0; layer < 40; ++layer) {
+            for (int kind = 0; kind < 3; ++kind) {
+                tables.emplace_back(resource);
+                if (kind != 1)
+                    tables.back().reserve(384); // baseline/active
+                for (int expert = 0; expert < 384; ++expert)
+                    tables.back().push_back({}); // preferred grows naturally
+            }
+            histories.emplace_back(resource);
+            histories.back().resize(384);
+            usage_and_generations.emplace_back(resource);
+            usage_and_generations.back().resize(384 * 4); // Usage: four 64-bit fields.
+            usage_and_generations.emplace_back(resource);
+            usage_and_generations.back().resize(384);
+        }
+        live = pool->upstream_used();
+        // Successive graph/control shapes retire promptly. A standard pool
+        // with a 1MiB largest bin retains oversized chunks for every size class
+        // and fails at 129KiB despite less than 8MiB of truly live roster state.
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            for (size_t kib = 1; kib <= 1024; ++kib) {
+                const size_t bytes = kib * 1024;
+                void *allocation = resource->allocate(bytes, 16);
+                assert(pool->contains(allocation, bytes));
+                peak = std::max(peak, pool->upstream_used());
+                resource->deallocate(allocation, bytes, 16);
+            }
+            assert(pool->upstream_used() < live + (128u << 10));
+        }
+        // Preserve over-aligned placement and exact retirement of an array
+        // matching the real failed pool's 128KiB alignment class.
+        const size_t before = pool->upstream_used();
+        void *aligned = resource->allocate(74112, 131072);
+        assert(reinterpret_cast<uintptr_t>(aligned) % 131072 == 0);
+        resource->deallocate(aligned, 74112, 131072);
+        assert(pool->upstream_used() == before);
+    }
+    assert(pool->upstream_used() < empty + (1u << 20));
+    std::printf("PASS 40 x 384 roster: live=%zu peak=%zu retired=%zu cap=%zu\n", live, peak,
+                pool->upstream_used(), pool->capacity());
+}
 int main() {
+    check_registry_geometry();
     auto pool = PinnedOwnerPool::create();
     auto *resource = pool->resource();
     // Large allocations bypass synchronized_pool_resource's small-object bins.
