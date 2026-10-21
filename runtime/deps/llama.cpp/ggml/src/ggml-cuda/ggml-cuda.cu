@@ -2251,6 +2251,21 @@ static void ggml_cuda_op_mul_mat_cublas(
         const to_bf16_cuda_t to_bf16_cuda = ggml_get_to_bf16_cuda(src1->type);
         GGML_ASSERT(to_bf16_cuda != nullptr);
         to_bf16_cuda(src1_ddf_i, src1_as_bf16.get(), src1_ncols*ne10, stream);
+        // gfx1151's mixed BF16-input/F32-output rocBLAS path is much slower
+        // than BF16 output with the same F32 accumulation. Match ordinary
+        // BF16 matmul's result boundary, then restore the graph's F32 storage.
+        // Explicit F32 precision (e.g. Engram/indexer references) and narrow
+        // decode/verification retain their established F32-output arithmetic.
+        const bool bf16_output =
+#if defined(GGML_USE_HIP)
+            GGML_CUDA_CC_IS_RDNA3_5(cc) && src1_ncols > MXFP8_MMV_MAX_NCOLS &&
+            ldc == row_diff &&
+            dst->op_params[0] == GGML_PREC_DEFAULT;
+#else
+            false;
+#endif
+        ggml_cuda_pool_alloc<nv_bfloat16> dst_as_bf16(ctx.pool(id));
+        if (bf16_output) dst_as_bf16.alloc(row_diff*src1_ncols);
         const float alpha_f32 = 1.0f;
         const float beta_f32  = 0.0f;
         CUBLAS_CHECK(cublasSetStream(ctx.cublas_handle(id), stream));
@@ -2259,9 +2274,14 @@ static void ggml_cuda_op_mul_mat_cublas(
                     row_diff, src1_ncols, ne10,
                     &alpha_f32,  src0_as_bf16.get(), CUDA_R_16BF, ne00,
                                  src1_as_bf16.get(), CUDA_R_16BF, ne10,
-                    &beta_f32,   dst_dd_i,           CUDA_R_32F,  ldc,
+                    &beta_f32,   bf16_output ? static_cast<void *>(dst_as_bf16.get()) : static_cast<void *>(dst_dd_i),
+                                 bf16_output ? CUDA_R_16BF : CUDA_R_32F, ldc,
                     CUBLAS_COMPUTE_32F,
                     CUBLAS_GEMM_DEFAULT_TENSOR_OP));
+        if (bf16_output) {
+            const to_fp32_cuda_t to_fp32 = ggml_get_to_fp32_cuda(GGML_TYPE_BF16);
+            to_fp32(dst_as_bf16.get(), dst_dd_i, row_diff*src1_ncols, stream);
+        }
     } else if (supports_bf16 && src0->type == GGML_TYPE_BF16 && ggml_is_contiguous(src0) && row_diff == src0->ne[1]) {
         ggml_cuda_pool_alloc<nv_bfloat16> src1_as_bf16(ctx.pool(id));
         if (src1->type != GGML_TYPE_BF16) {

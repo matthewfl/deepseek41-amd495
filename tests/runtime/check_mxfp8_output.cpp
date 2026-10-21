@@ -1,0 +1,104 @@
+#include "ggml.h"
+#include "ggml-cuda.h"
+#include "ggml-alloc.h"
+#include "ggml-quants.h"
+#include <hip/hip_runtime.h>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+static void check(ggml_backend_t backend, int tokens, int groups, bool precise) {
+    constexpr int K = 256, M = 97; // Odd output stride catches incorrect temporary ldc.
+    auto *ctx = ggml_init(
+        {64 * ggml_tensor_overhead() + ggml_graph_overhead_custom(64, false), nullptr, true});
+    assert(ctx);
+    auto *w = ggml_new_tensor_3d(ctx, GGML_TYPE_MXFP8, K, M, groups);
+    auto *storage = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, K, tokens + 3, groups);
+    auto *x = ggml_view_3d(ctx, storage, K, tokens, groups, storage->nb[1], storage->nb[2], 0);
+    auto *inputs = ggml_backend_alloc_ctx_tensors(ctx, backend);
+    assert(inputs);
+    std::vector<block_mxfp8> packed(M * groups);
+    std::vector<float> weights(K * M * groups), activation(K * (tokens + 3) * groups);
+    for (int r = 0; r < M * groups; r++) {
+        for (int b = 0; b < 8; b++)
+            packed[r].e[b] = uint8_t(120 + (r + b) % 4);
+        for (int k = 0; k < K; k++)
+            packed[r].qs[k] =
+                uint8_t(8 + (r * 13 + k * 7) % 48) | uint8_t((r + k) % 3 == 0 ? 128 : 0);
+        dequantize_row_mxfp8(&packed[r], weights.data() + r * K, K);
+    }
+    for (size_t i = 0; i < activation.size(); i++)
+        activation[i] = .1f * std::sin(float(i) * .017f);
+    ggml_backend_tensor_set(w, packed.data(), 0, packed.size() * sizeof(block_mxfp8));
+    ggml_backend_tensor_set(storage, activation.data(), 0, activation.size() * 4);
+    auto *out = ggml_mul_mat(ctx, w, x);
+    if (precise)
+        ggml_mul_mat_set_prec(out, GGML_PREC_F32);
+    constexpr size_t guard = 256;
+    auto *output = ggml_backend_alloc_buffer(backend, ggml_nbytes(out) + 2 * guard);
+    assert(output);
+    ggml_backend_buffer_clear(output, 0x5a);
+    assert(ggml_backend_tensor_alloc(
+               output, out, static_cast<uint8_t *>(ggml_backend_buffer_get_base(output)) + guard) ==
+           GGML_STATUS_SUCCESS);
+    auto *graph = ggml_new_graph_custom(ctx, 64, false);
+    ggml_build_forward_expand(graph, out);
+    auto allocator = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+    assert(ggml_gallocr_alloc_graph(allocator, graph));
+    assert(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
+    ggml_backend_synchronize(backend);
+    std::vector<float> actual(M * tokens * groups);
+    ggml_backend_tensor_get(out, actual.data(), 0, actual.size() * 4);
+    double error = 0, signal = 0, maxabs = 0, old_error = 0;
+    for (int g = 0; g < groups; g++)
+        for (int t = 0; t < tokens; t++)
+            for (int r = 0; r < M; r++) {
+                double sum = 0;
+                for (int k = 0; k < K; k++) {
+                    float a = activation[(size_t(g) * (tokens + 3) + t) * K + k];
+                    if (tokens > 8)
+                        a = ggml_bf16_to_fp32(ggml_fp32_to_bf16(a));
+                    sum += double(weights[(g * M + r) * K + k]) * a;
+                }
+                const float old_reference = float(sum);
+                float reference = old_reference;
+                if (tokens > 8 && !precise)
+                    reference = ggml_bf16_to_fp32(ggml_fp32_to_bf16(reference));
+                const float value = actual[(size_t(g) * tokens + t) * M + r];
+                assert(std::isfinite(value));
+                double d = double(value) - reference;
+                error += d * d;
+                signal += double(reference) * reference;
+                maxabs = std::max(maxabs, std::abs(d));
+                d = double(value) - old_reference;
+                old_error += d * d;
+            }
+    const double nmse = error / std::max(signal, 1e-30);
+    printf("MXFP8 output tokens%d groups%d explicitF32%d NMSE%.12g maxabs%.12g oldF32_NMSE%.12g\n",
+           tokens, groups, int(precise), nmse, maxabs, old_error / std::max(signal, 1e-30));
+    assert(nmse < 1e-8 && maxabs < 1e-3); // Independent dequantized F64-dot oracle.
+    std::vector<uint8_t> canary(guard);
+    auto *base = static_cast<uint8_t *>(ggml_backend_buffer_get_base(output));
+    assert(hipMemcpy(canary.data(), base, guard, hipMemcpyDeviceToHost) == hipSuccess);
+    for (auto c : canary)
+        assert(c == 0x5a);
+    assert(hipMemcpy(canary.data(), base + guard + ggml_nbytes(out), guard,
+                     hipMemcpyDeviceToHost) == hipSuccess);
+    for (auto c : canary)
+        assert(c == 0x5a);
+    ggml_gallocr_free(allocator);
+    ggml_backend_buffer_free(output);
+    ggml_backend_buffer_free(inputs);
+    ggml_free(ctx);
+}
+int main() {
+    auto *backend = ggml_backend_cuda_init(0);
+    assert(backend);
+    for (int tokens : {1, 8, 9, 33, 513})
+        for (int groups : {1, 3})
+            for (bool precise : {false, true})
+                check(backend, tokens, groups, precise);
+    ggml_backend_free(backend);
+}
