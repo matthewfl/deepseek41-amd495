@@ -262,3 +262,4 @@ endif()
 ds41_cpu_test(ds41-graph-backend-capabilities tests/runtime/check_graph_backend_capabilities.cpp)
 
 ds41_cpu_test(ds41-pool-request-sizes tests/runtime/check_pool_request_sizes.cpp)
+ds41_cpu_test(ds41-cropped-causal-bounds tests/runtime/check_cropped_causal_bounds.cpp)

@@ -3030,12 +3030,19 @@ static ggml_tensor * build_mla_attention_lane_core(
     const bool maskless_indexed_layer = ratio > 0 &&
         (w.shared_index_topk ? attention_impl != DeepSeek4AttentionImpl::Explicit
                              : attention_impl == DeepSeek4AttentionImpl::SparseFlash && ratio == 4);
+    // A cropped layer-major interval starts at its canonical retained floor.
+    // Raw rows before that floor do not exist, so derive bounds from the actual
+    // chronological prefix rather than requiring a complete previous window.
+    const bool chronological_prefill_prior = !gathered_history &&
+        lane.swa_floor >= 0 && lane.swa_floor <= kv_start &&
+        n_prior_rows == std::min(kv_start - lane.swa_floor, w.n_swa) &&
+        (ratio <= 0 || lane.n_comp_committed <= kv_start / ratio);
     const bool maskless_sparse_prefill =
         maskless_indexed_layer &&
         layer_major_batch && !gathered_history && !image_spans.size &&
         indexer_topk && n_tokens > w.n_swa &&
         indexer_topk->ne[0] <= maskless_indexed_rows_cap &&
-        n_prior_rows == std::min(kv_start, w.n_swa) &&
+        chronological_prefill_prior &&
         n_comp_live == (kv_start + n_tokens) / ratio;
     // F16 K/V transport for long flash prefill (sparse, or V4.1's dense
     // prefill over its shared selection). F16 rounding of the prefill rows
@@ -3610,7 +3617,8 @@ static ggml_tensor * build_mla_attention_lane_core(
                     band_comp_count > (int) indexer_topk->ne[0];
                 const bool band_maskless = band_indexed && ratio > 0 &&
                     indexer_topk->ne[0] <= 512 && band_count > w.n_swa &&
-                    band_prior_count == std::min(band_pos, w.n_swa) &&
+                    chronological_prefill_prior &&
+                    band_prior_count == std::min(band_pos - lane.swa_floor, w.n_swa) &&
                     band_comp_count == (band_pos + band_count) / ratio;
                 ggml_tensor * band_mask = band_maskless ? nullptr
                     : make_band_mask(band_pos, band_count, band_prior_count,

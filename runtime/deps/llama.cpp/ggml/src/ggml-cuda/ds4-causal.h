@@ -11,6 +11,17 @@ struct ds4_causal_visibility_range {
 #if defined(__CUDACC__) || defined(__HIPCC__)
 __host__ __device__
 #endif
+// Chronological raw prefixes can be deliberately cropped by the dependency
+// cone. The caller proves the retained rows' absolute floor; the kernel only
+// needs their contiguous count to derive exactly the same visibility bounds.
+static inline bool ds4_causal_prior_rows_valid(int prior, int position, int window) {
+    return position >= 0 && window > 0 && prior >= 0 &&
+           prior <= (position < window ? position : window);
+}
+
+#if defined(__CUDACC__) || defined(__HIPCC__)
+__host__ __device__
+#endif
 // `ratio` is the layer's compression ratio: a compressed row becomes
 // visible once its `ratio` source tokens are complete (V4: 4; V4.1: 1, 2).
 static inline ds4_causal_visibility_range ds4_causal_visibility(

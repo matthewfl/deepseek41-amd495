@@ -3358,7 +3358,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
             if ((rope_flags & 1) == 0 || rope_positions ||
                 kv_start < 0 || raw_window <= 0 || indexed_capacity > 512 ||
                 n_tokens <= raw_window ||
-                prior_rows != std::min(kv_start, raw_window) ||
+                !ds4_causal_prior_rows_valid(prior_rows, kv_start, raw_window) ||
                 n_comp_rows != (kv_start + n_tokens) /
                     (causal_ratio > 0 ? causal_ratio : 4)) {
                 return false;

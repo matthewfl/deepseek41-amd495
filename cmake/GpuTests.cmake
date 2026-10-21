@@ -24,6 +24,7 @@ ds41_gpu_fixture(ds41-gpu-adaptive-ffn-batch tests/runtime/check_adaptive_ffn_ba
 ds41_gpu_fixture(ds41-gpu-candidate-native-oracle tests/runtime/check_candidate_native_oracle.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-indexer tests/runtime/check_paged_indexer.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-history tests/runtime/check_paged_history_gpu.cpp)
+ds41_gpu_fixture(ds41-gpu-cropped-prefill-attention tests/runtime/check_cropped_prefill_attention.cpp)
 # Precision diagnostic; WMMA q1 requires an explicitly qualified backend build.
 ds41_gpu_fixture(ds41-gpu-q1-attention-precision tests/runtime/check_q1_attention_precision.cpp)
 target_compile_definitions(ds41-gpu-paged-indexer PRIVATE
