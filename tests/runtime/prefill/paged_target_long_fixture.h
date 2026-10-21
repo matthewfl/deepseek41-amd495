@@ -78,6 +78,25 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         auto started = now();
         assert(round.verify(tokens, 3, reinterpret_cast<const uint64_t *>(rows)));
         verify_ms = std::chrono::duration<double, std::milli>(now() - started).count();
+        {
+            auto *runtime = static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
+            assert(runtime);
+            int combined = 0;
+            for (const auto &graph : runtime->model.fused_verify_graph_cache.slots) {
+                if (!graph.sg.gf) continue;
+                for (int n = 0; n < ggml_graph_n_nodes(graph.sg.gf); ++n) {
+                    auto *op = ggml_graph_node(graph.sg.gf, n);
+                    if (std::strcmp(op->name, "ds41_consecutive_mapped_attention") != 0) continue;
+                    assert(op->op == GGML_OP_FLASH_ATTN_EXT && op->src[0]->ne[1] == 3);
+                    assert(op->src[1]->ne[1] == weights.n_swa + 2 && op->src[9]);
+                    ++combined;
+                }
+            }
+            const bool enabled = ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
+                ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
+            assert(enabled ? combined > 0 : combined == 0);
+        }
+
         actual_logits.assign(round.logits(), round.logits() + 3 * weights.n_vocab);
         actual_features.assign(round.verification_features(),
                                 round.verification_features() + 3 * 2 * weights.n_embd);

@@ -10,6 +10,8 @@ EXECUTOR_DEFAULTS = {
     'GGML_CUDA_F16_LT_ALGO_INDEX': '4',
     'GGML_CUDA_MLA_DENSE_HIGH_RATIO': '1',
     'GGML_CUDA_MLA_DENSE_WMMA': '1',
+    # Make the gfx1151 backend default explicit for shared graph policy/sizing.
+    'GGML_CUDA_MLA_STREAM_TOPK': '1',
     'GGML_CUDA_MLA_STREAM_WMMA': '1',
     'GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS': '2',
     'GGML_CUDA_MLA_STREAM_WMMA_WAVES': '16',

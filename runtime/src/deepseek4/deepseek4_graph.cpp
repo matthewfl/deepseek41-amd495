@@ -2211,6 +2211,9 @@ struct DeepSeek4MlaLaneBindings {
     // In gathered mode these are immutable, chronological attention inputs.
     // Counts are explicit so adapters may bind capacity-padded tensors.
     ggml_tensor * prepared_raw_attention = nullptr;
+    // Return the ordinary mapped flash operands without executing attention.
+    // Cache mutations and selection publication retain their normal order.
+    ggml_tensor ** deferred_paged_flash = nullptr;
     ggml_tensor * raw_history = nullptr;
     int n_raw_history = 0;
     ggml_tensor * comp_history = nullptr;
@@ -3816,6 +3819,14 @@ static ggml_tensor * build_mla_attention_lane_core(
         context = ggml_reshape_3d(ctx, context, head_dim, n_head, n_tokens);
     }
 
+    if (lane.deferred_paged_flash) {
+        if (!context || context->op != GGML_OP_FLASH_ATTN_EXT ||
+            !context->src[7] || !context->src[9] || inverse_rope_fused) {
+            return nullptr;
+        }
+        *lane.deferred_paged_flash = context;
+    }
+
     // ── Inverse tail RoPE on attention output ───────────────────────
     if (!inverse_rope_fused && !out_attn_context) {
         ggml_tensor * neg_pos = cached_inputs ? cached_inputs->neg_pos : nullptr;
@@ -3945,6 +3956,59 @@ static ggml_tensor * ds4_lane_batch_shared_selection(
     if (!*carrier || (*carrier)->ne[1] != lanes) return nullptr;
     return (*carrier)->ne[0] == top_k ? *carrier
         : ggml_cont(ctx, ggml_view_2d(ctx, *carrier, top_k, lanes, (*carrier)->nb[1], 0));
+}
+
+// Combine already-qualified mapped q1 operands after chronological cache
+// writes. Each lane retains its own selection and mask. The raw union was
+// snapshotted before any ring write; canonical compressed rows are append-only.
+static ggml_tensor * build_mla_paged_consecutive_attention(
+        ggml_context *ctx, const DeepSeek4Weights &w,
+        ggml_tensor *raw_union, const std::vector<ggml_tensor *> &lanes) {
+    const int count = int(lanes.size());
+    GGML_ASSERT(count >= 2 && count <= 3);
+    for (auto *op : lanes) {
+        if (!op || op->op != GGML_OP_FLASH_ATTN_EXT || !op->src[0] ||
+            !op->src[3] || !op->src[5] || !op->src[7] || !op->src[9])
+            return nullptr;
+    }
+    auto *last = lanes.back();
+    const int64_t compressed_rows = last->src[9]->ne[0];
+    ggml_tensor *queries = nullptr, *selection = nullptr, *masks = nullptr;
+    // A finite query element supplies a graph-owned negative-infinity scalar;
+    // no extra host upload or pageable mask owner is introduced.
+    auto *scalar = ggml_cont(ctx, ggml_view_1d(ctx, lanes[0]->src[0], 1, 0));
+    scalar = ggml_scale_bias(ctx, scalar, 0.0f, -INFINITY);
+    const auto hidden = [&](int64_t rows) {
+        return ggml_repeat(ctx, scalar, ggml_new_tensor_2d(ctx, GGML_TYPE_F32, rows, 1));
+    };
+    for (int t = 0; t < count; ++t) {
+        auto *op = lanes[size_t(t)];
+        GGML_ASSERT(op && op->src[3] && op->src[5] && op->src[9]);
+        auto *mask = ds4_cast_if_needed(ctx, op->src[3], GGML_TYPE_F32);
+        auto *raw = ggml_view_2d(ctx, mask, w.n_swa, 1, mask->nb[1], 0);
+        if (t) raw = ggml_concat(ctx, hidden(t), raw, 0);
+        if (t + 1 < count) raw = ggml_concat(ctx, raw, hidden(count - t - 1), 0);
+        const int64_t present = op->src[9]->ne[0];
+        GGML_ASSERT(present <= compressed_rows);
+        auto *comp = ggml_view_2d(ctx, mask, present, 1, mask->nb[1], w.n_swa * sizeof(float));
+        if (present < compressed_rows)
+            comp = ggml_concat(ctx, comp, hidden(compressed_rows - present), 0);
+        mask = ggml_concat(ctx, raw, comp, 0);
+        masks = masks ? ggml_concat(ctx, masks, mask, 1) : mask;
+        queries = queries ? ggml_concat(ctx, queries, op->src[0], 1) : op->src[0];
+        selection = selection ? ggml_concat(ctx, selection, op->src[5], 1) : op->src[5];
+    }
+    auto *kv = ggml_reshape_3d(ctx, raw_union, w.head_dim, raw_union->ne[1], 1);
+    auto *out = ggml_flash_attn_ext(ctx, queries, kv, kv,
+        ggml_cast(ctx, masks, GGML_TYPE_F16), 1.0f / std::sqrt(float(w.head_dim)), 0, 0);
+    ggml_set_name(out, "ds41_consecutive_mapped_attention");
+    std::memcpy(out->op_params, lanes[0]->op_params, sizeof(out->op_params));
+    if (lanes[0]->src[4]) ggml_flash_attn_ext_add_sinks(out, lanes[0]->src[4]);
+    ggml_flash_attn_ext_set_ds4_sparse(out, int(raw_union->ne[1]), w.n_swa,
+        -int(selection->ne[0]), 32);
+    ggml_flash_attn_ext_set_ds4_indexer_topk(out, selection);
+    ggml_flash_attn_ext_set_ds4_paged_kv(out, last->src[7], last->src[9]);
+    return ggml_reshape_2d(ctx, out, w.head_dim * w.n_head, count);
 }
 
 // Attention of every single-token lane of a tokenwise verify layer in one

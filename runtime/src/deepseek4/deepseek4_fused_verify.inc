@@ -1034,6 +1034,32 @@ static bool ds4_build_fused_verify_graph(
             const bool any_direct_paged = std::any_of(
                 paged_rows->at((size_t) il).begin(), paged_rows->at((size_t) il).end(),
                 direct_paged_lane);
+            bool consecutive_mapped = !hybrid && q >= 2 && q <= 3 &&
+                w.n_head == 64 && w.n_swa == 128 &&
+                ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
+                ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
+            const auto &first_rows = (*paged_rows)[size_t(il)][0];
+            for (int t = 0; t < q && consecutive_mapped; ++t) {
+                const auto &rows = (*paged_rows)[size_t(il)][size_t(t)];
+                consecutive_mapped = rows.slot >= 0 && rows.slot == first_rows.slot &&
+                    rows.position == first_rows.position + t && direct_paged_lane(rows) &&
+                    rows.raw_history.size() == size_t(w.n_swa - 1);
+                // The latest map must extend each earlier chronological map.
+                const auto &latest = (*paged_rows)[size_t(il)][size_t(q - 1)].compressed_history;
+                consecutive_mapped = consecutive_mapped && rows.compressed_history.size() <= latest.size() &&
+                    std::equal(rows.compressed_history.begin(), rows.compressed_history.end(), latest.begin());
+            }
+            std::vector<ggml_tensor *> mapped_flash(size_t(q), nullptr);
+            ggml_tensor *mapped_raw_union = nullptr;
+            if (consecutive_mapped) {
+                auto &first = ex.paged[size_t(il) * q];
+                auto *old = ggml_get_rows(ctx, raw_flat, first.raw_gather);
+                // Explicit graph ordering: retain all old rows before the first
+                // lane can overwrite the ring, including accepted-prefix images.
+                ggml_build_forward_expand(gf, old);
+                mapped_raw_union = ggml_concat(ctx, old, ggml_cont(ctx, batched_proj.kv), 1);
+                ggml_build_forward_expand(gf, mapped_raw_union);
+            }
             ggml_tensor * raw_stage = nullptr;
             ggml_tensor * comp_stage = nullptr;
             if (independent) {
@@ -1095,6 +1121,11 @@ static bool ds4_build_fused_verify_graph(
                 lane.prepared_raw_attention = raw_stage ? ggml_view_2d(
                     ctx, raw_stage, w.head_dim, rows.raw_history.size() + 1,
                     raw_stage->nb[1], (size_t) (px.raw_off - raw_begin) * raw_stage->nb[1]) : nullptr;
+                if (consecutive_mapped) {
+                    lane.prepared_raw_attention = ggml_view_2d(ctx, mapped_raw_union,
+                        w.head_dim, w.n_swa, mapped_raw_union->nb[1], size_t(t) * mapped_raw_union->nb[1]);
+                    lane.deferred_paged_flash = &mapped_flash[size_t(t)];
+                }
                 lane.raw_history = raw_history; lane.n_raw_history = (int) rows.raw_history.size();
                 lane.comp_history = comp_history;
                 lane.paged_comp_rows = direct_paged ? px.comp_gather : nullptr;
@@ -1160,13 +1191,22 @@ static bool ds4_build_fused_verify_graph(
                             ? INT32_MIN : iab[0].values[0]);
                     return false;
                 }
+                if (consecutive_mapped) {
+                    auto *flash = mapped_flash[size_t(t)];
+                    if (!flash || !flash->src[0] || !flash->src[5]) return false;
+                    // Keep each lane's query/indexer read in its original
+                    // chronological interval. Only attention itself is delayed.
+                    ggml_build_forward_expand(gf, flash->src[0]);
+                    ggml_build_forward_expand(gf, flash->src[5]);
+                }
                 // Complete the chronological read before a later prompt row
                 // mutates this slot's raw ring or compressor state.
-                ggml_build_forward_expand(gf, lane_context);
+                if (!consecutive_mapped) ggml_build_forward_expand(gf, lane_context);
                 ggml_tensor * destination = ggml_view_2d(
                     ctx, contexts, w.head_dim * w.n_head, 1, contexts->nb[1],
                     (size_t) t * contexts->nb[1]);
-                ggml_build_forward_expand(gf, ggml_cpy(ctx, lane_context, destination));
+                if (!consecutive_mapped)
+                    ggml_build_forward_expand(gf, ggml_cpy(ctx, lane_context, destination));
                 if (prefix_snapshots && t < q-1) {
                     // These ordered graph nodes sit after every state write/rotation
                     // for this lane and before the next lane mutates the slot.
@@ -1199,6 +1239,11 @@ static bool ds4_build_fused_verify_graph(
                         offset += plane->nb[2];
                     }
                 }
+            }
+            if (consecutive_mapped) {
+                auto *combined = build_mla_paged_consecutive_attention(ctx, w, mapped_raw_union, mapped_flash);
+                if (!combined) return false;
+                ggml_build_forward_expand(gf, ggml_cpy(ctx, combined, contexts));
             }
             const auto rope = ds4_rope_params(w, ratio);
             attn_out = build_tail_rope_3d(
