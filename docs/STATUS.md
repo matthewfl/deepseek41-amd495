@@ -464,3 +464,29 @@ production dispatch guard was relaxed. This validates payload layout/arithmetic
 on synthetic activations, not whole-model quality or new quality approval.
 The separate real-activation held-out measurements establish local refinement
 improvement; cold-process reuse and rollback remain distinct acceptance work.
+
+## Official-artifact two-stream 64K attempt
+
+The `official-integrated/concurrent-official/` cold pair admitted two streams
+with actual prompts of 65,550 and 65,551 tokens. The first completed 12 tokens
+with EOS (138.3-second prefill, 3.6-second decode). The second failed attention
+arena allocation at layer 20, so the pair and its continuation are unqualified.
+The server returned a request error, remained ready and unpoisoned, and had zero
+process swap and zero PSI averages. The 12-token EOS result is behavioral
+evidence, not a complete fixed-length throughput sample.
+
+The allocation failure is an internal mandatory-bank capacity denial: a
+4,515,524,608-byte reservation plus 12,737,634,304 bytes already used exceeds
+the 17,179,869,184-byte bank by 73,289,728 bytes. Retrying with 128 MiB chunks
+still exceeded the bank by about the same amount. Locked host GraphBuffer
+fallback had already succeeded; this is not evidence of native VRAM exhaustion
+or Linux swapping. Allocation lifetimes and concurrency workspace sizing need
+review before another full-context pair.
+
+Before the failure, automatic higher-precision residency grew beyond its 1 GiB
+startup allowance: one saved snapshot had 2,162,073,600 hot bytes and 111
+versions, with all 7,680 baseline groups resident; later snapshots reached
+4,906,967,040 hot bytes. These upgrades sit outside the mandatory bank, so
+evicting optional weights alone would not repair its internal capacity check.
+The ordinary automatic-growth behavior is established, but real pressure-driven
+retirement and recovery remain unqualified.
