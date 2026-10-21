@@ -139,6 +139,19 @@ class PreparationTests(unittest.TestCase):
             run = subprocess.run(command, check=True, capture_output=True, text=True)
             self.assertIn("[resume] reusing 1/7", run.stderr)
             self.assertEqual(output.read_bytes(), expected)
+            # Invalid official numerical payload must fail before final
+            # publication even when its header and byte bounds are valid.
+            invalid = root / "invalid.gguf"
+            offset = tensors["layers.0.engram.embed.scale"]["data_offsets"][0]
+            with (root / "weights.safetensors").open("r+b") as shard:
+                shard.seek(8 + len(header) + offset)
+                shard.write(bytes([255]))
+            failed_command = command.copy()
+            failed_command[failed_command.index("--output") + 1] = str(invalid)
+            failed = subprocess.run(failed_command, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("nonfinite official Engram", failed.stderr)
+            self.assertFalse(invalid.exists())
 
     @unittest.skipUnless(os.environ.get("DS41_CONVERTER"), "converter not supplied")
     def test_mtp_preserves_official_fp4_and_does_not_copy_main_model(self):

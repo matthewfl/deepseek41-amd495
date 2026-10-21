@@ -1382,16 +1382,26 @@ void write_engram(FILE * out, const TensorSpec & spec) {
     FileDescriptor weights(spec.source->path), scales(spec.scale->path);
     const size_t cols = spec.source->shape[1], scale_cols = spec.scale->shape[1];
     constexpr size_t batch = 4096;
+    uint64_t next_report = 1ull << 30;
     std::vector<uint8_t> w(batch * cols), q(batch * scale_cols), packed(batch * (cols + scale_cols));
     for (size_t row = 0; row < static_cast<size_t>(spec.source->shape[0]); row += batch) {
         const size_t count = std::min(batch, static_cast<size_t>(spec.source->shape[0]) - row);
         pread_exact(weights.fd, w.data(), count * cols, spec.source->offset + row * cols, spec.name);
         pread_exact(scales.fd, q.data(), count * scale_cols, spec.scale->offset + row * scale_cols, spec.name);
+        if (std::any_of(w.begin(), w.begin() + count * cols, [](uint8_t code) { return (code & 127) == 127; }) ||
+            std::find(q.begin(), q.begin() + count * scale_cols, uint8_t(255)) != q.begin() + count * scale_cols)
+            fail("nonfinite official Engram value in " + spec.name);
         for (size_t i = 0; i < count; ++i) {
             std::memcpy(packed.data() + i * (cols + scale_cols), w.data() + i * cols, cols);
             std::memcpy(packed.data() + i * (cols + scale_cols) + cols, q.data() + i * scale_cols, scale_cols);
         }
         fwrite_exact(out, packed.data(), count * (cols + scale_cols), spec.name);
+        const uint64_t copied = uint64_t(row + count) * (cols + scale_cols);
+        if (copied >= next_report || row + count == static_cast<size_t>(spec.source->shape[0])) {
+            std::cerr << "[engram] " << spec.name << " " << copied << "/"
+                      << uint64_t(spec.source->shape[0]) * (cols + scale_cols) << " bytes\n";
+            next_report = copied + (1ull << 30);
+        }
     }
 }
 
@@ -1661,6 +1671,25 @@ void apply_prepared_metadata(gguf_context * ctx, const fs::path & metadata_path)
     }
 }
 
+void publish_json(const fs::path & path, const json & record) {
+    const fs::path pending = path.string() + ".partial";
+    FILE * file = std::fopen(pending.c_str(), "wb");
+    if (!file) fail("cannot create preparation journal");
+    const std::string bytes = record.dump();
+    const bool write_failed = std::fwrite(bytes.data(), 1, bytes.size(), file) != bytes.size();
+    const bool flush_failed = std::fflush(file) != 0;
+    const bool sync_failed = ::fsync(::fileno(file)) != 0;
+    const bool close_failed = std::fclose(file) != 0;
+    if (write_failed || flush_failed || sync_failed || close_failed) fail("preparation journal write failed");
+    fs::rename(pending, path);
+    const fs::path parent = path.parent_path().empty() ? fs::path(".") : path.parent_path();
+    const int directory = ::open(parent.c_str(), O_RDONLY | O_DIRECTORY);
+    if (directory < 0) fail("cannot open preparation directory");
+    const int synced = ::fsync(directory);
+    ::close(directory);
+    if (synced) fail("cannot sync preparation journal directory");
+}
+
 void publish_completion_receipt(const fs::path & output, const fs::path & temporary,
                                 const std::string & source_identity) {
     FileDescriptor input(temporary);
@@ -1677,22 +1706,7 @@ void publish_completion_receipt(const fs::path & output, const fs::path & tempor
         {"bytes", info.st_size}, {"mtime_ns", uint64_t(info.st_mtim.tv_sec) * 1000000000 + info.st_mtim.tv_nsec},
         {"device", info.st_dev}, {"inode", info.st_ino}, {"prefix_sha256", hash}}}};
     const fs::path receipt = output.string() + ".completed.json";
-    const fs::path pending = receipt.string() + ".partial";
-    FILE * file = std::fopen(pending.c_str(), "wb");
-    if (!file) fail("cannot create completion receipt");
-    const std::string bytes = record.dump();
-    const bool write_failed = std::fwrite(bytes.data(), 1, bytes.size(), file) != bytes.size();
-    const bool flush_failed = std::fflush(file) != 0;
-    const bool sync_failed = ::fsync(::fileno(file)) != 0;
-    const bool close_failed = std::fclose(file) != 0;
-    if (write_failed || flush_failed || sync_failed || close_failed) fail("completion receipt write failed");
-    fs::rename(pending, receipt);
-    const fs::path parent = output.parent_path().empty() ? fs::path(".") : output.parent_path();
-    const int directory = ::open(parent.c_str(), O_RDONLY | O_DIRECTORY);
-    if (directory < 0) fail("cannot open preparation directory");
-    const int synced = ::fsync(directory);
-    ::close(directory);
-    if (synced) fail("cannot sync completion receipt directory");
+    publish_json(receipt, record);
 }
 
 void write_gguf(const Options & options, const SafeTensorSet & source,
@@ -1802,14 +1816,7 @@ void write_gguf(const Options & options, const SafeTensorSet & source,
             fail("producer wrote wrong byte count for " + spec.name);
         }
         if (std::fflush(out) || ::fsync(::fileno(out))) fail("failed syncing completed tensor");
-        const fs::path progress_temp = progress.string() + ".tmp";
-        {
-            std::ofstream state(progress_temp);
-            state << json{{"completed", tensor_index}};
-            state.flush();
-            if (!state) fail("failed writing conversion progress");
-        }
-        fs::rename(progress_temp, progress);
+        publish_json(progress, json{{"completed", tensor_index}});
     }
     const bool flush_failed = std::fflush(out) != 0;
     const bool sync_failed = !flush_failed && ::fsync(::fileno(out)) != 0;
