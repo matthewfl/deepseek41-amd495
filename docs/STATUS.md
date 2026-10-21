@@ -102,7 +102,17 @@ in Git. Component correctness and full-model qualification are distinguished bel
   physical charge 106,496→0 bytes using idle ticks only. Full-model pressure
   acceptance of this fix remains pending.
   Quiet recovery was not established in the bounded 20-second observation.
-- The last complete CPU workflow passed **56/56** registered tests; subsequent
+  On the full-resident 12 GiB MTP diagnostic, a new 10-second moderate
+  constraint plus 45-second recovery observation preserved all baseline groups,
+  with zero demand loads and zero swap. No optional versions were resident, so
+  this run cannot demonstrate optional retirement. Quiet recovery remained
+  false because the unconstrained sample was already reserve-only: approximately
+  15.06 GB available versus 15.37 GB required unallocated reserve, including
+  6.78 GB of promised workspace. This is not evidence of a stuck kernel limit;
+  `memory.high` was restored to `max`. Evidence:
+  `paged-wmma/mtp-cache-12g/pressure-moderate.json`.
+- The CPU workflow was rerun at `815b3a4`: **56/56** registered tests passed
+  in 6.46 seconds. Subsequent
   focused configuration and upload tests also passed. The coherent `72c08a5`
   build passed all six selected GPU regressions with actual executor defaults,
   including exact baseline/wide/WMMA engine controls, MTP session ownership,
