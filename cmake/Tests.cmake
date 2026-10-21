@@ -25,6 +25,13 @@ endforeach()
 
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 
+ds41_cpu_test(ds41-paged-prefix-state tests/runtime/check_paged_prefix_state.cpp)
+target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp)
+target_link_libraries(ds41-paged-prefix-state PRIVATE ggml-cpu)
+
+ds41_cpu_test(ds41-prefix-pages tests/runtime/check_prefix_pages.cpp)
+target_sources(ds41-prefix-pages PRIVATE runtime/src/common/concurrency/paged_kv_pool.cpp)
+
 ds41_cpu_test(ds41-concurrent-slots tests/runtime/check_concurrent_slots.cpp)
 target_sources(ds41-concurrent-slots PRIVATE
     runtime/src/common/concurrency/seq_slot_manager.cpp

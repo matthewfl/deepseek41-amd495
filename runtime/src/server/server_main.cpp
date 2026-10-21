@@ -240,7 +240,7 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     if (backend_cache.paged_attention) {
         if (backend_execution.max_concurrency > 1 && sconfig.prefix_cache_cap > 0) {
             std::fprintf(stderr,
-                         "[server] concurrent paged serving enables copied in-memory "
+                         "[server] concurrent paged serving enables in-memory "
                          "prefix checkpoints and %s; the full-prefill cache stays disabled\n",
                          sconfig.disk_cache_dir.empty() ? "no disk cache (off)"
                                                         : "the disk session cache");

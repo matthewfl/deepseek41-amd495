@@ -48,9 +48,9 @@ void PagedKvPool::refill(std::vector<uint32_t> & free_list, uint32_t count) {
 
 PagedKvPool::PagedKvPool(uint32_t physical_block_count,
                          uint32_t max_sequences,
-                         uint32_t block_size)
+                         uint32_t block_size,std::pmr::memory_resource *resource)
     : block_size_(block_size),
-      physical_block_count_(physical_block_count) {
+      physical_block_count_(physical_block_count),references_(resource) {
     const uint64_t token_capacity =
         static_cast<uint64_t>(physical_block_count) * block_size;
     if (physical_block_count == 0 || max_sequences == 0 || block_size == 0 ||
@@ -59,6 +59,7 @@ PagedKvPool::PagedKvPool(uint32_t physical_block_count,
     }
 
     sequences_.resize(max_sequences);
+    references_.resize(physical_block_count,0);
     refill(free_sequence_slots_, max_sequences);
     refill(free_blocks_, physical_block_count);
 }
@@ -180,6 +181,7 @@ PagedKvStatus PagedKvPool::rollback_append(
         return PagedKvStatus::InvalidArgument;
     }
     const uint32_t restored_length = sequence.kv_seq_len - token_count;
+    if(restored_length<sequence.immutable_tokens)return PagedKvStatus::InvalidArgument;
     const uint32_t restored_blocks = blocks_for_tokens(restored_length);
     while (sequence.block_table.size() > restored_blocks) {
         const uint32_t block = sequence.block_table.back();
@@ -194,10 +196,11 @@ PagedKvStatus PagedKvPool::clear(PagedKvSequenceHandle handle) {
     const PagedKvStatus status = validate(handle);
     if (status != PagedKvStatus::Ok) return status;
     SequenceState & sequence = sequences_[handle.slot];
-    for (uint32_t block : sequence.block_table) give_back(free_blocks_, block);
-    for (uint32_t block : sequence.reserved_blocks) give_back(free_blocks_, block);
-    for (uint32_t block : sequence.retry_blocks) give_back(free_blocks_, block);
+    for (uint32_t block : sequence.block_table) release_block(block);
+    for (uint32_t block : sequence.reserved_blocks) release_block(block);
+    for (uint32_t block : sequence.retry_blocks) release_block(block);
     sequence.kv_seq_len = 0;
+    sequence.immutable_tokens = 0;
     sequence.block_table.clear();
     sequence.reserved_blocks.clear();
     sequence.retry_blocks.clear();
@@ -217,11 +220,14 @@ PagedKvStatus PagedKvPool::release(PagedKvSequenceHandle handle) {
 
 
 void PagedKvPool::reset() {
+    if(++epoch_==0)++epoch_;
+    std::fill(references_.begin(),references_.end(),0);
     request_to_slot_.clear();
 
     for (SequenceState & sequence : sequences_) {
         sequence.request_id = 0;
         sequence.kv_seq_len = 0;
+        sequence.immutable_tokens = 0;
         sequence.active = false;
         sequence.block_table.clear();
         sequence.reserved_blocks.clear();
@@ -298,7 +304,7 @@ PagedKvStatus PagedKvPool::extend_block_table(SequenceState & sequence,
         } else {
             std::vector<uint32_t> & source = sequence.reserved_blocks.empty()
                 ? free_blocks_ : sequence.reserved_blocks;
-            sequence.block_table.push_back(take_lowest(source));
+            sequence.block_table.push_back(sequence.reserved_blocks.empty()?take_block():take_lowest(source));
         }
     }
     return PagedKvStatus::Ok;
@@ -309,8 +315,100 @@ void PagedKvPool::take_reserved_blocks(SequenceState & sequence,
     sequence.reserved_blocks.reserve(
         sequence.reserved_blocks.size() + additional_blocks);
     for (uint32_t i = 0; i < additional_blocks; ++i) {
-        give_back(sequence.reserved_blocks, take_lowest(free_blocks_));
+        give_back(sequence.reserved_blocks, take_block());
     }
+}
+
+uint32_t PagedKvPool::take_block() {
+    const auto block = take_lowest(free_blocks_);
+    references_[block] = 1;
+    return block;
+}
+void PagedKvPool::release_block(uint32_t block) noexcept {
+    if (--references_[block] == 0)
+        give_back(free_blocks_, block);
+}
+PagedKvPrefix::~PagedKvPrefix() { reset(); }
+void PagedKvPrefix::reset() noexcept {
+    if (pool_)
+        pool_->release_prefix(*this);
+}
+bool PagedKvPrefix::valid() const noexcept { return pool_ && epoch_ == pool_->epoch_; }
+void PagedKvPool::release_prefix(PagedKvPrefix &prefix) noexcept {
+    if (prefix.pool_ == this && prefix.epoch_ == epoch_)
+        for (auto block : prefix.pages_)
+            release_block(block);
+    prefix.pool_ = nullptr;
+    prefix.tokens_ = 0;
+    prefix.pages_.clear();
+}
+PagedKvStatus PagedKvPool::retain_prefix(PagedKvSequenceHandle handle, uint32_t tokens,
+                                         PagedKvPrefix &prefix, PagedKvPrefixCopy &copy) {
+    auto status = validate(handle);
+    if (status != PagedKvStatus::Ok)
+        return status;
+    if (prefix.pool_ || !tokens || tokens > sequences_[handle.slot].kv_seq_len)
+        return PagedKvStatus::InvalidArgument;
+    const uint32_t full = tokens / block_size_, count = blocks_for_tokens(tokens);
+    if (count > full && free_blocks_.empty())
+        return PagedKvStatus::BlocksExhausted;
+    prefix.pages_.reserve(count); // Throwing work precedes mutation.
+    auto &source = sequences_[handle.slot];
+    for (uint32_t i = 0; i < full; ++i)
+        if (references_[source.block_table[i]] == UINT32_MAX)
+            return PagedKvStatus::InvalidArgument;
+    copy = {};
+    for (uint32_t i = 0; i < full; ++i) {
+        auto block = source.block_table[i];
+        ++references_[block];
+        prefix.pages_.push_back(block);
+    }
+    if (count > full) {
+        copy = {source.block_table[full], take_block()};
+        prefix.pages_.push_back(copy.destination);
+    }
+    source.immutable_tokens = std::max(source.immutable_tokens, full * block_size_);
+    prefix.pool_ = this;
+    prefix.epoch_ = epoch_;
+    prefix.tokens_ = tokens;
+    return PagedKvStatus::Ok;
+}
+PagedKvStatus PagedKvPool::restore_prefix(PagedKvSequenceHandle handle, const PagedKvPrefix &prefix,
+                                          PagedKvPrefixCopy &copy,
+                                          bool reservation_includes_prefix) {
+    auto status = validate(handle);
+    if (status != PagedKvStatus::Ok)
+        return status;
+    auto &target = sequences_[handle.slot];
+    if (!prefix.valid() || prefix.pool_ != this || target.kv_seq_len ||
+        !target.block_table.empty() || !target.retry_blocks.empty())
+        return PagedKvStatus::InvalidArgument;
+    const uint32_t full = prefix.tokens_ / block_size_, count = blocks_for_tokens(prefix.tokens_);
+    if (count > full && target.reserved_blocks.empty() && free_blocks_.empty())
+        return PagedKvStatus::BlocksExhausted;
+    target.block_table.reserve(count);
+    for (uint32_t i = 0; i < full; ++i)
+        if (references_[prefix.pages_[i]] == UINT32_MAX)
+            return PagedKvStatus::InvalidArgument;
+    copy = {};
+    for (uint32_t i = 0; i < full; ++i) {
+        ++references_[prefix.pages_[i]];
+        target.block_table.push_back(prefix.pages_[i]);
+    }
+    if (count > full) {
+        const auto block =
+            target.reserved_blocks.empty() ? take_block() : take_lowest(target.reserved_blocks);
+        target.block_table.push_back(block);
+        copy = {prefix.pages_[full], block};
+    }
+    // The cold-admission reservation already covered this immutable prefix.
+    // Return redundant private pages while preserving suffix headroom.
+    for (uint32_t i = 0; reservation_includes_prefix && i < full && !target.reserved_blocks.empty();
+         ++i)
+        release_block(take_lowest(target.reserved_blocks));
+    target.kv_seq_len = prefix.tokens_;
+    target.immutable_tokens = full * block_size_;
+    return PagedKvStatus::Ok;
 }
 
 }  // namespace luce::common

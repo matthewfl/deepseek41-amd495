@@ -35,7 +35,8 @@ std::vector<PagedKvTensor> ds4_paged_kv_planes(const DeepSeek4PagedCache & cache
 DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         DeepSeek4Backend & backend, PagedKvPool & pool, int max_ctx,
         uint32_t table_stride)
-    : b_(backend), slots_(pool, max_ctx),
+    : prefix_store_(backend.w_.adaptive_runtime?backend.w_.adaptive_runtime->owner_metadata_pool()->resource():std::pmr::get_default_resource()),
+      b_(backend), slots_(pool, max_ctx),
       offload_(slots_, pool, backend.backend_, ds4_paged_kv_planes(backend.paged_cache_)),
       stride_(table_stride),
       host_tables_((size_t)pool.max_sequences() * table_stride, -1),
@@ -158,7 +159,10 @@ bool DeepSeek4SeqEngine::stage_text_prompt(
         uint64_t request_id, int slot, const std::vector<int32_t> & prompt) {
     if(adaptive_paged_){
         if(!adaptive_bulk_prefill_||prompt.size()<64)return false;
-        const int prefix=int(prompt.size())-1;
+        if(slots_.slot(slot).cur_pos)return false; // A restored prefix needs suffix-only gathered execution.
+        int prefix=int(prompt.size())-1;
+        const auto ticket=slots_.slot(slot).pending_capture;
+        if(ticket.valid())prefix=std::min(prefix,ticket.checkpoint.tokens);
         if(prefix<6||prefix>max_context())return false;
         PendingImage pending;pending.slot=slot;pending.adaptive_bulk=true;
         pending.staged.request_id=request_id;pending.staged.prompt=prompt;pending.staged.prefix=prefix;
@@ -203,7 +207,7 @@ bool DeepSeek4SeqEngine::stage_text_prompt(
 
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         uint64_t request_id, const std::vector<int32_t> & prompt,
-        const SamplerCfg & sampler) {
+        const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *copy) {
     using AdmitStatus = AdmitResult::Status;
     // Initial admitted bulk profile proves GPU argmax only. Temperature alone
     // is insufficient: penalties/constraints also allocate host sampler work.
@@ -229,7 +233,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
     }
 #endif
     AdmitResult result = slots_.admit(
-        request_id, prompt, sampler);
+        request_id, prompt, sampler,prefix,copy);
     if (result.status != AdmitStatus::admitted) return result;
     if (result.slot < 0 || result.slot >= slots_.slot_count()) {
         result.status = AdmitStatus::failed;
@@ -244,6 +248,12 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
     }
     std::fill_n(host_tables_.data() + (size_t)result.slot * stride_,
                 stride_, -1);
+    if(prefix){
+        for(size_t i=0;i<prefix->pages().size();++i){
+            const auto page=copy->required()&&i+1==prefix->pages().size()?copy->destination:prefix->pages()[i];
+            if(!set_block(result.slot,int(i),int32_t(page))){retire(result.slot);throw std::logic_error("prefix block table bounds");}
+        }
+    }
     reset_deepseek4_paged_slot(b_.paged_cache_, (uint32_t)result.slot);
     return result;
 }
@@ -463,7 +473,10 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         if(!source||!import_deepseek4_paged_slot(*source,pending->staged.prefix,b_.paged_cache_,
                 uint32_t(pending->slot),host_tables_.data()+size_t(pending->slot)*stride_,stride_,error,true)){
             pending->staged.error=error.empty()?"adaptive staged prefix import failed":error;
-        }else pending->staged.done=pending->staged.prefix;
+        }else {
+            pending->staged.done=pending->staged.prefix;
+            prefix_events_.at(size_t(pending->slot))=capture_prefix(pending->slot);
+        }
     }else pending->staged.error=error.empty()?"adaptive staged prefix failed":error;
     // Fence/import/captured-graph retirement precede payload/ticket release.
     adaptive_stager_->reset();adaptive_stager_slot_=-1;
@@ -753,6 +766,11 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             out.token = sample_lane(prefill.slot, prefill.lane);
             slots_.commit_prefill(prefill.slot);
         }
+        if(adaptive_paged_){
+            auto &pending=prefix_events_.at(size_t(prefill.slot));
+            out.prefix_store=pending.attempted()?std::move(pending):capture_prefix(prefill.slot);
+            pending={};
+        }
         result.prefills.push_back(std::move(out));
     }
     if (timing) {
@@ -773,7 +791,13 @@ bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
             reserve_growth_[(size_t)input.slot]) return false;
         reserve_growth_[(size_t)input.slot] = 1;
     }
-    return slots_.reserve_decode(reserve_growth_);
+    if(slots_.reserve_decode(reserve_growth_))return true;
+    if(!prefix_store_.empty()){
+        ggml_backend_synchronize(b_.backend_);
+        prefix_store_.clear(); // Retained cache pages yield to live decode.
+        return slots_.reserve_decode(reserve_growth_);
+    }
+    return false;
 }
 
 bool DeepSeek4SeqEngine::restore_kv(int slot, std::string & error) {
@@ -831,6 +855,12 @@ bool DeepSeek4SeqEngine::evict_kv(int slot, int32_t pending_token,
 }
 
 void DeepSeek4SeqEngine::retire(int slot) {
+    if(slot>=0&&size_t(slot)<prefix_events_.size()){
+        const auto ticket=prefix_events_[size_t(slot)].ticket;
+        // An unreported capture must not leave an unreachable resident lease.
+        if(prefix_events_[size_t(slot)].attempted())discard_prefix_store(ticket.checkpoint);
+        prefix_events_[size_t(slot)]={};
+    }
     if(slot==adaptive_stager_slot_){
         adaptive_stager_->reset();adaptive_stager_slot_=-1;
     }

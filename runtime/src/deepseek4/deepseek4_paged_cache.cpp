@@ -227,7 +227,11 @@ bool create_deepseek4_paged_cache(ggml_backend_t backend,
     if (!backend || w.n_layer <= 0 || geometry.size() != size_t(w.n_layer) ||
         !plan_deepseek4_paged_cache(w.head_dim, w.n_indexer_head_dim, slots,
                                     max_ctx, physical_blocks, geometry, plan)) return false;
-    try { out.pool = std::make_unique<PagedKvPool>(physical_blocks, slots, DS4_PAGE_TOKENS); }
+    auto *page_metadata_resource=std::pmr::get_default_resource();
+#if defined(LUCE_BACKEND_HIP)
+    if(w.adaptive_runtime)page_metadata_resource=w.adaptive_runtime->owner_metadata_pool()->resource();
+#endif
+    try { out.pool = std::make_unique<PagedKvPool>(physical_blocks, slots, DS4_PAGE_TOKENS,page_metadata_resource); }
     catch (...) { free_deepseek4_paged_cache(out); return false; }
     out.plan = plan;
     out.layers.resize(w.n_layer);

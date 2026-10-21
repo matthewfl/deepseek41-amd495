@@ -1,0 +1,174 @@
+#include "deepseek4_seq_engine.h"
+#include "deepseek4_backend.h"
+#include "deepseek4_paged_prefix.h"
+#include "deepseek4_page_layout.h"
+#include "adaptive_mixed_registry.h"
+#include "common/pinned_graph_metadata.h"
+#include "common/pinned_shared_owner.h"
+#include <chrono>
+#include <limits>
+#include <stdexcept>
+namespace luce::common {
+struct DeepSeek4SeqEngine::PrefixPayload {
+    PagedKvPrefix pages;
+    std::shared_ptr<PinnedGraphMetadata> state;
+    size_t state_bytes = 0, scratch_bytes = 0;
+    explicit PrefixPayload(std::pmr::memory_resource *resource) : pages(resource) {}
+};
+size_t DeepSeek4SeqEngine::estimate_prefix_store_bytes(int tokens) const {
+    if (!adaptive_paged_ || tokens <= 0 || tokens > max_context())
+        return 0;
+    size_t bytes = deepseek4_paged_prefix_state_bytes(b_.paged_cache_);
+    const auto page_bytes = deepseek4_paged_prefix_page_bytes(b_.paged_cache_);
+    // Count retained physical payload conservatively even when it is shared.
+    for (const auto &layer : b_.paged_cache_.layers)
+        if (layer.ratio)
+            for (auto *plane : {layer.comp_kv, layer.index_comp_kv})
+                if (plane) {
+                    const size_t rows = (size_t(tokens) + DS4_PAGE_TOKENS - 1) / DS4_PAGE_TOKENS *
+                                        (DS4_PAGE_TOKENS / layer.ratio);
+                    if (rows > (SIZE_MAX - bytes) / plane->nb[1])
+                        return 0;
+                    bytes += rows * plane->nb[1];
+                }
+    if (bytes > SIZE_MAX - 4096 || page_bytes > SIZE_MAX - bytes - 4096)
+        return 0;
+    return bytes + page_bytes + 4096;
+}
+void DeepSeek4SeqEngine::discard_prefix_store(PrefixStoreRef ref) {
+    auto found = prefix_store_.find(ref.id);
+    if (found == prefix_store_.end() || int(found->second->pages.tokens()) != ref.tokens)
+        return;
+    ggml_backend_synchronize(b_.backend_);
+    prefix_store_.erase(found);
+}
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
+                                                             const std::vector<int32_t> &prompt,
+                                                             const SamplerCfg &sampler,
+                                                             const PrefixStorePlan &plan) {
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
+    PrefixStoreAdmission info;
+    std::shared_ptr<PrefixPayload> payload;
+    if (!plan.restore.empty()) {
+        info.restore_attempted = true;
+        auto found = prefix_store_.find(plan.restore.id);
+        if (plan.restore.valid() && found != prefix_store_.end() && found->second->pages.valid() &&
+            int(found->second->pages.tokens()) == plan.restore.tokens &&
+            size_t(plan.restore.tokens) < prompt.size())
+            payload = found->second;
+        else
+            info.invalidated = plan.restore;
+    }
+    PagedKvPrefixCopy copy;
+    auto result = admit_slot(request, prompt, sampler, payload ? &payload->pages : nullptr, &copy);
+    // Inactive checkpoints yield to an arriving request. Active sequences hold
+    // their own page references, so cache eviction cannot invalidate inference.
+    if (result.status == AdmitResult::Status::busy && slots_.decoding_count() < slot_count()) {
+        bool free_slot = false;
+        for (int i = 0; i < slot_count(); ++i)
+            free_slot |= !slots_.is_active(i);
+        if (free_slot && !prefix_store_.empty()) {
+            ggml_backend_synchronize(b_.backend_);
+            for (auto i = prefix_store_.begin(); i != prefix_store_.end();)
+                if (i->second != payload)
+                    i = prefix_store_.erase(i);
+                else
+                    ++i;
+            result =
+                admit_slot(request, prompt, sampler, payload ? &payload->pages : nullptr, &copy);
+        }
+    }
+    if (result.status != AdmitResult::Status::admitted)
+        return result;
+    const int slot = result.slot;
+    try {
+        if (payload) {
+            if (copy.required())
+                deepseek4_paged_prefix_copy_page(b_.paged_cache_, copy.source, copy.destination,
+                                                 static_cast<char *>(payload->state->data()) +
+                                                     payload->state_bytes,
+                                                 payload->scratch_bytes);
+            deepseek4_paged_prefix_restore(b_.paged_cache_, uint32_t(slot), payload->state->data(),
+                                           payload->state_bytes);
+            ggml_backend_synchronize(b_.backend_);
+            info.restored = plan.restore;
+        }
+        if (plan.capture.valid() && plan.capture.checkpoint.tokens > slots_.slot(slot).cur_pos &&
+            size_t(plan.capture.checkpoint.tokens) <= prompt.size()) {
+            slots_.slot(slot).pending_capture = plan.capture;
+            info.capture = plan.capture;
+        }
+        if (info.restore_attempted)
+            info.restore_elapsed_us = std::max<uint64_t>(
+                1, std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - started)
+                       .count());
+        result.prefix_store = info;
+        if (!stage_text_prompt(request, slot, prompt) && !slots_.is_active(slot)) {
+            result.status = AdmitResult::Status::failed;
+            result.slot = -1;
+            result.error = "prefix request staging failed";
+        }
+    } catch (const std::exception &error) {
+        retire(slot);
+        result.status = AdmitResult::Status::failed;
+        result.slot = -1;
+        result.error = error.what();
+    } catch (...) {
+        retire(slot);
+        throw;
+    }
+    return result;
+}
+PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot) {
+    PrefixStoreEvent event;
+    auto &sequence = slots_.slot(slot);
+    const auto ticket = sequence.pending_capture;
+    if (!ticket.valid() || sequence.cur_pos < ticket.checkpoint.tokens)
+        return event;
+    sequence.pending_capture = {};
+    event.ticket = ticket;
+    const auto started = std::chrono::steady_clock::now();
+    try {
+        if (sequence.cur_pos != ticket.checkpoint.tokens)
+            throw std::logic_error("paged prefix capture missed its exact boundary");
+        auto pool = b_.w_.adaptive_runtime->owner_metadata_pool();
+        auto payload = pinned_shared_owner<PrefixPayload>(pool, pool->resource());
+        payload->state_bytes = deepseek4_paged_prefix_state_bytes(b_.paged_cache_);
+        payload->scratch_bytes = deepseek4_paged_prefix_page_bytes(b_.paged_cache_);
+        if (payload->scratch_bytes > SIZE_MAX - payload->state_bytes)
+            throw std::overflow_error("paged prefix payload size");
+        const size_t bytes = payload->state_bytes + payload->scratch_bytes;
+        auto reservation = ggml_backend_cuda_reserve_workspace(
+            b_.backend_, bytes, ggml_cuda_workspace_kind::HostGraphBuffer);
+        payload->state = PinnedGraphMetadata::create(pool, bytes, std::move(reservation));
+        PagedKvPrefixCopy copy;
+        const auto status = b_.paged_cache_.pool->retain_prefix(
+            sequence.handle, uint32_t(sequence.cur_pos), payload->pages, copy);
+        if (status != PagedKvStatus::Ok)
+            throw std::runtime_error(paged_kv_status_string(status));
+        ggml_backend_synchronize(b_.backend_);
+        deepseek4_paged_prefix_save(b_.paged_cache_, uint32_t(slot), payload->state->data(),
+                                    payload->state_bytes);
+        if (copy.required())
+            deepseek4_paged_prefix_copy_page(b_.paged_cache_, copy.source, copy.destination,
+                                             static_cast<char *>(payload->state->data()) +
+                                                 payload->state_bytes,
+                                             payload->scratch_bytes);
+        ggml_backend_synchronize(b_.backend_);
+        prefix_store_[ticket.checkpoint.id] = std::move(payload);
+        event.status = PrefixStoreEvent::Status::saved;
+        event.bytes = estimate_prefix_store_bytes(ticket.checkpoint.tokens);
+    } catch (const std::exception &error) {
+        event.status = PrefixStoreEvent::Status::failed;
+        event.error = error.what();
+    } catch (...) {
+        event.status = PrefixStoreEvent::Status::failed;
+        event.error = "paged prefix capture failed";
+    }
+    event.elapsed_us = std::max<uint64_t>(1, std::chrono::duration_cast<std::chrono::microseconds>(
+                                                 std::chrono::steady_clock::now() - started)
+                                                 .count());
+    return event;
+}
+} // namespace luce::common

@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <memory_resource>
 #include <unordered_map>
 #include <vector>
 
@@ -81,6 +82,32 @@ struct PagedKvSequenceSnapshot {
     uint32_t reserved_block_count = 0;
 };
 
+class PagedKvPool;
+// Immutable completed pages plus one private partial tail. Metadata can live in
+// the runtime's pinned owner arena. The pool must outlive its prefix leases.
+class PagedKvPrefix {
+    friend class PagedKvPool;
+    PagedKvPool *pool_ = nullptr;
+    uint64_t epoch_ = 0;
+    uint32_t tokens_ = 0;
+    std::pmr::vector<uint32_t> pages_;
+
+  public:
+    explicit PagedKvPrefix(std::pmr::memory_resource *resource = std::pmr::get_default_resource())
+        : pages_(resource) {}
+    PagedKvPrefix(const PagedKvPrefix &) = delete;
+    PagedKvPrefix &operator=(const PagedKvPrefix &) = delete;
+    ~PagedKvPrefix();
+    void reset() noexcept;
+    bool valid() const noexcept;
+    uint32_t tokens() const noexcept { return tokens_; }
+    const std::pmr::vector<uint32_t> &pages() const noexcept { return pages_; }
+};
+struct PagedKvPrefixCopy {
+    uint32_t source = UINT32_MAX, destination = UINT32_MAX;
+    bool required() const noexcept { return source != UINT32_MAX; }
+};
+
 // Allocator front-end: hands out sequence slots and physical block indices.
 class PagedKvPool {
 public:
@@ -89,7 +116,8 @@ public:
     // capacity (physical_block_count * block_size) overflows uint32_t.
     explicit PagedKvPool(uint32_t physical_block_count,
                          uint32_t max_sequences,
-                         uint32_t block_size);
+                         uint32_t block_size,
+                         std::pmr::memory_resource *resource=std::pmr::get_default_resource());
 
     uint32_t block_size() const { return block_size_; }
     uint32_t physical_block_count() const { return physical_block_count_; }
@@ -159,6 +187,15 @@ public:
     // becomes stale.
     void reset();
 
+    // Retain full immutable pages; reserve a distinct partial-tail page. The
+    // caller must copy the returned tail before publishing the checkpoint.
+    PagedKvStatus retain_prefix(PagedKvSequenceHandle handle,uint32_t tokens,
+                               PagedKvPrefix &prefix,PagedKvPrefixCopy &copy);
+    // Attach to an empty admitted sequence, sharing full pages and reserving a
+    // private writable tail. Copy the returned tail before executing inference.
+    PagedKvStatus restore_prefix(PagedKvSequenceHandle handle,const PagedKvPrefix &prefix,
+                                PagedKvPrefixCopy &copy,bool reservation_includes_prefix=true);
+
     // Copy one sequence's current length and block table.
     PagedKvStatus sequence(PagedKvSequenceHandle handle,
                            PagedKvSequenceSnapshot & out_sequence) const;
@@ -168,12 +205,17 @@ public:
                                     uint32_t & out_count) const;
 
 private:
+    friend class PagedKvPrefix;
+    void release_block(uint32_t block) noexcept;
+    void release_prefix(PagedKvPrefix &prefix) noexcept;
+    uint32_t take_block();
     // Bookkeeping for one sequence slot. `generation` survives release so
     // the next acquire on this slot invalidates old handles.
     struct SequenceState {
         PagedKvRequestId request_id = 0;
         uint64_t generation = 0;
         uint32_t kv_seq_len = 0;
+        uint32_t immutable_tokens = 0;
         bool active = false;
         std::vector<uint32_t> block_table;
         // LIFO stack of blocks removed by rollback_append(). Blocks are pushed
@@ -213,6 +255,8 @@ private:
     uint32_t block_size_ = 0;
     uint32_t physical_block_count_ = 0;
     std::vector<SequenceState> sequences_;
+    std::pmr::vector<uint32_t> references_;
+    uint64_t epoch_=1;
     // Min-heaps (std::greater) used as lowest-index-first free lists, so a
     // released index is handed out again before any higher untouched one. A
     // heap keeps release at O(k log n) in the blocks actually returned, where

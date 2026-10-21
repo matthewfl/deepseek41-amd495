@@ -10,6 +10,8 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <map>
+#include <memory_resource>
 #include <string>
 #include <vector>
 
@@ -45,6 +47,11 @@ public:
     int max_context() const override { return slots_.max_context(); }
     AdmitResult admit(uint64_t request_id, const std::vector<int32_t> & prompt,
                       const SamplerCfg & sampler) override;
+    bool supports_prefix_store() const override { return adaptive_paged_; }
+    size_t estimate_prefix_store_bytes(int tokens) const override;
+    AdmitResult admit_with_prefix(uint64_t request_id,const std::vector<int32_t>&prompt,
+                                 const SamplerCfg&sampler,const PrefixStorePlan &plan) override;
+    void discard_prefix_store(PrefixStoreRef ref) override;
     StepResult step(const StepPlan & plan) override;
     StepPlanLimits step_plan_limits(int decode_rows) const override;
     bool reserve_decode(const StepPlan & plan) override;
@@ -67,13 +74,18 @@ public:
 
 private:
     AdmitResult admit_slot(uint64_t request_id, const std::vector<int32_t> & prompt,
-                           const SamplerCfg & sampler);
+                           const SamplerCfg & sampler,const PagedKvPrefix *prefix=nullptr,
+                           PagedKvPrefixCopy *copy=nullptr);
     // Stage a text prompt through the layer-major sparse path (only with
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
     bool stage_text_prompt(uint64_t request_id, int slot,
                            const std::vector<int32_t> & prompt);
     bool set_block(int slot, int logical, int32_t physical);
     void release_adaptive_activity_if_idle();
+    struct PrefixPayload;
+    PrefixStoreEvent capture_prefix(int slot);
+    std::pmr::map<uint64_t,std::shared_ptr<PrefixPayload>> prefix_store_;
+    std::array<PrefixStoreEvent,4> prefix_events_{};
     void fail_prefill(int slot, std::vector<PrefillOutput> & outputs,
                       const std::string & error);
 

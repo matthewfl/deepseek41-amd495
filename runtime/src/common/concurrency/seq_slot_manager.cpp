@@ -101,7 +101,7 @@ bool SeqSlotManager::has_prefill_prompt_at_least(int tokens) const {
 
 SeqEngine::AdmitResult SeqSlotManager::admit(
         uint64_t request_id, const std::vector<int32_t> & prompt,
-        const SamplerCfg & sampler) {
+        const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *prefix_copy) {
     using AdmitStatus = SeqEngine::AdmitResult::Status;
     SeqEngine::AdmitResult r;
     // Parked requests already own a response and must resume before new
@@ -122,6 +122,9 @@ SeqEngine::AdmitResult SeqSlotManager::admit(
         return r;
     }
     const int prompt_len = static_cast<int>(prompt.size());
+    if(prefix&&(!prefix->valid()||!prefix_copy||prefix->tokens()>=prompt.size())){
+        r.error="invalid retained prefix admission";return r;
+    }
 
     // A prompt larger than the whole pool can NEVER be admitted; waiting
     // for other sequences to drain would stall the queue forever and then
@@ -168,6 +171,9 @@ SeqEngine::AdmitResult SeqSlotManager::admit(
         // decode exhaustion later if the sequence reaches that boundary.
         reservation_capacity = static_cast<uint32_t>(prompt_len);
     }
+    // Shared immutable pages need no second cold reservation. The partial
+    // prefix page remains private and is included with the suffix/headroom.
+    if(prefix)reservation_capacity-=prefix->tokens()/pool_.block_size()*pool_.block_size();
     const PagedKvStatus status = pool_.acquire_reserved(
         request_id, reservation_capacity, handle);
     if (status != PagedKvStatus::Ok) {
@@ -180,10 +186,16 @@ SeqEngine::AdmitResult SeqSlotManager::admit(
         return r;
     }
 
+    if(prefix){
+        const auto restored=pool_.restore_prefix(handle,*prefix,*prefix_copy,false);
+        if(restored!=PagedKvStatus::Ok){
+            pool_.release(handle);r.error=paged_kv_status_string(restored);return r;
+        }
+    }
     SeqSlot & s = slots_[(size_t)slot];
     s.phase = SeqSlotPhase::prefill;
     s.handle = handle;
-    s.cur_pos = 0;
+    s.cur_pos = prefix?int(prefix->tokens()):0;
     s.original_prompt_len = prompt_len;
     s.prompt_len = prompt_len;
     s.sampler = sampler;

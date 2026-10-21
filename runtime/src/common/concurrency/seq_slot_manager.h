@@ -91,7 +91,9 @@ public:
     // slots never draw, so their RNG state is intentionally unspecified.
     SeqEngine::AdmitResult admit(uint64_t request_id,
                                  const std::vector<int32_t> & prompt,
-                                 const SamplerCfg & sampler);
+                                 const SamplerCfg & sampler,
+                                 const PagedKvPrefix *prefix=nullptr,
+                                 PagedKvPrefixCopy *prefix_copy=nullptr);
 
     struct PrefillChunk {
         bool ok = false;

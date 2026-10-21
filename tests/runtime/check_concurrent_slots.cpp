@@ -86,4 +86,31 @@ int main() {
     assert(fences==1&&released==1);
     auto limits=ds41_adaptive_paged_limits(2,2);
     assert(limits.max_prefill_sequences==0);
+    // Prefix-aware admission reserves only the suffix, allowing two continued
+    // streams to share a long prefix without reserving two cold copies first.
+    {
+        PagedKvPool shared_pool(12,2,4);
+        SeqSlotManager shared_slots(shared_pool,32);
+        std::vector<int32_t> original(20,7),continued(24,7);
+        auto source=shared_slots.admit(1,original,sampler);
+        assert(source.status==SeqEngine::AdmitResult::Status::admitted);
+        assert(shared_slots.append_prefill(source.slot,20).ok);
+        shared_slots.commit_prefill(source.slot);
+        PagedKvPrefix prefix;PagedKvPrefixCopy capture;
+        assert(shared_pool.retain_prefix(shared_slots.slot(source.slot).handle,20,prefix,capture)==PagedKvStatus::Ok);
+        shared_slots.retire(source.slot);
+        PagedKvPrefixCopy first_copy,second_copy;
+        auto first=shared_slots.admit(2,continued,sampler,&prefix,&first_copy);
+        auto second=shared_slots.admit(3,continued,sampler,&prefix,&second_copy);
+        assert(first.status==SeqEngine::AdmitResult::Status::admitted);
+        assert(second.status==SeqEngine::AdmitResult::Status::admitted);
+        assert(!first_copy.required()&&!second_copy.required()&&shared_pool.free_block_count()==3);
+        for(int slot:{first.slot,second.slot}){
+            assert(shared_slots.slot(slot).cur_pos==20);
+            auto suffix=shared_slots.append_prefill(slot,4);assert(suffix.ok);
+            shared_slots.commit_prefill(slot);
+        }
+        prefix.reset();shared_slots.retire(first.slot);shared_slots.retire(second.slot);
+        assert(shared_pool.free_block_count()==12);
+    }
 }
