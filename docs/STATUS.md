@@ -98,6 +98,15 @@ failed report is in `cold-64k/`. Its missing-ID and marker errors follow from th
 transport failure, not measured duplicate identities or output-quality failures.
 The client now records these distinctions explicitly.
 
+The dispatch failure is reproduced by a model-free Q8 graph at nine columns.
+Dense dispatch now clamps the tuning threshold to the actual type/architecture
+kernel capacity, retaining the kernel assertion. The fixed GPU fixture passes
+12 cases covering widths 1, 7, 8, 9, 13, 14, 16, 17 and an oversized tuning
+override. NMSE against decoded-weight/F32-input reference is 1.25–1.46e-5;
+this includes the execution path's activation quantization. This component
+qualification does not replace a successful full-model 64K concurrent run.
+
+
 A separate 24-request learning qualification captured real activations, but did
 not advance numerical evaluation during more than a minute of fully idle time.
 The watch was ended early as maintenance-deferred and inconclusive. It does not
