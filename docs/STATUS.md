@@ -49,9 +49,13 @@ confirmed a real GPU-heap failure: HIP returned out-of-memory, the 2,390,786,048
 graph allocation and its retry failed, and HTTP reported `prefill_failed` at
 layer 0. Host RAM availability and the 160 GiB GPU heap are separate constraints.
 An automatic locked-host mapping fallback for already-admitted graph buffers is
-now implemented; its allocator/kernel fixture and a new full-model retry are
-pending. It preserves explicit physical admission and does not enable pageable
+now implemented; its allocator/kernel fixture passes and a new full-model
+retry is loading. It preserves explicit physical admission and does not enable pageable
 managed-memory fallback.
+The 64 MiB GPU copy fixture measured 243.0 GB/s native-to-native, 239.4 GB/s
+native-to-mapped, and 238.0 GB/s mapped-to-native, counting read plus write bytes.
+This supports the placement choice on this UMA machine; it is not an inference
+throughput measurement or proof that all kernels have identical mapping costs.
 
 The same process subsequently completed a cold 1,024-token request after the
 error: 173.3 prefill TPS and 9.73 decode TPS for 32 output tokens. This verifies
@@ -68,7 +72,9 @@ older MMQ activation rounding. This numerical screen does not establish model
 quality or end-to-end throughput. Native HC mirror, BF16 Engram and native MXFP8 projection/apply GPU checks pass.
 The speculative five-row fixture exposed a canonical dispatch change above four
 rows; an independent single-token reference now tests the intended decode
-arithmetic without relaxing the tolerance. Its updated GPU run is pending.
+arithmetic without relaxing the tolerance. The updated q2–q5 GPU checks pass
+for explicit and implicit token positions; q5 error against independent one-token
+references is 2.8e-15 NMSE.
 
 Raw baseline output is local data under
 `~/.cache/ds41-runs/current-baseline/`; it is not tracked source. The measured
