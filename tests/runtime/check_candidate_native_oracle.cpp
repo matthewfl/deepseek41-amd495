@@ -265,7 +265,7 @@ int main(int argc, char **argv) {
         const auto candidate = load_persisted(std::filesystem::canonical(argv[1]));
         auto backend = ggml_backend_cuda_init(0);
         assert(backend);
-        for (int tokens : {1, 3}) check(backend, candidate, candidate, tokens, true);
+        for (int tokens : {1, 6}) check(backend, candidate, candidate, tokens, true);
         ggml_backend_free(backend);
         return 0;
     }

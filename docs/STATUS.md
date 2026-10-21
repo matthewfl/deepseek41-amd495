@@ -12,7 +12,7 @@ The intended behavior is defined in [design.md](design.md).
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. The normal prompt embedding and HC host payloads now use admitted page-owned pinned storage. | Integrated pressure/recovery and request latency tests. Partial baseline startup and automatic coverage recovery are implemented and tested with the actual catalog worker; real-model low-memory qualification remains. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
-| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. The official-artifact run produced six newly persisted local refinements and actual compact publication (0→1). Process-restart reuse, rollback and candidate-specific native numerical verification remain unqualified. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
+| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. The official-artifact run produced six newly persisted local refinements and actual compact publication (0→1). Process-restart reuse and rollback remain unqualified. All six persisted official-artifact candidates now pass candidate-specific native decode/bulk numerical checks against an independently decoded CPU reference on synthetic activations. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
@@ -445,3 +445,22 @@ benchmark; `continued-cancelled.json` records that decision. No continuation TPS
 or successful MTP cache reuse is claimed. The server returned idle after client
 cancellation and exited normally on SIGTERM. Serial MTP cache reuse needs repair
 before another full-context continuation qualification.
+
+## Persisted candidate native arithmetic
+
+All six official-artifact refinements from the learning cohort pass their actual
+authenticated payloads through registry publication and native FFN execution,
+compared with independently decoded CPU reference computation. The fixture uses
+real 5,120×2,304 geometry, weighted routes and a duplicate zero-weight route,
+with one-token decode and six-token bulk workloads. Maximum NMSE across the
+six candidates is 1.021e-6 for decode and 2.452e-7 for bulk; the largest absolute
+error is 0.000203358 against that case's reference peak 0.149969. All six
+processes exited successfully, taking approximately 1.0–1.4 seconds each.
+Logs and immutable IDs are in `official-integrated/candidate-native/`.
+
+The first fixture attempt used three bulk tokens, below the production bulk
+operator's six-token minimum. Only the fixture workload changed to six; no
+production dispatch guard was relaxed. This validates payload layout/arithmetic
+on synthetic activations, not whole-model quality or new quality approval.
+The separate real-activation held-out measurements establish local refinement
+improvement; cold-process reuse and rollback remain distinct acceptance work.
