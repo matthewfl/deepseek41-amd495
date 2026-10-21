@@ -1,3 +1,4 @@
+#include "prefill_residual_policy.h"
 #include "../common/numeric_upload_layout.h"
 #include "sequence_quality_ggml_allocation.h"
 #include "adaptive_prefill_policy.h"
@@ -13673,19 +13674,21 @@ bool deepseek4_prefill_layer_major(
 
     // The residual copies of every position between layers, and each token's
     // staggered pre-mix (one-hot copy 0 before the first layer).
-    // LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL=1 keeps the residual between layers
-    // on the target device when it fits next to 1.5 GiB of headroom; else host.
+    // Adaptive residuals always use an admitted GPU-addressable allocation;
+    // the allocator selects native or locked-host mapping from actual runway.
+    // Only the legacy path may choose a pageable host residual by telemetry.
     ggml_context * resid_ctx = nullptr;
     ggml_backend_buffer_t resid_buf = nullptr;
     ggml_tensor * device_residual = nullptr;
     static const bool device_residual_requested =
         ds4_env_flag("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL");
-    if (device_residual_requested && device >= 0) {
-        constexpr size_t kResidualHeadroom = (size_t) 1536 << 20;
+    const bool admitted_residual=bool(w.adaptive_runtime);
+    if ((device_residual_requested || admitted_residual) && device >= 0) {
         const size_t bytes = (size_t) n_tokens * hc_dim * sizeof(float);
         size_t free_b = 0, total_b = 0;
         ggml_backend_cuda_get_device_memory(device, &free_b, &total_b);
-        if (free_b > bytes + kResidualHeadroom) {
+        if (luce::deepseek4::attempt_prefill_device_residual(admitted_residual,
+                device_residual_requested,device,bytes,free_b)) {
             ggml_init_params p{};
             p.mem_size = 2 * ggml_tensor_overhead();
             p.no_alloc = true;
@@ -13711,6 +13714,8 @@ bool deepseek4_prefill_layer_major(
             if (ctx) quality_ggml_free(ctx);
         }
     } residual_release{resid_ctx, resid_buf, &cache};
+    if(admitted_residual&&!device_residual)
+        throw std::runtime_error("adaptive prefill residual requires admitted GPU-addressable storage; pageable fallback forbidden");
     std::vector<float> residual(device_residual ? 0 : (size_t) n_tokens * hc_dim);
     std::vector<float> pre((size_t) n_tokens * (size_t) n_hc, 0.0f);
     for (int t = 0; t < n_tokens; ++t) pre[(size_t) t * n_hc] = 1.0f;
