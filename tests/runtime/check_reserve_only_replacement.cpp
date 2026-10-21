@@ -1,9 +1,62 @@
 #include "common/reserve_only_replacement.h"
 #include "common/expert_payload_accounting.h"
+#include "common/native_payload_admission.h"
+#include <future>
+#include <mutex>
+#include <thread>
 #include <cassert>
 #include <iostream>
 using namespace luce::common;
+// The worker has completed a quiet physical sample, but a newer pressure
+// decision wins the policy mutex before it tries to update the payload budget.
+// Use the production limit helper and physical/admission accounting together.
+static void stale_native_sample(bool reserve_only) {
+  constexpr size_t MiB = 1u << 20;
+  std::mutex policy;
+  ExpertPayloadAccounting payload(1024 * MiB);
+  assert(payload.reserve(32 * MiB));
+  payload.materialized(32 * MiB);
+  uint64_t current_cap = payload.limit;
+  bool paused = false;
+  bool admitted = true;
+  std::promise<void> sampled, proceed;
+  auto proceed_future = proceed.get_future();
+  std::thread worker([&] {
+    const uint64_t old_quiet_headroom = 512 * MiB;
+    sampled.set_value();
+    proceed_future.wait();
+    std::lock_guard<std::mutex> lock(policy);
+    const auto limit = native_payload_limit(paused, false, current_cap,
+                                           payload.used, old_quiet_headroom);
+    admitted = bool(limit);
+    if (limit) {
+      payload.limit = *limit;
+      admitted = payload.reserve(16 * MiB);
+    }
+  });
+  sampled.get_future().wait();
+  const auto expected_limit = reserve_only ? 32 * MiB : 16 * MiB;
+  {
+    std::lock_guard<std::mutex> lock(policy);
+    paused = true;
+    current_cap = expected_limit;
+    payload.limit = expected_limit;
+  }
+  proceed.set_value();
+  worker.join();
+  assert(!admitted && payload.limit == expected_limit);
+  assert(payload.used == 32 * MiB && payload.physical == 32 * MiB);
+  // Already-admitted owners survive lowering the limit and refund only after
+  // actual retirement. No stale sample creates a new owner or raises credit.
+  payload.retired(32 * MiB, true);
+  assert(payload.used == 0 && payload.physical == 0);
+}
+
 int main() {
+  stale_native_sample(true);
+  stale_native_sample(false);
+  assert(!native_payload_limit(false, true, 1024, 0, 1024));
+  assert(native_payload_limit(false, false, UINT64_MAX, UINT64_MAX - 1, 8) == UINT64_MAX);
   constexpr size_t MiB = 1u << 20;
   LinuxPressureDecision decision{true, false, 0, PressureReason::moderate, 0, true};
   ReserveOnlyReplacement episode;
@@ -58,5 +111,5 @@ int main() {
   unavailable.reason = PressureReason::unavailable;
   assert(!compact_replacement_allowed(true, unavailable, false, false, false));
   std::cout << "PASS owned-only frozen ceiling, actual retirement refund, no ratchet, zero "
-               "deferral and pressure/transaction guards\n";
+               "deferral, pressure/transaction guards and stale native-sample rejection\n";
 }

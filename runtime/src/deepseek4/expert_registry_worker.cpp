@@ -1,6 +1,7 @@
 // Expert registry implementation: worker.
 // Behavior moved from adaptive_mixed_registry.h without changing execution order.
 #include "adaptive_mixed_registry.h"
+#include "../common/native_payload_admission.h"
 
 namespace luce::deepseek4 {
 
@@ -93,13 +94,25 @@ void AdaptiveMixedRegistry::work() {
             const uint64_t available = std::min(sample.available, sample.cgroup_headroom);
             const uint64_t reserve = host_reserve + future_mtp_bytes_.load() +
                 std::max(workspace_before, unallocated_execution_reserve());
-            const auto used = budget_.stats()[0];
             const uint64_t room = available > reserve ? available - reserve : 0;
-            budget_.set_limit(std::min<uint64_t>(hot_cap_.load(), used + room));
-            // Native file validation and six bounded reads are exclusively here.
-            const auto admitted = budget_.stats();
-            if (admitted[0] > admitted[1] || version_bytes_ > admitted[1] - admitted[0])
-                throw CapacityDeferred("native capacity deferred before opening source");
+            {
+                // Match notify_pressure/consume_pressure: registry -> budget.
+                // Sampling can be slow; never restore an old limit after a
+                // newer decision has installed its physical-only ceiling.
+                std::lock_guard<std::mutex> lock(mutex_);
+                const auto limit = common::native_payload_limit(
+                    paused_, stopping_, hot_cap_.load(), budget_.stats()[0], room);
+                if (!limit)
+                    throw CapacityDeferred("native admission paused after physical sample");
+                budget_.set_limit(size_t(*limit));
+                const auto admitted = budget_.stats();
+                if (admitted[0] > admitted[1] || version_bytes_ > admitted[1] - admitted[0])
+                    throw CapacityDeferred("native capacity deferred before opening source");
+            }
+            // No policy mutex is held across HIP allocation or file reads.
+            // The actual admission point is Storage's budget.reserve(): a
+            // pressure decision before it can still lower/deny the limit;
+            // reservations admitted earlier remain charged until actual free.
             Version version;
             version.storage = load_(key.layer, key.expert, budget_);
             version.format = 4;
