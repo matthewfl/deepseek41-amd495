@@ -125,9 +125,14 @@ if(DS41_BUILD_SERVER AND UNIX)
     add_executable(ds41-mtp-execution-lifetime tests/runtime/check_mtp_execution_lifetime.cpp)
     set_property(TARGET ds41-mtp-execution-lifetime PROPERTY CXX_STANDARD 17)
     target_compile_options(ds41-mtp-execution-lifetime PRIVATE -UNDEBUG)
+    # This fixture includes the private numerical implementation. Compile it
+    # with the same backend definitions and SDK headers as the real owner.
+    target_compile_definitions(ds41-mtp-execution-lifetime PRIVATE
+        $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
+    target_include_directories(ds41-mtp-execution-lifetime BEFORE PRIVATE runtime/hip_compat)
     target_include_directories(ds41-mtp-execution-lifetime PRIVATE runtime/src runtime/src/common
         runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
-    target_link_libraries(ds41-mtp-execution-lifetime PRIVATE luce_common Threads::Threads)
+    target_link_libraries(ds41-mtp-execution-lifetime PRIVATE luce_common hip::host Threads::Threads)
     add_test(NAME ds41-mtp-execution-lifetime COMMAND ds41-mtp-execution-lifetime)
     set_tests_properties(ds41-mtp-execution-lifetime PROPERTIES LABELS cpu TIMEOUT 30)
     add_executable(ds41-http-lifecycle tests/runtime/check_http_lifecycle.cpp
