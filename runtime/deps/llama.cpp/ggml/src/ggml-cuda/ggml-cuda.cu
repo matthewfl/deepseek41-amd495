@@ -2524,6 +2524,19 @@ static void ggml_cuda_op_mul_mat(
         tensor_split = buft_ctx->tensor_split;
     }
 
+    // MXFP8 channels/samples are submitted serially on this one stream. A
+    // permuted activation needs only ONE matrix's packed F32 scratch, not a
+    // copy of all groups (e.g. grouped output-A previously packed 1 GiB).
+    const bool reuse_mxfp8_matrix_pack =
+#if defined(GGML_USE_HIP)
+        src0->type == GGML_TYPE_MXFP8 && src1->type == GGML_TYPE_F32 &&
+        GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[ctx.device].cc) &&
+        !split && src0_is_contiguous && !src1_is_contiguous && !quantize_src1 &&
+        src1_device == ctx.device && dst_device == ctx.device;
+#else
+        false;
+#endif
+
     struct dev_data {
         int cc;
 
@@ -2609,7 +2622,9 @@ static void ggml_cuda_op_mul_mat(
         if (src1_on_device && src1_is_contiguous) {
             dev[id].src1_ddf = (float *) src1->data;
         } else {
-            dev[id].src1_ddf = dev[id].src1_ddf_alloc.alloc(ctx.pool(id), ggml_nelements(src1));
+            const size_t packed_elements = reuse_mxfp8_matrix_pack
+                ? size_t(ne10)*size_t(ne11) : size_t(ggml_nelements(src1));
+            dev[id].src1_ddf = dev[id].src1_ddf_alloc.alloc(ctx.pool(id), packed_elements);
         }
 
         if (quantize_src1) {
@@ -2679,7 +2694,8 @@ static void ggml_cuda_op_mul_mat(
                 // for split tensors the data begins at i0 == i0_offset_low
                 const size_t nbytes_src0_matrix = ne01*ne00*src0_ts / src0_bs;
                 char  *  src0_dd_i =  dev[id].src0_dd + ((i03/i03_divisor)*ne02 + (i02/i02_divisor)) * nbytes_src0_matrix;
-                float * src1_ddf_i = dev[id].src1_ddf + (i0*ne11 + src1_col_0) * ne10;
+                float * src1_ddf_i = dev[id].src1_ddf +
+                    (reuse_mxfp8_matrix_pack ? 0 : (i0*ne11 + src1_col_0)*ne10);
                 char  * src1_ddq_i = dev[id].src1_ddq +  src1_ddq_i_offset;
                 float *   dst_dd_i =   dev[id].dst_dd + (i0*ne1  + src1_col_0) * (dst_on_device ? ne0 : row_diff);
 

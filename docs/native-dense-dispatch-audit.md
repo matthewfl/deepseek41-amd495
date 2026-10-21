@@ -118,3 +118,27 @@ all layout work of the actual attention-output graph. The sample covers all
 output rows at the first, middle and final token of each group; it is not a
 full-output or model-quality evaluation. This executable is not an automatic
 CTest; its measurements above were run explicitly under the shared GPU lock.
+
+## Bounded grouped activation packing
+
+The first integrated 64K run after result staging failed before the BF16 GEMM.
+The native backtrace and disassembly identify the outer dispatcher's full
+noncontiguous F32 activation pack. Grouped Output A permutes its activations to
+`[4096, 8192, 8]`; packing all eight matrices required 1 GiB before any inner
+projection could run.
+
+Local nonsplit MXFP8 dispatch now reuses one matrix's packed activation storage
+across its existing serial channel/sample loop. This reduces that pack to
+128 MiB. Weight broadcasting, input strides, output offsets, BLAS call count,
+arithmetic and stream ordering remain unchanged. The BF16 result staging still
+uses temporary storage; this packing fix does not claim to bound every pool
+allocation or replace the engine's memory-admission policy.
+
+A real operator regression limits the GGML physical pool to 4 MiB. The previous
+three-group pack alone would need 6,319,104 bytes and is rejected by that budget.
+The new operator completes at a measured peak of 3,792,896 bytes. It checks
+actual token/group permutation, inter-group padding and weight broadcasting
+against an independent decoded oracle, with output canaries and full refund on
+retirement. Graph buffers and opaque BLAS allocations are separate component
+domains in this test. The existing narrow/default/explicit-F32 output matrix
+also passes. Evidence: `/tmp/ds41-matrix-pack-fixture.log`.

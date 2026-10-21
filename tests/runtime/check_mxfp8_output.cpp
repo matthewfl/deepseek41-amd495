@@ -2,6 +2,7 @@
 #include "ggml-cuda.h"
 #include "ggml-alloc.h"
 #include "ggml-quants.h"
+#include "ggml-cuda-workspace.h"
 #include <hip/hip_runtime.h>
 #include <algorithm>
 #include <cassert>
@@ -9,19 +10,57 @@
 #include <cstdio>
 #include <cstring>
 #include <vector>
-static void check(ggml_backend_t backend, int tokens, int groups, bool precise) {
+#include <memory>
+#include <mutex>
+// Limit only real GGML pool allocations. Input/output graph buffers and BLAS
+// platform workspace deliberately belong to separate component domains.
+struct PoolBudget final : ggml_cuda_workspace_provider {
+    static constexpr size_t cap = 4u << 20;
+    std::mutex mutex;
+    size_t used = 0, peak = 0;
+    struct Ticket final : ggml_cuda_workspace_reservation {
+        PoolBudget &owner;
+        size_t bytes;
+        Ticket(PoolBudget &owner, size_t bytes) : owner(owner), bytes(bytes) {}
+        ~Ticket() override { retire_after_physical_free(); }
+        void mark_materialized() noexcept override {}
+        void retire_after_physical_free() noexcept override {
+            std::lock_guard<std::mutex> lock(owner.mutex);
+            assert(owner.used >= bytes);
+            owner.used -= bytes;
+            bytes = 0;
+        }
+    };
+    std::unique_ptr<ggml_cuda_workspace_reservation>
+    reserve(size_t bytes, ggml_cuda_workspace_kind kind) override {
+        std::lock_guard<std::mutex> lock(mutex);
+        const size_t charge = kind == ggml_cuda_workspace_kind::PoolPhysical ? bytes : 0;
+        if (charge > cap - used)
+            throw std::bad_alloc();
+        auto ticket = std::make_unique<Ticket>(*this, charge);
+        used += charge;
+        peak = std::max(peak, used);
+        return ticket;
+    }
+};
+
+static void check(ggml_backend_t backend, int tokens, int groups, bool precise,
+                  bool permuted = false, bool broadcast = false) {
     constexpr int K = 256, M = 97; // Odd output stride catches incorrect temporary ldc.
     auto *ctx = ggml_init(
         {64 * ggml_tensor_overhead() + ggml_graph_overhead_custom(64, false), nullptr, true});
     assert(ctx);
-    auto *w = ggml_new_tensor_3d(ctx, GGML_TYPE_MXFP8, K, M, groups);
-    auto *storage = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, K, tokens + 3, groups);
-    auto *x = ggml_view_3d(ctx, storage, K, tokens, groups, storage->nb[1], storage->nb[2], 0);
+    const int weight_groups = broadcast ? 1 : groups;
+    auto *w = ggml_new_tensor_3d(ctx, GGML_TYPE_MXFP8, K, M, weight_groups);
+    auto *storage = permuted ? ggml_new_tensor_3d(ctx, GGML_TYPE_F32, K, groups, tokens + 3)
+                             : ggml_new_tensor_3d(ctx, GGML_TYPE_F32, K, tokens + 3, groups);
+    auto *x = ggml_view_3d(ctx, storage, K, tokens, groups, storage->nb[permuted ? 2 : 1],
+                           storage->nb[permuted ? 1 : 2], 0);
     auto *inputs = ggml_backend_alloc_ctx_tensors(ctx, backend);
     assert(inputs);
-    std::vector<block_mxfp8> packed(M * groups);
-    std::vector<float> weights(K * M * groups), activation(K * (tokens + 3) * groups);
-    for (int r = 0; r < M * groups; r++) {
+    std::vector<block_mxfp8> packed(M * weight_groups);
+    std::vector<float> weights(K * M * weight_groups), activation(K * (tokens + 3) * groups);
+    for (int r = 0; r < M * weight_groups; r++) {
         for (int b = 0; b < 8; b++)
             packed[r].e[b] = uint8_t(120 + (r + b) % 4);
         for (int k = 0; k < K; k++)
@@ -51,16 +90,24 @@ static void check(ggml_backend_t backend, int tokens, int groups, bool precise) 
     ggml_backend_synchronize(backend);
     std::vector<float> actual(M * tokens * groups);
     ggml_backend_tensor_get(out, actual.data(), 0, actual.size() * 4);
+    for (float value : actual)
+        assert(std::isfinite(value));
     double error = 0, signal = 0, maxabs = 0, old_error = 0;
     for (int g = 0; g < groups; g++)
         for (int t = 0; t < tokens; t++)
             for (int r = 0; r < M; r++) {
+                // Keep the constrained allocation test quick while checking
+                // every group, strided interior columns, midpoint and tail.
+                if (tokens > 1024 && t % 64 != 0 && t != tokens / 2 && t != tokens - 1)
+                    continue;
                 double sum = 0;
                 for (int k = 0; k < K; k++) {
-                    float a = activation[(size_t(g) * (tokens + 3) + t) * K + k];
+                    const size_t input_row =
+                        permuted ? size_t(t) * groups + g : size_t(g) * (tokens + 3) + t;
+                    float a = activation[input_row * K + k];
                     if (tokens > 8)
                         a = ggml_bf16_to_fp32(ggml_fp32_to_bf16(a));
-                    sum += double(weights[(g * M + r) * K + k]) * a;
+                    sum += double(weights[((broadcast ? 0 : g) * M + r) * K + k]) * a;
                 }
                 const float old_reference = float(sum);
                 float reference = old_reference;
@@ -94,6 +141,32 @@ static void check(ggml_backend_t backend, int tokens, int groups, bool precise) 
     ggml_free(ctx);
 }
 int main() {
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    {
+        auto *constrained = ggml_backend_cuda_init(0);
+        assert(constrained);
+        auto budget = std::make_shared<PoolBudget>();
+        // The previous all-groups pack alone exceeded the entire budget.
+        bool rejected = false;
+        try {
+            (void)budget->reserve(size_t(256) * 2057 * 3 * 4,
+                                  ggml_cuda_workspace_kind::PoolPhysical);
+        } catch (const std::bad_alloc &) {
+            rejected = true;
+        }
+        assert(rejected && budget->used == 0);
+        assert(ggml_backend_cuda_set_workspace_provider(constrained, budget));
+        for (bool permuted : {false, true})
+            for (bool broadcast : {false, true})
+                check(constrained, 2057, 3, false, permuted, broadcast);
+        ggml_backend_cuda_trim_pool(
+            constrained); // Retire thread copy staging and captured pool owners.
+        ggml_backend_free(constrained);
+        assert(ggml_backend_cuda_clear_workspace_provider(0, budget));
+        assert(budget->used == 0 && budget->peak <= PoolBudget::cap);
+        std::printf("MXFP8 matrix-pack constrained pool PASS peak%zu cap%zu oldpack%zu\n",
+                    budget->peak, PoolBudget::cap, size_t(256) * 2057 * 3 * 4);
+    }
     auto *backend = ggml_backend_cuda_init(0);
     assert(backend);
     for (int tokens : {1, 8, 9, 33, 513})
