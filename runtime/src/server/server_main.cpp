@@ -27,8 +27,6 @@
 #include "common/peer_access.h"
 #include "common/specla_mode.h"
 #include "engine/luce_engine.h"
-#include "placement/pflash_placement.h"
-#include "pflash/pflash_selection.h"
 #include "placement/draft_residency.h"
 #include "placement/device_select.h"
 #include "kvflash_pager.h"
@@ -67,7 +65,6 @@ static void signal_handler(int sig) {
 // join the worker and client users before releasing backend or tokenizer state.
 struct LoadedModel {
     Tokenizer tokenizer;
-    Tokenizer drafter_tokenizer;
     std::unique_ptr<luce::engine::LuceEngine> engine;
     MoeRoutingCollector routing_collector;
     std::unique_ptr<HttpServer> server;
@@ -107,8 +104,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     bargs.routing_stats_requested = sconfig.freq_tracking || !sconfig.collect_routing_path.empty();
 
     BackendAdmissionContext backend_admission;
-    backend_admission.pflash_enabled = sconfig.pflash_mode != ServerConfig::PflashMode::OFF;
-    backend_admission.pflash_drafter_configured = !sconfig.pflash_drafter_path.empty();
     backend_admission.draft_residency = sconfig.draft_residency;
     // Fixed pools are known incompatibilities before model setup. Automatic
     // sizing needs the backend's real VRAM budget; if it produces a live pool,
@@ -192,20 +187,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     if (sconfig.max_ctx <= 0) {
         sconfig.max_ctx = backend_placement.target.max_ctx;
     }
-    const PFlashDrafterPlacement pflash_placement = resolve_pflash_drafter_placement(
-        backend_placement.target, backend_placement.draft, backend_placement.remote_draft,
-        sconfig.pflash_mode != ServerConfig::PflashMode::OFF);
-    sconfig.pflash_drafter_gpu = pflash_placement.drafter_gpu;
-    sconfig.pflash_remote_drafter = pflash_placement.remote_drafter;
-    sconfig.pflash_remote = pflash_placement.remote;
-    if (sconfig.pflash_remote_drafter && backend_execution.max_concurrency > 1 &&
-        arch == "qwen35") {
-        std::fprintf(stderr,
-                     "[server] PFlash with --max-concurrency > 1 needs an in-process drafter "
-                     "(the IPC drafter is single-request only)\n");
-        return 2;
-    }
-
     // ── Apply environment defaults ─────────────────────────────────────
     // --freq / --collect-routing: enable routing stats via env vars that
     // the backends already check. This ensures both laguna and qwen35moe
@@ -229,18 +210,10 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     const std::string cache_type_k = "fixed (deepseek4)";
     const std::string cache_type_v = "fixed (deepseek4)";
 
-    // PFlash performance defaults: BSA kernel + sparse alpha + full attention window.
-    bool pflash_enabled = (sconfig.pflash_mode != ServerConfig::PflashMode::OFF);
-    if (pflash_enabled) {
-        set_environment_variable("LUCE_FP_USE_BSA", "1", false);
-        set_environment_variable("LUCE_FP_ALPHA", "0.85", false);
-        set_environment_variable("LUCE_FA_WINDOW", "0", false);
-    }
-
     if (sconfig.draft_residency == DraftResidencyPolicy::RequestScoped &&
-        !(pflash_enabled || backend_speculation.draft_path)) {
+        !backend_speculation.draft_path) {
         std::fprintf(stderr, "[server] --draft-residency=request-scoped ignored: requires "
-                             "--prefill-compression or --draft\n");
+                             "--draft\n");
         sconfig.draft_residency = DraftResidencyPolicy::Auto;
         sconfig.lazy_draft = false;
     }
@@ -251,41 +224,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     if (!tokenizer.load_from_gguf(backend_model.path.c_str())) {
         std::fprintf(stderr, "[server] tokenizer load failed\n");
         return 1;
-    }
-
-    // Load pflash drafter tokenizer (if pflash enabled).
-    Tokenizer &drafter_tokenizer = loaded.drafter_tokenizer;
-    if (pflash_enabled) {
-        std::fprintf(stderr, "[server] loading pflash drafter tokenizer from %s\n",
-                     sconfig.pflash_drafter_path.c_str());
-        if (!drafter_tokenizer.load_from_gguf(sconfig.pflash_drafter_path.c_str())) {
-            std::fprintf(stderr, "[server] drafter tokenizer load failed\n");
-            return 1;
-        }
-        std::fprintf(
-            stderr, "[server] pflash: mode=%s threshold=%d keep=%.3f drafter_gpu=%d skip_park=%d\n",
-            sconfig.pflash_mode == ServerConfig::PflashMode::AUTO ? "auto" : "always",
-            sconfig.pflash_threshold, sconfig.pflash_keep_ratio, sconfig.pflash_drafter_gpu,
-            (int)sconfig.pflash_skip_park);
-        if (!sconfig.pflash_curve.empty()) {
-            std::fprintf(stderr, "[server] pflash curve:");
-            for (const auto &p : sconfig.pflash_curve)
-                std::fprintf(stderr, " %d:%.3f", p.first, p.second);
-            std::fprintf(stderr, "\n");
-        }
-        if (const char *ident = std::getenv("PFLASH_EVAL_REF_IDENT_QUERY")) {
-            if (std::strcmp(ident, "off") != 0) {
-                std::fprintf(stderr,
-                             "[server] PFLASH_EVAL_REF_IDENT_QUERY=%s: EVALUATION REFERENCE ARM "
-                             "(identifier heuristic), not a product path\n",
-                             ident);
-            }
-        }
-        if (!sconfig.pflash_upstream_base.empty()) {
-            std::fprintf(stderr, "[server] pflash upstream: %s  model=%s\n",
-                         sconfig.pflash_upstream_base.c_str(),
-                         sconfig.pflash_upstream_model.c_str());
-        }
     }
 
     // Create backend.
@@ -556,25 +494,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
                  cache_type_k.empty() ? "family default" : cache_type_k.c_str());
     std::fprintf(stderr, "[server] │  cache_type_v    = %s\n",
                  cache_type_v.empty() ? "family default" : cache_type_v.c_str());
-    std::fprintf(stderr, "[server] │  pflash          = %s\n",
-                 sconfig.pflash_mode == ServerConfig::PflashMode::AUTO     ? "auto"
-                 : sconfig.pflash_mode == ServerConfig::PflashMode::ALWAYS ? "always"
-                                                                           : "off");
-    if (pflash_enabled) {
-        std::fprintf(stderr, "[server] │  pflash_threshold= %d\n", sconfig.pflash_threshold);
-        std::fprintf(stderr, "[server] │  pflash_keep     = %.3f\n", sconfig.pflash_keep_ratio);
-        std::fprintf(stderr, "[server] │  pflash_drafter  = %s\n",
-                     sconfig.pflash_drafter_path.c_str());
-        std::fprintf(stderr, "[server] │  pflash_drafter_gpu= %d\n", sconfig.pflash_drafter_gpu);
-        std::fprintf(stderr, "[server] │  pflash_drafter_exec= %s\n",
-                     sconfig.pflash_remote_drafter ? "remote-ipc" : "local");
-        std::fprintf(stderr, "[server] │  pflash_skip_park= %s\n",
-                     sconfig.pflash_skip_park ? "ON" : "off");
-        std::fprintf(stderr, "[server] │  fp_use_bsa      = %s\n",
-                     getenv("LUCE_FP_USE_BSA") ? "ON" : "off");
-        std::fprintf(stderr, "[server] │  fp_alpha        = %s\n",
-                     getenv("LUCE_FP_ALPHA") ? getenv("LUCE_FP_ALPHA") : "0.12 (default)");
-    }
     std::fprintf(stderr, "[server] │  draft_residency = %s\n",
                  draft_residency_policy_name(sconfig.draft_residency));
     if (backend_speculation.draft_path) {
@@ -672,9 +591,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     HttpServer &server = *loaded.server;
     server.set_chat_format(chat_format_for_arch(arch));
     loaded.freq_tracking = sconfig.freq_tracking;
-    if (pflash_enabled) {
-        server.set_drafter_tokenizer(&drafter_tokenizer);
-    }
 
     // Lazy-draft: park decode draft at startup to free VRAM (~3.3 GB).
     if (sconfig.lazy_draft && backend_speculation.draft_path) {
