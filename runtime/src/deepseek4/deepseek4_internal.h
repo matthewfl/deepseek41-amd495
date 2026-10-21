@@ -522,6 +522,9 @@ struct DeepSeek4LayerMajorBand {
     bool device_initial_hc_valid=false; // completed explicit layer0 GPU replication
     ggml_tensor * tentative_layer_journal = nullptr;
     std::shared_ptr<MandatoryWorkspaceBank> mandatory_bank;
+    // Owner-only, after all streams are fenced. Reclaims reproducible peer
+    // graph arenas without changing paged KV/slots or feature history.
+    std::function<void()> retire_peer_graphs;
     std::shared_ptr<const void> preferred_version_lease;
     uint64_t tentative_epoch = 0;
     bool tentative_epoch_valid = false;

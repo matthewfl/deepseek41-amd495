@@ -4,6 +4,7 @@
 static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
         const std::shared_ptr<MandatoryWorkspaceBank> &bank, const std::vector<uint64_t> &ptr) {
  const bool large = std::getenv("DS41_CONE_LARGE") != nullptr;
+ if(large)setenv("LUCE_DS4_PREFILL_ARENA_CHUNK_MB","0",1);
  const int N = large ? 2048 : 1024;
  const int swa = large ? 256 : 128;
  constexpr int layers=4;
@@ -66,11 +67,27 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  }
  registry->bind_journal(global->data,layers,true);registry->initialize_paged_journal();registry->maintenance_state()->foreground=1;w.adaptive_runtime=registry;
  setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","1",1);
- auto executor=AdaptivePrefillStager::create(registry->owner_metadata_pool(),bank,backend,0,w,N+128);
+ MandatoryWorkspaceBank::Ticket peer_admission;
+ int peer_retirements=0;
+ auto executor=AdaptivePrefillStager::create(registry->owner_metadata_pool(),bank,backend,0,w,N+128,[&]{
+  ++peer_retirements;
+  peer_admission={};
+ });
  DeepSeek4PagedTargetCapturePlan feature_plan{{layers-1},128};
  std::string error;need(executor->begin(782,tokens.data(),N,decoders,error,0,large?&feature_plan:nullptr),error.c_str());
+ if(large){
+  // Model a competing, reclaimable derived owner. Leave256MiB: the real
+  // first attention graph needs>300MiB, forcing the production fenced retry.
+  const auto state=bank->snapshot();
+  const size_t runway=256u<<20;
+  need(state.capacity>state.used+runway,"conepeerreservationheadroom");
+  peer_admission=bank->try_acquire(state.capacity-state.used-runway,MandatoryWorkspaceBank::Domain::Foreground);
+  need(bool(peer_admission),"conepeerreservation");
+ }
+
  int steps=0;for(;;){auto p=executor->step(decoders,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<32,"coneboundedsteps");}
  auto*actual=executor->completed_cache();need(actual,"conecompletedcache");
+ if(large)need(peer_retirements==1&&!peer_admission,"coneproductionpeerretirementonce");
  if(large){
   const auto features=executor->target_features();
   need(features.owner&&features.first_position==N-128&&features.rows==128&&features.columns==5120,"conefeaturetailshape");

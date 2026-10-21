@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include "deepseek4_internal.h"
 #include "adaptive_prefill_storage.h"
 #include "deepseek4_paged_target_features.h"
@@ -12,9 +13,11 @@ class AdaptivePrefillStager {
     static std::shared_ptr<AdaptivePrefillStager>
     create(const std::shared_ptr<PinnedOwnerPool> &metadata,
            std::shared_ptr<MandatoryWorkspaceBank> bank, ggml_backend_t backend, int device,
-           const DeepSeek4Weights &weights, int max_context);
+           const DeepSeek4Weights &weights, int max_context,
+           std::function<void()> retire_peer_graphs = {});
     AdaptivePrefillStager(std::shared_ptr<PinnedOwnerPool>, std::shared_ptr<MandatoryWorkspaceBank>,
-                          ggml_backend_t, int, const DeepSeek4Weights &, int);
+                          ggml_backend_t, int, const DeepSeek4Weights &, int,
+                          std::function<void()> = {});
     ~AdaptivePrefillStager();
     bool begin(uint64_t request_hash, const int32_t *tokens, int prefix, bool decoders,
                std::string &error, int checkpoint = 0,
@@ -31,6 +34,7 @@ class AdaptivePrefillStager {
     }
 
   private:
+    std::function<void()> retire_peer_graphs_;
     bool start_chunk(bool decoders, std::string &error);
     void begin_feature_endpoint(int endpoint);
     void capture_layer_features(int layer, int first, int count, bool kv_only);

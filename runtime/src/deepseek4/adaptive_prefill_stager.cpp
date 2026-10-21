@@ -37,7 +37,8 @@ struct AdaptivePrefillStager::EngramReadState {
 std::shared_ptr<AdaptivePrefillStager>
 AdaptivePrefillStager::create(const std::shared_ptr<PinnedOwnerPool> &metadata,
                               std::shared_ptr<MandatoryWorkspaceBank> bank, ggml_backend_t backend,
-                              int device, const DeepSeek4Weights &w, int max_context) {
+                              int device, const DeepSeek4Weights &w, int max_context,
+                              std::function<void()> retire_peer_graphs) {
     if (!metadata || !bank || !backend)
         throw std::invalid_argument(
             "adaptive prefill needs admitted owner metadata and the existing physical bank");
@@ -47,14 +48,17 @@ AdaptivePrefillStager::create(const std::shared_ptr<PinnedOwnerPool> &metadata,
             "adaptive bulk prefill requires actual activation capture journal");
 #endif
     return pinned_shared_owner<AdaptivePrefillStager>(metadata, metadata, std::move(bank), backend,
-                                                      device, w, max_context);
+                                                      device, w, max_context,
+                                                      std::move(retire_peer_graphs));
 }
 AdaptivePrefillStager::AdaptivePrefillStager(std::shared_ptr<PinnedOwnerPool> metadata,
                                              std::shared_ptr<MandatoryWorkspaceBank> bank,
                                              ggml_backend_t backend, int device,
-                                             const DeepSeek4Weights &w, int max_context)
-    : metadata_(std::move(metadata)), bank_(std::move(bank)), backend_(backend), device_(device),
-      w_(w), max_context_(max_context) {}
+                                             const DeepSeek4Weights &w, int max_context,
+                                             std::function<void()> retire_peer_graphs)
+    : retire_peer_graphs_(std::move(retire_peer_graphs)), metadata_(std::move(metadata)),
+      bank_(std::move(bank)), backend_(backend), device_(device), w_(w), max_context_(max_context) {
+}
 AdaptivePrefillStager::~AdaptivePrefillStager() { reset(); }
 void AdaptivePrefillStager::release_chunk() noexcept {
     ggml_backend_synchronize(backend_);
@@ -242,6 +246,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         band_.device_initial_hc_valid = true;
         band_.selection_columns = rows_;
         band_.device_residual = residual_;
+        band_.retire_peer_graphs = retire_peer_graphs_;
         band_.device_only_boundary = true;
         band_.pinned_hc_owner = cpu_;
         hc_pre_ = hc; hc_split_ = hc + size_t(rows_) * 4;

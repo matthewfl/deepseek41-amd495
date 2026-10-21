@@ -10612,6 +10612,23 @@ void deepseek4_release_paged_gathered_runtime(DeepSeek4PagedCache & cache) {
     cache.gathered_runtime = nullptr;
 }
 
+// Owner-only admission boundary. Peer graph arenas are reproducible; paged
+// KV/compressor/Engram/slot state remains owned by the untouched paged cache.
+static void ds4_retire_peer_graphs(ggml_backend_t backend, DeepSeek4LayerMajorBand *band,
+                                   int layer) {
+    if (!band || !band->retire_peer_graphs)
+        return;
+    ggml_backend_synchronize(backend);
+    const auto bank = band->mandatory_bank;
+    const auto before = bank ? bank->snapshot() : MandatoryWorkspaceBank::Snapshot{};
+    band->retire_peer_graphs();
+    const auto after = bank ? bank->snapshot() : MandatoryWorkspaceBank::Snapshot{};
+    std::fprintf(stderr,
+                 "[deepseek4] retired peer paged graph arenas at prefill growth layer=%d "
+                 "bank_used=%zu->%zu bank_physical=%zu->%zu\n",
+                 layer, before.used, after.used, before.physical, after.physical);
+}
+
 bool deepseek4_paged_gathered_step(
         ggml_backend_t backend, int device, const DeepSeek4Weights & w,
         DeepSeek4PagedCache & cache, const float * embeddings,
@@ -12775,6 +12792,7 @@ bool deepseek4_step_layer_range(
                         moe_hybrid->cold_backend != backend) {
                         ggml_backend_synchronize(moe_hybrid->cold_backend);
                     }
+                    ds4_retire_peer_graphs(backend, layer_major_band, il);
                     layer_range_cache.fused_verify_graph_cache.destroy();
                     layer_range_cache.fused_capture_graph_cache.destroy();
                     layer_range_cache.fused_decode_graph_cache.evict_graphs();
