@@ -28,10 +28,14 @@ Restored prefixes currently prefill their uncached suffix through the gathered
 engine; accelerating very long restored suffixes remains future work.
 
 
-The experimental adaptive prefill stager does not perform the earlier suffix/KV-only
+The adaptive prefill stager does not perform the earlier suffix/KV-only
 work reduction. Its recorded 65,553-token case schedules 2,622,120 FFN rows rather
-than 1,346,344. This is not a measurement of the default launch path. The default
-layer-major path's causal-tail reduction was observed in the current 1K run.
+than 1,346,344. This is the normal concurrent cold-prefill path, distinct from the default
+single-stream layer-major executor. A source audit confirms the concurrent
+stager still executes 40N FFN rows while the serial dependency-cone planner
+reduces that work. The exact planner is now shared and CPU-tested; stager
+integration and numerical qualification are pending. The extraction alone
+does not improve concurrent throughput.
 
 ## Current measurements
 
@@ -87,7 +91,12 @@ engine's minimum capture boundary before reserving that ticket and selects the
 terminal prompt boundary. Corrected evidence is under
 `~/.cache/ds41-runs/concurrent-current/smoke-fixed/` and
 `smoke-fixed-continued/`, using runtime revision `7d34fe7`. The actual 64K
-concurrent acceptance run remains in progress.
+concurrent cold pair failed after 269.25 seconds: a Q8 GEMM reached the narrow
+MMVQ kernel above its supported batch limit. Both streams ended without final
+usage; no 64K concurrent throughput or behavioral result is qualified. The raw
+failed report is in `cold-64k/`. Its missing-ID and marker errors follow from the
+transport failure, not measured duplicate identities or output-quality failures.
+The client now records these distinctions explicitly.
 
 A separate 24-request learning qualification captured real activations, but did
 not advance numerical evaluation during more than a minute of fully idle time.
