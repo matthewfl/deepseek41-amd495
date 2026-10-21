@@ -117,6 +117,24 @@ BF16 BLAS with F32 output. There is no persistent decoded weight shadow. This
 is a candidate bottleneck, not yet an operator-level timing attribution; small
 shape-real precision comparisons are the next step before changing dispatch.
 
+The phase timers give the following full-64K comparison. These are executor
+phase totals, not disjoint per-kernel profiles; the legacy and official artifacts
+also differ in numerical encodings and revision, so this is a prioritization aid.
+
+| Phase | Official artifact | Legacy import, first cold run |
+| --- | ---: | ---: |
+| Attention compute | 170.901 s | 54.496 s |
+| FFN compute | 84.191 s | 52.942 s |
+| HC pre, including graph setup | 12.186 s | 4.966 s |
+| Engram apply | 19.827 s | 4.272 s |
+| Attention graph construction | 6.493 s | 3.516 s |
+
+At 500 TPS the whole input must finish within 131.072 seconds, requiring a
+167.785-second reduction from the current official run. Attention is the largest
+opportunity, but shared-expert matrix multiplication, HC and Engram paths also
+need scrutiny. Operator probes must establish which dispatch changes explain
+these differences before further long end-to-end benchmarks.
+
 ### Legacy import comparison
 
 Two completed HTTP requests used 65,536 **uncached** input tokens, one stream,
