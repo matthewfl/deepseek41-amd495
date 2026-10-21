@@ -490,3 +490,29 @@ versions, with all 7,680 baseline groups resident; later snapshots reached
 evicting optional weights alone would not repair its internal capacity check.
 The ordinary automatic-growth behavior is established, but real pressure-driven
 retirement and recovery remain unqualified.
+
+The concurrent-process restart-learning attempt completed all 32 requests and
+its 300-second cap, reporting `inconclusive` with no numerical evaluation,
+publication or stored-candidate revalidation. It processed 1,908 new records
+and replaced 171 sample-focus banks. Logs show partially collected validation
+samples disappearing after bank replacement. The underfilled-bank grace was
+16 global sample records, less than one ordinary request's capture volume;
+request-aware bounded retention is being corrected before another cohort.
+This is a sampling-policy weakness, not a failed quality comparison. The server
+then shut down normally before native rebuilding.
+
+The prefill failure retry now fences and retires graph owners, trims completed
+context pool storage, and retries once with the existing chunk policy. It does
+not increase the workspace bank or trim inside a kernel-pool allocation. A
+model-free native regression recreates admission denial from cached physical
+charge, verifies actual reclamation, and succeeds with the same allocation.
+The integrated regression passes in 0.24 seconds; resolving the full-model
+concurrent failure still needs a rerun.
+
+The serial MTP end-state handoff now consumes the already-emitted pending token
+with one final q1 forward, emits no extra token, and hands valid logits, feature
+tail and position back for ordinary guarded cache publication. A random-model
+GPU fixture compares exact logits, captured features, retained state and a
+continued q1 against canonical execution, including rejected learning-journal
+restoration; it passes in 1.08 seconds. Actual HTTP continuation reuse remains
+unqualified. The CPU suite passes 44/44 in 14.53 seconds.
