@@ -192,4 +192,23 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
                                                  .count());
     return event;
 }
+int DeepSeek4SeqEngine::completion_prefix_tokens(
+        int slot, const std::vector<int32_t> &delivered) const {
+    if (!adaptive_paged_ || slot < 0 || slot >= slots_.slot_count() ||
+        !slots_.is_active(slot)) return 0;
+    const auto &sequence = slots_.slot(slot);
+    return delivered_completion_prefix_tokens(sequence.cur_pos,
+        sequence.original_prompt_len, sequence.sample_history, delivered);
+}
+
+PrefixStoreEvent DeepSeek4SeqEngine::capture_completion_prefix(
+        int slot, PrefixCaptureTicket ticket) {
+    if (!adaptive_paged_ || slot < 0 || slot >= slots_.slot_count() ||
+        !slots_.is_active(slot) || !ticket.valid() ||
+        ticket.checkpoint.tokens != slots_.slot(slot).cur_pos)
+        throw std::invalid_argument("invalid completion prefix capture boundary");
+    slots_.slot(slot).pending_capture = ticket;
+    return capture_prefix(slot);
+}
+
 } // namespace luce::common

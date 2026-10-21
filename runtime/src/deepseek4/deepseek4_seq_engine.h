@@ -63,6 +63,8 @@ public:
     int prefix_store_min_tokens() const override { return adaptive_bulk_prefill_ ? 6 : 0; }
     AdmitResult admit_with_prefix(uint64_t request_id,const std::vector<int32_t>&prompt,
                                  const SamplerCfg&sampler,const PrefixStorePlan &plan) override;
+    int completion_prefix_tokens(int slot, const std::vector<int32_t> &delivered) const override;
+    PrefixStoreEvent capture_completion_prefix(int slot, PrefixCaptureTicket ticket) override;
     void discard_prefix_store(PrefixStoreRef ref) override;
     StepResult step(const StepPlan & plan) override;
     StepPlanLimits step_plan_limits(int decode_rows) const override;

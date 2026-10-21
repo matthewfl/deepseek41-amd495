@@ -226,6 +226,11 @@ public:
         return admit(request_id, prompt, sampler);
     }
 
+    // Optional completion checkpoints. The engine validates delivered IDs
+    // against its consumed history; an emitted pending token is not consumed.
+    virtual int completion_prefix_tokens(int, const std::vector<int32_t> &) const { return 0; }
+    virtual PrefixStoreEvent capture_completion_prefix(int, PrefixCaptureTicket) { return {}; }
+
     // Release engine-owned payload without touching server policy metadata.
     virtual void discard_prefix_store(PrefixStoreRef) {}
 

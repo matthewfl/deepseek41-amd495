@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstddef>
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -94,5 +95,17 @@ struct PrefixStoreEvent {
 
     bool attempted() const { return status != Status::none; }
 };
+
+// A completion may still have an emitted pending bonus, or stop partway
+// through a verified burst. Only an exact, entirely delivered consumed prefix
+// can be checkpointed without replaying or changing the current model state.
+inline int delivered_completion_prefix_tokens(
+        int position, int prompt_tokens, const std::vector<int32_t> &consumed,
+        const std::vector<int32_t> &delivered) {
+    if (position <= prompt_tokens || position < 0 ||
+        size_t(position) > consumed.size() || size_t(position) > delivered.size()) return 0;
+    return std::equal(consumed.begin(), consumed.begin() + position, delivered.begin())
+        ? position : 0;
+}
 
 }  // namespace luce::common

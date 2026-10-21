@@ -25,6 +25,8 @@ endforeach()
 
 ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_convergence.cpp)
 
+ds41_cpu_test(ds41-completion-prefix tests/runtime/check_completion_prefix.cpp)
+
 ds41_cpu_test(ds41-paged-gather-upload tests/runtime/check_paged_gather_upload.cpp)
 
 ds41_cpu_test(ds41-dspark-kernel-defaults tests/runtime/check_dspark_kernel_defaults.cpp)

@@ -88,10 +88,11 @@ struct Domain {
         assert(admitted.status == SeqEngine::AdmitResult::Status::admitted && admitted.slot == 0);
         ++generations[0];
     }
-    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0) {
+    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0, const std::vector<int32_t> *custom_prompt = nullptr) {
         auto request = std::make_unique<Request>();
         request->label = label;
-        request->prompt = prompt_for(label, prompt_count ? prompt_count : (bulk ? 257 : 4));
+        request->prompt = custom_prompt ? *custom_prompt :
+            prompt_for(label, prompt_count ? prompt_count : (bulk ? 257 : 4));
         request->id = request_id(label, request->prompt);
         request->limit = limit;
         SamplerCfg sampler;
@@ -237,6 +238,50 @@ struct Domain {
         adaptive.probe_arena();
     }
 };
+void check_completion_reuse(DeepSeek4Backend &backend,
+                            ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
+    Domain domain(backend, adaptive, gpu, 0);
+    auto &first = domain.add(0, false, false, 8);
+    while (first.outcome.tokens.size() < 8) domain.advance(true, false);
+    auto delivered = first.prompt;
+    delivered.insert(delivered.end(), first.outcome.tokens.begin(), first.outcome.tokens.end());
+    const int consumed = domain.engine->completion_prefix_tokens(first.slot, delivered);
+    assert(consumed == int(delivered.size()) - 1); // pending bonus is not in KV
+    auto stopped = delivered;
+    stopped.resize(size_t(consumed - 1));
+    assert(domain.engine->completion_prefix_tokens(first.slot, stopped) == 0);
+    auto replaced = delivered;
+    replaced[size_t(consumed - 1)] ^= 1;
+    assert(domain.engine->completion_prefix_tokens(first.slot, replaced) == 0);
+    domain.checkpoint = {3, consumed};
+    const auto event = domain.engine->capture_completion_prefix(
+        first.slot, {202, domain.checkpoint});
+    assert(event.status == PrefixStoreEvent::Status::saved);
+    const auto before = domain.snapshot(first);
+    domain.retire(first);
+    // A cancelled/retired slot cannot publish its previous generation.
+    assert(domain.engine->completion_prefix_tokens(first.slot, delivered) == 0);
+    delivered.push_back(33);
+    delivered.push_back(34);
+    auto &next = domain.add(2, true, false, 4, 0, &delivered);
+    assert(domain.sequence(next).kv_seq_len == uint32_t(consumed));
+    assert(domain.snapshot(next) == before);
+    assert(next.prefilled == consumed);
+    while (next.outcome.tokens.size() < 4) domain.advance(true, false);
+    domain.retire(next);
+    {
+        Domain cold(backend, adaptive, gpu, 0);
+        auto &reference = cold.add(0, false, false, 4, 0, &delivered);
+        while (reference.outcome.tokens.size() < 4) cold.advance(false, false);
+        cold.retire(reference);
+        assert(reference.outcome.tokens == next.outcome.tokens);
+        assert(reference.outcome.position == next.outcome.position);
+        assert(reference.outcome.features == next.outcome.features);
+        assert(reference.outcome.cache == next.outcome.cache);
+    }
+    domain.engine->discard_prefix_store(domain.checkpoint);
+    std::fprintf(stderr, "PASS completion consumed-KV reuse; pending excluded; stop/replacement/cancel rejected; continuation q1 exact\n");
+}
 void compare(const Outcome & expected, const Outcome & actual) {
     assert(expected.tokens == actual.tokens && expected.position == actual.position);
     assert(expected.features == actual.features && expected.cache == actual.cache);
@@ -494,7 +539,7 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma");
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion");
     const bool wmma_only = selected == "wmma";
     if (wmma_only) {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
@@ -555,7 +600,8 @@ int main() {
             if (lifecycle_only && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if (lifecycle_only) check_draft_reload(backend, adaptive, gpu);
+            if (selected == "completion") check_completion_reuse(backend, adaptive, gpu);
+            else if (lifecycle_only) check_draft_reload(backend, adaptive, gpu);
             else if (!bulk_only) {
             if (!reject) check_gathered_retirement(backend, adaptive, gpu);
             for (bool fallback : {false, true}) check(backend, adaptive, gpu, reject, fallback, false);
