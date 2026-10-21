@@ -104,6 +104,28 @@ in Git. Component correctness and full-model qualification are distinguished bel
   preserved. Admission remains unchanged. Evidence:
   `~/.cache/ds41-runs/workspace-sizing/combined-2a7ba43/`
   (`official-header-results.json`, `draft-fixture-test.log`).
+- **Scratch estimates connected to serving graph definitions:** `93220f7`
+  and `c1253c2` query the exact verification, prefill, draft, projection and
+  head graphs before their metadata retires. Unsupported estimates remain
+  unusable; omitted phases are explicitly complete-zero. The coherent
+  `87e2f6f` build passes ten affected CPU fixtures (0.42 s) and six HIP/GDB
+  graph/lifecycle checks. The actual MTP header probe covers all 128 projection
+  widths and reports 170,999,808 bytes of kernel scratch, separately from
+  344,330,844 graph/host bytes. Evaluation memos retire between graphs;
+  persistent MMB branches remain unsupported. Whole-prefill family coverage
+  still has unresolved query cases, so admission is unchanged. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/scratch-consumers-integrated/` and
+  `~/.cache/ds41-runs/mtp-graph-scratch/`.
+- **Long-history top-k coverage:** `16b3a63` replaces the scratch query's
+  artificial 65,536-column limit with checked integer indexing bounds. Actual
+  verifier histories include the current row and reach 65,537/73,729 columns.
+  Four such tiled-selection cases plus six existing CUB cases pass exact
+  numerical and cold-pool checks; the largest new case uses 236,544 bytes
+  against a 237,568-byte bound. All 14 official verifier metadata shapes now
+  report complete scratch estimates. This changes sizing coverage, not the
+  selection kernel or a measured TPS. Evidence:
+  `~/.cache/ds41-runs/workspace-sizing/long-history-topk/` and
+  `~/.cache/ds41-runs/verifier-owner-inventory/official-topk-fixed.log`.
 - **Cropped attention mask removed:** `d5dc66b` admits chronological cropped
   prefixes to the existing indexed analytic-causal kernel. It validates the
   retained floor and compressed frontier and leaves dense attention admission
