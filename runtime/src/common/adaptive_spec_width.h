@@ -27,7 +27,9 @@
 //    calibrated for fewer candidates than the verifier width still decides
 //    the depths it knows and the target feedback decides the rest. After a clean
 //    draft the next wider width is taken when it is within kExploreMargin of
-//    the best, so a near tie does not freeze the width below the cap. Head scores
+//    the best, so a near tie does not freeze the width below the cap. Every
+//    policy also probes one wider width every kProbeInterval steps, so stale
+//    confidence at an unoffered depth can recover. Head scores
 //    are calibrated online: observe_confidence() tracks predicted against
 //    observed acceptance per depth and each score is scaled by their ratio,
 //    so an optimistic head stops buying widths the target does not pay for.
@@ -329,14 +331,13 @@ public:
                 best_width = width;
             }
         }
-        if (acceptance_model_ == AcceptanceModel::kReachedDepths) {
-            // Reached-depth counts explore on a fixed period: a probe right
-            // after every clean draft would alternate widths step by step
-            // and time each one in a different phase of the device.
-            if (best_width >= 2 && steps_ > 0 && steps_ % kProbeInterval == 0) {
-                best_width = std::min(proposed, best_width + 1);
-            }
-        } else if (best_width >= 2 && last_draft_clean_ && best_width < proposed &&
+        if (best_width >= 2 && steps_ > 0 && steps_ % kProbeInterval == 0) {
+            // Every policy must refresh depths that a past rejection or
+            // confidence calibration stopped offering. A near-tie probe alone
+            // cannot recover when that stale estimate lies below its margin.
+            best_width = std::min(proposed, best_width + 1);
+        } else if (acceptance_model_ != AcceptanceModel::kReachedDepths &&
+                   best_width >= 2 && last_draft_clean_ && best_width < proposed &&
                    utilities[(size_t) best_width + 1] >=
                        best_utility * (1.0f - kExploreMargin)) {
             best_width += 1;

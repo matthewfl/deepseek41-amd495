@@ -23,6 +23,8 @@ foreach(test IN ITEMS catalog reader)
         ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>;DS41_TENSOR_PROBE=$<TARGET_FILE:ds41-tensor-probe>")
 endforeach()
 
+ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_convergence.cpp)
+
 ds41_cpu_test(ds41-paged-gather-upload tests/runtime/check_paged_gather_upload.cpp)
 
 ds41_cpu_test(ds41-dspark-kernel-defaults tests/runtime/check_dspark_kernel_defaults.cpp)
