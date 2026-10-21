@@ -8,7 +8,7 @@ The intended behavior is defined in [design.md](design.md).
 | Area | Current implementation | Remaining qualification or work |
 | --- | --- | --- |
 | Standalone server | One repository builds HTTP serving, native execution, GGML kernels and checkpoint conversion. | Current-build full-model acceptance. |
-| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Official conversion completed; native startup, a 1K smoke request and a complete cold 64K request pass. Official-artifact prefill remains below target (219.29 TPS). |
+| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Official conversion completed; native startup, a 1K smoke request and a complete cold 64K request pass. Official-artifact prefill is now 455.57 TPS; decode is 11.344 TPS at 64K. |
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. The normal prompt embedding and HC host payloads now use admitted page-owned pinned storage. | Integrated pressure/recovery and request latency tests. Partial baseline startup and automatic coverage recovery are implemented and tested with the actual catalog worker; real-model low-memory qualification remains. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
@@ -107,92 +107,72 @@ This qualifies loader compatibility, not speculative execution or throughput.
 
 ## Current measurements
 
-The official-preserving prepared artifact was measured through the normal HTTP
-API using native source `4225988`, strict autoregressive decoding, one stream,
+The official-preserving prepared artifact now completes a cold 64K request at
+**455.57 prefill TPS and 11.344 decode TPS**. Decode meets the target; prefill
+still needs 12.783 seconds removed to finish within the 131.072-second budget
+for 500 TPS. This is one active stream with strict autoregressive decoding,
 73,728 maximum context and 8,192-token chunks. Preparation was not running.
 
-| Official artifact request | Uncached input | Prefill time | Prefill TPS | Committed outputs | Decode time | Decode TPS |
+| Official artifact revision | Uncached input | Prefill time | Prefill TPS | Committed outputs | Decode time | Decode TPS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Smoke | 1,024 | 10.3721 s | 98.73 | 32 | 2.6513 s | 12.070 |
-| Cold 64K | 65,536 | 298.8567 s | 219.29 | 256 | 22.6637 s | 11.296 |
+| Initial native path, `4225988` | 65,536 | 298.8567 s | 219.29 | 256 | 22.6637 s | 11.296 |
+| Wide BF16 result + bounded packing, `6406ef2` | 65,536 | 143.8545 s | 455.57 | 256 | 22.5663 s | 11.344 |
 
-Both requests completed all requested output tokens and generated coherent text;
-this is a smoke observation, not a full-model quality evaluation. The actual 64K
-decode target passes, but the official artifact does **not** meet the prefill
-target. Evidence is under `~/.cache/ds41-runs/official-integrated/strict/` in
-`smoke-1k.json`, `cold-64k.json`, `build-evidence.json` and `server-gdb.log`.
+The new run completed every requested output token and generated coherent text;
+this observation is not a full-model quality evaluation. Its 1K/32-output smoke
+also passed, at 175.43 prefill TPS and 12.27 decode TPS. Continuing the actual
+64K conversation reused **65,791 cached tokens**, prefilled only nine new tokens,
+and committed all 128 requested outputs at **10.948 decode TPS**, with 1.351-second
+client-observed TTFT. Continued-request reuse is not a cold-prefill measurement.
 
-The same process then continued the actual generated conversation: 65,800 input
-tokens, 65,791 cached, only nine newly prefilled, and all 128 requested outputs
-at **10.634 decode TPS**. Client-observed TTFT was 1.568 seconds. This verifies
-continued-request reuse at 64K; it is not a cold-prefill measurement. Evidence:
-`continued-64k.json` in the same directory.
+Current evidence is under `~/.cache/ds41-runs/official-integrated/bounded-pack/`:
+`cold-64k.json`, `continued-64k.json`, `smoke-1k.json`, per-request memory snapshots,
+`build-evidence.json`, `process.json` and `server-gdb.log`. The binary uses the
+native implementation through `6406ef2`; later source commits only fix diagnostic
+build integration or documentation. Initial-path evidence remains in `strict/`.
 
-Source inspection identifies an important representation-dependent difference:
-the official MXFP8 attention/shared-expert matrices bypass the optimized dense
-Q8 dispatch used by the legacy artifact. For batches above eight columns, the
-current path repeatedly decodes weights to temporary BF16 and uses generic
-BF16 BLAS with F32 output. There is no persistent decoded weight shadow. This
-is a candidate bottleneck, not yet an operator-level timing attribution; small
-shape-real precision comparisons are the next step before changing dispatch.
+The phase timers show where the remaining time goes. These are executor phase
+totals, not disjoint per-kernel profiles; the legacy artifact also differs in
+numerical encodings, so that column is a comparison rather than a matched control.
 
-The phase timers give the following full-64K comparison. These are executor
-phase totals, not disjoint per-kernel profiles; the legacy and official artifacts
-also differ in numerical encodings and revision, so this is a prioritization aid.
+| Phase | Official initial | Official current | Legacy import, first cold run |
+| --- | ---: | ---: | ---: |
+| Attention compute | 170.901 s | 58.232 s | 54.496 s |
+| FFN compute | 84.191 s | 48.578 s | 52.942 s |
+| HC pre, including graph setup | 12.186 s | 9.370 s | 4.966 s |
+| Engram apply | 19.827 s | 20.180 s | 4.272 s |
+| Attention graph construction | 6.493 s | 2.706 s | 3.516 s |
 
-| Phase | Official artifact | Legacy import, first cold run |
-| --- | ---: | ---: |
-| Attention compute | 170.901 s | 54.496 s |
-| FFN compute | 84.191 s | 52.942 s |
-| HC pre, including graph setup | 12.186 s | 4.966 s |
-| Engram apply | 19.827 s | 4.272 s |
-| Attention graph construction | 6.493 s | 3.516 s |
+Engram is the next focused candidate: its explicit F32-output request originated
+as a safeguard against legacy F16 accumulation. Native MXFP8 already accumulates
+in F32. A model-level change must preserve F32 accumulation and demonstrate the
+effect of BF16 result rounding on the complete Engram update before acceptance.
+No such change is included in the current measurement.
 
-At 500 TPS the whole input must finish within 131.072 seconds, requiring a
-167.785-second reduction from the current official run. Attention is the largest
-opportunity, but shared-expert matrix multiplication, HC and Engram paths also
-need scrutiny. Operator probes must establish which dispatch changes explain
-these differences before further long end-to-end benchmarks.
+### Dispatch and allocation fixes
 
-### Wide-MXFP8 dispatch change and current limitation
+`51fdaf5` stages default-precision wide MXFP8 products through BF16 output with
+F32 accumulation, then restores F32 graph storage. Narrow decode, explicit F32
+precision and padded destinations retain their previous behavior. Real-weight
+component speedups are 6.8–8.4×; [the dispatch audit](native-dense-dispatch-audit.md)
+records the precision boundary and sampled error. No resident decoded-weight
+shadow or replacement integer quantization was introduced.
 
-Commit `51fdaf5` stages default-precision wide MXFP8 products through BF16
-output with F32 accumulation, then restores F32 graph storage. Narrow decode,
-explicit F32 precision and padded destinations retain their previous behavior.
-The independent grouped/odd-dimension output fixture and existing Engram fixture
-pass in the integrated build. Real-weight component speedups are 6.8–8.4×;
-[the dispatch audit](native-dense-dispatch-audit.md) records the precision boundary.
+The first attempt (`bf16-output/`) passed smoke but aborted during cold 64K on
+native GPU scratch allocation. The captured stack identifies full noncontiguous
+activation packing: grouped Output A requested a 1 GiB F32 pack. Its incomplete
+benchmark is not a valid TPS result. `6406ef2` reuses one matrix pack across the
+existing serial group loop, reducing that shape to 128 MiB without extra GEMMs
+or changed arithmetic. The constrained operator test covers actual permutation,
+gaps, broadcast and physical refund; the old pack exceeds its physical cap.
 
-The first actual-model run of this change completed a 1K/32-output smoke request
-at 184.23 prefill TPS and 12.21 decode TPS. Its subsequent cold 64K request
-**aborted on native GPU scratch allocation** before completing prefill. No 64K
-throughput result is accepted for this revision. The stack points to
-`ggml_cuda_pool_leg::alloc` called by the generic matrix staging path, after
-2280 MiB graph scratch had spilled to an admitted locked host mapping with about
-1142 MiB native heap free. The allocator caches unused buffers and cannot spill
-pool allocations through its graph-buffer path; exact peak attribution and a
-bounded allocation fix are under investigation. This is a native heap failure,
-not evidence of Linux swap or host memory pressure.
-
-The failure was subsequently resolved to noncontiguous activation packing,
-not the output buffer: grouped Output A requested a full 1 GiB F32 pack.
-`6406ef2` reuses one matrix pack across the existing serial group loop (128 MiB
-for that real shape), without additional GEMMs or changed arithmetic. Its
-constrained operator fixture covers actual permutation, gaps, broadcast and
-physical refund; the previous all-group pack exceeds its physical cap.
 `78b703b` separately allows explicitly admitted mandatory pool scratch to use
-same-address pinned host storage after native heap OOM, retaining placement and
-physical ownership through cache reuse and release. No destructive inline pool
-trim or unadmitted/pageable fallback was added.
-
-The combined build passes eight focused GPU checks: the new packing/output and
-pinned-pool tests, Engram, shutdown, graph host mapping, MTP rollback and both
-prefill cone geometries. These establish component behavior; a new actual-model
-64K run remains required.
-
-Raw evidence is in `~/.cache/ds41-runs/official-integrated/bf16-output/`:
-`smoke-1k.json`, its memory snapshot, the incomplete `cold-64k.json`, build
-provenance and `server-gdb.log` with first-chance allocation and abort stacks.
+same-address pinned host storage after native heap OOM. Placement stays with
+physical ownership through cache reuse and release. There is no destructive
+inline pool trim or unadmitted/pageable fallback. The combined build passes eight
+focused GPU checks: packing/output, pinned-pool failure and capture/replay,
+Engram, shutdown, graph host mapping, MTP rollback and both prefill cone geometries.
+The subsequent actual-model run above completes both cold 64K and continuation.
 
 ### Legacy import comparison
 
@@ -339,8 +319,8 @@ decode TPS are historical comparison evidence, not current-build acceptance.
   support and explicit F32 Engram execution casts are implemented and component-tested; the new
   prepared artifact now completes inference; broader numerical quality qualification remains.
 - Both performance thresholds pass for the legacy import in two complete cold
-  64K requests. The official-preserving artifact passes decode at 11.296 TPS but
-  needs substantially faster prefill (219.29 versus 500 TPS). Remaining acceptance
+  64K requests. The official-preserving artifact passes decode at 11.344 TPS but
+  still needs faster prefill (455.57 versus 500 TPS). Remaining acceptance
   includes actual concurrent serving, MTP, memory-pressure recovery and learned
   compact expert publication/revalidation. The overall goal remains active.
 
