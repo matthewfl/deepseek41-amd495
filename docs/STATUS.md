@@ -1,6 +1,6 @@
 # Current state
 
-2026-10-20. This file distinguishes implemented code from integrated qualification.
+2026-10-21. This file distinguishes implemented code from integrated qualification.
 The intended behavior is defined in [design.md](design.md).
 
 ## Implementation
@@ -8,11 +8,11 @@ The intended behavior is defined in [design.md](design.md).
 | Area | Current implementation | Remaining qualification or work |
 | --- | --- | --- |
 | Standalone server | One repository builds HTTP serving, native execution, GGML kernels and checkpoint conversion. | Current-build full-model acceptance. |
-| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Full official conversion is running; native startup from its output remains unverified. |
+| Official checkpoint initialization | Server-owned catalog, tokenizer/Engram metadata, expert quantization, resumable conversion and checkpoint-bound artifact publication/reuse. | Official conversion completed and atomically published its checkpoint-bound artifact; native startup from that output remains unverified. |
 | Numerical representations | Preparation preserves BF16 and official FP8 codes/scales through existing MXFP8 layout; compact baseline is IQ2_XXS gate/up and Q2_K down. Official FP4 upgrades retain separate original scales. | Full-model validation of newly prepared artifacts; additional compact tiers. Native F32 HC storage and BF16 Engram execution casts are implemented; the Engram GPU reference fixture passes. |
 | Memory adaptation | Automatic optional allowance follows Linux available memory, PSI and cgroup signals; unused MTP reservation is acquired on demand. Pinned owners, completion leases and optional-first reclamation are implemented. The normal prompt embedding and HC host payloads now use admitted page-owned pinned storage. | Integrated pressure/recovery and request latency tests. Partial baseline startup and automatic coverage recovery are implemented and tested with the actual catalog worker; real-model low-memory qualification remains. |
 | Expert demand loading | Bounded catalog demand queue and GGML dispatch hooks restore routed groups with leases; ordinary fully resident path avoids route readback. | Startup can leave missing baseline groups within a bounded physical allowance. The catalog restores demand groups, protects in-flight leases, replaces unused groups and recovers coverage from freshly sampled headroom. CPU worker lifecycle and GPU demand-load/eviction/recovery fixtures pass; actual DS serving under pressure remains unqualified. Paged and speculative learning both use journal-only transactions; they retain no full-model expert roster. |
-| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. Actual DS traffic producing and publishing learned replacements, with restart/rollback validation, remains required. |
+| Idle quantization | Actual activation capture, per-expert mismatch evaluation, candidate persistence/revalidation and ready publication. Short-request capture and terminal idle collection are now wired. | The 64 MiB quantizer scratch is now admitted inside mandatory workspace, and foreground waits for its physical retirement. Reserve-only pauses permit that admitted CPU work; real pressure cancels it. Real traffic has produced four locally accepted, persisted refinements, and one candidate reached the ready queue. Actual publication, process-restart reuse and rollback remain unverified. Reserve-only replacement now reuses a ceiling frozen from actually owned optional payload; its admission/race fixtures pass. |
 | HTTP lifecycle | Worker exception boundaries, strict request framing, streaming, disconnect cancellation and shutdown. | Continued full-model concurrent serving qualification. |
 | Concurrent serving | Normal local text-only autoregressive configuration selects the existing gathered paged engine for 2..4 streams; bulk staging is selected from workspace capabilities. Missing experts use invocation-local demand loading. MTP, vision, distributed execution and paged KV offload remain unsupported. | Host tests exercise real HTTP scheduling, two-slot admission/decode/retirement and paged-prefix restoration. The actual 1K cold/continued pair passes the behavioral/cache screen below. Broad numerical/KV-isolation qualification and full-model 64K performance on the pruned path remain pending. |
 | KV reuse | Serial continuation retains a live KV alias. Adaptive paged serving retains full compressed pages by reference, privately copies one partial tail page, and snapshots the bounded raw ring, compressor/indexer state and Engram history. Prefix-aware admission reserves only suffix pages; active inference retains its own page leases when cache entries are evicted. No sequence-level expert precision roster. | Model-free page ownership, partial-tail fork, exact state restoration and shared-prefix admission tests pass. Actual 64K serial continued requests are qualified below; concurrent GPU numerical/performance qualification remains required. |
@@ -43,27 +43,29 @@ continued-token logits against canonical dense-flash prefill. An interior
 checkpoint at token 512 resumes the same cache to token 1,024 with exact bounded
 state at both endpoints. Journal tests accept truthful cropped/zero-row
 intervals and reject invalid manifests; existing executor lifecycle/import
-regressions also pass. Under the complete normal launch defaults, however, the
-integrated cone fixture fails exact equality in the late raw KV rings. Source
-KV/compressed/index/compressor checks pass. Isolation identifies the existing
-dense-Q8 dispatch threshold: full 512-row tasks use F16 activations, while
-cropped 384/256-row tasks select a different activation-quantization path.
-Disabling that kernel only for diagnosis restores exact equality; production
-dispatch has not been changed. Numerical error and a suitable reference for
-these legitimate precision boundaries remain to be quantified. The cone is
-implemented, but its normal-profile component qualification is incomplete.
+regressions also pass. The normal-profile numerical check additionally covers
+the existing dense-Q8 dispatch boundary: full 512-row tasks use F16 activations,
+while cropped 384/256-row tasks quantize activations. Exact late raw-KV equality
+is therefore not an appropriate oracle across those different execution formats.
+Measured raw-ring NMSE is 2.88e-5 and 6.56e-5; continued-logit NMSE is 7.17e-5.
+The small fixture bounds only those late raw rings and logits by NMSE <= 2e-4
+and maximum error <= 2% of reference peak. Every other retained field remains
+exact. A larger two-chunk geometry keeps cropped tasks on the same activation
+precision and passes exact state/logit comparisons, including checkpoint/resume.
+Both tests pass under normal defaults; production dispatch is unchanged. CPU
+negative tests reject excessive RMS/peak errors, nonfinite data and shape errors.
 These tests use random weights and no Engram table;
 they do not compare discarded prefix HC or establish full-model performance.
 See [paged-prefill-cone.md](paged-prefill-cone.md) for implementation and test
 scope. Actual 64K concurrent throughput and continued-request qualification on
 the integrated pruned runtime remain pending.
 
-Latest integrated checks: the dedicated CPU build passed 38/38 tests in 20.53
-seconds. Native HTTP lifecycle passed in 0.92 seconds; native MTP operator,
-rollback and speculative-FFN fixtures passed 3/3 in 3.30 seconds. The existing
-stager and journal GPU fixtures pass; the integrated cone result is the failure
-described above. A partial native CPU build lacks three test binaries, so it is
-not evidence of a complete native CPU-suite pass.
+Latest integrated checks: the rebuilt CPU suite passes 41/41 in 14.08 seconds.
+The focused native batch passes 10/10 in 7.91 seconds, including HTTP lifecycle,
+both cone geometries, the journal, compact publication/idle metrics, baseline
+coverage, MTP rollback and shutdown. The new weights-shutdown test runs three
+real Engram allocation/free cycles and verifies pinned ticket retirement before
+workspace detach. These remain component checks rather than full-model acceptance.
 
 ## Current measurements
 
@@ -139,8 +141,45 @@ A separate 24-request learning qualification captured real activations, but did
 not advance numerical evaluation during more than a minute of fully idle time.
 The watch was ended early as maintenance-deferred and inconclusive. It does not
 establish a rejected candidate or successful refinement. Pressure/workspace
-accounting needs a live diagnostic before repeating this acceptance run; the
-incremental artifact is `idle-learning.json` in the same results directory.
+accounting was subsequently corrected and exercised by the newer run below. The
+historical artifact is `idle-learning.json` in the same results directory.
+
+A newer real-server run captured 66 requests: 32 with 64 output tokens, 32
+shorter requests with new prompts, one recorded capacity-retry request, and one
+publication probe. The initial 32-request batch completed in 465.35 seconds but
+provided only three validation requests, so its idle watch was ended as
+inconclusive rather than waiting for impossible additional samples. The short
+batch supplied the missing held-out traffic. Four experts subsequently passed
+separate current/older expert-output NMSE gates and persisted integrity-checked
+candidate artifacts. The first accepted measurements for each are:
+
+| Layer / expert | Current incumbent → candidate NMSE | Older incumbent → candidate NMSE |
+| --- | ---: | ---: |
+| 25 / 272 | 0.202465 → 0.092787 | 0.209056 → 0.099826 |
+| 29 / 22 | 0.192214 → 0.093457 | 0.198013 → 0.093158 |
+| 34 / 319 | 0.361990 → 0.209092 | 0.369401 → 0.208987 |
+| 33 / 283 | 0.313475 → 0.185788 | 0.328398 → 0.198219 |
+
+These are local CPU expert-output comparisons against official higher-fidelity
+weights on real captured activations. They do not establish whole-model quality,
+a native GPU numerical oracle, or publication. One candidate was logged as queued;
+its publication remains unproven because owner metrics stayed at an older snapshot.
+The run used the legacy prepared model and native source now committed as
+`04d77bb`, before the new reserve-only replacement fixes. Candidate-capacity
+deferrals occurred repeatedly. The new physical-credit policy, serialized native
+admission and file-backed maintenance leases still need live qualification.
+
+Evidence is under `~/.cache/ds41-runs/idle-learning-current/`: the server log,
+`build-evidence.json`, both learning JSON files, `capacity-retry-traffic.json`, and
+`final-metrics.json`. The short-run artifact preserves its original schema in a
+separate raw copy: the old qualifier's “restart revalidation” flag actually meant
+persisted-artifact retry in the same process. The corrected qualifier reports
+artifact revalidation; a process restart requires separate process-identity evidence.
+The server exited normally after SIGTERM, but workspace detach reported a live
+physical ticket. The retained model-owned Engram constants were identified and
+are now released before detach; the three-cycle component test passes. Owner
+metrics now refresh on descriptor commits and idle boundaries. Both fixes still
+need qualification in a real serving run.
 
 Raw outputs, server logs and binary hashes are local data under
 `~/.cache/ds41-runs/current-baseline/`, outside tracked source. The cold artifacts
@@ -154,10 +193,11 @@ decode TPS are historical comparison evidence, not current-build acceptance.
 
 ## Verification and immediate priorities
 
-- Latest completed integrated CPU run: 37/37 targets pass, including real
+- Latest completed integrated CPU run: 41/41 targets pass, including real
   checkpoint-converter byte/resume checks, pinned payload ownership/retirement
   and both HTTP acceptance clients. The native CLI parser fixture also passes
-  in the server build.
+  in the server build. The canonical-file reader also verifies that maintenance
+  does not require a mapped GPU baseline group.
 - Native model-free HTTP/disk lifecycle and CLI checks pass against the
   repository-built server sources. Tests cover streaming, continuation without
   snapshot copies, malformed framing, 400/500/503 handling, cancellation, shutdown,

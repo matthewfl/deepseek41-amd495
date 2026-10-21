@@ -18,7 +18,7 @@ unit without permission on their common ancestor. The launch below starts a
 new process directly in its own unit instead.
 
 After stopping the existing server, the following is the one root command
-needed. It uses the existing concurrent-run TOML and the normal launcher,
+needed. It uses the machine-local manual configuration and the normal launcher,
 including its environment construction, checkpoint preparation and GPU lock.
 It installs no persistent service and enables no boot startup.
 
@@ -29,8 +29,8 @@ sudo systemd-run --unit=ds41-pressure-test --service-type=exec \
   --property=Delegate=memory --property=DelegateSubgroup=supervisor \
   --property=WorkingDirectory=/home/llm-server/ds41-adaptive-runtime \
   --property=LimitMEMLOCK=infinity --property=LimitNOFILE=1048576 \
-  /usr/bin/python3 /home/llm-server/ds41-adaptive-runtime/tools/run_pressure_cgroup.py \
-  --config /home/llm-server/.cache/ds41-runs/concurrent-current/server.toml
+  /home/llm-server/ds41-adaptive-runtime/.venv/bin/python /home/llm-server/ds41-adaptive-runtime/tools/run_pressure_cgroup.py \
+  --config /home/llm-server/ds41-adaptive-runtime/config/local.toml
 ```
 
 `run_pressure_cgroup.py` discovers its own membership, verifies the delegated
