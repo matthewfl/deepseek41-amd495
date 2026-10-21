@@ -51,6 +51,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -234,6 +235,8 @@ public:
         // Scheduler-side hooks may replace the next token before it is fed
         // back. A speculative burst is unsafe while that authority is live.
         bool allow_speculation = true;
+        // Maximum newly emitted children plus pending token this iteration.
+        int max_new_tokens = std::numeric_limits<int>::max();
     };
     struct DecodeOutput {
         int     slot   = -1;
@@ -245,6 +248,7 @@ public:
         // per-request error instead of silently truncating generation.
         std::string error;
         std::vector<int32_t> committed_tokens;
+        uint64_t spec_accepted = 0, spec_proposed = 0;
     };
 
     struct PrefillOutput {
@@ -391,13 +395,15 @@ inline std::string validate_step_result(
 
     std::vector<uint8_t> decode_planned((size_t)slot_count, 0);
     std::vector<uint8_t> speculation_allowed((size_t)slot_count, 0);
+    std::vector<int> output_budgets((size_t)slot_count, 0);
     std::vector<uint8_t> prefill_planned((size_t)slot_count, 0);
     for (const SeqEngine::StepInput & input : plan.decode) {
-        if (input.slot < 0 || input.slot >= slot_count || input.token < 0)
+        if (input.slot < 0 || input.slot >= slot_count || input.token < 0 || input.max_new_tokens < 1)
             return "decode plan contains an invalid row";
         if (decode_planned[(size_t)input.slot])
             return "decode plan contains a duplicate slot";
         decode_planned[(size_t)input.slot] = 1;
+        output_budgets[(size_t)input.slot] = input.max_new_tokens;
         speculation_allowed[(size_t)input.slot] =
             input.allow_speculation ? 1 : 0;
     }
@@ -420,13 +426,18 @@ inline std::string validate_step_result(
             return "step returned duplicate decode outputs";
         if (output.failed) {
             if (output.token >= 0 || !output.committed_tokens.empty() ||
-                output.error.empty())
+                output.error.empty() || output.spec_accepted || output.spec_proposed)
                 return "failed decode has invalid payload";
         } else {
             if (output.token < 0 || !output.error.empty())
                 return "successful decode has invalid payload";
+            if (output.committed_tokens.size() >= size_t(output_budgets[size_t(output.slot)]))
+                return "decode output burst exceeds remaining output budget";
+            if (output.spec_accepted > output.spec_proposed ||
+                output.spec_proposed >= uint64_t(output_budgets[size_t(output.slot)]))
+                return "decode output has invalid speculation accounting";
             if (!speculation_allowed[(size_t)output.slot] &&
-                !output.committed_tokens.empty())
+                (!output.committed_tokens.empty() || output.spec_proposed))
                 return "decode output burst violates disabled speculation";
             if (std::any_of(
                     output.committed_tokens.begin(),

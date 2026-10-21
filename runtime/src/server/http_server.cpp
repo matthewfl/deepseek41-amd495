@@ -10156,6 +10156,8 @@ void HttpServer::send_nonstream_response(
     result.tokens = gen_tokens;
     result.budget_forced_close = budget_forced_close;
     result.degenerate_decode_close = degenerate_decode_close;
+    result.spec_decode_ran = gen_timings.spec_decode_ran;
+    result.accept_rate = float(gen_timings.accept_rate);
 
     const json response = build_non_streaming_response(
         req, result, n_gen_cap, gen_timings, counts, emitter, &tokenizer_);

@@ -36,6 +36,7 @@ public:
     ~DSparkTargetSession();
     bool initialize(const DeepSeek4PagedTargetFeatures & features);
     bool can_step() const;
+    DeepSeek4PagedTargetFeatures feature_tail() const;
     DSparkTargetSessionRound step(int remaining_outputs, bool allow_speculation = true);
     bool finish(float * acceptance = nullptr, DSparkEndState * state = nullptr);
 };

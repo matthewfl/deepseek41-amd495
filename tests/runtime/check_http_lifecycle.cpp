@@ -5,6 +5,7 @@
 #include "common/concurrency/seq_slot_manager.h"
 
 #include <arpa/inet.h>
+#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -33,7 +34,7 @@ namespace {
 struct ConcurrentFixture final : SeqEngine {
     PagedKvPool pool{1024,2,16};
     SeqSlotManager slots{pool,1024};
-    std::atomic<int> admissions{0},retirements{0},batched_steps{0};
+    std::atomic<int> admissions{0},retirements{0},batched_steps{0},q1_retries{0};
     int slot_count() const override{return 2;}
     int max_context() const override{return 1024;}
     AdmitResult admit(uint64_t id,const std::vector<int32_t>&prompt,const SamplerCfg&sampler) override {
@@ -44,12 +45,19 @@ struct ConcurrentFixture final : SeqEngine {
     StepPlanLimits step_plan_limits(int decoders) const override{return {2-decoders,64,128,1};}
     bool reserve_decode(const StepPlan &plan) override {
         std::vector<int> growth(2);
-        for(auto row:plan.decode)growth[row.slot]=1;
+        if (!plan.decode.empty() && q1_retries == 0 &&
+            std::any_of(plan.decode.begin(), plan.decode.end(), [](auto row) { return row.allow_speculation; })) {
+            ++q1_retries; return false; // no reservation or sampling on failure
+        }
+        for(auto row:plan.decode) growth[row.slot]=row.allow_speculation ? std::min(3,row.max_new_tokens) : 1;
         return slots.reserve_decode(growth);
     }
     StepResult step(const StepPlan &plan) override {
         StepResult result;
-        if(admissions.load()<2){std::this_thread::sleep_for(1ms);return result;}
+        if(admissions.load()<2) {
+            for (auto row : plan.prefills) { PrefillOutput out; out.slot=row.slot; result.prefills.push_back(out); }
+            std::this_thread::sleep_for(1ms); return result;
+        }
         if(plan.decode.size()==2)++batched_steps;
         for(auto row:plan.prefills) {
             const int remaining=slots.slot(row.slot).prompt_len-slots.slot(row.slot).cur_pos;
@@ -62,9 +70,16 @@ struct ConcurrentFixture final : SeqEngine {
             result.prefills.push_back(output);
         }
         for(auto row:plan.decode) {
-            assert(slots.append_token(row.slot,row.token).ok);
-            slots.commit_step(row.slot);
-            DecodeOutput output;output.slot=row.slot;output.token=0;result.decode.push_back(output);
+            const int width = row.allow_speculation ? std::min(3,row.max_new_tokens) : 1;
+            const int retained = std::min(2,width);
+            const int32_t fed[]{row.token,0,0};
+            auto round=slots.reserve_target_round(row.slot,fed,width);
+            assert(round && round.commit(retained));
+            DecodeOutput output;output.slot=row.slot;output.token=0;
+            output.committed_tokens.assign(size_t(retained-1),0);
+            output.spec_accepted=uint64_t(retained-1);
+            output.spec_proposed=uint64_t(width-1);
+            result.decode.push_back(output);
         }
         return result;
     }
@@ -521,6 +536,9 @@ int main() {
     client_a.join();client_b.join();
     contains(first,"200 OK");contains(second,"200 OK");
     contains(first,"length");contains(second,"length");
+    contains(first,"\"spec_decode_ran\":true");contains(second,"\"spec_decode_ran\":true");
+    contains(first,"\"completion_tokens\":4");contains(second,"\"completion_tokens\":4");
+    assert(concurrent.q1_retries==1);
     assert(concurrent.admissions==2&&concurrent.retirements==2&&concurrent.batched_steps>0);
     assert(concurrent.pool.active_sequence_count()==0);
     working_server.request_stop();working_listener.join();

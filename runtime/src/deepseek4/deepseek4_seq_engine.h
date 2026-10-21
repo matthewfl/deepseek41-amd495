@@ -20,6 +20,8 @@
 namespace luce::common {
 class AdaptivePrefillStager;
 class PinnedGraphMetadata;
+class DSparkTargetSession;
+class DeepSeek4PagedDSparkTarget;
 
 class DeepSeek4Backend;
 
@@ -92,6 +94,9 @@ public:
     // Stage a text prompt through the layer-major sparse path (only with
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
     bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);
+    struct MtpSlot;
+    bool mtp_configured() const;
+    DecodeOutput step_mtp(const StepInput & input);
     bool set_block(int slot, int logical, int32_t physical);
     void release_adaptive_activity_if_idle();
     std::array<DeepSeek4PagedTargetFeatures, DEEPSEEK4_MAX_PAGED_SEQUENCES> target_features_{};
@@ -141,7 +146,10 @@ public:
     int adaptive_stager_slot_ = -1;
 
     DeepSeek4Backend & b_;
+    PagedKvPool & pool_;
     SeqSlotManager slots_;
+    std::array<std::unique_ptr<MtpSlot>, DEEPSEEK4_MAX_PAGED_SEQUENCES> mtp_slots_{};
+    std::shared_ptr<PinnedGraphMetadata> mtp_round_scratch_;
     PagedKvOffload offload_;
     uint32_t stride_ = 0;
     std::vector<int32_t> host_tables_;

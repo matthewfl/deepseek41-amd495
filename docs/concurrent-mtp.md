@@ -548,3 +548,29 @@ the numerical worker in `LuceEngine::stop_serving()` before backend destruction,
 so its thread-local cache destructors run while the backend remains alive;
 explicit same-thread drafter release also retires that thread's caches. The
 fixture now passes provider detachment and the final zero-bank-usage check.
+
+### Scheduler wiring under qualification
+
+The DeepSeek4 sequence engine now gives each selected decoder one bounded
+DSpark round per scheduler iteration, using the shared numerical target adapter
+and the existing draft/acceptance loop. Remaining output capacity limits every
+round. Page reservation covers its largest possible burst; a failed reservation
+retries q1 before parking a request. A q1 fallback retires the private draft
+session, while ordinary target feature capture preserves the warm tail needed
+to initialize it again. Accepted/proposed counts travel with decode results into
+streaming and nonstreaming request usage.
+
+Each slot owns its mutable admitted feature window and request session. The
+initial immutable prefix alias is released after seeding; current feature interval
+metadata is refreshed after every round. Retirement destroys the session before
+releasing its pages and feature mapping. If delivery stops inside a burst, the
+whole live suffix is discarded: only separately captured prompt checkpoints are
+reusable, so unstreamed speculative suffixes cannot become prefix hits.
+
+This is scheduler wiring, not completed launch qualification. The concurrent-MTP
+launch guards remain. The public two-slot session/target numerical fixture and
+the CPU HTTP scheduler fixture cover their respective boundaries; an integrated
+DeepSeek4 sequence-engine test and full-model run remain required. The next
+admission change must also account for the bounded proposal/verification/hidden
+host buffers and request sampler history; these must not be mistaken for pinned
+feature storage merely because the main feature window is admitted.

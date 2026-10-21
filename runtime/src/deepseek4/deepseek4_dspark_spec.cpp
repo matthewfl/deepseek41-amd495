@@ -1217,6 +1217,7 @@ public:
     bool initialize(const float * features, int count);
     bool can_step() const;
     bool can_yield() const;
+    DeepSeek4PagedTargetFeatures feature_tail() const;
     DSparkTargetSessionRound target_step(int remaining_outputs, bool allow_speculation);
     DSparkRoundProgress step();
     const std::vector<int32_t> & last_emitted_tokens() const;
@@ -2502,6 +2503,9 @@ bool DSparkSerialSession::initialize(const float * features, int count) { return
 bool DSparkSerialSession::can_step() const {
     return impl_->initialized && !impl_->finished && impl_->request_state->can_advance();
 }
+DeepSeek4PagedTargetFeatures DSparkSerialSession::feature_tail() const {
+    return impl_->request_state ? impl_->request_state->feature_view() : DeepSeek4PagedTargetFeatures{};
+}
 bool DSparkSerialSession::can_yield() const {
     if (!impl_->initialized || impl_->full_snap || impl_->cluster_spec) return false;
     if (!impl_->execution) return true;
@@ -2586,6 +2590,7 @@ bool DSparkTargetSession::initialize(const DeepSeek4PagedTargetFeatures & featur
     return impl_->session.initialize(features.data, required);
 }
 bool DSparkTargetSession::can_step() const { return impl_->session.can_step(); }
+DeepSeek4PagedTargetFeatures DSparkTargetSession::feature_tail() const { return impl_->session.feature_tail(); }
 DSparkTargetSessionRound DSparkTargetSession::step(int remaining, bool allow) { return impl_->session.target_step(remaining, allow); }
 bool DSparkTargetSession::finish(float * acceptance, DSparkEndState * state) { return impl_->session.finish(acceptance, state); }
 

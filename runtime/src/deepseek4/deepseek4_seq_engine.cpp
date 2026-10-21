@@ -3,6 +3,10 @@
 
 #include "deepseek4_backend.h"
 #include "deepseek4_dspark.h"
+#include "deepseek4_dspark_session.h"
+#include "deepseek4_paged_dspark_target.h"
+#include "deepseek4_paged_target.h"
+#include "common/thinking_budget.h"
 #include "deepseek4_page_layout.h"
 #include "adaptive_paged_policy.h"
 #include "adaptive_prefill_stager.h"
@@ -34,11 +38,85 @@ std::vector<PagedKvTensor> ds4_paged_kv_planes(const DeepSeek4PagedCache & cache
 }
 } // namespace
 
+struct DeepSeek4SeqEngine::MtpSlot {
+    ThinkingBudget budget;
+    std::optional<DSparkSpecSampling> sampler;
+    std::shared_ptr<DeepSeek4PagedDSparkTarget> target;
+    std::unique_ptr<DSparkTargetSession> session;
+    int32_t pending = -1;
+};
+
+bool DeepSeek4SeqEngine::mtp_configured() const {
+    return adaptive_paged_ && b_.spec_enabled_ && bool(b_.spec_drafter_);
+}
+
+SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
+    auto & state = mtp_slots_.at(size_t(input.slot));
+    auto & slot = slots_.slot(input.slot);
+    const auto capture = paged_target_capture_plan();
+    if (!state) {
+        if (!mtp_round_scratch_)
+            mtp_round_scratch_ = allocate_paged_feature_owner(b_.backend_,
+                b_.w_.adaptive_runtime->owner_metadata_pool(),
+                DeepSeek4PagedTargetRound::scratch_bytes(b_.w_, b_.paged_cache_, capture.layer_ids.size()));
+        state = std::make_unique<MtpSlot>();
+        state->target = std::make_shared<DeepSeek4PagedDSparkTarget>(b_.backend_, b_.cfg_.device.gpu,
+            b_.w_, b_.paged_cache_, slots_, input.slot, capture.layer_ids, mtp_round_scratch_,
+            [runtime = b_.w_.adaptive_runtime] { runtime->poison_inference(); });
+        if (!target_windows_.at(size_t(input.slot)).owner)
+            target_windows_.at(size_t(input.slot)) = allocate_paged_target_feature_window(
+                b_.backend_, b_.w_.adaptive_runtime->owner_metadata_pool(), capture.window_rows,
+                capture.layer_ids.size() * size_t(b_.w_.n_embd));
+        b_.w_.adaptive_runtime->begin_sample_request(adaptive_request_hash_.at(size_t(input.slot)),
+                                                    uint64_t(slot.original_prompt_len));
+        if (slot.sampler.needs_logit_processing()) {
+            state->sampler.emplace();
+            state->sampler->cfg = slot.sampler;
+            state->sampler->history = slot.sample_history;
+            state->sampler->history.push_back(input.token);
+            state->sampler->rng = &slot.rng;
+        }
+        state->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
+            b_.backend_, b_.cfg_.device.gpu, b_.w_, *b_.spec_drafter_, state->target,
+            slot.cur_pos, input.token, input.max_new_tokens, state->budget,
+            target_windows_.at(size_t(input.slot)), state->sampler ? &*state->sampler : nullptr, {}});
+        if (!state->session->initialize(target_features_.at(size_t(input.slot))))
+            throw std::runtime_error("DeepSeek4 MTP feature initialization failed");
+        // The session copied or adopted its writable mapping. Release an old
+        // immutable prefix alias and publish current interval metadata.
+        target_features_.at(size_t(input.slot)) = state->session->feature_tail();
+        state->pending = input.token;
+    }
+    if (state->pending != input.token || !state->session->can_step())
+        throw std::logic_error("DeepSeek4 MTP pending token/session lifecycle mismatch");
+    const auto round = state->session->step(input.max_new_tokens, input.allow_speculation);
+    if (!round.progress.ok || round.emitted_tokens.empty() || !state->target || state->target->poisoned())
+        throw std::runtime_error("DeepSeek4 MTP target round failed");
+    state->pending = round.pending_token;
+    target_features_.at(size_t(input.slot)) = state->session->feature_tail();
+    // TargetRound may have appended a new private page. Keep the ordinary AR
+    // mirror current for a later q1 fallback without replaying target work.
+    PagedKvSequenceSnapshot snapshot;
+    if (pool_.sequence(slot.handle, snapshot) != PagedKvStatus::Ok)
+        throw std::logic_error("DeepSeek4 MTP lost slot page table");
+    std::fill_n(host_tables_.data() + size_t(input.slot) * stride_, stride_, -1);
+    for (size_t i = 0; i < snapshot.block_table.size(); ++i)
+        if (!set_block(input.slot, int(i), int32_t(snapshot.block_table[i])))
+            throw std::logic_error("DeepSeek4 MTP page table exceeds context stride");
+    DecodeOutput output;
+    output.slot = input.slot;
+    output.token = round.emitted_tokens.back();
+    output.committed_tokens.assign(round.emitted_tokens.begin(), round.emitted_tokens.end() - 1);
+    output.spec_accepted = round.accepted;
+    output.spec_proposed = round.proposed;
+    return output;
+}
+
 DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         DeepSeek4Backend & backend, PagedKvPool & pool, int max_ctx,
         uint32_t table_stride)
     : prefix_store_(backend.w_.adaptive_runtime?backend.w_.adaptive_runtime->owner_metadata_pool()->resource():std::pmr::get_default_resource()),
-      b_(backend), slots_(pool, max_ctx),
+      b_(backend), pool_(pool), slots_(pool, max_ctx),
       offload_(slots_, pool, backend.backend_, ds4_paged_kv_planes(backend.paged_cache_)),
       stride_(table_stride),
       host_tables_((size_t)pool.max_sequences() * table_stride, -1),
@@ -112,7 +190,10 @@ void DeepSeek4SeqEngine::release_adaptive_activity_if_idle() {
     if(!adaptive_paged_)return;
     bool active=false;
     for(int i=0;i<slots_.slot_count();++i)active|=slots_.is_active(i);
-    adaptive_activity_.release_if_idle(active,[this]{ggml_backend_synchronize(b_.backend_);});
+    adaptive_activity_.release_if_idle(active,[this]{
+        ggml_backend_synchronize(b_.backend_);
+        mtp_round_scratch_.reset();
+    });
 }
 size_t DeepSeek4SeqEngine::kv_offload_capacity() const {
     // Pageable offload is not admitted in the adaptive profile. Pressure
@@ -555,7 +636,8 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     const bool timing = timing_env && *timing_env && std::strcmp(timing_env, "0") != 0;
     DeepSeek4StepTelemetry telemetry;
     StepResult result;
-    const std::vector<StepInput> & inputs = plan.decode;
+    std::vector<StepInput> remaining_inputs = plan.decode;
+    const std::vector<StepInput> & inputs = remaining_inputs;
     const int n_slots = slots_.slot_count();
 
     auto fail_step = [&](const std::string & error) {
@@ -570,7 +652,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     }
     std::vector<uint8_t> decode_seen((size_t)n_slots, 0);
     for (const StepInput & input : inputs) {
-        if (input.slot < 0 || input.slot >= n_slots || input.token < 0 ||
+        if (input.slot < 0 || input.slot >= n_slots || input.token < 0 || input.max_new_tokens < 1 ||
             decode_seen[(size_t)input.slot] ||
             !slots_.slot(input.slot).decoding()) {
             return fail_step("invalid or duplicate DeepSeek4 decode row");
@@ -605,6 +687,25 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         advance_pending_images(!inputs.empty(), idle);
     }
 
+    // One bounded burst per selected slot, then the ordinary AR/prefill cohort
+    // advances. No session drains a whole generation inside this iteration.
+    if (mtp_configured()) {
+        remaining_inputs.clear();
+        for (const auto & input : plan.decode) {
+            if (!input.allow_speculation) {
+                // Scheduler token replacement authority (budget/grammar) and
+                // capacity retries stay on the qualified q1 target. Its normal
+                // capture path keeps the tail warm for later reinitialization.
+                mtp_slots_.at(size_t(input.slot)).reset();
+                remaining_inputs.push_back(input);
+                continue;
+            }
+            try { result.decode.push_back(step_mtp(input)); }
+            catch (const std::exception & error) { return fail_step(error.what()); }
+        }
+    }
+    const size_t decode_output_offset = result.decode.size();
+
     std::vector<int32_t> lane_tokens;
     std::vector<int64_t> lane_positions;
     std::vector<int32_t> lane_slots;
@@ -613,7 +714,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     lane_positions.reserve(inputs.size() + plan.prefills.size());
     lane_slots.reserve(inputs.size() + plan.prefills.size());
     decode_lanes.reserve(inputs.size());
-    result.decode.reserve(inputs.size());
+    result.decode.reserve(decode_output_offset + inputs.size());
     result.prefills.reserve(plan.prefills.size());
 
     for (const StepInput & input : inputs) {
@@ -828,7 +929,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     for (size_t i = 0; i < inputs.size(); ++i) {
         const int lane = decode_lanes[i];
         if (lane < 0) continue;
-        DecodeOutput & out = result.decode[i];
+        DecodeOutput & out = result.decode[decode_output_offset + i];
         slots_.commit_step(out.slot);
         out.token = sample_lane(out.slot, lane);
     }
@@ -862,8 +963,10 @@ bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
     std::fill(reserve_growth_.begin(), reserve_growth_.end(), 0);
     for (const auto & input : plan.decode) {
         if (input.slot < 0 || input.slot >= slots_.slot_count() ||
-            reserve_growth_[(size_t)input.slot]) return false;
-        reserve_growth_[(size_t)input.slot] = 1;
+            input.max_new_tokens < 1 || reserve_growth_[(size_t)input.slot] ||
+            slots_.slot(input.slot).cur_pos >= slots_.max_context()) return false;
+        reserve_growth_[(size_t)input.slot] = mtp_configured() && input.allow_speculation
+            ? std::min({5, input.max_new_tokens, slots_.max_context() - slots_.slot(input.slot).cur_pos}) : 1;
     }
     if(slots_.reserve_decode(reserve_growth_))return true;
     if(!prefix_store_.empty()){
@@ -924,11 +1027,15 @@ bool DeepSeek4SeqEngine::evict_kv(int slot, int32_t pending_token,
         error = "slot history cannot be re-prefilled within the paged KV pool";
         return false;
     }
+    mtp_slots_.at(size_t(slot)).reset();
+    target_features_.at(size_t(slot)) = {};
+    target_windows_.at(size_t(slot)) = {};
     offload_.discard(slot);
     return true;
 }
 
 void DeepSeek4SeqEngine::retire(int slot) {
+    if (slot >= 0 && size_t(slot) < mtp_slots_.size()) mtp_slots_[size_t(slot)].reset();
     if (slot >= 0 && size_t(slot) < target_features_.size()) {
         if (target_features_[size_t(slot)].owner)
             ggml_backend_synchronize(b_.backend_);

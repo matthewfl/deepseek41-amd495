@@ -58,6 +58,7 @@ struct SchedSlot {
     PrefixCaptureTxn cache_capture;
     int n_gen_cap = 0;
     int completion_tokens = 0;
+    uint64_t spec_accepted = 0, spec_proposed = 0;
     bool client_disconnected = false;
     std::optional<ResponseError> error;
     bool finished = false;
@@ -350,12 +351,16 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             /*effective_prompt_tokens=*/prompt_tokens,
         };
         gen_timings.pflash = s.job->pflash_stats;
+        gen_timings.spec_decode_ran = s.spec_proposed != 0;
+        gen_timings.accept_rate = s.spec_proposed ? double(s.spec_accepted) / s.spec_proposed : 0.0;
 
         if (!s.error) {
             PerfRecord perf;
             perf.prompt_tokens = (int)req.prompt_tokens.size();
             perf.pflash = req.client_prompt_tokens >= 0;
             perf.completion_tokens = s.completion_tokens;
+            perf.accept_rate = gen_timings.accept_rate;
+            perf.spec_decode = gen_timings.spec_decode_ran;
             const int computed_prompt_tokens =
                 prompt_tokens - s.cached_prefix_tokens;
             perf.prefill_tok_s = s.prefill_s > 0.0
@@ -412,6 +417,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             idx, s.prefill_s, decode_s,
             decode_s > 0.0 ? out_tokens / decode_s : 0.0);
 
+        // A stop may occur inside a verified burst. Only prompt checkpoints
+        // are retained; discard this entire live suffix rather than publishing
+        // KV beyond the tokens actually delivered to the client.
         engine.retire(idx);
         // A retirement may have released the blocks the head job needs.
         deferred_retry_at = {};
@@ -1222,7 +1230,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     // A grammar masks one position at a time: no bursts.
                     step_plan.decode.push_back(
                         {i, s.pending_tok,
-                         s.budget.settled() && !s.job->req.sampler.constraint});
+                         s.budget.settled() && !s.job->req.sampler.constraint,
+                         s.n_gen_cap - int(s.gen_tokens.size())});
                 } else {
                     prefill_candidates.push_back({i, s.admission_order});
                 }
@@ -1375,6 +1384,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 s.finished = true;
                 continue;
             }
+            s.spec_accepted += out.spec_accepted;
+            s.spec_proposed += out.spec_proposed;
             consume_decode_output_tokens(out, [&](int32_t token) {
                 if (s.finished) return false;
                 advance_slot(s, token);

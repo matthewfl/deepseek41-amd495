@@ -10,6 +10,25 @@
 #include <vector>
 using namespace luce::common;
 int main() {
+    { // The real scheduler boundary rejects over-budget or misleading bursts.
+        SeqEngine::StepPlan plan;
+        plan.decode.push_back({0, 7, true, 3});
+        SeqEngine::StepResult result;
+        SeqEngine::DecodeOutput output;
+        output.slot = 0; output.token = 9; output.committed_tokens = {8};
+        output.spec_accepted = 1; output.spec_proposed = 2;
+        result.decode.push_back(output);
+        assert(validate_step_result(plan, result, 1).empty());
+        plan.decode[0].max_new_tokens = 1;
+        assert(!validate_step_result(plan, result, 1).empty());
+        plan.decode[0].max_new_tokens = 3;
+        plan.decode[0].allow_speculation = false;
+        assert(!validate_step_result(plan, result, 1).empty());
+        result.decode[0].committed_tokens.clear();
+        result.decode[0].spec_accepted = result.decode[0].spec_proposed = 0;
+        assert(validate_step_result(plan, result, 1).empty());
+    }
+
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,true));
     assert(!ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,false));
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Exact,false));
