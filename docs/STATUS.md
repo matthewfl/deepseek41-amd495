@@ -398,3 +398,13 @@ report speculative execution, acceptance 0.85, prefill 8.8539 seconds and decode
 pipeline before the 64K run. Its `performance_sample_complete=false` is
 intentional: native execution evidence does not repair an incomplete serving
 contract. The short-context 8.966 TPS does not establish an MTP speedup.
+
+The next-process MTP learning cohort completed all 32 varied requests and its
+300-second observation window without worker errors. It observed activation
+sampling, but no numerical evaluation, candidate queueing or persisted-artifact
+revalidation: the selected experts lacked sufficient older validation cohorts.
+The producer process was PID 907142/start ticks 12339315; this observer was
+PID 922634/start ticks 12546026 on the same boot. The saved
+`mtp-handoff/restart-learning.json` therefore establishes a real process restart
+and an inconclusive reuse attempt, not successful reuse. The server then exited
+normally on SIGTERM before rebuilding the streaming metadata fix.
