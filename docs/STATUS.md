@@ -43,16 +43,19 @@ The new official BF16/FP8 preparation pipeline is not the measured artifact.
 
 | Request | Prefill time | Prefill TPS | Committed outputs | Decode time | Decode TPS |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First cold request | 128.1846 s | 511.26 | 64 | 6.4229 s | 9.964 |
-| Repeated prompt, also uncached | 163.9480 s | 399.74 | 256 | 23.4099 s | 10.936 |
+| First cold request | 125.3723 s | 522.73 | 256 | 22.4329 s | 11.412 |
+| Second cold request, same process | 125.2619 s | 523.19 | 256 | 23.1920 s | 11.038 |
 
-The thresholds have each been observed, but the repeated-request regression must
-be resolved before claiming the serving performance goal. The repeated prompt
-was not a conversation continuation and did not reuse KV. The second request took
-a legacy pageable-host residual path after a native-heap preflight rejected the
-GPU-addressable path. It also lost device-only HC and layer-scoped Engram release.
-Adaptive residual allocation now always reaches the admitted native-or-pinned
-allocator; the combined build passes focused checks and repeated-64K qualification is loading.
+Both complete cold requests meet the requested 500 prefill TPS and 10 decode TPS
+thresholds together. Each includes 65,536 actual uncached tokens and all 256
+requested output tokens. This establishes the single-stream performance milestone
+for the imported artifact, not completion of the full server design.
+
+The prior repeated-request regression was traced to a native-heap preflight that
+selected a pageable-host residual path before releasing previous decode arenas.
+Adaptive residual allocation now reaches the admitted native-or-pinned allocator
+on every request, preserving device HC and layer-scoped Engram release. The two
+runs above qualify the fix in one live process.
 
 The first successful request needed a 2,280 MiB graph buffer while the 160 GiB
 native heap had insufficient safe headroom. Admitted graph buffers can now use
@@ -66,14 +69,17 @@ Actual serving also published native FP4 expert upgrades and accepted activation
 samples. That establishes live promotion/capture, not learned compact replacement
 quality or publication. A separate HTTP conversation test restored 1,039 cached
 tokens, prefilled only nine new tokens, and logged `copied_kv_bytes=0`.
-This establishes serial live reuse at short context; 64K continuation and paged
-multi-stream reuse still need qualification.
+A subsequent actual 64K conversation continuation restored 65,791 cached tokens,
+prefilled only nine new tokens, and generated all 128 requested tokens at 10.878
+TPS. Its time to first token was 1.084 seconds, with `copied_kv_bytes=0` in the
+server log. Paged multi-stream reuse still needs full-model qualification.
 
 Raw outputs, server logs and binary hashes are local data under
-`~/.cache/ds41-runs/current-baseline/`, outside tracked source. The completed
-64K artifacts are `http-64k-permission.json` and `http-64k-warm-decode.json`;
-the latter filename does not imply a cache hit. The runtime binary corresponds
-to `c0e1761`; later source commits were not part of these measurements.
+`~/.cache/ds41-runs/current-baseline/`, outside tracked source. The cold artifacts
+are `http-64k-repeat-fixed-first.json` and `http-64k-repeat-fixed-second.json`;
+continuation evidence is `http-64k-real-continuation.json`. The runtime revision
+is `02d5ad8`, recorded alongside `binary-sha256-repeat-fixed.txt` and
+`server-gdb-repeat-fixed.log`. Preparation was paused during these measurements.
 
 Earlier preserved measurements of 513.51–520.29 prefill TPS and 11.77–11.93 strict
 decode TPS are historical comparison evidence, not current-build acceptance.
@@ -93,11 +99,12 @@ decode TPS are historical comparison evidence, not current-build acceptance.
   equality, including an odd staging tail. These remain component checks.
 - An official-checkpoint dtype audit found F32 HC matrices and BF16 Engram affine
   parameters that the legacy-import path did not support directly. Native HC
-  support and explicit F32 Engram execution casts are being implemented; the new
+  support and explicit F32 Engram execution casts are implemented and component-tested; the new
   prepared artifact is not yet qualified.
-- The repeated-64K residual-path regression must be qualified after rebuilding.
-  Work remains decode-first: at least 10 decode TPS at 64K, then at least 500
-  uncached prefill TPS at 64K. No completion claim has been made.
+- Both performance thresholds pass in two complete cold 64K requests. Remaining
+  acceptance includes startup from the newly prepared official artifact, actual
+  concurrent serving, MTP, memory-pressure recovery and learned compact expert
+  publication/revalidation. The overall implementation goal remains active.
 
 Full checkpoint conversion can take substantially longer than a benchmark. It is
 paused during GPU throughput measurements to prevent CPU and NVMe contention from
