@@ -74,6 +74,13 @@ prefilled only nine new tokens, and generated all 128 requested tokens at 10.878
 TPS. Its time to first token was 1.084 seconds, with `copied_kv_bytes=0` in the
 server log. Paged multi-stream reuse still needs full-model qualification.
 
+A separate 24-request learning qualification captured real activations, but did
+not advance numerical evaluation during more than a minute of fully idle time.
+The watch was ended early as maintenance-deferred and inconclusive. It does not
+establish a rejected candidate or successful refinement. Pressure/workspace
+accounting needs a live diagnostic before repeating this acceptance run; the
+incremental artifact is `idle-learning.json` in the same results directory.
+
 Raw outputs, server logs and binary hashes are local data under
 `~/.cache/ds41-runs/current-baseline/`, outside tracked source. The cold artifacts
 are `http-64k-repeat-fixed-first.json` and `http-64k-repeat-fixed-second.json`;
