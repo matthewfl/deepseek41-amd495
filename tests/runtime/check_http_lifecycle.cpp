@@ -217,6 +217,20 @@ int main() {
     gguf_free(metadata);
     assert(tokenizer.load_from_gguf(vocabulary));
     unlink(vocabulary);
+    {
+        ServerConfig props_config;
+        props_config.arch = "deepseek41";
+        PrefixCache props_cache(0, tokenizer);
+        ToolMemory props_tools;
+        auto props = build_props_body(props_config, props_cache, props_tools);
+        assert(props["capabilities"]["speculative_supported"] == true);
+        assert(props["speculative_mode"] == "off");
+        props_config.speculative_enabled = true;
+        props = build_props_body(props_config, props_cache, props_tools);
+        assert(props["speculative_mode"] == "mtp");
+        assert(props["speculative"]["enabled"] == true);
+        assert(props["speculative"]["ddtree_budget"].is_null());
+    }
     ServerConfig config;
     config.host = "127.0.0.1";
     config.port = unused_port();

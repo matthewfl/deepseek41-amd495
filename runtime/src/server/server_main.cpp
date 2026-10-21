@@ -18,6 +18,7 @@
 #include "model_card.h"
 #include "common/backend_factory.h"
 #include "common/chain_rollback_policy.h"
+#include "common/cluster_participant.h"
 #include "common/gguf_inspect.h"
 #include "common/layer_split_utils.h"
 #include "common/model_capabilities.h"
@@ -510,7 +511,11 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     sconfig.draft_path = backend_speculation.draft_path.value_or("");
     sconfig.fa_window = backend_cache.fa_window;
     sconfig.ddtree_budget = backend_speculation.ddtree_budget;
-    sconfig.speculative_enabled = backend_speculation.ddtree_mode;
+    // Native MTP is owned by the DS4.1 backend, independently of DDTree.
+    const auto * participant = dynamic_cast<const IClusterParticipant *>(backend);
+    sconfig.speculative_enabled = backend_speculation.ddtree_mode ||
+        (arch_is_deepseek4_family(arch) && participant &&
+         participant->cluster_spec_decode_ready());
     sconfig.target_sharding = backend_placement.target.is_layer_split();
     // KV type: report the operator's choice if set, else the family default
     // the backend resolves (the tq3_0 auto policy was removed; laguna uses

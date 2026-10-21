@@ -1950,7 +1950,7 @@ json build_props_body(const ServerConfig & config,
     const bool is_qwen = (config.arch.rfind("qwen", 0) == 0);
     const bool is_deepseek4 = (arch_is_deepseek4_family(config.arch));
     const bool reasoning_supported = is_qwen || is_deepseek4;
-    const bool speculative_supported = is_qwen;
+    const bool speculative_supported = is_qwen || is_deepseek4;
     const bool tools_supported = is_qwen || arch_is_deepseek4_family(config.arch);
 
     auto pcs  = prefix_cache.stats();
@@ -1966,7 +1966,7 @@ json build_props_body(const ServerConfig & config,
     // false` and the two contradict (codex review feedback on 8d6ff04).
     std::string speculative_mode;
     if (pflash_enabled)                    speculative_mode = "pflash";
-    else if (config.speculative_enabled)   speculative_mode = "dflash";
+    else if (config.speculative_enabled)   speculative_mode = is_deepseek4 ? "mtp" : "dflash";
     else                                   speculative_mode = "off";
 
     // Spec §4.2: the five-tier vocabulary (low | medium | high | x-high | max)
@@ -2116,7 +2116,7 @@ json build_props_body(const ServerConfig & config,
         }},
         {"speculative", {
             {"enabled",       config.speculative_enabled},
-            {"ddtree_budget", config.speculative_enabled
+            {"ddtree_budget", config.speculative_enabled && !is_deepseek4
                                 ? json(config.ddtree_budget) : json(nullptr)},
         }},
         {"sampling", {
@@ -2547,7 +2547,7 @@ static json model_list(const ServerConfig & config, bool codex_schema) {
             {"models", json::array({
                 {{"slug", config.model_name},
                  {"display_name", config.model_name},
-                 {"description", "Local DFlash speculative-decoding server"},
+                 {"description", "Local DeepSeek language model server"},
                  {"default_reasoning_level", "low"},
                  // Spec §4.2: every tier activates the phase-1 envelope;
                  // the difference is the budget cap selected from the
