@@ -69,6 +69,21 @@ def validate_stream(result, own_marker, other_marker, target, continued=False, p
         raise ValueError("response contains the other conversation's private marker")
 
 
+def continuation_messages(entry):
+    # Ask for a substantial answer so bounded output caps can keep both decoders
+    # active. The follow-up never supplies the secret it is supposed to recall.
+    return entry["request_messages"] + [
+        {"role": "assistant", "content": entry["generated_text"]},
+        {"role": "user", "content": (
+            "Begin your answer with the sealed recall key from the original ledger, "
+            "exactly as written there. Then write at least 200 words explaining the "
+            "private ledger's engineering notes: how explicit memory ownership, "
+            "bounded workspaces, asynchronous reads, numerical precision and "
+            "cancellation work together. Give concrete lifecycle examples and explain "
+            "how the ledger's state stays isolated from other conversations.")},
+    ]
+
+
 def _request_worker(connection, release, url, messages, output_tokens, timeout, target):
     try:
         release.wait(timeout)
@@ -184,10 +199,7 @@ def main():
                 if any(key.casefold() in entry["generated_text"].casefold() for key,entry in zip(recall_keys,previous)):
                     raise ValueError("cold answer revealed the sealed key; continuation probe would be primed")
                 markers = recall_keys
-                messages = [entry["request_messages"] + [
-                    {"role": "assistant", "content": entry["generated_text"]},
-                    {"role": "user", "content": "Recall the sealed recall key from the original ledger. Reply with only that key."}]
-                    for entry in previous]
+                messages = [continuation_messages(entry) for entry in previous]
             else:
                 nonce = uuid.uuid4().hex[:10]
                 markers = [f"ORBIT_{nonce}_495A", f"MAPLE_{nonce}_495B"]
