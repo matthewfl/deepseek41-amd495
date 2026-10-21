@@ -694,3 +694,10 @@ isolated references, but its provider teardown assertion still fails; it is not
 a passing lifecycle result. Paged MTP scheduler integration and complete scratch
 admission remain unfinished. The earlier single-stream 64K throughput result
 remains the qualified performance result; these checks do not replace it.
+
+
+Follow-up `2db6552` corrects the combined logits-and-HC-tail API: final-band
+rows come from its actual final output, while preceding rows retain the normal
+residual source. The large GPU regression requests both outputs and compares
+the complete 128-row HC tail exactly with an independent HC-only execution.
+It passes under GDB (`stager-combined-tail.log` in the evidence directory above).
