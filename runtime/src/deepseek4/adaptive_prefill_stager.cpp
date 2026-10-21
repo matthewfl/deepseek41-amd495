@@ -146,6 +146,9 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
         if (!hash || !tokens || prefix < 6 || prefix > max_context_ || w_.n_layer < 1 ||
             w_.n_layer > 128 || w_.n_embd != 5120 || w_.n_hc != 4 || w_.n_expert_used != 6)
             throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
+        // Validate the admitted ceiling before acquiring physical ownership.
+        (void)ds41_stager_chunk_rows(0, prefix, checkpoint, decoders,
+                                     w_.admitted_prefill_max_rows);
         if (!bank_->ready_for_staging())
             throw std::runtime_error(bank_->staging_block_reason());
         permit_ = bank_->try_begin_stager();
@@ -211,7 +214,8 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
 }
 bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
     try {
-        rows_=ds41_stager_chunk_rows(position_,prefix_,checkpoint_,decoders);
+        rows_ = ds41_stager_chunk_rows(position_, prefix_, checkpoint_, decoders,
+                                      w_.admitted_prefill_max_rows);
         const auto layout = adaptive_prefill_chunk_layout(w_, rows_);
         stride_ = layout.journal_stride_words;
         const size_t embedding_bytes = layout.embedding_bytes;

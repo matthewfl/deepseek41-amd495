@@ -24,15 +24,21 @@ inline const char *ds41_stager_profile_error(const AdaptivePrefillProfile &p) no
 }
 // Stop exactly at an optional checkpoint, without leaving a 1..5 row
 // fragment that the grouped bulk operator cannot execute.
-inline int ds41_stager_chunk_rows(int position,int prefix,int checkpoint,bool decoders){
-    if(position<0||position>=prefix||
-       (checkpoint&&(checkpoint<6||checkpoint>prefix-6)))
+inline int ds41_stager_chunk_rows(int position, int prefix, int checkpoint,
+                                  bool decoders, int internal_maximum = 8192) {
+    if (internal_maximum < 6 || internal_maximum > 8192)
+        throw std::invalid_argument("invalid admitted prefill chunk ceiling");
+    if (position < 0 || position >= prefix ||
+        (checkpoint && (checkpoint < 6 || checkpoint > prefix - 6)))
         throw std::invalid_argument("invalid staged prefix checkpoint geometry");
-    const int stop=checkpoint>position?checkpoint:prefix;
-    int rows=std::min(stop-position,decoders?512:8192);
-    const int tail=stop-position-rows;
-    if(tail>0&&tail<6)rows-=6-tail;
-    if(rows<6)throw std::invalid_argument("staged chunk requires at least six rows");
+    const int stop = checkpoint > position ? checkpoint : prefix;
+    const int maximum = decoders ? std::min(internal_maximum, 512) : internal_maximum;
+    int rows = std::min(stop - position, maximum);
+    const int tail = stop - position - rows;
+    if (tail > 0 && tail < 6)
+        rows -= 6 - tail;
+    if (rows < 6)
+        throw std::invalid_argument("staged chunk requires at least six rows");
     return rows;
 }
 } // namespace luce::common

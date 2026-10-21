@@ -21,12 +21,54 @@ int main(){
 AdaptivePrefillProfile p{true,true,true,true,true};assert(!ds41_stager_profile_error(p));
  p.gpu_hc=false;assert(ds41_stager_profile_error(p));p.gpu_hc=true;p.device_residual=false;assert(ds41_stager_profile_error(p));
  p.device_residual=true;p.dense=false;assert(ds41_stager_profile_error(p));p.dense=true;p.hybrid=true;assert(ds41_stager_profile_error(p));
- puts("PASS profileguard BEFOREallocation: validqualifiedflags accepted; CPUHC/devicehandoff mismatch andunsupportedprofile failclosed");for(int prefix:{64,8193,65553})for(int cut:{0,6,13,8193,60000})
- if(!cut||(cut>=6&&cut<=prefix-6))for(bool decoders:{false,true}){
-   int position=0,total=0;bool reached=cut==0;
-   while(position<prefix){int rows=ds41_stager_chunk_rows(position,prefix,cut,decoders);
-     assert(rows>=6&&rows<=(decoders?512:8192));position+=rows;total+=rows;
-     assert(position<=prefix);if(position==cut)reached=true;}
-   assert(total==prefix&&reached);
+ puts("PASS profileguard BEFOREallocation");
+ for (int maximum : {2048, 4096, 6144, 8192}) {
+   for (int prefix : {64, 2049, 4097, 6145, 8193, 65553, 73727}) {
+     for (int cut : {0, 6, 13, 2048, 8193, 60000}) {
+       if (cut && (cut < 6 || cut > prefix - 6)) continue;
+       for (bool decoders : {false, true}) {
+         int position = 0;
+         bool reached = cut == 0;
+         while (position < prefix) {
+           const int rows = ds41_stager_chunk_rows(position, prefix, cut, decoders, maximum);
+           assert(rows >= 6 && rows <= (decoders ? std::min(maximum, 512) : maximum));
+           position += rows;
+           assert(position <= prefix);
+           if (position == cut) reached = true;
+         }
+         assert(position == prefix && reached);
+       }
+     }
+   }
+   // Each short remainder is repaired while retaining the exact endpoint.
+   for (int tail = 1; tail < 6; ++tail) {
+     assert(ds41_stager_chunk_rows(0, maximum + tail, 0, false, maximum) ==
+            maximum - (6 - tail));
+     assert(ds41_stager_chunk_rows(0, 512 + tail, 0, true, maximum) ==
+            512 - (6 - tail));
+   }
  }
+ for (int invalid : {-1, 0, 5, 8193, 2147483647}) {
+   bool rejected = false;
+   try { (void)ds41_stager_chunk_rows(0, 64, 0, false, invalid); }
+   catch (const std::invalid_argument &) { rejected = true; }
+   assert(rejected);
+ }
+ assert(ds41_stager_chunk_rows(0, 12, 0, false, 6) == 6);
+ assert(ds41_stager_chunk_rows(0, 1024, 0, true, 256) == 256);
+ // Decoder arrivals/departures may change the next band, never its endpoint.
+ for (int maximum : {2048, 4096, 6144, 8192}) {
+   int position = 0, bands = 0;
+   while (position < 65553) {
+     const bool decoders = (++bands % 3) != 0;
+     const int rows = ds41_stager_chunk_rows(position, 65553, 60000, decoders, maximum);
+     assert(rows >= 6 && rows <= (decoders ? 512 : maximum));
+     position += rows;
+   }
+   assert(position == 65553);
+ }
+ for (int prefix : {64, 8193, 65553})
+   assert(ds41_stager_chunk_rows(0, prefix, 0, false) ==
+          ds41_stager_chunk_rows(0, prefix, 0, false, 8192));
+ puts("PASS admitted ceilings, concurrent decoder cap, checkpoints and repaired tails");
 }

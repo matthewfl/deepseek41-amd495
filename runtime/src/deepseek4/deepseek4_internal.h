@@ -256,6 +256,8 @@ struct DeepSeek4Weights {
     int admitted_diagnostic_max_context = 0;
     uint64_t admitted_paged_mtp_workspace = 0; // Set only by complete draft/target startup planning.
     uint64_t admitted_workspace_capacity = 0; // One startup reservation, including paged coexistence.
+    // Internal startup-plan ceiling; never an independent user memory knob.
+    int admitted_prefill_max_rows = 8192;
 
     // Global tensors
     ggml_tensor * tok_embd       = nullptr;  // [n_embd, n_vocab]
