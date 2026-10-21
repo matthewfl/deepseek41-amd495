@@ -479,6 +479,8 @@ struct node_alloc {
 };
 
 struct ggml_gallocr {
+    struct ggml_hash_set sizing_external; // Borrowed tensor identities, sizing call only.
+    bool sizing_external_active;
     ggml_backend_buffer_type_t * bufts; // [n_buffers]
     struct vbuffer ** buffers; // [n_buffers]
     struct ggml_dyn_tallocr ** buf_tallocs; // [n_buffers]
@@ -606,8 +608,17 @@ static bool ggml_gallocr_is_own(ggml_gallocr_t galloc, struct ggml_tensor * t) {
     return ggml_gallocr_hash_get(galloc, t)->allocated;
 }
 
+static bool ggml_gallocr_is_sizing_external(ggml_gallocr_t galloc, struct ggml_tensor * t) {
+    if (!galloc->sizing_external_active) return false;
+    for (; t; t = t->view_src) {
+        if (ggml_hash_contains(&galloc->sizing_external, t)) return true;
+    }
+    return false;
+}
+
 static bool ggml_gallocr_is_allocated(ggml_gallocr_t galloc, struct ggml_tensor * t) {
-    return t->data != NULL // tensor data already set externally
+    return ggml_gallocr_is_sizing_external(galloc, t)
+        || t->data != NULL // tensor data already set externally
         || t->buffer // tensor on external buffer (but not yet allocated)
         || ggml_gallocr_is_own(galloc, t); // tensor will be allocated by galloc
 }
@@ -973,6 +984,27 @@ void ggml_gallocr_reserve_n_size(
             sizes[i] += galloc->buf_tallocs[i]->chunks[c]->max_size;
         }
     }
+}
+
+void ggml_gallocr_reserve_n_size_external(
+        ggml_gallocr_t galloc, struct ggml_cgraph * graph,
+        const int * node_buffer_ids, const int * leaf_buffer_ids,
+        struct ggml_tensor * const * external_roots, size_t n_external_roots,
+        size_t * sizes) {
+    GGML_ASSERT(!galloc->sizing_external_active);
+    GGML_ASSERT(n_external_roots == 0 || external_roots != NULL);
+    galloc->sizing_external = ggml_hash_set_new(n_external_roots + 1);
+    galloc->sizing_external_active = true;
+    for (size_t i = 0; i < n_external_roots; ++i) {
+        GGML_ASSERT(external_roots[i] != NULL);
+        ggml_hash_insert(&galloc->sizing_external, external_roots[i]);
+    }
+    ggml_gallocr_reserve_n_size(galloc, graph, node_buffer_ids, leaf_buffer_ids, sizes);
+    galloc->sizing_external_active = false;
+    // A sizing-only external set must never become an executable allocation plan.
+    galloc->n_nodes = 0;
+    galloc->n_leafs = 0;
+    ggml_hash_set_free(&galloc->sizing_external);
 }
 
 bool ggml_gallocr_reserve_n(ggml_gallocr_t galloc, struct ggml_cgraph * graph, const int * node_buffer_ids, const int * leaf_buffer_ids) {

@@ -69,6 +69,14 @@ GGML_API void ggml_gallocr_reserve_n_size(
     const int * node_buffer_ids,
     const int * leaf_buffer_ids,
     size_t * sizes);
+// Sizing only: supplied tensor roots and their views have externally owned
+// payload. Does not install fake data/buffers or alter tensor metadata. The
+// external set is scoped to this call; the graph must not be executed from it.
+GGML_API void ggml_gallocr_reserve_n_size_external(
+    ggml_gallocr_t galloc, struct ggml_cgraph * graph,
+    const int * node_buffer_ids, const int * leaf_buffer_ids,
+    struct ggml_tensor * const * external_roots, size_t n_external_roots,
+    size_t * sizes);
 GGML_API bool ggml_gallocr_reserve_n(
     ggml_gallocr_t galloc,
     struct ggml_cgraph * graph,
