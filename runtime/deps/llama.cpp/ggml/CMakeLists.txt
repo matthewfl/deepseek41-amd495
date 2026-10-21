@@ -410,7 +410,10 @@ write_basic_package_version_file(
     VERSION ${GGML_INSTALL_VERSION}
     COMPATIBILITY SameMajorVersion)
 
-target_compile_definitions(ggml-base PRIVATE
+# Only ggml.c exposes version metadata. A parent-repository commit must not
+# invalidate compilation of all quantizers, allocators and codecs as well.
+set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/ggml.c"
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/src" APPEND PROPERTY COMPILE_DEFINITIONS
     GGML_VERSION="${GGML_INSTALL_VERSION}"
     GGML_COMMIT="${GGML_BUILD_COMMIT}"
 )
