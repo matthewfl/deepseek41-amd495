@@ -299,9 +299,11 @@ measured against strict decode. Rejected proposals must not leave committed KV,
 stream output or learning samples. Each invocation still selects the best ready
 resident expert, with allocation lifetime protected only until its GPU work
 finishes. Speculation must not introduce a requirement to retain expert versions
-per sequence. MTP preparation and serial execution are connected, but full-model speculative
-acceptance and performance are not yet qualified. Allocating draft weights alone
-does not establish useful speculation.
+per sequence. MTP preparation and serial execution are connected, and an actual
+64K speculative request has completed. That measured path is slower than strict
+decode; continued and concurrent MTP remain separate qualification work recorded
+in [STATUS.md](STATUS.md). Allocating draft weights or observing acceptance alone
+does not establish a useful speedup.
 
 ## Reliability and implementation boundaries
 
