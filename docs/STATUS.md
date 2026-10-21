@@ -16,8 +16,9 @@ in Git. Component correctness and full-model qualification are distinguished bel
   12 GiB run. Decode improved **32.75%** over 7.810 TPS; the prior prefill was
   518.413 TPS. Both runs use one active request with concurrency2 configured,
   context limit73,728, chunk8,192 and32 threads. Main experts remain
-  IQ2_XXS gate/up plus Q2_K down, native FP4 upgrades, official BF16/FP8
-  preservation and native MTP; canonical compressed KV remains F16. No
+  IQ2_XXS gate/up plus Q2_K down; no optional native FP4 upgrades were
+  resident. Other tensors retain the official-preserving BF16/FP8 policy and
+  native MTP; canonical compressed KV remains F16. No
   instrumented timing overlay was loaded in the new performance run.
   The following fresh 112/40 request completed at **14.928 decode TPS**,
   with healthy readiness and no demand or swap. The 1K/32 smoke measured
