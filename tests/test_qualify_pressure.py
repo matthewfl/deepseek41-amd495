@@ -221,14 +221,14 @@ class PressureTest(unittest.TestCase):
         self.assertTrue(evidence['baseline_reload_observed'])
         self.assertEqual(evidence['http_request_completion'], 'not_tested')
 
-    def test_pid_leaf_and_http_listen_socket_identity(self):
+    def identity_fixture(self, leaf):
         proc = self.root / 'proc'
         target = proc / '1234'
         (target / 'fd').mkdir(parents=True)
         (target / 'net').mkdir()
         (proc / 'self').mkdir()
         (proc / 'self/cgroup').write_text('0::/shared-codex\n')
-        (target / 'cgroup').write_text('0::/system.slice/ds41-pressure-test.service/server\n')
+        (target / 'cgroup').write_text('0::/' + str(leaf.relative_to(self.root / 'cgroup')) + '\n')
         (target / 'status').write_text('Uid:\t' + '\t'.join([str(os.getuid())] * 4) + '\n')
         (target / 'stat').write_text('1234 (ds41-server) ' + ' '.join(['S'] + ['0'] * 18 + ['100']) + '\n')
         binary = self.root / 'ds41-server'
@@ -237,6 +237,10 @@ class PressureTest(unittest.TestCase):
         (target / 'fd/5').symlink_to('socket:[999]')
         (target / 'net/tcp').write_text('header\n0: 0100007F:1FCE 00000000:0000 0A 0 0 0 0 0 999\n')
         args = dict(proc=proc, cgroup=self.root / 'cgroup')
+        return target, args
+
+    def test_pid_leaf_and_http_listen_socket_identity(self):
+        target, args = self.identity_fixture(self.leaf)
         identity = pressure.process_identity(1234, self.leaf, 'http://127.0.0.1:8142', **args)
         self.assertEqual(identity['start_ticks'], 100)
         (target / 'fd/5').unlink()
@@ -245,6 +249,44 @@ class PressureTest(unittest.TestCase):
         (self.leaf / 'cgroup.procs').write_text('1234\n2345\n')
         with self.assertRaisesRegex(ValueError, 'exactly'):
             pressure.process_identity(1234, self.leaf, 'http://127.0.0.1:8142', **args)
+
+
+    def test_dedicated_current_user_manager_units(self):
+        uid = os.getuid()
+        base = self.root / f'cgroup/user.slice/user-{uid}.slice/user@{uid}.service/app.slice'
+        target, args = self.identity_fixture(self.leaf)
+        for unit in ('ds41-pressure-test.service', 'ds41-mtp-test.service'):
+            leaf = base / unit / 'server'
+            leaf.mkdir(parents=True)
+            (leaf / 'cgroup.procs').write_text('1234\n')
+            member = '/' + str(leaf.relative_to(self.root / 'cgroup'))
+            (target / 'cgroup').write_text('0::' + member + '\n')
+            with self.subTest(unit=unit):
+                identity = pressure.process_identity(1234, leaf, 'http://127.0.0.1:8142', **args)
+                self.assertEqual(identity['cgroup'], member)
+        # A dedicated-looking unit must still be distinct from the caller.
+        (args['proc'] / 'self/cgroup').write_text((target / 'cgroup').read_text())
+        with self.assertRaisesRegex(ValueError, 'shared'):
+            pressure.process_identity(1234, leaf, 'http://127.0.0.1:8142', **args)
+
+    def test_other_user_shared_scope_and_symlink_paths_are_rejected(self):
+        uid = os.getuid()
+        target, args = self.identity_fixture(self.leaf)
+        for relative in (
+            f'user.slice/user-{uid+1}.slice/user@{uid+1}.service/app.slice/ds41-mtp-test.service/server',
+            f'user.slice/user-{uid}.slice/user@{uid}.service/app.slice/codex.scope/server',
+            f'user.slice/user-{uid}.slice/user@{uid}.service/app.slice/ds41-mtp-test.service',
+            'system.slice/ds41-mtp-test.service/server',
+        ):
+            leaf = args['cgroup'] / relative
+            with self.subTest(relative=relative), self.assertRaisesRegex(ValueError, 'dedicated'):
+                pressure.process_identity(1234, leaf, 'http://127.0.0.1:8142', **args)
+        # Even an allowed lexical path cannot redirect to another cgroup.
+        leaf = args['cgroup'] / f'user.slice/user-{uid}.slice/user@{uid}.service/app.slice/ds41-mtp-test.service/server'
+        leaf.parent.mkdir(parents=True)
+        leaf.symlink_to(self.leaf, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'symlink'):
+            pressure.process_identity(1234, leaf, 'http://127.0.0.1:8142', **args)
 
 
 if __name__ == '__main__':

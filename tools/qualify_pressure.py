@@ -41,8 +41,13 @@ def process_identity(pid: int, leaf: Path, url: str, *, proc: Path = Path('/proc
     target = proc / str(pid)
     if pid <= 1 or pid == os.getpid():
         raise ValueError('target must be a different live server PID')
-    if leaf != cgroup / 'system.slice/ds41-pressure-test.service/server':
-        raise ValueError('only the dedicated ds41-pressure-test server leaf is accepted')
+    uid = os.getuid()
+    allowed = {cgroup / 'system.slice/ds41-pressure-test.service/server'}
+    user_units = cgroup / f'user.slice/user-{uid}.slice/user@{uid}.service/app.slice'
+    allowed.update(user_units / unit / 'server' for unit in
+                   ('ds41-pressure-test.service', 'ds41-mtp-test.service'))
+    if leaf not in allowed:
+        raise ValueError('only an explicitly dedicated DS41 test server leaf for the current user is accepted')
     if leaf.is_symlink() or leaf.resolve() != leaf:
         raise ValueError('cgroup leaf must not contain symlinks')
     if set((leaf / 'cgroup.procs').read_text().split()) != {str(pid)}:
