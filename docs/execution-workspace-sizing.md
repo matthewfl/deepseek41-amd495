@@ -263,3 +263,21 @@ now binds the real workspace provider and pinned environment, checks one host
 metadata reservation per runner, observes the corresponding locked-memory growth,
 and verifies physical-ticket retirement after runner teardown. Execution of these
 new admitted-metadata assertions remains pending the incremental production build.
+
+
+## Integrated shared-arena qualification
+
+Source `811b54f` passed the nine focused CPU admission, ownership and pressure
+checks and the authenticated HIP metadata sizing check. The actual Engram GPU
+fixture passed after `a1a7721` made its HIP placement initialization explicit;
+GDB reported normal process exit. It verifies private/borrowed transitions,
+F32/BF16 affine arithmetic, pinned metadata reuse and complete physical ticket
+retirement. Evidence is in `~/.cache/ds41-runs/engram-sharing/`.
+
+The authenticated execution floors are 12,522,930,176 bytes for 4,096 rows,
+10,740,600,832 bytes for 3,072 rows and 8,975,048,704 bytes for 2,048 rows.
+The 3,072-row floor is 1,593,872,384 bytes below the preceding independent-arena
+bound. These are reservation bounds, not measured throughput. A normal-policy
+full 64K run with continued decoding, concurrent requests, cancellation and
+strict shutdown is running from `engram-sharing/server/run.py`; its terminal
+results are required before claiming integrated performance or lifecycle success.
