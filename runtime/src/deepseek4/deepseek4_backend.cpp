@@ -19,6 +19,7 @@
 #include "deepseek4_roctx.h"
 
 #include "deepseek4_backend.h"
+#include "deepseek4_vocab.h"
 #include "deepseek4_cluster.h"
 #include "cluster/cluster_decision_hooks.h"
 #include "thinking_budget.h"
@@ -2718,6 +2719,8 @@ bool DeepSeek4Backend::load_model() {
             return false;
         }
     }
+
+    if (!deepseek4_init_binary_vocab(w_)) return false;
 
     if (cfg_.expert_top_k < 0 || cfg_.expert_top_k > w_.n_expert_used) {
         std::fprintf(stderr,

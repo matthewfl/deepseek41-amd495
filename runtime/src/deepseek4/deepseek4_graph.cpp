@@ -1,3 +1,4 @@
+#include "deepseek4_vocab.h"
 #include "paged_mtp_target_memory.h"
 #include "paged_verifier_working_set.h"
 #include "prepared_model_descriptors.h"
@@ -7091,6 +7092,7 @@ struct DeepSeek4FusedDecodeGraph {
     std::vector<ggml_tensor *> stream_predict_posts;
     std::vector<AuthoritativeRouteOutput> authoritative_routes;
     ggml_tensor * logits = nullptr;
+    ggml_tensor * greedy_ids = nullptr; // Separate type, never masquerades as logits.
     ggml_backend_sched_t sched = nullptr;
     // The scheduler owns large pinned cross-backend staging buffers. Retain it
     // across gathered-paged shape rebuilds when its backend set and capacity
@@ -7111,6 +7113,7 @@ struct DeepSeek4FusedDecodeGraph {
         identity_rows = nullptr;
         mask_bundle_f16 = nullptr;
         logits = nullptr;
+        greedy_ids = nullptr;
         hash_ids.clear();
         hybrid_inputs.clear();
         authoritative_routes.clear();
@@ -7120,7 +7123,7 @@ struct DeepSeek4FusedDecodeGraph {
     }
 
     bool built() const {
-        return sg.ctx && sg.gf && logits;
+        return sg.ctx && sg.gf && (logits || greedy_ids);
     }
 
     void invalidate_native_graphs(ggml_backend_t main_backend,
@@ -7407,6 +7410,7 @@ struct Ds4FusedVerifyCache {
         std::shared_ptr<ggml_backend_buffer> prefix_snapshot_buffer;
         std::shared_ptr<ggml_backend_buffer> prefix_journal_buffer;
         ggml_tensor * capture = nullptr;  // f32 [n_embd*ncap,q], token-major
+        std::vector<ggml_tensor *> exact_lane_logits; // Present only for explicitly requested lanes.
         ggml_tensor * argmax = nullptr;   // i32 [q], optional greedy output
         bool vocab_split = false;         // built with the cluster vocabulary split head
         DeepSeek4SpecBoundaryCheckpoint boundary_checkpoint;
@@ -11245,7 +11249,12 @@ bool deepseek4_paged_gathered_step(
     std::vector<int64_t> key = {0x5041474544LL, (int64_t) lanes,
                                 token_ids ? 1 : 0, hybrid ? 1 : 0,
                                 bucket_history ? 1 : 0};
-    for (uint32_t lane = 0; lane < lanes; ++lane) key.push_back(slots[lane]);
+    const bool binary_vocab = deepseek4_binary_vocab_tensor(w) != nullptr;
+    key.push_back(binary_vocab);
+    for (uint32_t lane = 0; lane < lanes; ++lane) {
+        key.push_back(slots[lane]);
+        key.push_back(logit_lanes[lane] != 0);
+    }
     key.push_back(int64_t(capture_ids.size()));
     for (int layer : capture_ids) key.push_back(layer);
     // The gathered lane rows depend on the layer only through its compress
@@ -11349,7 +11358,8 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hc_layer_weights, rt->model.hc_output_weights,
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
-                &cache, &prepared, bucket_history, admit_workspace, prefix_snapshots)) {
+                &cache, &prepared, bucket_history, admit_workspace, prefix_snapshots, nullptr,
+                logit_lanes, binary_vocab)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
@@ -11595,6 +11605,12 @@ bool deepseek4_paged_gathered_step(
         ggml_backend_tensor_get(ex->capture, captured_features, 0,
             size_t(lanes) * capture_ids.size() * size_t(w.n_embd) * sizeof(float));
     }
+    const unsigned exact_count = unsigned(std::count_if(logit_lanes, logit_lanes+lanes,
+        [](uint8_t x){return x!=0;}));
+    if (fg->greedy_ids) {
+        deepseek4_record_vocab_lookup(true, lanes-exact_count);
+        if (exact_count) deepseek4_record_vocab_lookup(false, exact_count);
+    } else deepseek4_record_vocab_lookup(false, lanes);
     out_argmax.resize(lanes);
     ggml_backend_tensor_get(ex->argmax, out_argmax.data(), 0,
                             out_argmax.size() * sizeof(int32_t));
@@ -11617,9 +11633,9 @@ bool deepseek4_paged_gathered_step(
             for (uint32_t lane = 0; lane < lanes; ++lane) {
                 if (!logit_lanes[lane]) continue;
                 ggml_backend_tensor_get(
-                    fg->logits,
+                    ex->exact_lane_logits.empty() ? fg->logits : ex->exact_lane_logits[lane],
                     logit_data + (size_t) lane * w.n_vocab,
-                    (size_t) lane * fg->logits->nb[1], row_bytes);
+                    ex->exact_lane_logits.empty() ? (size_t) lane * fg->logits->nb[1] : 0, row_bytes);
             }
         }
     }

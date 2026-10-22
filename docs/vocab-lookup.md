@@ -1,0 +1,92 @@
+# Binary vocabulary lookup
+
+The main DeepSeek V4.1 output head maps a 5,120-element hidden vector to
+129,280 vocabulary scores. Reading its original BF16 matrix requires about
+1.324 GB per independent projection. For greedy target verification, the
+engine can instead scan a packed binary approximation, select 1,024 candidate
+rows without sorting the vocabulary, and evaluate those rows against the
+original BF16 weights. The result is a token ID, not an approximate probability
+distribution.
+
+`[model].vocab_lookup = "binary"` selects this path; `"exact"` retains the full
+projection. The native spelling is `LUCE_DS41_VOCAB=binary|exact`. Binary is
+approximate: BF16 reranking is exact for the selected rows, but an omitted
+winner cannot be recovered. The 1,024-row shortlist is deliberately larger
+than the 512-row shortlist that recovered all winners in the initial lab
+samples. There is no claim of guaranteed recall on future streams.
+
+## Ownership and execution
+
+`runtime/src/deepseek4/deepseek4_vocab.cpp` owns the model-lifetime packed
+matrix. It prepares it directly from the already loaded BF16 output head at
+startup; no lab artifact, Python package, or external prequantization script is
+needed. Every row stores 160 little-endian uint32 sign words; its scale is the
+mean absolute BF16 weight. All sign words are contiguous, followed by one FP32
+scale per row. The complete copy occupies 83,256,320 bytes. Original BF16
+weights remain resident for reranking. Exact mode allocates no binary copy.
+The startup packing node is frozen into a constant leaf after preparation,
+so inference never repeats quantization.
+
+`runtime/deps/llama.cpp/ggml/src/ggml-cuda/ds41-vocab.cu` implements the native
+GGML packing and lookup operations. A query is symmetrically quantized to INT8
+with an absmax scale. The scan uses AMD four-element integer dot instructions
+to accumulate 0/1 sign bytes, then applies the correction
+`2 * dot(signs, query) - sum(query)`. Four radix-histogram passes identify the
+shortlist cutoff and compact unsorted candidate IDs. Gathered BF16 row products
+use the original FP32 query and FP32 accumulation, followed by a GPU argmax.
+Only the final token ID needs downloading.
+
+All intermediate buffers are part of the GGML operation's graph-owned backing
+storage, visible to graph allocation sizing. There is no per-token heap
+allocation, disk access, CPU shortlist construction, or GPU-to-CPU shortlist
+transfer. All kernels use the backend's own stream, and fixed addresses support
+native graph capture and replay. A single operator supports multiple contiguous
+query columns, reusing scratch sequentially. The serving graph can also build
+separate lane operators where some lanes need exact logits.
+
+## Full-logit consumers stay exact
+
+The optimization applies only to target lanes that request a greedy ID. A
+lane requesting full logits retains the original full BF16 projection. In a
+paged speculative round, the graph may use binary lookup for intermediate
+verification lanes and exact projection for a final lane whose logits must be
+saved for a snapshot or continued request. These exact lanes keep their own
+real full-logit tensors. No sparse or fabricated vector is returned to a
+sampler, probability-based speculative verifier, quality diagnostic, or prefix
+cache. The full-logit request mask and approximation choice are included in
+the graph cache key, so a cached approximate graph cannot satisfy a later
+full-logit request accidentally.
+
+The DSpark drafter's auxiliary 256-dimensional Markov correction and its own
+combined vocabulary scoring remain unchanged. The target 5,120-dimensional
+head has no such additive correction. Autoregressive paths that retain full
+logits also remain exact. Unsupported head types or backends preserve exact
+lookup. Startup and periodic `[ds41-vocab]` messages identify the selected mode,
+packed storage, and actual approximate/exact output lane counts; those counters
+are updated after each forward call, including native graph replay.
+
+## Qualification
+
+The native benchmark builds with `DS41_BUILD_BENCHMARKS=ON`:
+
+```sh
+cmake --build build/server --target ds41-bench-binary-vocab -j32
+flock ~/.cache/ds41-gpu.lock build/server/ds41-bench-binary-vocab
+```
+
+Without arguments it creates synthetic exactly binary BF16 rows and distinct
+queries, validates startup packing against the CPU, and exercises changing
+inputs on stable one-, two-, and three-lane graphs. It also accepts three paths:
+original BF16 head, raw FP32 hidden queries, and raw int32 reference winners.
+For the initial 551 captured hidden vectors, the native implementation recovered
+551/551 winners at one lane and all 552 evaluated lanes in each two-/three-lane
+run (the final batch wraps around). Median complete head latency was 0.681 ms
+for one lane, 1.447 ms for two, and 2.180 ms for three, including graph dispatch
+and final ID readback. One-lane p99 was 0.721 ms. The earlier exact full-head
+control was approximately 5.4 ms. These are vocabulary-head measurements, not
+whole-model decoding throughput or broad model-quality validation.
+
+`ds41-binary-vocab` checks the public graph contract: returned tensors contain
+only typed int32 IDs, retain the original BF16 source, and expose their scratch
+storage to capacity sizing. Full-model serving qualification is a separate
+step because it must verify the actual greedy and full-logit consumer paths.

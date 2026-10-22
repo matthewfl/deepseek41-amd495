@@ -639,6 +639,9 @@ extern "C" {
         GGML_OP_DS41_ADAPTIVE_FFN, // HIP-only one-token typed expert FFN, already weighted
         GGML_OP_DS41_BULK_FFN, // Grouped WMMA prefill using each resident expert version
 
+        GGML_OP_DS41_VOCAB_PACK, // Startup BF16 -> packed binary vocabulary
+        GGML_OP_DS41_VOCAB_TOP1, // Greedy-only shortlist + original BF16 rerank
+
         GGML_OP_COUNT,
     };
 
@@ -3526,6 +3529,15 @@ extern "C" {
             int                   n_chains,
             int                   n_waves,
             int                   max_parallel_chains);
+
+    // Approximate greedy vocabulary lookup. Packing is startup-only. The
+    // shortlist uses binary weights and INT8 queries; reranking uses original
+    // BF16 weights/F32 queries. Returns IDs, never a probability distribution.
+    GGML_API struct ggml_tensor * ggml_ds41_vocab_pack(struct ggml_context * ctx,
+            struct ggml_tensor * weights);
+    GGML_API struct ggml_tensor * ggml_ds41_vocab_top1(struct ggml_context * ctx,
+            struct ggml_tensor * weights, struct ggml_tensor * packed,
+            struct ggml_tensor * queries, int candidates);
 
     // custom operators
 

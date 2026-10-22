@@ -231,7 +231,9 @@ struct DeepSeek4Layer {
 
 class GraphWorkspaceStore;
 struct DeepSeek4SharedHcMirrors;
+struct DeepSeek4BinaryVocab;
 struct DeepSeek4Weights {
+    std::shared_ptr<DeepSeek4BinaryVocab> binary_vocab;
     // Model-lifetime immutable HC mirrors shared by all cache instances.
     mutable std::shared_ptr<DeepSeek4SharedHcMirrors> shared_hc_mirrors;
     // Ordinary graph workspace ownership is independent of HC mirror storage.

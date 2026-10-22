@@ -1,3 +1,4 @@
+#include "deepseek4_vocab.h"
 #include <filesystem>
 #include <initializer_list>
 #include "prepared_model_descriptors.h"
@@ -2921,7 +2922,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             ? luce::common::PinnedOwnerPool::default_capacity : 0;
         const uint64_t maintenance_reserve = adaptive_enabled("LUCE_DS41_CAPTURE_SAMPLES") ? (24ull<<20) : 0;
         const uint64_t baseline_control = baseline_vmm_enabled ? (16ull<<20) : 0;
-        const uint64_t weights = uint64_t(total_buf_size)+uint64_t(split_total_buf_size)+uint64_t(baseline_vmm_bytes)+uint64_t(baseline_vmm_guards)+baseline_control+cpu_embedding+helper_reserve+owner_metadata+maintenance_reserve;
+        const uint64_t binary_vocab_reserve=deepseek4_binary_vocab_reserve(out);
+        const uint64_t weights = binary_vocab_reserve + uint64_t(total_buf_size)+uint64_t(split_total_buf_size)+uint64_t(baseline_vmm_bytes)+uint64_t(baseline_vmm_guards)+baseline_control+cpu_embedding+helper_reserve+owner_metadata+maintenance_reserve;
         try {
             release_unused_host_heap();
             auto sample=LinuxPressureProbe{}.sample();
@@ -3028,6 +3030,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             std::fprintf(stderr,"[ds41-adaptive-admission] weights=%.3fGiB mtp_reserved=%.3fGiB workspace_io=%.1fGiB diagnostic_max_context=%d host_reserve=8GiB available=%.3fGiB required=%.3fGiB\n",
                 admitted_weights/1073741824.,mtp_reserve/1073741824.,workspace_and_io/1073741824.,out.admitted_diagnostic_max_context,available/1073741824.,required/1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] cpu_embedding=%.3fGiB source_index_helpers=%.3fGiB pinned_owner_metadata=%.3fGiB included in weights ledger\n",cpu_embedding/1073741824.,helper_reserve/1073741824.,owner_metadata/1073741824.);
+            std::fprintf(stderr,"[ds41-adaptive-admission] binary_vocab_reserved=%llu included in weights ledger\n",
+                (unsigned long long)binary_vocab_reserve);
             const char * hot_index=std::getenv("LUCE_DS41_NATIVE_HOT_INDEX");
             if(hot_index&&*hot_index){
                 if(!adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN"))throw std::runtime_error("native hot index requires typed mixed FFN");
@@ -3786,6 +3790,7 @@ bool build_deepseek4_moe_hybrid_storage_from_file(
 
 void free_deepseek4_weights(DeepSeek4Weights & w) {
     deepseek4_release_runtime_graphs(w);
+    w.binary_vocab.reset(); // Retire immutable copy before its backend/model source.
     // All graph owners are retired before the model/backend mirror owner.
     std::atomic_store(&w.shared_hc_mirrors,std::shared_ptr<DeepSeek4SharedHcMirrors>{});
 #if defined(LUCE_BACKEND_HIP)

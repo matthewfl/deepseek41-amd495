@@ -474,7 +474,9 @@ static bool ds4_build_fused_verify_graph(
         bool paged_history_buckets = false,
         const std::function<void(size_t)> &before_workspace_allocate = {},
         const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr,
-        Ds4VerificationSizingContext *sizing = nullptr) {
+        Ds4VerificationSizingContext *sizing = nullptr,
+        const uint8_t * exact_logit_lanes = nullptr,
+        bool approximate_greedy = false) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
@@ -1956,12 +1958,35 @@ static bool ds4_build_fused_verify_graph(
         ex.argmax = ggml_ds4_argmax_pick(ctx, pair, 2);
         ggml_set_output(ex.argmax);
         ggml_build_forward_expand(gf, ex.argmax);
+    } else if (approximate_greedy && deepseek4_binary_vocab_tensor(w) &&
+               (!exact_logit_lanes || std::count_if(exact_logit_lanes, exact_logit_lanes+q,
+                   [](uint8_t x){return x!=0;}) < q)) {
+        // Requested full-logit lanes remain exact; other lanes return typed
+        // IDs only. In particular this preserves prefix/snapshot seed logits.
+        ex.exact_lane_logits.assign(size_t(q), nullptr);
+        for (int lane=0;lane<q;++lane) {
+            auto * query = ggml_view_2d(ctx, out_normed, w.n_embd, 1,
+                out_normed->nb[1], size_t(lane)*out_normed->nb[1]);
+            ggml_tensor * id;
+            if (exact_logit_lanes && exact_logit_lanes[lane]) {
+                auto * scores=ds4_mul_mat_columns(ctx,w.output,query,projection_columns);
+                ex.exact_lane_logits[size_t(lane)]=scores;
+                ggml_set_output(scores); ggml_build_forward_expand(gf,scores);
+                id=ggml_argmax(ctx,scores);
+            } else {
+                id=ggml_ds41_vocab_top1(ctx,w.output,deepseek4_binary_vocab_tensor(w),
+                    query, DS41_BINARY_VOCAB_CANDIDATES);
+            }
+            ex.argmax = lane==0 ? id : ggml_concat(ctx,ex.argmax,id,0);
+        }
+        fg.greedy_ids=ex.argmax;
+        ggml_set_output(ex.argmax); ggml_build_forward_expand(gf,ex.argmax);
     } else {
         fg.logits = ds4_mul_mat_columns(ctx, w.output, out_normed, projection_columns);   // [n_vocab, q]
         ggml_set_output(fg.logits);
         ggml_build_forward_expand(gf, fg.logits);
     }
-    if (!ex.vocab_split && (paged_mode || ds4_env_flag("LUCE_DS4_GPU_ARGMAX_VERIFY"))) {
+    if (!ex.argmax && !ex.vocab_split && (paged_mode || ds4_env_flag("LUCE_DS4_GPU_ARGMAX_VERIFY"))) {
         ex.argmax = ggml_argmax(ctx, fg.logits);
         ggml_set_output(ex.argmax);
         ggml_build_forward_expand(gf, ex.argmax);
@@ -2228,6 +2253,7 @@ static bool ds4_build_fused_verify_graph(
             }
         }
         pin_main(fg.logits);
+        for (auto * lane_logits : ex.exact_lane_logits) pin_main(lane_logits);
         pin_main(ex.argmax);
         pin_main(ex.capture);
         for (const DeepSeek4SpecBoundaryCheckpointLayer & checkpoint :
@@ -2467,6 +2493,9 @@ static int ds4_try_fused_verify_step(
     const bool vocab_split = vocab_split_env && hybrid && hooks->prefer_argmax_only && hooks->argmax_out &&
                              cache.cluster_rt && cache.cluster_rt->size() == 2;
     key.push_back(vocab_split ? 1 : 0);
+    const bool approximate_greedy = !vocab_split && hooks->prefer_argmax_only &&
+        hooks->argmax_out && !hooks->all_logits_out && deepseek4_binary_vocab_tensor(w);
+    key.push_back(approximate_greedy);
     const int n_lanes = ds4_fused_attention_lanes(w, q);
     const int attn_lane_q = q / n_lanes;
     for (int il = 0; il < w.n_layer; ++il) {
@@ -2531,7 +2560,8 @@ static int ds4_try_fused_verify_step(
                                           hc_weights, hc_out_weights, hash_tables,
                                           kv_start, q, token_ids != nullptr,
                                           *hooks->capture_layer_ids, hybrid, vocab_split,
-                                          std::move(key))) {
+                                          std::move(key), nullptr, nullptr, false, {}, nullptr, nullptr,
+                                          nullptr, approximate_greedy)) {
             fg->destroy(vc.backend, vc.peer_backend);
             ex->reset();
             vc.disabled = true;
@@ -2864,6 +2894,7 @@ static int ds4_try_fused_verify_step(
     const int ncap = (int) hooks->capture_layer_ids->size();
     const bool argmax_only =
         hooks->prefer_argmax_only && hooks->argmax_out && ex->argmax;
+    deepseek4_record_vocab_lookup(fg->greedy_ids != nullptr, unsigned(q));
     // The small readbacks go out together: queue every copy into pinned
     // slices, then one wait.
     const void * argmax_src = nullptr;

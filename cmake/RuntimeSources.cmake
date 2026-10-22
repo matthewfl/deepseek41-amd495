@@ -17,6 +17,7 @@ set(DS41_RUNTIME_SOURCES
     src/pflash/qwen35_drafter.cpp
     src/pflash/qwen35_loader.cpp
     src/deepseek4/deepseek4_loader.cpp
+    src/deepseek4/deepseek4_vocab.cpp
     src/deepseek4/deepseek4_graph.cpp
     src/deepseek4/deepseek4_candidates.cpp
     src/deepseek4/deepseek4_engram.cpp

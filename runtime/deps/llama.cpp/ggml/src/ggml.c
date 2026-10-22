@@ -1232,9 +1232,11 @@ static const char * GGML_OP_NAME[GGML_OP_COUNT] = {
     "DS41_PREFILL_CAPTURE",
     "DS41_ADAPTIVE_FFN",
     "DS41_BULK_FFN",
+    "DS41_VOCAB_PACK",
+    "DS41_VOCAB_TOP1",
 };
 
-static_assert(GGML_OP_COUNT == 116, "GGML_OP_COUNT != 116");
+static_assert(GGML_OP_COUNT == 118, "GGML_OP_COUNT != 118");
 
 static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "none",
@@ -1371,9 +1373,11 @@ static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "ds41_prefill_capture(ffn,x,ids,w,journal)",
     "ds41_adaptive_ffn(x,ids,w,descriptors,shared)",
     "ds41_bulk_ffn(x,ids,w,descriptors,shared)",
+    "ds41_vocab_pack(w)",
+    "ds41_vocab_top1(w,p,q)",
 };
 
-static_assert(GGML_OP_COUNT == 116, "GGML_OP_COUNT != 116");
+static_assert(GGML_OP_COUNT == 118, "GGML_OP_COUNT != 118");
 
 static_assert(GGML_OP_POOL_COUNT == 2, "GGML_OP_POOL_COUNT != 2");
 
@@ -10220,4 +10224,31 @@ struct ggml_tensor * ggml_gated_f16(
         struct ggml_tensor  * x,
         struct ggml_tensor  * z) {
     return ggml_gated_rms_norm_f16(ctx, x, NULL, z, 0.0f);
+}
+
+struct ggml_tensor * ggml_ds41_vocab_pack(struct ggml_context * ctx, struct ggml_tensor * weights) {
+    GGML_ASSERT(weights->type == GGML_TYPE_BF16 && weights->ne[0] == 5120);
+    GGML_ASSERT(ggml_is_matrix(weights) && ggml_is_contiguous(weights));
+    struct ggml_tensor * result = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, 161 * weights->ne[1]);
+    result->op = GGML_OP_DS41_VOCAB_PACK;
+    result->src[0] = weights;
+    return result;
+}
+struct ggml_tensor * ggml_ds41_vocab_top1(struct ggml_context * ctx,
+        struct ggml_tensor * weights, struct ggml_tensor * packed,
+        struct ggml_tensor * queries, int candidates) {
+    GGML_ASSERT(weights->type == GGML_TYPE_BF16 && weights->ne[0] == 5120);
+    GGML_ASSERT(ggml_is_matrix(weights) && ggml_is_contiguous(weights));
+    GGML_ASSERT(packed->type == GGML_TYPE_I32 && ggml_nelements(packed) == 161 * weights->ne[1]);
+    GGML_ASSERT(queries->type == GGML_TYPE_F32 && queries->ne[0] == 5120);
+    GGML_ASSERT(ggml_is_matrix(queries) && ggml_is_contiguous(queries));
+    GGML_ASSERT(candidates > 0 && candidates <= weights->ne[1]);
+    // All GPU scratch is graph-owned and therefore visible to gallocr sizing.
+    // One lane at a time reuses the same storage; IDs occupy the first words.
+    const int64_t scratch_words = 1280 + 2 + weights->ne[1] + candidates + 260 + candidates;
+    struct ggml_tensor * result = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, queries->ne[1] + scratch_words);
+    result->op = GGML_OP_DS41_VOCAB_TOP1;
+    result->src[0] = weights; result->src[1] = packed; result->src[2] = queries;
+    ggml_set_op_params_i32(result, 0, candidates);
+    return ggml_view_1d(ctx, result, queries->ne[1], 0);
 }
