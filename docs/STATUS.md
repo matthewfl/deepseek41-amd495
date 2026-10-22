@@ -770,7 +770,11 @@ committed cold rollback recovery passed as recorded above.
 
 ## Qualification and future changes
 
-The requested implementation and measured throughput goals are complete. Preserve
+The requested implementation and measured throughput goals are complete. Goal-achieved
+notification was delivered through `~/notify-matthew.sh` with receipt
+`d836NbUji1Ln` (`~/.cache/ds41-runs/metadata-reuse/goal-notification.json`).
+The manual configuration enables MTP and two serving slots; `scripts/serve.sh
+--check` passes. The server remains stopped. Preserve
 normal expert residency and zero common-case demand waits when changing execution.
 Repeat affected correctness, pressure, learning/restart and serving-lifecycle checks
 for changes to those paths. Broad model-quality evaluation and further concurrent
