@@ -170,6 +170,74 @@ account for 1.446 seconds, but that is **not total quantization overhead**:
 weight decoding inside fused FFN kernels is not separately timed. Removing a
 visible cast or standalone dequantizer cannot plausibly supply the whole target.
 
+## Linear work split by matrix shape and vocabulary output
+
+The linear bucket contains substantially different workloads. A hidden-state
+projection maps one feature vector to another; a vocabulary head expands a
+feature vector into **129,280 token logits**, from which the sampling or
+verification path obtains token probabilities. The latter has a much wider
+output and is worth tracking separately. The projection computes the logits;
+softmax/normalization and token selection are subsequent operations, not part
+of the matrix multiplication itself.
+
+The existing trace records operand shapes. Correlating each kernel to its HIP
+launch and enclosing `MUL_MAT` dispatch gives the following subdivision of the
+same linear totals used above; these are **not additional costs**.
+
+| Linear subgroup | Cold prefill GPU seconds | Cold decode GPU ms/round | Share of decode linear time |
+| --- | ---: | ---: | ---: |
+| Near-square: input/output feature dimensions within 2× | 6.9837 | 10.431 | 16.9% |
+| Full-vocabulary output projections | 0.0054 | 15.463 | 25.0% |
+| Other rectangular matrix dispatches | 30.9102 | 35.943 | 58.1% |
+| **All linear dispatches** | **37.8993** | **61.837** | **100%** |
+
+“Near-square” is an explicit shape rule, not a model-defined category: the larger
+of the matrix's input and output feature dimensions must be at most twice the
+smaller. It describes the projection matrix, not the activation batch. Here that
+group is the `8192 → 5120` MXFP8 projection. A single-token or few-token decode
+can still give that nearly square weight matrix a very skinny activation matrix.
+
+The vocabulary subgroup contains these BF16 operand shapes:
+
+| Projection, input features → output logits | Cold decode GPU ms/round |
+| --- | ---: |
+| `5120 → 129280` | 13.013 |
+| `256 → 129280` | 2.450 |
+| **Combined** | **15.463** |
+
+Both are counted because the decode linear bucket includes target and auxiliary
+head work. Output width identifies a full-vocabulary projection; it does not by
+itself identify which speculative stage invoked each call. These times include
+all kernels attributed to those projection dispatches, including any associated
+conversion kernels, but exclude separately dispatched softmax and sampling.
+
+The remaining rectangular group is important: it is not just a residual of tiny
+operations. Examples from prefill include `1280 → 32768` (6.8995 seconds),
+`5120 → 2304` (3.8224 seconds), and the grouped operand shape
+`[4096,1024,8,1]` (8.9434 seconds). Small-output HC coefficient projections such
+as `20480 → 24` also fall here. These are shape-based dispatch buckets; some
+operands are grouped or derived tensors, so the dimensions alone do not establish
+that every operation is a standalone constant-weight dense layer. Routed expert
+FFN remains excluded and is timed in its own bucket.
+
+The very small prefill vocabulary cost is expected for this serving workload:
+the server needs the next-token logits at the end of the prompt, rather than a
+full-vocabulary distribution for all 65,536 input positions. Decode repeatedly
+needs output distributions for generation and speculative verification. Thus
+accelerating the vocabulary head could materially help decode, while making
+little difference to this prefill result. Even eliminating its measured cost
+entirely would save only 15.46 ms from the 219.89 ms traced decode round; it
+cannot alone close the gap to 20 TPS.
+
+This subdivision reuses the recorded trace, without a new inference run.
+It uses unique HIP correlation IDs and same-thread enclosing dispatch intervals,
+clips kernel durations to the original phase boundaries, and divides decode by
+its 55 rounds. The sums reproduce the original linear buckets. The reproducible
+[analysis script](/home/llm-server/.cache/ds41-runs/profile-750-20/linear-shapes/analyze.py)
+and [per-shape results](/home/llm-server/.cache/ds41-runs/profile-750-20/linear-shapes/results.json)
+are retained with the profiling evidence. Shape thresholds are analytical labels,
+not changes to runtime dispatch or new performance budgets.
+
 ## Decode: a round is not a token
 
 The cold request's trace contains **55 speculative rounds**, committing 127 outputs
