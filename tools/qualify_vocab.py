@@ -142,7 +142,7 @@ def main():
     def save():
         (out/"results.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
 
-    def request(label, messages, *, tokens=16, temperature=0, penalty=1):
+    def request(label, messages, *, tokens=16, temperature=0, penalty=1, expect_rejection=False):
         before_text = log_path.read_text(errors="replace")
         before = counters(before_text)
         body = {"model":"ds41", "messages":messages, "max_tokens":tokens,
@@ -156,7 +156,16 @@ def main():
             with urlopen(call,timeout=max(.1, expires-time.monotonic())) as response:
                 result = json.load(response)
         except HTTPError as exc:
-            raise RuntimeError(f"{label}: HTTP {exc.code}: {exc.read(4096).decode(errors='replace')}") from exc
+            payload=exc.read(4096).decode(errors="replace")
+            if not expect_rejection:
+                raise RuntimeError(f"{label}: HTTP {exc.code}: {payload}") from exc
+            result=json.loads(payload)
+            detail=result.get("error",{})
+            if exc.code != 500 or detail.get("code") != "admission_failed" or                "supports GPU-argmax sampling without penalties or constraints" not in detail.get("message", ""):
+                raise ValueError(f"unexpected admission rejection: HTTP {exc.code}: {payload}") from exc
+        else:
+            if expect_rejection:
+                raise ValueError("adaptive bulk unexpectedly accepted unsupported sampled request")
         after_text = log_path.read_text(errors="replace")
         entry = {"label":label, "body":body, "response":result,
                  "started_monotonic_ns":started_ns, "finished_monotonic_ns":time.monotonic_ns(),
@@ -164,7 +173,11 @@ def main():
                  "log_end_chars":len(after_text), "counters_before":before,
                  "counters_after":counters(after_text)}
         entry["counter_delta"] = counter_delta(before,entry["counters_after"])
-        entry["usage"] = validate_response(result)
+        if expect_rejection:
+            entry["expected_rejection"] = True
+            entry["http_status"] = 500
+        else:
+            entry["usage"] = validate_response(result)
         return entry
 
     try:
@@ -202,8 +215,10 @@ def main():
                         "Include examples of caching, memory pressure and cancellation."}]
                     first = request("greedy_mtp",first_messages)
                     report["requests"].append(first);save()
-                    if first["usage"].get("spec_decode_ran") is not True or first["counter_delta"]["binary"] <= 0:
-                        raise ValueError("greedy request did not exercise MTP and binary lookup")
+                    prefilled=first["usage"]["timings"].get("prefilled_tokens",0)
+                    first["decode_binary_lower_bound"]=max(0,first["counter_delta"]["binary"]-prefilled)
+                    if first["usage"].get("spec_decode_ran") is not True or first["decode_binary_lower_bound"] <= 0:
+                        raise ValueError("greedy request did not exercise binary lookup beyond prompt prefill")
                     assistant = first["response"]["choices"][0]["message"].get("content", "")
                     continued = first_messages+[{"role":"assistant","content":assistant},
                         {"role":"user","content":"Continue that explanation with another concrete example."}]
@@ -211,23 +226,23 @@ def main():
                     report["requests"].append(second);save()
                     if second["usage"]["timings"].get("cached_prefix_tokens",0) <= 0:
                         raise ValueError("continued conversation did not reuse cached KV")
-                    sampled = request("sampled_exact_fallback",[{"role":"user","content":
+                    sampled = request("sampled_admission_rejection",[{"role":"user","content":
                         "Describe three practical uses of a priority queue in a server."}],
-                        temperature=.7,penalty=1.1)
+                        temperature=.7,penalty=1.1,expect_rejection=True)
                     report["requests"].append(sampled);save()
-                    if sampled["counter_delta"]["binary"] != 0 or sampled["counter_delta"]["exact"] <= 0:
-                        raise ValueError("sampled request did not stay entirely on full-logit exact lookup")
+                    if sampled["counter_delta"] != {"binary":0,"exact":0}:
+                        raise ValueError("rejected sampled request unexpectedly performed vocabulary inference")
                     again = request("greedy_after_sampling",[{"role":"user","content":
                         "Explain why a cache needs an eviction policy. Give several useful examples."}])
                     report["requests"].append(again);save()
                     if again["counter_delta"]["binary"] <= 0:
-                        raise ValueError("binary lookup did not resume after sampled fallback")
+                        raise ValueError("binary lookup did not resume after sampled rejection")
                     pair_messages = [
                         [{"role":"user","content":"Explain one benefit of sequential memory access."}],
                         [{"role":"user","content":"Explain one benefit of explicit memory ownership."}]]
                     with ThreadPoolExecutor(max_workers=2) as workers:
                         futures = [workers.submit(request,f"concurrent_{i+1}",messages,tokens=8,
-                                                  temperature=0 if i == 0 else .7)
+                                                  temperature=0)
                                    for i,messages in enumerate(pair_messages)]
                         for future in futures:
                             report["requests"].append(future.result());save()

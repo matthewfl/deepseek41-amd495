@@ -46,14 +46,19 @@ separate lane operators where some lanes need exact logits.
 
 ## Full-logit consumers stay exact
 
-The optimization applies only to target lanes that request a greedy ID. A
+The optimization applies only to target lanes that request a greedy ID. Greedy
+paged MTP now passes an explicit ID-only request through the target-round API;
+it no longer requests full logits for every lane unnecessarily. A
 lane requesting full logits retains the original full BF16 projection. In a
 paged speculative round, the graph may use binary lookup for intermediate
 verification lanes and exact projection for a final lane whose logits must be
 saved for a snapshot or continued request. These exact lanes keep their own
 real full-logit tensors. No sparse or fabricated vector is returned to a
 sampler, probability-based speculative verifier, quality diagnostic, or prefix
-cache. The full-logit request mask and approximation choice are included in
+cache. The existing adaptive bulk HTTP profile currently rejects stochastic
+sampling, penalties and constraints at admission. The exact full-logit graph
+path is preserved for supported internal consumers; this change does not add
+HTTP sampling support. The full-logit request mask and approximation choice are included in
 the graph cache key, so a cached approximate graph cannot satisfy a later
 full-logit request accidentally.
 
@@ -105,8 +110,11 @@ concurrent streams, MTP and binary lookup. It requires startup evidence for the
 nonzero memory reservation and the packed copy. After readiness, all requests
 share one ten-minute deadline: a 16-token greedy MTP request, immediate
 continuation with reused KV, a temperature-0.7/repetition-penalty-1.1 request
-that must use full-logit exact lookup, another greedy request proving binary
-lookup resumes, and two simultaneous eight-token requests. Test-only
+that must receive the existing admission rejection without any vocabulary
+execution, another greedy request proving binary lookup resumes, and two
+simultaneous greedy eight-token requests. It requires the first request's
+binary lane count to exceed its prefilled token count, proving binary lookup
+ran during decode rather than only prompt prefill. Test-only
 `LUCE_DS41_VOCAB_AUDIT=1` emits actual forward lane counts so request-local
 binary/exact deltas are observable; ordinary serving keeps sparse counters.
 

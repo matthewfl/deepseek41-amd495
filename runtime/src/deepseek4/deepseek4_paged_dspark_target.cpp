@@ -59,7 +59,7 @@ bool DeepSeek4PagedDSparkTarget::verify_bounded(
         if (weights_.adaptive_runtime)
             rows = reinterpret_cast<const uint64_t *>(
                 weights_.adaptive_runtime->verification_rows(expected_position, tokens.size()));
-        if (!round_->verify(tokens.data(), uint32_t(tokens.size()), rows)) {
+        if (!round_->verify(tokens.data(), uint32_t(tokens.size()), rows, !logits.empty())) {
             cancel();
             return false;
         }

@@ -28,7 +28,10 @@ public:
     DeepSeek4PagedTargetRound(DeepSeek4PagedTargetRound &&) noexcept;
     DeepSeek4PagedTargetRound(const DeepSeek4PagedTargetRound &) = delete;
     DeepSeek4PagedTargetRound & operator=(const DeepSeek4PagedTargetRound &) = delete;
-    bool verify(const int32_t * tokens, uint32_t count, const uint64_t * adaptive_rows);
+    // Greedy verification needs only IDs/features. Probability consumers must
+    // explicitly retain full logits; default preserves other callers.
+    bool verify(const int32_t * tokens, uint32_t count, const uint64_t * adaptive_rows,
+                bool want_full_logits = true);
     bool commit(uint32_t retained_rows);
     bool cancel() noexcept;
     bool poisoned() const noexcept;

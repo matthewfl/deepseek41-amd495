@@ -134,7 +134,7 @@ DeepSeek4PagedTargetRound::DeepSeek4PagedTargetRound(
 DeepSeek4PagedTargetRound::~DeepSeek4PagedTargetRound() { if (impl_) impl_->cancel(); }
 DeepSeek4PagedTargetRound::DeepSeek4PagedTargetRound(DeepSeek4PagedTargetRound &&) noexcept = default;
 bool DeepSeek4PagedTargetRound::verify(
-        const int32_t * input, uint32_t count, const uint64_t * adaptive_rows) {
+        const int32_t * input, uint32_t count, const uint64_t * adaptive_rows, bool want_full_logits) {
     auto & p = *impl_;
     if (p.reservation || p.complete || p.failed || !input || !count || count > max_rows ||
         (p.weights.adaptive_runtime && !adaptive_rows)) return false;
@@ -151,7 +151,7 @@ bool DeepSeek4PagedTargetRound::verify(
         for (uint32_t i = 0; i < count; ++i) {
             p.positions[i] = p.position + i;
             p.lane_slots[i] = p.slot;
-            p.want[i] = 1;
+            p.want[i] = want_full_logits ? 1 : 0;
             std::copy(blocks.begin(), blocks.end(), p.tables() + size_t(i) * blocks.size());
         }
         if (adaptive_rows) std::memcpy(p.rows(), adaptive_rows, size_t(count) * sizeof(ds41_sample_row));
