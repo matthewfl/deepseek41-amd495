@@ -1,6 +1,6 @@
 # Binary shortlist for the DS41 history indexer
 
-This experimental path accelerates candidate scoring inside the existing history
+This experimental path uses a binary shortlist inside the existing history
 indexer. It does not replace attention, change the local window, or reduce the
 final number of selected compressed-history entries. The original scorer remains
 the default until broader quality and performance qualification justify changing it.
@@ -11,10 +11,13 @@ For each eligible decode or speculative-verification query, the engine:
 
 1. Packs each original 128-dimensional FP16 indexer key into 128 sign bits and
    one FP32 mean-absolute scale (20 bytes per key).
-2. Packs the model's existing post-QAT indexer queries into INT8 for the approximate
-   dot products. For each key it preserves the original scoring structure:
-   compute each head's dot product, apply ReLU, multiply by the signed head
-   weight, and sum the head contributions.
+2. Reuses the existing WMMA scorer's tile layout, expanding the packed signs
+   to ±1 in shared memory. Queries use the original post-QAT FP16 transport,
+   just as in the reference scorer. Each head's dot product is ReLU-clipped,
+   multiplied by its signed head weight and reduced; the positive mean-absolute
+   key scale multiplies the resulting FP32 score. Factoring this scale outside
+   the ReLUs preserves the approximate scoring formula. There is no additional
+   INT8 query quantization in the final implementation.
 3. Selects an oversized approximate shortlist.
 4. Computes the original FP16-key indexer scores only for those candidates,
    using the existing scoring kernel and original post-QAT queries/head weights.
@@ -92,3 +95,12 @@ enable the capture hook.
 The implementation and its measured results must be read together: faster
 isolated scoring does not establish improved whole-model TPS, and a short set of
 real query captures does not establish broad quality preservation.
+
+## Measured outcome
+
+See [64K results and component profiling](binary-indexer-results.md). The final
+real-input pipeline is 0.460 ms versus 0.242 ms for the original scorer plus
+selection. A 16K shortlist recovers 500/512 selections on one captured query.
+Whole-server measurements show higher TPS with changed speculative acceptance;
+they do not establish a kernel speedup or broad quality preservation. Exact
+indexer mode remains the normal default.

@@ -1,0 +1,61 @@
+{
+  "capture": "/home/llm-server/.cache/ds41-runs/indexer64k-real-capture",
+  "capture_reference_parity": {
+    "max_absolute_difference": 0.0,
+    "relative_l2_error": 0.0,
+    "top512_tie_aware_agreement": 1.0,
+    "visible_scores": 32868
+  },
+  "cases": [
+    {
+      "pipeline_ms": 0.31523,
+      "shortlist": 2048,
+      "shortlist_recall_of_top512": 0.560546875,
+      "top512_set_recall": 0.560546875,
+      "top512_tie_aware_recall": 0.560546875
+    },
+    {
+      "pipeline_ms": 0.343401,
+      "shortlist": 4096,
+      "shortlist_recall_of_top512": 0.654296875,
+      "top512_set_recall": 0.654296875,
+      "top512_tie_aware_recall": 0.654296875
+    },
+    {
+      "pipeline_ms": 0.38195,
+      "shortlist": 8192,
+      "shortlist_recall_of_top512": 0.806640625,
+      "top512_set_recall": 0.806640625,
+      "top512_tie_aware_recall": 0.806640625
+    },
+    {
+      "pipeline_ms": 0.4601,
+      "shortlist": 16384,
+      "shortlist_recall_of_top512": 0.9765625,
+      "top512_set_recall": 0.9765625,
+      "top512_tie_aware_recall": 0.9765625
+    },
+    {
+      "pipeline_ms": 0.562741,
+      "shortlist": 32868,
+      "shortlist_recall_of_top512": 1.0,
+      "top512_set_recall": 1.0,
+      "top512_tie_aware_recall": 1.0
+    }
+  ],
+  "exact_score_ms": 0.19856,
+  "heads": 32,
+  "mode": "plain",
+  "pack_keys_ms": 0.04501,
+  "query_transport": {
+    "elements": 4096,
+    "exact_elements": 4096,
+    "exact_fraction": 1.0,
+    "kind": "original FP4-QAT query through F16 WMMA; no INT8 query quantization",
+    "max_absolute_error": 0.0,
+    "relative_l2_error": 0.0
+  },
+  "reference_ms": 0.2422,
+  "rows": 32868,
+  "tokens": 1
+}

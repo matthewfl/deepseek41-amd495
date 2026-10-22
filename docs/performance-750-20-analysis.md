@@ -5,6 +5,12 @@ analysis below did not change the runtime. A subsequent matrix-operation campaig
 implemented the changes recorded in the follow-up section; its measurements are
 separate from the original traced breakdown.
 
+Later measurements are recorded in the [64K indexer experiment](binary-indexer-results.md),
+including binary vocabulary lookup and an optional binary indexer. That report
+contains the latest full-server rates and recalculated throughput gaps. The
+component tables and assessment below describe the earlier matrix campaign's
+traces; they have not been relabeled as profiles of the newer binary.
+
 ## Assessment
 
 **The remaining gap is substantial.** Against the latest untraced integrated

@@ -5,14 +5,17 @@ HTTP serving, native execution, expert residency, quantization and idle refineme
 The native code incorporates the existing Lucebox/GGML work directly; building or
 launching does not use another checkout or a preserved experiment binary.
 
-The latest integrated matrix-optimization run measured **499.1 prefill TPS for a
-complete cold 64K prompt**, **10.06 decode TPS at 64K**, and **10.67 TPS on
-continuation**. These are one-active-sequence rates with MTP and two configured
-serving slots. Component gains have not established an end-to-end speedup over
-the earlier qualification; speculative acceptance was lower in this run.
-Concurrent/continued serving, cancellation, strict shutdown, pressure recovery and
-observed-input learning/restart have separate qualification evidence. See
-[current status](docs/STATUS.md) for precision, provenance and limits.
+The latest 64K control, with the original indexer and binary vocabulary lookup,
+measured **490.83 TPS complete cold prefill**, **11.20 TPS decode**, and
+**10.69 TPS continued decode**. These use MTP, two configured slots and one
+active request.
+
+An optional binary indexer measured **495.65 / 12.12 / 12.98 TPS**, with higher
+speculative acceptance and a changed token stream. Its isolated scoring pipeline
+is slower and broader quality is unqualified, so **exact indexer mode remains
+the default**. See the [indexer experiment](docs/binary-indexer-results.md) and
+[current status](docs/STATUS.md) for provenance, continued/concurrent serving,
+memory-pressure behavior and qualification limits.
 
 [Documentation](docs/README.md) · [Design](docs/design.md) ·
 [Current status](docs/STATUS.md) · [Latest profiling analysis](docs/performance-750-20-analysis.md)

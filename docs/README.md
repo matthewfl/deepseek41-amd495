@@ -11,6 +11,8 @@ artifacts are machine-local data, not source dependencies.
 | [Design](design.md) | Intended behavior, component boundaries and why the adaptive model makes sense. |
 | [Current status](STATUS.md) | Implemented features, measured 64K performance, qualification evidence and limits. |
 | [Binary vocabulary lookup](vocab-lookup.md) | Packed binary shortlist, original BF16 reranking, consumer boundaries and manual qualification. |
+| [Binary indexer](binary-indexer.md) | Native shortlist/rerank implementation and manual selection. |
+| [Indexer 64K results](binary-indexer-results.md) | Full-server rates, real-input recall, kernel costs and interpretation. |
 | [Architecture](ARCHITECTURE.md) | Source map, preparation, memory and serving ownership. |
 | [Concurrent serving and MTP](concurrent-mtp.md) | Current request isolation, speculation, configuration and functional checks. |
 | [Expert rollback API](expert-rollback-api.md) | Loopback administration, asynchronous rollback and diagnostics. |

@@ -1,11 +1,30 @@
 # Current status
 
-Updated 2026-10-22. The standalone DS4.1 features are implemented. The earlier
-AMD495/gfx1151 qualification reached the original performance goals; the latest
-matrix-optimization follow-up has component gains but has not requalified that
-throughput floor. Development is
-consolidated on `master`; [the design](design.md) describes the intended behavior,
-and [the architecture](ARCHITECTURE.md) maps it to the code.
+Updated 2026-10-22. The standalone DS4.1 features are implemented. Development
+is consolidated on `master`; [the design](design.md) describes the intended
+behavior and [the architecture](ARCHITECTURE.md) maps it to the code. Earlier
+qualification reached the original performance goals; the latest runs below
+remain just under the strict 500 TPS complete-prefill floor.
+
+## Latest 64K indexer comparison
+
+Both modes include binary vocabulary lookup and MTP, with two configured slots
+and one active request. Each completed a cold 65,536-token prompt, 128 outputs,
+continued KV reuse (65,663 cached tokens) and another 64 outputs.
+
+| Indexer | Cold prefill | Cold decode | Continued decode | MTP acceptance, cold / continued |
+| --- | ---: | ---: | ---: | ---: |
+| **Exact (default)** | **490.83 TPS** | **11.20 TPS** | **10.69 TPS** | 0.670 / 0.622 |
+| Binary → 16K original-score candidates | 495.65 TPS | 12.12 TPS | 12.98 TPS | 0.775 / 0.864 |
+
+The experimental binary indexer is implemented, but the isolated real-input
+pipeline is **slower: 0.460 vs 0.242 ms**, with **500/512 (97.66%)** reference
+selections recovered on one captured query. Its higher observed server TPS
+accompanies a different output stream and higher speculative acceptance; this
+single comparison does not establish a kernel speedup or broad model quality.
+Exact remains the default. Both runs ended with zero process swap and clean shutdown.
+See [full results and profiling](binary-indexer-results.md) and
+[implementation/manual settings](binary-indexer.md).
 
 ## Binary vocabulary lookup integration
 
