@@ -247,3 +247,19 @@ replanning, release/destruction, invalid residual rejection and F32/BF16 affine
 outputs. GPU execution, authenticated metadata sizing of the new floor and a
 normal full-model residency/throughput run remain pending integration review;
 no performance improvement is claimed by this change alone.
+
+
+Engram graph metadata also uses the active pinned GGML environment. One admitted
+`HostGraphBuffer` mapping is retained per runner/backend/pool and reused across
+chunks and private/borrowed arena transitions. Context controls come from the
+pinned metadata pool. Internal arena release does not discard that mapping. Public cache release,
+backend/pool replacement and runner destruction fence users and retire native
+graph references before returning its physical ticket. CPU and other non-admitted execution retain
+the existing external-vector fallback. This closes an accounting/pinning gap in
+the already-reserved Engram metadata class; it adds no startup allowance.
+
+The CPU actual-runner fallback and allocator-ownership tests pass. The GPU fixture
+now binds the real workspace provider and pinned environment, checks one host
+metadata reservation per runner, observes the corresponding locked-memory growth,
+and verifies physical-ticket retirement after runner teardown. Execution of these
+new admitted-metadata assertions remains pending the incremental production build.

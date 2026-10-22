@@ -25,6 +25,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,8 @@ namespace luce::common {
 
 struct DeepSeek4Weights;
 struct DeepSeek4Layer;
+class PinnedGraphMetadata;
+class PinnedOwnerPool;
 
 // ── 1. addressing ─────────────────────────────────────────────────────────
 
@@ -313,7 +316,7 @@ public:
     DeepSeek4EngramApplyRunner() = default;
     DeepSeek4EngramApplyRunner(const DeepSeek4EngramApplyRunner &) = delete;
     DeepSeek4EngramApplyRunner & operator=(const DeepSeek4EngramApplyRunner &) = delete;
-    ~DeepSeek4EngramApplyRunner() { release(); }
+    ~DeepSeek4EngramApplyRunner();
     void release();
 
     // hc: [n_tokens][n_hc * n_embd], keys: [n_tokens][cols * key_len].
@@ -334,7 +337,12 @@ private:
 
     ggml_gallocr * alloc_ = nullptr;
     ggml_backend * alloc_backend_ = nullptr;
-    std::vector<uint8_t> meta_;
+    void release_arena();
+    void release_metadata();
+    std::vector<uint8_t> meta_; // CPU/non-admitted fallback only.
+    std::shared_ptr<PinnedOwnerPool> meta_pool_;
+    std::shared_ptr<PinnedGraphMetadata> meta_owner_;
+    ggml_backend *meta_backend_ = nullptr;
 };
 
 }  // namespace luce::common

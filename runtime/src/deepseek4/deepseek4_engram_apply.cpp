@@ -1,6 +1,8 @@
 // DeepSeek V4.1 Engram: init from loaded weights and the ggml apply subgraph.
 #include "deepseek4_engram.h"
 #include "deepseek4_internal.h"
+#include "common/pinned_ggml_context.h"
+#include "common/pinned_graph_metadata.h"
 
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
@@ -128,10 +130,49 @@ ggml_tensor * deepseek4_build_engram_apply(ggml_context * ctx,
     return ggml_add(ctx, h, ggml_mul(ctx, value_rep, gate));
 }
 
+DeepSeek4EngramApplyRunner::~DeepSeek4EngramApplyRunner() { release(); }
+
 void DeepSeek4EngramApplyRunner::release() {
-    if (alloc_) ggml_gallocr_free(alloc_);
+    release_arena();
+    release_metadata();
+}
+
+void DeepSeek4EngramApplyRunner::release_arena() {
+    if (alloc_) {
+        ggml_backend_synchronize(alloc_backend_);
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+        if (ggml_backend_is_cuda(alloc_backend_)) {
+            void *data = meta_owner_ ? meta_owner_->data() : meta_.data();
+            const size_t bytes = meta_owner_ ? meta_owner_->size() : meta_.size();
+            if (data && bytes)
+                ggml_backend_cuda_graph_invalidate_range(alloc_backend_, data, bytes);
+        }
+#endif
+        ggml_gallocr_free(alloc_);
+    }
     alloc_ = nullptr;
     alloc_backend_ = nullptr;
+    // Metadata belongs to this runner, not to an arena borrow. Retain it across
+    // private/borrowed transitions. Public release/cache teardown, backend/pool
+    // replacement and destruction retire it after all references have drained.
+}
+
+void DeepSeek4EngramApplyRunner::release_metadata() {
+    if (meta_backend_) {
+        ggml_backend_synchronize(meta_backend_);
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+        if (ggml_backend_is_cuda(meta_backend_)) {
+            void *data = meta_owner_ ? meta_owner_->data() : meta_.data();
+            const size_t bytes = meta_owner_ ? meta_owner_->size() : meta_.size();
+            if (data && bytes)
+                ggml_backend_cuda_graph_invalidate_range(meta_backend_, data, bytes);
+        }
+#endif
+    }
+    meta_owner_.reset();
+    meta_pool_.reset();
+    std::vector<uint8_t>().swap(meta_);
+    meta_backend_ = nullptr;
 }
 
 bool DeepSeek4EngramApplyRunner::run(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd, int n_hc,
@@ -200,11 +241,34 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     if (borrowed_arena && (!hc_dev || !hc_dev->data || !hc_dev->buffer ||
                            ggml_gallocr_owns_tensor(borrowed_arena, hc_dev)))
         return false;
+    auto *environment = pinned_ggml_environment;
+    if (environment && environment->backend != backend)
+        throw std::logic_error("Engram metadata environment backend mismatch");
+    bool admitted_metadata = false;
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    admitted_metadata = environment && ggml_backend_is_cuda(backend);
+#endif
+    if (meta_backend_ && (meta_backend_ != backend ||
+            (admitted_metadata && meta_pool_ != environment->pool) ||
+            (!admitted_metadata && meta_owner_))) {
+        release();
+    }
+    if (admitted_metadata && !meta_owner_) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+        auto ticket = ggml_backend_cuda_reserve_workspace(backend,
+            deepseek4_engram_apply_metadata_bytes(), ggml_cuda_workspace_kind::HostGraphBuffer);
+        meta_owner_ = PinnedGraphMetadata::create(environment->pool,
+            deepseek4_engram_apply_metadata_bytes(), std::move(ticket));
+        meta_pool_ = environment->pool;
+#endif
+    } else if (!admitted_metadata && meta_.empty())
+        meta_.resize(deepseek4_engram_apply_metadata_bytes());
+    meta_backend_ = backend;
     if (borrowed_arena) {
         ggml_backend_synchronize(backend);
-        release(); // Retire a preceding small-tail private arena after its fence.
+        release_arena(); // Retire the private arena while retaining metadata.
     } else if (alloc_backend_ != backend) {
-        release();
+        release_arena();
         alloc_ = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
         if (!alloc_) return false;
         alloc_backend_ = backend;
@@ -213,17 +277,17 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     if (!allocator) return false;
     const int64_t key_width = L.engram_wkv->ne[0];
     const size_t hc_width = (size_t) n_embd * n_hc;
-    if (meta_.empty()) meta_.resize(deepseek4_engram_apply_metadata_bytes());
     const char *split = std::getenv("LUCE_DS41_ENGRAM_SPLIT_BF16");
     const int chunk_tokens = deepseek4_engram_apply_chunk_tokens();
     if (!chunk_tokens) return false;
     for (int first = 0; first < n_tokens; first += chunk_tokens) {
         const int count = std::min(chunk_tokens, n_tokens - first);
         ggml_init_params params{};
-        params.mem_size = meta_.size();
-        params.mem_buffer = meta_.data();
+        params.mem_size = meta_owner_ ? meta_owner_->size() : meta_.size();
+        params.mem_buffer = meta_owner_ ? meta_owner_->data() : meta_.data();
         params.no_alloc = true;
-        ggml_context * ctx = ggml_init(params);
+        ggml_context * ctx = meta_owner_
+            ? pinned_ggml_init(params, meta_pool_, meta_owner_) : ggml_init(params);
         if (!ctx) return false;
         struct GraphRetirement {
             ggml_backend_t backend;
@@ -270,7 +334,7 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     if (!borrowed_arena && reclaim && n_tokens >= 512) {
         ggml_backend_synchronize(backend);
         const size_t bytes = ggml_gallocr_get_buffer_size(alloc_, 0);
-        release();
+        release_arena();
         std::fprintf(stderr, "[deepseek4-engram] released %.1f MiB temporary arena\n",
                      bytes / 1048576.0);
     }
