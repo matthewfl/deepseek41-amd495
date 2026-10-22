@@ -90,3 +90,29 @@ whole-model decoding throughput or broad model-quality validation.
 only typed int32 IDs, retain the original BF16 source, and expose their scratch
 storage to capacity sizing. Full-model serving qualification is a separate
 step because it must verify the actual greedy and full-logit consumer paths.
+
+## Manual HTTP integration qualification
+
+After building the server, run this explicitly; it does not install a service:
+
+```sh
+python3 tools/qualify_vocab.py --config config/local.toml
+```
+
+The runner acquires the shared GPU lock, starts the server under gdb on port
+8145, and overrides its test configuration to 4,096 context tokens, two
+concurrent streams, MTP and binary lookup. It requires startup evidence for the
+nonzero memory reservation and the packed copy. After readiness, all requests
+share one ten-minute deadline: a 16-token greedy MTP request, immediate
+continuation with reused KV, a temperature-0.7/repetition-penalty-1.1 request
+that must use full-logit exact lookup, another greedy request proving binary
+lookup resumes, and two simultaneous eight-token requests. Test-only
+`LUCE_DS41_VOCAB_AUDIT=1` emits actual forward lane counts so request-local
+binary/exact deltas are observable; ordinary serving keeps sparse counters.
+
+Results, executable/library hashes, effective configuration, request bodies and
+responses, counters, metrics and the gdb log are saved below
+`~/.cache/ds41-runs/vocab-integration/`. Existing results are preserved; use
+another `--output` directory for a new run. The runner stops its server with
+SIGTERM and treats an unclean shutdown as failure. This is short-context
+functional qualification, not a long-context performance measurement.

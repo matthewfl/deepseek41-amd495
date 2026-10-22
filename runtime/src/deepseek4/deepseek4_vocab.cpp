@@ -80,8 +80,9 @@ void deepseek4_record_vocab_lookup(bool approximate, unsigned lanes) {
     static std::atomic<uint64_t> binary{0}, exact{0};
     auto & counter = approximate ? binary : exact;
     const auto total = counter.fetch_add(lanes, std::memory_order_relaxed) + lanes;
-    // Observable hot-path evidence without per-token logging or synchronization.
-    if (total == lanes || total / 256 != (total-lanes) / 256)
+    // Test-only per-forward evidence; normal serving keeps bounded log volume.
+    static const bool audit=[] { const char *v=std::getenv("LUCE_DS41_VOCAB_AUDIT"); return v && std::strcmp(v,"1")==0; }();
+    if (audit || total == lanes || total / 256 != (total-lanes) / 256)
         std::fprintf(stderr, "[ds41-vocab] %s_lanes=%llu\n", approximate ? "binary" : "exact",
             static_cast<unsigned long long>(total));
 }
