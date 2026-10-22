@@ -129,3 +129,6 @@ set_tests_properties(ds41-gpu-dspark-head-sizing PROPERTIES LABELS gpu TIMEOUT 6
 ds41_gpu_fixture(ds41-gpu-top-k-cub-sizing tests/runtime/check_top_k_cub_sizing.cu)
 target_compile_definitions(ds41-gpu-top-k-cub-sizing PRIVATE
     $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
+
+# Actual metadata reuse through alternating graph widths and native captures.
+ds41_gpu_fixture(ds41-gpu-reusable-graph-metadata tests/runtime/check_reusable_graph_metadata_gpu.cpp)
