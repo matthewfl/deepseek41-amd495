@@ -27,6 +27,23 @@ int main(){
  {std::unique_lock<std::mutex>lock(mutex);cv.wait(lock,[&]{return created;});}
  std::thread thread_b([&]{free_deepseek4_cache(cache);assert(raw->graphs[0].layers.empty()&&raw->meta.size()==4096);deepseek4_release_runtime_graphs(w);assert(!std::atomic_load(&w.graph_workspaces)&&workspaces->closed());});thread_b.join();
  {std::lock_guard<std::mutex>lock(mutex);leave=true;}cv.notify_all();thread_a.join();
+ // The native paged serving path owns another LayerRangeCache, not the
+ // ordinary TLS workspace. Exercise its complete destructor boundary with
+ // both HC mirrors and retained upload metadata still live.
+ DeepSeek4PagedCache paged;
+ auto *gathered=new Ds4PagedGatheredRuntime;
+ paged.gathered_runtime=gathered;
+ HcWeightsCpu gathered_hc;
+ gathered_hc.scale_data={f,1024,binding.reserve(4096,ggml_cuda_workspace_kind::HostPhysical),pool};
+ gathered_hc.loaded=true;
+ gathered->model.hc_layer_weights.resize(1);
+ gathered->model.hc_layer_weights[0].attn=std::move(gathered_hc);
+ auto &extra=gathered->model.fused_verify_graph_cache.extra[0];
+ extra.pinned_upload_owner=PinnedGraphMetadata::create(pool,4096,binding.reserve(4096,ggml_cuda_workspace_kind::HostGraphBuffer));
+ std::weak_ptr<void>upload=extra.pinned_upload_owner;
+ assert(bank->snapshot().physical==8192&&!binding.clear_if(provider));
+ std::thread teardown([&]{deepseek4_release_paged_gathered_runtime(paged);});teardown.join();
+ assert(!paged.gathered_runtime&&upload.expired()&&bank->snapshot().physical==0&&binding.outstanding()==0);
  assert(binding.set(nullptr));provider->context_destroyed();assert(bank->snapshot().used==0);ggml_free(w.ctx);w.ctx=nullptr;
- std::puts("PASS actual per-cache HCcopy reset then model shared mirror retirement refunds physical ticket; threadAcreate/threadBcache+modelteardown beforeAexit; CPU/noHIPcontext");
+ std::puts("PASS actual per-cache HCcopy reset then model shared mirror retirement refunds physical ticket; threadAcreate/threadBcache+modelteardown beforeAexit; gathered runtime HC/upload cross-thread destruction refunds; CPU/noHIPcontext");
 }
