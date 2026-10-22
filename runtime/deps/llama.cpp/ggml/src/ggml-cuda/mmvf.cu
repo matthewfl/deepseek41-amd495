@@ -456,7 +456,7 @@ int ggml_cuda_mmvf_block_size(int device, int64_t ncols, int64_t nrows, int64_t 
     // smaller groups improve occupancy without rounding inputs or weights.
     // Keep this measured BF16 policy local to gfx1151 and the qualified heads;
     // changing the group size changes FP32 partial-sum order, not precision.
-    if (bf16 && GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[device].cc) &&
+    if (bf16 && ggml_cuda_info().devices[device].cc == GGML_CUDA_CC_OFFSET_AMD + 0x1151 &&
         nrows == 129280 && ncols_dst >= 1 && ncols_dst <= 3) {
         if (ncols == 256) {
             block_size_best = 32;
