@@ -7,25 +7,23 @@ separate from the original traced breakdown.
 
 ## Assessment
 
-**750 TPS prefill is a reasonable research target, but requires substantial GPU
-improvements across several components. 20 TPS decode is a more demanding stretch
-target, especially if it must hold when speculative acceptance is lower.** Neither
-is established by the current measurements. There is no evidence here of a hard
-hardware limit that rules them out, but there is also no measured replacement
-kernel or serving configuration that already delivers them.
+**The remaining gap is substantial.** Against the latest untraced integrated
+run, 750 TPS prefill needs **1.503× throughput / 33.5% less time**. At 64K, 20 TPS
+decode needs **2.005× throughput / 50.1% less time per post-prefill output** after
+the cold prompt, or **1.904× / 47.5% less time** on continuation. These are
+one-active-sequence targets, not a promise for each of two concurrent requests.
 
-The fresh CPU-sampled control reproduced **510.36 TPS** for a complete cold 64K
-prompt, **11.80 TPS** decode after that prompt and **14.77 TPS** on continuation.
-Thus 750 needs about **1.47× throughput / 32% less prefill time**. Decode at 20 needs
-about **1.70× throughput after the cold prompt**, or **1.35× on the high-acceptance
-continuation**. Those correspond to about 41% and 26% less time per reported output.
-These are one-active-sequence targets, not a promise of those rates for each of
-two simultaneous requests.
+Some matrix kernels now run faster, but the integrated run did not establish an
+overall speedup. The component tables below use a **fresh GPU trace of the updated
+binary**, alongside the previous trace, rather than subtracting microbenchmark
+gains from old numbers. Their target allocations are engineering budgets, not
+predictions that the required implementations exist. Different speculative
+acceptance and adaptive expert residency prevent treating the runs as a fixed
+numerical-workload A/B test.
 
-The most useful new structural finding is that **native HIP graph replay is not
-used by this build**. Decode submits thousands of small kernels per speculative
-round. Reducing that submission work deserves investigation, but replay alone
-cannot supply the required speedup: the measured GPU work itself remains too large.
+Native HIP graph replay remains disabled. Thousands of small kernels are still
+submitted per decode round, but the measured GPU work also exceeds the target
+budget; eliminating submission gaps alone is insufficient.
 
 ## Matrix-operation follow-up, 2026-10-22
 
@@ -129,10 +127,32 @@ precision policy are more substantial avenues than another launch tweak; hardwar
 counters would be needed to establish the limiting resource. The broader 750/20 targets still require improvements beyond
 these verified component changes; the original budgets remain research targets.
 
-## Measurement and comparison
+## Remaining gap after the matrix changes
 
-Both runs used the same binary, official-checkpoint preparation, MTP, automatic
-expert residency, 32 threads, two configured serving slots, one active request,
+Use the latest **untraced** integrated run for the overall throughput gap. For
+decode, count only outputs produced after prefill, matching the round-budget
+arithmetic below. The separately reported 10.06 / 10.67 TPS include one output
+provided by prefill.
+
+| Workload | Latest measured rate | Target | Further throughput gain needed | Time reduction needed |
+| --- | ---: | ---: | ---: | ---: |
+| Complete cold 64K prefill | 499.09 TPS | 750 TPS | **1.503× / +50.3%** | **33.5%** |
+| Decode after cold 64K prefill | 9.977 TPS | 20 TPS | **2.005× / +100.5%** | **50.1%** |
+| Decode on continued 64K request | 10.504 TPS | 20 TPS | **1.904× / +90.4%** | **47.5%** |
+
+Cold prefill must fall from 131.3118 to **87.3813 seconds**. The 127 subsequent
+cold outputs must fall from 12.7295 to **6.35 seconds**; the 63 subsequent
+continuation outputs from 5.9976 to **3.15 seconds**. This is the additional gain
+needed from the current measured server, not the gain from the original binary.
+Component target allocations remain illustrative engineering budgets: measuring
+a component above its allocation does not establish that its required speedup is
+available.
+
+## Profiling runs and comparison
+
+The fresh trace uses the same binary/backend as the latest integrated control;
+the earlier runs use the previous binary. All use official-checkpoint preparation,
+MTP, automatic expert residency, 32 threads, two configured serving slots, one active request,
 73,728 context capacity and 4,096-row internal prefill batches. The prompt has
 65,536 independently counted tokens; none came from the prefix cache. Each cold
 request generated 128 committed outputs. The continuation retained 65,663 tokens,
@@ -144,22 +164,25 @@ memory allowance, host-reserve reduction or quantization change was used.
 
 | Run | Cold prefill | Cold decode | Continued decode | Acceptance, cold / continued |
 | --- | ---: | ---: | ---: | ---: |
-| CPU-sampled control, no GPU tracing | **128.4106 s / 510.36 TPS** | **11.80 TPS** | **14.77 TPS** | 0.750 / 0.976 |
-| GPU/API/ROCTx trace, also CPU sampled | 142.8800 s / 458.68 TPS | 10.58 TPS | 9.89 TPS | 0.800 / 0.745 |
+| Earlier CPU-sampled control, no GPU tracing | 128.4106 s / 510.36 TPS | 11.80 TPS | 14.77 TPS | 0.750 / 0.976 |
+| Earlier GPU/API/ROCTx trace, also CPU sampled | 142.8800 s / 458.68 TPS | 10.58 TPS | 9.89 TPS | 0.800 / 0.745 |
+| Latest integrated control, no tracing/sampling | 131.3118 s / 499.09 TPS | 10.06 TPS | 10.67 TPS | 0.580 / 0.630 |
+| **Fresh GPU/API/ROCTx trace of updated binary**, no CPU sampling | **147.7629 s / 443.52 TPS** | **9.91 TPS** | **12.93 TPS** | **0.691 / 0.953** |
 
-The control agrees closely with the preceding 510.395 TPS qualification. Its
-cold decode takes 10.8505 seconds and continuation takes 4.3343 seconds. Reported
-TPS includes the first output supplied by prefill; excluding it gives 11.70 and
-14.54 TPS respectively, so the result is not an artifact of that convention.
+Reported decode TPS includes the output supplied by prefill. The component
+round calculations exclude that output, leaving 127 cold and 63 continued
+outputs. The latest untraced integrated control is the source of the overall
+gap table above; traced timings are the source of the component tables below.
 
-GPU tracing increased cold prefill time by about 11.3%. Decode acceptance also
-changed, so its slowdown cannot be assigned entirely to instrumentation. This is
-an adaptive mixed-precision runtime, not a fixed token-stream reproduction test.
-**Do not apply a uniform overhead correction to the component numbers below.**
-They are measured under tracing; the control supplies production-rate context.
-In particular, traced GPU time can exceed the normal run's entire wall time.
+The fresh traced prefill is **12.5% slower** than the latest untraced prefill.
+Decode acceptance also changes: the traced continuation has much higher
+acceptance and higher TPS despite instrumentation. Adaptive residency can change
+the native/compact expert mix, and generated streams differ. **Do not apply a
+uniform overhead correction or attribute every cross-run difference to kernels.**
+The old trace also included CPU sampling; the new trace does not. These are
+representative measurements, not confidence intervals.
 
-Every case in both runs retained all 7,680 baseline groups, with zero expert demand
+Every case in these runs retained all 7,680 baseline groups, with zero expert demand
 loads/waits, baseline reclamation and process swap. “Cold” means no cached prompt
 KV, not a flushed filesystem or Engram cache. These runs do not establish cold-NVMe
 performance for arbitrary prompts.
@@ -227,54 +250,69 @@ storage and overlap limits are discussed below.
 
 ## Where prefill time goes
 
-The following is the complete cold-prefill trace envelope, including request
-setup and the final held-back token. It is 143.308 seconds versus the native
-prefill timer's 142.880 seconds. Kernels occupy 137.436 seconds. Their summed time
-and union differ by only 44 microseconds, so adding these GPU buckets is valid
-for this recorded workload.
+This is the **fresh updated-binary** cold-prefill trace envelope, including
+request setup and the final held-back token: **148.130 seconds**, versus
+147.7629 seconds on the native prefill timer. GPU kernels occupy
+**142.307 seconds**. Summed and union kernel time agree, so the
+following buckets are additive for this capture. The previous-trace column is
+historical context, not a fixed expert-version or numerical-workload A/B.
 
-The right-hand column is **one proposed allocation**, not a prediction or a
-claim that each improvement is available. It totals the 87.381-second budget
-required for 65,536 / 750 TPS, including the outside-kernel allowance.
+The target allocation retains the original **87.381-second** total budget for
+65,536 / 750 TPS. The required speedup is now calculated from the fresh measured
+cost divided by that component's proposed allocation.
 
-| Component | Measured traced seconds | Example 750 TPS budget, seconds | Required speedup |
+| Component | Previous trace, seconds | Fresh trace, seconds | 750 TPS budget, seconds | Further speedup needed |
+| --- | ---: | ---: | ---: | ---: |
+| Bulk routed expert FFN, including fused work/routing | 52.873 | **56.779** | 31.000 | **1.83×** |
+| Other linear dispatches: projections, shared FFN, heads and conversions | 37.899 | **38.336** | 24.000 | **1.60×** |
+| Attention dispatches | 28.430 | **28.908** | 19.000 | **1.52×** |
+| Indexer scoring | 3.487 | **3.479** | 2.300 | **1.51×** |
+| HC mixing | 4.962 | **4.971** | 3.200 | **1.55×** |
+| Other GPU work: norms, layout/copy, top-k and elementwise | 9.784 | **9.834** | 5.000 | **1.97×** |
+| Outside kernel execution | 5.872 | **5.823** | 2.881 | **2.02×** |
+| **Total envelope** | **143.308** | **148.130** | **87.381** | **1.70× traced** |
+
+The traced envelope needs **60.75 seconds removed**; the latest
+normal run needs **43.93 seconds removed**. The latter is the
+production-rate gap. Trace overhead is not uniformly distributed across the
+buckets, so the two gaps must not be conflated.
+
+The first three GPU buckets consume
+**87.2%** of kernel
+time. Eliminating all outside-kernel time would save only 5.82
+seconds. Large improvements must include the GPU calculations themselves.
+
+Bulk FFN time increased by **3.906 seconds** in
+this capture. In particular, kernels named `ds41_bulk_native_*` account for
+**8.306 seconds versus 0.632 seconds** previously. The native gate/up and down
+kernels themselves account for 7.748 seconds in the new trace. The adaptive
+runtime uses the best loaded expert version, so more native FP4 work can change
+both cost and numerical outputs without changing the precision policy. This is
+not evidence that the new compact decode fusion slowed bulk prefill: that
+fusion does not implement the bulk path. It also prevents claiming a controlled
+prefill regression or improvement from the aggregate comparison alone.
+
+Representative current kernels:
+
+| Kernel, shortened name | Calls | Fresh total seconds | Median call, ms |
 | --- | ---: | ---: | ---: |
-| Bulk routed expert FFN, including fused work/routing | 52.873 | **31.0** | 1.71× |
-| Other linear dispatches: projections, shared FFN, heads and conversions | 37.899 | **24.0** | 1.58× |
-| Attention dispatches | 28.430 | **19.0** | 1.50× |
-| Indexer scoring | 3.487 | **2.3** | 1.52× |
-| HC mixing | 4.962 | **3.2** | 1.55× |
-| Other GPU work: norms, layout/copy, top-k and elementwise | 9.784 | **5.0** | 1.96× |
-| Outside kernel execution: transfers, submission, scheduling and waits | 5.872 | **2.881** | 2.04× |
-| **Total envelope** | **143.308** | **87.381** | **1.64× traced** |
+| D512 streaming attention, 2 groups / 16 waves | 32 | 0.666 | 20.560 |
+| Routed fused gate/up GLU, BN128 | 340 | 22.843 | 69.568 |
+| Routed down projection, BN128 | 340 | 13.921 | 42.393 |
+| Native FP4 bulk gate/up | 340 | 5.125 | 10.805 |
+| Native FP4 bulk down | 340 | 2.623 | 5.641 |
+| Prefill indexer WMMA | 8 | 0.009 | 0.938 |
 
-Normal production needs about **41.03 seconds** removed from 128.4106 seconds.
-The traced envelope needs 55.93 seconds removed; the distinction is why the table
-is a conservative budgeting exercise rather than a normal-build prediction.
+BLAS-named `Cijk` kernels total **30.434 seconds**, already included in
+these buckets. Standalone dequantization kernels total 1.466 seconds;
+weight decoding fused into FFN kernels is additional and not separately timed.
+Neither count is an extra cost to add to the table.
 
-The first three GPU buckets consume **86.7% of GPU kernel time** (83.2% of the
-traced prefill envelope). Even
-eliminating all outside-kernel time would save only 5.87 seconds in this trace.
-Attention alone is smaller than the normal 41-second gap. Optimizing only the
-FFN would require a very large improvement, not a few-percent tile tweak.
+## Original trace: linear work split by matrix shape and vocabulary output
 
-Some representative kernels show where the large GPU buckets originate:
-
-| Kernel, shortened name | Calls | Total seconds | Median call, ms |
-| --- | ---: | ---: | ---: |
-| D512 streaming attention, 2 groups / 16 waves | 308 | 27.147 | 91.508 |
-| Routed fused gate/up GLU, BN128 | 340 | 25.223 | 76.719 |
-| Routed down projection, BN128 | 340 | 15.525 | 47.184 |
-| Routed fused gate/up GLU, BN64 | 340 | 4.851 | 13.596 |
-| Prefill indexer WMMA | 53 | 3.473 | 64.424 |
-
-All BLAS-named `Cijk` kernels together account for 30.025 seconds. This is part
-of the dispatch buckets, not additional time. Standalone dequantization kernels
-account for 1.446 seconds, but that is **not total quantization overhead**:
-weight decoding inside fused FFN kernels is not separately timed. Removing a
-visible cast or standalone dequantizer cannot plausibly supply the whole target.
-
-## Linear work split by matrix shape and vocabulary output
+This subsection retains the **original pre-change trace's** detailed shape
+breakdown. Its 37.899-second / 61.837-ms totals and per-output shape costs are
+historical; use the fresh component tables for the current total linear cost.
 
 The linear bucket contains substantially different workloads. A hidden-state
 projection maps one feature vector to another; a vocabulary head expands a
@@ -389,57 +427,100 @@ and [per-shape results](/home/llm-server/.cache/ds41-runs/profile-750-20/linear-
 are retained with the profiling evidence. Shape thresholds are analytical labels,
 not changes to runtime dispatch or new performance budgets.
 
-## Decode: a round is not a token
+## Decode: fresh round and output budgets
 
-The cold request's trace contains **55 speculative rounds**, committing 127 outputs
-after the initial prefill-produced output: **2.309 outputs per round**. The round
-envelope is 12.0939 seconds, or **219.89 ms/round**. Continuation contains 28 rounds
-and 63 subsequent outputs: **2.25 outputs/round**, at 230.98 ms/round. These yields
-are specific to the traced runs; they must not be silently transferred to the
-control's higher-acceptance continuation.
+The fresh cold trace contains **60 speculative rounds** committing 127
+outputs after the prefill-produced output: **2.117 outputs/round**.
+The round envelope is **12.9084 seconds / 215.14 ms per round**.
+The old trace committed the same 127 outputs in 55 rounds: 2.309 outputs/round
+and 219.89 ms/round. Thus round time fell **2.16%**,
+but outputs/round fell **8.33%**. Time per
+committed output rose from 95.23 to **101.64 ms**.
 
-At the observed yields, 20 TPS requires a round within **112.5–115.5 ms**. Here is
-an illustrative **111 ms** allocation, sufficient for about 20.3 TPS at a yield
-of 2.25. Again, these are engineering targets, not demonstrated improvements.
+At this fresh yield, 20 TPS requires **105.83 ms/round**, or **50 ms per
+committed output**. The updated allocations preserve the original relative
+budget shares (36:30:17:7:11:10) and rescale their sum to the new round budget.
+They are illustrative allocations, not predictions of attainable kernel speeds.
 
-| Component | Cold trace, ms/round | Example budget, ms/round | Required speedup |
-| --- | ---: | ---: | ---: |
-| Linear work, including target and draft/head work | 61.84 | **36** | 1.72× |
-| Adaptive expert FFN | 52.07 | **30** | 1.74× |
-| Attention | 29.41 | **17** | 1.73× |
-| Indexer scoring | 12.68 | **7** | 1.81× |
-| Other GPU work, including HC/layout/elementwise | 21.86 | **11** | 1.99× |
-| Outside kernel execution | 42.03 | **10** | 4.20× |
-| **Total** | **219.89** | **111** | **1.98× traced** |
+| Component | Previous trace, ms/round | Fresh trace, ms/round | 20 TPS budget at current yield, ms/round | Further speedup needed |
+| --- | ---: | ---: | ---: | ---: |
+| Linear work, including target and draft/head work | 61.84 | **57.90** | 34.32 | **1.69×** |
+| Adaptive expert FFN | 52.07 | **46.03** | 28.60 | **1.61×** |
+| Attention | 29.41 | **29.84** | 16.21 | **1.84×** |
+| Indexer scoring | 12.68 | **12.75** | 6.67 | **1.91×** |
+| Other GPU work, including HC/layout/elementwise | 21.86 | **22.01** | 10.49 | **2.10×** |
+| Outside kernel execution | 42.03 | **46.61** | 9.53 | **4.89×** |
+| **Total** | **219.89** | **215.14** | **105.83** | **2.03× traced** |
 
-The cold trace spends **177.85 ms/round executing GPU kernels**. Even making all
-outside-kernel time free would give only about **13.0 TPS at the observed yield**.
-That is a bound within this instrumented workload, not an absolute hardware limit.
-It does establish that eliminating host submission gaps alone is insufficient.
+The expert FFN bucket fell **11.6% per round**,
+and linear work fell **6.4%**. These
+cross-run observations are consistent with component gains but do not isolate
+causality: token batches, acceptance and resident versions vary. Outside-kernel
+time increased from 42.03 to
+**46.61 ms/round**, offsetting part of the GPU gain.
+The remainder is not a pure CPU dispatch measurement; it includes gaps, transfers,
+scheduling, waits and instrumentation.
 
-Speculative yield changes the required latency substantially:
+For a comparison independent of the unit “round,” the same fresh costs are:
+
+| Component | Fresh ms/committed output | 20 TPS allocation, ms/output |
+| --- | ---: | ---: |
+| Linear work, including target and draft/head work | 27.36 | 16.22 |
+| Adaptive expert FFN | 21.75 | 13.51 |
+| Attention | 14.10 | 7.66 |
+| Indexer scoring | 6.02 | 3.15 |
+| Other GPU work, including HC/layout/elementwise | 10.40 | 4.95 |
+| Outside kernel execution | 22.02 | 4.50 |
+| **Total** | **101.64** | **50.00** |
+
+Combined linear plus adaptive expert FFN cost is **49.10 ms per committed
+output**, versus **49.33 ms** in the old trace. Their per-round gains were
+largely offset by the lower output yield. Doubling just those two buckets,
+with all other work and yield fixed, would reduce total time to about
+**77.09 ms/output / 12.97 TPS**, not 20 TPS. Reaching the target also requires
+less attention/indexer/support/submission work or a higher net speculative yield.
+This is arithmetic on the captured workload, not a prediction of a replacement
+implementation.
+
+GPU kernels alone take **168.53 ms/round**, exceeding
+the 105.83-ms target. Even eliminating all outside-kernel time would reach
+only about **12.56 TPS at this observed yield**. That is a
+bound for this instrumented workload, not an absolute hardware limit.
+
+The fresh trace contains **308,278 kernels / 5,138 per cold
+round**, versus 5,237 per round in the old trace. The new compact gate/up kernel
+is present in the trace; reduced kernel count and faster components have not
+removed the much larger verification budget gap.
+
+### Acceptance still changes the target
+
+The fresh continuation has **22 rounds / 63 subsequent outputs**,
+or **2.864 outputs/round**, at **224.77 ms/round**.
+Its 20 TPS budget is **143.18 ms/round**; current traced
+continuation needs 1.57× more throughput.
+It has higher acceptance than the normal continuation, which is why it must
+not replace the normal-run 1.904× requirement in the overall gap table.
 
 | Committed outputs per round | Round budget for 20 TPS |
 | ---: | ---: |
+| 1.5 | 75 ms |
 | 2.0 | 100 ms |
-| 2.25 | 112.5 ms |
+| 2.117, current cold trace | 105.83 ms |
 | 2.5 | 125 ms |
+| 2.864, current continued trace | 143.18 ms |
 | 3.0 | 150 ms |
 
-The formula is `TPS = committed outputs per round / seconds per round`.
-Increasing proposal width is not free: it increases draft, verification, attention,
-expert and journal work and can lower acceptance. A higher yield must be measured
-with its new round cost. The already high-acceptance control continuation also
-shows why “improve acceptance” is not a complete route to 20 TPS.
+`TPS = committed outputs per round / seconds per round`. More proposals can
+increase yield but also increase verification work and lower acceptance. The
+new table therefore uses the measured current yield rather than assuming the
+old 111-ms allocation still delivers 20 TPS.
 
-As a separate stage view, the cold trace's cumulative diagnostic at round 32
-reports roughly **199.8 ms verification**, **12.1 ms draft**, **8.8 ms head**,
-0.7 ms apply and 0.3 ms feature handling per round. This is a partial-request
-CPU-wall diagnostic, not another additive GPU breakdown. It suggests target
-verification dominates; making the draft and head free would still be far from
-halving the round. The linear bucket above already includes their kernels.
+## Original trace: dispatch, CPU, transfers and NVMe
 
-## Dispatch, CPU, transfers and NVMe
+The detailed CPU/copy attribution in this subsection belongs to the original
+profile. Current kernel counts and outside-kernel budgets are reported in the
+fresh decode section above. No new CPU samples or copy-engine attribution were
+collected for this table refresh.
 
 There are **288,055 GPU kernels over the 55 cold decode rounds**: about **5,237
 kernels/round**. Corresponding HIP calls include 247,286 `hipLaunchKernel` and
@@ -495,7 +576,8 @@ output, not model spills.
    The launch count and disabled replay justify this before more isolated 2%
    kernel tweaks. A meaningful result would reduce outside-kernel time toward
    10–15 ms/round and also remove small GPU operations. That still needs faster
-   linear, FFN and attention work to reach the low-yield 111 ms budget.
+   linear, FFN and attention work to reach the current cold-trace 105.83 ms
+   budget.
 2. **For prefill, seek materially better FFN and projection dataflows.** A budget
    near 31 seconds FFN and 24 seconds other linear work requires much more than
    selecting a nearby launch geometry. Use actual routing distributions: existing
@@ -532,7 +614,34 @@ would test whether the necessary trajectory exists before a broader rewrite.
 No implementation work was performed for the original profile analysis. The
 subsequent matrix-operation campaign is recorded separately above.
 
-## Evidence, reproducibility and limits
+## Fresh profile evidence for the updated tables
+
+The updated component tables come from
+`~/.cache/ds41-runs/matmul-profile-updated/`. The checked-in
+[component costs, target allocations and provenance](evidence/component-budgets-updated-2026-10-22.json)
+retain full precision for recomputing the displayed ratios. `summarize.py` in
+that evidence directory maps the same GGML dispatch categories used by the
+original table; decode “other” includes HC. No microbenchmark percentage is
+subtracted from a profile measurement.
+
+The directory contains the timestamp-bracketing probe (`sdk-clock.json`), exact
+launcher (`gpu/run.py`), resolved configuration, raw CSV/Perfetto trace,
+`gpu/analysis.json`, request artifacts and serving metrics. The profiler SDK
+clock was verified as `CLOCK_MONOTONIC`; all analyzed CSV rows passed the
+parser. Source at launch was `5e42bb3` with documentation-only working changes.
+The executable and backend hashes exactly match the latest integrated control:
+`d776775db64339abdd5f8a85cdb44fc11e5a5bb69632fa48be73d24729cbda2e` and
+`6d50e39f608bc12d4a180f2e070947259ab08301c1cd3797edaf3d2cd4aea3b0`.
+
+Warmup, cold 64K and continuation completed, with all 7,680 baseline groups
+available and no expert demand waits or process swap. As in the original trace,
+the profiler finalized output after SIGTERM and GDB reported status 255. This
+is complete trace evidence, **not a new clean-shutdown qualification**; the
+untraced integrated run separately passed strict shutdown. Both the profiler
+and inference process have stopped. No runtime or kernel implementation changed
+for this table refresh.
+
+## Original profile evidence, reproducibility and limits
 
 Artifacts are under `/home/llm-server/.cache/ds41-runs/profile-750-20/`:
 

@@ -24,6 +24,10 @@ comparison. Four affected GPU fixtures, six BF16 head probes and 74 CPU checks
 pass. The server is stopped. The earlier measurements below remain historical
 qualification for their named binary, not measurements of the updated binary.
 
+The profile document now also contains a fresh updated-binary GPU trace,
+previous/current component costs and recalculated 750/20 target budgets. That
+trace is instrumented evidence, distinct from the untraced rates above.
+
 ## Earlier qualification boundary
 
 | Workload | Complete cold 64K prefill | Decode at 64K | Continued decode |
