@@ -9,6 +9,7 @@
 #include <cassert>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <optional>
 #include <unistd.h>
 #include <cmath>
@@ -161,6 +162,10 @@ int main(int argc, char **argv) {
     auto backend = ggml_backend_cpu_init();
 #else
     const bool cpu = argc == 2 && std::strcmp(argv[1], "--cpu") == 0;
+    // The physical workspace provider intentionally rejects automatic UMA.
+    // Select the same admitted placement contract as other provider fixtures
+    // before creating the HIP context; direct/GDB runs need no launcher env.
+    if (!cpu) setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     auto backend = cpu ? ggml_backend_cpu_init() : ggml_backend_cuda_init(0);
 #endif
     assert(backend);
