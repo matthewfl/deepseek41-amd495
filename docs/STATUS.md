@@ -91,6 +91,24 @@ this grants no synthetic memory credit and changes no live model allocation.
 The native translation unit and standalone helper smoke compiled/passed.
 An integrated residency/throughput result is still required.
 
+Post-profile changes are now in the production branch: unused preparation heap
+pages are returned at quiescent admission boundaries, startup can derive the
+existing 2,048-row topology before giving up compact expert coverage, and bulk
+FFN uses one BN128 tile for 65–127 routed rows instead of two BN64 tiles.
+The new topology retains all fixed KV/checkpoint/MTP buckets and the 8 GiB host
+guard. It is a real smaller staged graph, not a reduced accounting allowance.
+
+Qualification so far: full dependent server rebuild passed; actual authenticated
+HIP metadata sizing passed (3,072-row execution floor 12,334,473,216 bytes;
+2,048-row floor 10,568,921,088 bytes); nine focused CPU memory/admission tests
+passed; production-width native/compact/mixed FFN GPU checks passed under GDB.
+See [performance-bulk-tiles.md](performance-bulk-tiles.md) for synthetic timing
+results. The normal server run in
+`~/.cache/ds41-runs/readmission-qualification/server/` is still in progress;
+these component checks do not establish the requested TPS targets. A preceding
+trim-only attempt ended at its too-short cold-start observation deadline before
+any request and supplies no inference timing.
+
 The feature-complete notification has been sent. Audit and profile the complete
 implementation and write its component budgets before resuming performance
 optimization.
@@ -732,6 +750,24 @@ admission now releases unused host heap pages after maintenance quiescence;
 this grants no synthetic memory credit and changes no live model allocation.
 The native translation unit and standalone helper smoke compiled/passed.
 An integrated residency/throughput result is still required.
+
+Post-profile changes are now in the production branch: unused preparation heap
+pages are returned at quiescent admission boundaries, startup can derive the
+existing 2,048-row topology before giving up compact expert coverage, and bulk
+FFN uses one BN128 tile for 65–127 routed rows instead of two BN64 tiles.
+The new topology retains all fixed KV/checkpoint/MTP buckets and the 8 GiB host
+guard. It is a real smaller staged graph, not a reduced accounting allowance.
+
+Qualification so far: full dependent server rebuild passed; actual authenticated
+HIP metadata sizing passed (3,072-row execution floor 12,334,473,216 bytes;
+2,048-row floor 10,568,921,088 bytes); nine focused CPU memory/admission tests
+passed; production-width native/compact/mixed FFN GPU checks passed under GDB.
+See [performance-bulk-tiles.md](performance-bulk-tiles.md) for synthetic timing
+results. The normal server run in
+`~/.cache/ds41-runs/readmission-qualification/server/` is still in progress;
+these component checks do not establish the requested TPS targets. A preceding
+trim-only attempt ended at its too-short cold-start observation deadline before
+any request and supplies no inference timing.
 
 The feature-complete notification has been sent. Preserve the existing failed
 behavioral screens and the successful cold-reuse, rollback, pressure/recovery,
