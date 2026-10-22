@@ -1,0 +1,238 @@
+# DS4.1 performance profile and target budgets
+
+Status: profiling and component budgets completed on 2026-10-21. The targets
+remain unmet together. Two attempted controls failed resident-coverage qualification;
+this report explicitly separates that capacity problem from measured kernel costs.
+
+## What was measured
+
+The feature-complete standalone server ran the official-checkpoint-derived
+DS4.1 Flash 1017 model on the AMD495/gfx1151 machine. The native source is
+`f7d662d`; its preceding functional qualification passed concurrent continuations,
+cancellation recovery and strict shutdown. The profiling changes add optional
+ranges without changing kernels, precision, graph selection or synchronization.
+
+This run used the normal production memory policy: 73,728 context capacity,
+concurrency two configured, one active request, 32 threads and MTP enabled.
+All 7,680 compact baseline groups were initially resident. Expert weights retain
+the adaptive compact baseline plus opportunistic native FP4 upgrades; the draft
+uses its native prepared representation. Compressed KV remains F16. The run did
+not use a diagnostic memory allowance or timing overlay.
+
+ROCm's collector recorded kernel durations, grid/workgroup dimensions, HIP/HSA
+API calls, transfers and application ranges. The application labels record GGML
+dispatch operations and tensor shapes. `perf` sampled user-space CPU stacks at
+99 Hz. A separate one-second monitor recorded per-thread CPU, faults and I/O.
+The collector used the host's `/opt/rocm/lib` HIP runtime, verified from the live
+process mappings. Its SDK clock was directly bracketed against Linux clocks;
+`CLOCK_MONOTONIC` matches the trace, while `CLOCK_MONOTONIC_RAW` does not.
+
+The raw artifacts are under `~/.cache/ds41-runs/profile-current/`. The full trace
+is `full/server_results.pftrace`; measured analysis is
+`full/analysis-spatial-phases.json`, with host analysis in
+`full/cpu-io-notes.md`. Collection commands, resolved configuration, binary hashes,
+request messages and process identity accompany them. These are local artifacts,
+not dependencies of the serving project.
+
+## End-to-end results and instrumentation overhead
+
+| Profiled request | Prompt / actually computed | Committed outputs | Native prefill | Native decode | MTP acceptance |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Warm short | 1,024 / 1,024 | 32 | 6.381 s | 11.435 TPS | 0.850 |
+| Cold 64K | 65,536 / 65,536 | 128 | 158.075 s, 414.588 TPS | 9.997 TPS | 0.769 |
+| Continuation | 65,672 / 9 | 64 | 1.191 s | 10.789 TPS | 0.822 |
+
+The continuation retained 65,663 cached tokens. Its nine-token prefill is an
+incremental operation, not a cold 64K prefill measurement. Decode counts committed
+outputs, including the first output supplied from prefill, and excludes rejected
+speculative proposals.
+
+Two controls used GPU inference on the same binary with ROCm tracing and
+application ranges disabled; `perf` CPU sampling remained enabled. Neither
+qualified for scored comparison because compact baseline coverage was incomplete.
+The first stopped before requests. The second waited for recovery and ran one
+explicitly unscored 1K prewarm, but coverage deteriorated. No matched normal-runtime
+control or net instrumentation-overhead estimate is available. Repeating controls
+indefinitely would hide the more important capacity problem described below.
+
+Instrumentation materially changes CPU activity: approximately 80% of sampled
+stacks in the full trace include ROCm profiler code. Four queue-interposition
+threads dominate its CPU samples. Those costs must not be described as application
+optimization opportunities. GPU timings below are measured under instrumentation;
+a qualified control is still needed to interpret their relation to normal wall time.
+Speculative yield and resident versions would also confound comparisons; there
+is no justified per-component instrumentation correction factor.
+
+## Where GPU time goes
+
+These are correlated **GGML dispatch-group** kernel times. A dispatch can fuse
+operations, so the labels describe the starting group, not isolated mathematical
+operations. GPU durations and interval unions agree in these measured phases:
+there was effectively no overlapping kernel execution to subtract. CPU scopes
+are nested and must not be added to these GPU totals.
+
+| Component | Complete cold prefill GPU seconds | Cold decode GPU ms / committed output | Continued decode GPU ms / committed output |
+| --- | ---: | ---: | ---: |
+| Bulk expert FFN | 61.060 | — | — |
+| Other linear projections / GEMMs (`MUL_MAT`) | 40.186 | 27.600 | 25.443 |
+| Adaptive expert FFN | — | 23.477 | 22.403 |
+| Flash attention / KV access | 29.453 | 13.155 | 11.661 |
+| Indexer scoring | 3.569 | 5.575 | 5.367 |
+| Hyper-connections (`DS4_HC`) | 5.002 | 0.835 | 0.778 |
+| Other GPU work | 9.997 | 8.942 | 8.431 |
+| **All GPU kernels** | **149.267** | **79.584** | **74.083** |
+| Phase wall time outside GPU kernel intervals | **9.237 s** | **20.426 ms** | **18.514 ms** |
+
+The prefill marker envelope is 158.504 s, slightly wider than the server's native
+158.075 s timer. The cold decode round envelope is 12.801 s, versus native
+12.804 s. Continued rounds occupy 5.926 s, versus native 5.932 s. Different timer
+boundaries account for these small differences. The per-output columns divide by all 128/64 committed outputs, including the
+first output from prefill. The decode rounds themselves produce 127/63 outputs:
+cold round-only throughput is 9.921 TPS and continued round-only throughput is
+10.631 TPS. This normalization difference must remain visible near the target.
+The residual outside GPU kernels contains CPU work, queue gaps, synchronization and I/O dependency waits; it is not
+all dispatch overhead and is not a dependency-derived critical-path calculation.
+
+The large prefill opportunities are bulk expert FFN, linear projections and
+attention, together 130.699 GPU seconds. Optimizing a tiny normalization kernel
+cannot close the prefill gap by itself. Decode is more balanced: both expert and
+non-expert matrix work matter, followed by attention and the host/queue residual.
+
+### Representative expensive kernels and shapes
+
+The complete per-kernel count, sum and duration quantiles are retained in the
+analysis JSON and `full/kernel-breakdown.csv`. The following totals cover the whole profiled cold request,
+including its decode; the phase table above separates them.
+
+| Kernel family / specialization | Calls | Total GPU time | Measured dispatch context |
+| --- | ---: | ---: | --- |
+| `ds4_flash_attn_d512_streaming_wmma_kernel<2,true,true,16>` | 428 | 28.067 s | Prefill attention; head dimension 512 |
+| `mmb_routed_glu_kernel<128,128,32,64,48,true>` | 473 | 20.531 s | `DS41_BULK_FFN` |
+| `mmb_routed_glu_kernel<64,64,16,32,48,true>` | 473 | 14.283 s | `DS41_BULK_FFN` |
+| `mmb_routed_kernel<128,128,32,64,42,false>` | 473 | 12.596 s | `DS41_BULK_FFN` |
+| `mmb_routed_kernel<128,64,32,32,42,false>` | 473 | 9.743 s | `DS41_BULK_FFN` |
+
+For the common bulk FFN dispatch, hidden activations are F32 `[5120,3072]`,
+routed IDs are I32 `[6,3072]`, and route weights are F32 `[6,3072]`. Examples of
+linear dispatches include MXFP8 weights `[8192,5120]` with F32 activations
+`[8192,3072]`, and batched MXFP8 `[4096,1024,8]` with F32
+`[4096,3072,8]`. These are interface/storage types; the dispatch label alone does
+not establish the internal arithmetic or accumulation type of every fused kernel.
+
+Vendor GEMM symbols beginning `Cijk_...` and routed `mmb_...` kernels must not be
+left in an unexplained generic bucket. Their correlated dispatch groups establish
+linear versus bulk expert work here. Captured graph replay has whole-graph
+attribution; capture-time host ranges are not replayed GPU node labels.
+
+## Long-context prefill and KV effects
+
+The final 1,024 prompt tokens span positions **64,512 to 65,536**: 1,023 rows in
+the last bulk chunk, followed by one held-back paged token. This is 63K→64K,
+not 64K→65K. Its observed CPU phase envelope is **6.326 s**, containing
+**5.916 s of GPU kernels**:
+
+| Component | GPU time in final 1,024-token envelope |
+| --- | ---: |
+| Bulk expert FFN | 2.746 s |
+| Other linear projections | 1.222 s |
+| Flash attention | 1.023 s |
+| Indexer scoring | 0.372 s |
+| Hyper-connections | 0.146 s |
+| Remaining GPU work | 0.408 s |
+
+Later layers execute truncated dependency cones; their row counts are not all
+1,023. This is the actual schedule, not padded synthetic work. The short envelope
+is not a substitute for the complete cold-prompt throughput. It confirms that KV
+attention/indexing is material at long context, while weight/expert computation
+still accounts for more GPU time.
+
+## Host execution, loading and memory
+
+The full profile records Engram reads on the asynchronous prefill stager and the
+bounded paged Engram worker. Paged reads retain the existing pinned scratch;
+completion is checked at the consumer boundary after independent CPU preparation.
+A dependency wait can remain even though disk reads execute on another thread.
+The Engram operation ranges include the admitted-scratch path, which previously
+bypassed some text logging.
+
+Resident expert access returns without demand I/O. Optional upgrades load in the
+background; pressure can retire them before baseline groups. Extreme missing
+baseline groups intentionally use the slow recovery path rather than rejecting
+a request. The previously qualified bounded pressure/rollback/restart evidence
+remains in STATUS.md; ordinary inference and that exceptional path are separate.
+
+Observed cold-phase per-thread counters include about 465,000 minor faults and
+zero major faults. The continuation has one observed major fault, on the
+inference thread. CPU-clock sampling does not identify that fault's instruction
+or backing file. Minor faults can be anonymous graph/scratch population; these
+counts do not prove that pinned weights swapped or faulted from disk. The
+sampled storage-read charge is only a few MiB and does not equal logical Engram
+traffic or io_uring traffic. Profiling output also contributes substantial writes.
+
+### Capacity-pressure diagnostic: the common path is not yet reliable
+
+The scored full profile had no expert demand loads, waits, reclamation or process
+swap. However, a subsequent same-build control exposed unstable baseline residency
+under the normal memory policy. At its first ready snapshot, 22 of 7,680 groups
+were missing and 437,944,320 bytes had been reclaimed. Waiting did not restore
+complete coverage. An unscored 1,024-token / 16-output prewarm then incurred
+477 demand-loaded groups (9,495,429,120 bytes), 19 demand waits totaling
+**14.726 seconds**, and cumulative baseline reclamation of 10,590,289,920 bytes.
+It finished with 54 groups missing. Its prefill was 19.930 s (51.379 TPS) and
+native decode 9.805 TPS; these are pressure diagnostics, not normal benchmark
+results. Evidence is in `control-settled/`, including `control-rejection.json`,
+`final-capacity-metrics.json` and `cpu-io-notes.md`.
+
+This is not evidence of swapping: process swap remained zero. It is evidence that
+the admission/reclamation/recovery policy can send an ordinary request into the
+intentionally slow emergency path. The precise accounting or headroom cause is
+not yet established. The first performance task is to reproduce and correct that
+behavior with small capacity-policy tests, then verify stable full coverage in a
+normal run. Do not lower the host safety margin or override memory pressure merely
+to obtain a passing benchmark. The common-case expert demand-wait budget is
+**zero**, with asynchronous upgrades continuing independently. Engram reads remain
+a separate, intentional dependency.
+
+## Target budgets and next experiments
+
+The hard requirements are **100 ms per committed decode output** and
+**131.072 s for the complete cold 65,536-token prefill**. A budget is a proposed
+allocation, not a measured optimized implementation. Normal-runtime budgets still need calibration against a qualified control; these
+allocations are engineering proposals, not demonstrated attainable timings.
+
+Decode must account for speculation. The cold trace has 57 rounds producing the
+remaining 127 outputs after the prefill output: **2.228 committed outputs/round**.
+At that acceptance, 10 TPS permits about 223 ms/round. A more useful engineering
+budget is **180 ms/round**, which still gives 10 TPS if the workload delivers only
+1.8 committed outputs/round (12.38 TPS at the observed 2.228 yield):
+
+| Component | Observed profiled ms/round | Proposed ms/round budget |
+| --- | ---: | ---: |
+| Linear projections / GEMMs | 61.98 | 50 |
+| Adaptive expert FFN | 52.72 | 45 |
+| Flash attention | 29.54 | 27 |
+| Indexer scoring | 12.52 | 12 |
+| Other GPU work | 21.95 | 20 |
+| Host/queue/wait residual | 45.87 | 26 |
+| **Total** | **224.58** | **180** |
+
+This budget needs roughly 20% less round time under the instrumented accounting.
+Some apparent host reduction may already be explained by removing the collector;
+a future qualified control must determine how much is an actual engine requirement. The
+budget does not assume that every workload has the same speculative acceptance.
+
+A proposed cold-prefill allocation, expressed against the measured profile,
+is 52 s bulk FFN, 34 s linear work, 22 s attention, 3 s indexer, 4.5 s
+hyper-connections, 8 s other GPU work and 7.572 s outside GPU kernels:
+**131.072 s total**. This asks the main bulk kernels for about 15% less time and
+attention for about 25% less time, rather than assuming many unrelated 2% gains
+will add up. The present evidence cannot establish how much of that gap is instrumentation.
+
+First correct unstable baseline residency and qualify a normal control. Then
+prioritize measured uninstrumented host gaps and the large routed bulk FFN /
+projection / attention groups. Reuse existing
+kernels where they fit the measured shapes. Qualify changes with small synthetic
+operator tests first, then the actual server at 64K. Preserve adaptive precision,
+pinning, asynchronous loading, KV reuse and multi-stream correctness. Do not
+claim progress by disabling those features or by counting speculative proposals
+as output tokens.

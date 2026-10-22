@@ -689,19 +689,19 @@ committed cold rollback recovery passed as recorded above.
 
 ## Remaining work, in order
 
-1. Finish the full design audit and collect a current CPU/GPU/I/O profile before
-   choosing performance changes: per-kernel times/shapes, CPU dispatch/scheduling,
-   transfers, cache reuse/loading, background workers, synchronous file operations
-   and page faults. Separate normal resident serving from emergency expert demand
-   loads and intentional Engram I/O. Keep overlapping work separate from the
-   critical path. Kernel attribution for captured replay must be reported at
-   graph level unless native graph-node correlation is actually established.
-2. Write the component breakdown and budgets for 100 ms per committed decode
-   token and 131.072 s per complete cold 65,536-token prefill, using measured
-   speculative acceptance. Profiler overhead needs a matching unprofiled control.
-3. Resume performance changes from that report. Latest normal cold/continued
-   decode is 10.989/9.582 TPS and complete cold prefill is 447.851 TPS. The targets
-   remain unmet together. Shared-map work is parked, not a missing feature.
+1. Profiling and the component/target budget report are complete: see
+   [performance-profile.md](performance-profile.md). The full resident trace
+   measured 414.588 cold-prefill TPS and native cold/continued decode
+   9.997/10.789 TPS. Round-only decode was 9.921/10.631 TPS. These are
+   instrumented measurements, not a new normal-runtime qualification.
+2. Fix unstable baseline residency before tuning kernels. Both same-build
+   control attempts failed coverage qualification; an unscored 1K prewarm
+   demanded 477 groups and spent 14.726 seconds waiting. The root cause is
+   not yet established. Preserve the host safety margin and pressure response.
+3. Qualify a resident control, then improve the large FFN/projection/attention
+   components against the report's proposed budgets. Latest earlier normal
+   cold/continued decode is 10.989/9.582 TPS and cold prefill 447.851 TPS.
+   Targets remain unmet together. Shared-map work remains parked.
 
 The feature-complete notification has been sent. Preserve the existing failed
 behavioral screens and the successful cold-reuse, rollback, pressure/recovery,
