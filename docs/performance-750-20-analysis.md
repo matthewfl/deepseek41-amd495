@@ -60,6 +60,67 @@ loads/waits, baseline reclamation and process swap. “Cold” means no cached p
 KV, not a flushed filesystem or Engram cache. These runs do not establish cold-NVMe
 performance for arbitrary prompts.
 
+## What the work categories mean
+
+A token is represented inside the model by a vector of numbers, called its
+hidden state. Each layer updates that vector in two main ways: attention brings
+in information from other token positions, and the feed-forward network (FFN)
+transforms the resulting vector using learned weights. DS4.1 also selects which
+history to attend to, routes tokens to experts, and mixes multiple residual
+streams. The profile separates these jobs to show where time goes.
+
+These are **execution buckets, not perfectly isolated mathematical operations**.
+The trace groups GPU kernels by their enclosing GGML dispatch; a fused dispatch
+can perform several operations. In particular, “linear” does not mean all matrix
+multiplication in the model, and it does not mean work proportional to context
+length. Expert FFN, attention and indexer scoring also contain matrix products,
+but their specialized dispatches are counted separately.
+
+| Category | What it computes | What distinguishes it |
+| --- | --- | --- |
+| **Linear work / other linear dispatches** | Learned projections: multiplying activation vectors by weight matrices, conceptually `y = W x`. This includes attention projections, shared FFN projections, output/vocabulary heads and associated conversions within these dispatches. Decode also includes draft-model and head work. | Primarily transforms features using model weights. It is distinct from the attention operation that searches and combines token history. “Other” excludes the separately counted routed-expert dispatches. |
+| **Routed expert FFN** | The router selects experts for each token. Each selected expert computes gate and up projections, applies a nonlinear gate, then computes a down projection. Its contribution is combined using routing weights. | Only selected experts execute for a token. The bulk prefill path groups tokens by expert to process larger batches. Its bucket includes fused activation, routing and weight-decoding work executed inside those dispatches. |
+| **Attention** | Compares a query with available keys, normalizes the scores and combines the corresponding values to retrieve information from history. DS4.1 uses its local/compressed history paths rather than treating all history as an ordinary dense KV array. | Reads token-dependent KV/history state. Its cost depends on the history actually visited, query count and attention layout. Producing queries/keys/values through learned projections is accounted for in their projection dispatches. |
+| **Indexer scoring** | Uses a smaller query/key representation to score compressed history rows, helping choose which history the sparse attention path should examine. | Selects useful history; it does not produce the final attention output. Scoring is separate from the later top-k selection and from the full attention calculation. It is unrelated to choosing MoE experts. |
+| **HC mixing** | Hyper-connection work mixes the model's multiple residual streams: it computes mixing/gating coefficients and combines the incoming state with sublayer results. | Controls how information moves between layers and residual streams. It is neither attention over tokens nor expert routing. The prefill table separates its identified mixing dispatches; the decode table includes them in “other GPU work.” |
+| **Other GPU work** | Normalization, top-k selection, activation/elementwise operations, tensor layout changes and copies that fall outside the preceding dispatch groups. | Supporting work can require many small launches and memory passes even when its arithmetic is small. Operations already fused into another bucket are counted there instead. |
+| **Outside kernel execution** | Time in the measured phase when no traced GPU kernel is executing: this can include transfers, host submission, scheduling, synchronization gaps and profiler overhead. | A wall-time remainder, not another GPU math operation and not a direct measurement of pure CPU dispatch cost. A synchronization API can also overlap GPU execution, so its API duration must not be added again. |
+
+For example, attention first needs learned projections to form its inputs
+(**linear**), may score and select useful compressed history (**indexer scoring**
+and **top-k**), and then reads and combines that history (**attention**). The layer
+also runs shared and routed feed-forward paths (**linear/shared FFN** and
+**expert FFN**) and updates its residual streams (**HC mixing**). This is a
+conceptual dependency guide, not an assertion that the implementation executes
+each bucket once in that exact order; fusion and DS4.1's staggered mixing change
+the actual schedule.
+
+Two distinctions matter when interpreting the bottlenecks:
+
+- **Shared FFN versus routed experts:** shared weights process every token;
+  routed weights process the subset sent to each expert. Both do gate/up/down
+  computation, but the profile puts shared projections in linear work and
+  specialized routed computation in expert FFN. Adding the two measures more of
+  the model's feed-forward cost than either bucket alone.
+- **Indexer versus MoE router:** the indexer selects historical positions for
+  attention; the router selects neural-network experts for the current token.
+  They select different things and do not replace one another.
+
+During **prefill**, thousands of query tokens can be processed together, making
+large batched matrix operations important. During **decode**, there are only a
+few new query tokens per speculative round, but they consult an already long
+history. Weight access, KV/indexer reads and many small launches can then become
+more prominent. The draft proposes tokens and the target verifies them; both
+contribute work, while only committed output tokens count toward TPS. That is
+why the decode table measures milliseconds per round before converting to TPS.
+
+Engram lookup and expert loading are additional storage activities, not synonyms
+for attention or FFN math. Engram retrieves learned lookup-table data through
+asynchronous workers. Expert loading makes weight versions resident; expert FFN
+then computes with those weights. This trace had no expert demand loads or waits,
+so the FFN time is not time spent waiting for experts to arrive from NVMe. The
+storage and overlap limits are discussed below.
+
 ## Where prefill time goes
 
 The following is the complete cold-prefill trace envelope, including request
