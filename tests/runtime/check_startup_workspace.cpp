@@ -123,6 +123,24 @@ int main() {
         immutable, 50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
     assert(floor_partial.baseline.partial && floor_partial.baseline.resident_limit == 30 * GiB);
     assert(floor_partial.workspace.execution == 10 * GiB);
+    // Select a smaller *derived topology* before partial baseline admission.
+    // Fixed coexistence buckets remain identical; the second topology recovers
+    // full coverage at a host capacity where the original floor loses experts.
+    const auto smaller_topology = with_derived_execution_workspace(derived, {true, 8 * GiB});
+    const uint64_t tight_host = immutable + fixed_workspace + 50 * GiB + 8 * GiB;
+    const auto large_partial = admit_startup_workspace(derived, tight_host, immutable,
+        50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    const auto smaller_full = admit_startup_workspace(smaller_topology, tight_host, immutable,
+        50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    assert(large_partial.baseline.partial && large_partial.baseline.resident_limit == 48 * GiB);
+    assert(!smaller_full.baseline.partial && smaller_full.baseline.resident_limit == 50 * GiB);
+    assert(startup_workspace_fixed_bytes(smaller_full.workspace) == fixed_workspace);
+    // The original floor cannot fit even the minimum layer, while the smaller
+    // topology safely admits it without relaxing immutable/host reservations.
+    const auto minimum_only = admit_startup_workspace(smaller_topology,
+        immutable + fixed_workspace + 8 * GiB + 5 * GiB, immutable,
+        50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    assert(minimum_only.baseline.partial && minimum_only.baseline.resident_limit == 5 * GiB);
     const auto legacy_floor = admit_startup_workspace(
         with_mtp, immutable + fixed_workspace + 50 * GiB + 20 * GiB,
         immutable, 50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);

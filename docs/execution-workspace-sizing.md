@@ -189,8 +189,13 @@ Already materialized target weights are represented by that sample. The full
 future workspace bank, shared MTP weights, session/quality reservations and the
 unchanged 8 GiB host guard must still fit.
 
-This re-admission applies when the loader established complete baseline coverage;
-startup that already required partial coverage retains its existing policy.
+Before allocating target weights, the loader also tries the authenticated
+2,048-row topology when the 3,072-row floor would require partial baseline
+coverage. It releases temporary metadata before refreshing the admission sample.
+The smaller floor can preserve full coverage or increase the admitted baseline;
+partial coverage remains available when even that working set does not fit.
+Post-materialization re-admission then applies when the loader established full
+coverage.
 If the admitted 3,072-row topology no longer fits with complete baseline coverage,
 startup derives the same authenticated graph-owner bounds at the existing
 2,048-row topology and selects it only if a fresh physical sample fits. It
