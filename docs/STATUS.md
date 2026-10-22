@@ -6,6 +6,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
+The latest normal-policy run, native source `a1a7721`, completed all checks in
+`~/.cache/ds41-runs/engram-sharing/server/`. Actual cold 65,536-token prefill took
+143.0422 seconds (**458.159 TPS**); 128 committed outputs decoded at **10.814 TPS**.
+Continuation reused 65,663 prompt tokens, computed nine more, and decoded 64
+outputs at **14.518 TPS**. Speculative acceptance was 0.7053 and 0.9535 respectively.
+Counting only post-prefill outputs gives 10.730 and 14.291 TPS. Internal prefill
+used 3,072 rows, with two serving slots configured and one active for these rates.
+
+Cold/continued two-stream screens, cancellation followed by a fresh request,
+a subsequent tail prompt and strict shutdown all passed in that same process.
+All 7,680 compact baseline groups stayed resident after every case; demand loads,
+waits, baseline reclamation and process swap stayed zero. The native process exited
+normally under GDB. Binary SHA-256:
+`10160762b04fb1947661f5c668035f9d58a6add24ed5117ad35c80ac3e2f12fe`.
+Shared Engram scratch, pinned metadata and largest-fit tier selection therefore
+have integrated lifecycle evidence. Prefill remains below target by **11.9702
+seconds** per cold 64K prompt. No performance-goal notification has been sent.
+
 **Feature implementation, functional qualification and the requested profiling
 report are complete.** Performance work is underway; see
 [performance-profile.md](performance-profile.md) for measured component times,
@@ -671,19 +689,19 @@ These limits remain distinct from the successful exceptional demand-path tests.
 The current shared Engram/attention/FFN arena and largest-physical-tier policy
 retain producer-derived ownership bounds and the 8 GiB host guard. All 88 CPU
 checks, focused GPU fixtures and authenticated metadata sizing have passed.
-Current-build normal 64K throughput, resident coverage and affected full-server
-lifecycle qualification are still pending; earlier feature proofs do not qualify
-the new arena and metadata ownership paths by themselves.
+The current normal 64K run also passed resident coverage, continued/concurrent
+serving, cancellation and strict shutdown as recorded above. Broader pressure and
+adaptive-quality evidence remains separate from this throughput run.
 
 | Area | Implemented and qualified behavior | Remaining qualification or scope |
 | --- | --- | --- |
-| Standalone serving | Official-checkpoint preparation, native execution and HTTP serving are owned here. Framing, streaming, worker exception handling and cancellation have component tests; real two-stream cold/continued behavior and strict shutdown passed. | Repeat affected lifecycle checks on the shared-arena build. |
+| Standalone serving | Official-checkpoint preparation, native execution and HTTP serving are owned here. Framing, streaming, worker exception handling and cancellation have component tests; real two-stream cold/continued behavior and strict shutdown passed. | Shared-arena cold/continued/concurrent/cancel/shutdown checks passed; broader throughput at concurrency remains separate. |
 | Preparation and precision | Official BF16/FP8 values and scales are preserved in supported layouts. Compact baseline uses IQ2_XXS gate/up and Q2_K down; native FP4 upgrades preserve scales. Engram stays on NVMe with bounded asynchronous readers. | Broad whole-model quality remains unqualified; expert-local NMSE and narrow behavioral screens establish narrower results. |
 | Adaptive experts | Background promotion and per-invocation leases protect selected versions. Severe-pressure missing groups demand-load rather than skip computation. Real optional-before-baseline reclamation and baseline recovery passed in separate evidence. | One combined pressure case has not established receipt overlap with active execution plus routed demand waits. |
-| Memory ownership | Admitted pinned/native owners and Linux MemAvailable, PSI and ancestor cgroup signals drive bounded residency. Real demand/recovery passed without swap. Current producer sizing, borrowed-arena ownership and pinned Engram metadata passed focused checks. | Normal shared-arena 64K residency and full-server teardown remain pending. |
+| Memory ownership | Admitted pinned/native owners and Linux MemAvailable, PSI and ancestor cgroup signals drive bounded residency. Real demand/recovery passed without swap. Current producer sizing, borrowed-arena ownership and pinned Engram metadata passed focused checks. | Normal shared-arena 64K residency and full-server teardown passed; combined pressure/demand scope remains separate. |
 | KV and prefix reuse | Serial and paged continuation retain compatible KV independently of expert versions. Two-stream 64K AR continuation and later two-decoder MTP prefix/behavior screens passed. | Current-build concurrent performance is not qualified; very long restored suffixes still use gathered prefill. |
 | Cold prefill | Dependency-cone planning and bulk checkpoint/resume reduce redundant rows. The existing 4096/3072/2048 tiers now select the largest physical fit while preserving all fixed reservations. | Complete cold 64K prefill must reach 500 TPS under normal production policy. |
-| MTP | Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling and final-q1 handoff are implemented. Resident normal 64K cold/continued decode passed at 11.163/13.110 TPS. | Preserve decode and residency on the shared-arena build; configured concurrency is separate from concurrent throughput. |
+| MTP | Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling and final-q1 handoff are implemented. Resident normal 64K cold/continued decode passed at 11.163/13.110 TPS. | Shared-arena 64K decode and residency passed; configured concurrency is separate from concurrent throughput. |
 | Idle learning | Real activations improved separate current/older held-outs, persisted and published a candidate, and passed one cold-process same-ID revalidation/reuse. Bounded discovery resumes during idle without more traffic. | Long-run adaptation and whole-model quality remain unqualified. |
 | Rollback | Durable asynchronous rollback, version checks and quarantine recovery are implemented. One actual committed cold recovery passed; interrupted-intent paths have component tests. | Interrupted-intent recovery has no corresponding full-model qualification. |
 
@@ -737,11 +755,12 @@ committed cold rollback recovery passed as recorded above.
 
 1. Preserve the now-qualified resident decode path (11.163 cold / 13.110
    continued TPS at actual 64K). Common-case expert demand waits must remain zero.
-2. Improve complete cold prefill from 430.223 TPS to at least 500 TPS. The
-   remaining measured wall-time gap is 21.2584 seconds. Engram now shares the
+2. Improve complete cold prefill from 458.159 TPS to at least 500 TPS. The
+   remaining measured wall-time gap is 11.9702 seconds. Engram now shares the
    serial attention/FFN arena on the qualified path, and startup selects the
    largest physically fitting supported batch. Focused ownership and sizing
-   checks passed; normal 64K performance and lifecycle qualification are pending.
+   checks and normal 64K residency/lifecycle qualification passed; prefill still
+   misses the throughput target.
    The host margin and producer-derived bounds remain unchanged.
 3. Continue representative operator checks before expensive model runs, then
    qualify the final implementation's actual 64K throughput and affected
