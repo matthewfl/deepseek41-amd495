@@ -1,10 +1,17 @@
 # Current state
 
-Updated 2026-10-21. The intended system is described in [design.md](design.md).
+Updated 2026-10-21 (local time). The intended system is described in [design.md](design.md).
 This is a current review, not a chronological work log; earlier details remain
 in Git. Component correctness and full-model qualification are distinguished below.
 
 ## Current qualification boundary
+
+**Current priority: finish features before further TPS optimization.** Promotion
+ranking still needs per-expert measured approximation error/loading cost; saved
+artifact discovery needs bounded progress beyond 1,024 entries; full-server
+workspace teardown still reports outstanding tickets. These are open functional
+items, not merely missing benchmarks. The shared-map optimization is parked on
+its worktree; it is not part of the current server.
 
 - **Current normal 64K result:** native product `a29af4c` includes batched
   q2/q3 attention, four-checkpoint paged retention, width-cost persistence on
@@ -40,8 +47,10 @@ in Git. Component correctness and full-model qualification are distinguished bel
   and matching metrics, and GDB log. Its six coherent-build lifecycle controls
   are in `lifecycle-integrated/cost-persistence/`. There is no timing overlay or
   diagnostic execution-memory override. The same process is being reused for
-  lifecycle checks before another native relink. Cold committed rollback has
-  now passed; active pressure qualification is still pending.
+  lifecycle checks before another native relink. Cold committed rollback and
+  the scoped active severe-pressure test have now passed. The process is stopped.
+  Full shutdown still reports outstanding workspace tickets; the earlier upload
+  staging fix was insufficient, despite its smaller regression passing.
 - **Subsequent bounded lifecycle checks:** The normal run completed a 32-request
   learning cohort plus its owner probe. It published and saved an improved compact
   candidate for layer 0/expert 237: current held-out NMSE improved from
@@ -529,6 +538,17 @@ The smaller allowance is not a production default or a universal shape bound.
 
 ## Implemented system
 
+The actual active severe-pressure run started with 705,576,960 physical optional
+bytes, witnessed a live HTTP request at limit onset, retired the optional payload,
+and then physically reclaimed 2,348,974,080 baseline bytes after a source-owned
+empty-optional-ledger grant. The 64-token request completed; quiet recovery
+restored all baseline groups and zero swap throughout. The limit was restored in
+`finally`. The grant was not proven to overlap the live request, and this run did
+not exercise routed expert demand waits; earlier demand-path evidence remains
+separate. Evidence: `paged-attention-batch/cost-persistence/active-severe-pressure.json`
+and `final-metrics.json`. Subsequent normal SIGTERM exit again reported outstanding
+workspace tickets, so full teardown remains open.
+
 The next coherent lifecycle build (`42db3e2`) passed eight focused checks:
 rollback state, reservation races/recovery, baseline admission/reclaim receipts,
 candidate restart, HTTP lifecycle, actual pinned-upload shutdown, actual GPU
@@ -597,28 +617,27 @@ overlays, stale owner CAS, durable commit retry and uncertain-intent abort befor
 terminal failure. Restart selection requires authentication and fresh local
 revalidation; full historical lineage is not retained across cold restarts.
 The strict restart qualifier requires a different verified process identity and
-matching resident artifact/generation advance. Full-model success is pending.
+matching resident artifact/generation advance. One actual cold reuse and one
+committed cold rollback recovery passed as recorded above.
 
-## Remaining qualification sequence
+## Remaining work, in order
 
-1. Complete production execution-memory sizing from the shared graph builders,
-   including prefill, MTP, phase overlap and kernel scratch. Preserve the host
-   reserve and full-baseline-first admission without an arbitrary smaller constant.
-2. Measure completion-prefix reuse through actual HTTP continuations and qualify
-   continued decode at 64K. The latest cold benchmark met both throughput targets;
-   its continuation remained below 10 TPS. Short concurrent MTP lifecycle tests
-   precede another long concurrent run.
-3. Prove authenticated candidate reuse in a different process after fresh local
-   validation, and durable rollback recovery across process termination. Live
-   refinement/publication and live rollback already have separate evidence above.
-4. Qualify optional-upgrade retirement before baseline eviction under pressure,
-   with active requests and recovery. Full-model baseline demand loading/recovery
-   passed, but those runs had no optional versions resident.
-5. Extend quality qualification and long-run workload adaptation. Exact component
-   controls establish implementation correctness, not full unquantized-model quality.
+1. Finish the functional gaps: version-bound quality/load-cost promotion scoring;
+   resumable bounded artifact discovery; physical workspace-owner teardown.
+   Use focused CPU or small synthetic GPU tests, then one coherent integration
+   build. Keep usage, leases, quarantine and pressure safety intact.
+2. Qualify the completed feature set through finite HTTP concurrency/continuation,
+   cancellation and fresh-request checks, bounded pressure/recovery, and clean
+   shutdown. Preserve the failed secret-recall screens; use an unambiguous normal
+   conversation task for positive isolation testing. Repeat existing cold reuse
+   and rollback proofs only when changed code affects them.
+3. Resume performance work after those features are integrated. Latest normal
+   cold/continued decode is 10.989/9.582 TPS and complete cold prefill is
+   447.851 TPS. Both requested performance goals are not yet achieved together.
+   Shared-map work is a pending optimization, not an implemented feature gate.
 
-Benchmarks remain capped at ten minutes. Small CPU or synthetic GPU fixtures
-precede full-model runs. Competing preparation is paused during throughput measurements.
+Benchmarks remain capped at ten minutes. Initial tuning uses small synthetic
+fixtures. No additional throughput benchmarks are scheduled during feature work.
 
 ## Historical evidence index
 
