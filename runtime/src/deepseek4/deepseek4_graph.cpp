@@ -25,6 +25,7 @@
 #include "diagnostic_workspace_plan.h"
 #include "shared_immutable_array.h"
 #include "common/pinned_graph_metadata.h"
+#include "common/reusable_graph_metadata.h"
 #include "common/graph_workspace_store.h"
 #include "common/pinned_ggml_context.h"
 #include <map>
@@ -678,6 +679,17 @@ struct DeepSeek4LayerRangeScratch {
     }
 };
 
+static ggml_context *ds4_serial_metadata_context(ReusableGraphMetadata &metadata,
+        ggml_backend_t backend, size_t bytes) {
+    auto *environment = pinned_ggml_environment;
+    if (!environment || environment->backend != backend || sequence_quality_allocation)
+        throw std::logic_error("serial metadata requires the admitted foreground environment");
+    return metadata.context(backend, environment->pool, bytes, [&](size_t requested) {
+        return ggml_backend_cuda_reserve_workspace(backend, requested,
+            ggml_cuda_workspace_kind::HostGraphBuffer);
+    });
+}
+
 // Metadata only; payload storage is allocated independently by gallocr.
 static size_t ds4_cached_small_graph_meta_size() {
     return ggml_graph_overhead_custom(2048, false) +
@@ -686,7 +698,8 @@ static size_t ds4_cached_small_graph_meta_size() {
 
 static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
         const DeepSeek4Weights &w, const DeepSeek4Layer &L, int layer_idx,
-        int n_tokens, bool hash_routed, ggml_tensor *capture_journal) {
+        int n_tokens, bool hash_routed, ggml_tensor *capture_journal,
+        ReusableGraphMetadata *metadata = nullptr, ggml_backend_t backend = nullptr) {
     out.free();
 
     const size_t ctx_size = ds4_cached_small_graph_meta_size();
@@ -694,10 +707,19 @@ static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
     params.mem_size = ctx_size;
     params.mem_buffer = nullptr;
     params.no_alloc = true;
-    out.sg.ctx = quality_ggml_init(params);
+    out.sg.ctx = metadata ? ds4_serial_metadata_context(*metadata, backend, ctx_size)
+                          : quality_ggml_init(params);
     if (!out.sg.ctx) {
         return false;
     }
+
+    bool defined = false;
+    struct FailedDefinition {
+        DeepSeek4CachedDecodeFfnGraph &graph;
+        bool active;
+        bool &defined;
+        ~FailedDefinition() { if (active && !defined) graph.free(); }
+    } failed_definition{out, metadata != nullptr, defined};
 
     out.sg.inp_embed = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_F32, w.n_embd, n_tokens);
     ggml_set_input(out.sg.inp_embed);
@@ -731,6 +753,7 @@ static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
     if(out.capture_completion){ggml_set_output(out.capture_completion);ggml_build_forward_expand(out.sg.gf,out.capture_completion);}
     out.capture_journal=capture_journal;
 
+    defined = true;
     return true;
 }
 
@@ -742,8 +765,10 @@ static bool build_cached_decode_ffn_graph(
         int layer_idx,
         int n_tokens,
         bool hash_routed, ggml_gallocr_t borrowed_alloc = nullptr,
-        ggml_tensor * capture_journal = nullptr, uint64_t borrowed_epoch = 0) {
-    if (!ds4_define_prefill_ffn(out, w, L, layer_idx, n_tokens, hash_routed, capture_journal))
+        ggml_tensor * capture_journal = nullptr, uint64_t borrowed_epoch = 0,
+        ReusableGraphMetadata *metadata = nullptr) {
+    if (!ds4_define_prefill_ffn(out, w, L, layer_idx, n_tokens, hash_routed, capture_journal,
+                              metadata, backend))
         return false;
 
     out.borrowed_alloc = borrowed_alloc;
@@ -7457,6 +7482,7 @@ struct DeepSeek4LayerRangeCache {
     // attention graphs therefore share one scratch arena instead of retaining
     // n_layer copies (a 2K-token graph is roughly 550 MiB on the R9700).
     DeepSeek4CachedLayerAlloc shared_prefill_attn_alloc;
+    ReusableGraphMetadata serial_prefill_metadata;
     uint64_t serial_prefill_allocation_epoch = 0;
     void invalidate_serial_prefill_borrowers() {
         for (auto &graph : cached_decode_ffn_graphs)
@@ -7521,6 +7547,7 @@ struct DeepSeek4LayerRangeCache {
             if (graph.borrowed_alloc) graph.free();
         }
         shared_prefill_attn_alloc.free();
+        serial_prefill_metadata.reset();
     }
 
     void prepare_for_new_prefill() {
@@ -12782,6 +12809,10 @@ bool deepseek4_step_layer_range(
     const bool serial_shared_arena = shared_layer_major_prefill && !moe_hybrid && n_tokens > 8 &&
         (!cache.layer_major_band || !cache.layer_major_band->pipeline) &&
         ds4_env_flag("LUCE_DS41_PREFILL_SHARED_ARENA");
+    const bool serial_metadata_reuse = serial_shared_arena && !sequence_quality_allocation &&
+        layer_major_band && layer_major_band->mandatory_bank &&
+        layer_major_band->device_only_boundary && pinned_ggml_environment &&
+        pinned_ggml_environment->backend == backend;
     const bool alt_graph_slot = cache.layer_major_band && cache.layer_major_band->graph_slot == 1;
     auto & prefill_hc_pre_graph = alt_graph_slot ? layer_range_cache.prefill_hc_pre_graph_alt
                                                  : layer_range_cache.prefill_hc_pre_graph;
@@ -13526,6 +13557,11 @@ bool deepseek4_step_layer_range(
             ggml_tensor * attn_out = nullptr;
             ggml_cgraph * gf = nullptr;
             ggml_context * ctx = nullptr;
+            struct ContextRetirement {
+                ggml_context *&context;
+                bool active;
+                ~ContextRetirement() { if (active && context) quality_ggml_free(context); }
+            } context_retirement{ctx, serial_metadata_reuse};
             DeepSeek4CachedDecodeAttnGraph * cached_attn = nullptr;
 
             const bool exact_tokenwise_prefill =
@@ -13729,7 +13765,9 @@ bool deepseek4_step_layer_range(
                 params.mem_size = ctx_size;
                 params.mem_buffer = nullptr;
                 params.no_alloc = true;
-                ctx = quality_ggml_init(params);
+                ctx = serial_metadata_reuse
+                    ? ds4_serial_metadata_context(layer_range_cache.serial_prefill_metadata, backend, ctx_size)
+                    : quality_ggml_init(params);
                 if (!ctx) return false;
 
                 ggml_tensor * inp = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, n_tokens);
@@ -13766,18 +13804,18 @@ bool deepseek4_step_layer_range(
                     image_batch ? image_spans : vision::ImageSpanView{},
                     split_heads ? split_rt->attn_head_begin : 0,
                     split_heads ? split_rt->attn_head_count : 0);
-                if (!attn_out) { quality_ggml_free(ctx); return false; }
+                if (!attn_out) { quality_ggml_free(ctx); ctx = nullptr; return false; }
                 if (split_heads) {
                     std::string scratch_err;
                     if (!split_rt->ensure_scratch(backend, (size_t) n_embd * (size_t) n_tokens,
                                                   &scratch_err)) {
                         std::fprintf(stderr, "[deepseek4-cluster] prefill attention scratch: %s\n",
                                      scratch_err.c_str());
-                        quality_ggml_free(ctx);
+                        quality_ggml_free(ctx); ctx = nullptr;
                         return false;
                     }
                     attn_out = ds4_cluster_allreduce_node(ctx, ggml_cont(ctx, attn_out), *split_rt, /*inplace=*/true);
-                    if (!attn_out) { quality_ggml_free(ctx); return false; }
+                    if (!attn_out) { quality_ggml_free(ctx); ctx = nullptr; return false; }
                 }
                 ds4_finish_prefill_attention(ctx, gf, w, il, store_view,
                     index_selection, attn_out, kv_only_prefix);
@@ -13957,7 +13995,7 @@ bool deepseek4_step_layer_range(
                 }
                 if (!attn_allocated) {
                     std::fprintf(stderr, "[deepseek4] attn graph alloc failed layer %d\n", il);
-                    quality_ggml_free(ctx);
+                    quality_ggml_free(ctx); ctx = nullptr;
                     return false;
                 }
                 if (shared_layer_major_prefill) {
@@ -13993,7 +14031,7 @@ bool deepseek4_step_layer_range(
             const auto attn_compute_t0 = Ds4TimingClock::now();
             if (ggml_backend_graph_compute(backend, gf) != GGML_STATUS_SUCCESS) {
                 std::fprintf(stderr, "[deepseek4] attn compute failed layer %d\n", il);
-                if (ctx) quality_ggml_free(ctx);
+                if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                 return false;
             }
             if (const char * prefix = std::getenv("LUCE_DS41_INDEXER_STATE_PREFIX")) {
@@ -14024,7 +14062,7 @@ bool deepseek4_step_layer_range(
             }
             if(kv_only_prefix) {
                 ggml_backend_synchronize(backend);
-                if(ctx) { quality_ggml_free(ctx);ctx=nullptr; }
+                if(ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                 std::fprintf(stderr,"[ds41-kv-only] layer=%d pos=%d rows=%d\n",il,kv_start,n_tokens);
                 // No consumer needs these residual/pre coefficients. Preserve
                 // the original residual transport and common cache counters.
@@ -14035,7 +14073,7 @@ bool deepseek4_step_layer_range(
                     std::fprintf(stderr,
                                  "[deepseek4-prefill] missing HC split layer %d attn\n",
                                  il);
-                    if (ctx) quality_ggml_free(ctx);
+                    if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                     return false;
                 }
                 if (hc_state_backend != prefill_hc_post_graph.residual_hc) {
@@ -14054,7 +14092,7 @@ bool deepseek4_step_layer_range(
                     std::fprintf(stderr,
                                  "[deepseek4-prefill] batched HC-post compute "
                                  "failed layer %d attn\n", il);
-                    if (ctx) quality_ggml_free(ctx);
+                    if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                     return false;
                 }
                 hc_state_backend = prefill_hc_post_graph.inplace ? prefill_hc_post_graph.residual_hc : prefill_hc_post_graph.sg.hidden_states;
@@ -14070,7 +14108,7 @@ bool deepseek4_step_layer_range(
                 const auto hc_post_attn_t0 = Ds4TimingClock::now();
                 if (ggml_backend_graph_compute(backend, cached_decode_hc_post_graph.sg.gf) != GGML_STATUS_SUCCESS) {
                     std::fprintf(stderr, "[deepseek4] cached hc-post compute failed layer %d attn\n", il);
-                    if (ctx) quality_ggml_free(ctx);
+                    if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                     return false;
                 }
                 hc_state_backend = cached_decode_hc_post_graph.sg.hidden_states;
@@ -14080,7 +14118,7 @@ bool deepseek4_step_layer_range(
                 ggml_backend_tensor_get(attn_out, attn_out_host.data(), 0, sizeof(float) * attn_out_host.size());
                 if (telemetry) telemetry->attn_read_us += ds4_elapsed_us(attn_read_t0, Ds4TimingClock::now());
             }
-            if (ctx) quality_ggml_free(ctx);
+            if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
             }
 
             // ── HC post (attention) ─────────────────────────────────
@@ -14399,7 +14437,8 @@ bool deepseek4_step_layer_range(
                     cached.hash_routed != hash_routed || cached.capture_journal != tentative_journal) {
                     const auto ffn_build_t0 = Ds4TimingClock::now();
                     if (!build_cached_decode_ffn_graph(cached, backend, w, L, il, n_tokens, hash_routed, borrowed,tentative_journal,
-                            borrowed ? layer_range_cache.serial_prefill_allocation_epoch : 0)) {
+                            borrowed ? layer_range_cache.serial_prefill_allocation_epoch : 0,
+                            borrowed && serial_metadata_reuse ? &layer_range_cache.serial_prefill_metadata : nullptr)) {
                         std::fprintf(stderr, "[deepseek4] cached ffn graph alloc failed layer %d\n", il);
                         return false;
                     }

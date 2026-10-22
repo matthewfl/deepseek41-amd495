@@ -327,3 +327,20 @@ All eight CPU-oracle checks passed. Inactive 16-column WMMA fragments are alread
 skipped; lower nominal padding does not imply proportional arithmetic savings.
 These are component results, not a universal larger-batch rule. Evidence:
 `~/.cache/ds41-runs/ffn-batch3072-4096/report.md`.
+Serial graph metadata allocation is another measured CPU cost. A CPU-only probe
+uses the real pinned owner pool, mandatory bank/provider, `PinnedGraphMetadata`
+and `pinned_ggml_init`, constructing 300 descriptor nodes per context. Five
+alternating batches of ten contexts at the production 176 MiB attention metadata
+size measured median 4.667 ms per fresh mapping versus 0.012 ms when retaining
+one mapping. It excludes GPU work; multiplying the difference by 640 layer/band
+calls gives approximately 2.98 CPU seconds of opportunity, not a measured
+end-to-end speedup. Raw source and results are in
+`~/.cache/ds41-runs/stager-metadata-cpu/`.
+
+The normal serial stager now lends one pinned metadata mapping sequentially to
+attention and its large FFN graph. Native capture keys are retired before reuse;
+live context leases reject reuse or growth. The mapping retains one existing
+MAX(attention, FFN) reservation, while HC and Engram remain separate. Scratch
+release/cache teardown retires the owner. CPU ownership/lifecycle checks and
+HIP-config graph syntax passed; actual GPU and full-server performance
+qualification of this change remain pending.
