@@ -40,7 +40,8 @@ in Git. Component correctness and full-model qualification are distinguished bel
   and matching metrics, and GDB log. Its six coherent-build lifecycle controls
   are in `lifecycle-integrated/cost-persistence/`. There is no timing overlay or
   diagnostic execution-memory override. The same process is being reused for
-  cold rollback and pressure qualification before another native relink.
+  lifecycle checks before another native relink. Cold committed rollback has
+  now passed; active pressure qualification is still pending.
 - **Subsequent bounded lifecycle checks:** The normal run completed a 32-request
   learning cohort plus its owner probe. It published and saved an improved compact
   candidate for layer 0/expert 237: current held-out NMSE improved from
@@ -551,7 +552,7 @@ pressure and cold rollback remain unqualified on the real model. Evidence:
 | Cold prefill | Shared dependency-cone planning reduces redundant FFN rows. Bulk checkpoint/resume preserves bounded state and target-feature tails without token-wise processing of a long cold suffix. | Current-build concurrent performance. Very long restored suffixes still use gathered prefill. |
 | MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Production memory policy, continued decode speed and concurrent MTP qualification. |
 | Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Real current/older held-out improvement, publication and one cold-process same-ID reuse passed; long-run adaptation quality remains unqualified. |
-| Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | Cold rollback recovery remains unqualified. |
+| Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | One actual committed cold rollback recovery passed; interrupted-intent paths have component tests. |
 
 ## Learning and rollback evidence
 
@@ -571,7 +572,12 @@ quarantine journal, and the resident version advance. Evidence:
 `paged-attention-batch/integrated/rollback-0-237.json`. The new read-only cold
 rollback verifier requires actual source-bound discovery diagnostics from a
 different process; those diagnostics are implemented and CPU-tested, but the
-next native build/restart remains necessary. This is not yet cold rollback proof.
+next native build/restart supplied that proof: `a29af4c` PID 1118563/start-ticks
+19201014 passed the GET-only verifier in 97.24 seconds. Actual source-bound
+candidate discovery excluded the committed quarantined ID and recorded canonical
+compact selection at version 0; no second rollback was sent. Evidence:
+`paged-attention-batch/cost-persistence/rollback-restart.json`. This proves one
+committed cold rollback recovery; interrupted-intent paths retain component tests.
 
 The official-artifact cohort persisted six refinements and published a compact
 version using real activations and separate current/older held-outs. A later
