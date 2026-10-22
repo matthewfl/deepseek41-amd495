@@ -15630,6 +15630,12 @@ struct DsparkContextKvGraph {
 };
 
 struct DsparkContextKvProjector {
+    DsparkContextKvProjector() = default;
+    DsparkContextKvProjector(const DsparkContextKvProjector &) = delete;
+    DsparkContextKvProjector &operator=(const DsparkContextKvProjector &) = delete;
+    // Serving can execute on a worker whose TLS differs from the unloading
+    // thread. Retire raw graph owners on that worker before its backend dies.
+    ~DsparkContextKvProjector() { release(); }
     const void * drafter = nullptr;
     ggml_backend_t backend = nullptr;
     // A step projects accepted + 1 new columns, so the count changes from step
@@ -15646,8 +15652,13 @@ struct DsparkContextKvProjector {
     std::weak_ptr<DSparkContextKvState> active;
     std::shared_ptr<DSparkContextKvState> fallback;
     void release() {
+        if (backend) ggml_backend_synchronize(backend);
         for (DsparkContextKvGraph & g : graphs) g.release();
-        *this = DsparkContextKvProjector{};
+        stage = PinnedStage{};
+        active.reset();
+        fallback.reset();
+        drafter = nullptr;
+        backend = nullptr;
     }
 };
 
@@ -15859,6 +15870,10 @@ static bool dspark_update_context_kv_cache(
 }
 
 struct DsparkDraftCache {
+    DsparkDraftCache() = default;
+    DsparkDraftCache(const DsparkDraftCache &) = delete;
+    DsparkDraftCache &operator=(const DsparkDraftCache &) = delete;
+    ~DsparkDraftCache() { release(); } // The unloading thread has different TLS.
     int ctx_len = -1;       // allocated graph context width
     int valid_ctx_len = -1; // valid columns in the last uploaded context
     int block   = -1;
@@ -15890,6 +15905,30 @@ struct DsparkDraftCache {
     // HC scales are immutable weights: read from the backend once.
     std::vector<std::array<float, 3>> s_attn, s_ffn;
     float s_out = 0.0f;
+
+    void release() {
+        if (backend) ggml_backend_synchronize(backend);
+        if (alloc) ggml_gallocr_free(alloc);
+        alloc = nullptr;
+        if (ctx) ggml_free(ctx);
+        ctx = nullptr;
+        stage = PinnedStage{};
+        decltype(arena){}.swap(arena);
+        decltype(host_expert_lut){}.swap(host_expert_lut);
+        decltype(host_expert_valid){}.swap(host_expert_valid);
+        decltype(padded_ctx){}.swap(padded_ctx);
+        decltype(host_attn_mask){}.swap(host_attn_mask);
+        decltype(dbg_taps){}.swap(dbg_taps);
+        decltype(s_attn){}.swap(s_attn);
+        decltype(s_ffn){}.swap(s_ffn);
+        s_out = 0.0f;
+        ctx_len = valid_ctx_len = block = -1;
+        drafter = nullptr; backend = nullptr;
+        fixed_context = context_kv_cache = false;
+        gf = nullptr;
+        inp_noise = inp_ctx = inp_ctx_kv = pos_block = neg_block = pos_ctx = nullptr;
+        attn_mask = out = confidence_out = expert_lut = expert_valid = nullptr;
+    }
 };
 
 thread_local DsparkDraftCache g_dspark_draft_cache;
@@ -16168,7 +16207,6 @@ DSparkGraphArenaEstimate deepseek4_size_dspark_draft_graph(
         throw std::invalid_argument("draft sizing does not qualify retained diagnostic taps");
     struct Owner {
         DsparkDraftCache graph;
-        ~Owner() { if (graph.ctx) ggml_free(graph.ctx); }
     } owner;
     auto &C = owner.graph;
     // HC scales change arithmetic, never topology. Sizing is non-executable.
@@ -16217,16 +16255,7 @@ void deepseek4_dspark_bind_request(uint64_t request_identity,
 }
 
 void reset_deepseek4_dspark_runtime_cache() {
-    DsparkDraftCache & cache = g_dspark_draft_cache;
-    if (cache.alloc) {
-        ggml_gallocr_free(cache.alloc);
-        cache.alloc = nullptr;
-    }
-    if (cache.ctx) {
-        ggml_free(cache.ctx);
-        cache.ctx = nullptr;
-    }
-    cache = DsparkDraftCache{};
+    g_dspark_draft_cache.release();
 
     g_dspark_ctx_kv.release();
 }
