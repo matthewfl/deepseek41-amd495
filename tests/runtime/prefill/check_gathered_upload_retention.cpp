@@ -41,9 +41,12 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
     assert(write(fd, raw, 264) == 264);
   }
   close(fd);
-  DeepSeek4EngramRuntime runtime;
+  auto runtime_owner=std::make_shared<DeepSeek4EngramRuntime>();
+  auto &runtime=*runtime_owner;
   std::string error;
   assert(runtime.init(w, path, &error));
+  const int corrupt_fd=open(path,O_RDWR);
+  assert(corrupt_fd>=0);
   unlink(path);
   NumericUploadLayout layout;
   layout.keys = 2 * 5 * 6144;
@@ -83,6 +86,58 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
     assert(!std::memcmp(expected.data(), views.keys.data(), layout.keys * 4));
     assert(!std::memcmp(old_context, new_context, sizeof(old_context)));
   }
+  {
+    auto worker=pinned_shared_owner<PagedEngramWorker>(pool);
+    DeepSeek4EngramTokens actual[5],oracle[5],before[5];
+    int next[5]{};
+    uint64_t read_us=0,wait_us=0;
+    for(int round=0;round<40;++round)for(size_t lanes=1;lanes<=5;++lanes) {
+      std::array<int32_t,5>slots{},tokens{};
+      std::array<int64_t,5>positions{};
+      for(size_t lane=0;lane<lanes;++lane) {
+        slots[lane]=lane==4?-1:int((lane/2+round)%5);
+        if(slots[lane]<0)continue;
+        positions[lane]=next[slots[lane]]++;
+        tokens[lane]=int32_t((round*13+int(lane))%int(w.n_vocab));
+      }
+      const size_t floats=size_t(runtime.n_layers())*lanes*runtime.key_floats();
+      std::vector<float>expected_async(floats,0.f);
+      for(size_t lane=0;lane<lanes;++lane)if(slots[lane]>=0) {
+        for(int layer=0;layer<runtime.n_layers();++layer)
+          assert(runtime.read_layer(oracle[slots[lane]],tokens.data()+lane,int(positions[lane]),1,layer,
+            expected_async.data()+(size_t(layer)*lanes+lane)*runtime.key_floats(),&error,reader.get()));
+        oracle[slots[lane]].put(int(positions[lane]),tokens[lane]);
+      }
+      std::memcpy(before,actual,sizeof(before));
+      assert(worker->start(runtime_owner,owner,reader,views.keys.data(),floats,actual,5,tokens.data(),positions.data(),slots.data(),lanes));
+      assert(worker->thread_id()!=std::this_thread::get_id());
+      assert(!worker->start(runtime_owner,owner,reader,views.keys.data(),floats,actual,5,tokens.data(),positions.data(),slots.data(),lanes));
+      // Simulate independent bounded page-map preparation before consuming keys.
+      std::array<int32_t,128>map{};std::iota(map.begin(),map.end(),round);assert(map[127]==round+127);
+      assert(!std::memcmp(before,actual,sizeof(before)));
+      assert(worker->finish(actual,5,&read_us,&wait_us,&error));
+      assert(!std::memcmp(expected_async.data(),views.keys.data(),floats*sizeof(float)));
+      assert(!std::memcmp(oracle,actual,sizeof(actual)));
+    }
+    int32_t token=3,slot=0;int64_t position=next[0];
+    std::memcpy(before,actual,sizeof(before));
+    // An abandoned caller drains its job without publishing mutated history.
+    { PagedEngramWorker::Drain drain(worker.get());
+      assert(worker->start(runtime_owner,owner,reader,views.keys.data(),2*runtime.key_floats(),actual,5,&token,&position,&slot,1)); }
+    assert(!std::memcmp(before,actual,sizeof(before)));
+    assert(ftruncate(corrupt_fd,0)==0);
+    assert(worker->start(runtime_owner,owner,reader,views.keys.data(),2*runtime.key_floats(),actual,5,&token,&position,&slot,1));
+    std::weak_ptr<void>leased_owner=owner,leased_reader=reader,leased_runtime=runtime_owner;
+    owner.reset();reader.reset();runtime_owner.reset();
+    assert(!leased_owner.expired()&&!leased_reader.expired()&&!leased_runtime.expired());
+    assert(!worker->finish(actual,5,&read_us,&wait_us,&error)&&!error.empty());
+    assert(leased_owner.expired()&&leased_reader.expired()&&leased_runtime.expired());
+    assert(bank->snapshot().physical==0);
+    assert(!std::memcmp(before,actual,sizeof(before)));
+    assert(worker->finish());
+  }
+  close(corrupt_fd);
+  std::puts("PASS persistent gathered worker 1..5 lanes exact keys/history, same-slot chronology, passive lane, separate read thread, busy rejection, cancel drain and read failure");
   std::puts("PASS actualEngramRuntime40interleaved5lane rounds oldprepare "
             "vsadmittedread_layer exactkeys/history includingtailringwrap");
 }

@@ -11,6 +11,7 @@
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
+#include "paged_engram_worker.h"
 #include "dspark_context_geometry.h"
 #include "deepseek4_paged_observation.h"
 #include "common/admitted_host_payload.h"
@@ -11011,6 +11012,8 @@ bool deepseek4_validate_image_batch(
 
 struct Ds4PagedGatheredRuntime {
     DeepSeek4LayerRangeCache model;
+    std::shared_ptr<PagedEngramWorker> engram_worker; // destroyed before graph/upload owners
+
     const MoeHybridStorage * hybrid_identity = nullptr;
     ggml_backend_t hybrid_cpu_backend = nullptr;
     ggml_backend_t hybrid_cold_backend = nullptr;
@@ -11360,34 +11363,35 @@ bool deepseek4_paged_gathered_step(
         ex->pinned_upload.gather.count=layout.gather;ex->pinned_upload.mask.count=layout.mask;
         }catch(const std::exception&e){std::fprintf(stderr,"[ds41-paged-upload] admission/initialization rejected: %s\n",e.what());return false;}
     }
-    // Engram keys, lane by lane from each sequence's n-gram context. Rows of
-    // one slot come in position order, so each sees the tokens before it.
-    if (ex->engram_keys) {
-        const DeepSeek4EngramRuntime & engram = *w.engram_runtime;
-        const size_t width = engram.key_floats();
-        if (cache.engram_tokens.size() < cache.plan.slots) {if(pinned_upload)return false;cache.engram_tokens.resize(cache.plan.slots);}
-        std::vector<float>legacy_keys;
-        if(!pinned_upload)legacy_keys.resize(size_t(engram.n_layers())*lanes*width);
-        auto keys=pinned_upload?ex->pinned_upload.keys:NumericUploadSpan<float>{legacy_keys.data(),legacy_keys.size()};
-        if(keys.size()!=size_t(engram.n_layers())*lanes*width)return false;
-        std::fill(keys.begin(),keys.end(),0.f);
-        std::vector<float> lane_keys;
-        for (uint32_t lane = 0; lane < lanes; ++lane) {
-            if (slots[lane] < 0) continue;
-            if(pinned_upload){
-                std::string error;const auto read_begin=Ds4TimingClock::now();
-                for(int e=0;e<engram.n_layers();++e)if(!engram.read_layer(cache.engram_tokens[size_t(slots[lane])],token_ids+lane,int(positions[lane]),1,e,
-                    keys.data()+(size_t(e)*lanes+lane)*width,&error,ex->pinned_upload_reader.get()))return false;
-                cache.engram_tokens[size_t(slots[lane])].put(int(positions[lane]),token_ids[lane]);
-                if(telemetry)telemetry->engram_read_us+=ds4_elapsed_us(read_begin,Ds4TimingClock::now());
-            }else{
-                if (!ds4_engram_read_keys(w, cache.engram_tokens[(size_t) slots[lane]], token_ids ? token_ids + lane : nullptr,
-                                          (int) positions[lane], 1, lane_keys, telemetry))return false;
-                for (int e = 0; e < engram.n_layers(); ++e)std::memcpy(keys.data() + ((size_t) e * lanes + lane) * width,
+    // Start disk reads before CPU page-map/hash uploads. The worker owns
+    // snapshots and admitted payload leases; early returns drain without
+    // publishing histories or allowing upload scratch to be recycled.
+    PagedEngramWorker *engram_job=nullptr;
+    if(ex->engram_keys&&pinned_upload) {
+        if(cache.engram_tokens.size()!=cache.plan.slots)return false;
+        try {
+            if(!rt->engram_worker)rt->engram_worker=pinned_shared_owner<PagedEngramWorker>(w.adaptive_runtime->owner_metadata_pool());
+            engram_job=rt->engram_worker.get();
+            if(!engram_job->start(w.engram_runtime,ex->pinned_upload_owner,ex->pinned_upload_reader,
+                ex->pinned_upload.keys.data(),ex->pinned_upload.keys.size(),cache.engram_tokens.data(),cache.engram_tokens.size(),
+                token_ids,positions,slots,lanes))return false;
+        }catch(const std::exception&error){std::fprintf(stderr,"[ds41-paged-engram] worker admission failed: %s\n",error.what());return false;}
+    }
+    PagedEngramWorker::Drain engram_drain(engram_job);
+    if(ex->engram_keys&&!pinned_upload) {
+        const auto &engram=*w.engram_runtime;
+        const size_t width=engram.key_floats();
+        if(cache.engram_tokens.size()<cache.plan.slots)cache.engram_tokens.resize(cache.plan.slots);
+        std::vector<float>legacy_keys(size_t(engram.n_layers())*lanes*width,0.f),lane_keys;
+        NumericUploadSpan<float>keys{legacy_keys.data(),legacy_keys.size()};
+        for(uint32_t lane=0;lane<lanes;++lane) {
+            if(slots[lane]<0)continue;
+            if (!ds4_engram_read_keys(w, cache.engram_tokens[(size_t) slots[lane]], token_ids ? token_ids + lane : nullptr,
+                                      (int) positions[lane], 1, lane_keys, telemetry))return false;
+            for (int e = 0; e < engram.n_layers(); ++e)std::memcpy(keys.data() + ((size_t) e * lanes + lane) * width,
                                 lane_keys.data() + (size_t) e * width, width * sizeof(float));
-            }
         }
-        ds4_fv_set(ex->engram_keys, keys.data(), sizeof(float) * keys.size());
+        ds4_fv_set(ex->engram_keys,keys.data(),sizeof(float)*keys.size());
     }
     // The shared Q/KV prologue rotates all gathered lanes at once. Padding
     // lanes use position zero, matching their passive prepared row record.
@@ -11505,6 +11509,16 @@ bool deepseek4_paged_gathered_step(
             }
             ds4_fv_set(ids, values.data(), values.size() * sizeof(int32_t));
         }
+    }
+    // Consumer boundary: all independent page-map/hash preparation is done.
+    // Publish chronological slot histories only after a successful worker read.
+    if(engram_job) {
+        std::string error;
+        if(!engram_job->finish(cache.engram_tokens.data(),cache.engram_tokens.size(),
+            telemetry?&telemetry->engram_read_us:nullptr,telemetry?&telemetry->engram_wait_us:nullptr,&error)) {
+            std::fprintf(stderr,"[ds41-paged-engram] read failed: %s\n",error.c_str());return false;
+        }
+        ds4_fv_set(ex->engram_keys,ex->pinned_upload.keys.data(),sizeof(float)*ex->pinned_upload.keys.size());
     }
     // Monolithic exact serving reuses a gathered graph for only a few rounds
     // (history sizes change at every compressed-row emit), so a HIP graph

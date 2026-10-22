@@ -125,6 +125,7 @@ struct DeepSeek4StepTelemetry {
     uint64_t full_graph_compute_us = 0;
     uint64_t full_graph_read_us = 0;
     uint64_t engram_read_us = 0;     // hashing and table reads
+    uint64_t engram_wait_us = 0;     // gathered consumer dependency wait
     uint64_t engram_apply_us = 0;    // host-path apply graphs
     int hot_selected = 0;
     int cold_selected = 0;
