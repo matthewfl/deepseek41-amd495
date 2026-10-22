@@ -344,3 +344,12 @@ MAX(attention, FFN) reservation, while HC and Engram remain separate. Scratch
 release/cache teardown retires the owner. CPU ownership/lifecycle checks and
 HIP-config graph syntax passed; actual GPU and full-server performance
 qualification of this change remain pending.
+
+
+Integrated metadata reuse (`a052a2d`, GPU fixture `0218750`) passes all 89 CPU
+checks and an actual HIP graph fixture under GDB. Repeated graphs across five
+shape/capacity transitions match independent metadata allocations and a CPU
+random-data oracle; native graph retirement and strict provider detach complete
+with zero physical/used tickets. Evidence: `~/.cache/ds41-runs/metadata-reuse/`.
+A fresh normal 64K/lifecycle run is in progress. Component allocation timings
+remain an opportunity estimate until that terminal server result is available.
