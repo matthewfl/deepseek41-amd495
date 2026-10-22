@@ -6,12 +6,26 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-**Current priority: finish features before further TPS optimization.** Promotion
-ranking still needs per-expert measured approximation error/loading cost; saved
-artifact discovery needs bounded progress beyond 1,024 entries; full-server
-workspace teardown still reports outstanding tickets. These are open functional
-items, not merely missing benchmarks. The shared-map optimization is parked on
-its worktree; it is not part of the current server.
+**Current priority: finish and verify features before further TPS optimization.**
+Promotion ranking now incorporates version-bound measured expert error and native
+loading cost (`a6fac86`). Saved-artifact discovery now retains a bounded cursor
+across maintenance slices (`bc86dd7`), with a regression proving discovery beyond
+entry 1,024. Both changes passed the coherent native build's focused checks;
+full-server integration is running, so feature completion is not yet claimed.
+Full-server workspace teardown still reports outstanding owners. Per-kind owner
+counts/bytes are now instrumented (`ed51c3c`) to identify that remaining defect;
+small HC, staging and cross-thread lifecycle regressions pass but do not prove
+clean full-server shutdown. The shared-map optimization remains parked on its
+worktree and is not part of the current server.
+
+The `feature-completion/` evidence directory records all nine passing focused
+checks (promotion, artifact discovery, pinned owner pool, immutable workspaces,
+rollback, HTTP lifecycle, HC mirrors, weight shutdown, and paged MTP). The current
+normal-policy process is running the cold/continued two-stream behavioral screen
+and bounded learning integration before final teardown. These are functional
+checks, not new 64K throughput measurements. After the feature gate, notify the
+user, then audit and profile the complete implementation and write its component
+budgets before resuming performance optimization.
 
 - **Current normal 64K result:** native product `a29af4c` includes batched
   q2/q3 attention, four-checkpoint paged retention, width-cost persistence on
