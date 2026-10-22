@@ -7,15 +7,11 @@ available memory. The central idea is to keep a usable version of every expert
 resident, spend additional memory on better versions of the experts that matter
 most to the current workload, and improve those choices over time.
 
-This document describes the intended system, including features that are not yet
-finished. [STATUS.md](STATUS.md) records what is implemented and what has actually
-been verified. A paged-runtime benchmark met the 64K throughput targets using server-prepared
-official-checkpoint artifacts and a diagnostic execution-memory allowance.
-Production memory sizing and the remaining lifecycle qualifications are recorded
-separately in STATUS.md.
-Concurrent serving, continued MTP, memory-pressure recovery and the complete
-adaptive lifecycle require their own qualification.
-This is a design for review, not a claim that the current server meets it.
+This document describes the system's design. [STATUS.md](STATUS.md) records the
+implemented behavior, qualified normal-policy 64K throughput and the limits of
+the current evidence. Performance and lifecycle results are separate: a fast
+kernel does not qualify a server, and functional qualification does not establish
+broad whole-model quantization quality.
 
 ## What the server should deliver
 

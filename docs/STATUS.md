@@ -6,47 +6,47 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-The latest normal-policy run, native source `bd42032` (selection-owner fix
-`c9bd3f5`), completed every benchmark and lifecycle case in
-`~/.cache/ds41-runs/selection-sizing/server/`. Actual cold 65,536-token prefill
-used 4,096-row batches and took **133.582 seconds (490.605 TPS)**. Its 128 committed
-outputs decoded at **11.936 TPS**; 64 continuation outputs decoded at **14.338 TPS**.
-Acceptance was 0.7553 and 0.9524; continuation reused 65,663 tokens and computed
-nine. Two serving slots were configured, one active for these rates. Excluding
-the first prefill-produced output still gives 11.843 and 14.114 decode TPS.
+**The design features and both normal-policy 64K throughput targets are qualified.**
+Native source `0218750` (production metadata reuse `a052a2d`) completed the run in
+`~/.cache/ds41-runs/metadata-reuse/server/`; the process is stopped.
+
+| Workload | Actual / computed / cached prompt tokens | Committed outputs | Prefill | Decode |
+| --- | ---: | ---: | ---: | ---: |
+| Complete cold 64K | 65,536 / 65,536 / 0 | 128 | **128.4025 s / 510.395 TPS** | **11.444 TPS** |
+| Continued 64K | 65,672 / 9 / 65,663 | 64 | 1.053 s incremental | **14.316 TPS** |
+
+Decode includes the first prefill-produced output. Counting only subsequent
+outputs still gives **11.354 / 14.092 TPS**. Acceptance was 0.7234 / 0.9524;
+rejected proposals are excluded. Client cold time to first token was 128.4178 s
+(510.334 prompt tokens/s). Rates are for one active sequence with two serving
+slots configured, 32 threads, MTP, 4,096-row internal batches, official-checkpoint
+preparation and automatic residency. Compact experts use IQ2_XXS gate/up and Q2_K
+down, native FP4 overlays, and F16 compressed KV. No diagnostic memory allowance
+or reduced host reserve was used. The rate is workload-specific, not a guarantee
+for every prompt or concurrency.
 
 All seven cases passed: warmup, cold/continued 64K, cold/continued concurrent
-requests, cancellation/recovery and a fresh tail prompt. All baseline groups
-remained resident, with zero demand loads/waits, reclamation and swap. GDB exited
-normally and strict teardown passed. Binary SHA-256:
-`00fd604687b6212097cd499a06864362f9dad9a6180543d7f7acc0d0ed409404`.
-Prefill still misses the 500 TPS target by **2.510 seconds** per cold 64K prompt;
-the goal remains active and no goal-achieved notification has been sent.
+requests, cancellation followed by recovery and a fresh tail prompt. All 7,680
+baseline groups remained resident after every case; expert demand loads/waits,
+baseline reclamation and process swap stayed zero. Strict shutdown passed and
+GDB exited normally. Binary SHA-256:
+`632439b81299f2fcc97ae2b23d625818fa649c4ec39b1b9e5d18582123169860`.
+All 89 CPU checks and the actual reusable-metadata HIP fixture pass.
 
-The preceding normal-policy run, native source `a1a7721`, completed all checks in
-`~/.cache/ds41-runs/engram-sharing/server/`. Actual cold 65,536-token prefill took
-143.0422 seconds (**458.159 TPS**); 128 committed outputs decoded at **10.814 TPS**.
-Continuation reused 65,663 prompt tokens, computed nine more, and decoded 64
-outputs at **14.518 TPS**. Speculative acceptance was 0.7053 and 0.9535 respectively.
-Counting only post-prefill outputs gives 10.730 and 14.291 TPS. Internal prefill
-used 3,072 rows, with two serving slots configured and one active for these rates.
+The final optimization reuses one pinned metadata mapping sequentially for
+attention and large FFN graphs. It preserves the existing metadata maximum,
+fences and invalidates native graph references before reuse, and rejects live
+context overlap. The preceding production runs measured 430.223 TPS before
+shared Engram scratch, 458.159 with 3,072-row batches, and 490.605 with the corrected
+index-selection reservation and 4,096-row batches. Different acceptance and
+runtime conditions prevent attributing every wall-time change to one component.
 
-Cold/continued two-stream screens, cancellation followed by a fresh request,
-a subsequent tail prompt and strict shutdown all passed in that same process.
-All 7,680 compact baseline groups stayed resident after every case; demand loads,
-waits, baseline reclamation and process swap stayed zero. The native process exited
-normally under GDB. Binary SHA-256:
-`10160762b04fb1947661f5c668035f9d58a6add24ed5117ad35c80ac3e2f12fe`.
-Shared Engram scratch, pinned metadata and largest-fit tier selection therefore
-have integrated lifecycle evidence. Prefill remains below target by **11.9702
-seconds** per cold 64K prompt. No performance-goal notification has been sent.
-
-**Feature implementation, functional qualification and the requested profiling
-report are complete.** Performance work is underway; see
-[performance-profile.md](performance-profile.md) for measured component times,
-limitations and proposed target budgets. The 64K throughput targets remain unmet
-together in the normal production configuration. Current changes and their
-qualification boundary are recorded below. Shared-map work remains parked.
+The requested profile and component budgets are in
+[performance-profile.md](performance-profile.md). Independent source/evidence
+review found no remaining design blocker. Broad whole-model quantization quality,
+long-run adaptation quality and combined active-pressure/routed-demand attribution
+remain disclosed scope limits; expert-local held-out NMSE is the design's quality
+contract. Earlier diagnostic and failed runs below remain historical evidence.
 
 The final `ba4460f` native build (docs-only HEAD `91afe33`) passed the real
 Engram worker/retention fixture, DSpark TLS shutdown and paged MTP checks. Its
@@ -768,28 +768,16 @@ The strict restart qualifier requires a different verified process identity and
 matching resident artifact/generation advance. One actual cold reuse and one
 committed cold rollback recovery passed as recorded above.
 
-## Remaining work, in order
+## Qualification and future changes
 
-1. Preserve the now-qualified resident decode path (11.163 cold / 13.110
-   continued TPS at actual 64K). Common-case expert demand waits must remain zero.
-2. Improve complete cold prefill from 490.605 TPS to at least 500 TPS. The
-   remaining measured wall-time gap is 2.510 seconds. Engram now shares the
-   serial attention/FFN arena on the qualified path, and startup selects the
-   largest physically fitting supported batch. Focused ownership and sizing
-   checks and normal 64K residency/lifecycle qualification passed; prefill still
-   misses the throughput target.
-   The host margin and producer-derived bounds remain unchanged.
-3. Continue representative operator checks before expensive model runs, then
-   qualify the final implementation's actual 64K throughput and affected
-   lifecycle paths. The profiling report is complete; shared-map work is parked.
+The requested implementation and measured throughput goals are complete. Preserve
+normal expert residency and zero common-case demand waits when changing execution.
+Repeat affected correctness, pressure, learning/restart and serving-lifecycle checks
+for changes to those paths. Broad model-quality evaluation and further concurrent
+throughput studies are future work, not established by the single-active rates.
 
-Current post-profile changes and their focused qualification are recorded in
-[Current qualification boundary](#current-qualification-boundary) above.
-
-The feature-complete notification has been sent. Preserve the existing failed
-behavioral screens and the successful cold-reuse, rollback, pressure/recovery,
-concurrency and shutdown evidence. Repeat checks when changes affect their paths.
-Benchmarks remain capped at ten minutes; use small synthetic fixtures to iterate.
+Benchmarks remain capped at ten minutes; use synthetic fixtures for kernel and
+ownership iteration. See the current qualification above for the final evidence.
 
 ## Historical evidence index
 

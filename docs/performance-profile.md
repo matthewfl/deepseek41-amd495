@@ -1,8 +1,9 @@
 # DS4.1 performance profile and target budgets
 
-Status: profiling and component budgets completed on 2026-10-21. The targets
-remain unmet together. Two attempted controls failed resident-coverage qualification;
-this report explicitly separates that capacity problem from measured kernel costs.
+Status: profiling and component budgets completed on 2026-10-21. The final normal
+server run now exceeds both targets: 510.395 cold 64K prefill TPS and 11.444 decode
+TPS (14.316 on continuation). Earlier instrumented runs and failed controls below
+remain separate evidence; their bucket times are not final-build measurements.
 
 ## What was measured
 
@@ -64,6 +65,16 @@ Speculative yield and resident versions would also confound comparisons; there
 is no justified per-component instrumentation correction factor.
 
 ## Later normal-runtime qualification
+
+The final metadata-reuse build (`a052a2d`, fixture HEAD `0218750`) took **128.4025 s**
+for a complete uncached 65,536-token prompt: **510.395 TPS**, with **11.444 TPS**
+decode and **14.316 TPS** continued decode. Client cold TTFT was 128.4178 s.
+All seven serving/lifecycle cases, full expert coverage, zero demand waits/swap
+and strict shutdown passed. The requested 131.072-second prefill budget is met
+by 2.6695 seconds. Exact binary, precision and evidence are in [STATUS.md](STATUS.md).
+The metadata microtest predicted an opportunity; this whole-server run qualifies
+the result, without assigning the entire 5.1795-second difference to that component.
+
 
 The subsequent selection-owner correction `c9bd3f5` retained 4,096-row prefill
 batches in a normal run: **133.582 seconds (490.605 TPS)** for a complete cold

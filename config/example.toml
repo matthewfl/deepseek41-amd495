@@ -5,7 +5,7 @@ checkpoint = "/path/to/DeepSeek-V4.1-Flash-1017"
 # Explicit imports remain available for previously prepared artifacts.
 prepared_model = ""
 hot_index = ""
-# Optional DSpark speculation; requires concurrency = 1.
+# Optional DSpark speculation; qualified with up to two serving slots.
 # The server prepares the draft from the same official checkpoint.
 mtp = false
 
@@ -15,7 +15,7 @@ port = 8142
 context = 73728
 chunk = 8192
 threads = 32
-concurrency = 1 # Higher values require integrated adaptive qualification.
+concurrency = 1 # Set 2 for the qualified concurrent configuration.
 
 [adaptive]
 state = "../state"

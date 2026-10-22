@@ -5,12 +5,12 @@ HTTP serving, native execution, expert residency, quantization and idle refineme
 The native code incorporates the existing Lucebox/GGML work directly; building or
 launching does not use another checkout or a preserved experiment binary.
 
-**Implementation is incomplete.** Official-checkpoint preparation and single-stream
-serving have passed a complete cold 64K request at 512.28 prefill TPS and 10.753
-decode TPS, plus serial KV reuse. Concurrent 64K serving, pressure recovery,
-cold-process learned-artifact reuse and continued MTP remain unqualified.
-Prepared IQ2/Q2 imports remain an explicit compatibility path. See
-[current status](docs/STATUS.md) for the measured configuration and remaining work.
+The normal production configuration has measured **510.4 prefill TPS for a complete
+cold 64K prompt**, **11.44 decode TPS at 64K**, and **14.32 TPS on continuation**.
+These are one-active-sequence rates with MTP and two configured serving slots.
+Concurrent/continued serving, cancellation, strict shutdown, pressure recovery and
+observed-input learning/restart have separate passing qualification. See
+[current status](docs/STATUS.md) for exact precision, provenance and evidence limits.
 
 ## Build and check
 
@@ -48,8 +48,9 @@ installed. Historical `DS41_PROFILE`, external binary paths and experimental she
 flags are not a supported configuration interface.
 
 The included native HTTP implementation provides `/health`, `/v1/models`,
-`/v1/chat/completions` and streaming responses. Its full adaptive/concurrent behavior
-still needs end-to-end qualification. MTP is not enabled by this configuration.
+`/v1/chat/completions` and streaming responses. The example leaves MTP disabled; set `model.mtp = true` and
+`server.concurrency = 2` for the measured configuration. The machine-local
+`config/local.toml` uses those qualified settings.
 
 ## Code map
 
