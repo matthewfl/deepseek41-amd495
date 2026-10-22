@@ -66,6 +66,15 @@ class ServerConfigTests(unittest.TestCase):
         self.assertEqual(config.environment(inherited)["LUCE_DS41_CHECKPOINT_CATALOG"], expected)
         self.assertEqual(inherited["LUCE_DS41_CHECKPOINT_CATALOG"], "/tmp/untrusted.sqlite")
 
+    def test_profiling_requires_explicit_launcher_opt_in(self):
+        config = self.load('[model]\ncheckpoint="weights"\n')
+        inherited = {"LUCE_DS4_ROCTX": "1", "GGML_FAKE_FLAG": "1", "LD_PRELOAD": "/profiler.so"}
+        self.assertNotIn("LUCE_DS4_ROCTX", config.environment(inherited))
+        traced = config.environment(inherited, profile=True)
+        self.assertEqual(traced["LUCE_DS4_ROCTX"], "1")
+        self.assertEqual(traced["LD_PRELOAD"], "/profiler.so")
+        self.assertNotIn("GGML_FAKE_FLAG", traced)
+
     def test_incomplete_bootstrap_does_not_silently_select_an_old_checkpoint(self):
         config = self.load('[model]\ncheckpoint="weights"\n')
         with self.assertRaisesRegex(ValueError, "preparation must finish"):

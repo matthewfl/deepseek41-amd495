@@ -119,12 +119,15 @@ class ServerConfig:
             "--disk-prefix-cache", "off",
         ] + (["--draft", str(self.draft_model)] if self.mtp else [])
 
-    def environment(self, inherited: dict[str, str]) -> dict[str, str]:
+    def environment(self, inherited: dict[str, str], *, profile: bool = False) -> dict[str, str]:
         # Historical shell flags must not silently change the selected engine.
         env = {key: value for key, value in inherited.items()
                if not key.startswith(("LUCE_", "GGML_", "DS41_"))
                and key != "LD_LIBRARY_PATH"}
         env.update(EXECUTOR_DEFAULTS)
+        if profile:
+            # Opt in after sanitization; shell leftovers must not enable tracing.
+            env["LUCE_DS4_ROCTX"] = "1"
         if self.mtp:
             # The device carve cannot hold a second 7.4GiB weight buffer.
             # Use the existing single pinned, GPU-visible copy; never its
@@ -157,6 +160,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "config/local.toml")
     parser.add_argument("--check", action="store_true", help="validate configuration without loading a model")
+    parser.add_argument("--profile", action="store_true",
+                        help="emit ROCTX ranges for an external profiler; does not collect a trace itself")
     args = parser.parse_args()
     try:
         config = ServerConfig.read(args.config)
@@ -173,7 +178,8 @@ def main() -> None:
         config.check_inputs(binary)
         (config.state / "experts").mkdir(parents=True, exist_ok=True)
         with exclusive_gpu(inherit=True):
-            os.execve(binary, config.command(binary), config.environment(dict(os.environ)))
+            os.execve(binary, config.command(binary),
+                      config.environment(dict(os.environ), profile=args.profile))
     except (ValueError, OSError, ImportError, subprocess.CalledProcessError, tomllib.TOMLDecodeError) as exc:
         parser.exit(2, f"ds41: {exc}\n")
 
