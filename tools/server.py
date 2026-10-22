@@ -29,6 +29,7 @@ class ServerConfig:
     threads: int = 32
     concurrency: int = 1
     mtp: bool = False
+    vocab_lookup: str = "binary"
     draft_model: Path | None = None
 
     @classmethod
@@ -37,7 +38,7 @@ class ServerConfig:
         with path.open("rb") as stream:
             data = tomllib.load(stream)
         allowed = {
-            "model": {"checkpoint", "prepared_model", "hot_index", "mtp"},
+            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "vocab_lookup"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
         }
@@ -71,8 +72,13 @@ class ServerConfig:
         if type(mtp) is not bool:
             raise ValueError("model.mtp must be a boolean")
 
+        vocab_lookup = model.get("vocab_lookup", "binary")
+        if vocab_lookup not in ("binary", "exact"):
+            raise ValueError("model.vocab_lookup must be binary or exact")
+
         config = cls(
             mtp=mtp,
+            vocab_lookup=vocab_lookup,
             checkpoint=location(model.get("checkpoint"), "model.checkpoint"),
             prepared_model=location(model.get("prepared_model"), "model.prepared_model", True),
             hot_index=location(model.get("hot_index"), "model.hot_index", True),
@@ -125,6 +131,7 @@ class ServerConfig:
                if not key.startswith(("LUCE_", "GGML_", "DS41_"))
                and key != "LD_LIBRARY_PATH"}
         env.update(EXECUTOR_DEFAULTS)
+        env["LUCE_DS41_VOCAB"] = self.vocab_lookup
         if profile:
             # Opt in after sanitization; shell leftovers must not enable tracing.
             env["LUCE_DS4_ROCTX"] = "1"

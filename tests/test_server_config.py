@@ -58,6 +58,18 @@ class ServerConfigTests(unittest.TestCase):
         self.assertNotIn("LD_LIBRARY_PATH", env)
         self.assertEqual(inherited["LUCE_DS41_CAPTURE_SAMPLES"], "0")
 
+    def test_vocab_lookup_selection_is_owned_by_configuration(self):
+        base = '[model]\ncheckpoint="weights"\n'
+        self.assertEqual(self.load(base).vocab_lookup, "binary")
+        for mode in ("binary", "exact"):
+            config = self.load(base + f'vocab_lookup="{mode}"\n')
+            self.assertEqual(config.vocab_lookup, mode)
+            self.assertEqual(config.environment({"LUCE_DS41_VOCAB": "untrusted"})[
+                "LUCE_DS41_VOCAB"], mode)
+        for value in ('true', '0', '"unknown"', '[]'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "vocab_lookup"):
+                self.load(base + f'vocab_lookup={value}\n')
+
     def test_checkpoint_catalog_is_derived_from_server_state(self):
         config = self.load('[model]\ncheckpoint="weights"\n[adaptive]\nstate="owned-state"\n')
         inherited = {"LUCE_DS41_CHECKPOINT_CATALOG": "/tmp/untrusted.sqlite"}

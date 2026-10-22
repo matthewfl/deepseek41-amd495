@@ -8,6 +8,9 @@ hot_index = ""
 # Optional DSpark speculation; qualified with up to two serving slots.
 # The server prepares the draft from the same official checkpoint.
 mtp = false
+# Approximate binary shortlist + original BF16 rerank for eligible greedy verification.
+# Full-logit consumers remain exact. Set exact to disable the approximation.
+vocab_lookup = "binary"
 
 [server]
 host = "127.0.0.1"
