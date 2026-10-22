@@ -53,7 +53,7 @@ def metadata(label):
 
 def shape_label(label):
     return ' '.join(f'{k}={v}' for k,v in metadata(label).items()
-                    if k in ('op','out','fusion','src0','src1','src2','src3','mode'))
+                    if k in ('op','out','fusion','mode') or re.fullmatch(r'src\d+',k))
 
 
 def category(kernel, marker):
@@ -169,6 +169,7 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
             entry = {'wall_ns':right-left,'gpu':summarize(db,'selected'),'categories':{},'cpu':{}}
             for (cat,) in db.execute('SELECT DISTINCT category FROM selected'):
                 entry['categories'][cat] = summarize(db,'selected','category=?',(cat,))
+            entry['launch_to_kernel_definition'] = 'kernel_start minus correlated HIP API start; includes host API duration and queue delay'
             entry['join_counts'] = dict(db.execute('SELECT join_status,COUNT(*) FROM selected GROUP BY join_status'))
             entry['top_kernel_op_shapes'] = [dict(zip(('kernel','dispatch_metadata','count','summed_ns','launch_to_kernel_ns_mean'),(n,metadata(label),count,duration,latency))) for n,label,count,duration,latency in db.execute('SELECT name,label,COUNT(*),SUM(b-a),AVG(latency) FROM selected GROUP BY name,label ORDER BY SUM(b-a) DESC LIMIT ?',(top,))]
             for table in ('api','marker'):
