@@ -133,3 +133,41 @@ Independent CPU arithmetic checks passed; the largest Lt/native NMSE was
 packing scheme or mixed native-FP4 configuration. No vendor integration is
 justified by these measurements. Source, raw logs, memory accounting and timing
 limitations are retained in `~/.cache/ds41-runs/ffn-vendor/report.md`.
+
+## Rejected mixed BN128/BN64 tails
+
+A model-free follow-up tested splitting 129–192 routed rows into one BN128
+and one BN64 tile. The existing descriptors support this: BN64 tile index 2
+starts at row 128. The same rule can append a short tail after further full
+BN128 tiles, without changing kernels, codecs, arithmetic or workspace bounds.
+An exhaustive CPU planner check covered 0–524,288 rows and exact descriptor
+coverage at the boundary cases. This experiment is **not integrated**.
+
+At D=5120/H=2304 with compact experts and uniform routing, the complete operator
+became slower despite reducing padded rows by 25%. Each policy received two
+warmups and 15 interleaved, rotating-order samples under the shared GPU lock.
+The control explicitly selects the existing threshold-65 schedule; the candidate
+uses the same kernels with mixed descriptor classes.
+
+| Active experts | Rows/expert | Existing median ms | Mixed-tail median ms |
+| --- | ---: | ---: | ---: |
+| 12 | 129 | 10.103 | 10.324 |
+| 12 | 144 | 10.370 | 10.685 |
+| 12 | 160 | 11.072 | 11.380 |
+| 12 | 192 | 12.164 | 12.428 |
+| 12 | 193 (unchanged schedule) | 12.369 | 12.373 |
+| 12 | 256 (unchanged schedule) | 14.287 | 14.369 |
+| 96 | 129 | 88.590 | 89.469 |
+| 96 | 144 | 77.529 | 80.388 |
+
+All complete outputs were bit-identical across policies. The independent decoded
+BF16 CPU oracle passed for each completed case. Inputs and compact payloads use
+deterministic random data; experts have separate resident addresses but identical
+payload values. These results reject this schedule for the tested compact path;
+no native-FP4 or full-model performance claim follows. The remaining saturated
+cases were stopped after the negative results, and the incomplete log is retained.
+
+Source patch, exact build commands, binary hashes and raw logs are preserved in
+`~/.cache/ds41-runs/bulk-mixed-tail/`. The isolated backend changes only `mmb.cu`
+against unchanged root backend objects. The smaller BN64 gate/up kernel can
+consume the saved padded work; no production policy change is justified here.
