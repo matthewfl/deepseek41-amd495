@@ -1,0 +1,109 @@
+# Expert matmul screens, 2026-10-22
+
+The compact expert path now fuses its IQ2_XXS gate and up projections with
+SwiGLU. It uses the same independently owned gate/up payloads, existing ggml
+integer dot products, Q8 activation quantization, accumulation order and
+activation function. It removes two GPU launches per FFN evaluation. It does
+not create decoded weight caches or change expert residency/publication.
+Native FP4 experts continue through their existing implementation.
+
+This improves a meaningful part of decode, but does not establish a twofold
+expert FFN speedup or new full-model throughput. Bulk prefill is unchanged.
+
+## Correctness and measurement boundary
+
+The maintained `ds41-gpu-compact-gate-up` fixture compares the new kernel against
+the original separate gate projection, up projection and activation. Twelve
+cases pass bit for bit: widths of 1–5 tokens, independently allocated gate/up
+matrices, compact/native format masking, an out-of-range expert ID, and smaller
+supported dimensions. Native-format slots and invalid IDs retain zero compact
+hidden activations. The existing adaptive FFN regression remains responsible
+for the outer operator, sampling and journal behavior.
+
+A separate model-free A/B probe also compares the complete **routed projection
+pipeline**: input quantization, compact and native gate/up/activation, hidden
+quantization, down projection and native output conversion. It excludes the
+outer shared/residual combination and sampling/journal dispatches. It compares
+original and new launchers in one executable, with independent buffers for all
+experts. Every output contribution matched bit for bit in all 24 cases.
+
+The timing probe uses the production 5,120 hidden width, 2,304 intermediate
+width and six routes/token. It allocates 30 experts and tests disjoint routes
+between token rows versus complete overlap. Each result is the median of nine
+alternating A/B event-timed samples, with ten pipeline calls per sample. Thus
+these are warm synthetic GPU timings, not cold model measurements. Zero-weight
+routes are included; input activations are finite and nontrivial. The existing
+unfused compact activation did not skip zero routing weights; the fusion keeps
+that behavior.
+
+## Routed projection pipeline results
+
+| Token rows | Resident formats | Route overlap | Original ms | Fused ms | Speedup |
+|---|---|---:|---:|---:|---:|
+| 1 | All compact | Disjoint | 0.5175 | 0.4210 | 1.23× |
+| 1 | All compact | Complete | 0.5230 | 0.4063 | 1.29× |
+| 2 | All compact | Disjoint | 0.9138 | 0.7840 | 1.17× |
+| 3 | All compact | Disjoint | 1.3786 | 1.1810 | 1.17× |
+| 3 | All compact | Complete | 1.2196 | 1.0469 | 1.16× |
+| 5 | All compact | Disjoint | 2.1104 | 1.8230 | 1.16× |
+| 3 | Half native FP4 | Disjoint | 1.8166 | 1.7261 | 1.05× |
+| 3 | All native FP4 | Disjoint | 2.3352 | 2.3086 | 1.01× |
+
+Compact here means IQ2_XXS gate/up plus Q2_K down. Native means the canonical
+E2M1 FP4 payload and E8M0 scales, retaining BF16 projection boundaries and FP8
+activation rounding. Precision and weight encodings are identical between A/B.
+
+An initial isolated gate/up projection screen improved 18-route latency from
+0.7417 to 0.5873 ms, and 24-route latency from 0.9639 to 0.7354 ms. The smaller
+pipeline gains above are the useful limit on those isolated results. Native
+experts receive no matrix multiplication acceleration from this change.
+
+## Alternatives screened and rejected
+
+- **Different GEMV subgroup widths.** Using 16 or 8 lanes/output instead of 32
+  did not improve the IQ2 gate/up projection. Q2_K down sometimes improved
+  10–15%, but did not address the larger gate/up cost. No new subgroup policy
+  was installed from this screen.
+- **Native FP4 with BF16 dot2 and FP32 accumulation.** The compiler emits
+  `v_dot2_f32_bf16` on gfx1151. A first version scaled/packed each weight pair
+  and was 2–4× slower. Moving scale multiplication outside each 32-value dot
+  group recovered that loss but supplied no gain: six-route gate/up measured
+  0.5435 versus 0.5481 ms; 18 routes measured 1.5988 versus 1.6043 ms. The
+  corresponding down projections were also slower. Measured output NMSE was
+  at most 1e-13 in that bounded screen. This does not qualify every possible
+  checkpoint scale; it rejects the measured implementation, which was not
+  installed.
+- **Tiny-M native FP4 WMMA.** A direct canonical-FP4-to-BF16 WMMA prototype
+  avoided a persistent expanded weight cache but padded a single query across
+  the matrix instruction's token dimension. Six-route gate/up regressed from
+  0.5056 to 3.8814 ms; 18 routes from 1.4382 to 12.0571 ms. Down projections
+  also regressed. Output NMSE was at most 4.2e-10. The matrix instruction alone
+  does not compensate for wasted work and packed-weight decoding. This
+  prototype was not installed.
+
+These results reinforce the earlier failed compact BF16/hipBLASLt replacements:
+small decode batches require attention to packed-weight decoding, launch count
+and actual data reuse, rather than assuming a faster arithmetic instruction or
+BLAS entry point improves the whole pipeline.
+
+## Evidence and reproduction
+
+Machine-local probe sources, original-launcher snapshots and complete logs:
+`~/.cache/ds41-runs/matmul-ffn/`. The key files are `whole.cu`,
+`baseline-mixed.cuh`, `baseline-batched.cuh`, `whole.log`,
+`check-compact-gate-up.log`, `native-scale.cu` / `.log`, and
+`native-wmma.cu` / `.log`. They contain synthetic data only.
+
+The maintained correctness fixture can be built with the project's optional
+GPU-test configuration and run using the shared GPU lock:
+
+```sh
+cmake --build build/server --target ds41-gpu-compact-gate-up -j16
+python tools/run_gpu_test.py build/server/ds41-gpu-compact-gate-up
+```
+
+The optional GPU-test configuration must already be enabled. These commands do
+not load a model. The measurements above used direct standalone HIP builds of
+the same production headers, so iteration required seconds rather than model
+startup or complete runtime rebuilding. Integrated runtime and end-to-end
+validation are recorded separately in the main performance report.
