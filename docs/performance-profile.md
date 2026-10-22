@@ -243,3 +243,35 @@ operator tests first, then the actual server at 64K. Preserve adaptive precision
 pinning, asynchronous loading, KV reuse and multi-stream correctness. Do not
 claim progress by disabling those features or by counting speculative proposals
 as output tokens.
+
+## Follow-up kernel screens
+
+These are synthetic component experiments after publication of the profile,
+not replacement server-throughput results. They use actual DS4.1 dimensions and
+serialize GPU work through the shared lock.
+
+**Vendor projections:** hipBLASLt did not improve the large projection shapes.
+At 3,072 rows, best Lt totals were approximately 9–34% slower than existing
+hipBLAS across query B, output B, shared up/down and grouped output A. The
+1,023-row grouped case showed a small total-time advantage without a GEMM-time
+advantage, insufficient to justify integration. Both paths used BF16 operands
+and outputs with F32 accumulation; Lt changed some BF16 results. The standalone
+conversion kernels were scalar equivalents, not the production vectorized
+implementation, so absolute total times are component diagnostics. Fixture,
+correctness comparisons and raw runs are in
+`~/.cache/ds41-runs/projection-vendor/report.md`. No runtime change was selected.
+
+**Attention tile configurations:** all six existing combinations of 1/2/4 head
+groups and 8/16 waves were tested at 64K position with D512, 64 heads, 512 indexed
+keys, 128 raw keys, F16 KV and compression ratios one/two. At 3,072 rows, the
+production 2-group/16-wave configuration remained fastest at about 61.4 ms per
+complete attention operation. At 1,023 rows, 2-group/8-wave reduced about 24.8 ms
+to 22.2 ms, roughly 10.5%, with tiny reduction-order differences (NMSE around
+1e-11). This does not establish a large whole-prefill improvement, and no
+production policy change was selected. See
+`~/.cache/ds41-runs/attention-prefill-variants/audit.md`.
+
+These screens argue against assuming that a newer vendor API or a different
+launch geometry is automatically faster. Existing production choices already
+win several of these comparisons; further work needs a measured bottleneck and
+representative shapes rather than replacement for its own sake.
