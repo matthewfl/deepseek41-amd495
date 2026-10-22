@@ -40,9 +40,13 @@ HostPhysical and HostGraphBuffer were zero. The server is stopped. This narrows
 the remaining lifecycle defect; normal process exit does not qualify clean detach.
 
 A follow-up scheduling audit found another discovery boundary: a cursor's next
-slice must resume during idle time without needing more foreground traffic. A
-bounded worker-continuation fix is being qualified separately. Feature completion
-remains unclaimed until that integration and clean full-server teardown pass.
+slice must resume during idle time without needing more foreground traffic.
+`8499ce3` adds explicit bounded idle continuation, preserving the two-second idle
+dwell and retrying only banks that requested another scan slice. The actual-worker
+CPU regression covers discovery beyond 1,024 entries without new traffic,
+foreground interruption/resumption, missing-cohort parking and prompt shutdown.
+Root coherent-build verification and clean full-server teardown remain pending;
+feature completion is not yet claimed.
 These are functional checks, not new 64K throughput measurements. After the
 feature gate, notify the user, then audit and profile the complete implementation
 and write its component budgets before resuming performance optimization.
