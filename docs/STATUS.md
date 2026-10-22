@@ -704,7 +704,7 @@ overlap the active request; that pressure run did not exercise demand waits.
 These limits remain distinct from the successful exceptional demand-path tests.
 
 The current shared Engram/attention/FFN arena and largest-physical-tier policy
-retain producer-derived ownership bounds and the 8 GiB host guard. All 88 CPU
+retain producer-derived ownership bounds and the 8 GiB host guard. All 89 CPU
 checks, focused GPU fixtures and authenticated metadata sizing have passed.
 The current normal 64K run also passed resident coverage, continued/concurrent
 serving, cancellation and strict shutdown as recorded above. Broader pressure and
@@ -717,8 +717,8 @@ adaptive-quality evidence remains separate from this throughput run.
 | Adaptive experts | Background promotion and per-invocation leases protect selected versions. Severe-pressure missing groups demand-load rather than skip computation. Real optional-before-baseline reclamation and baseline recovery passed in separate evidence. | One combined pressure case has not established receipt overlap with active execution plus routed demand waits. |
 | Memory ownership | Admitted pinned/native owners and Linux MemAvailable, PSI and ancestor cgroup signals drive bounded residency. Real demand/recovery passed without swap. Current producer sizing, borrowed-arena ownership and pinned Engram metadata passed focused checks. | Normal shared-arena 64K residency and full-server teardown passed; combined pressure/demand scope remains separate. |
 | KV and prefix reuse | Serial and paged continuation retain compatible KV independently of expert versions. Two-stream 64K AR continuation and later two-decoder MTP prefix/behavior screens passed. | Current-build concurrent performance is not qualified; very long restored suffixes still use gathered prefill. |
-| Cold prefill | Dependency-cone planning and bulk checkpoint/resume reduce redundant rows. The existing 4096/3072/2048 tiers now select the largest physical fit while preserving all fixed reservations. | Complete cold 64K prefill must reach 500 TPS under normal production policy. |
-| MTP | Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling and final-q1 handoff are implemented. Resident normal 64K cold/continued decode passed at 11.163/13.110 TPS. | Shared-arena 64K decode and residency passed; configured concurrency is separate from concurrent throughput. |
+| Cold prefill | Dependency-cone planning and bulk checkpoint/resume reduce redundant rows. The existing 4096/3072/2048 tiers now select the largest physical fit while preserving all fixed reservations. | Normal complete cold 64K prefill qualified at 510.395 TPS; preserve this rate under affected changes. |
+| MTP | Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling and final-q1 handoff are implemented. Resident normal 64K cold/continued decode passed at 11.444/14.316 TPS. | Shared-arena 64K decode and residency passed; configured concurrency is separate from concurrent throughput. |
 | Idle learning | Real activations improved separate current/older held-outs, persisted and published a candidate, and passed one cold-process same-ID revalidation/reuse. Bounded discovery resumes during idle without more traffic. | Long-run adaptation and whole-model quality remain unqualified. |
 | Rollback | Durable asynchronous rollback, version checks and quarantine recovery are implemented. One actual committed cold recovery passed; interrupted-intent paths have component tests. | Interrupted-intent recovery has no corresponding full-model qualification. |
 

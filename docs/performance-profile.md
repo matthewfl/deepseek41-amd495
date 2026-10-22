@@ -76,11 +76,11 @@ The metadata microtest predicted an opportunity; this whole-server run qualifies
 the result, without assigning the entire 5.1795-second difference to that component.
 
 
-The subsequent selection-owner correction `c9bd3f5` retained 4,096-row prefill
+The preceding selection-owner correction `c9bd3f5` retained 4,096-row prefill
 batches in a normal run: **133.582 seconds (490.605 TPS)** for a complete cold
 65,536-token prompt, **11.936 TPS** decode and **14.338 TPS** continuation decode.
 All baseline coverage, concurrent/continued/cancellation cases and strict shutdown
-passed without demand waits or swap. The remaining target gap is **2.510 seconds**.
+passed without demand waits or swap. At that stage the target gap was **2.510 seconds**.
 Source/binary provenance and scope are in [STATUS.md](STATUS.md), with artifacts
 under `~/.cache/ds41-runs/selection-sizing/server/`. This is not a replacement
 component trace and does not permit reallocating the older GPU bucket times.
@@ -93,11 +93,10 @@ All baseline experts stayed resident with no demand waits, reclamation or swap.
 Concurrent cold/continued requests, cancellation recovery and strict shutdown
 passed in the same process. Evidence: `~/.cache/ds41-runs/engram-sharing/server/`.
 
-The remaining whole-prompt target gap is **11.9702 seconds**, compared with the
+That earlier whole-prompt target gap was **11.9702 seconds**, compared with the
 131.072-second budget. This is a different build from the instrumented profile:
 its improvement cannot be assigned to individual profile buckets without a new
-trace, and it supplies no matched instrumentation correction. Decode remains
-qualified while prefill is below target. See [STATUS.md](STATUS.md) for precision,
+trace, and it supplies no matched instrumentation correction. That run qualified decode while its prefill remained below target. See [STATUS.md](STATUS.md) for precision,
 acceptance, output-count conventions and binary provenance.
 
 ## Where GPU time goes
