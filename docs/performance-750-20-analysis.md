@@ -1,37 +1,98 @@
-# Current DS4.1 profile and a path to 750 / 20 TPS
+# DS4.1 performance and a path to 750 / 20 TPS
 
-Original profile measured 2026-10-22 on the AMD495/gfx1151 machine. The original
-analysis below did not change the runtime. A subsequent matrix-operation campaign
-implemented the changes recorded in the follow-up section; its measurements are
-separate from the original traced breakdown.
+Updated 2026-10-22 from the latest completed 64K trials. **Overall rates and
+remaining target gaps below are current.** Whole-model component profiles later
+in this document are explicitly historical: no complete GPU trace was collected
+after binary vocabulary integration and the optional binary indexer. The newer
+indexer component replay/profile is reported separately below.
 
-Later measurements are recorded in the [64K indexer experiment](binary-indexer-results.md),
-including binary vocabulary lookup and an optional binary indexer. That report
-contains the latest full-server rates and recalculated throughput gaps. The
-component tables and assessment below describe the earlier matrix campaign's
-traces; they have not been relabeled as profiles of the newer binary.
+## Current assessment and measured server rates
 
-## Assessment
+The default exact-indexer configuration now measures **490.83 TPS prefill**,
+**11.20 TPS cold decode** and **10.69 TPS continued decode**. The optional binary
+indexer measures **495.65 / 12.12 / 12.98 TPS** on the same benchmark structure.
+Both modes include binary vocabulary lookup, MTP, two configured serving slots
+and one active request. These are not per-stream guarantees for two busy streams.
 
-**The remaining gap is substantial.** Against the latest untraced integrated
-run, 750 TPS prefill needs **1.503× throughput / 33.5% less time**. At 64K, 20 TPS
-decode needs **2.005× throughput / 50.1% less time per post-prefill output** after
-the cold prompt, or **1.904× / 47.5% less time** on continuation. These are
-one-active-sequence targets, not a promise for each of two concurrent requests.
+| Configuration | Complete cold 64K prefill | Reported cold decode | Reported continued decode | MTP acceptance, cold / continued |
+| --- | ---: | ---: | ---: | ---: |
+| **Default: exact indexer + binary vocabulary** | **490.83 TPS / 133.5207 s** | **11.20 TPS** | **10.69 TPS** | 0.670 / 0.622 |
+| Experimental: binary indexer, 16K rerank + binary vocabulary | 495.65 TPS / 132.2221 s | 12.12 TPS | 12.98 TPS | 0.775 / 0.864 |
 
-Some matrix kernels now run faster, but the integrated run did not establish an
-overall speedup. The component tables below use a **fresh GPU trace of the updated
-binary**, alongside the previous trace, rather than subtracting microbenchmark
-gains from old numbers. Their target allocations are engineering budgets, not
-predictions that the required implementations exist. Different speculative
-acceptance and adaptive expert residency prevent treating the runs as a fixed
-numerical-workload A/B test.
+Each cold request prefills **65,536 uncached tokens** and commits 128 outputs.
+Continuation reuses **65,663 cached tokens**, prefills nine more and commits
+64 outputs. Context capacity is 73,728; CPU threads are 32. Both runs completed
+and shut down cleanly; readiness/completion snapshots reported zero process swap.
+The exact control is commit `4f76c59`, the binary trial `a57de12`. Effective
+configuration, hashes and timings are retained in the
+[latest measurement record](measurements/indexer64k-20261022.json).
 
-Native HIP graph replay remains disabled. Thousands of small kernels are still
-submitted per decode round, but the measured GPU work also exceeds the target
-budget; eliminating submission gaps alone is insufficient.
+**The higher experimental TPS is not evidence of a faster indexer kernel.**
+The token stream changed and speculative acceptance increased. The isolated
+binary indexer is slower than the original pipeline, and its real-input quality
+screen recovered 500/512 selections on only one query. Exact indexing remains
+the default. Single trials do not establish a repeatable speedup, 99% token
+agreement or broad task quality. See the [complete indexer report](binary-indexer-results.md).
 
-## Matrix-operation follow-up, 2026-10-22
+## Current gap to 750 prefill / 20 decode TPS
+
+For decode target comparisons, exclude the first output supplied by prefill:
+use **127 subsequent outputs** for cold decode and **63** for continuation.
+The reported server rates above count all 128/64 outputs. The following table
+uses full-precision timings from the retained receipts, not the rounded rates.
+
+| Configuration | Workload | Current rate | Target | Further throughput gain needed | Time reduction needed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Default exact indexer | Complete cold 64K prefill | 490.83 TPS | 750 TPS | **1.528× / +52.8%** | **34.6%** |
+| Default exact indexer | Post-prefill cold decode | 11.110 TPS | 20 TPS | **1.800× / +80.0%** | **44.4%** |
+| Default exact indexer | Post-prefill continued decode | 10.527 TPS | 20 TPS | **1.900× / +90.0%** | **47.4%** |
+| Experimental binary indexer | Complete cold 64K prefill | 495.65 TPS | 750 TPS | **1.513× / +51.3%** | **33.9%** |
+| Experimental binary indexer | Post-prefill cold decode | 12.028 TPS | 20 TPS | **1.663× / +66.3%** | **39.9%** |
+| Experimental binary indexer | Post-prefill continued decode | 12.777 TPS | 20 TPS | **1.565× / +56.5%** | **36.1%** |
+
+The corresponding time budgets make the remaining work concrete:
+
+| Configuration | Phase | Measured time | Target time | Time to remove |
+| --- | --- | ---: | ---: | ---: |
+| Default exact indexer | 65,536-token cold prefill | 133.5207 s | 87.3813 s | **46.1394 s** |
+| Default exact indexer | 127 subsequent cold outputs | 11.4308 s | 6.3500 s | **5.0808 s** |
+| Default exact indexer | 63 subsequent continuation outputs | 5.9844 s | 3.1500 s | **2.8344 s** |
+| Experimental binary indexer | 65,536-token cold prefill | 132.2221 s | 87.3813 s | **44.8408 s** |
+| Experimental binary indexer | 127 subsequent cold outputs | 10.5589 s | 6.3500 s | **4.2089 s** |
+| Experimental binary indexer | 63 subsequent continuation outputs | 4.9307 s | 3.1500 s | **1.7807 s** |
+
+Default decode currently costs **90.01 ms per subsequent cold output** and
+**94.99 ms per subsequent continuation output**. Experimental binary indexing
+measures **83.14 / 78.27 ms**. The 20 TPS budget is **50 ms per output**.
+Neither configuration reaches 750/20; both complete-prefill rates also remain
+below the original strict 500 TPS floor.
+
+## Current component evidence and profile boundary
+
+| Measurement | Latest component result | What it establishes |
+| --- | --- | --- |
+| Native binary vocabulary head, 1,024 BF16 rerank candidates | 0.678 ms median; 551/551 captured winners | Component qualification; eligible greedy MTP decode use also passed HTTP qualification. This is not a newly measured whole-model linear-work total. |
+| Original indexer scorer + top-512, real 64K-context capture | 0.242 ms | Matched reference for one query over 32,868 logical compressed rows, 32 heads, width 128. |
+| Binary indexer → 16K original-score candidates | 0.460 ms; 500/512 selections recovered | Complete pipeline is about 1.90× slower on this capture; selection recall is not a model-quality percentage. |
+| Binary indexer diagnostic GPU phases | About 0.036 ms pack + 0.155 ms scan + 0.122 ms rerank + 0.053 ms selection | Profiled component medians; profiler overhead and other kernels make these distinct from the unprofiled pipeline latency. |
+
+See [vocabulary evidence](vocab-lookup.md),
+[indexer replay](measurements/indexer-real64k-wmma-final.json) and
+[indexer component profile](measurements/indexer-real64k-wmma-profile.json).
+Wide prefill batches still use the original scorer. An eligible one-token tail
+can use binary indexing. No large prefill acceleration was established.
+
+The whole-model prefill/decode component tables below remain the **last measured
+whole-model breakdown**, from the earlier matrix campaign. Their bucket times,
+launch counts, rectangular-projection frequencies, round yields and per-component
+speedup ratios are historical measurements, not estimates of the current binary.
+In particular, the current linear bucket cannot be obtained by subtracting a
+vocabulary microbenchmark saving, and acceptance alone cannot reconstruct current
+outputs per round. A fresh whole-model trace would be required to update those
+buckets and round allocations. No additional inference or profiling was run for
+this documentation refresh.
+
+## Historical matrix-operation campaign, 2026-10-22
 
 A subsequent bounded campaign tested shape-matched operators using synthetic
 activations, independent correctness references and selected official matrices.
@@ -48,7 +109,7 @@ These are different measurement boundaries, so their speedup factors must not be
 multiplied or applied to the entire linear/FFN buckets. None establishes a
 twofold improvement for all matrix operations.
 
-### Integrated 64K result
+### Historical integrated 64K result
 
 The rebuilt runtime completed warmup, a full uncached 65,536-token prompt with
 128 committed outputs, and a continuation with 65,663 cached tokens, nine new
@@ -71,8 +132,8 @@ workload/acceptance variation. The component A/B tests establish their own
 narrow speedups; they do not override this server result.
 
 Decode took 12.7295 s cold and 5.9976 s continued. Excluding the initial
-prefill-produced output gives **9.977 and 10.504 TPS**, respectively. The latest
-run therefore does not requalify a strict 500-prefill/10-post-prefill-output TPS
+prefill-produced output gives **9.977 and 10.504 TPS**, respectively. That historical
+run therefore did not requalify a strict 500-prefill/10-post-prefill-output TPS
 floor, and it is far from establishing 750/20. The continuation's
 `decode_sample_complete` is true; its combined `performance_sample_complete`
 is false by design because nine newly prefilled tokens are not a cold 64K
@@ -133,30 +194,9 @@ precision policy are more substantial avenues than another launch tweak; hardwar
 counters would be needed to establish the limiting resource. The broader 750/20 targets still require improvements beyond
 these verified component changes; the original budgets remain research targets.
 
-## Remaining gap after the matrix changes
+## Historical whole-model profiling runs and comparison
 
-Use the latest **untraced** integrated run for the overall throughput gap. For
-decode, count only outputs produced after prefill, matching the round-budget
-arithmetic below. The separately reported 10.06 / 10.67 TPS include one output
-provided by prefill.
-
-| Workload | Latest measured rate | Target | Further throughput gain needed | Time reduction needed |
-| --- | ---: | ---: | ---: | ---: |
-| Complete cold 64K prefill | 499.09 TPS | 750 TPS | **1.503× / +50.3%** | **33.5%** |
-| Decode after cold 64K prefill | 9.977 TPS | 20 TPS | **2.005× / +100.5%** | **50.1%** |
-| Decode on continued 64K request | 10.504 TPS | 20 TPS | **1.904× / +90.4%** | **47.5%** |
-
-Cold prefill must fall from 131.3118 to **87.3813 seconds**. The 127 subsequent
-cold outputs must fall from 12.7295 to **6.35 seconds**; the 63 subsequent
-continuation outputs from 5.9976 to **3.15 seconds**. This is the additional gain
-needed from the current measured server, not the gain from the original binary.
-Component target allocations remain illustrative engineering budgets: measuring
-a component above its allocation does not establish that its required speedup is
-available.
-
-## Profiling runs and comparison
-
-The fresh trace uses the same binary/backend as the latest integrated control;
+The matrix-campaign trace uses the same binary/backend as that campaign's integrated control;
 the earlier runs use the previous binary. All use official-checkpoint preparation,
 MTP, automatic expert residency, 32 threads, two configured serving slots, one active request,
 73,728 context capacity and 4,096-row internal prefill batches. The prompt has
@@ -172,15 +212,16 @@ memory allowance, host-reserve reduction or quantization change was used.
 | --- | ---: | ---: | ---: | ---: |
 | Earlier CPU-sampled control, no GPU tracing | 128.4106 s / 510.36 TPS | 11.80 TPS | 14.77 TPS | 0.750 / 0.976 |
 | Earlier GPU/API/ROCTx trace, also CPU sampled | 142.8800 s / 458.68 TPS | 10.58 TPS | 9.89 TPS | 0.800 / 0.745 |
-| Latest integrated control, no tracing/sampling | 131.3118 s / 499.09 TPS | 10.06 TPS | 10.67 TPS | 0.580 / 0.630 |
-| **Fresh GPU/API/ROCTx trace of updated binary**, no CPU sampling | **147.7629 s / 443.52 TPS** | **9.91 TPS** | **12.93 TPS** | **0.691 / 0.953** |
+| Matrix-campaign integrated control, no tracing/sampling | 131.3118 s / 499.09 TPS | 10.06 TPS | 10.67 TPS | 0.580 / 0.630 |
+| **Matrix-campaign GPU/API/ROCTx trace**, no CPU sampling | **147.7629 s / 443.52 TPS** | **9.91 TPS** | **12.93 TPS** | **0.691 / 0.953** |
 
 Reported decode TPS includes the output supplied by prefill. The component
 round calculations exclude that output, leaving 127 cold and 63 continued
-outputs. The latest untraced integrated control is the source of the overall
-gap table above; traced timings are the source of the component tables below.
+outputs. The matrix-campaign untraced control is historical context; its traced timings
+supply the component tables below. The latest overall gaps use the newer
+indexer trials in the assessment above.
 
-The fresh traced prefill is **12.5% slower** than the latest untraced prefill.
+The matrix-campaign traced prefill is **12.5% slower** than its untraced prefill.
 Decode acceptance also changes: the traced continuation has much higher
 acceptance and higher TPS despite instrumentation. Adaptive residency can change
 the native/compact expert mix, and generated streams differ. **Do not apply a
@@ -254,9 +295,12 @@ then computes with those weights. This trace had no expert demand loads or waits
 so the FFN time is not time spent waiting for experts to arrive from NVMe. The
 storage and overlap limits are discussed below.
 
-## Where prefill time goes
+## Last whole-model prefill profile: historical component budgets
 
-This is the **fresh updated-binary** cold-prefill trace envelope, including
+These allocations use the matrix-campaign trace. Use the current gap tables
+above for the latest server; no newer whole-model component breakdown exists.
+
+This is the **matrix-campaign** cold-prefill trace envelope, including
 request setup and the final held-back token: **148.130 seconds**, versus
 147.7629 seconds on the native prefill timer. GPU kernels occupy
 **142.307 seconds**. Summed and union kernel time agree, so the
@@ -264,10 +308,10 @@ following buckets are additive for this capture. The previous-trace column is
 historical context, not a fixed expert-version or numerical-workload A/B.
 
 The target allocation retains the original **87.381-second** total budget for
-65,536 / 750 TPS. The required speedup is now calculated from the fresh measured
+65,536 / 750 TPS. The historical component speedup is calculated from that trace's measured
 cost divided by that component's proposed allocation.
 
-| Component | Previous trace, seconds | Fresh trace, seconds | 750 TPS budget, seconds | Further speedup needed |
+| Component | Original trace, seconds | Matrix trace, seconds | 750 TPS allocation, seconds | Speedup from matrix trace |
 | --- | ---: | ---: | ---: | ---: |
 | Bulk routed expert FFN, including fused work/routing | 52.873 | **56.779** | 31.000 | **1.83×** |
 | Other linear dispatches: projections, shared FFN, heads and conversions | 37.899 | **38.336** | 24.000 | **1.60×** |
@@ -278,9 +322,10 @@ cost divided by that component's proposed allocation.
 | Outside kernel execution | 5.872 | **5.823** | 2.881 | **2.02×** |
 | **Total envelope** | **143.308** | **148.130** | **87.381** | **1.70× traced** |
 
-The traced envelope needs **60.75 seconds removed**; the latest
-normal run needs **43.93 seconds removed**. The latter is the
-production-rate gap. Trace overhead is not uniformly distributed across the
+That traced envelope needs **60.75 seconds removed**; the matrix-campaign
+untraced run needed **43.93 seconds removed**. These are historical gaps.
+The latest untraced prefill gaps are **46.14 seconds** for default exact
+indexing and **44.84 seconds** for experimental binary indexing. Trace overhead is not uniformly distributed across the
 buckets, so the two gaps must not be conflated.
 
 The first three GPU buckets consume
@@ -298,9 +343,9 @@ not evidence that the new compact decode fusion slowed bulk prefill: that
 fusion does not implement the bulk path. It also prevents claiming a controlled
 prefill regression or improvement from the aggregate comparison alone.
 
-Representative current kernels:
+Representative kernels from that historical matrix trace:
 
-| Kernel, shortened name | Calls | Fresh total seconds | Median call, ms |
+| Kernel, shortened name | Calls | Matrix-trace total seconds | Median call, ms |
 | --- | ---: | ---: | ---: |
 | D512 streaming attention, 2 groups / 16 waves | 32 | 0.666 | 20.560 |
 | Routed fused gate/up GLU, BN128 | 340 | 22.843 | 69.568 |
@@ -318,7 +363,8 @@ Neither count is an extra cost to add to the table.
 
 This subsection retains the **original pre-change trace's** detailed shape
 breakdown. Its 37.899-second / 61.837-ms totals and per-output shape costs are
-historical; use the fresh component tables for the current total linear cost.
+historical; the matrix-campaign tables give the last measured whole-model
+linear cost. Neither supplies a current linear total after binary vocabulary integration.
 
 The linear bucket contains substantially different workloads. A hidden-state
 projection maps one feature vector to another; a vocabulary head expands a
@@ -418,11 +464,11 @@ checkpoint dimensions validated in
 The very small prefill vocabulary cost is expected for this serving workload:
 the server needs the next-token logits at the end of the prompt, rather than a
 full-vocabulary distribution for all 65,536 input positions. Decode repeatedly
-needs output distributions for generation and speculative verification. Thus
-accelerating the vocabulary head could materially help decode, while making
-little difference to this prefill result. Even eliminating its measured cost
-entirely would save only 15.46 ms from the 219.89 ms traced decode round; it
-cannot alone close the gap to 20 TPS.
+needs output distributions for generation and speculative verification. This was the motivation for the later binary vocabulary lookup, which is now
+implemented and qualified on eligible greedy MTP lanes. The 15.46-ms head cost
+in the 219.89-ms original round is historical; it is not a remaining current
+saving or an updated head total. A new whole-model trace is needed to measure
+its actual contribution after integration.
 
 This subdivision reuses the recorded trace, without a new inference run.
 It uses unique HIP correlation IDs and same-thread enclosing dispatch intervals,
@@ -433,9 +479,13 @@ and [per-shape results](/home/llm-server/.cache/ds41-runs/profile-750-20/linear-
 are retained with the profiling evidence. Shape thresholds are analytical labels,
 not changes to runtime dispatch or new performance budgets.
 
-## Decode: fresh round and output budgets
+## Last whole-model decode profile: historical round and output budgets
 
-The fresh cold trace contains **60 speculative rounds** committing 127
+The 215.14-ms round and 101.64-ms/output figures below describe the matrix
+trace, not the latest 90.01/94.99-ms default or 83.14/78.27-ms experimental
+untraced output costs. Their component allocations remain historical sketches.
+
+The historical matrix cold trace contains **60 speculative rounds** committing 127
 outputs after the prefill-produced output: **2.117 outputs/round**.
 The round envelope is **12.9084 seconds / 215.14 ms per round**.
 The old trace committed the same 127 outputs in 55 rounds: 2.309 outputs/round
@@ -443,12 +493,12 @@ and 219.89 ms/round. Thus round time fell **2.16%**,
 but outputs/round fell **8.33%**. Time per
 committed output rose from 95.23 to **101.64 ms**.
 
-At this fresh yield, 20 TPS requires **105.83 ms/round**, or **50 ms per
+At that historical traced yield, 20 TPS requires **105.83 ms/round**, or **50 ms per
 committed output**. The updated allocations preserve the original relative
 budget shares (36:30:17:7:11:10) and rescale their sum to the new round budget.
 They are illustrative allocations, not predictions of attainable kernel speeds.
 
-| Component | Previous trace, ms/round | Fresh trace, ms/round | 20 TPS budget at current yield, ms/round | Further speedup needed |
+| Component | Original trace, ms/round | Matrix trace, ms/round | 20 TPS allocation at matrix-trace yield, ms/round | Speedup from matrix trace |
 | --- | ---: | ---: | ---: | ---: |
 | Linear work, including target and draft/head work | 61.84 | **57.90** | 34.32 | **1.69×** |
 | Adaptive expert FFN | 52.07 | **46.03** | 28.60 | **1.61×** |
@@ -467,9 +517,9 @@ time increased from 42.03 to
 The remainder is not a pure CPU dispatch measurement; it includes gaps, transfers,
 scheduling, waits and instrumentation.
 
-For a comparison independent of the unit “round,” the same fresh costs are:
+For a comparison independent of the unit “round,” the same historical matrix-trace costs are:
 
-| Component | Fresh ms/committed output | 20 TPS allocation, ms/output |
+| Component | Historical matrix-trace ms/committed output | 20 TPS allocation, ms/output |
 | --- | ---: | ---: |
 | Linear work, including target and draft/head work | 27.36 | 16.22 |
 | Adaptive expert FFN | 21.75 | 13.51 |
@@ -493,39 +543,40 @@ the 105.83-ms target. Even eliminating all outside-kernel time would reach
 only about **12.56 TPS at this observed yield**. That is a
 bound for this instrumented workload, not an absolute hardware limit.
 
-The fresh trace contains **308,278 kernels / 5,138 per cold
+The matrix-campaign trace contains **308,278 kernels / 5,138 per cold
 round**, versus 5,237 per round in the old trace. The new compact gate/up kernel
 is present in the trace; reduced kernel count and faster components have not
 removed the much larger verification budget gap.
 
 ### Acceptance still changes the target
 
-The fresh continuation has **22 rounds / 63 subsequent outputs**,
+The matrix-campaign traced continuation has **22 rounds / 63 subsequent outputs**,
 or **2.864 outputs/round**, at **224.77 ms/round**.
-Its 20 TPS budget is **143.18 ms/round**; current traced
+Its 20 TPS budget was **143.18 ms/round**; that historical traced
 continuation needs 1.57× more throughput.
-It has higher acceptance than the normal continuation, which is why it must
-not replace the normal-run 1.904× requirement in the overall gap table.
+It had higher acceptance than that campaign's untraced continuation. These
+round figures must not replace the latest untraced gaps in the assessment.
+Acceptance alone does not establish the newer trials' committed outputs per round.
 
 | Committed outputs per round | Round budget for 20 TPS |
 | ---: | ---: |
 | 1.5 | 75 ms |
 | 2.0 | 100 ms |
-| 2.117, current cold trace | 105.83 ms |
+| 2.117, historical matrix cold trace | 105.83 ms |
 | 2.5 | 125 ms |
-| 2.864, current continued trace | 143.18 ms |
+| 2.864, historical matrix continued trace | 143.18 ms |
 | 3.0 | 150 ms |
 
 `TPS = committed outputs per round / seconds per round`. More proposals can
 increase yield but also increase verification work and lower acceptance. The
-new table therefore uses the measured current yield rather than assuming the
+historical table therefore uses its measured yield rather than assuming the
 old 111-ms allocation still delivers 20 TPS.
 
 ## Original trace: dispatch, CPU, transfers and NVMe
 
 The detailed CPU/copy attribution in this subsection belongs to the original
-profile. Current kernel counts and outside-kernel budgets are reported in the
-fresh decode section above. No new CPU samples or copy-engine attribution were
+profile. Matrix-campaign kernel counts and historical outside-kernel allocations are
+reported in the decode section above. No new CPU samples or copy-engine attribution were
 collected for this table refresh.
 
 There are **288,055 GPU kernels over the 55 cold decode rounds**: about **5,237
@@ -578,11 +629,17 @@ output, not model spills.
 
 ## What would make the targets credible?
 
+The latest overall target gaps are in the assessment above. The historical
+whole-model trace still helps choose investigations; its per-round allocations
+need a new trace and measured output yield before serving as current budgets.
+Binary vocabulary lookup is already integrated. The binary indexer experiment
+does not establish a faster scoring pipeline and remains optional.
+
 1. **For decode, investigate resident graph replay and fewer tiny operations.**
    The launch count and disabled replay justify this before more isolated 2%
    kernel tweaks. A meaningful result would reduce outside-kernel time toward
    10–15 ms/round and also remove small GPU operations. That still needs faster
-   linear, FFN and attention work to reach the current cold-trace 105.83 ms
+   linear, FFN and attention work to reach the historical matrix cold-trace 105.83 ms
    budget.
 2. **For prefill, seek materially better FFN and projection dataflows.** A budget
    near 31 seconds FFN and 24 seconds other linear work requires much more than
@@ -593,13 +650,18 @@ output, not model spills.
    replacements, not every library or future kernel; there is no known drop-in
    library setting that supplies the needed gain.
 3. **Treat attention/indexing as substantial work, not the sole answer.** The
-   previous six-variant 4K attention sweep found no useful improvement. Reaching
-   the proposed budgets needs a better algorithm/layout or fusion, rather than
-   assuming another head-group/wave selection will save tens of seconds.
+   latest binary indexer pipeline took 0.460 ms versus 0.242 ms on a real
+   64K-context query, while recovering 500/512 selections with a 16K shortlist.
+   Its higher whole-server TPS coincided with changed acceptance and output;
+   it is not a verified kernel improvement. Earlier application of existing
+   candidate-block eligibility or a different retrieval algorithm are possible
+   future investigations, requiring their own quality and complete-cost checks.
+   The historical six-variant 4K attention sweep also found no useful gain.
 4. **Use net speculative yield, not acceptance alone.** Record committed outputs,
    proposals, round count and round latency together. Longer windows or a better
-   draft might relax the GPU budget, but the current measurements do not establish
-   that benefit. A stable 20 TPS floor across lower-acceptance prompts is appreciably
+   draft might relax the GPU budget. The latest trials show how strongly
+   acceptance can affect observed TPS, but do not establish a quality-matched,
+   repeatable gain. A stable 20 TPS floor across lower-acceptance prompts is appreciably
    harder than reaching it on a favorable continuation.
 
 These budgets assume the current model/precision and design features are retained.
@@ -620,9 +682,9 @@ would test whether the necessary trajectory exists before a broader rewrite.
 No implementation work was performed for the original profile analysis. The
 subsequent matrix-operation campaign is recorded separately above.
 
-## Fresh profile evidence for the updated tables
+## Historical matrix-profile evidence for the component tables
 
-The updated component tables come from
+The last whole-model component tables come from
 `~/.cache/ds41-runs/matmul-profile-updated/`. The checked-in
 [component costs, target allocations and provenance](evidence/component-budgets-updated-2026-10-22.json)
 retain full precision for recomputing the displayed ratios. `summarize.py` in
@@ -635,7 +697,7 @@ launcher (`gpu/run.py`), resolved configuration, raw CSV/Perfetto trace,
 `gpu/analysis.json`, request artifacts and serving metrics. The profiler SDK
 clock was verified as `CLOCK_MONOTONIC`; all analyzed CSV rows passed the
 parser. Source at launch was `5e42bb3` with documentation-only working changes.
-The executable and backend hashes exactly match the latest integrated control:
+The executable and backend hashes exactly match the matrix-campaign integrated control:
 `d776775db64339abdd5f8a85cdb44fc11e5a5bb69632fa48be73d24729cbda2e` and
 `6d50e39f608bc12d4a180f2e070947259ab08301c1cd3797edaf3d2cd4aea3b0`.
 
