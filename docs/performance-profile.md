@@ -310,3 +310,20 @@ BF16 operands/output with F32 accumulation; complete output comparisons had
 NMSE at most 4.61e-8. The profile-weighted subset of five 3,072-row shapes was
 3.73 times slower, not a whole-model estimate. No runtime change was selected.
 Evidence and arithmetic limitations: `~/.cache/ds41-runs/dense-wt2/report.md`.
+
+
+**Attention at 4,096 rows:** the six existing variants were rechecked with 512
+causally valid indexed rows and compression ratios one/two, ending at position
+65,536. Production 2-group/16-wave remains selected. The 8-wave mean was 1.01%
+faster for ratio one and 0.68% slower for ratio two, within larger pass-to-pass
+drift. Even an optimistic all-ratio-one extrapolation saves only 0.27 seconds,
+short of the current 2.510-second gap. Full-output comparisons confirmed tiny
+8-wave rounding changes. Evidence: `~/.cache/ds41-runs/attention-prefill-4096/report.md`.
+
+**Batch occupancy:** model-free native compact FFN tests at 384/256/192 active
+experts improved per-token time by 15.7–20.0% at 4,096 versus 3,072 tokens. At
+144 active experts it regressed 10.6% as the expert crossed a token-tile boundary.
+All eight CPU-oracle checks passed. Inactive 16-column WMMA fragments are already
+skipped; lower nominal padding does not imply proportional arithmetic savings.
+These are component results, not a universal larger-batch rule. Evidence:
+`~/.cache/ds41-runs/ffn-batch3072-4096/report.md`.
