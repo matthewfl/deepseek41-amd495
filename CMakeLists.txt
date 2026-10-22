@@ -51,7 +51,8 @@ target_link_libraries(ds41-checkpoint-converter PRIVATE ggml-base ds41_json Open
 # Optional host ranges are shared by CPU quantization and the serving runtime.
 add_library(ds41_roctx STATIC runtime/src/deepseek4/deepseek4_roctx.cpp)
 target_compile_features(ds41_roctx PRIVATE cxx_std_17)
-target_include_directories(ds41_roctx PUBLIC runtime/src)
+target_include_directories(ds41_roctx PUBLIC runtime/src
+    PRIVATE runtime/deps/llama.cpp/ggml/include)
 if(DS41_BUILD_SERVER)
     target_compile_definitions(ds41_roctx PRIVATE LUCE_BACKEND_HIP=1)
     target_link_libraries(ds41_roctx PRIVATE ggml-hip ${CMAKE_DL_LIBS})

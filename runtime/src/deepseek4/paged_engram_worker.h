@@ -1,5 +1,5 @@
-#include "deepseek4_cpu_roctx.h"
 #pragma once
+#include "deepseek4_cpu_roctx.h"
 #include "common/pinned_graph_metadata.h"
 #include "deepseek4_engram.h"
 #include <algorithm>
