@@ -435,7 +435,7 @@ static void mul_mat_vec_f_switch_fusion(
 
 // The block size the MMVF launch picks for a shape. It sets the partial-sum
 // order, so a fused kernel that repeats MMVF's arithmetic must use it too.
-int ggml_cuda_mmvf_block_size(int device, int64_t ncols, int64_t nrows, int64_t ncols_dst, bool f16_half_acc) {
+int ggml_cuda_mmvf_block_size(int device, int64_t ncols, int64_t nrows, int64_t ncols_dst, bool f16_half_acc, bool bf16) {
     const int warp_size = ggml_cuda_info().devices[device].warp_size;
 
     int64_t block_size_best = warp_size;
@@ -449,6 +449,19 @@ int ggml_cuda_mmvf_block_size(int device, int64_t ncols, int64_t nrows, int64_t 
         if (niter < niter_best) {
             niter_best      = niter;
             block_size_best = block_size;
+        }
+    }
+    // DS4.1 vocabulary projections have many independent output rows. The
+    // generic minimum-trip policy overprovisions a workgroup per row here:
+    // smaller groups improve occupancy without rounding inputs or weights.
+    // Keep this measured BF16 policy local to gfx1151 and the qualified heads;
+    // changing the group size changes FP32 partial-sum order, not precision.
+    if (bf16 && GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[device].cc) &&
+        nrows == 129280 && ncols_dst >= 1 && ncols_dst <= 3) {
+        if (ncols == 256) {
+            block_size_best = 32;
+        } else if (ncols == 5120 && ncols_dst >= 2) {
+            block_size_best = 128;
         }
     }
     if (f16_half_acc && ncols_dst == 5) {
@@ -493,7 +506,7 @@ void launch_mul_mat_vec_f_cuda(
 
     const int64_t block_size_best = ggml_cuda_mmvf_block_size(
         device, ncols, nrows, ncols_dst,
-        std::is_same_v<T, half> && std::is_same_v<type_acc, half>);
+        std::is_same_v<T, half> && std::is_same_v<type_acc, half>, std::is_same_v<T, nv_bfloat16>);
 
     const bool has_fusion = fusion.gate != nullptr || fusion.x_bias != nullptr || fusion.gate_bias != nullptr;
 
