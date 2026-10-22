@@ -63,6 +63,17 @@ AdaptiveMixedRegistry::MaintenanceSnapshot AdaptiveMixedRegistry::maintenance_sn
     return result;
 }
 
+bool AdaptiveMixedRegistry::record_compact_error(int layer, int expert,
+                                                 uint64_t expected_version, double error) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto &owner = *layers_.at(layer);
+    auto &evidence = owner.usage.at(size_t(expert)).promotion;
+    if (!evidence.observe_error(expected_version, owner.versions.at(size_t(expert)), error))
+        return false;
+    promotion_references_.observe_error(error);
+    return true;
+}
+
 void AdaptiveMixedRegistry::record_maintenance_verdict(int layer, int expert, const char *outcome,
                                                        double current_incumbent,
                                                        double current_candidate,
@@ -145,11 +156,17 @@ AdaptiveMixedRegistry::IncumbentSnapshot AdaptiveMixedRegistry::incumbent_snapsh
 bool AdaptiveMixedRegistry::submit_compact_candidate(int layer, int expert,
                                                      std::shared_ptr<Storage> storage,
                                                      uint64_t expected_version,
-                                                     std::string_view evidence_id) {
+                                                     std::string_view evidence_id,
+                                                     std::optional<double> compact_error) {
     if (!storage)
         throw std::invalid_argument("null compact candidate storage");
     Version version;
     version.format = 16;
+    if (compact_error && (!std::isfinite(*compact_error) || *compact_error < 0))
+        throw std::invalid_argument("invalid compact error measurement");
+    if (compact_error && expected_version == UINT64_MAX)
+        throw std::invalid_argument("compact error requires an exact incumbent version");
+    version.compact_error = compact_error;
     version.storage = std::move(storage);
     if (!evidence_id.empty()) {
         auto evidence = sequence_quality::bind_evidence_payload(

@@ -79,6 +79,8 @@ struct FakeServingBackend final : ModelBackend {
         if (rollback_recovery_enabled)
             out.rollback_recovery = deepseek4::RollbackRecoveryInfo{
                 std::string(64, 'f'), "", std::string(64, 'a'), true, false, 2};
+        out.promotion_policy = deepseek4::ExpertPromotionInfo{
+            10, 7.5, .1, 100, 12, 7, 100, 1024, .1};
         return out;
     }
     bool has_idle_maintenance() const override { return rollback_enabled; }

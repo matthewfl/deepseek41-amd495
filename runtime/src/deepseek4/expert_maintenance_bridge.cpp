@@ -228,6 +228,9 @@ struct WorkerBridge {
                 candidate && candidate->accepted ? "restart_revalidated" : "restart_rejected");
         if (!candidate)
             return false;
+        // Conservative error across both independent heldout cohorts.
+        registry.record_compact_error(batch.layer, batch.expert, incumbent.version,
+            std::max(candidate->current.incumbent.nmse(), candidate->older.incumbent.nmse()));
         registry.record_maintenance_verdict(
             batch.layer, batch.expert, candidate->accepted ? "accepted_local" : "rejected_local",
             candidate->current.incumbent.nmse(), candidate->current.candidate.nmse(),
@@ -288,7 +291,8 @@ struct WorkerBridge {
         registry.complete_compact_capacity(batch.layer, batch.expert, incumbent.version);
         lease.checkpoint();
         const bool queued = registry.submit_compact_candidate(
-            batch.layer, batch.expert, std::move(storage), incumbent.version, id);
+            batch.layer, batch.expert, std::move(storage), incumbent.version, id,
+            std::max(candidate->current.candidate.nmse(), candidate->older.candidate.nmse()));
         registry.record_maintenance_verdict(
             batch.layer, batch.expert, queued ? "candidate_queued" : "queue_deferred",
             candidate->current.incumbent.nmse(), candidate->current.candidate.nmse(),

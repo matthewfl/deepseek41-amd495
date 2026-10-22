@@ -27,7 +27,7 @@ ExpertRollbackInfo AdaptiveMixedRegistry::expert_rollback_info(int layer, int ex
         throw std::invalid_argument("rollback expert out of range");
     const auto &h = i->second->rollback_history[expert];
     ExpertRollbackInfo out{i->second->versions[expert], h.available,
-                           rollback_artifact_text(h.current), rollback_artifact_text(h.previous)};
+                           rollback_artifact_text(h.current), rollback_artifact_text(h.previous), {}, {}};
     if (const auto *record = rollback_recovery_.find(layer, expert)) {
         out.rollback_recovery = RollbackRecoveryInfo{
             rollback_artifact_text(record->source), rollback_artifact_text(record->selected),
@@ -35,6 +35,13 @@ ExpertRollbackInfo AdaptiveMixedRegistry::expert_rollback_info(int layer, int ex
             record->selected == h.current, record->discovery_skips,
             record->selected_was_current_at_discovery, record->observed_version};
     }
+    const auto &usage = i->second->usage[expert];
+    const auto &measurement = usage.promotion;
+    out.promotion_policy = ExpertPromotionInfo{
+        usage.frequency, promotion_score_locked({layer, expert}),
+        promotion_references_.error, promotion_references_.load_ns,
+        usage.last_window, measurement.error_version, measurement.load_ns,
+        measurement.load_bytes, measurement.compact_error};
     return out;
 }
 void AdaptiveMixedRegistry::record_rollback_recovery(

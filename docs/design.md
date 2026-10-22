@@ -174,6 +174,23 @@ being served. Track frequency, recency, observed approximation error and promoti
 cost without storing per-sequence precision records. Relaxed atomic counters or
 similarly lightweight updates should keep this accounting off the critical path;
 policy workers can consume approximate snapshots rather than block inference.
+
+The current promotion score starts with the existing decayed usage frequency.
+It weights quality by the maximum measured NMSE across the current and older
+heldout cohorts, bound to the preferred expert version. Successful native loads
+supply elapsed time and physical bytes. Positive error and load-time moving
+averages provide units for bounded quality weighting and loading-cost weighting;
+missing measurements use neutral cohort defaults. With positive reference averages,
+the score is frequency times `1 + error/(error + reference_error)`, divided by
+`1 + load_time/reference_load_time`. A missing reference omits that factor;
+a missing individual measurement uses its reference. The same score ranks promotion
+candidates and native victims while retaining the existing replacement hysteresis.
+Native overlays retain the compact fallback's error; a preferred-version change
+invalidates that error unless the exact published candidate carries its own
+measurement. None of these estimates weaken candidate quality or memory guards.
+The existing expert GET response exposes `promotion_policy` with the measured
+error/version, load time/bytes, frequency/recency, reference averages and score.
+
 A small number of streams may show useful locality, but this is a hypothesis to
 measure. Promotion and eviction need hysteresis to avoid repeated disk transfers
 when routing changes.

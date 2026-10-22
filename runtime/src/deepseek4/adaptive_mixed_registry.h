@@ -13,6 +13,7 @@
 #include "../common/vmm_baseline_catalog.h"
 #include "../common/canonical_expert_file.h"
 #include "adaptive_hot_policy.h"
+#include "expert_promotion_policy.h"
 #include "../common/reserve_only_replacement.h"
 #include "mtp_memory_admission.h"
 #include "ggml-cuda.h"
@@ -56,6 +57,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     struct Usage {
         uint64_t count = 0, hot_count = 0, last_window = 0;
         double frequency = 0;
+        ExpertPromotionEvidence promotion;
     };
     struct PhaseTimings {
         uint64_t collect_ns = 0, pressure_ns = 0, journal_ns = 0, policy_ns = 0, publish_ns = 0,
@@ -151,6 +153,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         std::array<uintptr_t, 6> pointers{};
         std::shared_ptr<Storage> storage;
         uint8_t format = 16;
+        std::optional<double> compact_error;
         const sequence_quality::ContentId *evidence_id =
             nullptr; // Coupled to aliasing storage owner.
     };
@@ -160,6 +163,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     Version global_quality_previous_;
     std::shared_ptr<const void> global_quality_canonical_lease_;
     size_t global_quality_retained_bytes_ = 0;
+    ExpertPromotionReferences promotion_references_;
+    double promotion_score(const AdaptiveExpertKey &) const;
+    double promotion_score_locked(const AdaptiveExpertKey &) const;
     void publish_global_quality_metrics(bool confirmed = false, bool rolled_back = false);
     struct Layer {
         void *pointers = nullptr, *formats = nullptr;
@@ -528,6 +534,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     // HTTP/control readers see an immutable copy; no owner-only container walk.
     MaintenanceSnapshot maintenance_snapshot() const;
+    bool record_compact_error(int layer, int expert, uint64_t expected_version, double error);
     void record_maintenance_verdict(int layer, int expert, const char *outcome,
                                     double current_incumbent = 0, double current_candidate = 0,
                                     double older_incumbent = 0, double older_candidate = 0);
@@ -661,7 +668,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     IncumbentSnapshot incumbent_snapshot(int layer, int expert);
     bool submit_compact_candidate(int layer, int expert, std::shared_ptr<Storage> storage,
                                   uint64_t expected_version = UINT64_MAX,
-                                  std::string_view evidence_id = {});
+                                  std::string_view evidence_id = {},
+                                  std::optional<double> compact_error = {});
     RollbackStatus request_expert_rollback(int layer, int expert, uint64_t expected_version);
     std::optional<RollbackStatus> expert_rollback_status(uint64_t operation) const;
     ExpertRollbackInfo expert_rollback_info(int layer, int expert) const;
@@ -698,8 +706,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     void request_upgrade(int layer, int expert) {
         if (owner_ != std::this_thread::get_id())
             throw std::logic_error("upgrade request requires owner boundary");
-        const auto &usage = layers_.at(layer)->usage.at(size_t(expert));
-        wanted_[{layer, expert}] = usage.frequency;
+        wanted_[{layer, expert}] = promotion_score({layer, expert});
     }
     void mark_global_quality_baseline_ready(bool ready = true);
     PendingGlobalQuality pending_global_quality() const;

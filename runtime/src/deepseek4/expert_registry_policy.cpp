@@ -4,6 +4,18 @@
 
 namespace luce::deepseek4 {
 
+double AdaptiveMixedRegistry::promotion_score_locked(const Key &key) const {
+    const auto &layer = *layers_.at(key.layer);
+    const auto &usage = layer.usage.at(size_t(key.expert));
+    return expert_promotion_score(usage.frequency, layer.versions[key.expert],
+                                  usage.promotion, promotion_references_);
+}
+
+double AdaptiveMixedRegistry::promotion_score(const Key &key) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return promotion_score_locked(key);
+}
+
 void AdaptiveMixedRegistry::consume_journal() {
     if (!sampling_)
         return;
@@ -29,25 +41,29 @@ void AdaptiveMixedRegistry::consume_journal() {
     };
     std::pmr::vector<Candidate> candidates(owner_pool_->resource());
     routed_total_ = hot_total_ = window_routes_ = window_hot_ = 0;
-    for (auto &entry : layers_) {
-        auto &layer = *entry.second;
-        for (int expert = 0; expert < experts_; ++expert) {
-            auto &usage = layer.usage[expert];
-            const uint64_t count = snapshot_[size_t(entry.first) * journal_stride_ + expert];
-            const uint64_t hot =
-                snapshot_[size_t(entry.first) * journal_stride_ + experts_ + expert];
-            const auto delta = count >= usage.count ? count - usage.count : 0;
-            window_routes_ += delta;
-            window_hot_ += hot >= usage.hot_count ? hot - usage.hot_count : 0;
-            routed_total_ += count;
-            hot_total_ += hot;
-            usage.count = count;
-            usage.hot_count = hot;
-            usage.frequency = .8 * usage.frequency + double(delta);
-            if (delta)
-                usage.last_window = snapshot_sequence_;
-            if (delta >= 2 && layer.active[expert].format != 4)
-                candidates.push_back({{entry.first, expert}, usage.frequency});
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto &entry : layers_) {
+            auto &layer = *entry.second;
+            for (int expert = 0; expert < experts_; ++expert) {
+                auto &usage = layer.usage[expert];
+                const uint64_t count = snapshot_[size_t(entry.first) * journal_stride_ + expert];
+                const uint64_t hot =
+                    snapshot_[size_t(entry.first) * journal_stride_ + experts_ + expert];
+                const auto delta = count >= usage.count ? count - usage.count : 0;
+                window_routes_ += delta;
+                window_hot_ += hot >= usage.hot_count ? hot - usage.hot_count : 0;
+                routed_total_ += count;
+                hot_total_ += hot;
+                usage.count = count;
+                usage.hot_count = hot;
+                usage.frequency = .8 * usage.frequency + double(delta);
+                if (delta)
+                    usage.last_window = snapshot_sequence_;
+                if (delta >= 2 && layer.active[expert].format != 4)
+                    candidates.push_back(
+                        {{entry.first, expert}, promotion_score_locked({entry.first, expert})});
+            }
         }
     }
     std::sort(candidates.begin(), candidates.end(),
@@ -82,7 +98,7 @@ void AdaptiveMixedRegistry::schedule_compact_capacity() {
         const auto &layer = *layers_.at(key.layer);
         if (layer.active[key.expert].format != 4)
             continue;
-        const double score = layer.usage[key.expert].frequency;
+        const double score = promotion_score_locked(key);
         if (weakest.layer < 0 || score < frequency || (score == frequency && key < weakest)) {
             weakest = key;
             frequency = score;
@@ -99,9 +115,9 @@ void AdaptiveMixedRegistry::schedule_wanted() {
         retry.swap(retry_pending_);
     }
     for (const auto &key : retry)
-        wanted_[key] = layers_.at(key.layer)->usage.at(size_t(key.expert)).frequency;
+        wanted_[key] = promotion_score(key);
     refresh_pending_priorities(wanted_, [&](const Key &key) {
-        return layers_.at(key.layer)->usage.at(size_t(key.expert)).frequency;
+        return promotion_score(key);
     });
     const auto now = std::chrono::steady_clock::now();
     std::pmr::set<Key> blocked(owner_pool_->resource());
@@ -116,7 +132,7 @@ void AdaptiveMixedRegistry::schedule_wanted() {
         wanted_, 64, [&](const Key &key) { return !blocked.count(key); }, owner_pool_->resource());
     const auto victims = rank_hot_versions(
         active_hot_keys_, pending_demotions_,
-        [&](const Key &key) { return layers_.at(key.layer)->usage[key.expert].frequency; },
+        [&](const Key &key) { return promotion_score(key); },
         owner_pool_->resource());
     size_t victim_index = 0;
     for (const auto &candidate : wanted) {
@@ -159,7 +175,7 @@ void AdaptiveMixedRegistry::schedule_wanted() {
             if (victim_index == victims.size())
                 break; // no later lower-priority candidate can free a slot
             const Key victim = victims[victim_index];
-            const auto weakest = layers_.at(victim.layer)->usage[victim.expert].frequency;
+            const auto weakest = promotion_score(victim);
             if (candidate.second <= weakest * 1.2)
                 break;
             pending_demotions_.insert(victim);

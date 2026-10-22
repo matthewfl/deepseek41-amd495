@@ -90,3 +90,10 @@ promotions may change `current_id`; they do not erase this boundary witness for
 the same durable selection. Missing or false boundary evidence remains
 inconclusive. This proves quarantine consumption and selection at discovery, not
 whole-model quality, permanent selection or historical lineage retention.
+
+The same expert GET includes nullable `promotion_policy` diagnostics. Native
+registries report the decayed usage frequency, last usage window, current score,
+version-bound compact heldout error (maximum of current/older cohort NMSE), last
+successful native load time/bytes, and normalization averages. Missing error is
+`null`, not zero. These are expert-local policy inputs, not sequence precision
+records; reading them never triggers evaluation, loading, or promotion.

@@ -16,7 +16,13 @@ struct ExpertVersionShape {
     std::array<uintptr_t, 6> pointers{};
     std::shared_ptr<void> storage;
     uint8_t format = 16;
+    std::optional<double> compact_error;
     const void *evidence = nullptr;
+};
+struct ExpertUsageShape {
+    uint64_t count = 0, hot_count = 0, last_window = 0;
+    double frequency = 0;
+    luce::deepseek4::ExpertPromotionEvidence promotion;
 };
 static void check_registry_geometry() {
     auto pool = PinnedOwnerPool::create();
@@ -26,7 +32,8 @@ static void check_registry_geometry() {
     {
         std::vector<std::pmr::vector<ExpertVersionShape>> tables;
         std::vector<std::pmr::vector<luce::deepseek4::ExpertRollbackHistory>> histories;
-        std::vector<std::pmr::vector<uint64_t>> usage_and_generations;
+        std::vector<std::pmr::vector<uint64_t>> generations;
+        std::vector<std::pmr::vector<ExpertUsageShape>> usage;
         for (int layer = 0; layer < 40; ++layer) {
             for (int kind = 0; kind < 3; ++kind) {
                 tables.emplace_back(resource);
@@ -37,10 +44,10 @@ static void check_registry_geometry() {
             }
             histories.emplace_back(resource);
             histories.back().resize(384);
-            usage_and_generations.emplace_back(resource);
-            usage_and_generations.back().resize(384 * 4); // Usage: four 64-bit fields.
-            usage_and_generations.emplace_back(resource);
-            usage_and_generations.back().resize(384);
+            usage.emplace_back(resource);
+            usage.back().resize(384);
+            generations.emplace_back(resource);
+            generations.back().resize(384);
         }
         live = pool->upstream_used();
         // Successive graph/control shapes retire promptly. A standard pool

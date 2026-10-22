@@ -503,6 +503,10 @@ int main() {
     const auto initial_expert = request(config.port, "GET /admin/experts/1/2 HTTP/1.1\r\n\r\n");
     contains(initial_expert, "\"version\":7");
     contains(initial_expert, "\"rollback_recovery\":null");
+    contains(initial_expert, "\"promotion_policy\":{");
+    contains(initial_expert, "\"native_load_bytes\":1024");
+    contains(initial_expert, "\"error_version\":7");
+    contains(initial_expert, "\"score\":7.5");
     observer->rollback_recovery_enabled = true;
     const auto recovered_expert = request(config.port, "GET /admin/experts/1/2 HTTP/1.1\r\n\r\n");
     contains(recovered_expert, "\"discovery_skips\":2");

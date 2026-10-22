@@ -194,6 +194,13 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         preferred = layer.baseline[key.expert];
         ++layer.versions[key.expert];
     }
+    if (preferred_change) {
+        auto &measurement = layer.usage[key.expert].promotion;
+        measurement.publication(layer.versions[key.expert],
+                                compact_publication ? version.compact_error : std::nullopt);
+        if (measurement.compact_error)
+            promotion_references_.observe_error(*measurement.compact_error);
+    }
     if (global_quality_enabled_ && compact_publication) {
         global_quality_pending_ = {++global_quality_next_id_, key.layer, key.expert,
                                    layer.versions[key.expert] - 1, layer.versions[key.expert]};

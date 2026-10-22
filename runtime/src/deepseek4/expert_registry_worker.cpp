@@ -126,15 +126,21 @@ void AdaptiveMixedRegistry::work() {
             // pressure decision before it can still lower/deny the limit;
             // reservations admitted earlier remain charged until actual free.
             Version version;
+            const auto load_started = std::chrono::steady_clock::now();
             version.storage = load_(key.layer, key.expert, budget_);
             version.format = 4;
             for (int j = 0; j < 6; ++j)
                 version.pointers[j] = reinterpret_cast<uintptr_t>(version.storage->projection(j));
             validate(version);
+            const auto load_ns = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - load_started).count());
             std::lock_guard<std::mutex> lock(mutex_);
             pending_reserved_ -= version_bytes_;
             reservation_held = false;
             loaded_bytes_ += version.storage->charged_bytes();
+            layers_.at(key.layer)->usage[key.expert].promotion.loaded(
+                load_ns, version.storage->charged_bytes());
+            promotion_references_.observe_load(load_ns);
             retry_attempts_.erase(key);
             retry_until_.erase(key);
             if (!stopping_ && !paused_ && ready_.size() < 8) {

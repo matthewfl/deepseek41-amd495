@@ -114,6 +114,16 @@ bool HttpServer::handle_expert_admin(SocketHandle fd, const HttpRequest & hr) {
                 json body = {{"layer", layer}, {"expert", expert}, {"version", info.version},
                     {"rollback_available", info.rollback_available}, {"current_id", info.current_id},
                     {"previous_id", info.previous_id}};
+                if (info.promotion_policy) {
+                    const auto &policy = *info.promotion_policy;
+                    body["promotion_policy"] = {{"frequency", policy.frequency},
+                        {"score", policy.score}, {"last_window", policy.last_window},
+                        {"error_version", policy.error_version},
+                        {"compact_error", policy.compact_error ? json(*policy.compact_error) : json(nullptr)},
+                        {"native_load_ns", policy.load_ns}, {"native_load_bytes", policy.load_bytes},
+                        {"error_reference", policy.error_reference},
+                        {"load_reference_ns", policy.load_reference_ns}};
+                } else body["promotion_policy"] = nullptr;
                 if (info.rollback_recovery) {
                     const auto &recovery = *info.rollback_recovery;
                     body["rollback_recovery"] = {{"source_identity", recovery.source_identity},

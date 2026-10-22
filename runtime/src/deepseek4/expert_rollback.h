@@ -1,4 +1,5 @@
 #pragma once
+#include "expert_promotion_policy.h"
 #include <array>
 #include <algorithm>
 #include <cstdint>
@@ -41,6 +42,7 @@ struct ExpertRollbackInfo {
     std::string current_id, previous_id;
     // Recent actual source-bound discovery evidence; absent is unqualified.
     std::optional<RollbackRecoveryInfo> rollback_recovery;
+    std::optional<ExpertPromotionInfo> promotion_policy;
 };
 // Fixed metadata only: no prior expert payload or per-expert provenance copies.
 using RollbackArtifactId = std::array<char, 64>;
