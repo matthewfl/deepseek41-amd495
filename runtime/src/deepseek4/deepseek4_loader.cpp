@@ -2922,7 +2922,13 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             ? luce::common::PinnedOwnerPool::default_capacity : 0;
         const uint64_t maintenance_reserve = adaptive_enabled("LUCE_DS41_CAPTURE_SAMPLES") ? (24ull<<20) : 0;
         const uint64_t baseline_control = baseline_vmm_enabled ? (16ull<<20) : 0;
-        const uint64_t binary_vocab_reserve=deepseek4_binary_vocab_reserve(out);
+        // Bindings into `out` are populated only after physical allocation.
+        // Reserve from the selected metadata tensor, never an unbound pointer.
+        const ggml_tensor * admitted_output_head=nullptr;
+        for (const auto &allocation : allocs)
+            if (std::strcmp(ggml_get_name(allocation.tensor), "output.weight")==0)
+                admitted_output_head=allocation.tensor;
+        const uint64_t binary_vocab_reserve=deepseek4_binary_vocab_reserve(admitted_output_head,backend);
         const uint64_t weights = binary_vocab_reserve + uint64_t(total_buf_size)+uint64_t(split_total_buf_size)+uint64_t(baseline_vmm_bytes)+uint64_t(baseline_vmm_guards)+baseline_control+cpu_embedding+helper_reserve+owner_metadata+maintenance_reserve;
         try {
             release_unused_host_heap();

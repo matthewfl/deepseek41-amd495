@@ -19,18 +19,22 @@ ggml_tensor * deepseek4_binary_vocab_tensor(const DeepSeek4Weights & w) {
     return w.binary_vocab ? w.binary_vocab->packed : nullptr;
 }
 
-size_t deepseek4_binary_vocab_reserve(const DeepSeek4Weights & w) {
+size_t deepseek4_binary_vocab_reserve(const ggml_tensor * head, ggml_backend * backend) {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     const char *mode=std::getenv("LUCE_DS41_VOCAB");
-    if ((mode && std::strcmp(mode,"exact")==0) || !w.output || !w.backend ||
-        !ggml_backend_is_cuda(w.backend) || w.output->type!=GGML_TYPE_BF16 ||
-        w.output->ne[0]!=5120 || !ggml_is_contiguous(w.output)) return 0;
-    const size_t bytes=size_t(w.output->ne[1])*161*sizeof(uint32_t);
+    if ((mode && std::strcmp(mode,"exact")==0) || !head || !backend ||
+        !ggml_backend_is_cuda(backend) || head->type!=GGML_TYPE_BF16 ||
+        head->ne[0]!=5120 || !ggml_is_contiguous(head)) return 0;
+    const size_t bytes=size_t(head->ne[1])*161*sizeof(uint32_t);
     return (bytes+4095)&~size_t(4095);
 #else
-    (void) w;
+    (void) head; (void) backend;
     return 0;
 #endif
+}
+
+size_t deepseek4_binary_vocab_reserve(const DeepSeek4Weights & w) {
+    return deepseek4_binary_vocab_reserve(w.output, w.backend);
 }
 
 bool deepseek4_init_binary_vocab(DeepSeek4Weights & w) {

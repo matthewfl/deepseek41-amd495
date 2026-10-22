@@ -3,6 +3,9 @@
 #include "ggml.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
+#include "deepseek4_vocab.h"
+#include <cstdlib>
+#include <string>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -24,6 +27,17 @@ int main(int argc,char ** argv) {
     if(!backend)return 2;
     auto ctx=ggml_init({ggml_tensor_overhead()*256+ggml_graph_overhead_custom(128,false)*4,nullptr,true});
     auto * w=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,dim,vocab);
+    // Admission must work before data or model output bindings exist.
+    if(w->data || w->buffer)return 9;
+    const char * env_mode=std::getenv("LUCE_DS41_VOCAB");
+    const std::string old_mode=env_mode?env_mode:"";
+    setenv("LUCE_DS41_VOCAB","binary",1);
+    const size_t reserve=luce::common::deepseek4_binary_vocab_reserve(w,backend);
+    if(reserve<size_t(vocab)*161*4 || reserve>size_t(vocab)*161*4+4095)return 10;
+    setenv("LUCE_DS41_VOCAB","exact",1);
+    if(luce::common::deepseek4_binary_vocab_reserve(w,backend)!=0)return 11;
+    if(env_mode)setenv("LUCE_DS41_VOCAB",old_mode.c_str(),1);else unsetenv("LUCE_DS41_VOCAB");
+    std::printf("{\"prebinding_reserve\":%zu,\"head_data_null\":true,\"exact_reserve\":0}\n",reserve);
     auto * pack=ggml_ds41_vocab_pack(ctx,w);
     auto * pack_graph=ggml_new_graph_custom(ctx,128,false);
     ggml_build_forward_expand(pack_graph,pack);
