@@ -143,7 +143,11 @@ def main():
                         {'role':'user','content':'Give another concrete example.'}]
                     diagnostic=run('capture_diagnostic',diagnostic_messages,8,65536,True)
                     diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
-                    record['indexer_capture_dir']=str(capture);save()
+                    record['indexer_capture_dir']=str(capture)
+                    if not (capture/'metadata.json').exists():
+                        raise RuntimeError('post-timing indexer diagnostic did not capture tensors')
+                    record['indexer_capture_metadata']=json.loads((capture/'metadata.json').read_text())
+                    save()
                 record['final_metrics']=get_json(url+'/metrics')
                 record['final_proc_status']=Path(f'/proc/{pid}/status').read_text()
                 record['final_proc_io']=Path(f'/proc/{pid}/io').read_text()
