@@ -1,6 +1,16 @@
 #include <atomic>
+#include <cstdio>
+#include <string>
 #include "ds4-indexer.cuh"
 #include "ds4-env.cuh"
+#include "ggml-ds41-indexer.h"
+#if defined(GGML_CUDA_USE_HIPCUB) || defined(GGML_USE_HIP)
+#include <hipcub/hipcub.hpp>
+namespace ds41_indexer_cub = hipcub;
+#elif defined(GGML_CUDA_USE_CUB)
+#include <cub/cub.cuh>
+namespace ds41_indexer_cub = cub;
+#endif
 
 #if defined(GGML_USE_HIP)
 // rocWMMA 1.x rejects RDNA4/gfx1151 at compile time. Use the optimized path
@@ -941,6 +951,68 @@ static __global__ void ds4_indexer_score_scalar_kernel(
     if (tid == 0) scores[(size_t) token * n_comp + comp] = total;
 }
 
+
+// Opt-in diagnostic: ordinary inference never checks the filesystem. An armed
+// caller captures one actual exact indexer operation outside timed requests.
+struct ds41_indexer_capture_guard {
+    std::string directory;
+    const ggml_tensor *tensors[6];
+    cudaStream_t stream;
+    int kv_start, ratio;
+    ds41_indexer_capture_guard(const ggml_tensor *q, const ggml_tensor *weights,
+                               const ggml_tensor *keys, const ggml_tensor *mask,
+                               const ggml_tensor *map, const ggml_tensor *scores, cudaStream_t st,
+                               int position, int compression)
+        : tensors{q, weights, keys, mask, map, scores}, stream(st), kv_start(position),
+          ratio(compression) {
+        const char *path = std::getenv("LUCE_DS41_INDEXER_CAPTURE_DIR");
+        if (!path || !q || q->ne[2] > 5 || scores->ne[0] < 32768)
+            return;
+        cudaStreamCaptureStatus capture_status;
+        CUDA_CHECK(cudaStreamIsCapturing(stream, &capture_status));
+        if (capture_status != cudaStreamCaptureStatusNone)
+            return;
+        std::string arm = std::string(path) + "/arm", claimed = std::string(path) + "/claimed";
+        if (std::rename(arm.c_str(), claimed.c_str()) == 0)
+            directory = path;
+    }
+    ~ds41_indexer_capture_guard() {
+        if (directory.empty())
+            return;
+        CUDA_CHECK(cudaStreamSynchronize(stream));
+        const char *names[] = {"query", "weights", "keys", "visibility", "rowmap", "scores"};
+        FILE *meta = std::fopen((directory + "/metadata.json").c_str(), "w");
+        GGML_ASSERT(meta);
+        std::fprintf(meta, "{\"kv_start\":%d,\"ratio\":%d,\"tensors\":{", kv_start, ratio);
+        bool first = true;
+        for (int i = 0; i < 6; i++) {
+            auto *tensor = tensors[i];
+            if (!tensor)
+                continue;
+            size_t bytes = ggml_nbytes(tensor);
+            std::vector<unsigned char> host(bytes);
+            CUDA_CHECK(
+                cudaMemcpyAsync(host.data(), tensor->data, bytes, cudaMemcpyDeviceToHost, stream));
+            CUDA_CHECK(cudaStreamSynchronize(stream));
+            FILE *file = std::fopen((directory + "/" + names[i] + ".bin").c_str(), "wb");
+            GGML_ASSERT(file && std::fwrite(host.data(), 1, bytes, file) == bytes);
+            std::fclose(file);
+            std::fprintf(meta,
+                         "%s\"%s\":{\"type\":\"%s\",\"bytes\":%zu,\"ne\":[%lld,%lld,%lld,%lld],"
+                         "\"nb\":[%zu,%zu,%zu,%zu]}",
+                         first ? "" : ",", names[i], ggml_type_name(tensor->type), bytes,
+                         (long long)tensor->ne[0], (long long)tensor->ne[1],
+                         (long long)tensor->ne[2], (long long)tensor->ne[3], tensor->nb[0],
+                         tensor->nb[1], tensor->nb[2], tensor->nb[3]);
+            first = false;
+        }
+        std::fprintf(meta, "}}\n");
+        std::fclose(meta);
+        std::fprintf(stderr, "[ds41-indexer-capture] exact operation saved to %s\n",
+                     directory.c_str());
+    }
+};
+
 void ggml_cuda_op_ds4_indexer_score(
         ggml_backend_cuda_context & ctx,
         ggml_tensor * dst) {
@@ -974,6 +1046,7 @@ void ggml_cuda_op_ds4_indexer_score(
     GGML_ASSERT(dst->ne[0] == n_comp && dst->ne[1] == n_tokens);
 
     cudaStream_t stream = ctx.stream();
+    ds41_indexer_capture_guard capture(q,weights,comp,visibility_mask,row_map,dst,stream,kv_start,ratio);
     const int device = ggml_cuda_get_device();
     const auto & device_info = ggml_cuda_info().devices[device];
     const int warp_size = device_info.warp_size;
@@ -1381,4 +1454,244 @@ void ggml_cuda_op_ds4_indexer_mask(
             static_cast<const int32_t *>(selected->data),
             n_selected, n_attn, raw_rows, n_comp, top_k);
     CUDA_CHECK(cudaGetLastError());
+}
+// Graph-owned one-bit index keys. Original F16 keys remain the rerank source.
+namespace {
+__device__ float ds41_warp_sum(float x) {
+    for (int offset = 16; offset; offset /= 2)
+        x += __shfl_down_sync(0xffffffffull, x, offset);
+    return x;
+}
+__global__ void ds41_pack_index_keys(const half *keys, uint32_t *out, int rows) {
+    int row = blockIdx.x * 4 + (threadIdx.x >> 5), lane = threadIdx.x & 31;
+    if (row >= rows)
+        return;
+    float sum = 0;
+    unsigned signs[4];
+    for (int j = 0; j < 4; j++) {
+        float value = __half2float(keys[(size_t)row * 128 + j * 32 + lane]);
+        signs[j] = __ballot_sync(0xffffffffull, value >= 0);
+        sum += fabsf(value);
+    }
+    sum = ds41_warp_sum(sum);
+    if (lane == 0) {
+        for (int j = 0; j < 4; j++)
+            out[(size_t)row * 5 + j] = signs[j];
+        out[(size_t)row * 5 + 4] = __float_as_uint(sum / 128.f);
+    }
+}
+template <bool HALF_Q>
+__global__ void ds41_pack_index_queries(const void *q, uint32_t *packed, float *scales, int heads) {
+    int head = blockIdx.x, token = blockIdx.y, tid = threadIdx.x;
+    size_t offset = ((size_t)token * heads + head) * 128;
+    __shared__ float maxima[128];
+    float value =
+        HALF_Q ? __half2float(((const half *)q)[offset + tid]) : ((const float *)q)[offset + tid];
+    maxima[tid] = fabsf(value);
+    __syncthreads();
+    for (int d = 64; d; d /= 2) {
+        if (tid < d)
+            maxima[tid] = fmaxf(maxima[tid], maxima[tid + d]);
+        __syncthreads();
+    }
+    float scale = maxima[0] > 0 ? exp2f(ceilf(log2f(maxima[0] / 127.f))) : 1.f;
+    if (tid == 0)
+        scales[(size_t)token * heads + head] = scale;
+    if (tid < 32) {
+        unsigned word = 0;
+        for (int d = 0; d < 4; d++) {
+            int i = tid * 4 + d;
+            float x = HALF_Q ? __half2float(((const half *)q)[offset + i])
+                             : ((const float *)q)[offset + i];
+            int quant = max(-127, min(127, __float2int_rn(x / scale)));
+            word |= (unsigned(quant) & 255) << (8 * d);
+        }
+        packed[((size_t)token * heads + head) * 32 + tid] = word;
+    }
+}
+__global__ void ds41_indexer_allow_blocks(unsigned char *allowed, const int32_t *blocks, int rows,
+                                          int count, int block_size) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x, token = blockIdx.y;
+    if (i >= count)
+        return;
+    int first = blocks[(size_t)token * count + i] * block_size;
+    if (first < 0)
+        return;
+    for (int j = 0; j < block_size && first + j < rows; j++)
+        allowed[(size_t)token * rows + first + j] = 1;
+}
+__global__ void ds41_indexer_arange(int32_t *ids, int rows) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < rows)
+        ids[i] = i;
+}
+__device__ int ds41_dot4(unsigned a, unsigned b, int c) {
+#if defined(GGML_USE_HIP) && defined(__AMDGCN__)
+    return __builtin_amdgcn_sudot4(true, a, true, b, c, false);
+#elif defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 610
+    return __dp4a((int)a, (int)b, c);
+#else
+    for (int i = 0; i < 4; i++)
+        c += (int)(signed char)(a >> (i * 8)) * (int)(signed char)(b >> (i * 8));
+    return c;
+#endif
+}
+__global__ void ds41_indexer_binary_scores(float *scores, const uint32_t *qp, const float *qs,
+                                           const float *weights, const uint32_t *keys,
+                                           const float *mask, const int32_t *map,
+                                           const unsigned char *allowed, int rows,
+                                           int physical_rows, int heads, int kv_start, int ratio) {
+    int row = blockIdx.x * 4 + (threadIdx.x >> 5), lane = threadIdx.x & 31, token = blockIdx.y;
+    if (row >= rows)
+        return;
+    int physical = map ? map[row] : row;
+    bool valid =
+        physical >= 0 && physical < physical_rows && allowed[(size_t)token * rows + row] &&
+        (mask ? mask[(size_t)token * rows + row] > -1e20f : row < (kv_start + token + 1) / ratio);
+    if (!valid) {
+        if (lane == 0)
+            scores[(size_t)token * rows + row] = -1e30f;
+        return;
+    }
+    const uint32_t *key = keys + (size_t)physical * 5;
+    float scale = __uint_as_float(key[4]), total = 0;
+    for (int head0 = 0; head0 < heads; head0 += 32) {
+        int head = head0 + lane, acc = 0;
+        if (head < heads)
+            for (int j = 0; j < 32; j++) {
+                unsigned nibble = (key[j >> 3] >> ((j & 7) * 4)) & 15u;
+                unsigned signs = ((nibble & 1) ? 1u : 255u) | ((nibble & 2) ? 256u : 65280u) |
+                                 ((nibble & 4) ? 65536u : 16711680u) |
+                                 ((nibble & 8) ? 16777216u : 4278190080u);
+                acc = ds41_dot4(signs, qp[((size_t)token * heads + head) * 32 + j], acc);
+            }
+        float part = head < heads
+                         ? fmaxf(float(acc) * scale * qs[(size_t)token * heads + head], 0.f) *
+                               weights[(size_t)token * heads + head]
+                         : 0.f;
+        part = ds41_warp_sum(part);
+        if (lane == 0)
+            total += part;
+    }
+    if (lane == 0)
+        scores[(size_t)token * rows + row] = total;
+}
+__global__ void ds41_indexer_candidate_map(int32_t *physical, const int32_t *logical,
+                                           const int32_t *map, const float *approx, int count,
+                                           int rows, int physical_rows) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= count)
+        return;
+    int row = logical[i];
+    int p = row >= 0 && row < rows ? (map ? map[row] : row) : -1;
+    physical[i] = p >= 0 && p < physical_rows && approx[row] > -1e29f ? p : -1;
+}
+__global__ void ds41_indexer_publish(int32_t *out, const int32_t *ids, int count) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < count)
+        out[i] = ids[i];
+}
+} // namespace
+
+void ggml_cuda_op_ds41_indexer_pack(ggml_backend_cuda_context &ctx, ggml_tensor *dst) {
+    const auto *keys = dst->src[0];
+    GGML_ASSERT(keys && keys->type == GGML_TYPE_F16 && keys->ne[0] == 128 &&
+                ggml_is_contiguous(keys));
+    GGML_ASSERT(dst->type == GGML_TYPE_F32 && dst->ne[0] == 5 && dst->ne[1] == keys->ne[1]);
+    ds41_pack_index_keys<<<(keys->ne[1] + 3) / 4, 128, 0, ctx.stream()>>>(
+        (const half *)keys->data, (uint32_t *)dst->data, (int)keys->ne[1]);
+    CUDA_CHECK(cudaGetLastError());
+}
+void ggml_cuda_op_ds41_indexer_topk(ggml_backend_cuda_context &ctx, ggml_tensor *dst) {
+#if defined(GGML_CUDA_USE_HIPCUB) || defined(GGML_USE_HIP) || defined(GGML_CUDA_USE_CUB)
+    auto *q = dst->src[0], *hw = dst->src[1], *keys = dst->src[2], *packed = dst->src[3],
+         *mask = dst->src[4], *mapping = dst->src[5], *blocks = dst->src[6];
+    GGML_ASSERT(q && hw && keys && packed && keys->type == GGML_TYPE_F16 && q->ne[0] == 128);
+    int rows = mapping ? (int)mapping->ne[0] : (int)keys->ne[1], heads = (int)q->ne[1],
+        tokens = (int)q->ne[2];
+    int kv_start = ggml_get_op_params_i32(dst, 0), ratio = ggml_get_op_params_i32(dst, 1);
+    int shortlist = std::min(rows, ggml_get_op_params_i32(dst, 2)),
+        final_k = ggml_get_op_params_i32(dst, 3), block_size = ggml_get_op_params_i32(dst, 5);
+    auto layout = ggml_ds41_indexer_layout_make(rows, heads, tokens, shortlist, final_k);
+    char *base = (char *)dst->data;
+    auto qp = (uint32_t *)(base + layout.qpack);
+    auto qs = (float *)(base + layout.qscale);
+    auto approx = (float *)(base + layout.approximate);
+    auto sorted = (float *)(base + layout.sorted_scores);
+    auto ids = (int32_t *)(base + layout.sorted_ids);
+    auto arange = (int32_t *)(base + layout.arange);
+    auto exact = (float *)(base + layout.exact_scores);
+    auto esorted = (float *)(base + layout.exact_sorted_scores);
+    auto eids = (int32_t *)(base + layout.exact_sorted_ids);
+    auto allowed = (unsigned char *)(base + layout.allowed);
+    auto temp = base + layout.temporary;
+    auto stream = ctx.stream();
+    ds41_indexer_arange<<<(rows + 255) / 256, 256, 0, stream>>>(arange, rows);
+    CUDA_CHECK(cudaMemsetAsync(allowed, blocks ? 0 : 1, (size_t)rows * tokens, stream));
+    if (blocks)
+        ds41_indexer_allow_blocks<<<dim3((blocks->ne[0] + 255) / 256, tokens), 256, 0, stream>>>(
+            allowed, (const int32_t *)blocks->data, rows, (int)blocks->ne[0], block_size);
+    dim3 qgrid(heads, tokens);
+    if (q->type == GGML_TYPE_F16)
+        ds41_pack_index_queries<true><<<qgrid, 128, 0, stream>>>(q->data, qp, qs, heads);
+    else
+        ds41_pack_index_queries<false><<<qgrid, 128, 0, stream>>>(q->data, qp, qs, heads);
+    ds41_indexer_binary_scores<<<dim3((rows + 3) / 4, tokens), 128, 0, stream>>>(
+        approx, qp, qs, (const float *)hw->data, (const uint32_t *)packed->data,
+        mask ? (const float *)mask->data : nullptr,
+        mapping ? (const int32_t *)mapping->data : nullptr, allowed, rows, (int)keys->ne[1], heads,
+        kv_start, ratio);
+    for (int token = 0; token < tokens; token++) {
+        size_t needed = 0;
+        CUDA_CHECK(ds41_indexer_cub::DeviceRadixSort::SortPairsDescending(
+            nullptr, needed, approx + (size_t)token * rows, sorted + (size_t)token * rows, arange,
+            ids + (size_t)token * rows, rows, 0, 32, stream));
+        GGML_ASSERT(needed <= layout.temporary_bytes);
+        CUDA_CHECK(ds41_indexer_cub::DeviceRadixSort::SortPairsDescending(
+            temp, needed, approx + (size_t)token * rows, sorted + (size_t)token * rows, arange,
+            ids + (size_t)token * rows, rows, 0, 32, stream));
+        int32_t *logical = ids + (size_t)token * rows;
+        int32_t *physical = eids + (size_t)token * shortlist;
+        ds41_indexer_candidate_map<<<(shortlist + 255) / 256, 256, 0, stream>>>(
+            physical, logical, mapping ? (const int32_t *)mapping->data : nullptr,
+            approx + (size_t)token * rows, shortlist, rows, (int)keys->ne[1]);
+#if DS4_INDEXER_WMMA_AVAILABLE
+        if (q->type == GGML_TYPE_F32) {
+            ds4_indexer_score_decode_wmma_kernel<<<(shortlist + 127) / 128, 256, 0, stream>>>(
+                exact + (size_t)token * shortlist,
+                (const float *)q->data + (size_t)token * heads * 128,
+                (const float *)hw->data + (size_t)token * heads, (const half *)keys->data, nullptr,
+                shortlist, INT_MAX / 4, heads, 1, physical, (int)keys->ne[1]);
+        } else
+#endif
+        {
+            if (q->type == GGML_TYPE_F16)
+                ds4_indexer_score_scalar_kernel<true><<<shortlist, 256, 0, stream>>>(
+                    exact + (size_t)token * shortlist,
+                    (const half *)q->data + (size_t)token * heads * 128,
+                    (const float *)hw->data + (size_t)token * heads, (const half *)keys->data,
+                    nullptr, shortlist, 1, INT_MAX / 4, heads, 1, physical, (int)keys->ne[1]);
+            else
+                ds4_indexer_score_scalar_kernel<false><<<shortlist, 256, 0, stream>>>(
+                    exact + (size_t)token * shortlist,
+                    (const float *)q->data + (size_t)token * heads * 128,
+                    (const float *)hw->data + (size_t)token * heads, (const half *)keys->data,
+                    nullptr, shortlist, 1, INT_MAX / 4, heads, 1, physical, (int)keys->ne[1]);
+        }
+        needed = 0;
+        CUDA_CHECK(ds41_indexer_cub::DeviceRadixSort::SortPairsDescending(
+            nullptr, needed, exact + (size_t)token * shortlist, esorted + (size_t)token * shortlist,
+            logical, eids + (size_t)token * shortlist, shortlist, 0, 32, stream));
+        GGML_ASSERT(needed <= layout.temporary_bytes);
+        CUDA_CHECK(ds41_indexer_cub::DeviceRadixSort::SortPairsDescending(
+            temp, needed, exact + (size_t)token * shortlist, esorted + (size_t)token * shortlist,
+            logical, eids + (size_t)token * shortlist, shortlist, 0, 32, stream));
+        ds41_indexer_publish<<<(final_k + 255) / 256, 256, 0, stream>>>(
+            (int32_t *)dst->data + (size_t)token * final_k, eids + (size_t)token * shortlist,
+            final_k);
+    }
+    CUDA_CHECK(cudaGetLastError());
+#else
+    GGML_ABORT("DS41 binary indexer requires CUB/hipCUB");
+#endif
 }
