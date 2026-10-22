@@ -6,6 +6,7 @@ utilization; summed kernel time can exceed wall time. No critical path is inferr
 without dependency edges. Case clocks must be verified or explicitly selected.
 """
 import argparse
+from functools import lru_cache
 import csv
 import json
 import re
@@ -48,11 +49,13 @@ def union_ns(intervals):
     return total + (right - left if left is not None else 0)
 
 
+@lru_cache(maxsize=4096)
 def metadata(label):
     # Values such as name= may contain spaces; tensors retain dtype and dimensions.
     return dict(re.findall(r'(\w+)=(.*?)(?= \w+=|$)', label))
 
 
+@lru_cache(maxsize=4096)
 def shape_label(label):
     return ' '.join(f'{k}={v}' for k,v in metadata(label).items()
                     if k in ('op','out','fusion','mode') or re.fullmatch(r'src\d+',k))
@@ -85,6 +88,7 @@ FAMILY_RULES = [
 ]
 
 
+@lru_cache(maxsize=4096)
 def kernel_family(name):
     for family, rule, pattern in FAMILY_RULES:
         if re.search(pattern, name, re.IGNORECASE):
