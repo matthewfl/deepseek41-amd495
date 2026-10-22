@@ -187,5 +187,41 @@ int main() {
     assert(caught && !reentry.can_advance());
     DSparkRequestProgress empty(4, 1, 0, 5, 2, true);
     assert(!empty.can_advance());
+    // The same idempotent CPU publication hook is used by explicit finish
+    // and by owning-session destruction (retire, q1 fallback, cancellation).
+    luce::common::SpecWidthCostMemory costs;
+    luce::common::AdaptiveSpecWidth other(3, 2, true);
+    other.set_measured_costs({0, 0, 300, 330});
+    costs.store(other, 32768);
+    DSparkRequestProgress learned(32760, 19, 1000, 3, 2, true);
+    learned.width_controller.set_relative_costs({0, 0, 178, 194},
+        luce::common::AdaptiveSpecWidth::CostSeed::kShape);
+    for (int i = 0; i < 64; ++i) learned.advance_round([&] {
+        const int width = i % 2 ? 3 : 2;
+        learned.observe_width_costs(width, width, width == 2 ? 178.f : 194.f);
+        ++learned.generated; ++learned.position; ++learned.steps;
+    });
+    const auto before_position = learned.position;
+    const auto before_pending = learned.pending_token;
+    learned.stop_requested = true; // A cancelled request still has valid prior timings.
+    assert(learned.save_width_costs(costs));
+    assert(!learned.save_width_costs(costs)); // finish followed by destruction.
+    assert(learned.position == before_position && learned.pending_token == before_pending);
+    assert(learned.generated == 64 && learned.accepted == 0 && learned.offered == 0);
+    luce::common::AdaptiveSpecWidth restored(3, 2, true), isolated(3, 2, true);
+    costs.load(restored, 32760);
+    costs.load(isolated, 32768);
+    assert(restored.measured_costs()[2] == 178.f && restored.measured_costs()[3] == 194.f);
+    assert(isolated.measured_costs()[2] == 300.f && isolated.measured_costs()[3] == 330.f);
+    // No completed round: neither cancellation nor an initialization failure
+    // may replace a learned bucket with seeds/empty measurements.
+    assert(!cancelled.save_width_costs(costs));
+    assert(!throwing.save_width_costs(costs));
+    DSparkRequestProgress forced(32760, 1, 10, 3, 2, true);
+    costs.load(forced.width_controller, 32760);
+    forced.advance_round([&] { ++forced.steps; ++forced.generated; ++forced.position; });
+    assert(!forced.save_width_costs(costs)); // Loaded costs are not new observations.
+    costs.load(restored, 32760);
+    assert(restored.measured_costs()[2] == 178.f);
     std::cout << "PASS DSpark extracted request state, bounded rounds, interleaving, terminal/error lifecycle\n";
 }

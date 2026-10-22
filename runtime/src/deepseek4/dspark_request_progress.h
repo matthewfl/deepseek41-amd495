@@ -33,6 +33,9 @@ struct DSparkRoundProgress {
 
 class DSparkRequestProgress {
     int output_limit_;
+    int initial_position_;
+    bool width_costs_saved_ = false;
+    bool width_cost_observed_ = false;
     int feature_rows_ = 0, feature_capacity_ = 0;
     bool in_round_ = false, terminal_ = false, finalization_attempted_ = false;
     DeepSeek4PagedTargetFeatureWindow feature_window_;
@@ -50,7 +53,8 @@ class DSparkRequestProgress {
 
     DSparkRequestProgress(int committed, int seed, int output_limit,
                           int max_width, int min_width, bool adaptive)
-        : output_limit_(std::max(0, output_limit)), pending_token(seed), position(committed),
+        : output_limit_(std::max(0, output_limit)), initial_position_(committed),
+          pending_token(seed), position(committed),
           width_steps(size_t(max_width) + 1, 0),
           width_controller(max_width, min_width, adaptive) {}
 
@@ -139,6 +143,24 @@ class DSparkRequestProgress {
 
     bool can_advance() const {
         return !terminal_ && ok && !stop_requested && generated < output_limit_;
+    }
+    // Persist only successful round timings. This does not finalize inference,
+    // consume a pending token, publish KV, or alter acceptance/sampling state.
+    // The initial context matches the bucket loaded at session initialization.
+    void observe_width_costs(int accepted_rows, int width, float milliseconds) {
+        width_controller.observe(accepted_rows, width, milliseconds);
+        width_cost_observed_ = width_cost_observed_ ||
+            (std::isfinite(milliseconds) && milliseconds > 0.f);
+    }
+    bool save_width_costs(SpecWidthCostMemory &memory) {
+        if (width_costs_saved_ || !width_cost_observed_ || !width_controller.enabled()) return false;
+        const auto &costs = width_controller.measured_costs();
+        if (std::none_of(costs.begin(), costs.end(), [](float cost) {
+                return std::isfinite(cost) && cost > 0.f;
+            })) return false;
+        memory.store(width_controller, initial_position_);
+        width_costs_saved_ = true;
+        return true;
     }
     void finish() { terminal_ = true; }
     float acceptance_rate() const {

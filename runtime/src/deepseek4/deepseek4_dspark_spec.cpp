@@ -1274,6 +1274,18 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     struct WidthCosts { std::mutex mutex; SpecWidthCostMemory memory; };
     static WidthCosts & width_cost_memory() { static WidthCosts costs; return costs; }
     explicit Impl(DSparkSessionBindings bindings) : DSparkSessionBindings(std::move(bindings)) {}
+    ~Impl() { save_width_costs(); }
+    void save_width_costs() noexcept {
+        if (!initialized || !request_state) return;
+        try {
+            auto &costs = width_cost_memory();
+            std::lock_guard<std::mutex> lock(costs.mutex);
+            request_state->save_width_costs(costs.memory);
+        } catch (...) {
+            // Timing-cache allocation failure must not interrupt request/owner
+            // teardown. Accepted inference state is independent of this cache.
+        }
+    }
     bool initialize(const float * prompt_feature_window, int win_len);
     bool run_split_head(const float * hidden, bool read, std::vector<int32_t> & toks,
                         std::vector<float> * conf, const float * conf_hidden);
@@ -2314,7 +2326,7 @@ void DSparkSerialSession::Impl::numerical_round() {
         // drafter: keep both out of the width controller and the statistics.
         const bool hook_step = forcing || close_bonus;
         if (!hook_step) {
-            width_controller.observe(
+            request_state->observe_width_costs(
                 accept, q, (float) spec_ms_since(step_t0));
             if (use_confidence_width) {
                 width_controller.observe_confidence(draft_confidence, accept, q);
@@ -2483,11 +2495,7 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
             q_cap >= 3 ? width_steps[3] : 0,
             q_cap >= 4 ? width_steps[4] : 0,
             q_cap >= 5 ? width_steps[5] : 0);
-        {
-            auto & costs = width_cost_memory();
-            std::lock_guard<std::mutex> lock(costs.mutex);
-            costs.memory.store(width_controller, committed);
-        }
+        save_width_costs();
         std::string costs = "[ds4-spec] measured step ms";
         for (int w = kDs4AdaptiveMinWidth; w <= q_cap; ++w) {
             const float c = width_controller.measured_costs()[(size_t) w];
