@@ -68,6 +68,28 @@ def category(kernel, marker):
     return 'unclassified'
 
 
+# Ordered source-name evidence, deliberately independent of the dispatch-start op.
+# A dispatch can fuse several nodes, so the GGML op is not a family fallback.
+FAMILY_RULES = [
+    ('moe_ffn', 'ds41 IQ1 route GEMV', r'ds41_iq1::route_gemv'),
+    ('moe_ffn', 'explicit MoE/expert kernel', r'(?:_moe|\bmoe|expert)'),
+    ('attention', 'flash/indexed attention kernel', r'(?:flash_attn|ds4_?indexed_?attn)'),
+    ('hc', 'HC kernel namespace/prefix', r'(?:hc_boundary|(?:^|::|[ <])hc_)'),
+    ('copy_fill', 'copy/fill kernel', r'(?:copybuffer|fillbuffer|(?:^|::|[ <])(?:copy|cpy|fill)[_<])'),
+    ('quantization', 'quantize/dequantize kernel', r'(?:dequant|quantize)'),
+    ('routing_indexing', 'softmax/router/topk/indexer kernel', r'(?:softmax|router|top_?k|indexer)'),
+    ('other_linear', 'other matrix/GEMM/BLAS kernel', r'(?:mul_mat|gemm|hipblas)'),
+    ('elementwise', 'explicit elementwise/norm/rope kernel', r'(?:rms_norm|layer_norm|rope|silu|gelu|(?:^|::)(?:add|mul|scale|clamp|repeat|sum|tanh|sigmoid)[_<])'),
+]
+
+
+def kernel_family(name):
+    for family, rule, pattern in FAMILY_RULES:
+        if re.search(pattern, name, re.IGNORECASE):
+            return family, rule
+    return 'unknown', 'no source-name rule matched'
+
+
 def choose_clock(cases, extent):
     """Reject unsupported/ambiguous clock inference; containment is evidence only."""
     candidates = {}
@@ -113,7 +135,7 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
             load(db, kind, directory / f'{prefix}_{suffix}_trace.csv')
         db.execute("CREATE TABLE dispatch AS SELECT * FROM marker WHERE name LIKE 'ggml.dispatch%'")
         db.execute('CREATE INDEX dispatch_thread ON dispatch(tid,a DESC,b ASC)')
-        db.execute('CREATE TABLE joined(a INTEGER,b INTEGER,name TEXT,category TEXT,label TEXT,api TEXT,latency INTEGER,join_status TEXT)')
+        db.execute('CREATE TABLE joined(a INTEGER,b INTEGER,name TEXT,category TEXT,label TEXT,api TEXT,latency INTEGER,join_status TEXT,family TEXT,family_rule TEXT)')
         # Duplicate correlation IDs are explicitly rejected, never multiplied by joins.
         db.execute('CREATE TABLE unique_api AS SELECT cid,MIN(a) a,MAX(b) b,tid,name,COUNT(*) n FROM api GROUP BY cid')
         db.execute('CREATE INDEX unique_api_cid ON unique_api(cid)')
@@ -129,7 +151,7 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
                     status = 'joined'
             elif api:
                 status = 'ambiguous_api_correlation'
-            db.execute('INSERT INTO joined VALUES(?,?,?,?,?,?,?,?)', (a,b,name,category(name,label),shape_label(label),api[3] if api and api[4]==1 else '',a-api[0] if api and api[4]==1 else None,status))
+            db.execute('INSERT INTO joined VALUES(?,?,?,?,?,?,?,?,?,?)', (a,b,name,category(name,label),shape_label(label),api[3] if api and api[4]==1 else '',a-api[0] if api and api[4]==1 else None,status,*kernel_family(name)))
         db.commit()
         extent = db.execute('SELECT MIN(a),MAX(b) FROM (SELECT a,b FROM kernel UNION ALL SELECT a,b FROM api UNION ALL SELECT a,b FROM marker)').fetchone()
         progress = directory / 'progress.json'
@@ -156,19 +178,32 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
                     ga,gb = db.execute('SELECT MIN(k.a),MAX(k.b) FROM kernel k JOIN unique_api u ON k.cid=u.cid WHERE u.n=1 AND u.a>=? AND u.b<=?',(a,b)).fetchone()
                     bounds.append(('near64k_63k_to64k_envelope',min(a,ga) if ga else a,max(b,gb) if gb else b))
                     phase_windows.append({'name':'near64k_63k_to64k_envelope','cpu_begin_ns':a,'cpu_end_ns':b,'markers':[{'begin':x,'end':y,'label':n} for x,y,n in matches], 'note':'Envelope includes correlated GPU tails and any concurrent work; verify token provenance against request and chunk configuration.'})
-        result = {'phase_windows':phase_windows,'clock': evidence,'trace_extent_ns':extent,'cases':{},'limitations':[
+        result = {'kernel_family_rules': [{'family':family,'rule':rule,'regex':pattern} for family,rule,pattern in FAMILY_RULES], 'kernel_family_policy':'First matching source kernel-name rule wins, independent of GGML dispatch op. Unknown is explicit; families are name-based attribution, not measured model components.', 'phase_windows':phase_windows,'clock': evidence,'trace_extent_ns':extent,'cases':{},'limitations':[
             'No dependency critical path: union occupancy and summed durations are separate.',
             'Case boundary intervals are clipped; events may contribute to adjacent cases.',
             'GGML op identifies the dispatch start node; fusion=start is not proof of an independent node.',
+            'Kernel families use ordered source-name rules; generic GEMM cannot prove an expert/attention role.',
             'Kernel categories without markers use explicit name patterns; all others are unclassified.',
             'CPU unions across threads are wall occupancy, not CPU core time; sums include nested scopes.',
             'Exact quantiles use SQLite sorting on disk; raw CSV rows are streamed.']}
         for case, left, right in bounds:
             db.execute('DROP TABLE IF EXISTS selected')
-            db.execute('CREATE TEMP TABLE selected AS SELECT MAX(a,?) a,MIN(b,?) b,name,category,label,api,latency,join_status FROM joined WHERE a<? AND b>?',(left,right,right,left))
+            db.execute('CREATE TEMP TABLE selected AS SELECT MAX(a,?) a,MIN(b,?) b,name,category,label,api,latency,join_status,family,family_rule FROM joined WHERE a<? AND b>?',(left,right,right,left))
+            db.execute('CREATE INDEX selected_kernel ON selected(name,a)')
+            db.execute('CREATE INDEX selected_family ON selected(family,a)')
             entry = {'wall_ns':right-left,'gpu':summarize(db,'selected'),'categories':{},'cpu':{}}
             for (cat,) in db.execute('SELECT DISTINCT category FROM selected'):
                 entry['categories'][cat] = summarize(db,'selected','category=?',(cat,))
+            entry['kernel_families'] = {}
+            for (family,) in db.execute('SELECT DISTINCT family FROM selected'):
+                stats = summarize(db,'selected','family=?',(family,))
+                stats['rule_counts'] = dict(db.execute('SELECT family_rule,COUNT(*) FROM selected WHERE family=? GROUP BY family_rule',(family,)))
+                entry['kernel_families'][family] = stats
+            entry['kernel_stats'] = []
+            for name,family in db.execute('SELECT DISTINCT name,family FROM selected ORDER BY name'):
+                stats = summarize(db,'selected','name=?',(name,))
+                stats.update(kernel=name,kernel_family=family)
+                entry['kernel_stats'].append(stats)
             entry['launch_to_kernel_definition'] = 'kernel_start minus correlated HIP API start; includes host API duration and queue delay'
             entry['join_counts'] = dict(db.execute('SELECT join_status,COUNT(*) FROM selected GROUP BY join_status'))
             entry['top_kernel_op_shapes'] = [dict(zip(('kernel','dispatch_metadata','count','summed_ns','launch_to_kernel_ns_mean'),(n,metadata(label),count,duration,latency))) for n,label,count,duration,latency in db.execute('SELECT name,label,COUNT(*),SUM(b-a),AVG(latency) FROM selected GROUP BY name,label ORDER BY SUM(b-a) DESC LIMIT ?',(top,))]
