@@ -45,8 +45,23 @@ slice must resume during idle time without needing more foreground traffic.
 dwell and retrying only banks that requested another scan slice. The actual-worker
 CPU regression covers discovery beyond 1,024 entries without new traffic,
 foreground interruption/resumption, missing-cohort parking and prompt shutdown.
-Root coherent-build verification and clean full-server teardown remain pending;
-feature completion is not yet claimed.
+The coherent root build at `bdaa245` passed candidate/idle scheduling, actual TLS
+shutdown, HC mirror, weight shutdown and paged MTP checks. `bdaa245` fixes the
+full-server diagnostic's likely cause: DSpark TLS raw allocators lacked destructors,
+so main-thread reset reached different owners from the worker's. The regression
+reproduces five leaked GraphBuffers before the fix and strict detach after it.
+A fresh normal full-server serving/shutdown check is running; feature completion
+is not yet claimed.
+
+The disk-I/O design audit also identified a concrete asynchronous-loading gap:
+`deepseek4_graph.cpp`'s gathered paged path calls `engram.read_layer()` directly
+on the execution thread and can wait for io_uring completions there. Resident
+expert access has its fast no-disk path, and bulk/fused paths retain reader
+workers, but that does not make paged Engram access asynchronous at the host
+execution boundary. A bounded worker implementation for this supported path is
+being designed before declaring feature completion. Do not claim that inference
+never blocks on host I/O; Engram dependencies and emergency expert demand loads
+must remain separately measurable.
 These are functional checks, not new 64K throughput measurements. After the
 feature gate, notify the user, then audit and profile the complete implementation
 and write its component budgets before resuming performance optimization.
