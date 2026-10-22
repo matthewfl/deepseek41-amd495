@@ -7166,8 +7166,16 @@ bool ggml_backend_cuda_set_workspace_provider(ggml_backend_t backend,
 bool ggml_backend_cuda_clear_workspace_provider(int device,
         const std::shared_ptr<ggml_cuda_workspace_provider>&expected) {
     if(device<0||device>=GGML_CUDA_MAX_DEVICES || !expected)return false;
-    if(ggml_cuda_device_scratch[device].snapshot().physical!=0)return false;
-    return ggml_cuda_workspace_devices[device].clear_if(expected);
+    const auto scratch=ggml_cuda_device_scratch[device].snapshot().physical;
+    const auto live=ggml_cuda_workspace_devices[device].live_reservations();
+    if(scratch || !ggml_cuda_workspace_devices[device].clear_if(expected)) {
+        std::fprintf(stderr,"[ggml-workspace] detach owners: device=%d scratch=%zu staging=%zu PoolPhysical=%zu/%zuB GraphBuffer=%zu/%zuB HostPhysical=%zu/%zuB HostGraphBuffer=%zu/%zuB\n",
+            device,scratch,ggml_cuda_staging_live[device].load(),
+            live.counts[0],live.bytes[0],live.counts[1],live.bytes[1],
+            live.counts[2],live.bytes[2],live.counts[3],live.bytes[3]);
+        return false;
+    }
+    return true;
 }
 
 extern "C" bool ggml_backend_cuda_get_scratch_stats(ggml_backend_t backend, struct ggml_cuda_scratch_stats *out) {

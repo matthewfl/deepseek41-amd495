@@ -6,24 +6,30 @@
 #include <utility>
 #include <cassert>
 #include <limits>
+#include <array>
 // Fixed-size binding metadata. No callback or driver operation runs under mutex.
 class ggml_cuda_workspace_binding {
     mutable std::mutex mutex_;
     std::shared_ptr<ggml_cuda_workspace_provider> provider_;
     size_t outstanding_=0;
-    void done() noexcept {std::lock_guard<std::mutex> lock(mutex_);assert(outstanding_);--outstanding_;}
+    std::array<size_t,4> counts_{}, bytes_{};
+    void done(size_t bytes, ggml_cuda_workspace_kind kind) noexcept {std::lock_guard<std::mutex> lock(mutex_);assert(outstanding_);--outstanding_;--counts_[size_t(kind)];bytes_[size_t(kind)]-=bytes;}
     class tracked final : public ggml_cuda_workspace_reservation {
         ggml_cuda_workspace_binding *binding_;
+        size_t bytes_;
+        ggml_cuda_workspace_kind kind_;
         std::unique_ptr<ggml_cuda_workspace_reservation> inner_;
     public:
-        tracked(ggml_cuda_workspace_binding *b,std::unique_ptr<ggml_cuda_workspace_reservation> p):binding_(b),inner_(std::move(p)){}
-        ~tracked() override {inner_.reset();binding_->done();}
+        tracked(ggml_cuda_workspace_binding *b,std::unique_ptr<ggml_cuda_workspace_reservation> p,size_t bytes,ggml_cuda_workspace_kind kind):binding_(b),bytes_(bytes),kind_(kind),inner_(std::move(p)){}
+        ~tracked() override {inner_.reset();binding_->done(bytes_,kind_);}
         bool allows_locked_host_mapping() const noexcept override {return inner_->allows_locked_host_mapping();}
         void mark_materialized() noexcept override {inner_->mark_materialized();}
         void mark_materialized_device(bool charged) noexcept override {inner_->mark_materialized_device(charged);}
         void retire_after_physical_free() noexcept override {inner_->retire_after_physical_free();}
     };
 public:
+    struct LiveReservations { std::array<size_t,4> counts, bytes; };
+    LiveReservations live_reservations() const {std::lock_guard<std::mutex> lock(mutex_);return {counts_,bytes_};}
     bool set(std::shared_ptr<ggml_cuda_workspace_provider> p) {
         std::shared_ptr<ggml_cuda_workspace_provider> old;
         {std::lock_guard<std::mutex> lock(mutex_);if(provider_==p)return true;if(outstanding_)return false;old=std::move(provider_);provider_=std::move(p);}
@@ -40,11 +46,11 @@ public:
     std::unique_ptr<ggml_cuda_workspace_reservation> reserve(size_t bytes,ggml_cuda_workspace_kind kind) {
         if(!bytes)return {};
         std::shared_ptr<ggml_cuda_workspace_provider> p;
-        {std::lock_guard<std::mutex> lock(mutex_);p=provider_;if(!p)return {};if(outstanding_==std::numeric_limits<size_t>::max())throw std::bad_alloc();++outstanding_;}
+        {std::lock_guard<std::mutex> lock(mutex_);p=provider_;if(!p)return {};if(outstanding_==std::numeric_limits<size_t>::max())throw std::bad_alloc();++outstanding_;++counts_[size_t(kind)];bytes_[size_t(kind)]+=bytes;}
         try {
             auto inner=p->reserve(bytes,kind);if(!inner)throw std::bad_alloc();
-            return std::unique_ptr<ggml_cuda_workspace_reservation>(new(p->metadata_owner(),p->metadata_resource()) tracked(this,std::move(inner)));
-        }catch(...){done();throw;}
+            return std::unique_ptr<ggml_cuda_workspace_reservation>(new(p->metadata_owner(),p->metadata_resource()) tracked(this,std::move(inner),bytes,kind));
+        }catch(...){done(bytes,kind);throw;}
     }
 };
 // Reusable STL metadata allocator: each allocation independently retains the

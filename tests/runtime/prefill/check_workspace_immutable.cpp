@@ -10,6 +10,17 @@ using namespace luce::common;
 int main(){
  auto pool=PinnedOwnerPool::create();auto bank=MandatoryWorkspaceBank::create_pinned(pool,1u<<20);
  auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,bank,4096,pool);ggml_cuda_workspace_binding binding;assert(binding.set(provider));
+ // Diagnostics must follow shared ownership and refund failed reservations.
+ { auto graph=binding.reserve(8192,ggml_cuda_workspace_kind::HostGraphBuffer);
+   auto host=binding.reserve(4096,ggml_cuda_workspace_kind::HostPhysical);
+   auto live=binding.live_reservations();
+   assert(live.counts[3]==1&&live.bytes[3]==8192&&live.counts[2]==1&&live.bytes[2]==4096);
+   assert(!binding.clear_if(provider));
+   graph.reset();live=binding.live_reservations();assert(live.counts[3]==0&&live.bytes[3]==0);
+   bool denied=false;try{binding.reserve(2u<<20,ggml_cuda_workspace_kind::GraphBuffer);}catch(const std::bad_alloc&){denied=true;}
+   live=binding.live_reservations();assert(denied&&live.counts[1]==0&&live.bytes[1]==0&&live.counts[2]==1);
+ }
+ assert(binding.outstanding()==0);
  float values[1024];for(int i=0;i<1024;++i)values[i]=float(i);
  auto ticket=binding.reserve(4096,ggml_cuda_workspace_kind::HostPhysical);assert(bank->snapshot().pending==4096);
  luce::deepseek4::SharedImmutableArray<float>first(values,1024,std::move(ticket),pool);assert(first.admitted()&&first.charged_bytes()==4096&&bank->snapshot().physical==4096);
