@@ -7,15 +7,15 @@ static constexpr int MXFP8_MMV_WARPS = 4;   // rows per thread block, one 32-lan
 
 // Lane l of a row's warp owns codes [8l, 8l+8) of every 256-weight block (scale group l/4):
 // one coalesced 256-byte code read per block, and 2 float4 activation reads per column.
-template <int ncols>
-static __global__ void __launch_bounds__(32*MXFP8_MMV_WARPS) mul_mat_vec_mxfp8(
+template <int ncols, int rows = MXFP8_MMV_WARPS>
+static __global__ void __launch_bounds__(32*rows) mul_mat_vec_mxfp8(
         const block_mxfp8 * __restrict__ x, const float * __restrict__ y, float * __restrict__ dst,
         const int nblocks, const int nrows, const int64_t stride_row_x,
         const int64_t stride_col_y, const int64_t stride_col_dst,
         const int channel_ratio, const int64_t stride_channel_x, const int64_t stride_channel_y, const int64_t stride_channel_dst,
         const int sample_ratio, const int64_t stride_sample_x, const int64_t stride_sample_y, const int64_t stride_sample_dst) {
     const int lane = threadIdx.x;
-    const int row  = blockIdx.x*MXFP8_MMV_WARPS + threadIdx.y;
+    const int row  = blockIdx.x*rows + threadIdx.y;
     if (row >= nrows) {
         return;
     }
@@ -30,12 +30,12 @@ static __global__ void __launch_bounds__(32*MXFP8_MMV_WARPS) mul_mat_vec_mxfp8(
     for (int j = 0; j < ncols; ++j) {
         acc[j] = 0.0f;
     }
-// gfx1151's two-block unroll schedules the four-column specialization
+// gfx1151's two-block unroll schedules the four/five-column specializations
 // poorly (less dual-FMA issue), despite no register spills. One-block
-// scheduling preserves each column's FMA order and improves the measured
-// q4 projections; production q5 benefits through its existing 4+1 split.
+// scheduling preserves each column's FMA order. Wider requests retain the
+// original schedule until separately measured.
 #if defined(__gfx1151__)
-#pragma unroll (ncols == 4 ? 1 : 2)
+#pragma unroll (ncols == 4 || (ncols == 5 && rows == 2) ? 1 : 2)
 #else
 #pragma unroll 2
 #endif
@@ -98,8 +98,19 @@ void ggml_cuda_mxfp8_mul_mat_vec(const ggml_tensor * src0, const ggml_tensor * s
     GGML_ASSERT(ggml_cuda_mxfp8_mul_mat_vec_supported(src0, src1, dst));
     const size_t bs = sizeof(block_mxfp8);
     const int nrows = (int) src0->ne[1];
-    const dim3 grid((nrows + MXFP8_MMV_WARPS - 1)/MXFP8_MMV_WARPS, (unsigned) src1->ne[2], (unsigned) src1->ne[3]);
-    const dim3 block(32, MXFP8_MMV_WARPS, 1);
+#if defined(GGML_USE_HIP)
+    // Five columns benefit from two rows on the large attention projections.
+    // Small shared-FFN matrices retain four rows: two was slower there. Count
+    // all independent weight groups for grouped output-A's launch geometry.
+    const bool large_matrix = src0->ne[0] >= 8192 ||
+        src0->ne[1]*src0->ne[2]*src0->ne[3] >= 8192;
+    const bool rdna35 = GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[ggml_cuda_get_device()].cc);
+    const int rows = rdna35 && src1->ne[1] == 5 && large_matrix ? 2 : MXFP8_MMV_WARPS;
+#else
+    const int rows = MXFP8_MMV_WARPS;
+#endif
+    const dim3 grid((nrows + rows - 1)/rows, (unsigned) src1->ne[2], (unsigned) src1->ne[3]);
+    const dim3 block(32, rows, 1);
     const block_mxfp8 * x = (const block_mxfp8 *) src0->data;
     const float * y = (const float *) src1->data;
     float * d = (float *) dst->data;
@@ -114,7 +125,12 @@ void ggml_cuda_mxfp8_mul_mat_vec(const ggml_tensor * src0, const ggml_tensor * s
         case 2: MXFP8_LAUNCH(2);
         case 3: MXFP8_LAUNCH(3);
         case 4: MXFP8_LAUNCH(4);
-        case 5: MXFP8_LAUNCH(5);
+        case 5:
+            if (rows == 2) {
+                mul_mat_vec_mxfp8<5, 2><<<grid, block, 0, stream>>>(x, y, d, nblocks, nrows, sx1, sy1, sd1, cr, sx2, sy2, sd2, sr, sx3, sy3, sd3);
+                break;
+            }
+            MXFP8_LAUNCH(5);
         case 6: MXFP8_LAUNCH(6);
         case 7: MXFP8_LAUNCH(7);
         case 8: MXFP8_LAUNCH(8);

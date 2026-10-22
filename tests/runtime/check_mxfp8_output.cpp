@@ -45,13 +45,15 @@ struct PoolBudget final : ggml_cuda_workspace_provider {
 };
 
 static void check(ggml_backend_t backend, int tokens, int groups, bool precise,
-                  bool permuted = false, bool broadcast = false, PoolBudget *observed = nullptr) {
+                  bool permuted = false, bool broadcast = false, PoolBudget *observed = nullptr,
+                  int output_rows = 97) {
     if (observed) {
         ggml_backend_cuda_trim_pool(backend);
         assert(!observed->used);
         observed->peak = 0;
     }
-    constexpr int K = 256, M = 97; // Odd output stride catches incorrect temporary ldc.
+    constexpr int K = 256;
+    const int M = output_rows; // Odd output stride catches incorrect temporary ldc.
     auto *ctx = ggml_init(
         {64 * ggml_tensor_overhead() + ggml_graph_overhead_custom(64, false), nullptr, true});
     assert(ctx);
@@ -183,9 +185,12 @@ int main() {
     }
     auto *backend = ggml_backend_cuda_init(0);
     assert(backend);
-    for (int tokens : {1, 8, 9, 33, 513})
+    for (int tokens : {1, 2, 3, 4, 5, 8, 9, 33, 513})
         for (int groups : {1, 3})
             for (bool precise : {false, true})
                 check(backend, tokens, groups, precise);
+    // Exercise the RDNA3.5 two-row five-column launch with an odd tail row.
+    check(backend, 5, 1, false, false, false, nullptr, 8193);
+    check(backend, 5, 3, true, true, false, nullptr, 4097);
     ggml_backend_free(backend);
 }
