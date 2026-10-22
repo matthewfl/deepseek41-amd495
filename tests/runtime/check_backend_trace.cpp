@@ -8,6 +8,7 @@ extern "C" const char * ggml_op_name(enum ggml_op) { return "MUL_MAT"; }
 extern "C" const char * ggml_type_name(enum ggml_type) { return "f32"; }
 static int push(const char * label) { ++pushes; last_label = label; return 0; }
 static int pop() { return ++pops; }
+static int failed_push(const char *) { ++pushes; return -1; }
 static int other_pop() { return 0; }
 int main() {
     ggml_cuda_trace_state state;
@@ -37,4 +38,8 @@ int main() {
     assert(last_label.find("ggml.graph_launch") != std::string::npos);
     assert(last_label.find("mode=replay") != std::string::npos);
     assert(last_label.find("start_node=") == std::string::npos);
+    ggml_cuda_trace_state failed_state;
+    assert(failed_state.install({failed_push, pop}));
+    { ggml_cuda_trace_scope scope(failed_state, nullptr, 0, 0, "eager"); }
+    assert(pushes == 4 && pops == 3); // Failed pushes do not create a range.
 }

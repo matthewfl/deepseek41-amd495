@@ -52,8 +52,7 @@ public:
                     (long long) src->ne[2], (long long) src->ne[3]);
             }
         }
-        callbacks->push(label);
-        pop_ = callbacks->pop;
+        if (callbacks->push(label) >= 0) pop_ = callbacks->pop;
     }
     ~ggml_cuda_trace_scope() { if (pop_) pop_(); }
     ggml_cuda_trace_scope(const ggml_cuda_trace_scope &) = delete;

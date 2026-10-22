@@ -6415,7 +6415,7 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                     continue;
                 }
 
-// A dispatch can fuse/consume subsequent nodes. This identifies its
+                // A dispatch can fuse/consume subsequent nodes. This identifies its
                 // starting node, not an independently executed ggml operation.
                 ggml_cuda_trace_scope dispatch_trace(ggml_cuda_trace, graph_key ? graph_key : cgraph,
                     cuda_ctx->device, cuda_ctx->curr_stream_no,
