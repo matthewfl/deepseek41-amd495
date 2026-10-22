@@ -52,7 +52,44 @@ static void stale_native_sample(bool reserve_only) {
   assert(payload.used == 0 && payload.physical == 0);
 }
 
+static void reclaim_grant_race(bool reserve_first) {
+  std::mutex mutex;
+  ExpertPayloadAccounting payload(4096);
+  std::promise<void> sampled, proceed;
+  auto ready = proceed.get_future();
+  bool admitted = false;
+  std::thread worker([&] {
+    sampled.set_value();
+    ready.wait();
+    std::lock_guard<std::mutex> lock(mutex);
+    admitted = payload.reserve(1024);
+  });
+  sampled.get_future().wait();
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (reserve_first) {
+      assert(payload.reserve(1024));
+      assert(!payload.close_if_empty());
+      payload.materialized(1024);
+      assert(!payload.close_if_empty());
+      payload.retired(1024, true);
+    }
+    assert(payload.close_if_empty());
+  }
+  proceed.set_value();
+  worker.join();
+  assert(!admitted && payload.used == 0 && payload.physical == 0);
+  LinuxPressureDecision quiet{};
+  quiet.reason = PressureReason::quiet;
+  quiet.pause_promotions = false;
+  quiet.optional_headroom = 4096;
+  payload.limit = expert_memory_allowance(payload.used, quiet).limit;
+  assert(payload.reserve(1024)); // Recovery restores capacity; zero is not sticky.
+}
+
 int main() {
+  reclaim_grant_race(false);
+  reclaim_grant_race(true);
   stale_native_sample(true);
   stale_native_sample(false);
   assert(!native_payload_limit(false, true, 1024, 0, 1024));

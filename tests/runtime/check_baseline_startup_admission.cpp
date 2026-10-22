@@ -98,10 +98,13 @@ static void catalog_host_recovery() {
   assert(catalog->ready() && *physical == 2 && !catalog->has_missing_groups());
   headroom.reset(); // The catalog may outlive its telemetry/registry owner.
   catalog->request_severe_reclaim(1024);
-  catalog->grant_reclaim_after_drain();
+  const auto grant = catalog->grant_reclaim_after_drain();
+  assert(grant && grant->requested_bytes == 1024);
   while (*physical != 1 && std::chrono::steady_clock::now() < end)
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
   assert(*physical == 1);
+  assert(catalog->poll_status().reclaimed_bytes > grant->reclaimed_before);
+  assert(!catalog->grant_reclaim_after_drain());
   catalog->recover_with_headroom(1024);
   std::this_thread::sleep_for(std::chrono::milliseconds(60));
   assert(*physical == 1);

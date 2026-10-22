@@ -14,6 +14,7 @@
 #include <condition_variable>
 #include <functional>
 #include <map>
+#include <optional>
 #include <thread>
 namespace luce::common {
 template<class GroupType>
@@ -625,14 +626,21 @@ public:
   // This is an explicit synchronization proof supplied by the inference owner,
   // never an inference-thread wait. Existing GPU uses and graph captures must
   // not access unmapped baseline pages after this call.
-  void grant_reclaim_after_drain() {
+  struct ReclaimGrant {
+    uint64_t reclaimed_before = 0;
+    size_t requested_bytes = 0;
+  };
+  std::optional<ReclaimGrant> grant_reclaim_after_drain() {
+    ReclaimGrant grant;
     {
       std::lock_guard<std::mutex> lock(mutex_);
-      if (stop_ || !requested_)
-        return;
+      if (stop_ || !requested_ || drained_)
+        return {};
+      grant = {status_.reclaimed_bytes, requested_};
       drained_ = true;
     }
     wake_.notify_all();
+    return grant;
   }
   void set_recovery_allowed(bool quiet) {
     {

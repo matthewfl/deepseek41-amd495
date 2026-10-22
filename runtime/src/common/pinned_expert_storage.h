@@ -55,6 +55,10 @@ class PinnedExpertBudget {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->limit = bytes; // Existing immutable owners survive pressure.
     }
+    bool close_if_empty() {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        return state_->close_if_empty();
+    }
     // Materialized PinnedExpertStorage payloads only. VMM baseline ownership
     // has its separate catalog ledger and does not fund compact replacement.
     size_t physical_bytes() const {

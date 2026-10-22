@@ -169,6 +169,35 @@ class PressureTest(unittest.TestCase):
                             active=True, worker=lambda *_: pending)
         self.assertTrue(self.saved[-1]['restored'])
 
+    def test_active_severe_allows_holes_and_still_restores_on_request_failure(self):
+        pending, fetch = self.active_setup(holes=True)
+        self.sleep = lambda seconds: (setattr(self, 'now', self.now + seconds), pending.done.set())
+        with self.assertRaisesRegex(RuntimeError, 'HTTP request failed'):
+            self.run_sample('severe', fetch=fetch, request=lambda _: None,
+                            active=True, worker=lambda *_: pending)
+        self.assertTrue(self.saved[-1]['restored'])
+        self.assertEqual((self.leaf/'memory.high').read_text(), 'max')
+
+    def test_source_grant_requires_new_empty_ledger_and_later_actual_reclaim(self):
+        rows = self.run_sample()['records']
+        grant = dict(sequence=1, optional_booked=0, optional_physical=0,
+                     requested_bytes=1024, reclaimed_before=50)
+        rows[1]['metrics']['backend']['owner']['baseline_reclaim_grant'] = grant
+        rows[-1]['metrics']['backend']['baseline']['reclaimed_bytes'] = 51
+        self.assertEqual(pressure.classify(rows)['optional_before_baseline_order'],
+                         'empty_optional_ledger_at_source_grant_then_physical_reclaim')
+        for field, value in [('optional_booked', 1), ('optional_physical', 1),
+                             ('requested_bytes', 0), ('sequence', 0), ('reclaimed_before', 51)]:
+            with self.subTest(field=field):
+                original = grant[field]
+                grant[field] = value
+                self.assertEqual(pressure.classify(rows)['optional_before_baseline_order'],
+                                 'not_established_by_aggregate_snapshots')
+                grant[field] = original
+        rows[0]['metrics']['backend']['owner']['baseline_reclaim_grant'] = dict(grant)
+        self.assertEqual(pressure.classify(rows)['optional_before_baseline_order'],
+                         'not_established_by_aggregate_snapshots')
+
     def test_active_entire_request_deadline_is_bounded_after_restore(self):
         pending, fetch = self.active_setup()
         with self.assertRaisesRegex(TimeoutError, 'entire wall deadline'):

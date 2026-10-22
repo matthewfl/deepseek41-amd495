@@ -62,6 +62,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                  after_ns = 0;
         size_t wanted = 0;
     };
+    struct BaselineReclaimEvidence {
+        uint64_t sequence = 0, reclaimed_before = 0;
+        size_t optional_booked = 0, optional_physical = 0, requested_bytes = 0;
+    };
     struct Stats {
         uint64_t steps = 0, published = 0, demoted = 0, load_failures = 0, loaded_bytes = 0,
                  published_bytes = 0, reclaimed_bytes = 0, worker_tid = 0, owner_tid = 0;
@@ -73,6 +77,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         bool maintenance_failed = false;
         // Materialized optional payload only; hot_bytes also includes booked admission.
         size_t optional_physical_bytes = 0;
+        BaselineReclaimEvidence baseline_reclaim;
     };
 
     struct PendingGlobalQuality {
@@ -237,6 +242,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         RollbackState completion = RollbackState::stale;
     };
     std::array<RollbackOperation, 8> rollback_operations_{};
+    BaselineReclaimEvidence baseline_reclaim_evidence_;
     uint64_t rollback_serial_ = 0;
     // Last eight actual durable-discovery observations. No per-expert payload
     // history, and absence after rotation is explicitly not evidence.

@@ -193,8 +193,25 @@ void AdaptiveMixedRegistry::bind_baseline_catalog(
                                 priorities_ready = baseline->try_set_group_priority(
                                     entry.first, first / group_experts, frequency, last);
                             }
-                        if (priorities_ready)
-                            baseline->grant_reclaim_after_drain();
+                        if (priorities_ready) {
+                            // Registry -> optional budget is the established
+                            // admission order. Closing the empty budget also
+                            // denies a worker that sampled before this signal
+                            // but has not reached Storage::reserve yet.
+                            std::lock_guard<std::mutex> lock(mutex_);
+                            if (pressure_.severe &&
+                                maintenance_state_->foreground.load(std::memory_order_acquire) == 0 &&
+                                budget_.close_if_empty()) {
+                                if (const auto grant = baseline->grant_reclaim_after_drain()) {
+                                    if (baseline_reclaim_evidence_.sequence != UINT64_MAX)
+                                        ++baseline_reclaim_evidence_.sequence;
+                                    baseline_reclaim_evidence_.optional_booked = 0;
+                                    baseline_reclaim_evidence_.optional_physical = 0;
+                                    baseline_reclaim_evidence_.reclaimed_before = grant->reclaimed_before;
+                                    baseline_reclaim_evidence_.requested_bytes = grant->requested_bytes;
+                                }
+                            }
+                        }
                     }
                 }
                 if (baseline && baseline->ready() && !maintenance_state_->pressure.load())

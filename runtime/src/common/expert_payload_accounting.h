@@ -7,6 +7,14 @@ namespace luce::common {
 struct ExpertPayloadAccounting {
   size_t limit, used = 0, physical = 0;
   explicit ExpertPayloadAccounting(size_t bytes) : limit(bytes) {}
+  // Under caller synchronization, exclude a late stale admission before
+  // granting mandatory baseline reclamation. Recovery may set a fresh limit.
+  bool close_if_empty() noexcept {
+    if (used || physical)
+      return false;
+    limit = 0;
+    return true;
+  }
   bool reserve(size_t bytes) {
     if (used > limit || bytes > limit - used)
       return false;

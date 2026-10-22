@@ -5629,6 +5629,12 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
             {"compact_published", owner.compact_published},
             {"hot_bytes", owner.hot_bytes}, {"hot_versions", owner.hot_versions},
             {"optional_physical_bytes", owner.optional_physical_bytes},
+            {"baseline_reclaim_grant", {
+                {"sequence", owner.baseline_reclaim.sequence},
+                {"optional_booked", owner.baseline_reclaim.optional_booked},
+                {"optional_physical", owner.baseline_reclaim.optional_physical},
+                {"reclaimed_before", owner.baseline_reclaim.reclaimed_before},
+                {"requested_bytes", owner.baseline_reclaim.requested_bytes}}},
             {"load_failures", owner.load_failures},
             {"capacity_deferrals", owner.capacity_deferrals}};
     }

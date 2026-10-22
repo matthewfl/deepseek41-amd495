@@ -3,7 +3,7 @@
 
 Changes only the explicit server leaf's memory.high, then restores max. Sends
 an optional explicit request after restoration, or witnesses an explicitly
-selected active request before a moderate limit. Never changes
+selected active request before a bounded moderate or severe limit. Never changes
 memory.max or starts competing workloads.
 """
 from __future__ import annotations
@@ -163,7 +163,7 @@ def classify(records: list[dict]) -> dict:
         and demand_deltas['demand_wait_count'] > 0 and demand_deltas['demand_wait_ns'] > 0
         and demand_deltas['demand_loaded_groups'] > 0 and demand_deltas['demand_loaded_bytes'] > 0)
     active = next((r for r in records if r['phase'] == 'active_witness'), None)
-    constrained = [r for r in records if r['phase'] == 'moderate' and r['kernel']['memory.high'] != 'max']
+    constrained = [r for r in records if r['phase'] in ('moderate', 'severe') and r['kernel']['memory.high'] != 'max']
     active_at_limit = bool(active and constrained and
         constrained[0]['metrics']['server']['active_requests'] > 0 and
         constrained[0]['metrics']['backend']['maintenance']['foreground'] > 0)
@@ -171,11 +171,23 @@ def classify(records: list[dict]) -> dict:
     optional_retired = bool(active and any(
         r['metrics']['backend'].get('owner', {}).get('optional_physical_bytes', float('inf')) <
         active['metrics']['backend']['owner']['optional_physical_bytes'] for r in constrained))
+    initial_grant = records[0]['metrics']['backend'].get('owner', {}).get('baseline_reclaim_grant', {})
+    grant_sequence = initial_grant.get('sequence', 0)
+    source_order = False
+    for index, record_value in enumerate(records):
+        grant = record_value['metrics']['backend'].get('owner', {}).get('baseline_reclaim_grant', {})
+        if (grant.get('sequence', 0) > grant_sequence and grant.get('optional_booked') == 0
+                and grant.get('optional_physical') == 0 and grant.get('requested_bytes', 0) > 0
+                and 'reclaimed_before' in grant):
+            source_order |= any(later['metrics']['backend']['baseline'].get('reclaimed_bytes', 0)
+                                > grant['reclaimed_before'] for later in records[index:])
+    severe_limit = any(r['phase'] == 'severe' for r in constrained)
     return {'active_request_limit_onset_observed': active_at_limit,
-            'optional_retirement_under_moderate_limit_observed': optional_retired,
+            'optional_retirement_under_moderate_limit_observed': optional_retired and not severe_limit,
+            'optional_retirement_under_severe_limit_observed': optional_retired and severe_limit,
             'no_new_baseline_holes_observed': no_new_holes,
             'active_optional_retirement_scope': ('observed' if active_at_limit and optional_retired and
-                no_new_holes and request_completed and healthy_after else 'not_established' if active else 'not_tested'),
+                (no_new_holes or severe_limit) and request_completed and healthy_after else 'not_established' if active else 'not_tested'),
             'optional_charge_reduction_observed': hot_reduction,
             'optional_physical_reduction_observed': physical_reduction,
             'baseline_holes_observed': holes, 'baseline_reload_observed': reloads,
@@ -191,7 +203,9 @@ def classify(records: list[dict]) -> dict:
             'baseline_reload_during_request_observed': reload_during,
             'request_with_holes_and_reload_completed': request_completed and holes_before and reload_during and healthy_after,
             'healthy_after_request_observed': healthy_after,
-            'optional_before_baseline_order': 'not_established_by_aggregate_snapshots',
+            'optional_before_baseline_order': ('empty_optional_ledger_at_source_grant_then_physical_reclaim'
+                if source_order else 'not_established_by_aggregate_snapshots'),
+            'grant_during_active_request': 'not_established',
             'scope': 'kernel constraint and lifecycle counters; optional real request recovery, no route-level attribution or induced PSI claim'}
 
 
@@ -233,8 +247,8 @@ def sample(leaf: Path, phase: str, seconds: float, recovery: float, *, metrics,
         raise ValueError('phase duration exceeds its finite bound')
     if request_phase is not None and not 0 < request_seconds <= 600:
         raise ValueError('request duration must be(0,600] seconds')
-    if active_request and (phase != 'moderate' or request_phase is None or request_seconds <= seconds):
-        raise ValueError('active request needs moderate phase and a request deadline longer than the limit')
+    if active_request and (phase not in ('moderate', 'severe') or request_phase is None or request_seconds <= seconds):
+        raise ValueError('active request needs moderate or severe phase and a request deadline longer than the limit')
     original = identity()
     initial_kernel = kernel_snapshot(leaf)
     if initial_kernel['memory.max'] != 'max' or initial_kernel['memory.high'] != 'max':
@@ -320,7 +334,7 @@ def sample(leaf: Path, phase: str, seconds: float, recovery: float, *, metrics,
                                     value['backend']['maintenance']['foreground'] <= 0):
                                 raise ValueError('request was not active at the constrained snapshot')
                             onset_witnessed = True
-                        if value['backend']['baseline']['missing_groups'] > initial['backend']['baseline']['missing_groups']:
+                        if phase == 'moderate' and value['backend']['baseline']['missing_groups'] > initial['backend']['baseline']['missing_groups']:
                             raise ValueError('baseline holes increased during moderate optional-retirement test')
                         if worker.done.is_set():
                             worker.result()  # Surface HTTP errors while still guaranteeing restoration.
@@ -413,7 +427,7 @@ def main() -> None:
     parser.add_argument('--seconds', type=float, default=None)
     parser.add_argument('--recovery-seconds', type=float, default=45)
     parser.add_argument('--active-request', action='store_true',
-                        help='moderate only: witness a request with physical optional owners before limiting')
+                        help='moderate or severe: witness a request with physical optional owners before limiting')
     parser.add_argument('--request-json', type=Path,
                         help='one explicit chat request; after restoration unless active-request is selected')
     parser.add_argument('--request-seconds', type=float, default=60,
@@ -438,8 +452,8 @@ def main() -> None:
                 or not 1 <= request_body['max_tokens'] <= 128):
             parser.error('request JSON needs explicit messages and max_tokens1..128')
         request_body = {**request_body, 'stream': True, 'stream_options': {'include_usage': True}}
-    if args.active_request and (args.phase != 'moderate' or request_body is None or args.request_seconds <= seconds):
-        parser.error('active-request requires moderate, request-json and request-seconds longer than seconds')
+    if args.active_request and (args.phase not in ('moderate', 'severe') or request_body is None or args.request_seconds <= seconds):
+        parser.error('active-request requires moderate or severe, request-json and request-seconds longer than seconds')
     def send_request(timeout):
         started = time.monotonic()
         with post(args.url.rstrip('/') + '/v1/chat/completions', request_body, timeout) as response:

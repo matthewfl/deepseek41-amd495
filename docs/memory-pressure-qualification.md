@@ -112,7 +112,7 @@ attribution. A rejected or incomplete stream fails the tool with evidence saved.
 
 ## Witness pressure onset during an active request
 
-The optional `--active-request` mode requires `--phase moderate`, explicit
+The optional `--active-request` mode accepts `--phase moderate` or `--phase severe`, explicit
 `--request-json`, and an isolated native-only leaf as above. For example, add
 `--active-request --request-json request.json --request-seconds 120` to a
 moderate invocation. The initial baseline must still be idle, healthy and fresh,
@@ -304,3 +304,13 @@ request phase records deltas when these fields exist and labels combined wait
 and worker-load evidence separately. Older servers retain the conservative
 aggregate-counter fallback. These are catalog totals, not a per-sequence or
 per-expert precision ledger.
+
+Active severe runs remain limited to ten seconds and may create baseline holes.
+The tool restores `memory.high` before waiting for the same request to finish.
+A new `owner.baseline_reclaim_grant` receipt records that both optional booked
+and physical ledgers were empty at the source-owned grant; a subsequent increase
+in reclaimed bytes proves that grant led to physical reclamation. This does not
+prove the grant happened while the HTTP request was active: foreground ownership
+may defer it until a safe boundary. Missing or stale receipts leave ordering
+unestablished. No receipt substitutes for positive physical optional ownership
+before pressure, actual retirement, successful completion, and healthy recovery.
