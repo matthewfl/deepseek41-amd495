@@ -7,6 +7,22 @@ throughput floor. Development is
 consolidated on `master`; [the design](design.md) describes the intended behavior,
 and [the architecture](ARCHITECTURE.md) maps it to the code.
 
+## Binary vocabulary lookup integration
+
+The engine now prepares a model-lifetime binary vocabulary copy directly from
+its BF16 head, selects 1,024 candidates on the GPU and reranks against original
+BF16 rows. Eligible greedy prefill and MTP verification lanes use it; full-logit
+consumers remain exact. `[model].vocab_lookup = "exact"` disables it. No extra
+installation, service or lab artifacts are required.
+
+Native head qualification recovered 551/551 captured reference winners at
+0.678 ms median for one query, versus the earlier roughly 5.4 ms exact head.
+Short-context HTTP qualification passed greedy MTP decode, continued KV reuse
+(41 cached tokens), two concurrent greedy requests and clean shutdown. The
+existing adaptive API rejection for sampling/penalties is unchanged. These
+results do not requalify 64K throughput or establish universal shortlist recall.
+See [implementation and evidence](vocab-lookup.md).
+
 ## Latest matrix-operation follow-up
 
 The current source includes compact expert gate/up fusion, five-column MXFP8

@@ -1,0 +1,184 @@
+{
+  "started_utc": "2026-10-22T22:20:11.802706+00:00",
+  "finished_utc": "2026-10-22T22:25:04.963166+00:00",
+  "git_head": "2bacea30080c698099e3dfd6bfa56e7b52eb05db",
+  "sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "71f5f8f8f692f7d7a2bef317908a62a3c29512117b77d98877d4eda9bcba83bf",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11": "d541c02f9406b620f3ce20dfa0d59a9f9141a7f8f8e645ee5b233ede36a93e8a",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so.0.9.11": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11": "4e0fb6fc73ed373a5bd3496001f748ec5371520aa54fb640658cbfff848ac44e"
+  },
+  "scope": "short-context functional serving qualification; no 64K TPS claim",
+  "passed": true,
+  "gdb_exit": 0,
+  "startup_binary_reserve_present": true,
+  "startup_binary_pack_present": true,
+  "requests": [
+    {
+      "label": "greedy_mtp",
+      "wall_s": 4.2886662520468235,
+      "counter_delta": {
+        "binary": 43,
+        "exact": 0
+      },
+      "usage": {
+        "accept_rate": 0.7777777910232544,
+        "completion_tokens": 16,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 26,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "spec_decode_ran": true,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": false,
+          "cached_prefix_tokens": 0,
+          "decode_ms": 1587.5,
+          "decode_tokens_per_sec": 10.1,
+          "effective_prompt_tokens": 26,
+          "prefill_ms": 2694.5,
+          "prefilled_tokens": 26
+        },
+        "total_tokens": 42
+      }
+    },
+    {
+      "label": "continuation",
+      "wall_s": 2.0152159290155396,
+      "counter_delta": {
+        "binary": 33,
+        "exact": 0
+      },
+      "usage": {
+        "accept_rate": 0.5833333134651184,
+        "completion_tokens": 16,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 54,
+        "prompt_tokens_details": {
+          "cached_tokens": 41
+        },
+        "spec_decode_ran": true,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": true,
+          "cached_prefix_tokens": 41,
+          "decode_ms": 1009.4,
+          "decode_tokens_per_sec": 15.9,
+          "effective_prompt_tokens": 54,
+          "prefill_ms": 1000.9,
+          "prefilled_tokens": 13
+        },
+        "total_tokens": 70
+      }
+    },
+    {
+      "label": "sampled_admission_rejection",
+      "wall_s": 0.001006210979539901,
+      "counter_delta": {
+        "binary": 0,
+        "exact": 0
+      },
+      "expected_rejection": true,
+      "http_status": 500
+    },
+    {
+      "label": "greedy_after_sampling",
+      "wall_s": 2.1995756499818526,
+      "counter_delta": {
+        "binary": 34,
+        "exact": 0
+      },
+      "usage": {
+        "accept_rate": 1.0,
+        "completion_tokens": 16,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 19,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "spec_decode_ran": true,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": false,
+          "cached_prefix_tokens": 0,
+          "decode_ms": 807.4,
+          "decode_tokens_per_sec": 19.8,
+          "effective_prompt_tokens": 19,
+          "prefill_ms": 1386.8,
+          "prefilled_tokens": 19
+        },
+        "total_tokens": 35
+      }
+    },
+    {
+      "label": "concurrent_1",
+      "wall_s": 2.0485759029979818,
+      "counter_delta": {
+        "binary": 40,
+        "exact": 0
+      },
+      "usage": {
+        "accept_rate": 0.800000011920929,
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 12,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "spec_decode_ran": true,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": false,
+          "cached_prefix_tokens": 0,
+          "decode_ms": 862.8,
+          "decode_tokens_per_sec": 9.3,
+          "effective_prompt_tokens": 12,
+          "prefill_ms": 1182.4,
+          "prefilled_tokens": 12
+        },
+        "total_tokens": 20
+      }
+    },
+    {
+      "label": "concurrent_2",
+      "wall_s": 2.047420691989828,
+      "counter_delta": {
+        "binary": 40,
+        "exact": 0
+      },
+      "usage": {
+        "accept_rate": 0.800000011920929,
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 12,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "spec_decode_ran": true,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": false,
+          "cached_prefix_tokens": 0,
+          "decode_ms": 859.4,
+          "decode_tokens_per_sec": 9.3,
+          "effective_prompt_tokens": 12,
+          "prefill_ms": 1182.7,
+          "prefilled_tokens": 12
+        },
+        "total_tokens": 20
+      }
+    }
+  ],
+  "local_full_receipts": "/home/llm-server/.cache/ds41-runs/vocab-integration-r2/results.json"
+}

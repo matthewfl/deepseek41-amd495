@@ -85,9 +85,9 @@ inputs on stable one-, two-, and three-lane graphs. It also accepts three paths:
 original BF16 head, raw FP32 hidden queries, and raw int32 reference winners.
 For the initial 551 captured hidden vectors, the native implementation recovered
 551/551 winners at one lane and all 552 evaluated lanes in each two-/three-lane
-run (the final batch wraps around). Median complete head latency was 0.681 ms
-for one lane, 1.447 ms for two, and 2.180 ms for three, including graph dispatch
-and final ID readback. One-lane p99 was 0.721 ms. The earlier exact full-head
+run (the final batch wraps around). Median complete head latency was 0.678 ms
+for one lane, 1.445 ms for two, and 2.181 ms for three, including graph dispatch
+and final ID readback. One-lane p99 was 0.714 ms. The earlier exact full-head
 control was approximately 5.4 ms. These are vocabulary-head measurements, not
 whole-model decoding throughput or broad model-quality validation.
 
@@ -124,3 +124,25 @@ responses, counters, metrics and the gdb log are saved below
 another `--output` directory for a new run. The runner stops its server with
 SIGTERM and treats an unclean shutdown as failure. This is short-context
 functional qualification, not a long-context performance measurement.
+
+## Recorded integration result (2026-10-22)
+
+The rerun at commit `2bacea3` passed all six request cases and clean gdb shutdown.
+The first greedy request evaluated 26 prompt tokens and recorded 43 binary
+lanes, proving use during MTP decode as well as prefill. Continuation reused
+41 cached tokens and recorded another 33 binary lanes. Two simultaneous greedy
+requests completed. The sampled/penalized request received the existing
+admission rejection without executing any vocabulary lanes; this run does
+**not** demonstrate sampled HTTP serving or an accepted exact sampling path.
+No exact lanes were observed in these accepted greedy request cases.
+
+The initial integration run revealed that the paged MTP adapter requested full
+logits for every verification lane, so its binary activity was prefill-only.
+The adapter now propagates whether its caller actually requests logits;
+ID-only verification can use binary lookup, while full-logit callers preserve
+exact projection. This is covered by the rerun's decode-specific assertion.
+
+Small retained evidence: [native head benchmark](measurements/vocab-native-20261022.json)
+and [HTTP integration](measurements/vocab-http-20261022.json). Full HTTP receipts
+and gdb logs remain at `~/.cache/ds41-runs/vocab-integration-r2/`. This qualification
+uses short context; no updated 64K throughput or broad quality claim is made.
