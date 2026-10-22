@@ -631,7 +631,16 @@ committed cold rollback recovery passed as recorded above.
    shutdown. Preserve the failed secret-recall screens; use an unambiguous normal
    conversation task for positive isolation testing. Repeat existing cold reuse
    and rollback proofs only when changed code affects them.
-3. Resume performance work after those features are integrated. Latest normal
+3. After feature integration and verification, notify the user explicitly.
+   Then audit the completed implementation against the design and capture a full
+   profile before choosing performance changes: per-kernel times/shapes, CPU
+   dispatch/scheduling, transfers, cache reuse/loading, background workers,
+   synchronous file operations and page faults. Distinguish normal resident
+   serving from severe-pressure expert demand loads and intentional Engram I/O.
+   Report critical-path and overlapping work separately. Write a component
+   breakdown and budgets for 100 ms per committed decode token and 131.072 s
+   for complete cold 65,536-token prefill, using measured speculative acceptance.
+4. Resume performance changes from that report. Latest normal
    cold/continued decode is 10.989/9.582 TPS and complete cold prefill is
    447.851 TPS. Both requested performance goals are not yet achieved together.
    Shared-map work is a pending optimization, not an implemented feature gate.
