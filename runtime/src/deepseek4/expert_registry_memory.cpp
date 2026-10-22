@@ -1,6 +1,7 @@
 // Expert registry implementation: memory.
 #include "adaptive_mixed_registry.h"
 #include "mtp_memory_admission.h"
+#include "../common/host_heap.h"
 
 namespace luce::deepseek4 {
 
@@ -338,6 +339,10 @@ bool AdaptiveMixedRegistry::mtp_transition_quiescent() const noexcept {
 void AdaptiveMixedRegistry::prepare_mtp_materialization() {
     if (!mtp_transition_quiescent() || mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)))
         throw std::logic_error("MTP materialization requires its quiescent control owner");
+    // Source-index parsing and payload-free graph sizing have finished. Their
+    // freed malloc pages are reclaimable host memory, not resident model state.
+    if (common::release_unused_host_heap())
+        std::fprintf(stderr, "[ds41-mtp-handoff] released unused host heap pages before physical admission\n");
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     for (unsigned attempt = 0; attempt <= 3; ++attempt) {
         const auto sample = common::LinuxPressureProbe{}.sample();

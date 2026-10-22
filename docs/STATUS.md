@@ -82,6 +82,15 @@ handoff, not direct moderate-pressure eviction. Physical re-admission of a
 producer-derived smaller prefill working set is under investigation; no
 unmeasured opaque credit or reduced host margin is authorized by these findings.
 
+A CPU-only actual expert-index probe found 218,124 KiB anonymous RSS after
+parsing with only 41,635,888 bytes of live malloc allocations. Releasing unused
+libc pages reduced anonymous RSS to 40,884 KiB while retaining all 15,360 expert
+records (`~/.cache/ds41-runs/capacity-index-probe/result.txt`). MTP physical
+admission now releases unused host heap pages after maintenance quiescence;
+this grants no synthetic memory credit and changes no live model allocation.
+The native translation unit and standalone helper smoke compiled/passed.
+An integrated residency/throughput result is still required.
+
 The feature-complete notification has been sent. Audit and profile the complete
 implementation and write its component budgets before resuming performance
 optimization.
@@ -714,6 +723,15 @@ The profiling report notification was delivered through `~/notify-matthew.sh`
 handoff, not direct moderate-pressure eviction. Physical re-admission of a
 producer-derived smaller prefill working set is under investigation; no
 unmeasured opaque credit or reduced host margin is authorized by these findings.
+
+A CPU-only actual expert-index probe found 218,124 KiB anonymous RSS after
+parsing with only 41,635,888 bytes of live malloc allocations. Releasing unused
+libc pages reduced anonymous RSS to 40,884 KiB while retaining all 15,360 expert
+records (`~/.cache/ds41-runs/capacity-index-probe/result.txt`). MTP physical
+admission now releases unused host heap pages after maintenance quiescence;
+this grants no synthetic memory credit and changes no live model allocation.
+The native translation unit and standalone helper smoke compiled/passed.
+An integrated residency/throughput result is still required.
 
 The feature-complete notification has been sent. Preserve the existing failed
 behavioral screens and the successful cold-reuse, rollback, pressure/recovery,
