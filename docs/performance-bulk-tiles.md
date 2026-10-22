@@ -171,3 +171,49 @@ Source patch, exact build commands, binary hashes and raw logs are preserved in
 `~/.cache/ds41-runs/bulk-mixed-tail/`. The isolated backend changes only `mmb.cu`
 against unchanged root backend objects. The smaller BN64 gate/up kernel can
 consume the saved padded work; no production policy change is justified here.
+
+## Follow-up matmul screen, 2026-10-22
+
+Two model-free hypotheses were tested at the production D=5120/H=2304,
+T=3072/E=384/top-6 dimensions. Neither is enabled in the runtime.
+
+The first widened the small-tile fused IQ2 gate/up operator from BM64/BN64
+to BM128/BN64. This reuses each activation tile across twice as many output
+features, but increases the LDS/register footprint. In the first complete
+screen, the uniform case increased from 134.33 to 141.65 ms and the moderately
+skewed case from 105.74 to 117.97 ms. Other distributions included unchanged
+large-tile schedules and timing drift. This did not establish a useful
+improvement and the change was removed.
+
+The second reused the three IQ2_XXS grid magnitudes, 8/25/43. Instead of eight
+separate BF16 conversions per decoded eight-weight grid, it computed three
+rounded magnitudes and selected their BF16 bits, applying signs with XOR.
+An exhaustive CPU arithmetic check passed **6,094,848** finite signed
+half-scale × local-scale × magnitude × sign combinations. GPU full-operator
+checks retained the existing sampled CPU oracle error (NMSE 4.05e-8, maximum
+absolute error 0.00490), and all four tile policies matched each other exactly.
+These checks establish the transformation's arithmetic plausibility, not a
+full-model quality or cross-backend bitwise qualification.
+
+The preliminary uniform result appeared to improve from 134.33 to 124.28 ms,
+but a repeated baseline reached 123.29 ms. Other distributions were mixed,
+and CPU build activity overlapped part of the final control. Consequently,
+these sequential runs **do not establish a speedup**; the apparent initial
+gain is insufficient evidence for integration. No throughput improvement is
+claimed. The candidate source was removed rather than adding a marginal,
+unqualified runtime path.
+
+These were complete-operator probes, not isolated GEMM issue-rate measurements.
+They used deterministic random compact weights at separate resident expert
+addresses, the existing four routing distributions, GPU exclusion through
+`~/.cache/ds41-gpu.lock`, and no full-model load. The first screens used three
+timed samples per policy; the decoder and repeated control used five, after
+two warmups. Allocation, CPU checking and output readback were excluded.
+Future experiments need interleaved baseline/candidate measurements without
+compilation or other CPU load before treating a small difference as real.
+
+Raw logs, the rejected decoder patch, isolated backend objects/libraries,
+compile/link arguments and arithmetic checker are preserved in
+`~/.cache/ds41-runs/matmul-bulk/`. This screen does not rule out a different
+fused dataflow or a larger matmul improvement; it rules out claiming that
+these particular preliminary changes already supply one.
