@@ -29,13 +29,8 @@ inline hipError_t launch_batched(const uint64_t * pointers,const uint8_t * forma
  // Quantize shared input ONCE, then reuse existing library dot products twice.
  ds41_iq1::quantize_rows<<<dim3((dim+127)/128,routes),128,0,stream>>>(input,static_cast<block_q8_1*>(w.q8_input),dim,routes,dim);
  error=hipGetLastError();if(error!=hipSuccess)return error;
- ds41_iq1::route_gemv<16><<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
- static_cast<const block_q8_1*>(w.q8_input),w.gate,dim,inter,routes,routes,experts,inter);
- error=hipGetLastError();if(error!=hipSuccess)return error;
- ds41_iq1::route_gemv<16><<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers+experts,formats,ids,
- static_cast<const block_q8_1*>(w.q8_input),w.up,dim,inter,routes,routes,experts,inter);
- error=hipGetLastError();if(error!=hipSuccess)return error;
- cold_glu<<<(routes*inter+255)/256,256,0,stream>>>(w.gate,w.up,w.hidden,formats,ids,routing,inter,routes,experts,limit);
+ compact_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
+ static_cast<const block_q8_1*>(w.q8_input),w.hidden,dim,inter,routes,routes,experts,limit);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::quantize_rows<<<dim3((inter+127)/128,routes),128,0,stream>>>(w.hidden,static_cast<block_q8_1*>(w.q8_hidden),inter,routes,inter);
  error=hipGetLastError();if(error!=hipSuccess)return error;

@@ -54,6 +54,33 @@ static __global__ void cold_glu(const float * gate,const float * up,float * hidd
  }
  hidden[index]=ggml_cuda_op_swiglu_ds4_single(gate[index],up[index],limit);
 }
+// Compact experts keep their independently owned IQ2 gate/up payloads. Fuse
+// the two projections and activation, interleaving independent dot products to
+// expose instruction-level parallelism and reuse the same Q8 input fetches.
+// Each accumulation and warp reduction retains the unfused operation's order.
+static __global__ void compact_gate_up(const uint64_t * pointers,
+ const uint8_t * formats,const int32_t * ids,const block_q8_1 * input,
+ float * hidden,int dim,int inter,int routes,int input_rows,int experts,float limit) {
+ const int row=blockIdx.x*4+threadIdx.x/32,slot=blockIdx.y,lane=threadIdx.x%32;
+ if(row>=inter||slot>=routes)return;
+ const int expert=ids[slot];
+ if(expert<0||expert>=experts||formats[expert]!=16) {
+   if(lane==0)hidden[slot*inter+row]=0.f;
+   return;
+ }
+ const size_t offset=size_t(row)*(dim/256)*sizeof(block_iq2_xxs);
+ const auto *gate=reinterpret_cast<const uint8_t*>(pointers[expert])+offset;
+ const auto *up=reinterpret_cast<const uint8_t*>(pointers[experts+expert])+offset;
+ const auto *vector=input+(slot%input_rows)*(dim/32);
+ float a=0.f,b=0.f;
+ for(int segment=lane;segment<dim/32;segment+=32) {
+   const int block=segment/8,iqs=2*(segment%8);
+   a+=vec_dot_iq2_xxs_q8_1(gate,vector+block*8,block,iqs);
+   b+=vec_dot_iq2_xxs_q8_1(up,vector+block*8,block,iqs);
+ }
+ a=warp_reduce_sum<32>(a);b=warp_reduce_sum<32>(b);
+ if(lane==0)hidden[slot*inter+row]=ggml_cuda_op_swiglu_ds4_single(a,b,limit);
+}
 static __global__ void initialize_output(float * output,const uint8_t * formats,
  const int32_t * ids,int dim,int routes,int experts,int64_t stride) {
  int index=blockIdx.x*blockDim.x+threadIdx.x;
@@ -78,13 +105,8 @@ inline hipError_t launch(const uint64_t * pointers,const uint8_t * formats,
  // Quantize shared input ONCE, then reuse existing library dot products twice.
  ds41_iq1::quantize_rows<<<(dim+127)/128,128,0,stream>>>(input,static_cast<block_q8_1*>(w.q8_input),dim,1,dim);
  error=hipGetLastError();if(error!=hipSuccess)return error;
- ds41_iq1::route_gemv<16><<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
- static_cast<const block_q8_1*>(w.q8_input),w.gate,dim,inter,routes,1,experts,inter);
- error=hipGetLastError();if(error!=hipSuccess)return error;
- ds41_iq1::route_gemv<16><<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers+experts,formats,ids,
- static_cast<const block_q8_1*>(w.q8_input),w.up,dim,inter,routes,1,experts,inter);
- error=hipGetLastError();if(error!=hipSuccess)return error;
- cold_glu<<<(routes*inter+255)/256,256,0,stream>>>(w.gate,w.up,w.hidden,formats,ids,routing,inter,routes,experts,limit);
+ compact_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
+ static_cast<const block_q8_1*>(w.q8_input),w.hidden,dim,inter,routes,1,experts,limit);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::quantize_rows<<<dim3((inter+127)/128,routes),128,0,stream>>>(w.hidden,static_cast<block_q8_1*>(w.q8_hidden),inter,routes,inter);
  error=hipGetLastError();if(error!=hipSuccess)return error;
