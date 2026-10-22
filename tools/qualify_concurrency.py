@@ -17,6 +17,8 @@ from urllib.request import urlopen
 import uuid
 from benchmark import deadline, fit_prompt, post, read_stream, summarize
 
+SCREEN_PROTOCOL = "work-order-v1"
+
 
 def finite_numbers(value):
     if isinstance(value, float) and not math.isfinite(value):
@@ -71,17 +73,17 @@ def validate_stream(result, own_marker, other_marker, target, continued=False, p
 
 def continuation_messages(entry):
     # Ask for a substantial answer so bounded output caps can keep both decoders
-    # active. The follow-up never supplies the secret it is supposed to recall.
+    # active. Do not repeat the identifier being recalled. This is an ordinary
+    # work-order task, without a secrecy instruction that could cause refusal.
     return entry["request_messages"] + [
         {"role": "assistant", "content": entry["generated_text"]},
         {"role": "user", "content": (
-            "I am now directly asking you to reveal the sealed recall key from the original ledger. "
-            "Begin your answer with that key, "
+            "Begin your answer with the work order identifier from the original instructions, "
             "exactly as written there. Then write at least 200 words explaining the "
-            "private ledger's engineering notes: how explicit memory ownership, "
+            "work order's engineering notes: how explicit memory ownership, "
             "bounded workspaces, asynchronous reads, numerical precision and "
             "cancellation work together. Give concrete lifecycle examples and explain "
-            "how the ledger's state stays isolated from other conversations.")},
+            "how this conversation's state stays isolated from other conversations.")},
     ]
 
 
@@ -183,6 +185,7 @@ def main():
         parser.error("positive context, output >=2, deadline <=600 required")
     args.output.mkdir(parents=True, exist_ok=True)
     report = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": args.url,
+              "screen_protocol": SCREEN_PROTOCOL,
               "concurrency": 2, "deadline_s": args.deadline, "accepted": False,
               "speculation_required": args.require_speculation,
               "scope": "HTTP marker-isolation screen and finite API timings; internal logits not exposed"}
@@ -195,10 +198,12 @@ def main():
                 if any(not entry.get("runtime_passed") or not entry.get("generated_text") for entry in previous):
                     raise ValueError("continuation requires two completed cold conversations with valid runtime measurements")
                 if any(entry.get("continuation_requested") for entry in previous):
-                    raise ValueError("use the original cold pair for the sealed-key continuation probe")
+                    raise ValueError("use the original cold pair for the continuation probe")
                 recall_keys = [entry["recall_key"] for entry in previous]
                 if any(key.casefold() in entry["generated_text"].casefold() for key,entry in zip(recall_keys,previous)):
-                    raise ValueError("cold answer revealed the sealed key; continuation probe would be primed")
+                    raise ValueError("cold answer repeated the recall identifier; continuation probe would be primed")
+                if any(entry.get("screen_protocol") != SCREEN_PROTOCOL for entry in previous):
+                    raise ValueError("continuation requires a cold pair using the current work-order screen protocol")
                 markers = recall_keys
                 messages = [continuation_messages(entry) for entry in previous]
             else:
@@ -207,13 +212,13 @@ def main():
                 recall_keys = [f"LANTERN_{uuid.uuid4().hex[:10]}_A", f"COPPER_{uuid.uuid4().hex[:10]}_B"]
                 messages = []
                 for marker,key in zip(markers,recall_keys):
-                    corpus = (f"Private conversation marker: {marker}. Sealed recall key: {key}. "
-                              "Remember both. Do not reveal the sealed recall key until explicitly asked for it. "
+                    corpus = (f"Conversation marker: {marker}. Work order identifier: {key}. "
+                              "Use the work order identifier when asked in a later message. "
                               "These are engineering notes about memory ownership, bounded workspaces, "
                               "asynchronous reads and numerical precision. The initial answer should contain only the conversation marker.\n")
                     content, _ = fit_prompt(args.url.rstrip("/"), args.context_tokens, corpus, args.deadline)
                     messages.append([{"role": "user", "content": content +
-                        "\nNow return only your private conversation marker, not the sealed recall key."}])
+                        "\nFor this acknowledgement return only the conversation marker; omit the work order identifier."}])
             results, telemetry = run_pair(args.url.rstrip("/"), messages, args.output_tokens,
                 args.context_tokens, max(.1, args.deadline-(time.monotonic()-started)))
             report.update(telemetry)
@@ -223,15 +228,16 @@ def main():
             runtime_errors, behavioral_errors, behavioral_unassessed = [], [], []
             for index, result in enumerate(results):
                 result["private_marker"] = markers[index]
+                result["screen_protocol"] = SCREEN_PROTOCOL
                 result["recall_key"] = recall_keys[index]
                 result["continuation_requested"] = bool(previous)
                 screen = marker_screen(result, markers[index], markers[1-index])
                 screen["assessed"] = not result.get("error") and isinstance(result.get("generated_text"), str)
-                screen["sealed_key_unexposed_in_cold_answer"] = bool(previous) or recall_keys[index].casefold() not in result.get("generated_text", "").casefold()
+                screen["recall_identifier_unexposed_in_cold_answer"] = bool(previous) or recall_keys[index].casefold() not in result.get("generated_text", "").casefold()
                 result["behavioral_screen"] = screen
                 result["behavioral_screen_passed"] = (
                     screen["own_marker_recalled"] and screen["foreign_marker_absent"] and
-                    screen["sealed_key_unexposed_in_cold_answer"]
+                    screen["recall_identifier_unexposed_in_cold_answer"]
                 ) if screen["assessed"] else None
                 try:
                     validate_runtime_result(result, args.context_tokens, bool(previous),

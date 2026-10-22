@@ -35,6 +35,26 @@ class ReportClassificationTests(unittest.TestCase):
 
 
 class ContinuationPromptTests(unittest.TestCase):
+    def test_legacy_cold_results_cannot_be_mixed_with_the_work_order_screen(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cold, output = root / "cold", root / "continued"
+            cold.mkdir()
+            for label in ("a", "b"):
+                (cold / f"stream-{label}.json").write_text(json.dumps({
+                    "runtime_passed": True, "generated_text": "ACK",
+                    "recall_key": "JOB_" + label, "request_messages": [],
+                }))
+            argv = ["qualify_concurrency", "--context-tokens", "1024",
+                    "--continue-from", str(cold), "--output", str(output)]
+            with patch.object(sys, "argv", argv), \
+                    patch.object(qualify, "run_pair") as send, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(qualify.main(), 1)
+            send.assert_not_called()
+            report = json.loads((output / "acceptance.json").read_text())
+            self.assertIn("current work-order screen protocol", report["error"])
+
     def test_cold_revelation_still_rejects_before_sending_continuations(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -54,12 +74,12 @@ class ContinuationPromptTests(unittest.TestCase):
             send.assert_not_called()
             report = json.loads((output / "acceptance.json").read_text())
             self.assertFalse(report["accepted"])
-            self.assertIn("cold answer revealed the sealed key", report["error"])
+            self.assertIn("cold answer repeated the recall identifier", report["error"])
 
-    def test_extended_answer_does_not_prime_or_repeat_the_sealed_key(self):
+    def test_work_order_followup_requires_recall_without_secrecy_or_priming(self):
         originals = [
             {"request_messages": [{"role": "user", "content":
-                f"Private marker {marker}. Sealed recall key: {key}. Engineering notes."}],
+                f"Conversation marker {marker}. Work order identifier: {key}. Engineering notes."}],
              "generated_text": marker}
             for marker, key in (("ORBIT_A", "LANTERN_hidden_A"),
                                 ("MAPLE_B", "COPPER_hidden_B"))
@@ -69,8 +89,9 @@ class ContinuationPromptTests(unittest.TestCase):
         self.assertEqual(originals, saved)
         for index, key in enumerate(("LANTERN_hidden_A", "COPPER_hidden_B")):
             followup = messages[index][-1]["content"]
-            self.assertIn("I am now directly asking you to reveal the sealed recall key from the original ledger.", followup)
-            self.assertIn("Begin your answer with that key", followup)
+            self.assertIn("Begin your answer with the work order identifier from the original instructions", followup)
+            for ambiguous in ("secret", "sealed", "reveal", "private ledger"):
+                self.assertNotIn(ambiguous, followup)
             self.assertIn("at least 200 words", followup)
             self.assertIn("bounded workspaces", followup)
             self.assertNotIn("LANTERN_hidden_A", followup)
