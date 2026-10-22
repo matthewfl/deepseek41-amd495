@@ -6,3 +6,6 @@
 __pycache__/
 *.pyc
 /.venv*/
+
+# Temporary buffers from the external ROCm profiler.
+/.rocprofv3/
