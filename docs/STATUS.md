@@ -40,8 +40,10 @@ in Git. Component correctness and full-model qualification are distinguished bel
   clean-build manifest, exact PID/start identity, config, all four request JSON
   and matching metrics, GDB log and seven-check results. There is no timing
   overlay or diagnostic execution-memory override. The same server is being
-  reused for bounded lifecycle checks; later source-only diagnostic commits
-  have not been relinked into this running binary.
+  reused for the lifecycle checks below, then stopped. It exited normally on
+  SIGTERM, but the final workspace-provider detach reported outstanding physical
+  tickets. That cleanup warning is under investigation; normal exit is not proof
+  that all owners drained. Later diagnostic commits have not been natively rebuilt.
 - **Subsequent bounded lifecycle checks:** The normal run completed a 32-request
   learning cohort plus its owner probe. It published and saved an improved compact
   candidate for layer 0/expert 237: current held-out NMSE improved from
@@ -65,7 +67,13 @@ in Git. Component correctness and full-model qualification are distinguished bel
   conversation with a two-entry cache. Paged launch now uses the already-admitted
   four-checkpoint capacity; serial launch retains one entry. All 18 launcher CPU
   tests pass, including MTP at concurrency 1 through 4. Actual HTTP qualification
-  of that fix is pending. Failed screens remain in
+  of that fix passed in the newer integrated run: both continued streams cached
+  their completion prefixes (1,050 / 1,049 tokens), computed only 84 new prompt
+  tokens each, witnessed two actual decoders, and emitted 64 tokens each. Rates
+  were 5.682 / 6.026 TPS per stream. One key-recall refusal still fails the
+  behavioral screen; the full concurrent acceptance is therefore not claimed.
+  Evidence: `paged-attention-batch/integrated/pair-1k{,-continued}/`. Earlier failed
+  screens remain in
   `paged-wmma/production-floor/pair-{1k,1k-continued,direct-1k,direct-1k-continued}/`.
 - **Batched mapped attention, operator qualification:** The existing WMMA
   implementation now admits consecutive q2/q3 queries. Forty-eight synthetic
@@ -532,10 +540,28 @@ The smaller allowance is not a production default or a universal shape bound.
 | KV and prefix reuse | Serial continuation retains a live alias. Paged prefixes share complete compressed pages, copy a private partial page and snapshot bounded raw/compressor/indexer/Engram state. Expert upgrades do not rewrite KV. | Passed two-stream 64K continuation; broader reuse and MTP remain pending. |
 | Cold prefill | Shared dependency-cone planning reduces redundant FFN rows. Bulk checkpoint/resume preserves bounded state and target-feature tails without token-wise processing of a long cold suffix. | Current-build concurrent performance. Very long restored suffixes still use gathered prefill. |
 | MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Production memory policy, continued decode speed and concurrent MTP qualification. |
-| Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Real current/older held-out improvement and publication passed; cold-process candidate reuse and long-run adaptation quality remain unqualified. |
+| Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Real current/older held-out improvement, publication and one cold-process same-ID reuse passed; long-run adaptation quality remains unqualified. |
 | Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | Cold rollback recovery remains unqualified. |
 
 ## Learning and rollback evidence
+
+The newer `d0f303e` process **passed cold artifact reuse** in 180.37 seconds
+using 32 cohort prompts plus one owner probe. Its PID/start-ticks were
+1112700/19066177, distinct from the producing process 1106667/18859317.
+Artifact `1e3448fb22822b1e22ba3e15ffbbb0a75208630a5727b85da30c9421075893ed`
+was authenticated before startup qualification, freshly revalidated using new
+current/older held-outs, queued, and observed as expert 0/237's current resident
+compact ID at version 1. This proves one real cold reuse lifecycle, not broad
+quality or long-run adaptation. Evidence:
+`paged-attention-batch/integrated/learning-cold-reuse.json` and matching GDB log.
+
+The same process then completed an explicit rollback of that ID to canonical.
+The qualifier recorded native listener identity, durable committed selection and
+quarantine journal, and the resident version advance. Evidence:
+`paged-attention-batch/integrated/rollback-0-237.json`. The new read-only cold
+rollback verifier requires actual source-bound discovery diagnostics from a
+different process; those diagnostics are implemented and CPU-tested, but the
+next native build/restart remains necessary. This is not yet cold rollback proof.
 
 The official-artifact cohort persisted six refinements and published a compact
 version using real activations and separate current/older held-outs. A later
