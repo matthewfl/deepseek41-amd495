@@ -1,5 +1,6 @@
 #include <functional>
 #include "ggml-cuda.h"
+#include "ggml-cuda/trace.h"
 #include "ggml-cuda-workspace.h"
 #include "ggml-cuda-ds41-prefill.h"
 #include "ggml-impl.h"
@@ -6263,6 +6264,12 @@ struct ggml_cuda_demand_scope {
     }
 };
 
+static ggml_cuda_trace_state ggml_cuda_trace;
+
+bool ggml_backend_cuda_trace_install_callbacks(ggml_cuda_trace_callbacks callbacks) {
+    return ggml_cuda_trace.install(callbacks);
+}
+
 static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, const bool use_cuda_graph, const bool cuda_graph_update_required, const void * graph_key) {
     bool graph_evaluated_or_captured = false;
 
@@ -6407,6 +6414,12 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                 if (ggml_cuda_node_is_noop(node)) {
                     continue;
                 }
+
+// A dispatch can fuse/consume subsequent nodes. This identifies its
+                // starting node, not an independently executed ggml operation.
+                ggml_cuda_trace_scope dispatch_trace(ggml_cuda_trace, graph_key ? graph_key : cgraph,
+                    cuda_ctx->device, cuda_ctx->curr_stream_no,
+                    use_cuda_graph ? "capture" : "eager", i, node);
 
 #if !defined(GGML_USE_MUSA)
                 // Consecutive plain device copies (each otherwise one memcpy
@@ -7020,6 +7033,11 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
         if (cuda_graph_update_required) { // Update graph executable
             ggml_cuda_graph_update_executable(cuda_ctx, graph_key);
         }
+        // Capture-time host ranges are not replayed. This range intentionally
+        // identifies only the graph launch, never individual replayed nodes.
+        ggml_cuda_trace_scope launch_trace(ggml_cuda_trace, graph_key ? graph_key : cgraph,
+            cuda_ctx->device, cuda_ctx->curr_stream_no,
+            cuda_graph_update_required ? "capture_launch" : "replay");
         // Launch graph
         CUDA_CHECK(cudaGraphLaunch(graph->instance, cuda_ctx->stream()));
 #else
