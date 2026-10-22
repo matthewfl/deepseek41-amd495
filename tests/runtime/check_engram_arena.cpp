@@ -43,16 +43,23 @@ static void check(ggml_backend_t backend, ggml_gallocr_t shared, int rows, ggml_
     {
         DeepSeek4EngramApplyRunner owned, borrowed;
         assert(owned.run_device(backend, layer, width, copies, 1e-6f, reference, keys.data(), rows));
-        assert(borrowed.run_device(backend, layer, width, copies, 1e-6f, actual, keys.data(), rows, shared));
-        // Explicit release and destructor may free private state, never shared.
-        borrowed.release();
         std::vector<float> expected(initial.size()), got(initial.size());
         ggml_backend_tensor_get(reference, expected.data(), 0, ggml_nbytes(reference));
-        ggml_backend_tensor_get(actual, got.data(), 0, ggml_nbytes(actual));
-        for (size_t i = 0; i < got.size(); ++i) {
-            assert(std::isfinite(got[i]));
-            assert(std::abs(got[i] - expected[i]) < 1e-6f);
+        // Keep one runner alive across private -> borrowed -> private ->
+        // borrowed transitions. Each apply starts from identical canonical
+        // values so stale buffers or an accidentally retained borrow are visible.
+        for (bool lend : {false, true, false, true}) {
+            ggml_backend_tensor_set(actual, initial.data(), 0, ggml_nbytes(actual));
+            assert(borrowed.run_device(backend, layer, width, copies, 1e-6f,
+                actual, keys.data(), rows, lend ? shared : nullptr));
+            ggml_backend_tensor_get(actual, got.data(), 0, ggml_nbytes(actual));
+            for (size_t i = 0; i < got.size(); ++i) {
+                assert(std::isfinite(got[i]));
+                assert(std::abs(got[i] - expected[i]) < 1e-6f);
+            }
         }
+        // Explicit release and destructor may free private state, never shared.
+        borrowed.release();
         // Null/unbound residual is not proof of independent physical ownership.
         auto unbound = *actual; unbound.data = nullptr; unbound.buffer = nullptr;
         assert(!borrowed.run_device(backend, layer, width, copies, 1e-6f, &unbound, keys.data(), rows, shared));
