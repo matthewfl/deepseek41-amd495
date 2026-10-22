@@ -58,7 +58,7 @@ int main() {
         auto backend = ggml_backend_cuda_init(0);
         assert(backend);
         auto pool = PinnedOwnerPool::create();
-        auto bank = MandatoryWorkspaceBank::create_pinned(pool, 8u << 20);
+        auto bank = MandatoryWorkspaceBank::create_pinned(pool, 64u << 20);
         auto provider = pinned_shared_owner<MandatoryWorkspaceCudaProvider>(
             pool, bank, 1u << 20, pool);
         assert(ggml_backend_cuda_set_workspace_provider(backend, provider));
@@ -68,10 +68,28 @@ int main() {
         bind_engram(weights, backend, pool, payload, runtime);
         assert(!payload.expired() && !runtime.expired());
         assert(bank->snapshot().physical != 0);
+        // A real >1MiB ordinary native upload creates this thread's two
+        // 16MiB pinned staging owners, independently of the weight buffer.
+        const size_t upload_bytes = 2u << 20;
+        weights.ctx = ggml_init({ggml_tensor_overhead() * 8, nullptr, true});
+        assert(weights.ctx);
+        auto *upload = ggml_new_tensor_1d(weights.ctx, GGML_TYPE_I8, upload_bytes);
+        weights.buf = ggml_backend_alloc_ctx_tensors(weights.ctx, backend);
+        assert(weights.buf);
+        const std::vector<unsigned char> input(upload_bytes, 0x5a);
+        ggml_backend_tensor_set(upload, input.data(), 0, input.size());
+        const size_t stage_bytes = 2u * (16u << 20);
+        assert(bank->snapshot().physical >= stage_bytes + upload_bytes);
         // A live real tracked owner must actually prevent provider detachment.
         assert(!ggml_backend_cuda_clear_workspace_provider(0, provider));
         free_deepseek4_weights(weights);
         assert(!weights.engram_runtime && payload.expired() && runtime.expired());
+        // Dropping all model owners does not drop this thread's copy staging.
+        assert(bank->snapshot().physical == stage_bytes);
+        assert(!ggml_backend_cuda_clear_workspace_provider(0, provider));
+        // This is the shutdown boundary: fence/trim BEFORE context free. It
+        // returns the actual pinned payload and its tickets, not logical credit.
+        ggml_backend_cuda_trim_pool(backend);
         assert(bank->snapshot().physical == 0);
         free_deepseek4_weights(weights); // Repeated cleanup is harmless.
         ggml_backend_free(backend);
@@ -79,5 +97,5 @@ int main() {
         provider->context_destroyed();
         assert(bank->snapshot().used == 0 && !bank->snapshot().poisoned);
     }
-    std::cout << "PASS real weights Engram owner retires before context/provider detach, three cycles\n";
+    std::cout << "PASS Engram plus staged upload owners physically retire before context/provider detach, three cycles\n";
 }

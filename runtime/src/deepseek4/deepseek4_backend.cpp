@@ -6786,7 +6786,16 @@ void DeepSeek4Backend::shutdown() {
     clear_foreground_handle();
     free_deepseek4_weights(w_);
     if (snap_backend_) { ggml_backend_free(snap_backend_); snap_backend_ = nullptr; }
-    if (backend_) { ggml_backend_free(backend_); backend_ = nullptr; }
+    if (backend_) {
+        // Draft/model initialization can leave this thread's admitted pinned
+        // copy staging alive. Retire it while the backend can still fence its
+        // users; detach runs after context destruction and cannot trim nullptr.
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+        if (mandatory_workspace_bound_) ggml_backend_cuda_trim_pool(backend_);
+#endif
+        ggml_backend_free(backend_);
+        backend_ = nullptr;
+    }
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if(mandatory_workspace_provider_) {
         // All GPU contexts/pools and graph arenas have now physically retired.
