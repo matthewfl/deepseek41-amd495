@@ -4140,11 +4140,14 @@ struct Ds4IndexSelectionStore {
     ggml_tensor * rows = nullptr;   // I32 [top_k, tokens]
     uint64_t generation = 0;        // bumped whenever `rows` is reallocated
 
+    static int required_columns(int step_columns) {
+        return std::max(step_columns, DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS);
+    }
     // Grows to `columns` tokens; a grown store invalidates the graphs that
     // viewed the old one (see generation).
     bool ensure(ggml_backend_t backend, const DeepSeek4Weights & w, int columns) {
         if (!w.shared_index_topk) return true;
-        columns = std::max(columns, DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS);
+        columns = required_columns(columns);
         if (rows && rows->ne[1] >= columns) return true;
         free();
         ++generation;
@@ -11910,7 +11913,7 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         const int columns = std::max(inputs.selection_columns, inputs.selection_first + tokens);
         const int rows = w.n_indexer_top_k + (w.candidate_source_layer >= 0 ? w.candidate_topk_blocks : 0);
         store.rows = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_I32, rows,
-            std::max(columns, DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS));
+            Ds4IndexSelectionStore::required_columns(columns));
         external.push_back(store.rows);
     }
     auto *journal = ggml_new_tensor_1d(descriptors.get(), GGML_TYPE_I64,
@@ -12042,7 +12045,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         const int rows = w.n_indexer_top_k +
             (w.candidate_source_layer >= 0 ? w.candidate_topk_blocks : 0);
         store.rows = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_I32, rows,
-            std::max(request.max_context, DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS));
+            Ds4IndexSelectionStore::required_columns(request.maximum_chunk_rows));
         plan.selection_native_bytes = ggml_backend_alloc_ctx_tensors_from_buft_size(descriptors.get(), buft);
         plan.selection_metadata_bytes = pinned(ggml_tensor_overhead());
     }

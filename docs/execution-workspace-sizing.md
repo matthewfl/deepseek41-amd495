@@ -281,3 +281,21 @@ bound. These are reservation bounds, not measured throughput. A normal-policy
 full 64K run with continued decoding, concurrent requests, cancellation and
 strict shutdown is running from `engram-sharing/server/run.py`; its terminal
 results are required before claiming integrated performance or lifecycle success.
+
+
+The prefill index-selection carrier is bounded by the widest execution step,
+with the runtime's existing 10,240-column minimum. It stores each query's selected
+indices/candidate blocks across that step's layers; index values describe global
+history, but historical context positions do not require separate carrier
+columns. The stager passes its current chunk row count and offsets suffix views
+within that chunk. Decode, continuation and concurrent evaluation use their
+current query counts.
+
+The producer now calls the same column-policy helper as the actual carrier
+owner. At 73,728 context with 512 index selections and 2,048 candidate blocks,
+this corrects its reservation from 754,974,720 to 104,857,600 bytes: 650,117,120
+bytes (620 MiB) of excess reservation, without changing a physical allocation, lowering
+host reserve or granting opaque-memory credit. A real CPU carrier/view test
+covers chunk ceilings, repaired tails, continuation/decode/concurrent query
+widths and ordinary growth beyond the stager's bounded family. Revised
+metadata floors and integrated 4,096-row throughput require qualification.

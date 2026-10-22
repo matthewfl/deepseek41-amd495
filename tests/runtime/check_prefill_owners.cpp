@@ -28,8 +28,42 @@ static void report(const DeepSeek4PrefillOwnerPlan &p) {
             c.hc_post_bytes, c.engram_apply_bytes, c.phase_metadata_bytes,
             c.attention_host_staging_bytes, c.phase_all_temporaries_bound);
 }
+// The persistent carrier holds this execution step's queries, not one column
+// per historical context token. Exercise its real allocator and view bounds.
+static void check_selection_step_owner() {
+    DeepSeek4Weights w;
+    w.shared_index_topk = true;
+    w.n_indexer_top_k = 512;
+    w.candidate_source_layer = 20;
+    w.candidate_topk_blocks = 2048;
+    auto *backend = ggml_backend_cpu_init(); assert(backend);
+    Ds4IndexSelectionStore store;
+    assert(store.ensure(backend, w, 4096));
+    constexpr int columns = DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS;
+    assert(store.rows->ne[0] == 2560 && store.rows->ne[1] == columns);
+    assert(ggml_backend_buffer_get_size(store.buf) == size_t(2560) * columns * sizeof(int32_t));
+    const auto generation = store.generation;
+    auto *ctx = ggml_init({64 * ggml_tensor_overhead(), nullptr, true}); assert(ctx);
+    for (const auto &step : {std::array<int,3>{4096, 0, 4096}, {4096, 4090, 6},
+            {3072, 3010, 62}, {2048, 2040, 8}, {9, 0, 9}, {5, 0, 5},
+            {2, 0, 2}, {8192, 8186, 6}}) {
+        assert(store.ensure(backend, w, step[0]));
+        assert(store.generation == generation && store.rows->ne[1] == columns);
+        auto *view = store.view(ctx, step[1], step[2]);
+        assert(view && view->ne[1] == step[2]);
+    }
+    assert(!store.view(ctx, columns - 2, 6));
+    // Wider legacy callers still grow normally; this change only corrects the
+    // bounded stager producer and does not truncate the generic runtime owner.
+    assert(store.ensure(backend, w, 12288) && store.rows->ne[1] == 12288);
+    assert(store.generation != generation);
+    ggml_free(ctx);
+    store.free();
+    ggml_backend_free(backend);
+}
 int main(int argc, char **argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    check_selection_step_owner();
     setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH", "1", 1);
     setenv("LUCE_DS41_PREFILL_SHARED_ARENA", "1", 1);
     setenv("LUCE_DS41_HC_PRE_BORROW_INPUT", "1", 1);
@@ -81,6 +115,8 @@ int main(int argc, char **argv) {
         DeepSeek4Weights w;
         ds41_fixture::initialize_random_target_metadata(w, ratio);
         w.layers[1] = w.layers[0];
+        auto *selection_backend = ggml_backend_cpu_init(); assert(selection_backend);
+        Ds4IndexSelectionStore selection_owner;
         for (int cap : {2048, 4096, 6144, 8192}) {
             for (int prefix : {6, 8, 129, 8193}) {
                 DeepSeek4PrefillOwnerRequest request;
@@ -93,6 +129,8 @@ int main(int argc, char **argv) {
                 auto plan = deepseek4_size_prefill_owners(w, ggml_backend_cpu_buffer_type(), request);
                 assert(plan.peak_native_all_temporaries_bound >= plan.peak_stager_native_bytes);
                 assert(plan.cache_native_bytes && plan.selection_native_bytes && plan.shared_hc_native_bytes);
+                assert(selection_owner.ensure(selection_backend, w, cap));
+                assert(plan.selection_native_bytes == ggml_backend_buffer_get_size(selection_owner.buf));
                 assert(plan.peak_stager_host_bytes && plan.peak_stager_metadata_bytes);
                 int next = 0;
                 for (const auto &c : plan.chunks) {
@@ -119,6 +157,8 @@ int main(int argc, char **argv) {
                     assert(!t->data && !t->buffer);
             }
         }
+        selection_owner.free();
+        ggml_backend_free(selection_backend);
         if (ratio <= 2) {
             w.shared_comp_cache = true;
             w.n_indexer_top_k = 512;
