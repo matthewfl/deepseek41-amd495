@@ -2,7 +2,7 @@
 """Manually qualify native binary vocabulary lookup through the HTTP server.
 
 Starts one exclusive-GPU server under gdb, exercises actual MTP/continuation,
-full-logit sampling fallback and two requests, then stops it. No autostart.
+full-logit sampling fallback and simultaneous greedy/sampled requests, then stops it. No autostart.
 """
 from __future__ import annotations
 
@@ -226,7 +226,8 @@ def main():
                         [{"role":"user","content":"Explain one benefit of sequential memory access."}],
                         [{"role":"user","content":"Explain one benefit of explicit memory ownership."}]]
                     with ThreadPoolExecutor(max_workers=2) as workers:
-                        futures = [workers.submit(request,f"concurrent_{i+1}",messages,tokens=8)
+                        futures = [workers.submit(request,f"concurrent_{i+1}",messages,tokens=8,
+                                                  temperature=0 if i == 0 else .7)
                                    for i,messages in enumerate(pair_messages)]
                         for future in futures:
                             report["requests"].append(future.result());save()
