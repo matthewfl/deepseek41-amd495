@@ -19,7 +19,8 @@ continued prefix reuse with two actual decoders, cancellation followed by a
 fresh request, and strict shutdown. All 7,680 baseline groups remained resident;
 there were zero demand loads/waits, maintenance errors and swap. Evidence:
 `~/.cache/ds41-runs/feature-engram/{results.json,server/}`. That normal-policy
-process is stopped. Feature completion was announced to the user; this is not
+process is stopped. Feature completion was delivered through
+`~/notify-matthew.sh` (receipt `feature-engram/notification.json`); this is not
 a claim that throughput targets or full-model quantization equivalence are met.
 
 The `feature-completion/` evidence directory records all nine passing focused
