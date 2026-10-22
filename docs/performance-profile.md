@@ -65,6 +65,15 @@ is no justified per-component instrumentation correction factor.
 
 ## Later normal-runtime qualification
 
+The subsequent selection-owner correction `c9bd3f5` retained 4,096-row prefill
+batches in a normal run: **133.582 seconds (490.605 TPS)** for a complete cold
+65,536-token prompt, **11.936 TPS** decode and **14.338 TPS** continuation decode.
+All baseline coverage, concurrent/continued/cancellation cases and strict shutdown
+passed without demand waits or swap. The remaining target gap is **2.510 seconds**.
+Source/binary provenance and scope are in [STATUS.md](STATUS.md), with artifacts
+under `~/.cache/ds41-runs/selection-sizing/server/`. This is not a replacement
+component trace and does not permit reallocating the older GPU bucket times.
+
 After the profile, source `a1a7721` qualified the shared Engram scratch arena,
 pinned Engram metadata and largest-physical-fit batch selection. The complete
 cold 65,536-token prompt took **143.0422 seconds (458.159 TPS)**, with **10.814 TPS**

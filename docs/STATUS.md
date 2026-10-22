@@ -6,7 +6,24 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-The latest normal-policy run, native source `a1a7721`, completed all checks in
+The latest normal-policy run, native source `bd42032` (selection-owner fix
+`c9bd3f5`), completed every benchmark and lifecycle case in
+`~/.cache/ds41-runs/selection-sizing/server/`. Actual cold 65,536-token prefill
+used 4,096-row batches and took **133.582 seconds (490.605 TPS)**. Its 128 committed
+outputs decoded at **11.936 TPS**; 64 continuation outputs decoded at **14.338 TPS**.
+Acceptance was 0.7553 and 0.9524; continuation reused 65,663 tokens and computed
+nine. Two serving slots were configured, one active for these rates. Excluding
+the first prefill-produced output still gives 11.843 and 14.114 decode TPS.
+
+All seven cases passed: warmup, cold/continued 64K, cold/continued concurrent
+requests, cancellation/recovery and a fresh tail prompt. All baseline groups
+remained resident, with zero demand loads/waits, reclamation and swap. GDB exited
+normally and strict teardown passed. Binary SHA-256:
+`00fd604687b6212097cd499a06864362f9dad9a6180543d7f7acc0d0ed409404`.
+Prefill still misses the 500 TPS target by **2.510 seconds** per cold 64K prompt;
+the goal remains active and no goal-achieved notification has been sent.
+
+The preceding normal-policy run, native source `a1a7721`, completed all checks in
 `~/.cache/ds41-runs/engram-sharing/server/`. Actual cold 65,536-token prefill took
 143.0422 seconds (**458.159 TPS**); 128 committed outputs decoded at **10.814 TPS**.
 Continuation reused 65,663 prompt tokens, computed nine more, and decoded 64
@@ -755,8 +772,8 @@ committed cold rollback recovery passed as recorded above.
 
 1. Preserve the now-qualified resident decode path (11.163 cold / 13.110
    continued TPS at actual 64K). Common-case expert demand waits must remain zero.
-2. Improve complete cold prefill from 458.159 TPS to at least 500 TPS. The
-   remaining measured wall-time gap is 11.9702 seconds. Engram now shares the
+2. Improve complete cold prefill from 490.605 TPS to at least 500 TPS. The
+   remaining measured wall-time gap is 2.510 seconds. Engram now shares the
    serial attention/FFN arena on the qualified path, and startup selects the
    largest physically fitting supported batch. Focused ownership and sizing
    checks and normal 64K residency/lifecycle qualification passed; prefill still
