@@ -4,6 +4,9 @@
 
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+#include "ggml-cuda.h"
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -138,12 +141,12 @@ bool DeepSeek4EngramApplyRunner::run(ggml_backend_t backend, const DeepSeek4Laye
 
 bool DeepSeek4EngramApplyRunner::run_device(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, ggml_tensor * hc_dev,
-                                            const float * keys, int n_tokens) {
+                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena) {
     if (!hc_dev || hc_dev->type != GGML_TYPE_F32 || !ggml_is_contiguous(hc_dev) ||
         ggml_nelements(hc_dev) != (int64_t) n_embd * n_hc * n_tokens) {
         return false;
     }
-    return run_chunks(backend, L, n_embd, n_hc, rms_eps, nullptr, hc_dev, keys, n_tokens);
+    return run_chunks(backend, L, n_embd, n_hc, rms_eps, nullptr, hc_dev, keys, n_tokens, borrowed_arena);
 }
 
 // The residual comes from and returns to host memory (hc_host) or is
@@ -190,14 +193,24 @@ DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
 
 bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, float * hc_host, ggml_tensor * hc_dev,
-                                            const float * keys, int n_tokens) {
+                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena) {
     if (!backend || !L.engram_wkv || n_tokens <= 0) return false;
-    if (alloc_backend_ != backend) {
+    // A borrowed allocator is a call-scoped observer, never a member owner.
+    // The canonical residual must survive arbitrary replanning of that arena.
+    if (borrowed_arena && (!hc_dev || !hc_dev->data || !hc_dev->buffer ||
+                           ggml_gallocr_owns_tensor(borrowed_arena, hc_dev)))
+        return false;
+    if (borrowed_arena) {
+        ggml_backend_synchronize(backend);
+        release(); // Retire a preceding small-tail private arena after its fence.
+    } else if (alloc_backend_ != backend) {
         release();
         alloc_ = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
         if (!alloc_) return false;
         alloc_backend_ = backend;
     }
+    auto *allocator = borrowed_arena ? borrowed_arena : alloc_;
+    if (!allocator) return false;
     const int64_t key_width = L.engram_wkv->ne[0];
     const size_t hc_width = (size_t) n_embd * n_hc;
     if (meta_.empty()) meta_.resize(deepseek4_engram_apply_metadata_bytes());
@@ -212,12 +225,28 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
         params.no_alloc = true;
         ggml_context * ctx = ggml_init(params);
         if (!ctx) return false;
+        struct GraphRetirement {
+            ggml_backend_t backend;
+            ggml_context *context;
+            bool borrowed;
+            ~GraphRetirement() {
+                if (borrowed) {
+                    ggml_backend_synchronize(backend);
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+                    if (ggml_backend_is_cuda(backend))
+                        ggml_backend_cuda_graph_invalidate_range(backend,
+                            ggml_get_mem_buffer(context), ggml_get_mem_size(context));
+#endif
+                }
+                ggml_free(context);
+            }
+        } retirement{backend, ctx, borrowed_arena != nullptr};
         const auto definition = deepseek4_define_engram_apply_graph(
             ctx, L, n_embd, n_hc, rms_eps, hc_dev, first, count);
         ggml_tensor *h = definition.hc, *k = definition.keys, *out = definition.output;
         ggml_cgraph *gf = definition.graph;
-        if (!gf) { ggml_free(ctx); return false; }
-        bool ok = ggml_gallocr_alloc_graph(alloc_, gf);
+        if (!gf) return false;
+        bool ok = ggml_gallocr_alloc_graph(allocator, gf);
         if (ok) {
             if (!hc_dev) {
                 ggml_backend_tensor_set(h, hc_host + (size_t) first * hc_width, 0, sizeof(float) * hc_width * count);
@@ -228,7 +257,6 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
         if (ok && !hc_dev) {
             ggml_backend_tensor_get(out, hc_host + (size_t) first * hc_width, 0, sizeof(float) * hc_width * count);
         }
-        ggml_free(ctx);
         if (!ok) return false;
     }
     // Only the updated caller-owned residual survives this operation. Large
@@ -237,7 +265,9 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     if (const char * value = std::getenv("LUCE_DS41_ENGRAM_RELEASE_ARENA")) {
         reclaim = value[0] == '1';
     }
-    if (reclaim && n_tokens >= 512) {
+    // Borrowed graph retirement already fenced every temporary before the
+    // next metadata reuse, allocator replan, owner yield, or failure return.
+    if (!borrowed_arena && reclaim && n_tokens >= 512) {
         ggml_backend_synchronize(backend);
         const size_t bytes = ggml_gallocr_get_buffer_size(alloc_, 0);
         release();
@@ -298,7 +328,8 @@ bool ds4_engram_apply_host(ggml_backend_t backend, const DeepSeek4Weights & w, i
 bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w, int il,
                              DeepSeek4EngramKeyView keys, ggml_tensor * hc_dev, int n_tokens,
                              DeepSeek4EngramApplyRunner & runner,
-                             DeepSeek4StepTelemetry * telemetry) {
+                             DeepSeek4StepTelemetry * telemetry,
+                             ggml_gallocr * borrowed_arena) {
     const DeepSeek4EngramRuntime * engram = w.engram_runtime.get();
     const int e = engram ? engram->layer_index(il) : -1;
     if (e < 0) return true;
@@ -307,7 +338,7 @@ bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w,
         ? keys.select(e,engram->n_layers(),(size_t)n_tokens*engram->key_floats()) : nullptr;
     if(!layer_keys) {std::fprintf(stderr,"[deepseek4] invalid Engram key view at layer %d\n",il);return false;}
     if (!runner.run_device(backend, w.layers[(size_t) il], w.n_embd, w.n_hc, w.rms_eps,
-                           hc_dev, layer_keys, n_tokens)) {
+                           hc_dev, layer_keys, n_tokens, borrowed_arena)) {
         std::fprintf(stderr, "[deepseek4] engram device apply failed at layer %d\n", il);
         return false;
     }

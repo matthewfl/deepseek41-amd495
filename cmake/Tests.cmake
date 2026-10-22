@@ -209,6 +209,8 @@ set_tests_properties(checkpoint-compression-repair PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30)
 
 # The same pure cache planner used by real startup; no GPU or weights needed.
+ds41_cpu_test(ds41-gallocr-ownership tests/runtime/check_gallocr_ownership.cpp)
+target_link_libraries(ds41-gallocr-ownership PRIVATE ggml-cpu)
 ds41_cpu_test(ds41-startup-physical-readmission tests/runtime/check_startup_physical_readmission.cpp)
 ds41_cpu_test(ds41-startup-workspace tests/runtime/check_startup_workspace.cpp)
 target_sources(ds41-startup-workspace PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)

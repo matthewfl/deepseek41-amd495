@@ -1145,6 +1145,27 @@ bool ggml_gallocr_alloc_graph(ggml_gallocr_t galloc, struct ggml_cgraph * graph)
     return true;
 }
 
+bool ggml_gallocr_owns_tensor(ggml_gallocr_t galloc, const struct ggml_tensor * tensor) {
+    if (!galloc || !tensor || !tensor->data) return false;
+    const uintptr_t begin = (uintptr_t) tensor->data;
+    const size_t bytes = ggml_nbytes(tensor);
+    if (bytes > UINTPTR_MAX - begin) return true;
+    const uintptr_t end = begin + bytes;
+    for (int i = 0; i < galloc->n_buffers; ++i) {
+        const struct vbuffer * buffer = galloc->buffers[i];
+        if (!buffer) continue;
+        for (int c = 0; c < GGML_VBUFFER_MAX_CHUNKS; ++c) {
+            ggml_backend_buffer_t chunk = buffer->chunks[c];
+            if (!chunk) continue;
+            if (tensor->buffer == chunk) return true;
+            const uintptr_t base = (uintptr_t) ggml_backend_buffer_get_base(chunk);
+            const size_t size = ggml_backend_buffer_get_size(chunk);
+            if (size > UINTPTR_MAX - base || (begin < base + size && base < end)) return true;
+        }
+    }
+    return false;
+}
+
 size_t ggml_gallocr_get_buffer_size(ggml_gallocr_t galloc, int buffer_id) {
     GGML_ASSERT(buffer_id >= 0 && buffer_id < galloc->n_buffers);
 

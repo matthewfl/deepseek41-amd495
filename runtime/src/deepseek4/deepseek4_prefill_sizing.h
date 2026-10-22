@@ -31,8 +31,10 @@ struct DeepSeek4PrefillPhaseEstimate {
 struct DeepSeek4PrefillArenaEstimate {
     DeepSeek4PrefillPhaseEstimate attention, ffn, hc_pre, hc_post, engram;
     // Attention and FFN share one producer arena only when the actual serial
-    // prefill policy permits it. HC and Engram retain distinct owners.
+    // prefill policy permits it. Qualified Engram apply can borrow that same
+    // arena; HC phases retain distinct owners.
     bool attention_ffn_share_arena = false;
+    bool engram_share_arena = false;
     bool hc_pre_borrowed = false, hc_post_borrowed = false, hc_post_inplace = false;
     bool ffn_retained_per_layer = false;
     size_t reusable_attention_ffn_bytes = 0;

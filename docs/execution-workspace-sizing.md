@@ -215,3 +215,35 @@ tracking any physically materialized portion of that allowance remains separate
 accounting work. Metadata sizing checks both supported tiers without reading
 weight payloads. End-to-end coverage and throughput still require a normal
 integrated run after review.
+
+
+## Sharing the serial prefill arena with Engram apply
+
+Qualified staged prefill now lends its existing attention/FFN allocator to device
+Engram apply at 64 or more rows. The HC-post residual must be a verified view of
+the stager's independently owned canonical residual. The runner additionally
+rejects an unallocated residual or any payload overlapping the borrowed arena.
+The borrow is local to the call; Engram never stores or frees that allocator.
+
+Before borrowing, execution fences prior users and invalidates cached FFN graph
+borrowers. An allocation epoch participates in their reuse signature. Every
+Engram chunk completes and invalidates native graph references before its graph
+metadata is retired, including failure paths. The updated external residual is
+the only output that survives. Normal HC graph storage, KV, journal/capture
+owners, pinned lookup keys and background readers retain their own lifetimes.
+The existing stager layer fence still precedes scheduler yields and MTP/decode
+work on other cache owners.
+
+The producer uses the maximum of shared attention, FFN and eligible Engram
+all-temporary bounds, rather than adding an independent large Engram bound.
+It retains the independent Engram bound for 6–63-row tails whose HC-post path
+cannot borrow canonical storage, and keeps all metadata, host staging, kernel
+scratch and mandatory coexistence buckets. It does not replace conservative
+all-temporary estimates with smaller allocator peak estimates.
+
+The physical-allocation ownership CPU test passes and the changed production
+translation units compile. A model-free actual Engram fixture covers allocator
+replanning, release/destruction, invalid residual rejection and F32/BF16 affine
+outputs. GPU execution, authenticated metadata sizing of the new floor and a
+normal full-model residency/throughput run remain pending integration review;
+no performance improvement is claimed by this change alone.

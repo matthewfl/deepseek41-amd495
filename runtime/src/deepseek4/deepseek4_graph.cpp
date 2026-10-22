@@ -459,6 +459,7 @@ struct DeepSeek4CachedDecodeFfnGraph {
     bool hash_routed = false;
     StepGraph sg;
     ggml_gallocr_t borrowed_alloc = nullptr;
+    uint64_t borrowed_epoch = 0;
     ggml_tensor * hash_ids = nullptr;
     ggml_tensor * capture_journal = nullptr;
     ggml_tensor * capture_completion = nullptr;
@@ -474,6 +475,7 @@ struct DeepSeek4CachedDecodeFfnGraph {
         ds4_retire_native_graphs(backend, sg);
         if (borrowed_alloc) sg.alloc = nullptr;
         borrowed_alloc = nullptr;
+        borrowed_epoch = 0;
         quality_step_graph_destroy(sg);
         owner_ctx = nullptr;
         backend = nullptr;
@@ -740,11 +742,12 @@ static bool build_cached_decode_ffn_graph(
         int layer_idx,
         int n_tokens,
         bool hash_routed, ggml_gallocr_t borrowed_alloc = nullptr,
-        ggml_tensor * capture_journal = nullptr) {
+        ggml_tensor * capture_journal = nullptr, uint64_t borrowed_epoch = 0) {
     if (!ds4_define_prefill_ffn(out, w, L, layer_idx, n_tokens, hash_routed, capture_journal))
         return false;
 
     out.borrowed_alloc = borrowed_alloc;
+    out.borrowed_epoch = borrowed_epoch;
     out.sg.alloc = borrowed_alloc ? borrowed_alloc
         : ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
     if (!quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
@@ -7451,6 +7454,14 @@ struct DeepSeek4LayerRangeCache {
     // attention graphs therefore share one scratch arena instead of retaining
     // n_layer copies (a 2K-token graph is roughly 550 MiB on the R9700).
     DeepSeek4CachedLayerAlloc shared_prefill_attn_alloc;
+    uint64_t serial_prefill_allocation_epoch = 0;
+    void invalidate_serial_prefill_borrowers() {
+        for (auto &graph : cached_decode_ffn_graphs)
+            if (graph.borrowed_alloc) graph.free();
+        if (serial_prefill_allocation_epoch == UINT64_MAX)
+            throw std::overflow_error("serial prefill allocation epoch exhausted");
+        ++serial_prefill_allocation_epoch;
+    }
     std::vector<DeepSeek4CachedDecodeHcPreGraph> cached_decode_attn_hc_pre_graphs;
     std::vector<DeepSeek4CachedDecodeHcPreGraph> cached_decode_ffn_hc_pre_graphs;
     DeepSeek4CachedDecodeHcPostGraph cached_decode_hc_post_graph;
@@ -11624,6 +11635,15 @@ static ggml_tensor * ds4_band_residual_view(ggml_context * ctx,
 
 // Chunk size of the shared layer-major prefill attention arena.
 static constexpr size_t kDs4PrefillArenaChunk = (size_t) 128 << 20;
+static size_t ds41_serial_prefill_chunk_size() {
+    static const size_t bytes = [] {
+        const char *value = std::getenv("LUCE_DS4_PREFILL_ARENA_CHUNK_MB");
+        const long mb = value && *value ? std::strtol(value, nullptr, 10) : -1L;
+        return mb < 0 ? kDs4PrefillArenaChunk : mb == 0 ? SIZE_MAX / 2 : size_t(mb) << 20;
+    }();
+    return bytes;
+}
+
 
 // The heterogeneous prefill's routing and hot-owner arenas (completed work).
 static void ds4_free_route_and_hot_arenas(MoeHybridStorage * moe_hybrid) {
@@ -11832,6 +11852,8 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
     result.attention_ffn_share_arena = tokens > 8 &&
         ds4_env_flag("LUCE_DS41_PREFILL_SHARED_ARENA");
     result.ffn_retained_per_layer = !inputs.kv_only && !result.attention_ffn_share_arena;
+    result.engram_share_arena = result.attention_ffn_share_arena &&
+        result.hc_post_borrowed && ds4_engram_on_device();
 
     std::vector<ggml_tensor *> external;
     const auto add_context = [&](ggml_context *ctx) {
@@ -12137,10 +12159,16 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
             }
             chunk.hc_pre_bytes = std::max(chunk.hc_pre_bytes, phases.hc_pre.arena_bytes);
             chunk.hc_post_bytes = std::max(chunk.hc_post_bytes, phases.hc_post.arena_bytes);
-            chunk.engram_apply_bytes = std::max(chunk.engram_apply_bytes, phases.engram.arena_bytes);
+            if (phases.engram_share_arena) {
+                chunk.shared_attention_ffn_bytes = std::max(chunk.shared_attention_ffn_bytes,
+                    phases.engram.arena_bytes);
+                shared_bound = std::max(shared_bound, phases.engram.all_temporaries_bytes);
+            } else {
+                chunk.engram_apply_bytes = std::max(chunk.engram_apply_bytes, phases.engram.arena_bytes);
+                engram_bound = std::max(engram_bound, phases.engram.all_temporaries_bytes);
+            }
             pre_bound = std::max(pre_bound, phases.hc_pre.all_temporaries_bytes);
             post_bound = std::max(post_bound, phases.hc_post.all_temporaries_bytes);
-            engram_bound = std::max(engram_bound, phases.engram.all_temporaries_bytes);
             pre_metadata = std::max(pre_metadata, pinned(phases.hc_pre.metadata_bytes));
             post_metadata = std::max(post_metadata, pinned(phases.hc_post.metadata_bytes));
             engram_metadata = std::max(engram_metadata, pinned(phases.engram.metadata_bytes));
@@ -12275,7 +12303,12 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                     }
                     result.hc_pre_bytes = std::max(result.hc_pre_bytes, phase.hc_pre.all_temporaries_bytes);
                     result.hc_post_bytes = std::max(result.hc_post_bytes, phase.hc_post.all_temporaries_bytes);
-                    result.engram_apply_bytes = std::max(result.engram_apply_bytes, phase.engram.all_temporaries_bytes);
+                    if (phase.engram_share_arena)
+                        result.shared_attention_ffn_bytes = std::max(
+                            result.shared_attention_ffn_bytes, phase.engram.all_temporaries_bytes);
+                    else
+                        result.engram_apply_bytes = std::max(result.engram_apply_bytes,
+                            phase.engram.all_temporaries_bytes);
                     pre_metadata = std::max(pre_metadata, pinned(phase.hc_pre.metadata_bytes));
                     post_metadata = std::max(post_metadata, pinned(phase.hc_post.metadata_bytes));
                     engram_metadata = std::max(engram_metadata, pinned(phase.engram.metadata_bytes));
@@ -13310,9 +13343,37 @@ bool deepseek4_step_layer_range(
                 ggml_backend_tensor_copy(hc_state_backend, prefill_hc_post_graph.residual_hc);
                 hc_state_backend = prefill_hc_post_graph.residual_hc;
             }
+            ggml_gallocr_t engram_arena = nullptr;
+            if (serial_shared_arena && prefill_hc_post_graph.inplace && layer_major_band &&
+                layer_major_band->mandatory_bank && layer_major_band->device_only_boundary &&
+                ds4_env_flag("LUCE_DS41_HC_POST_BORROW_BOUNDARY")) {
+                // The qualified stager's canonical residual has an independent
+                // owner. Never lend an arena to a graph whose surviving output
+                // could be part of that same arena's old allocation epoch.
+                const auto *canonical = layer_major_band ? layer_major_band->device_residual : nullptr;
+                const auto *residual = prefill_hc_post_graph.residual_hc;
+                if (!canonical || !layer_major_band->device_only_boundary ||
+                    !layer_major_band->mandatory_bank || !prefill_hc_post_graph.borrowed_buffer ||
+                    residual->buffer != canonical->buffer ||
+                    residual->data != static_cast<const char *>(canonical->data) +
+                        size_t(layer_major_band->selection_first) * canonical->nb[1]) {
+                    std::fprintf(stderr, "[deepseek4] shared Engram arena requires independent canonical residual\n");
+                    return false;
+                }
+                ggml_backend_synchronize(backend);
+                layer_range_cache.invalidate_serial_prefill_borrowers();
+                if (!shared_prefill_attn_alloc.valid()) {
+                    shared_prefill_attn_alloc.alloc = ggml_gallocr_new_with_max_chunk_size(
+                        ggml_backend_get_default_buffer_type(backend), ds41_serial_prefill_chunk_size());
+                    shared_prefill_attn_alloc.owner_ctx = w.ctx;
+                    shared_prefill_attn_alloc.backend = backend;
+                }
+                if (!shared_prefill_attn_alloc.alloc) return false;
+                engram_arena = shared_prefill_attn_alloc.alloc;
+            }
             if (!ds4_engram_apply_device(backend, w, il,
                                          engram_key_view, prefill_hc_post_graph.residual_hc,
-                                         n_tokens, layer_range_cache.engram_apply, telemetry)) {
+                                         n_tokens, layer_range_cache.engram_apply, telemetry, engram_arena)) {
                 return false;
             }
             engram_done_on_device = true;
@@ -13724,15 +13785,8 @@ bool deepseek4_step_layer_range(
                 // LUCE_DS4_PREFILL_ARENA_CHUNK_MB: chunk size of the shared
                 // prefill arena; 0 = a single chunk that only grows, so bands
                 // never free and regrow it.
-                static const long arena_chunk_mb = [] {
-                    const char * v = std::getenv("LUCE_DS4_PREFILL_ARENA_CHUNK_MB");
-                    return v && *v ? std::strtol(v, nullptr, 10) : -1L;
-                }();
-                static const bool single_chunk_arena = arena_chunk_mb == 0;
-                static const size_t shared_prefill_max_chunk =
-                    arena_chunk_mb < 0 ? kDs4PrefillArenaChunk
-                    : single_chunk_arena ? (size_t) SIZE_MAX / 2
-                                         : (size_t) arena_chunk_mb << 20;
+                const size_t shared_prefill_max_chunk = ds41_serial_prefill_chunk_size();
+                const bool single_chunk_arena = shared_prefill_max_chunk == SIZE_MAX / 2;
                 if (!attn_alloc.valid() || attn_alloc.owner_ctx != w.ctx || attn_alloc.backend != backend) {
                     attn_alloc.free();
                     attn_alloc.alloc = shared_layer_major_prefill
@@ -14333,6 +14387,7 @@ bool deepseek4_step_layer_range(
                     borrowed = shared_prefill_attn_alloc.alloc;
                 }
                 if (!cached.valid() || cached.borrowed_alloc != borrowed ||
+                    (borrowed && cached.borrowed_epoch != layer_range_cache.serial_prefill_allocation_epoch) ||
                     cached.owner_ctx != w.ctx ||
                     cached.backend != backend ||
                     cached.layer_idx != il ||
@@ -14340,7 +14395,8 @@ bool deepseek4_step_layer_range(
                     cached.n_expert_used != n_expert_used ||
                     cached.hash_routed != hash_routed || cached.capture_journal != tentative_journal) {
                     const auto ffn_build_t0 = Ds4TimingClock::now();
-                    if (!build_cached_decode_ffn_graph(cached, backend, w, L, il, n_tokens, hash_routed, borrowed,tentative_journal)) {
+                    if (!build_cached_decode_ffn_graph(cached, backend, w, L, il, n_tokens, hash_routed, borrowed,tentative_journal,
+                            borrowed ? layer_range_cache.serial_prefill_allocation_epoch : 0)) {
                         std::fprintf(stderr, "[deepseek4] cached ffn graph alloc failed layer %d\n", il);
                         return false;
                     }

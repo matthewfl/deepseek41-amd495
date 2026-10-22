@@ -758,7 +758,8 @@ bool ds4_engram_apply_host(ggml_backend_t backend, const DeepSeek4Weights & w, i
 bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w, int il,
                              DeepSeek4EngramKeyView keys, ggml_tensor * hc_dev, int n_tokens,
                              DeepSeek4EngramApplyRunner & runner,
-                             DeepSeek4StepTelemetry * telemetry);
+                             DeepSeek4StepTelemetry * telemetry,
+                             ggml_gallocr_t borrowed_arena = nullptr);
 
 // The Engram constants and table locations of a GGUF, without loading any
 // tensor (tools and tests).

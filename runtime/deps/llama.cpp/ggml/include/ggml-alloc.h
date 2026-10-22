@@ -87,6 +87,9 @@ GGML_API bool ggml_gallocr_reserve_n(
 // returns false if using multiple buffers and a re-allocation is needed (call ggml_gallocr_reserve_n first to set the node buffers)
 GGML_API bool ggml_gallocr_alloc_graph(ggml_gallocr_t galloc, struct ggml_cgraph * graph);
 
+// True when any byte of a tensor's payload overlaps a currently owned arena.
+// Read-only ownership check; does not reserve or bind the tensor.
+GGML_API bool ggml_gallocr_owns_tensor(ggml_gallocr_t galloc, const struct ggml_tensor * tensor);
 GGML_API size_t ggml_gallocr_get_buffer_size(ggml_gallocr_t galloc, int buffer_id);
 GGML_API int    ggml_gallocr_get_buffer_n_chunks(ggml_gallocr_t galloc, int buffer_id);
 

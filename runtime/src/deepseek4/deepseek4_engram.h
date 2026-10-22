@@ -321,12 +321,16 @@ public:
              float * hc, const float * keys, int n_tokens);
     // The same update in place on a device residual: hc_dev is a contiguous
     // F32 [n_hc * n_embd, n_tokens] tensor on `backend`; only the keys upload.
+    // Optional arena is a call-scoped borrow from this backend. The residual
+    // must already have independent physical storage. The caller invalidates
+    // prior graph borrowers before lending; this runner never retains/frees it.
     bool run_device(ggml_backend * backend, const DeepSeek4Layer & L, int n_embd, int n_hc, float rms_eps,
-                    ggml_tensor * hc_dev, const float * keys, int n_tokens);
+                    ggml_tensor * hc_dev, const float * keys, int n_tokens, ggml_gallocr * borrowed_arena = nullptr);
 
 private:
     bool run_chunks(ggml_backend * backend, const DeepSeek4Layer & L, int n_embd, int n_hc, float rms_eps,
-                    float * hc_host, ggml_tensor * hc_dev, const float * keys, int n_tokens);
+                    float * hc_host, ggml_tensor * hc_dev, const float * keys, int n_tokens,
+                    ggml_gallocr * borrowed_arena = nullptr);
 
     ggml_gallocr * alloc_ = nullptr;
     ggml_backend * alloc_backend_ = nullptr;
