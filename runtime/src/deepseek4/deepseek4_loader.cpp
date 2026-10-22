@@ -6,6 +6,7 @@
 #include "paged_mtp_target_memory.h"
 #include "startup_workspace_plan.h"
 #include "startup_execution_working_set.h"
+#include "startup_physical_readmission.h"
 #include "../common/host_heap.h"
 #include "prepared_dspark_descriptors.h"
 #include "deepseek4_dspark.h"
@@ -2794,6 +2795,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         // before either is allocated. AR has no permanent unloaded MTP promise.
         uint64_t &mtp_reserve = startup_mtp_bytes;
         luce::deepseek4::StartupWorkspacePlan workspace;
+        StartupExecutionTiers execution_tiers;
         luce::deepseek4::SequenceQualityAdmission quality;
         try {
             quality = luce::deepseek4::sequence_quality_admission();
@@ -2866,7 +2868,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 request.capture_layers = mtp_capture_layers;
                 auto target = PreparedModelDescriptors::load(path,
                     plan.ds41_checkpoint_catalog, request);
-                const auto execution = size_startup_execution_working_set(*target, *draft, buft);
+                execution_tiers = size_startup_execution_tiers(*target, *draft, buft);
+                const auto &execution = execution_tiers.front();
                 if (!execution.complete)
                     throw std::runtime_error("normal execution sizing incomplete: " + execution.reason);
                 workspace = luce::deepseek4::with_derived_execution_workspace(
@@ -2952,57 +2955,28 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     minimum_layer = std::max(minimum_layer, layer_bytes);
                 }
                 const uint64_t fixed_nonworkspace = required - baseline_vmm_bytes - workspace_and_io;
-                const auto full_baseline_fits = [&] {
-                    const auto fixed = luce::deepseek4::workspace_add(fixed_nonworkspace,
-                        baseline_vmm_bytes);
-                    const auto bank = luce::deepseek4::workspace_add(
-                        luce::deepseek4::startup_workspace_fixed_bytes(workspace),
-                        workspace.execution_floor);
-                    return fixed <= available && bank <= available - fixed;
-                };
-                // Prefer the existing smaller topology before giving up any
-                // expert coverage. This must precede resident-limit admission:
-                // the larger floor may not even fit the minimum expert layer.
-                if (workspace.derived_execution_complete && !full_baseline_fits()) {
-                    StartupExecutionWorkingSet smaller;
-                    {
-                        auto draft = PreparedDSparkDescriptors::load(plan.ds41_startup_draft_path,
-                            plan.ds41_checkpoint_catalog, PlacementBackend::Hip);
-                        PreparedModelDescriptorRequest request;
-                        request.slots = plan.ds41_workspace_slots;
-                        request.max_context = plan.ds41_workspace_context;
-                        if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
-                                plan.ds41_workspace_pool_tokens, request.physical_blocks))
-                            throw std::runtime_error("startup topology paged geometry invalid");
-                        request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(
-                            ggml_backend_name(backend));
-                        request.capture_layers = draft->drafter().capture_layer_ids;
-                        auto target = PreparedModelDescriptors::load(path,
-                            plan.ds41_checkpoint_catalog, request);
-                        smaller = size_startup_execution_working_set(*target, *draft, buft, 2048);
-                        if (!smaller.complete)
-                            throw std::runtime_error("smaller startup execution sizing incomplete: " +
-                                smaller.reason);
-                    }
-                    // Temporary descriptors and sizing arenas are gone before
-                    // taking the sample that authorizes resident allocations.
+                if (workspace.derived_execution_complete) {
+                    // Sizing descriptors were destroyed before this fresh
+                    // physical sample. Keep every non-execution owner charged.
                     release_unused_host_heap();
                     sample = LinuxPressureProbe{}.sample();
                     available = std::min(sample.available, sample.cgroup_headroom);
-                    if (!full_baseline_fits()) {
-                        workspace = luce::deepseek4::with_derived_execution_workspace(workspace,
-                            {true, luce::deepseek4::workspace_add(smaller.execution_floor,
-                                quality.inside_mandatory_bank ? quality.workspace_bytes : 0)});
-                        out.admitted_prefill_max_rows = smaller.maximum_prefill_rows;
-                        out.admitted_kernel_pool_bytes = smaller.kernel_pool_bytes;
-                        std::fprintf(stderr,
-                            "[ds41-startup-topology] rows=%d floor=%llu pool=%llu "
-                            "available=%llu baseline_first=1\n",
-                            smaller.maximum_prefill_rows,
-                            (unsigned long long)workspace.execution_floor,
-                            (unsigned long long)smaller.kernel_pool_bytes,
-                            (unsigned long long)available);
-                    }
+                    std::array<uint64_t, 3> floors;
+                    for (size_t i = 0; i < floors.size(); ++i)
+                        floors[i] = luce::deepseek4::workspace_add(execution_tiers[i].execution_floor,
+                            quality.inside_mandatory_bank ? quality.workspace_bytes : 0);
+                    const auto selected = luce::deepseek4::select_startup_execution_tier(
+                        available, luce::deepseek4::startup_workspace_fixed_bytes(workspace),
+                        floors, luce::deepseek4::workspace_add(fixed_nonworkspace, baseline_vmm_bytes), 0);
+                    const auto &execution = execution_tiers[selected];
+                    workspace = luce::deepseek4::with_derived_execution_workspace(workspace,
+                        {true, floors[selected]});
+                    out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
+                    out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+                    std::fprintf(stderr,
+                        "[ds41-startup-topology] rows=%d floor=%llu pool=%llu available=%llu baseline_first=1\n",
+                        execution.maximum_prefill_rows, (unsigned long long)workspace.execution_floor,
+                        (unsigned long long)execution.kernel_pool_bytes, (unsigned long long)available);
                 }
                 const auto admission = luce::deepseek4::admit_startup_workspace(
                     workspace, available, fixed_nonworkspace, baseline_vmm_bytes, minimum_layer,

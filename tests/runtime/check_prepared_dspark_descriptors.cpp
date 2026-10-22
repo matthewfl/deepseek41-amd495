@@ -132,15 +132,18 @@ int main(int argc, char **argv) {
                     (unsigned long long)plan.verifier, (unsigned long long)plan.mtp,
                     (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform);
                 std::fflush(stdout);
-                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 3072);
+                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 4096);
                 assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
                     plan.mtp + plan.engram_immutable + plan.opaque_platform);
                 assert(plan.opaque_platform == uint64_t(1) << 30);
                 uint64_t previous_floor = plan.execution_floor;
-                for (int rows : {2048}) {
+                for (int rows : {3072, 2048}) {
                     const auto tier = size_startup_execution_working_set(*target, *owner, buft, rows);
-                    assert(tier.complete && tier.maximum_prefill_rows == rows);
+                    assert(tier.complete && tier.reason.empty() && tier.maximum_prefill_rows == rows);
+                    assert(tier.execution_floor == tier.kernel_pool_bytes + tier.prefill_native +
+                        tier.prefill_host + tier.prefill_metadata + tier.shared_hc + tier.verifier +
+                        tier.mtp + tier.engram_immutable + tier.opaque_platform);
                     assert(tier.execution_floor < previous_floor);
                     assert(tier.verifier == plan.verifier && tier.mtp == plan.mtp);
                     assert(tier.opaque_platform == plan.opaque_platform);

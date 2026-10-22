@@ -37,10 +37,9 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
             throw std::invalid_argument("invalid startup draft feature window");
         DeepSeek4PrefillOwnerRequest request;
         request.max_context = int(target.cache().plan.max_ctx);
-        // Keep startup's real working set small enough to leave physical
-        // materialization headroom. This selects a qualified topology family,
-        // not a smaller guessed execution-memory allowance.
-        if (maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048)
+        // Select among the existing qualified topology families; each tier
+        // retains its complete producer-derived ownership allowance.
+        if (maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048)
             throw std::invalid_argument("unsupported startup prefill topology tier");
         request.maximum_chunk_rows = maximum_prefill_rows;
         request.backend_capabilities = facts.backend_capabilities;
@@ -92,5 +91,17 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         result.execution_floor = 0;
     }
     return result;
+}
+StartupExecutionTiers size_startup_execution_tiers(
+        PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
+        ggml_backend_buffer_type_t buft) {
+    StartupExecutionTiers tiers;
+    constexpr int rows[] = {4096, 3072, 2048};
+    for (size_t i = 0; i < tiers.size(); ++i) {
+        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i]);
+        if (!tiers[i].complete)
+            throw std::runtime_error("startup execution tier sizing incomplete: " + tiers[i].reason);
+    }
+    return tiers;
 }
 } // namespace luce::common

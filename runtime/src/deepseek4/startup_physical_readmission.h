@@ -1,5 +1,7 @@
 #pragma once
 #include <cstdint>
+#include <array>
+#include <cstddef>
 #include <initializer_list>
 
 namespace luce::deepseek4 {
@@ -14,5 +16,17 @@ inline bool startup_physical_workspace_fits(uint64_t available, uint64_t fixed_w
         available -= required;
     }
     return true;
+}
+// Ordered 4096, 3072, 2048. If full coverage fits no tier, the smallest
+// execution owner leaves the most physical capacity for partial residency.
+inline size_t select_startup_execution_tier(uint64_t available,
+        uint64_t fixed_workspace, const std::array<uint64_t, 3> &floors,
+        uint64_t future_nonworkspace, uint64_t host_guard,
+        bool baseline_ready = true) noexcept {
+    if (!baseline_ready) return floors.size() - 1;
+    for (size_t i = 0; i < floors.size(); ++i)
+        if (startup_physical_workspace_fits(available, fixed_workspace, floors[i],
+                future_nonworkspace, host_guard)) return i;
+    return floors.size() - 1;
 }
 } // namespace luce::deepseek4

@@ -1456,8 +1456,7 @@ std::shared_ptr<MandatoryWorkspaceBank> DeepSeek4Backend::mandatory_workspace_ba
 // for opaque reservations or reducing the host/cgroup guard.
 bool DeepSeek4Backend::readmit_materialized_workspace() {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-    if (!w_.adaptive_runtime || !w_.admitted_execution_floor ||
-        !w_.adaptive_runtime->baseline_ready())
+    if (!w_.adaptive_runtime || !w_.admitted_execution_floor)
         return true;
     try {
         if (mandatory_workspace_provider_ || mandatory_workspace_bound_ ||
@@ -1468,15 +1467,6 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         const uint64_t future = luce::deepseek4::workspace_add(
             w_.adaptive_runtime->future_mtp_reserve_bytes(),
             w_.admitted_future_nonworkspace_bytes);
-        release_unused_host_heap();
-        auto sample = LinuxPressureProbe{}.sample();
-        auto available = std::min(sample.available, sample.cgroup_headroom);
-        auto fits = [&](uint64_t execution) {
-            return luce::deepseek4::startup_physical_workspace_fits(
-                available, fixed_workspace, execution, future, uint64_t(8) << 30);
-        };
-        if (fits(w_.admitted_execution_floor))
-            return true;
         const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG");
         const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
         const std::string draft_path = !cfg_.draft_path.empty() ? cfg_.draft_path
@@ -1484,12 +1474,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         if (!catalog || !*catalog || draft_path.empty())
             throw std::logic_error("derived workspace lost authenticated startup sources");
         const int previous_rows = w_.admitted_prefill_max_rows;
-        if (previous_rows <= 2048) {
-            std::fprintf(stderr, "[ds41-physical-readmission] smallest topology already selected; "
-                "retaining bounded partial-residency admission\n");
-            return true;
-        }
-        StartupExecutionWorkingSet execution;
+        StartupExecutionTiers tiers;
         {
             auto draft = PreparedDSparkDescriptors::load(draft_path, catalog, PlacementBackend::Hip);
             PreparedModelDescriptorRequest request;
@@ -1503,29 +1488,32 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 ggml_backend_name(backend_));
             request.capture_layers = draft->drafter().capture_layer_ids;
             auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
-            execution = size_startup_execution_working_set(*target, *draft,
-                ggml_backend_get_default_buffer_type(backend_), 2048);
-            if (!execution.complete)
-                throw std::runtime_error("physical re-admission sizing incomplete: " + execution.reason);
+            tiers = size_startup_execution_tiers(*target, *draft,
+                ggml_backend_get_default_buffer_type(backend_));
         }
-        const auto floor = luce::deepseek4::workspace_add(execution.execution_floor,
-            w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0);
-        if (floor >= w_.admitted_execution_floor)
-            throw std::logic_error("smaller topology must reduce the derived execution floor");
-        // Temporary metadata and sizing arenas are gone before authorizing the
-        // future promise. A smaller real topology still minimizes baseline loss
-        // when no complete-baseline topology fits. Existing MTP admission must
-        // retire actual baseline bytes for any remaining physical deficit.
+        // All sizing descriptors and arenas are gone before authorization.
+        // A fresh sample may permit growth or require a smaller physical owner.
         release_unused_host_heap();
-        sample = LinuxPressureProbe{}.sample();
-        available = std::min(sample.available, sample.cgroup_headroom);
-        if (fits(w_.admitted_execution_floor) && w_.adaptive_runtime->baseline_ready())
-            return true; // Actual heap release or host recovery preserved the larger topology.
-        const bool preserve_baseline = fits(floor) && w_.adaptive_runtime->baseline_ready();
+        const auto sample = LinuxPressureProbe{}.sample();
+        const auto available = std::min(sample.available, sample.cgroup_headroom);
+        std::array<uint64_t, 3> floors;
+        for (size_t i = 0; i < floors.size(); ++i)
+            floors[i] = luce::deepseek4::workspace_add(tiers[i].execution_floor,
+                w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0);
+        // Pressure may have retired baseline owners during metadata sizing.
+        // Their released physical bytes cannot authorize execution growth.
+        // This readiness snapshot qualifies this decision, not future coverage.
+        const bool baseline_ready = w_.adaptive_runtime->baseline_ready();
+        const auto selected = luce::deepseek4::select_startup_execution_tier(
+            available, fixed_workspace, floors, future, uint64_t(8) << 30, baseline_ready);
+        const auto &execution = tiers[selected];
+        const auto floor = floors[selected];
+        const bool preserve_baseline = baseline_ready && luce::deepseek4::startup_physical_workspace_fits(
+            available, fixed_workspace, floor, future, uint64_t(8) << 30);
         const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
         std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
             "rows=%d previous_capacity=%llu capacity=%llu future_nonworkspace=%llu "
-            "host_guard=8589934592 baseline_preserved=%d\n",
+            "host_guard=8589934592 full_baseline_fit_at_decision=%d\n",
             (unsigned long long)available, previous_rows, execution.maximum_prefill_rows,
             (unsigned long long)w_.admitted_workspace_capacity,
             (unsigned long long)capacity, (unsigned long long)future, int(preserve_baseline));

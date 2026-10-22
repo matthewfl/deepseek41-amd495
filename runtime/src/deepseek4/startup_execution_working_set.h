@@ -1,6 +1,7 @@
 #pragma once
 #include "ggml-backend.h"
 #include <cstdint>
+#include <array>
 #include <string>
 namespace luce::common {
 class PreparedModelDescriptors;
@@ -20,5 +21,9 @@ struct StartupExecutionWorkingSet {
 // capacity is optional. The opaque platform allowance is reserved, not free.
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
-    ggml_backend_buffer_type_t, int maximum_prefill_rows = 3072);
+    ggml_backend_buffer_type_t, int maximum_prefill_rows = 4096);
+// Ordered largest first; each authenticated producer is sized exactly once.
+using StartupExecutionTiers = std::array<StartupExecutionWorkingSet, 3>;
+StartupExecutionTiers size_startup_execution_tiers(
+    PreparedModelDescriptors &, const PreparedDSparkDescriptors &, ggml_backend_buffer_type_t);
 } // namespace luce::common
