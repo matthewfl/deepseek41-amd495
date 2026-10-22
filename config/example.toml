@@ -11,6 +11,9 @@ mtp = false
 # Approximate binary shortlist + original BF16 rerank for eligible greedy verification.
 # Full-logit consumers remain exact. Set exact to disable the approximation.
 vocab_lookup = "binary"
+# Experimental indexer shortlist; exact preserves the original history selection.
+indexer_lookup = "exact"
+indexer_candidates = 2048
 
 [server]
 host = "127.0.0.1"

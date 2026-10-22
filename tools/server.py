@@ -30,6 +30,8 @@ class ServerConfig:
     concurrency: int = 1
     mtp: bool = False
     vocab_lookup: str = "binary"
+    indexer_lookup: str = "exact"
+    indexer_candidates: int = 2048
     draft_model: Path | None = None
 
     @classmethod
@@ -38,7 +40,7 @@ class ServerConfig:
         with path.open("rb") as stream:
             data = tomllib.load(stream)
         allowed = {
-            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "vocab_lookup"},
+            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
         }
@@ -76,9 +78,15 @@ class ServerConfig:
         if vocab_lookup not in ("binary", "exact"):
             raise ValueError("model.vocab_lookup must be binary or exact")
 
+        indexer_lookup = model.get("indexer_lookup", "exact")
+        if indexer_lookup not in ("binary", "exact"):
+            raise ValueError("model.indexer_lookup must be binary or exact")
+
         config = cls(
             mtp=mtp,
             vocab_lookup=vocab_lookup,
+            indexer_lookup=indexer_lookup,
+            indexer_candidates=integer(model, "indexer_candidates", 2048, 512, 16384),
             checkpoint=location(model.get("checkpoint"), "model.checkpoint"),
             prepared_model=location(model.get("prepared_model"), "model.prepared_model", True),
             hot_index=location(model.get("hot_index"), "model.hot_index", True),
@@ -132,6 +140,8 @@ class ServerConfig:
                and key != "LD_LIBRARY_PATH"}
         env.update(EXECUTOR_DEFAULTS)
         env["LUCE_DS41_VOCAB"] = self.vocab_lookup
+        env["LUCE_DS41_INDEXER_BINARY_CANDIDATES"] = (
+            str(self.indexer_candidates) if self.indexer_lookup == "binary" else "0")
         if profile:
             # Opt in after sanitization; shell leftovers must not enable tracing.
             env["LUCE_DS4_ROCTX"] = "1"

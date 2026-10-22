@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Manually benchmark exact/binary indexer at a cold 64K prompt and continuation.
+
+Runs one bounded trial under gdb and the shared GPU lock. No service is installed.
+"""
+from __future__ import annotations
+import argparse
+from dataclasses import replace
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import time
+
+from benchmark import deadline, fit_prompt, post, read_stream, require_speculation, summarize
+from gpu_lock import exclusive_gpu
+from qualify_vocab import get_json, native_child, sha256
+from server import ROOT, ServerConfig
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, default=ROOT/'config/local.toml')
+    parser.add_argument('--mode', choices=['exact','binary'], required=True)
+    parser.add_argument('--candidates', type=int, default=2048)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--port', type=int, default=8146)
+    parser.add_argument('--prompt-file', type=Path)
+    args = parser.parse_args()
+    if not 512 <= args.candidates <= 16384:
+        parser.error('candidates must be in 512..16384')
+    out = args.output.expanduser().resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if (out/'provenance.json').exists():
+        parser.error('refusing to overwrite a previous trial')
+    binary = (ROOT/'build/server/ds41-server').resolve()
+    config = replace(ServerConfig.read(args.config), host='127.0.0.1', port=args.port,
+                     context=73728, chunk=8192, threads=32, concurrency=2,
+                     mtp=True, vocab_lookup='binary', indexer_lookup=args.mode,
+                     indexer_candidates=args.candidates)
+    config = config.prepared(binary.parent/'ds41-checkpoint-converter')
+    config.check_inputs(binary)
+    with socket.socket() as probe:
+        if probe.connect_ex((config.host, config.port)) == 0:
+            parser.error('benchmark port is occupied')
+    env = config.environment(dict(os.environ))
+    command = ['gdb','--batch','--return-child-result',
+               '-ex','set pagination off','-ex','set auto-solib-add off',
+               '-ex','set debuginfod enabled off',
+               '-ex','handle SIGPIPE nostop noprint pass',
+               '-ex','handle SIGTERM nostop noprint pass',
+               '-ex','run','-ex','thread apply all bt','--args'] + config.command(binary)
+    libs = binary.parent/'runtime/deps/llama.cpp/ggml/src'
+    hashed = [binary, libs/'libggml-base.so', libs/'libggml.so', libs/'ggml-hip/libggml-hip.so']
+    record = {'started_utc':datetime.now(timezone.utc).isoformat(), 'mode':args.mode,
+              'candidates':args.candidates, 'command':command, 'concurrency':1,
+              'configured_slots':2, 'context_capacity':73728,
+              'git_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+              'git_status':subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True),
+              'sha256':{str(p):sha256(p) for p in hashed},
+              'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
+              'requests':[], 'passed':False}
+    (out/'provenance.json').write_text(json.dumps(record,indent=2)+'\n')
+    def save():
+        (out/'results.json').write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n')
+    url = f'http://{config.host}:{config.port}'
+    def run(label, messages, tokens, target, continued=False):
+        with deadline(600):
+            started = time.monotonic()
+            body = {'model':'ds41','messages':messages,'max_tokens':tokens,
+                    'temperature':0,'reasoning_effort':'none','stream':True,
+                    'stream_options':{'include_usage':True}}
+            with post(url+'/v1/chat/completions',body,600) as response:
+                measured = read_stream(response,started)
+            result = summarize(measured,target,tokens)
+            require_speculation(measured['usage'])
+            if continued:
+                if not result['decode_sample_complete'] or result['cached_prefix_tokens'] <= 0:
+                    raise RuntimeError('continuation did not complete with reused KV')
+            elif not result['performance_sample_complete']:
+                raise RuntimeError('cold benchmark did not complete')
+            result.update(label=label,request_messages=messages)
+            record['requests'].append(result); save()
+            return result
+    process = None
+    pid = None
+    error = None
+    try:
+        with exclusive_gpu(inherit=True) as lock, (out/'gdb.log').open('w') as log:
+            process = subprocess.Popen(command,cwd=ROOT,env=env,stdout=log,
+                                       stderr=subprocess.STDOUT,pass_fds=(lock.fileno(),))
+            try:
+                ready_until = time.monotonic()+600
+                while time.monotonic()<ready_until:
+                    if process.poll() is not None:
+                        raise RuntimeError('server exited during startup')
+                    pid = native_child(process.pid,binary) or pid
+                    try:
+                        metrics = get_json(url+'/metrics')
+                        if metrics['readiness']['ready']:
+                            break
+                    except (OSError,ValueError,KeyError):
+                        pass
+                    time.sleep(1)
+                else:
+                    raise TimeoutError('startup exceeded 600 seconds')
+                if not pid:
+                    raise RuntimeError('native child PID was not found')
+                record['ready_metrics']=metrics; save()
+                warmup=[{'role':'user','content':'Explain why inference servers reuse cached state.'}]
+                run('warmup',warmup,8,1)
+                corpus = args.prompt_file.read_text() if args.prompt_file else (
+                    'This is a systems engineering notebook. Memory ownership, asynchronous disk reads, '
+                    'attention state, numerical precision and request scheduling interact during inference. '
+                    'Compare the tradeoffs carefully and describe practical ways to measure them.\n')
+                with deadline(600):
+                    text,count = fit_prompt(url,65536,corpus,600)
+                record['counted_cold_prompt_tokens']=count; save()
+                cold_messages=[{'role':'user','content':text}]
+                cold=run('cold64k',cold_messages,128,65536)
+                continued=cold_messages+[{'role':'assistant','content':cold['generated_text']},
+                                        {'role':'user','content':'Continue your explanation.'}]
+                run('continued64k',continued,64,65536,True)
+                record['final_metrics']=get_json(url+'/metrics')
+                record['passed']=True
+            finally:
+                pid = pid or native_child(process.pid,binary)
+                if pid and process.poll() is None:
+                    os.kill(pid,signal.SIGTERM)
+                try:
+                    record['gdb_exit']=process.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    record['forced_shutdown']=True
+                    if pid:
+                        try: os.kill(pid,signal.SIGKILL)
+                        except ProcessLookupError: pass
+                    process.kill();record['gdb_exit']=process.wait(timeout=30)
+                if record['gdb_exit'] != 0 or record.get('forced_shutdown'):
+                    raise RuntimeError('unclean server shutdown; inspect gdb.log')
+    except Exception as exc:
+        error=exc; record['error']=f'{type(exc).__name__}: {exc}';record['passed']=False
+    finally:
+        record['finished_utc']=datetime.now(timezone.utc).isoformat();save()
+    print(json.dumps({'passed':record['passed'],'results':str(out/'results.json'),
+                      'error':record.get('error')}),flush=True)
+    return 1 if error else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

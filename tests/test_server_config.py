@@ -70,6 +70,20 @@ class ServerConfigTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "vocab_lookup"):
                 self.load(base + f'vocab_lookup={value}\n')
 
+    def test_indexer_lookup_selection_is_owned_by_configuration(self):
+        base = '[model]\ncheckpoint="weights"\n'
+        self.assertEqual(self.load(base).indexer_lookup, "exact")
+        for mode, expected in (("exact", "0"), ("binary", "4096")):
+            config = self.load(base + f'indexer_lookup="{mode}"\nindexer_candidates=4096\n')
+            env = config.environment({"LUCE_DS41_INDEXER_BINARY_CANDIDATES": "untrusted"})
+            self.assertEqual(env["LUCE_DS41_INDEXER_BINARY_CANDIDATES"], expected)
+        for value in ('true', '0', '"unknown"', '[]'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "indexer_lookup"):
+                self.load(base + f'indexer_lookup={value}\n')
+        for value in ('true', '511', '16385', '"2048"'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "indexer_candidates"):
+                self.load(base + f'indexer_candidates={value}\n')
+
     def test_checkpoint_catalog_is_derived_from_server_state(self):
         config = self.load('[model]\ncheckpoint="weights"\n[adaptive]\nstate="owned-state"\n')
         inherited = {"LUCE_DS41_CHECKPOINT_CATALOG": "/tmp/untrusted.sqlite"}
