@@ -4,7 +4,7 @@
 // All offsets are 256-byte aligned, relative to the backing result tensor.
 // The public result is its initial [final_k,tokens] I32 view.
 struct ggml_ds41_indexer_layout {
-    size_t qpack, qscale, approximate, sorted_scores, sorted_ids, arange;
+    size_t approximate, sorted_scores, sorted_ids, arange;
     size_t exact_scores, exact_sorted_scores, exact_sorted_ids, allowed, temporary;
     size_t temporary_bytes, bytes;
 };
@@ -18,8 +18,6 @@ ggml_ds41_indexer_layout_make(int rows, int heads, int tokens, int shortlist, in
 #define DS41_INDEXER_SLOT(field, count, element)                                                   \
     result.field = next;                                                                           \
     next = ggml_ds41_indexer_align(next + (size_t)(count) * (element))
-    DS41_INDEXER_SLOT(qpack, (size_t)heads * 32 * tokens, 4);
-    DS41_INDEXER_SLOT(qscale, (size_t)heads * tokens, 4);
     DS41_INDEXER_SLOT(approximate, (size_t)rows * tokens, 4);
     DS41_INDEXER_SLOT(sorted_scores, (size_t)rows * tokens, 4);
     DS41_INDEXER_SLOT(sorted_ids, (size_t)rows * tokens, 4);
@@ -29,6 +27,9 @@ ggml_ds41_indexer_layout_make(int rows, int heads, int tokens, int shortlist, in
     DS41_INDEXER_SLOT(exact_sorted_ids, (size_t)shortlist * tokens, 4);
     DS41_INDEXER_SLOT(allowed, (size_t)rows * tokens, 1);
     result.temporary_bytes = (size_t)rows * 64 + (1u << 20);
+    const size_t query_bytes = (size_t)heads * 128 * tokens * sizeof(float);
+    if (query_bytes > result.temporary_bytes)
+        result.temporary_bytes = query_bytes;
     DS41_INDEXER_SLOT(temporary, result.temporary_bytes, 1);
 #undef DS41_INDEXER_SLOT
     result.bytes = next;

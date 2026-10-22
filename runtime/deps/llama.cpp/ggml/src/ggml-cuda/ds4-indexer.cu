@@ -278,27 +278,25 @@ static __global__ void ds4_indexer_score_wmma_kernel(
 // when n_tokens == 1, which made decode scale linearly with context length.
 // blockIdx.y picks the token: a tokenwise call runs this one-token kernel for
 // each of its tokens in one launch.
+template <bool BINARY_KEYS = false>
 static __global__ void ds4_indexer_score_decode_wmma_kernel(
-        float       * scores,
-        const float * q,
-        const float * weights,
-        const half  * index_comp,
-        const float * visibility_mask,
-        int           n_comp,
-        int           kv_start,
-        int           n_head,
-        int           ratio,
-        const int32_t * row_map = nullptr,
-        int           physical_rows = 0) {
-    const int token = (int) blockIdx.y;
-    q += (size_t) token * n_head * 128;
-    weights += (size_t) token * n_head;
-    scores += (size_t) token * n_comp;
+    float *scores, const float *q, const float *weights, const half *index_comp,
+    const float *visibility_mask, int n_comp, int kv_start, int n_head, int ratio,
+    const int32_t *row_map = nullptr, int physical_rows = 0, const uint32_t *binary_keys = nullptr,
+    const unsigned char *allowed = nullptr) {
+    const int token = (int)blockIdx.y;
+    q += (size_t)token * n_head * 128;
+    weights += (size_t)token * n_head;
+    scores += (size_t)token * n_comp;
     if (visibility_mask) {
-        visibility_mask += (size_t) token * n_comp;
+        visibility_mask += (size_t)token * n_comp;
     }
-    const int tile_c = (int) blockIdx.x * 128;
-    const int tid = (int) threadIdx.x;
+    if constexpr (BINARY_KEYS) {
+        if (allowed)
+            allowed += (size_t)token * n_comp;
+    }
+    const int tile_c = (int)blockIdx.x * 128;
+    const int tid = (int)threadIdx.x;
     const int warp = tid >> 5;
 
     constexpr int QUERY_STRIDE = DS4_INDEXER_QUERY_STRIDE;
@@ -312,9 +310,15 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
         const int comp = tile_c + c;
         const int physical = comp < n_comp ? (row_map ? row_map[comp] : comp) : -1;
         const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
-        b_sh[d + c * 128] = comp < n_comp && valid
-            ? index_comp[(size_t) physical * 128 + d]
-            : __float2half(0.0f);
+        if constexpr (BINARY_KEYS) {
+            const bool eligible = comp < n_comp && valid && (!allowed || allowed[comp]);
+            const uint32_t word = eligible ? binary_keys[(size_t)physical * 5 + (d >> 5)] : 0;
+            b_sh[d + c * 128] = eligible ? __float2half((word >> (d & 31)) & 1u ? 1.0f : -1.0f)
+                                         : __float2half(0.0f);
+        } else {
+            b_sh[d + c * 128] = comp < n_comp && valid ? index_comp[(size_t)physical * 128 + d]
+                                                       : __float2half(0.0f);
+        }
     }
     __syncthreads();
 
@@ -324,36 +328,30 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
             const int local_head = i >> 7;
             const int d = i & 127;
             const int head = head0 + local_head;
-            a_sh[(size_t) local_head * QUERY_STRIDE + d] = head < n_head
-                ? __float2half(q[(size_t) head * 128 + d])
-                : __float2half(0.0f);
+            a_sh[(size_t)local_head * QUERY_STRIDE + d] =
+                head < n_head ? __float2half(q[(size_t)head * 128 + d]) : __float2half(0.0f);
         }
         __syncthreads();
 
-        ds4_wmma::fragment<ds4_wmma::matrix_a, 16, 16, 16,
-                           ds4_indexer_wmma_half,
-                           ds4_wmma::row_major> a_frag;
-        ds4_wmma::fragment<ds4_wmma::matrix_b, 16, 16, 16,
-                           ds4_indexer_wmma_half,
-                           ds4_wmma::col_major> b_frag;
-        ds4_wmma::fragment<ds4_wmma::accumulator, 16, 16, 16,
-                           float> c_frag;
+        ds4_wmma::fragment<ds4_wmma::matrix_a, 16, 16, 16, ds4_indexer_wmma_half,
+                           ds4_wmma::row_major>
+            a_frag;
+        ds4_wmma::fragment<ds4_wmma::matrix_b, 16, 16, 16, ds4_indexer_wmma_half,
+                           ds4_wmma::col_major>
+            b_frag;
+        ds4_wmma::fragment<ds4_wmma::accumulator, 16, 16, 16, float> c_frag;
         ds4_wmma::fill_fragment(c_frag, 0.0f);
         const int col0 = warp * 16;
         for (int k0 = 0; k0 < 128; k0 += 16) {
-            const ds4_indexer_wmma_half * a_wmma =
+            const ds4_indexer_wmma_half *a_wmma =
                 reinterpret_cast<const ds4_indexer_wmma_half *>(a_sh);
-            const ds4_indexer_wmma_half * b_wmma =
+            const ds4_indexer_wmma_half *b_wmma =
                 reinterpret_cast<const ds4_indexer_wmma_half *>(b_sh);
-            ds4_wmma::load_matrix_sync(
-                a_frag, a_wmma + k0, QUERY_STRIDE);
-            ds4_wmma::load_matrix_sync(
-                b_frag, b_wmma + col0 * 128 + k0, 128);
+            ds4_wmma::load_matrix_sync(a_frag, a_wmma + k0, QUERY_STRIDE);
+            ds4_wmma::load_matrix_sync(b_frag, b_wmma + col0 * 128 + k0, 128);
             ds4_wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);
         }
-        ds4_wmma::store_matrix_sync(
-            c_sh + warp * 16 * 16, c_frag, 16,
-            ds4_wmma::mem_row_major);
+        ds4_wmma::store_matrix_sync(c_sh + warp * 16 * 16, c_frag, 16, ds4_wmma::mem_row_major);
         __syncthreads();
 
         if (tid < 128) {
@@ -363,8 +361,7 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
             for (int h = 0; h < 16; ++h) {
                 const int head = head0 + h;
                 if (head < n_head) {
-                    score += fmaxf(c_sh[local_warp * 256 + h * 16 + col], 0.0f) *
-                             weights[head];
+                    score += fmaxf(c_sh[local_warp * 256 + h * 16 + col], 0.0f) * weights[head];
                 }
             }
         }
@@ -375,12 +372,20 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
         const int comp = tile_c + tid;
         if (comp < n_comp) {
             const int visible = (kv_start + token + 1) / ratio;
-            const bool row_visible = visibility_mask
-                ? visibility_mask[comp] > -1.0e20f
-                : comp < visible;
+            const bool row_visible =
+                visibility_mask ? visibility_mask[comp] > -1.0e20f : comp < visible;
             const int physical = row_map ? row_map[comp] : comp;
             const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
-            scores[comp] = row_visible && valid ? score : -1.0e30f;
+            if constexpr (BINARY_KEYS) {
+                // The positive row scale commutes with ReLU and the signed
+                // head-weight sum. Keep it F32; never round it through F16.
+                if (valid)
+                    score *= __uint_as_float(binary_keys[(size_t)physical * 5 + 4]);
+                scores[comp] =
+                    row_visible && valid && (!allowed || allowed[comp]) ? score : -1.0e30f;
+            } else {
+                scores[comp] = row_visible && valid ? score : -1.0e30f;
+            }
         }
     }
 }
@@ -391,17 +396,11 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
 // row = N_TOKENS*head_in_group + token. The post-WMMA loop still accumulates
 // heads in their original order, preserving the established F32 numerical
 // topology. This is the HIP equivalent of the Vulkan small-CM dispatch.
-template<int N_TOKENS>
-static __global__ void ds4_indexer_score_wmma_small_kernel(
-        float       * scores,
-        const float * q,
-        const float * weights,
-        const half  * index_comp,
-        const float * visibility_mask,
-        int           n_comp,
-        int           kv_start,
-        int           n_head,
-        int           ratio) {
+template <int N_TOKENS>
+static __global__ void
+ds4_indexer_score_wmma_small_kernel(float *scores, const float *q, const float *weights,
+                                    const half *index_comp, const float *visibility_mask,
+                                    int n_comp, int kv_start, int n_head, int ratio) {
     const int tile_c = (int) blockIdx.x * 128;
     const int tid = (int) threadIdx.x;
     const int warp = tid >> 5;
@@ -1063,7 +1062,7 @@ void ggml_cuda_op_ds4_indexer_score(
 #if DS4_INDEXER_WMMA_AVAILABLE
         if (wmma_capable && q->type == GGML_TYPE_F32) {
             const dim3 grid((unsigned) ((n_comp + 127) / 128), (unsigned) n_tokens, 1);
-            ds4_indexer_score_decode_wmma_kernel<<<grid, 256, 0, stream>>>(
+            ds4_indexer_score_decode_wmma_kernel<false><<<grid, 256, 0, stream>>>(
                 static_cast<float *>(dst->data), static_cast<const float *>(q->data),
                 static_cast<const float *>(weights->data), static_cast<const half *>(comp->data),
                 mask, n_comp, kv_start, n_head, ratio, mapping, (int) comp->ne[1]);
@@ -1103,7 +1102,7 @@ void ggml_cuda_op_ds4_indexer_score(
     // rocWMMA 2.x every score takes the scalar kernel below, one token each.
     if (ggml_get_op_params_i32(dst, 2) != 0 && wmma_capable && q->type == GGML_TYPE_F32) {
         const dim3 grid((unsigned) ((n_comp + 127) / 128), (unsigned) n_tokens, 1);
-        ds4_indexer_score_decode_wmma_kernel<<<grid, 256, 0, stream>>>(
+        ds4_indexer_score_decode_wmma_kernel<false><<<grid, 256, 0, stream>>>(
             static_cast<float *>(dst->data),
             static_cast<const float *>(q->data),
             static_cast<const float *>(weights->data),
@@ -1286,7 +1285,7 @@ void ggml_cuda_op_ds4_indexer_score(
 #endif
     if (wmma_capable && q->type == GGML_TYPE_F32 && n_tokens == 1) {
         const dim3 grid((unsigned) ((n_comp + 127) / 128), 1, 1);
-        ds4_indexer_score_decode_wmma_kernel<<<grid, 256, 0, stream>>>(
+        ds4_indexer_score_decode_wmma_kernel<false><<<grid, 256, 0, stream>>>(
             static_cast<float *>(dst->data),
             static_cast<const float *>(q->data),
             static_cast<const float *>(weights->data),
@@ -1480,35 +1479,6 @@ __global__ void ds41_pack_index_keys(const half *keys, uint32_t *out, int rows) 
         out[(size_t)row * 5 + 4] = __float_as_uint(sum / 128.f);
     }
 }
-template <bool HALF_Q>
-__global__ void ds41_pack_index_queries(const void *q, uint32_t *packed, float *scales, int heads) {
-    int head = blockIdx.x, token = blockIdx.y, tid = threadIdx.x;
-    size_t offset = ((size_t)token * heads + head) * 128;
-    __shared__ float maxima[128];
-    float value =
-        HALF_Q ? __half2float(((const half *)q)[offset + tid]) : ((const float *)q)[offset + tid];
-    maxima[tid] = fabsf(value);
-    __syncthreads();
-    for (int d = 64; d; d /= 2) {
-        if (tid < d)
-            maxima[tid] = fmaxf(maxima[tid], maxima[tid + d]);
-        __syncthreads();
-    }
-    float scale = maxima[0] > 0 ? exp2f(ceilf(log2f(maxima[0] / 127.f))) : 1.f;
-    if (tid == 0)
-        scales[(size_t)token * heads + head] = scale;
-    if (tid < 32) {
-        unsigned word = 0;
-        for (int d = 0; d < 4; d++) {
-            int i = tid * 4 + d;
-            float x = HALF_Q ? __half2float(((const half *)q)[offset + i])
-                             : ((const float *)q)[offset + i];
-            int quant = max(-127, min(127, __float2int_rn(x / scale)));
-            word |= (unsigned(quant) & 255) << (8 * d);
-        }
-        packed[((size_t)token * heads + head) * 32 + tid] = word;
-    }
-}
 __global__ void ds41_indexer_allow_blocks(unsigned char *allowed, const int32_t *blocks, int rows,
                                           int count, int block_size) {
     int i = blockIdx.x * blockDim.x + threadIdx.x, token = blockIdx.y;
@@ -1525,56 +1495,9 @@ __global__ void ds41_indexer_arange(int32_t *ids, int rows) {
     if (i < rows)
         ids[i] = i;
 }
-__device__ int ds41_dot4(unsigned a, unsigned b, int c) {
-#if defined(GGML_USE_HIP) && defined(__AMDGCN__)
-    return __builtin_amdgcn_sudot4(true, a, true, b, c, false);
-#elif defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 610
-    return __dp4a((int)a, (int)b, c);
-#else
-    for (int i = 0; i < 4; i++)
-        c += (int)(signed char)(a >> (i * 8)) * (int)(signed char)(b >> (i * 8));
-    return c;
-#endif
-}
-__global__ void ds41_indexer_binary_scores(float *scores, const uint32_t *qp, const float *qs,
-                                           const float *weights, const uint32_t *keys,
-                                           const float *mask, const int32_t *map,
-                                           const unsigned char *allowed, int rows,
-                                           int physical_rows, int heads, int kv_start, int ratio) {
-    int row = blockIdx.x * 4 + (threadIdx.x >> 5), lane = threadIdx.x & 31, token = blockIdx.y;
-    if (row >= rows)
-        return;
-    int physical = map ? map[row] : row;
-    bool valid =
-        physical >= 0 && physical < physical_rows && allowed[(size_t)token * rows + row] &&
-        (mask ? mask[(size_t)token * rows + row] > -1e20f : row < (kv_start + token + 1) / ratio);
-    if (!valid) {
-        if (lane == 0)
-            scores[(size_t)token * rows + row] = -1e30f;
-        return;
-    }
-    const uint32_t *key = keys + (size_t)physical * 5;
-    float scale = __uint_as_float(key[4]), total = 0;
-    for (int head0 = 0; head0 < heads; head0 += 32) {
-        int head = head0 + lane, acc = 0;
-        if (head < heads)
-            for (int j = 0; j < 32; j++) {
-                unsigned nibble = (key[j >> 3] >> ((j & 7) * 4)) & 15u;
-                unsigned signs = ((nibble & 1) ? 1u : 255u) | ((nibble & 2) ? 256u : 65280u) |
-                                 ((nibble & 4) ? 65536u : 16711680u) |
-                                 ((nibble & 8) ? 16777216u : 4278190080u);
-                acc = ds41_dot4(signs, qp[((size_t)token * heads + head) * 32 + j], acc);
-            }
-        float part = head < heads
-                         ? fmaxf(float(acc) * scale * qs[(size_t)token * heads + head], 0.f) *
-                               weights[(size_t)token * heads + head]
-                         : 0.f;
-        part = ds41_warp_sum(part);
-        if (lane == 0)
-            total += part;
-    }
-    if (lane == 0)
-        scores[(size_t)token * rows + row] = total;
+__global__ void ds41_indexer_half_query_to_float(const half * source, float * destination, size_t count) {
+    const size_t index = (size_t) blockIdx.x * blockDim.x + threadIdx.x;
+    if (index < count) destination[index] = __half2float(source[index]);
 }
 __global__ void ds41_indexer_candidate_map(int32_t *physical, const int32_t *logical,
                                            const int32_t *map, const float *approx, int count,
@@ -1614,8 +1537,6 @@ void ggml_cuda_op_ds41_indexer_topk(ggml_backend_cuda_context &ctx, ggml_tensor 
         final_k = ggml_get_op_params_i32(dst, 3), block_size = ggml_get_op_params_i32(dst, 5);
     auto layout = ggml_ds41_indexer_layout_make(rows, heads, tokens, shortlist, final_k);
     char *base = (char *)dst->data;
-    auto qp = (uint32_t *)(base + layout.qpack);
-    auto qs = (float *)(base + layout.qscale);
     auto approx = (float *)(base + layout.approximate);
     auto sorted = (float *)(base + layout.sorted_scores);
     auto ids = (int32_t *)(base + layout.sorted_ids);
@@ -1631,16 +1552,26 @@ void ggml_cuda_op_ds41_indexer_topk(ggml_backend_cuda_context &ctx, ggml_tensor 
     if (blocks)
         ds41_indexer_allow_blocks<<<dim3((blocks->ne[0] + 255) / 256, tokens), 256, 0, stream>>>(
             allowed, (const int32_t *)blocks->data, rows, (int)blocks->ne[0], block_size);
-    dim3 qgrid(heads, tokens);
-    if (q->type == GGML_TYPE_F16)
-        ds41_pack_index_queries<true><<<qgrid, 128, 0, stream>>>(q->data, qp, qs, heads);
-    else
-        ds41_pack_index_queries<false><<<qgrid, 128, 0, stream>>>(q->data, qp, qs, heads);
-    ds41_indexer_binary_scores<<<dim3((rows + 3) / 4, tokens), 128, 0, stream>>>(
-        approx, qp, qs, (const float *)hw->data, (const uint32_t *)packed->data,
-        mask ? (const float *)mask->data : nullptr,
-        mapping ? (const int32_t *)mapping->data : nullptr, allowed, rows, (int)keys->ne[1], heads,
-        kv_start, ratio);
+#if DS4_INDEXER_WMMA_AVAILABLE
+    GGML_ASSERT(ggml_cuda_info().devices[ggml_cuda_get_device()].warp_size == 32);
+    const float * original_query = (const float *) q->data;
+    if (q->type == GGML_TYPE_F16) {
+        // Reuse CUB temporary storage before sorting starts. This lossless
+        // transport is only needed for the generic F16-query entry point.
+        const size_t values = (size_t) heads * 128 * tokens;
+        GGML_ASSERT(values * sizeof(float) <= layout.temporary_bytes);
+        ds41_indexer_half_query_to_float<<<(values + 255) / 256, 256, 0, stream>>>(
+            (const half *) q->data, (float *) temp, values);
+        original_query = (const float *) temp;
+    }
+    ds4_indexer_score_decode_wmma_kernel<true><<<dim3((rows + 127) / 128, tokens), 256, 0, stream>>>(
+        approx, original_query, (const float *) hw->data, nullptr,
+        mask ? (const float *) mask->data : nullptr, rows, kv_start, heads, ratio,
+        mapping ? (const int32_t *) mapping->data : nullptr, (int) keys->ne[1],
+        (const uint32_t *) packed->data, allowed);
+#else
+    GGML_ABORT("DS41 binary indexer requires the native 32-lane WMMA backend");
+#endif
     for (int token = 0; token < tokens; token++) {
         size_t needed = 0;
         CUDA_CHECK(ds41_indexer_cub::DeviceRadixSort::SortPairsDescending(
@@ -1657,11 +1588,12 @@ void ggml_cuda_op_ds41_indexer_topk(ggml_backend_cuda_context &ctx, ggml_tensor 
             approx + (size_t)token * rows, shortlist, rows, (int)keys->ne[1]);
 #if DS4_INDEXER_WMMA_AVAILABLE
         if (q->type == GGML_TYPE_F32) {
-            ds4_indexer_score_decode_wmma_kernel<<<(shortlist + 127) / 128, 256, 0, stream>>>(
-                exact + (size_t)token * shortlist,
-                (const float *)q->data + (size_t)token * heads * 128,
-                (const float *)hw->data + (size_t)token * heads, (const half *)keys->data, nullptr,
-                shortlist, INT_MAX / 4, heads, 1, physical, (int)keys->ne[1]);
+            ds4_indexer_score_decode_wmma_kernel<false>
+                <<<(shortlist + 127) / 128, 256, 0, stream>>>(
+                    exact + (size_t)token * shortlist,
+                    (const float *)q->data + (size_t)token * heads * 128,
+                    (const float *)hw->data + (size_t)token * heads, (const half *)keys->data,
+                    nullptr, shortlist, INT_MAX / 4, heads, 1, physical, (int)keys->ne[1]);
         } else
 #endif
         {

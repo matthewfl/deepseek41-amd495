@@ -30,7 +30,7 @@ int main() {
         assert(backing->src[2]==keys && backing->src[5]==map && backing->src[6]==blocks);
         auto layout=ggml_ds41_indexer_layout_make(32768,32,tokens,2048,512);
         assert(ggml_nbytes(backing)==layout.bytes && layout.bytes%256==0);
-        assert(layout.qpack>=size_t(tokens)*512*4 && layout.temporary+layout.temporary_bytes<=layout.bytes);
+        assert(layout.approximate>=size_t(tokens)*512*4 && layout.temporary+layout.temporary_bytes<=layout.bytes);
         assert(std::strcmp(ggml_op_name(backing->op),"DS41_INDEXER_TOPK")==0);
     }
     ggml_free(ctx);
