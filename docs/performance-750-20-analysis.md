@@ -211,14 +211,61 @@ itself identify which speculative stage invoked each call. These times include
 all kernels attributed to those projection dispatches, including any associated
 conversion kernels, but exclude separately dispatched softmax and sampling.
 
-The remaining rectangular group is important: it is not just a residual of tiny
-operations. Examples from prefill include `1280 → 32768` (6.8995 seconds),
-`5120 → 2304` (3.8224 seconds), and the grouped operand shape
-`[4096,1024,8,1]` (8.9434 seconds). Small-output HC coefficient projections such
-as `20480 → 24` also fall here. These are shape-based dispatch buckets; some
-operands are grouped or derived tensors, so the dimensions alone do not establish
-that every operation is a standalone constant-weight dense layer. Routed expert
-FFN remains excluded and is timed in its own bucket.
+### Where the rectangular projections are used
+
+The following expands the representative size table with actual cold-decode
+usage. The denominator is **127 committed outputs from the 55 traced rounds**;
+the first output supplied by prefill is excluded. Times are summed GPU kernel
+time attributed to these dispatches divided by those 127 outputs, not the
+latency of one isolated matrix multiplication.
+
+| Input → output features | Use in the model | Matrix elements / FP8 payload per instance | Matrix dispatches per committed output | Projected token rows per committed output | GPU ms per committed output |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `1280 → 32768` | Attention query expansion (`attn_q_b`): expands the low-rank query into 64 heads × 512 features. | 41.94M / 40 MiB | 18.62 | 52.17 | **3.893** |
+| `5120 → 2304` | Shared FFN gate and up projections; two distinct learned matrices of this shape. | 11.80M / 11.25 MiB each | 37.24 combined | 104.33 combined | **2.744** combined |
+| `2304 → 5120` | Shared FFN down projection: returns its gated intermediate vector to hidden-state width. | 11.80M / 11.25 MiB | 18.62 | 52.17 | **1.226** |
+| `5120 → 1280` | Attention query compression (`attn_q_a`), before normalization and query expansion. | 6.55M / 6.25 MiB | 18.62 | 52.17 | **0.740** |
+| `5120 → 512`, MXFP8 | Attention KV projection; this shape also occurs in history-compressor projections/gates. The shape bucket aggregates those uses. | 2.62M / 2.5 MiB | 19.92 | 58.14 | **0.405** |
+| `5120 → 512`, BF16 | Additional KV/compressor-family dispatches of the same dimensions retained in BF16; listed separately from the MXFP8 bucket. | 2.62M / **5 MiB at BF16** | 7.99 | 7.99 | **0.213** |
+| Eight groups of `4096 → 1024` | First attention output projection (`attn_output_a`): compresses each group of eight 512-wide attention heads before the final output projection. | 33.55M / 32 MiB across eight groups | 18.62 grouped calls | 52.17 grouped token rows | **3.566** |
+
+Sizes exclude quantization scales and padding. These are representative shapes,
+not every rectangular operation; together they account for **12.787 ms per
+committed output**. The whole rectangular bucket is **15.566 ms/output**, and the
+whole linear bucket is **26.780 ms/output**. Other rectangular work includes
+indexer projections, HC coefficient projections, routers and auxiliary-model
+operations. For comparison, the nearly square `8192 → 5120` projection is the
+second attention output projection (`attn_output_b`): it combines the eight
+1024-wide group outputs back into the model's 5120-wide hidden state.
+
+The frequency columns need care:
+
+- A **dispatch** is one GGML matrix operation submitted for an activation batch;
+  it can launch multiple GPU kernels. Counts here are unique dispatch markers,
+  not raw kernel counts.
+- **Projected token rows** count how many activation vectors those dispatches
+  process, summed across layers and speculative stages. They include draft and
+  verification work, including proposals that do not become committed outputs.
+  Consequently these are measured amortized costs, not architectural counts for
+  a hypothetical non-speculative forward pass.
+- The repeated 18.62 calls/output is 2,365 calls divided by 127 outputs, or 43
+  calls per round. For these common layer projections that matches the 40 target
+  layers plus three auxiliary layers. Batching explains why the corresponding
+  row count is larger than the call count.
+- The grouped output projection processes eight matrices per grouped call.
+  Its 18.62 grouped calls correspond to about **148.98 individual group matrix
+  applications/output**; the grouped row column does not multiply by eight.
+- Identical shapes can serve several purposes. In particular, the `5120 → 512`
+  measurements are shape/dtype totals, not a separately measured split between
+  KV construction and compressor work. The source establishes those uses but
+  the recorded dispatch labels do not consistently preserve weight names.
+
+These call and row counts were added to the retained per-shape analysis. The
+mapping follows `build_mla_qkv_projection`, `build_mla_output_projection`, the
+shared FFN construction in
+[deepseek4_graph.cpp](../runtime/src/deepseek4/deepseek4_graph.cpp), and the
+checkpoint dimensions validated in
+[deepseek4_loader.cpp](../runtime/src/deepseek4/deepseek4_loader.cpp).
 
 The very small prefill vocabulary cost is expected for this serving workload:
 the server needs the next-token logits at the end of the prompt, rather than a
