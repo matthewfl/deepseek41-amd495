@@ -2,17 +2,20 @@
 #include "ggml.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
+#include "ggml-impl.h"
 #include "ggml-cuda/ds41-sample-layout.h"
 #include <hip/hip_runtime.h>
 #include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <random>
 #include <vector>
 namespace {
-constexpr int dim = 5120, hidden = 2304, experts = 6, routes = 6;
+constexpr int dim = 5120, hidden = 2304, routes = 6;
+int experts = 6; // Expanded only by the bounded route-reuse diagnostic below.
 struct Case {
     ggml_context *ctx = ggml_init({256 * ggml_tensor_overhead() +
                                   2 * ggml_graph_overhead_custom(128, false), nullptr, true});
@@ -119,12 +122,13 @@ struct Weights {
     }
     ~Weights() { for (auto memory : allocations) assert(hipFree(memory) == hipSuccess); }
 };
-void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec, unsigned seed) {
+void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec, unsigned seed, int overlap = -1) {
     Case test(backend, tokens);
     std::vector<uint64_t> pointers(6 * experts);
     std::vector<uint8_t> formats(experts);
     for (int expert = 0; expert < experts; ++expert) {
-        const bool native = codec == 0 || (codec == 2 && expert % 2 == 0);
+        const bool native = codec == 0 || (codec == 2 && expert % 2 == 0) ||
+            (codec == 3 && expert == 0);
         formats[size_t(expert)] = native ? 4 : 16;
         for (int matrix = 0; matrix < 6; ++matrix)
             pointers[size_t(matrix * experts + expert)] =
@@ -141,8 +145,12 @@ void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec
     std::vector<float> route(ids.size());
     const float weighting[]{.08f, .11f, .19f, .23f, .39f, 0.f};
     for (int token = 0; token < tokens; ++token) for (int r = 0; r < routes; ++r) {
-        ids[size_t(token * routes + r)] = (token + (r == 5 ? 0 : r)) % experts;
-        route[size_t(token * routes + r)] = weighting[r];
+        const int common = overlap < 0 ? 0 : routes * overlap / 100;
+        ids[size_t(token * routes + r)] = overlap < 0
+            ? (token + (r == 5 ? 0 : r)) % experts
+            : r < common ? r : token * (routes - common) + r;
+        route[size_t(token * routes + r)] = overlap < 0 ? weighting[r]
+            : r == 4 ? .29f : r == 5 ? .10f : weighting[r];
     }
     ggml_backend_tensor_set(test.x, input.data(), 0, input.size() * 4);
     ggml_backend_tensor_set(test.shared, shared.data(), 0, shared.size() * 4);
@@ -178,7 +186,7 @@ void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec
     for (int i = 0; i < 2 * experts; ++i) assert(one_journal[size_t(i)] == batch_journal[size_t(i)]);
     uint64_t routed = 0;
     for (int i = 0; i < experts; ++i) routed += batch_journal[size_t(i)];
-    assert(routed == uint64_t(tokens * 5));
+    assert(routed == uint64_t(tokens * (overlap < 0 ? 5 : routes)));
     for (const auto *words : {&one_journal, &batch_journal}) {
         const auto *tail = reinterpret_cast<const ds41_sample_tail *>(words->data() + 2 * experts);
         assert(tail->counter == uint64_t(tokens));
@@ -258,6 +266,19 @@ void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec
         assert(one_journal == batch_journal);
     }
     const double serial_ms = elapsed(backend, test.serial), wide_ms = elapsed(backend, test.batched);
+    if (overlap >= 0) {
+        // All q1 controls execute in ONE backend graph compute, like the
+        // production burst. A separate first-q1 view reports per-token cost.
+        int first_end = 0;
+        while (ggml_graph_node(test.serial, first_end) != test.q1_operators[0]) ++first_end;
+        auto one = ggml_graph_view(test.serial, 0, first_end + 1);
+        const double one_ms = elapsed(backend, &one);
+        std::fprintf(stderr,
+            "route_reuse q=%d codec=%d overlap=%d experts=%d q1_ms=%.6f "
+            "serial_burst_ms=%.6f batch_ms=%.6f nmse=%.12g maxabs=%.12g\n",
+            tokens, codec, overlap, experts, one_ms, serial_ms, wide_ms, nmse, maximum);
+    }
+
     std::fprintf(stderr, "adaptive_ffn q=%d codec=%d seed=%u nmse=%.12g maxabs=%.12g peak=%.12g q1_ms=%.6f batched_ms=%.6f speedup=%.3f\n",
                  tokens, codec, seed, nmse, maximum, peak, serial_ms, wide_ms, serial_ms / wide_ms);
 }
@@ -265,9 +286,18 @@ void check(ggml_backend_t backend, const Weights &storage, int tokens, int codec
 int main() {
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     auto backend = ggml_backend_cuda_init(0); assert(backend);
+    // Bounded diagnostic only: the normal regression retains its six-expert
+    // geometry. Eighteen physical experts permit three disjoint six-route
+    // rows, separating cache reuse from an artificial repeated-route case.
+    // Timings are ten-iteration warm event means, not full-model predictions.
+    const bool route_reuse = std::getenv("DS41_FFN_ROUTE_REUSE") != nullptr;
+    if (route_reuse) experts = 18;
     {
         Weights storage;
-        for (int tokens : {2, 3, 4, 5}) for (int codec : {0, 1, 2})
+        if (route_reuse) {
+            for (int tokens : {2, 3}) for (int codec : {0, 1, 3})
+                for (int overlap : {0, 50, 100}) check(backend, storage, tokens, codec, 495u, overlap);
+        } else for (int tokens : {2, 3, 4, 5}) for (int codec : {0, 1, 2})
             for (unsigned seed : {495u, 733u}) check(backend, storage, tokens, codec, seed);
     }
     ggml_backend_free(backend);
