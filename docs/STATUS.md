@@ -6,15 +6,21 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-**Current priority: finish and verify features before further TPS optimization.**
-Promotion ranking now incorporates version-bound measured expert error and native
-loading cost (`a6fac86`). Saved-artifact discovery now retains a bounded cursor
-across maintenance slices (`bc86dd7`), with a regression proving discovery beyond
-entry 1,024. Focused checks and full-server learning integration passed. Idle
-scan continuation and clean full-server shutdown are now verified as described
-below. The remaining gate is integrated qualification of asynchronous paged
-Engram loading. The shared-map optimization remains parked on its worktree
-and is not part of the current server.
+**Feature implementation and functional qualification are complete.** The next
+work is the requested design audit, complete CPU/GPU/I/O profile and component
+budget report, followed by performance optimization. The 64K performance targets
+remain unmet in the normal production configuration; the latest measurements
+are below. The shared-map optimization is still parked and not integrated.
+
+The final `ba4460f` native build (docs-only HEAD `91afe33`) passed the real
+Engram worker/retention fixture, DSpark TLS shutdown and paged MTP checks. Its
+full-server run passed cold and continued two-stream behavioral screens,
+continued prefix reuse with two actual decoders, cancellation followed by a
+fresh request, and strict shutdown. All 7,680 baseline groups remained resident;
+there were zero demand loads/waits, maintenance errors and swap. Evidence:
+`~/.cache/ds41-runs/feature-engram/{results.json,server/}`. That normal-policy
+process is stopped. Feature completion was announced to the user; this is not
+a claim that throughput targets or full-model quantization equivalence are met.
 
 The `feature-completion/` evidence directory records all nine passing focused
 checks (promotion, artifact discovery, pinned owner pool, immutable workspaces,
@@ -65,14 +71,13 @@ pinned key payload and reader scratch. It overlaps reads with CPU map preparatio
 retains payload leases, and commits chronological slot history only on success;
 early returns drain without publishing history. The actual-reader CPU regression
 covers 200 one-to-five-lane jobs, repeated slots, passive lanes, busy rejection,
-abandonment, truncated-file failure and final lease retirement. The coherent
-build and integrated serving verification are pending. This is the remaining
-feature qualification gate. Do not claim inference has no dependency waits:
+abandonment, truncated-file failure and final lease retirement. The coherent build and integrated serving verification now pass, as recorded
+above. Do not claim inference has no dependency waits:
 Engram consumer waits and emergency expert demand loads remain separately
 measurable; `engram_wait_us` distinguishes consumer waiting from read elapsed time.
-These are functional checks, not new 64K throughput measurements. After the
-feature gate, notify the user, then audit and profile the complete implementation
-and write its component budgets before resuming performance optimization.
+These are functional checks, not new 64K throughput measurements. The feature-complete notification has been sent. Audit and profile the complete
+implementation and write its component budgets before resuming performance
+optimization.
 
 - **Current normal 64K result:** native product `a29af4c` includes batched
   q2/q3 attention, four-checkpoint paged retention, width-cost persistence on
@@ -683,31 +688,24 @@ committed cold rollback recovery passed as recorded above.
 
 ## Remaining work, in order
 
-1. Finish the functional gaps: version-bound quality/load-cost promotion scoring;
-   resumable bounded artifact discovery; physical workspace-owner teardown.
-   Use focused CPU or small synthetic GPU tests, then one coherent integration
-   build. Keep usage, leases, quarantine and pressure safety intact.
-2. Qualify the completed feature set through finite HTTP concurrency/continuation,
-   cancellation and fresh-request checks, bounded pressure/recovery, and clean
-   shutdown. Preserve the failed secret-recall screens; use an unambiguous normal
-   conversation task for positive isolation testing. Repeat existing cold reuse
-   and rollback proofs only when changed code affects them.
-3. After feature integration and verification, notify the user explicitly.
-   Then audit the completed implementation against the design and capture a full
-   profile before choosing performance changes: per-kernel times/shapes, CPU
-   dispatch/scheduling, transfers, cache reuse/loading, background workers,
-   synchronous file operations and page faults. Distinguish normal resident
-   serving from severe-pressure expert demand loads and intentional Engram I/O.
-   Report critical-path and overlapping work separately. Write a component
-   breakdown and budgets for 100 ms per committed decode token and 131.072 s
-   for complete cold 65,536-token prefill, using measured speculative acceptance.
-4. Resume performance changes from that report. Latest normal
-   cold/continued decode is 10.989/9.582 TPS and complete cold prefill is
-   447.851 TPS. Both requested performance goals are not yet achieved together.
-   Shared-map work is a pending optimization, not an implemented feature gate.
+1. Finish the full design audit and collect a current CPU/GPU/I/O profile before
+   choosing performance changes: per-kernel times/shapes, CPU dispatch/scheduling,
+   transfers, cache reuse/loading, background workers, synchronous file operations
+   and page faults. Separate normal resident serving from emergency expert demand
+   loads and intentional Engram I/O. Keep overlapping work separate from the
+   critical path. Kernel attribution for captured replay must be reported at
+   graph level unless native graph-node correlation is actually established.
+2. Write the component breakdown and budgets for 100 ms per committed decode
+   token and 131.072 s per complete cold 65,536-token prefill, using measured
+   speculative acceptance. Profiler overhead needs a matching unprofiled control.
+3. Resume performance changes from that report. Latest normal cold/continued
+   decode is 10.989/9.582 TPS and complete cold prefill is 447.851 TPS. The targets
+   remain unmet together. Shared-map work is parked, not a missing feature.
 
-Benchmarks remain capped at ten minutes. Initial tuning uses small synthetic
-fixtures. No additional throughput benchmarks are scheduled during feature work.
+The feature-complete notification has been sent. Preserve the existing failed
+behavioral screens and the successful cold-reuse, rollback, pressure/recovery,
+concurrency and shutdown evidence. Repeat checks when changes affect their paths.
+Benchmarks remain capped at ten minutes; use small synthetic fixtures to iterate.
 
 ## Historical evidence index
 
