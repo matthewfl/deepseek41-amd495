@@ -88,6 +88,11 @@ BLAS entry point improves the whole pipeline.
 
 ## Evidence and reproduction
 
+All 24 pipeline timing records are checked in as
+[`expert-ffn-fusion-2026-10-22.csv`](evidence/expert-ffn-fusion-2026-10-22.csv);
+negative native screens are in
+[`expert-native-screens-2026-10-22.csv`](evidence/expert-native-screens-2026-10-22.csv).
+
 Machine-local probe sources, original-launcher snapshots and complete logs:
 `~/.cache/ds41-runs/matmul-ffn/`. The key files are `whole.cu`,
 `baseline-mixed.cuh`, `baseline-batched.cuh`, `whole.log`,
