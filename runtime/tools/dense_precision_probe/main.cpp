@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
                                         "TOKENS [REPEATS=3] [GROUPS=1]");
         const int tokens = std::stoi(argv[3]), repeats = argc > 4 ? std::stoi(argv[4]) : 3,
                   groups = argc > 5 ? std::stoi(argv[5]) : 1;
-        need(tokens > 0 && tokens <= 8192 && repeats > 0 && repeats <= 20 && groups > 0 &&
+        need(tokens > 0 && tokens <= 8192 && repeats > 0 && repeats <= 2000 && groups > 0 &&
                  groups <= 64,
              "invalid bounded probe geometry");
         ggml_context *header = nullptr;

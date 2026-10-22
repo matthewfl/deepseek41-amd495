@@ -104,8 +104,9 @@ void ggml_cuda_mxfp8_mul_mat_vec(const ggml_tensor * src0, const ggml_tensor * s
     // all independent weight groups for grouped output-A's launch geometry.
     const bool large_matrix = src0->ne[0] >= 8192 ||
         src0->ne[1]*src0->ne[2]*src0->ne[3] >= 8192;
-    const bool rdna35 = GGML_CUDA_CC_IS_RDNA3_5(ggml_cuda_info().devices[ggml_cuda_get_device()].cc);
-    const int rows = rdna35 && src1->ne[1] == 5 && large_matrix ? 2 : MXFP8_MMV_WARPS;
+    const bool gfx1151 = ggml_cuda_info().devices[ggml_cuda_get_device()].cc ==
+        GGML_CUDA_CC_OFFSET_AMD + 0x1151;
+    const int rows = gfx1151 && src1->ne[1] == 5 && large_matrix ? 2 : MXFP8_MMV_WARPS;
 #else
     const int rows = MXFP8_MMV_WARPS;
 #endif

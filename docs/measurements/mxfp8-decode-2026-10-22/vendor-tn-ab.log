@@ -1,0 +1,8 @@
+shape 32768 4096 1280 solutions 45
+index -1 ms 14.840175 rounded_nmse 0
+index -1162086097 ms 14.550344 rounded_nmse 0
+index -1 ms 14.150064 rounded_nmse 0
+index -1162086097 ms 13.891775 rounded_nmse 0
+index -1 ms 14.528923 rounded_nmse 0
+index -1162086097 ms 14.717977 rounded_nmse 0
+best -1162086097 13.891775
