@@ -1,0 +1,47 @@
+# Documentation
+
+Start with the [repository README](../README.md) for build and manual launch.
+This project targets DS4.1 Flash on AMD495/gfx1151; model weights and generated
+artifacts are machine-local data, not source dependencies.
+
+## Current system
+
+| Document | Purpose |
+| --- | --- |
+| [Design](design.md) | Intended behavior, component boundaries and why the adaptive model makes sense. |
+| [Current status](STATUS.md) | Implemented features, measured 64K performance, qualification evidence and limits. |
+| [Architecture](ARCHITECTURE.md) | Source map, preparation, memory and serving ownership. |
+| [Concurrent serving and MTP](concurrent-mtp.md) | Current request isolation, speculation, configuration and functional checks. |
+| [Expert rollback API](expert-rollback-api.md) | Loopback administration, asynchronous rollback and diagnostics. |
+
+## Performance and memory
+
+- [Current profile and 750/20 TPS analysis](performance-750-20-analysis.md): measured
+  component/kernel costs and proposed budgets; no optimization implementation.
+- [Original full profile and 500/10 target qualification](performance-profile.md):
+  earlier trace, subsequent improvements and the completed performance goal.
+- [Execution workspace sizing](execution-workspace-sizing.md),
+  [prefill graph sizing](prefill-graph-sizing.md) and
+  [verifier working owners](paged-verifier-working-owners.md): physical ownership
+  bounds and their validation, with dated intermediate results.
+- [Prefill dependency cone](paged-prefill-cone.md),
+  [mapped paged history](paged-history-mapped.md) and
+  [bulk FFN tile experiments](performance-bulk-tiles.md): focused implementation
+  rationale and measured positive/negative results.
+- [Dense projection audit](native-dense-dispatch-audit.md) and
+  [q1 attention precision diagnostic](q1-attention-precision.md): numerical and
+  dispatch investigations, not alternate launch configurations.
+
+## Qualification and maintenance
+
+[Concurrent acceptance](concurrent-serving-acceptance.md) and
+[memory-pressure qualification](memory-pressure-qualification.md) describe
+repeatable test procedures. Their historical result sections are not substitutes
+for [current status](STATUS.md). [Cleanup and recovery](CLEANUP.md) records source
+consolidation and the retired branch/worktree archive.
+
+## Historical records
+
+Superseded plans and detailed progress records are kept under [archive/](archive/README.md).
+They retain failed and successful evidence without making the current launch path
+or remaining work ambiguous. Git preserves the complete implementation history.

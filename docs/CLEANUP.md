@@ -68,15 +68,35 @@ These are optional historical recovery artifacts, never build/runtime inputs.
 Deleted tracked source is also recoverable through this repository's Git history.
 The upstream comparison checkout under the lab is historical, not the product.
 
-## Functional work remains separate
+## Repository consolidation, 2026-10-22
 
-Cleanup does not complete automatic initial quantization from the official
-checkpoint, restore the staged-prefill work reduction, qualify concurrent HTTP
-serving/pressure recovery, qualify learned expert updates, or finish MTP. Those
-are implementation and integration tasks, explicitly listed in [STATUS.md](STATUS.md).
-The launcher now connects official-checkpoint preparation and reuse to native
-startup; newly prepared full-model serving still needs qualification. Explicit
-prepared-model imports are a compatibility path. The launcher does not silently
-substitute a historical model or binary when startup fails. Shared graph/scoring helpers and private executor tuning switches
-remain only where the retained implementation references them; they are not
-alternative public serving configurations.
+`master` now contains the completed runtime and profiling work through `1e0f3be`.
+It was created from the previous `main` tip and fast-forwarded to the completed
+`decode-first` history. Experimental branches were not indiscriminately merged.
+All 104 previous local branch names and 12 extra linked worktrees were retired;
+the repository has one active checkout and one local branch, `master`.
+
+Before removal, all linked worktrees were checked for uncommitted and untracked
+files. A verified Git bundle preserves the original branch tips and detached
+worktree tips. An additional archive preserves ignored source, script and
+configuration files from the retired worktrees. Recovery material is at:
+
+`~/llm-lab/archives/ds41-repository-cleanup-2026-10-22T140736Z/`
+
+Its `README.md` provides restore commands; `manifest.json` records the original
+branches and worktrees. These archives are recovery material, never runtime
+inputs. The active checkout's model weights, local configuration, build outputs,
+state and benchmark/profiling evidence were retained.
+
+The [documentation index](README.md) now separates current operating and design
+documents from historical development plans. [STATUS.md](STATUS.md) summarizes
+completed features, measured performance and qualification limits. The previous
+long status log and MTP development plans remain under [archive/](archive/README.md).
+The earlier consolidation checks above describe their dated checkpoint, not the
+current feature boundary. No runtime behavior was changed by this repository
+cleanup.
+
+Verification for this cleanup: all 74 checks in the CPU-only build pass;
+`scripts/serve.sh --check` validates the local configuration; relative Markdown
+links and `git diff --check` pass. The recovery bundle was verified again after
+retirement. No GPU benchmark or service was started.

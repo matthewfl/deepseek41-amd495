@@ -1,25 +1,28 @@
 # Concurrent serving acceptance
 
-The next full-model run should use the normal manual launcher with
-`server.concurrency = 2`, `server.context = 73728`, and `model.mtp = false`.
+To repeat the behavioral screen, use the normal manual launcher with
+`server.concurrency = 2`, `server.context = 73728`, and `model.mtp = true`.
+Current measured scope is recorded in [STATUS.md](STATUS.md); the longer commands
+below are a repeatable procedure, not a claim of per-stream 64K MTP throughput.
 Keep disk prefix caching off. The launcher supplies two in-memory checkpoint
 slots, and adaptive dense prefill passes the normal launch capability checks.
-No experimental environment override is needed. MTP, vision, distributed
-execution and paged KV offload remain outside this qualification.
+No experimental environment override is needed. Require actual speculation with
+`--require-speculation`. Vision, distributed execution and paged KV offload remain
+outside this qualification.
 
 Run these only when the GPU owner has completed the single-stream baseline.
 Each command has a hard deadline, cancels both request processes on expiry,
 and records complete response/conversation artifacts outside the repository.
 
 ```sh
-python tools/qualify_concurrency.py --context-tokens 1024 --deadline 120 \
+python tools/qualify_concurrency.py --context-tokens 1024 --deadline 120 --require-speculation \
   --output ~/ds41-results/concurrent-smoke
-python tools/qualify_concurrency.py --context-tokens 1024 --deadline 120 \
+python tools/qualify_concurrency.py --context-tokens 1024 --deadline 120 --require-speculation \
   --continue-from ~/ds41-results/concurrent-smoke \
   --output ~/ds41-results/concurrent-smoke-continued
-python tools/qualify_concurrency.py --context-tokens 65536 --deadline 600 \
+python tools/qualify_concurrency.py --context-tokens 65536 --deadline 600 --require-speculation \
   --output ~/ds41-results/concurrent-64k
-python tools/qualify_concurrency.py --context-tokens 65536 --deadline 600 \
+python tools/qualify_concurrency.py --context-tokens 65536 --deadline 600 --require-speculation \
   --continue-from ~/ds41-results/concurrent-64k \
   --output ~/ds41-results/concurrent-64k-continued
 ```

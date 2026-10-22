@@ -12,6 +12,9 @@ Concurrent/continued serving, cancellation, strict shutdown, pressure recovery a
 observed-input learning/restart have separate passing qualification. See
 [current status](docs/STATUS.md) for exact precision, provenance and evidence limits.
 
+[Documentation](docs/README.md) · [Design](docs/design.md) ·
+[Current status](docs/STATUS.md) · [Latest profiling analysis](docs/performance-750-20-analysis.md)
+
 ## Build and check
 
 Requires Linux x86-64, CMake 3.24+, Ninja, a C++20 compiler, ROCm/HIP with
@@ -71,7 +74,8 @@ The included native HTTP implementation provides `/health`, `/v1/models`,
 The earlier Python serving engine, experiment scripts, chronological notebooks
 and raw records have been removed from the active tree. They remain recoverable
 from Git history and the local external archive; they are not runtime dependencies.
-Historical throughput measurements do not qualify the newly consolidated build.
+Performance claims apply to the named binary and workload; current qualification
+and its limitations are recorded in [STATUS.md](docs/STATUS.md).
 
 ## Optional native checks
 
@@ -124,8 +128,9 @@ Preparation reports progress, resumes at completed tensor boundaries after
 interruption, and atomically publishes a checkpoint-identified artifact manifest.
 Subsequent starts reuse compatible artifacts. This path has synthetic CPU coverage,
 real-checkpoint metadata/layout validation and completed full-model startup with
-a cold 64K inference request. Memory-pressure recovery and concurrent 64K serving
-require separate qualification.
+a cold 64K inference request. Memory-pressure recovery and concurrent serving
+have separate qualification evidence in [STATUS.md](docs/STATUS.md); the single-active rates do not establish
+a per-stream concurrent throughput floor.
 
 The same preparation component also builds an independent native MTP artifact
 from the checkpoint's `mtp.*` tensors. It retains official expert FP4 values and

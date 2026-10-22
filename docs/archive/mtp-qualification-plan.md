@@ -1,3 +1,7 @@
+> Historical record, archived 2026-10-22. Earlier plans and pending statements
+> below are superseded by the [current status](../STATUS.md) and
+> [documentation index](../README.md). Retained for provenance, not as a launch guide.
+
 # Next normal MTP qualification run
 
 Run this only after the current AR2 server has stopped and the GPU lock is free.

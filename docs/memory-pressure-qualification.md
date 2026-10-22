@@ -1,6 +1,10 @@
 # Qualifying automatic memory adaptation on the real model
 
-The next test should establish that actual kernel memory-controller signals
+Current completed pressure/demand evidence and its limits are summarized in
+[STATUS.md](STATUS.md). Procedures and dated intermediate results below are
+retained for repeating affected checks, not a list of current missing features.
+
+This runbook describes how to establish that actual kernel memory-controller signals
 reach the running server, retire optional versions before baseline experts,
 and allow ordinary HTTP inference to recover. It is a lifecycle test, not a
 throughput benchmark or a quantization-quality evaluation. Run it after the

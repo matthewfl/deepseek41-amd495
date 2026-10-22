@@ -61,17 +61,17 @@ Python files from the model checkpoint. Preparation dependencies are pinned in
 `tools/preparation-requirements.txt`; the server's inference process does not need
 those Python packages.
 
-The first full conversion and integrated native startup from its output still
-need qualification. See STATUS.md rather than treating converter unit tests as
-proof that the complete model serves correctly.
+Official conversion and integrated startup have completed real-model qualification.
+See [STATUS.md](STATUS.md) for that evidence; converter unit tests alone do not
+prove that the complete model serves correctly.
 
 ## Memory and state
 
 Pinned owners, the mandatory workspace bank, independent expert payload owners
 and GPU completion leases account for physical lifetime. Ordinary host pressure
 must release optional upgrades before baseline coverage. Severe-pressure baseline
-eviction and recovery require integrated verification. Reserving memory is not
-proof that a buffer is pinned, a feature is executing or a resource was freed.
+eviction and recovery have separate integrated evidence in [STATUS.md](STATUS.md).
+Reserving memory is not proof that a buffer is pinned, a feature is executing or a resource was freed.
 
 The optional expert allowance follows kernel telemetry instead of a fixed public
 cache-size configuration. The bank accounts for promised execution workspace
@@ -83,12 +83,14 @@ the rest of the server.
 leases. The GGML evaluator invokes the demand provider before expert operations;
 a fully resident roster takes the fast path without reading routing IDs back to
 the host. Exceptional demand waits for the needed groups. Leases outlive the GPU
-operation, and reclamation requires a drained execution boundary. Full integrated
-pressure recovery remains subject to verification.
+operation, and reclamation requires a drained execution boundary. Integrated
+pressure and demand/recovery evidence is recorded in [STATUS.md](STATUS.md),
+with the scope of combined active-pressure attribution stated explicitly.
 
 Serial continued requests can retain a logical alias of the live numerical KV
 state. An unrelated request invalidates the alias before overwriting the cache;
 no second full-context buffer is needed. Expert upgrades do not rewrite KV or
 create a per-sequence precision ledger. Speculative rollback must discard
-provisional KV/output/samples. Existing MTP/paged owner-freeze behavior still
-requires follow-up to match those intended semantics under partial residency.
+provisional KV/output/samples. MTP/paged owner-freeze behavior is covered by
+component and serving qualification;
+see [concurrent MTP](concurrent-mtp.md) and [STATUS.md](STATUS.md) for its scope.
