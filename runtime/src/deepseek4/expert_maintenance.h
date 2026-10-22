@@ -64,6 +64,12 @@ class IdleEvaluation {
         state_.evaluator_done.notify_all();
     }
 };
+// An evaluator made bounded progress and has continuation work ready without
+// needing new observations. Distinct from cancellation and missing cohorts.
+class IdleContinuation : public std::exception {
+  public:
+    const char *what() const noexcept override { return "bounded idle continuation"; }
+};
 class IdleCancelled : public std::runtime_error {
   public:
     IdleCancelled() : std::runtime_error("expert maintenance cancelled") {}

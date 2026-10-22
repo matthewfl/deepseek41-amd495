@@ -15,6 +15,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <set>
 
 namespace luce::deepseek4::maintenance {
 // Fixed pinned records are allocated at admission. The producer uses try_lock
@@ -51,6 +52,8 @@ class SampleWorker {
     void work_impl() {
         std::map<std::pair<int, int>, SampleBatch> banks;
         std::map<std::pair<int, int>, uint64_t> cooldown;
+        std::set<std::pair<int, int>> continuations;
+        bool continuation_only = false;
         uint64_t last_generation = state_->generation.load();
         auto idle_since = std::chrono::steady_clock::now();
         uint64_t last_observed_request = 0;
@@ -161,6 +164,8 @@ class SampleWorker {
             // IdleLease still prohibits evaluation during either kind of activity.
             if (generation != last_generation || state_->pressure.load()) {
                 ++dwell_resets_;
+                continuations.clear();
+                continuation_only = false;
                 last_generation = generation;
                 idle_since = std::chrono::steady_clock::now();
                 continue;
@@ -170,13 +175,15 @@ class SampleWorker {
                 continue;
             IdleLease lease(state_, generation);
             bool interrupted = false;
+            std::set<std::pair<int, int>> next_continuations;
             for (auto it = banks.begin(); it != banks.end();) {
                 if (lease.cancelled()) {
                     ++cancelled_;
                     interrupted = true;
                     break;
                 }
-                if (it->second.samples.empty()) {
+                if ((continuation_only && !continuations.count(it->first)) ||
+                    it->second.samples.empty()) {
                     ++it;
                     continue;
                 }
@@ -210,6 +217,9 @@ class SampleWorker {
                                  focus_->validation_transitions(bank.layer, bank.expert));
                     retire = evaluator(it->second, lease);
                     ++evaluated_;
+                } catch (const IdleContinuation &) {
+                    next_continuations.insert(it->first);
+                    ++evaluated_; // Bounded progress, not a numerical-quality verdict.
                 } catch (const IdleCancelled &) {
                     ++cancelled_;
                     interrupted = true;
@@ -227,12 +237,18 @@ class SampleWorker {
                 } else
                     ++it;
             }
-            // One evaluation pass per foreground epoch; a resumed request cancels it.
+            // One ordinary pass per foreground epoch; only explicit bounded
+            // continuations schedule another pass without new observations.
             // A transient idle-owner guard does not change request generation. It
             // must retry after release instead of permanently parking at max(). Real
             // foreground/pressure is still caught above and restarts the idle dwell.
+            continuations = std::move(next_continuations);
+            continuation_only = !interrupted && !continuations.empty();
+            // Discovery alone may continue without new traffic, but only its
+            // requested banks and after another idle dwell (never a busy loop).
             idle_since = interrupted ? std::chrono::steady_clock::now() - std::chrono::seconds(2)
-                                     : std::chrono::steady_clock::time_point::max();
+                : continuation_only ? std::chrono::steady_clock::now()
+                                    : std::chrono::steady_clock::time_point::max();
         }
     }
     void work() noexcept {

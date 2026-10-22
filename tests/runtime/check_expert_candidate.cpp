@@ -1,4 +1,5 @@
 #include "deepseek4/expert_candidate_eval.h"
+#include "deepseek4/expert_sample_worker.h"
 #include "deepseek4/expert_candidate_store.h"
 #include "deepseek4/expert_sample_candidate.h"
 #include "ggml.h"
@@ -12,6 +13,80 @@
 #include <sys/wait.h>
 #include <unistd.h>
 using namespace luce::deepseek4::quantization;
+// Exercise the production worker scheduling with a real bounded filesystem cursor.
+static void check_idle_discovery(const std::filesystem::path &root,
+                                 const Provenance &expected, const std::string &id,
+                                 bool interrupt, bool stop_pending = false) {
+  using namespace luce::deepseek4::maintenance;
+  using namespace std::chrono;
+  auto state = std::make_shared<IdleState>();
+  state->foreground = 1;
+  SampleWorker worker(state);
+  CandidateDiscoveryCursor cursor;
+  std::atomic<int> slices{0}, unrelated{0};
+  std::atomic<bool> found{false};
+  worker.set_evaluator([&](const SampleBatch &batch, const IdleLease &lease) {
+    if (batch.expert != expected.expert) { ++unrelated; return false; }
+    auto part = discover_candidate_slice(cursor, root, expected,
+                                         [&] { return !lease.cancelled(); });
+    assert(part.error.empty());
+    for (const auto &candidate : part.candidates) {
+      assert(candidate.id == id);
+      auto value = load_candidate(root, candidate.id, expected,
+                                  [&] { return !lease.cancelled(); });
+      assert(!value.accepted);
+      found = true;
+    }
+    ++slices;
+    if (!found && !part.scan_complete) throw IdleContinuation();
+    return false;
+  });
+  ds41_sample_record record{};
+  record.sequence = record.request_hash = record.position = 1;
+  std::fill(std::begin(record.ids), std::end(record.ids), -1);
+  record.ids[0] = expected.expert;
+  record.ids[1] = (expected.expert + 1) % 384;
+  record.routing[0] = record.routing[1] = .1f;
+  record.values[0] = .25f;
+  assert(worker.offer(expected.layer, 1, record));
+  auto wait = [&](auto predicate) {
+    const auto deadline = steady_clock::now() + seconds(8);
+    while (!predicate() && steady_clock::now() < deadline)
+      std::this_thread::sleep_for(milliseconds(10));
+    assert(predicate());
+  };
+  state->foreground = 0;
+  ++state->generation;
+  worker.wake();
+  wait([&] { return slices.load() == 1; });
+  if (stop_pending) {
+    const auto before = steady_clock::now();
+    worker.shutdown();
+    assert(steady_clock::now() - before < milliseconds(500));
+    assert(slices == 1 && !found);
+    return;
+  }
+  if (interrupt) {
+    state->foreground = 1;
+    ++state->generation;
+    worker.wake();
+    std::this_thread::sleep_for(milliseconds(2200));
+    assert(slices == 1 && !found);
+    state->foreground = 0;
+    ++state->generation;
+    worker.wake();
+  }
+  wait([&] { return found.load(); });
+  assert(slices == 2);
+  // Missing cohorts are revisited only after real foreground, never by the
+  // other expert's discovery continuation.
+  assert(unrelated == (interrupt ? 2 : 1));
+  std::this_thread::sleep_for(milliseconds(2200));
+  assert(slices == 2);
+  const auto before = steady_clock::now();
+  worker.shutdown();
+  assert(steady_clock::now() - before < milliseconds(500));
+}
 static void check_resumable_discovery(const std::filesystem::path &original,
                                      const std::string &original_id,
                                      const Provenance &source) {
@@ -64,6 +139,9 @@ static void check_resumable_discovery(const std::filesystem::path &original,
   assert(slice.candidates.size() == 1 && slice.candidates[0].id == selected);
   auto loaded = load_candidate(root, selected, expected, [] { return true; });
   assert(!loaded.accepted); // Discovery/authentication never restores approval.
+  check_idle_discovery(root, expected, selected, false);
+  check_idle_discovery(root, expected, selected, true);
+  check_idle_discovery(root, expected, selected, false, true);
   auto scan = [&](const Provenance &binding) {
     std::vector<StoredCandidate> found;
     bool complete = false;

@@ -208,7 +208,7 @@ struct WorkerBridge {
             return false;
         if (!choice.candidate && !discovery.scan_complete) {
             registry.record_maintenance_verdict(batch.layer, batch.expert, "restart_discovery_pending");
-            return false; // Yield; later admitted slices resume without rebuilding candidates.
+            throw IdleContinuation(); // Unwind scratch, then schedule a bounded idle retry.
         }
         std::string reused_id = std::move(choice.id);
         std::optional<quantization::Candidate> candidate = std::move(choice.candidate);
