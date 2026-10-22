@@ -190,7 +190,12 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
             experts, tokens, routes, 1, routes, 1, stream))
         ggml_cuda_launch_mm_ids_helper(ids, ids_src, ids_dst, bounds,
             experts, tokens, routes, 1, routes, 1, stream);
-    mmb_build_desc2<<<1, 1024, 0, stream>>>(bounds, big, small, experts, w.big_tiles, w.small_tiles, 128, 64, 128);
+    // Reserved operator parameter is used only by the synthetic tile-policy probe.
+    // Zero keeps the production policy. All policies fit the existing workspace:
+    // big_tiles bounds ceil(rows/128) plus one tail per expert.
+    const int threshold = ggml_ds41_bulk_big_threshold(op->op_params[GGML_DS41_BULK_TILE_POLICY_PARAM]);
+    GGML_ASSERT(threshold == 64 || threshold == 65 || threshold == 96 || threshold == 128);
+    mmb_build_desc2<<<1, 1024, 0, stream>>>(bounds, big, small, experts, w.big_tiles, w.small_tiles, 128, 64, threshold);
     const dim3 big_inter((inter + 63) / 64, w.big_tiles), small_inter((inter + 63) / 64, w.small_tiles);
     const dim3 big_dim((dim + 63) / 64, w.big_tiles), small_dim((dim + 63) / 64, w.small_tiles);
     constexpr int IQ2 = 32 + GGML_TYPE_IQ2_XXS, Q2 = 32 + GGML_TYPE_Q2_K;

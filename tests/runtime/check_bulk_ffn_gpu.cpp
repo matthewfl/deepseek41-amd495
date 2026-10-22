@@ -4,6 +4,7 @@
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
+#include "ggml-ds41-bulk.h"
 #include <hip/hip_runtime.h>
 #include <cassert>
 #include <chrono>
@@ -32,6 +33,7 @@ int main(int argc,char **argv) {
     auto ptr=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,e,6);
     auto format=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,e);
     auto bulk=ggml_ds41_bulk_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f);
+
     auto one_x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,1);
     auto one_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,r,1);
     auto one_routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,r,1);
@@ -85,6 +87,8 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
     for(int scenario=0;scenario<3;++scenario) {
+      for(int policy : (argc>4 && std::atoi(argv[4])==-1 ? std::vector<int>{128,65,96} : std::vector<int>{argc>4?std::atoi(argv[4]):0})) {
+        bulk->op_params[GGML_DS41_BULK_TILE_POLICY_PARAM] = policy;
         std::vector<uint8_t> formats(e);
         for(int expert=0;expert<e;++expert) {
             bool fp4=scenario==0||(scenario==2&&expert%2==0);
@@ -116,10 +120,11 @@ int main(int argc,char **argv) {
             energy+=double(expected[i])*expected[i];
         }
         double nmse=error/std::max(energy,1e-20);
-        std::cout<<"scenario="<<scenario<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
+        std::cout<<"scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
         // WMMA accumulation and compact BF16 input differ from GEMV accumulation;
         // this is a numerical error screen, not a bitwise identity assertion.
         assert(nmse<.002);
+      }
     }
     ggml_backend_synchronize(backend);
     for(auto p:allocations)assert(hipFree(p)==hipSuccess);

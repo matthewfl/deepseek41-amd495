@@ -1,0 +1,113 @@
+# Bulk FFN descriptor tile experiment
+
+The bulk FFN now selects its existing BN128 tile at 65 routed rows per expert,
+previously 128. Counts 65--127 replace two BN64 tiles with one BN128 tile.
+The padded row count stays 128, while each weight tile is decoded/read once
+instead of twice. Counts below 65 and at least 128 retain their prior schedule.
+The gate/up large kernel already uses the paired BM128 implementation; enabling
+that implementation again would not be an additional optimization.
+
+There is no weight codec, BF16 boundary, routing arithmetic, persistent storage,
+workspace admission, stream or expert-reader lifecycle change. Both descriptor
+classes retain their existing workspace upper bounds. A reserved internal
+operator parameter permits the standalone synthetic probe to compare 64, 65, 96
+and 128 without creating a runtime/server configuration option. Zero selects 65.
+Threshold 64 is deliberately not the production policy: an expert receiving
+exactly 64 routes would gain padded arithmetic without avoiding a weight load.
+
+## Synthetic component evidence
+
+Measurements on AMD495/gfx1151, 2026-10-21, use the complete `DS41_BULK_FFN`
+operator with D=5120, H=2304, E=384, T=3072 and six routes. Compact IQ2_XXS gate/up
+and Q2_K down weights occupy separately allocated resident expert addresses.
+Expert payload values are identical across experts; this isolates tile behavior
+and is not a quality test or a substitute for varied expert/version ownership
+fixtures. Inputs are deterministic F32 values. The sixth route has zero weight,
+which the operator retains in its routing schedule. No model/server was loaded.
+
+Each policy receives two warmups and 15 timed samples. Samples interleave the
+four policies with a rotating order and synchronize each complete graph
+execution. Allocation, upload, output comparison and the CPU oracle are outside
+the timing. The shared GPU lock is held, with no tracing enabled.
+
+| Route distribution | Tiles, 128 -> 65 | Median ms, 128 | Median ms, 65 | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Uniform all 384 experts (48 rows/expert) | 384 -> 384 | 133.721 | 134.241 | identical schedule; +0.4% timing noise |
+| Moderate skew (48 experts at 96 rows) | 336 -> 288 | 124.420 | 115.382 | 7.3% |
+| 192 active experts (96 rows/expert) | 384 -> 192 | 131.758 | 96.439 | 26.8% |
+| 256 active experts (72 rows/expert) | 512 -> 256 | 146.077 | 107.672 | 26.3% |
+
+Threshold 96 misses the 72-row case: its median was 146.811 ms. Threshold 64
+performs similarly to 65 in these cases but unnecessarily widens exactly-64-row
+experts. Thus 65 is the useful boundary, rather than a general request to make
+all expert tiles wider.
+
+All full outputs from thresholds 64/65/96/128 were bit-identical. An independent
+CPU oracle decodes compact weights, applies the bulk BF16 weight/input/hidden
+boundaries, evaluates gate/up/SiLU/down, then route weighting and shared combine
+for the first, middle and final token. At T=3072 the oracle NMSE was 4.06e-8 and
+maximum absolute error 0.00490 against peak 16.26, satisfying NMSE <1e-5 and error
+<1% of peak.
+
+An earlier T=1023 run compared 128/64/96 with 15 interleaved samples. Uniform,
+moderate-skew and 192-active distributions had every expert below 65 routes,
+so the schedules remain identical under 65 as well. Old/new medians were
+102.143/101.757, 62.437/62.421 and 53.145/53.145 ms. Oracle NMSE was 1.52e-7 and
+maximum error 0.0080 against peak 15.40.
+
+The existing mixed native/compact fixture separately checks production widths
+D=5120/H=2304 with eight experts and either 72 or 96 rows/expert. Each policy
+passes its sampled differential numerical screen against the existing adaptive
+operator. These are means of five complete operator executions, sequential
+policy batches; the larger interleaved experiment above is the main timing
+qualification.
+
+| Rows/expert / codec | Mean ms, 128 | Mean ms, 65 | Differential NMSE |
+| --- | ---: | ---: | ---: |
+| 72 / native FP4 | 10.575 | 7.093 | 1.02e-7 |
+| 72 / compact | 5.240 | 3.857 | 1.34e-4 |
+| 72 / mixed | 7.862 | 5.741 | 1.22e-4 |
+| 96 / native FP4 | 10.806 | 7.716 | 9.56e-8 |
+| 96 / compact | 5.753 | 4.435 | 1.21e-4 |
+| 96 / mixed | 8.194 | 6.272 | 1.16e-4 |
+
+These NMSE values are unchanged across policies. Compact bulk and adaptive
+operators deliberately have different established BF16/Q8 boundaries; the
+independent decoded bulk CPU oracle above supplies the tighter arithmetic check.
+The default-policy D=H=256/T=128 mixed fixture also passes all codec scenarios.
+
+Timing noise is visible even for unchanged schedules. Earlier noninterleaved
+batches varied by roughly 15%; the interleaved uniform control above varies by
+less than 1% between policy medians. Actual model routing histograms have not
+been captured. These component measurements establish an opportunity for medium
+expert counts, not a predicted whole-prompt saving or proof of 500 TPS. A normal,
+fully resident complete64K server control remains required.
+
+An initial D=5120/H=2048/E=256 exploratory run is excluded from these results
+because its topology differs from the model.
+
+## Reproduction
+
+Build the optional benchmark target with `DS41_BUILD_BENCHMARKS=ON`:
+
+```sh
+cmake --build build/server --target ds41-bench-bulk-tiles -j32
+flock ~/.cache/ds41-gpu.lock build/server/ds41-bench-bulk-tiles 5120 2304 3072 384 15
+```
+
+The optional fourth argument of `ds41-gpu-bulk-ffn` selects a test-only threshold;
+`-1` checks 128, 65 and 96. No argument preserves the production policy:
+
+```sh
+flock ~/.cache/ds41-gpu.lock build/server/ds41-gpu-bulk-ffn 5120 2304 96 -1
+flock ~/.cache/ds41-gpu.lock build/server/ds41-gpu-bulk-ffn 5120 2304 128 -1
+```
+
+Raw local evidence is in `~/.cache/ds41-runs/prefill-tiles-20261021/`, principally
+`final-interleaved-3072.log`, `interleaved-1023.log`,
+`final-production-width-72routes.log`, `final-production-width-96routes.log`,
+`final-default-small.log` and `backend.sha256`.
+The isolated implementation workspace is
+`~/.cache/ds41-worktrees/prefill-tiles/`. Its final build recompiled `mmb.cu` and
+linked an isolated HIP backend against unchanged backend objects from source
+commit `035bff5`; the root build outputs were not modified.
