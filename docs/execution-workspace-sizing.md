@@ -198,12 +198,16 @@ Post-materialization re-admission then applies when the loader established full
 coverage.
 If the admitted 3,072-row topology no longer fits with complete baseline coverage,
 startup derives the same authenticated graph-owner bounds at the existing
-2,048-row topology and selects it only if a fresh physical sample fits. It
+2,048-row topology. A fresh physical sample reports whether it preserves complete
+baseline coverage. The smaller topology is also selected if partial coverage
+remains necessary, reducing the deficit that ordinary MTP admission must cover.
+It
 updates the execution floor, kernel-pool ceiling and prefill row ceiling together
 before binding owners. Context capacity, two serving slots, KV encoding,
 speculation and compact expert coverage are preserved. Fixed KV, checkpoint,
-transport and MTP workspace buckets do not shrink. If that topology does not fit, existing
-bounded partial-residency admission remains the fallback and is reported.
+transport and MTP workspace buckets do not shrink. When complete coverage cannot
+fit, existing bounded partial-residency admission remains the fallback and is
+reported without bypassing its physical allocation checks.
 
 This changes actual graph topology rather than lowering a guessed memory
 allowance. The opaque platform reservation receives no assumed physical credit;

@@ -1483,54 +1483,56 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
             : (spec_requested_ && legacy_draft ? legacy_draft : "");
         if (!catalog || !*catalog || draft_path.empty())
             throw std::logic_error("derived workspace lost authenticated startup sources");
-        auto draft = PreparedDSparkDescriptors::load(draft_path, catalog, PlacementBackend::Hip);
-        PreparedModelDescriptorRequest request;
-        request.slots = cfg_.max_concurrency;
-        request.max_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
-        if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
-                cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0,
-                request.physical_blocks))
-            throw std::runtime_error("physical re-admission paged geometry invalid");
-        request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(
-            ggml_backend_name(backend_));
-        request.capture_layers = draft->drafter().capture_layer_ids;
-        auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
-        const auto buft = ggml_backend_get_default_buffer_type(backend_);
         const int previous_rows = w_.admitted_prefill_max_rows;
-        for (int rows : {2048}) {
-            if (rows >= previous_rows)
-                continue;
-            const auto execution = size_startup_execution_working_set(*target, *draft, buft, rows);
-            if (!execution.complete)
-                throw std::runtime_error("physical re-admission sizing incomplete: " + execution.reason);
-            const auto floor = luce::deepseek4::workspace_add(execution.execution_floor,
-                w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0);
-            // Metadata construction may itself change host use. Authorize the
-            // complete promise from a fresh sample, never the earlier sample.
-            release_unused_host_heap();
-            sample = LinuxPressureProbe{}.sample();
-            available = std::min(sample.available, sample.cgroup_headroom);
-            if (!fits(floor))
-                continue;
-            if (!w_.adaptive_runtime->baseline_ready())
-                return true; // Genuine pressure took coverage during metadata sizing.
-            const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
-            std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
-                "rows=%d previous_capacity=%llu capacity=%llu future_nonworkspace=%llu "
-                "host_guard=8589934592 baseline_preserved=1\n",
-                (unsigned long long)available, previous_rows, rows,
-                (unsigned long long)w_.admitted_workspace_capacity,
-                (unsigned long long)capacity, (unsigned long long)future);
-            w_.admitted_execution_floor = floor;
-            w_.admitted_workspace_capacity = capacity;
-            w_.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
-            w_.admitted_prefill_max_rows = rows;
+        if (previous_rows <= 2048) {
+            std::fprintf(stderr, "[ds41-physical-readmission] smallest topology already selected; "
+                "retaining bounded partial-residency admission\n");
             return true;
         }
-        // Existing partial-residency/MTP admission remains the bounded fallback
-        // when even the smallest qualified complete-baseline topology cannot fit.
-        std::fprintf(stderr, "[ds41-physical-readmission] no complete-baseline topology fits; "
-            "retaining existing bounded partial-residency admission\n");
+        StartupExecutionWorkingSet execution;
+        {
+            auto draft = PreparedDSparkDescriptors::load(draft_path, catalog, PlacementBackend::Hip);
+            PreparedModelDescriptorRequest request;
+            request.slots = cfg_.max_concurrency;
+            request.max_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
+            if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
+                    cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0,
+                    request.physical_blocks))
+                throw std::runtime_error("physical re-admission paged geometry invalid");
+            request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(
+                ggml_backend_name(backend_));
+            request.capture_layers = draft->drafter().capture_layer_ids;
+            auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
+            execution = size_startup_execution_working_set(*target, *draft,
+                ggml_backend_get_default_buffer_type(backend_), 2048);
+            if (!execution.complete)
+                throw std::runtime_error("physical re-admission sizing incomplete: " + execution.reason);
+        }
+        const auto floor = luce::deepseek4::workspace_add(execution.execution_floor,
+            w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0);
+        if (floor >= w_.admitted_execution_floor)
+            throw std::logic_error("smaller topology must reduce the derived execution floor");
+        // Temporary metadata and sizing arenas are gone before authorizing the
+        // future promise. A smaller real topology still minimizes baseline loss
+        // when no complete-baseline topology fits. Existing MTP admission must
+        // retire actual baseline bytes for any remaining physical deficit.
+        release_unused_host_heap();
+        sample = LinuxPressureProbe{}.sample();
+        available = std::min(sample.available, sample.cgroup_headroom);
+        if (fits(w_.admitted_execution_floor) && w_.adaptive_runtime->baseline_ready())
+            return true; // Actual heap release or host recovery preserved the larger topology.
+        const bool preserve_baseline = fits(floor) && w_.adaptive_runtime->baseline_ready();
+        const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
+        std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
+            "rows=%d previous_capacity=%llu capacity=%llu future_nonworkspace=%llu "
+            "host_guard=8589934592 baseline_preserved=%d\n",
+            (unsigned long long)available, previous_rows, execution.maximum_prefill_rows,
+            (unsigned long long)w_.admitted_workspace_capacity,
+            (unsigned long long)capacity, (unsigned long long)future, int(preserve_baseline));
+        w_.admitted_execution_floor = floor;
+        w_.admitted_workspace_capacity = capacity;
+        w_.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+        w_.admitted_prefill_max_rows = execution.maximum_prefill_rows;
         return true;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "[ds41-physical-readmission] failed closed: %s\n", error.what());

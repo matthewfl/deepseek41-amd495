@@ -135,6 +135,16 @@ int main() {
     assert(large_partial.baseline.partial && large_partial.baseline.resident_limit == 48 * GiB);
     assert(!smaller_full.baseline.partial && smaller_full.baseline.resident_limit == 50 * GiB);
     assert(startup_workspace_fixed_bytes(smaller_full.workspace) == fixed_workspace);
+    // When neither topology fits full coverage, the smaller real working set
+    // still preserves more experts; holding the larger promise is needless loss.
+    const uint64_t partial_host = immutable + fixed_workspace + 30 * GiB + 8 * GiB;
+    const auto larger_missing = admit_startup_workspace(derived, partial_host, immutable,
+        50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    const auto fewer_missing = admit_startup_workspace(smaller_topology, partial_host, immutable,
+        50 * GiB, 5 * GiB, StartupWorkspacePreference::floor_only);
+    assert(larger_missing.baseline.partial && fewer_missing.baseline.partial);
+    assert(larger_missing.baseline.resident_limit == 28 * GiB);
+    assert(fewer_missing.baseline.resident_limit == 30 * GiB);
     // The original floor cannot fit even the minimum layer, while the smaller
     // topology safely admits it without relaxing immutable/host reservations.
     const auto minimum_only = admit_startup_workspace(smaller_topology,
