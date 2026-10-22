@@ -40,6 +40,7 @@ ds41_cpu_test(ds41-reserve-only-replacement tests/runtime/check_reserve_only_rep
 ds41_cpu_test(ds41-baseline-startup-admission tests/runtime/check_baseline_startup_admission.cpp)
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 ds41_cpu_test(ds41-binary-vocab tests/runtime/check_binary_vocab.cpp)
+ds41_cpu_test(ds41-binary-indexer tests/runtime/check_binary_indexer.cpp)
 ds41_cpu_test(ds41-reusable-graph-metadata tests/runtime/check_reusable_graph_metadata.cpp)
 target_link_libraries(ds41-reusable-graph-metadata PRIVATE ggml-cpu)
 ds41_cpu_test(ds41-dspark-request-progress tests/runtime/check_dspark_request_progress.cpp)

@@ -276,6 +276,7 @@ static enum ggml_status ds4_fused_graph_compute(
             status = GGML_STATUS_FAILED;
         }
     }
+    if(status==GGML_STATUS_SUCCESS) ds41_record_indexer_graph(fg.sg.gf);
     return status;
 }
 

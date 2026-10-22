@@ -642,6 +642,9 @@ extern "C" {
         GGML_OP_DS41_VOCAB_PACK, // Startup BF16 -> packed binary vocabulary
         GGML_OP_DS41_VOCAB_TOP1, // Greedy-only shortlist + original BF16 rerank
 
+        GGML_OP_DS41_INDEXER_PACK, // Graph-owned binary sign/scale index-key copy
+        GGML_OP_DS41_INDEXER_TOPK, // Approximate shortlist + original exact scorer
+
         GGML_OP_COUNT,
     };
 
@@ -3538,6 +3541,17 @@ extern "C" {
     GGML_API struct ggml_tensor * ggml_ds41_vocab_top1(struct ggml_context * ctx,
             struct ggml_tensor * weights, struct ggml_tensor * packed,
             struct ggml_tensor * queries, int candidates);
+
+    // Binary indexer preserves the model's weighted-ReLU per-head score in
+    // reranking. Keys are original F16 QAT values; no KV attention changes.
+    GGML_API struct ggml_tensor * ggml_ds41_indexer_pack(struct ggml_context * ctx,
+            struct ggml_tensor * keys);
+    GGML_API struct ggml_tensor * ggml_ds41_indexer_topk(struct ggml_context * ctx,
+            struct ggml_tensor * q, struct ggml_tensor * head_weights,
+            struct ggml_tensor * keys, struct ggml_tensor * packed_keys,
+            struct ggml_tensor * visibility_mask, struct ggml_tensor * row_map,
+            struct ggml_tensor * candidate_blocks, int kv_start, int ratio,
+            int candidates, int top_k, bool tokenwise, int candidate_block_size);
 
     // custom operators
 

@@ -1,3 +1,4 @@
+#include "deepseek4_indexer_policy.h"
 #include "deepseek4_vocab.h"
 #include "paged_mtp_target_memory.h"
 #include "paged_verifier_working_set.h"
@@ -148,6 +149,58 @@ ggml_tensor * deepseek4_indexed_attention_rows(
 }
 
 namespace {
+static int ds41_binary_indexer_candidates() {
+    static const int value=[] {
+        const char *raw=std::getenv("LUCE_DS41_INDEXER_BINARY_CANDIDATES");
+        if(!raw || !*raw) return 0;
+        char *end=nullptr; const long parsed=std::strtol(raw,&end,10);
+        if(!end || *end || parsed<0 || parsed>65536) {
+            std::fprintf(stderr,"[ds41-indexer] invalid candidates=%s; preserving exact scorer\n",raw);
+            return 0;
+        }
+        std::fprintf(stderr,"[ds41-indexer] mode=%s candidates=%ld max_query_columns=5 "
+            "candidate_producer_exact=1 per_call_key_pack=1\n",parsed?"binary":"exact",parsed);
+        return int(parsed);
+    }();
+    return value;
+}
+// Called only after an actual successful graph execution, including replay.
+// Statistics count scorer work, not attention KV reads or model token count.
+static void ds41_record_indexer_graph(ggml_cgraph *graph) {
+    const char *audit=std::getenv("LUCE_DS41_INDEXER_AUDIT");
+    if(!ds41_binary_indexer_candidates() && !(audit && std::strcmp(audit,"1")==0))return;
+    static std::atomic<uint64_t> binary_calls{0},binary_queries{0},binary_pairs{0},rerank_pairs{0},packed_rows{0};
+    static std::atomic<uint64_t> exact_calls{0},exact_queries{0},exact_pairs{0},forward_calls{0};
+    bool seen=false, first_binary=false;
+    for(int i=0;i<ggml_graph_n_nodes(graph);++i) {
+        const auto *node=ggml_graph_node(graph,i);
+        if(node->op==GGML_OP_DS41_INDEXER_PACK) {packed_rows+=uint64_t(node->src[0]->ne[1]);seen=true;}
+        if(node->op==GGML_OP_DS41_INDEXER_TOPK) {
+            const auto queries=uint64_t(node->src[0]->ne[2]);
+            const auto rows=uint64_t(node->src[5]?node->src[5]->ne[0]:node->src[2]->ne[1]);
+            if(++binary_calls==1)first_binary=true;
+            binary_queries+=queries;binary_pairs+=rows*queries;
+            int32_t shortlist=0;
+            std::memcpy(&shortlist,node->op_params+2,sizeof(shortlist));
+            rerank_pairs+=uint64_t(shortlist)*queries;seen=true;
+        } else if(node->op==GGML_OP_DS4_INDEXER_SCORE) {
+            const auto queries=uint64_t(node->src[0]->ne[2]);
+            const auto rows=uint64_t(node->src[4]?node->src[4]->ne[0]:node->src[2]->ne[1]);
+            ++exact_calls;exact_queries+=queries;exact_pairs+=rows*queries;seen=true;
+        }
+    }
+    if(!seen)return;
+    ++forward_calls;
+    if(first_binary || forward_calls==1 || (audit && std::strcmp(audit,"1")==0) || forward_calls%64==0)
+        std::fprintf(stderr,"[ds41-indexer] executed_binary_calls=%llu binary_query_columns=%llu "
+            "binary_key_query_pairs=%llu exact_rerank_pairs=%llu packed_key_rows=%llu "
+            "fallback_exact_calls=%llu exact_query_columns=%llu exact_key_query_pairs=%llu\n",
+            (unsigned long long)binary_calls,(unsigned long long)binary_queries,
+            (unsigned long long)binary_pairs,(unsigned long long)rerank_pairs,
+            (unsigned long long)packed_rows,(unsigned long long)exact_calls,
+            (unsigned long long)exact_queries,(unsigned long long)exact_pairs);
+}
+
 static bool ds4_severe_pressure_cancel(const DeepSeek4Weights &weights) {
 #if defined(LUCE_BACKEND_HIP)
     return weights.adaptive_runtime && weights.adaptive_runtime->inference_poisoned();
@@ -2175,32 +2228,59 @@ ggml_tensor * deepseek4_build_indexer_topk(
     // eliminating the old 16-token tile's 15/16 wasted work at n_scored=1.
     // A live visibility mask also makes padded decode graphs safe to replay as
     // compressed rows are appended within the padding stride.
-    ggml_tensor * scores = compressed_row_map
-        ? ggml_ds4_indexer_score_tokenwise_mapped(ctx, index_q, head_weights, comp,
-            compressed_row_map, visibility_mask, kv_start + first_scored, ratio)
-        : ggml_ds4_indexer_score_masked(ctx, index_q, head_weights, comp,
-            visibility_mask, kv_start + first_scored, ratio);
-    retain_indexer(scores, "ds41-index-scores");
-    // Candidate blocks (model.py Indexer.forward): only once a query can see
-    // more rows than the candidate blocks hold does the restriction change
-    // anything, and the source and its readers see the same rows.
-    ggml_tensor * ranked = nullptr;
-    if (candidates && n_comp > w.candidate_topk_blocks * w.candidate_block_size) {
-        // A query that sees that many rows is far past the identity prefix.
-        GGML_ASSERT(first_scored == 0);
-        if (candidates->source) {
-            candidates->blocks = deepseek4_candidate_blocks(
-                ctx, scores, rope_pos, ratio, w.candidate_topk_blocks, w.candidate_block_size);
-        } else if (candidates->blocks) {
-            GGML_ASSERT(candidates->blocks->ne[0] == w.candidate_topk_blocks &&
-                        candidates->blocks->ne[1] == n_tokens);
-            // The mask op writes a new tensor: it stands in for the copy below.
-            ranked = deepseek4_restrict_to_candidate_blocks(
-                ctx, scores, ggml_cont(ctx, candidates->blocks), w.candidate_block_size);
+    retain_indexer(comp, "ds41-index-keys");
+    const bool restricted_blocks = candidates &&
+        n_comp > w.candidate_topk_blocks * w.candidate_block_size;
+    const int binary_candidates=ds41_binary_indexer_candidates();
+#if defined(GGML_USE_HIP) || defined(LUCE_BACKEND_HIP)
+    // Null backend denotes metadata-only capacity sizing; a physical CPU
+    // backend must retain the exact scorer instead of requesting HIP kernels.
+    const bool binary_backend = !w.backend || ggml_backend_is_cuda(w.backend);
+#else
+    const bool binary_backend = false;
+#endif
+    const bool binary_eligible=binary_backend && deepseek4_binary_indexer_eligible(
+        n_comp,n_scored,binary_candidates,top_k,restricted_blocks && candidates->source);
+    ggml_tensor * selected = nullptr;
+    if(binary_eligible) {
+        // Repacking once per executed graph is deliberately stateless: appended,
+        // overwritten, rolled-back and restored keys cannot leave stale signs.
+        // Query columns share the packed copy; its lifetime/scratch is gallocr-owned.
+        auto *packed=ggml_ds41_indexer_pack(ctx,comp);
+        auto *blocks=restricted_blocks && candidates->blocks
+            ? ggml_cont(ctx,candidates->blocks) : nullptr;
+        selected=ggml_ds41_indexer_topk(ctx,index_q,head_weights,comp,packed,
+            visibility_mask,compressed_row_map,blocks,kv_start+first_scored,ratio,
+            binary_candidates,top_k,compressed_row_map!=nullptr,w.candidate_block_size);
+        retain_indexer(selected,"ds41-index-binary-selected");
+    } else {
+        ggml_tensor * scores = compressed_row_map
+            ? ggml_ds4_indexer_score_tokenwise_mapped(ctx, index_q, head_weights, comp,
+                compressed_row_map, visibility_mask, kv_start + first_scored, ratio)
+            : ggml_ds4_indexer_score_masked(ctx, index_q, head_weights, comp,
+                visibility_mask, kv_start + first_scored, ratio);
+        retain_indexer(scores, "ds41-index-scores");
+        // Candidate blocks (model.py Indexer.forward): only once a query can see
+        // more rows than the candidate blocks hold does the restriction change
+        // anything, and the source and its readers see the same rows.
+        ggml_tensor * ranked = nullptr;
+        if (candidates && n_comp > w.candidate_topk_blocks * w.candidate_block_size) {
+            // A query that sees that many rows is far past the identity prefix.
+            GGML_ASSERT(first_scored == 0);
+            if (candidates->source) {
+                candidates->blocks = deepseek4_candidate_blocks(
+                    ctx, scores, rope_pos, ratio, w.candidate_topk_blocks, w.candidate_block_size);
+            } else if (candidates->blocks) {
+                GGML_ASSERT(candidates->blocks->ne[0] == w.candidate_topk_blocks &&
+                            candidates->blocks->ne[1] == n_tokens);
+                // The mask op writes a new tensor: it stands in for the copy below.
+                ranked = deepseek4_restrict_to_candidate_blocks(
+                    ctx, scores, ggml_cont(ctx, candidates->blocks), w.candidate_block_size);
+            }
         }
+        selected = ggml_top_k(
+            ctx, ranked ? ranked : ggml_cont(ctx, scores), top_k);
     }
-    ggml_tensor * selected = ggml_top_k(
-        ctx, ranked ? ranked : ggml_cont(ctx, scores), top_k);
     if (first_scored == 0) return selected;
 
     ggml_tensor * identity = ggml_new_tensor_2d(
@@ -10320,6 +10400,7 @@ static int ds4_try_layer_major_prefill(
                 GGML_STATUS_SUCCESS) {
                 return fail("cached compute failed", il);
             }
+            ds41_record_indexer_graph(layer.gf);
             if (telemetry) {
                 telemetry->full_graph_compute_us += ds4_elapsed_us(
                     compute_t0, Ds4TimingClock::now());
@@ -10578,6 +10659,7 @@ static int ds4_try_layer_major_prefill(
             if (!cached_layer) quality_ggml_free(ctx);
             return fail("compute failed", il);
         }
+        ds41_record_indexer_graph(gf);
         if (telemetry) {
             telemetry->full_graph_compute_us += ds4_elapsed_us(
                 compute_t0, Ds4TimingClock::now());

@@ -1,3 +1,4 @@
+#include "ggml-ds41-indexer.h"
 #include "ggml-ds41-bulk.h"
 #define _CRT_SECURE_NO_DEPRECATE // Disables "unsafe" warnings on Windows
 #define _USE_MATH_DEFINES // For M_PI on MSVC
@@ -1234,9 +1235,11 @@ static const char * GGML_OP_NAME[GGML_OP_COUNT] = {
     "DS41_BULK_FFN",
     "DS41_VOCAB_PACK",
     "DS41_VOCAB_TOP1",
+    "DS41_INDEXER_PACK",
+    "DS41_INDEXER_TOPK",
 };
 
-static_assert(GGML_OP_COUNT == 118, "GGML_OP_COUNT != 118");
+static_assert(GGML_OP_COUNT == 120, "GGML_OP_COUNT != 120");
 
 static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "none",
@@ -1375,9 +1378,11 @@ static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "ds41_bulk_ffn(x,ids,w,descriptors,shared)",
     "ds41_vocab_pack(w)",
     "ds41_vocab_top1(w,p,q)",
+    "ds41_indexer_pack(keys)",
+    "ds41_indexer_topk(q,w,keys,packed,mask,map,blocks)",
 };
 
-static_assert(GGML_OP_COUNT == 118, "GGML_OP_COUNT != 118");
+static_assert(GGML_OP_COUNT == 120, "GGML_OP_COUNT != 120");
 
 static_assert(GGML_OP_POOL_COUNT == 2, "GGML_OP_POOL_COUNT != 2");
 
@@ -10251,4 +10256,44 @@ struct ggml_tensor * ggml_ds41_vocab_top1(struct ggml_context * ctx,
     result->src[0] = weights; result->src[1] = packed; result->src[2] = queries;
     ggml_set_op_params_i32(result, 0, candidates);
     return ggml_view_1d(ctx, result, queries->ne[1], 0);
+}
+
+struct ggml_tensor * ggml_ds41_indexer_pack(struct ggml_context *ctx, struct ggml_tensor *keys) {
+    GGML_ASSERT(keys->type == GGML_TYPE_F16 && keys->ne[0] == 128);
+    GGML_ASSERT(ggml_is_matrix(keys) && ggml_is_contiguous(keys));
+    struct ggml_tensor *result=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5,keys->ne[1]);
+    result->op=GGML_OP_DS41_INDEXER_PACK; result->src[0]=keys;
+    return result;
+}
+struct ggml_tensor * ggml_ds41_indexer_topk(struct ggml_context *ctx,
+        struct ggml_tensor *q, struct ggml_tensor *head_weights,
+        struct ggml_tensor *keys, struct ggml_tensor *packed_keys,
+        struct ggml_tensor *visibility_mask, struct ggml_tensor *row_map,
+        struct ggml_tensor *candidate_blocks, int kv_start,int ratio,
+        int candidates,int top_k,bool tokenwise,int candidate_block_size) {
+    GGML_ASSERT((q->type==GGML_TYPE_F32 || q->type==GGML_TYPE_F16) && q->ne[0]==128);
+    GGML_ASSERT(q->ne[3]==1 && ggml_is_contiguous(q));
+    GGML_ASSERT(head_weights->type==GGML_TYPE_F32 && head_weights->ne[0]==q->ne[1] &&
+        head_weights->ne[1]==q->ne[2] && ggml_is_contiguous(head_weights));
+    GGML_ASSERT(keys->type==GGML_TYPE_F16 && keys->ne[0]==128 && ggml_is_matrix(keys) && ggml_is_contiguous(keys));
+    GGML_ASSERT(packed_keys->type==GGML_TYPE_F32 && packed_keys->ne[0]==5 &&
+        packed_keys->ne[1]==keys->ne[1] && ggml_is_contiguous(packed_keys));
+    GGML_ASSERT(!row_map || (row_map->type==GGML_TYPE_I32 && ggml_is_vector(row_map) && ggml_is_contiguous(row_map)));
+    const int64_t rows=row_map?row_map->ne[0]:keys->ne[1];
+    GGML_ASSERT(rows>0 && rows<=INT32_MAX && q->ne[1]<=INT32_MAX && q->ne[2]<=INT32_MAX);
+    GGML_ASSERT(top_k>0 && top_k<=candidates && candidates<=rows && kv_start>=0 && ratio>0);
+    GGML_ASSERT(!visibility_mask || (visibility_mask->type==GGML_TYPE_F32 &&
+        visibility_mask->ne[0]==rows && visibility_mask->ne[1]==q->ne[2] && ggml_is_contiguous(visibility_mask)));
+    GGML_ASSERT(!candidate_blocks || (candidate_blocks->type==GGML_TYPE_I32 &&
+        candidate_blocks->ne[1]==q->ne[2] && candidate_block_size>0 && ggml_is_contiguous(candidate_blocks)));
+    struct ggml_ds41_indexer_layout layout=ggml_ds41_indexer_layout_make(
+        (int)rows,(int)q->ne[1],(int)q->ne[2],candidates,top_k);
+    GGML_ASSERT(layout.bytes%sizeof(int32_t)==0 && layout.bytes<=INT64_MAX);
+    struct ggml_tensor *result=ggml_new_tensor_1d(ctx,GGML_TYPE_I32,(int64_t)(layout.bytes/sizeof(int32_t)));
+    result->op=GGML_OP_DS41_INDEXER_TOPK;
+    result->src[0]=q; result->src[1]=head_weights; result->src[2]=keys; result->src[3]=packed_keys;
+    result->src[4]=visibility_mask; result->src[5]=row_map; result->src[6]=candidate_blocks;
+    const int32_t params[]={kv_start,ratio,candidates,top_k,tokenwise?1:0,candidate_block_size};
+    ggml_set_op_params(result,params,sizeof(params));
+    return ggml_view_2d(ctx,result,top_k,q->ne[2],sizeof(int32_t)*(size_t)top_k,0);
 }
