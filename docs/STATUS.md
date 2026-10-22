@@ -20,12 +20,32 @@ worktree and is not part of the current server.
 
 The `feature-completion/` evidence directory records all nine passing focused
 checks (promotion, artifact discovery, pinned owner pool, immutable workspaces,
-rollback, HTTP lifecycle, HC mirrors, weight shutdown, and paged MTP). The current
-normal-policy process is running the cold/continued two-stream behavioral screen
-and bounded learning integration before final teardown. These are functional
-checks, not new 64K throughput measurements. After the feature gate, notify the
-user, then audit and profile the complete implementation and write its component
-budgets before resuming performance optimization.
+rollback, HTTP lifecycle, HC mirrors, weight shutdown, and paged MTP). Its normal
+full-server process (PID 1123681, native source `33f9e87`) passed both cold and
+continued two-stream `work-order-v1` behavioral screens; continuation witnessed
+two actual decoders. Cancellation followed by a fresh request also passed.
+
+Observed-input learning published expert 0/35 candidate
+`9723bda7daf6ed1feafb2a2a4cf087e854f2746c0a9d5162ce243887feae3c66`.
+Current/older held-out NMSE improved 0.137134076 → 0.130229382 and
+0.116267651 → 0.104117330. The GET response confirms version 1, its bound error
+0.130229382, and a finite promotion score; expert 1/85 separately exposes its
+measured 83,686,540 ns native-load cost. These are expert-local quality results,
+not whole-model agreement. The first 32-request cohort was inconclusive because
+fresh validation inputs were missing. One additional bounded 32-request tranche
+plus an owner probe established publication; both original records are retained.
+There was zero swap. Shutdown completed, but detach diagnosed exactly **five
+GraphBuffer owners / 4,820,992 bytes**; scratch, staging, PoolPhysical,
+HostPhysical and HostGraphBuffer were zero. The server is stopped. This narrows
+the remaining lifecycle defect; normal process exit does not qualify clean detach.
+
+A follow-up scheduling audit found another discovery boundary: a cursor's next
+slice must resume during idle time without needing more foreground traffic. A
+bounded worker-continuation fix is being qualified separately. Feature completion
+remains unclaimed until that integration and clean full-server teardown pass.
+These are functional checks, not new 64K throughput measurements. After the
+feature gate, notify the user, then audit and profile the complete implementation
+and write its component budgets before resuming performance optimization.
 
 - **Current normal 64K result:** native product `a29af4c` includes batched
   q2/q3 attention, four-checkpoint paged retention, width-cost persistence on
