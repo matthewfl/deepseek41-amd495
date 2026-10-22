@@ -292,3 +292,12 @@ These screens argue against assuming that a newer vendor API or a different
 launch geometry is automatically faster. Existing production choices already
 win several of these comparisons; further work needs a measured bottleneck and
 representative shapes rather than replacement for its own sake.
+
+
+**Existing dense BF16 matrix engine:** a later model-free screen tested both
+existing WT2 tile shapes on query B, output A/B and shared up/down at 1,023 and
+3,072 rows. Every case was slower than the current hipBLAS path. Both paths used
+BF16 operands/output with F32 accumulation; complete output comparisons had
+NMSE at most 4.61e-8. The profile-weighted subset of five 3,072-row shapes was
+3.73 times slower, not a whole-model estimate. No runtime change was selected.
+Evidence and arithmetic limitations: `~/.cache/ds41-runs/dense-wt2/report.md`.
