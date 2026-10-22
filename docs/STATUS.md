@@ -658,41 +658,34 @@ The smaller allowance is not a production default or a universal shape bound.
 
 ## Implemented system
 
-The actual active severe-pressure run started with 705,576,960 physical optional
-bytes, witnessed a live HTTP request at limit onset, retired the optional payload,
-and then physically reclaimed 2,348,974,080 baseline bytes after a source-owned
-empty-optional-ledger grant. The 64-token request completed; quiet recovery
-restored all baseline groups and zero swap throughout. The limit was restored in
-`finally`. The grant was not proven to overlap the live request, and this run did
-not exercise routed expert demand waits; earlier demand-path evidence remains
-separate. Evidence: `paged-attention-batch/cost-persistence/active-severe-pressure.json`
-and `final-metrics.json`. Subsequent normal SIGTERM exit again reported outstanding
-workspace tickets, so full teardown remains open.
+The feature lifecycle has real-server evidence: `feature-engram/server/` passed
+cold and continued two-stream behavioral screens, continuation with two actual
+decoders, cancellation followed by a fresh request, and strict shutdown. All
+7,680 baseline groups remained resident, with no demand waits or swap. Separate
+real-model evidence establishes observed-input learning, one cold-process
+same-ID reuse, committed cold rollback recovery, and optional-before-baseline
+severe reclamation followed by recovery. The pressure receipt was not proven to
+overlap the active request; that pressure run did not exercise demand waits.
+These limits remain distinct from the successful exceptional demand-path tests.
 
-The next coherent lifecycle build (`42db3e2`) passed eight focused checks:
-rollback state, reservation races/recovery, baseline admission/reclaim receipts,
-candidate restart, HTTP lifecycle, actual pinned-upload shutdown, actual GPU
-rollback and WMMA MTP engine. Shutdown now trims tracked thread-local upload
-staging before destroying the backend; its three-cycle GPU fixture reaches zero
-physical workspace tickets and clean provider detach. A new full-model shutdown
-still needs verification. The existing expert GET exposes source-bound durable
-quarantine-consumption diagnostics; optional physical bytes are reported separately
-from booked bytes. Severe reclaim now atomically closes an empty optional budget
-before granting baseline reclamation, with a source-owned receipt. Active severe
-pressure and cold rollback remain unqualified on the real model. Evidence:
-`~/.cache/ds41-runs/lifecycle-integrated/{results.json,shutdown.log,http.log}`.
+The current shared Engram/attention/FFN arena and largest-physical-tier policy
+retain producer-derived ownership bounds and the 8 GiB host guard. All 88 CPU
+checks, focused GPU fixtures and authenticated metadata sizing have passed.
+Current-build normal 64K throughput, resident coverage and affected full-server
+lifecycle qualification are still pending; earlier feature proofs do not qualify
+the new arena and metadata ownership paths by themselves.
 
-| Area | Implemented behavior | Qualification still needed |
+| Area | Implemented and qualified behavior | Remaining qualification or scope |
 | --- | --- | --- |
-| Standalone serving | One project owns checkpoint preparation, native/GGML execution and HTTP serving; manual launch scripts do not auto-start it. Strict framing, streaming metadata, cancellation, worker exception safety and shutdown are tested. | Continued/concurrent MTP acceptance and complete adaptive restart lifecycle. |
-| Preparation and precision | Official BF16 and FP8 values/scales are preserved through supported native layouts. Compact baseline uses IQ2_XXS gate/up and Q2_K down; native FP4 upgrades retain original scales. Engram stays on NVMe. | Broad full-model quality and additional compact tiers. |
-| Adaptive experts | Every routed expert uses its best loaded representation. Background loading and per-invocation leases protect replacements. Under extreme pressure missing baseline groups demand-load rather than rejecting otherwise valid requests. No per-sequence expert-version roster is retained. | Optional-before-baseline pressure ordering with upgraded versions resident. |
-| Memory ownership | Persistent inference payloads use admitted pinned/native owners. Linux available memory, PSI and cgroup signals drive optional allowance; optional work retires before mandatory inference. Startup derives concurrent/MTP ownership from actual geometry and draft metadata. | Production execution sizing and optional-version pressure qualification. Baseline demand/recovery passed without swap. |
-| KV and prefix reuse | Serial continuation retains a live alias. Paged prefixes share complete compressed pages, copy a private partial page and snapshot bounded raw/compressor/indexer/Engram state. Expert upgrades do not rewrite KV. | Passed two-stream 64K continuation; broader reuse and MTP remain pending. |
-| Cold prefill | Shared dependency-cone planning reduces redundant FFN rows. Bulk checkpoint/resume preserves bounded state and target-feature tails without token-wise processing of a long cold suffix. | Current-build concurrent performance. Very long restored suffixes still use gathered prefill. |
-| MTP | One owning DSpark numerical loop serves dense and paged targets. Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling, sampled/greedy payload admission and final-q1 handoff are implemented. | Production memory policy, continued decode speed and concurrent MTP qualification. |
-| Idle learning | Accepted activation samples feed per-expert current/older held-outs, refinement, authenticated persistence, fresh revalidation and owner-boundary publication. Request-aware bounded retention prevents record-volume churn. | Real current/older held-out improvement, publication and one cold-process same-ID reuse passed; long-run adaptation quality remains unqualified. |
-| Rollback | Loopback-only admin API queues asynchronous previous-version restoration. Expected-version checks, durable intent/commit/abort, retry and native-overlay preservation are implemented. | One actual committed cold rollback recovery passed; interrupted-intent paths have component tests. |
+| Standalone serving | Official-checkpoint preparation, native execution and HTTP serving are owned here. Framing, streaming, worker exception handling and cancellation have component tests; real two-stream cold/continued behavior and strict shutdown passed. | Repeat affected lifecycle checks on the shared-arena build. |
+| Preparation and precision | Official BF16/FP8 values and scales are preserved in supported layouts. Compact baseline uses IQ2_XXS gate/up and Q2_K down; native FP4 upgrades preserve scales. Engram stays on NVMe with bounded asynchronous readers. | Broad whole-model quality remains unqualified; expert-local NMSE and narrow behavioral screens establish narrower results. |
+| Adaptive experts | Background promotion and per-invocation leases protect selected versions. Severe-pressure missing groups demand-load rather than skip computation. Real optional-before-baseline reclamation and baseline recovery passed in separate evidence. | One combined pressure case has not established receipt overlap with active execution plus routed demand waits. |
+| Memory ownership | Admitted pinned/native owners and Linux MemAvailable, PSI and ancestor cgroup signals drive bounded residency. Real demand/recovery passed without swap. Current producer sizing, borrowed-arena ownership and pinned Engram metadata passed focused checks. | Normal shared-arena 64K residency and full-server teardown remain pending. |
+| KV and prefix reuse | Serial and paged continuation retain compatible KV independently of expert versions. Two-stream 64K AR continuation and later two-decoder MTP prefix/behavior screens passed. | Current-build concurrent performance is not qualified; very long restored suffixes still use gathered prefill. |
+| Cold prefill | Dependency-cone planning and bulk checkpoint/resume reduce redundant rows. The existing 4096/3072/2048 tiers now select the largest physical fit while preserving all fixed reservations. | Complete cold 64K prefill must reach 500 TPS under normal production policy. |
+| MTP | Per-slot sessions, bounded bursts, private touched pages, accepted-prefix commit, fair scheduling and final-q1 handoff are implemented. Resident normal 64K cold/continued decode passed at 11.163/13.110 TPS. | Preserve decode and residency on the shared-arena build; configured concurrency is separate from concurrent throughput. |
+| Idle learning | Real activations improved separate current/older held-outs, persisted and published a candidate, and passed one cold-process same-ID revalidation/reuse. Bounded discovery resumes during idle without more traffic. | Long-run adaptation and whole-model quality remain unqualified. |
+| Rollback | Durable asynchronous rollback, version checks and quarantine recovery are implemented. One actual committed cold recovery passed; interrupted-intent paths have component tests. | Interrupted-intent recovery has no corresponding full-model qualification. |
 
 ## Learning and rollback evidence
 
@@ -745,10 +738,11 @@ committed cold rollback recovery passed as recorded above.
 1. Preserve the now-qualified resident decode path (11.163 cold / 13.110
    continued TPS at actual 64K). Common-case expert demand waits must remain zero.
 2. Improve complete cold prefill from 430.223 TPS to at least 500 TPS. The
-   remaining measured wall-time gap is 21.2584 seconds. Engram sharing the serial
-   attention/FFN arena is under investigation as a way to retain larger batches
-   without giving up expert coverage. Do not lower the host margin or substitute
-   an unproven allocator estimate.
+   remaining measured wall-time gap is 21.2584 seconds. Engram now shares the
+   serial attention/FFN arena on the qualified path, and startup selects the
+   largest physically fitting supported batch. Focused ownership and sizing
+   checks passed; normal 64K performance and lifecycle qualification are pending.
+   The host margin and producer-derived bounds remain unchanged.
 3. Continue representative operator checks before expensive model runs, then
    qualify the final implementation's actual 64K throughput and affected
    lifecycle paths. The profiling report is complete; shared-map work is parked.
