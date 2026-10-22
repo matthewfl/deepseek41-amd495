@@ -299,3 +299,12 @@ host reserve or granting opaque-memory credit. A real CPU carrier/view test
 covers chunk ceilings, repaired tails, continuation/decode/concurrent query
 widths and ordinary growth beyond the stager's bounded family. Revised
 metadata floors and integrated 4,096-row throughput require qualification.
+
+
+The integrated selection-owner fix (`c9bd3f5`) passes the real CPU allocation
+fixture and authenticated HIP sizing for all tiers. Execution floors are
+11,872,813,056 bytes (4,096 rows), 10,090,483,712 bytes (3,072), and
+8,324,931,584 bytes (2,048). Evidence: `~/.cache/ds41-runs/selection-sizing/metadata.log`.
+A fresh normal-policy 64K/lifecycle run is in progress under `selection-sizing/server/`.
+The corrected bound preserves the actual carrier, precision, concurrency and host
+reserve; its throughput effect remains unqualified until that run completes.
