@@ -63,6 +63,23 @@ a qualified control is still needed to interpret their relation to normal wall t
 Speculative yield and resident versions would also confound comparisons; there
 is no justified per-component instrumentation correction factor.
 
+## Later normal-runtime qualification
+
+After the profile, source `a1a7721` qualified the shared Engram scratch arena,
+pinned Engram metadata and largest-physical-fit batch selection. The complete
+cold 65,536-token prompt took **143.0422 seconds (458.159 TPS)**, with **10.814 TPS**
+decode; continuation decoded at **14.518 TPS**. Internal prefill used 3,072 rows.
+All baseline experts stayed resident with no demand waits, reclamation or swap.
+Concurrent cold/continued requests, cancellation recovery and strict shutdown
+passed in the same process. Evidence: `~/.cache/ds41-runs/engram-sharing/server/`.
+
+The remaining whole-prompt target gap is **11.9702 seconds**, compared with the
+131.072-second budget. This is a different build from the instrumented profile:
+its improvement cannot be assigned to individual profile buckets without a new
+trace, and it supplies no matched instrumentation correction. Decode remains
+qualified while prefill is below target. See [STATUS.md](STATUS.md) for precision,
+acceptance, output-count conventions and binary provenance.
+
 ## Where GPU time goes
 
 These are correlated **GGML dispatch-group** kernel times. A dispatch can fuse
