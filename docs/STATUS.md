@@ -6,44 +6,41 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-- **Current normal 64K result:** native product `d0f303e` includes q2/q3
-  attention batching and the four-checkpoint paged retention fix. Its coherent
-  build passes the seven focused controls described below. Normal two-slot HIP/MTP
-  admission retains the derived **12,334,473,216-byte** floor, the 3,072-row
-  internal prefill ceiling and unchanged host margin. One active request,
-  concurrency 2 configured, context limit 73,728, 32 threads:
+- **Current normal 64K result:** native product `a29af4c` includes batched
+  q2/q3 attention, four-checkpoint paged retention, width-cost persistence on
+  paged session retirement, and the lifecycle diagnostics/fixes below. Normal
+  two-slot HIP/MTP admission retains the derived **12,334,473,216-byte** floor,
+  3,072-row internal prefill ceiling and unchanged host margin. One active
+  request, concurrency 2 configured, context limit 73,728, 32 threads:
 
   | Request | Prompt tokens | Computed / cached | Outputs | Prefill seconds | Decode TPS |
   | --- | ---: | ---: | ---: | ---: | ---: |
-  | Short smoke | 1,024 | 1,024 / 0 | 32 | 5.573 | 13.476 |
-  | Cold 64K | 65,536 | 65,536 / 0 | 256 | 144.556 | 10.066 |
-  | Continuation | 65,800 | 9 / 65,791 | 128 | 1.197 | 9.309 |
-  | Fresh short | 112 | 112 / 0 | 40 | 2.169 | 11.242 |
+  | Short smoke | 1,024 | 1,024 / 0 | 32 | 5.716 | 13.251 |
+  | Cold 64K | 65,536 | 65,536 / 0 | 256 | 146.334 | 10.989 |
+  | Continuation | 65,800 | 9 / 65,791 | 128 | 1.060 | 9.582 |
+  | Fresh short | 112 | 112 / 0 | 40 | 2.167 | 14.207 |
 
-  Cold prefill is **453.360 TPS**. Cold decode narrowly clears 10 TPS, but
-  **continuation and prefill remain below target**. Decode remains the priority.
-  All four requests retained all **7,680 baseline groups**, with zero expert
-  demand loads/waits/reclaims and zero swap. Cold/continued MTP acceptance was
-  0.63452 / 0.59551. The owner reported 38 native-FP4 publications and
-  714,424,320 booked optional bytes at cold completion; booked bytes are not an
-  independent measurement of physical payload residency.
+  Cold prefill is **447.851 TPS**. **Continuation and prefill remain below
+  target**; decode remains the priority. All four requests retained all
+  **7,680 baseline groups**, with zero expert demand loads/waits/reclaims and
+  zero swap. Cold/continued MTP acceptance was 0.69072 / 0.58947. At cold
+  completion the owner reported 37 native-FP4 publications, 714,424,320 booked
+  bytes and the same separately measured physical optional bytes.
 
-  The prior `bb2ddcc` normal run measured 452.832 prefill / 9.649 cold decode /
-  9.360 continued decode TPS, with higher acceptance (0.70879 / 0.68478) and
-  different optional versions. Thus the new whole-model result does not isolate
-  attention speedup from adaptive precision, routing and acceptance changes.
-  The short smoke has matching 0.85 acceptance and improved from 12.301 to
-  13.476 decode TPS. Output was coherent engineering prose; this is a narrow
+  The prior `d0f303e` run measured 453.360 prefill / 10.066 cold decode /
+  9.309 continued decode TPS, with acceptance 0.63452 / 0.59551 and different
+  optional expert versions. The older `bb2ddcc` normal run measured
+  452.832 / 9.649 / 9.360 TPS. Adaptive precision, routing and acceptance vary,
+  so these whole-model comparisons do not isolate the width-persistence or
+  attention change. Output was coherent engineering prose; that is a narrow
   behavioral observation, not whole-model quality proof.
 
-  Evidence: `~/.cache/ds41-runs/paged-attention-batch/integrated/` contains the
-  clean-build manifest, exact PID/start identity, config, all four request JSON
-  and matching metrics, GDB log and seven-check results. There is no timing
-  overlay or diagnostic execution-memory override. The same server is being
-  reused for the lifecycle checks below, then stopped. It exited normally on
-  SIGTERM, but the final workspace-provider detach reported outstanding physical
-  tickets. That cleanup warning is under investigation; normal exit is not proof
-  that all owners drained. Later diagnostic commits have not been natively rebuilt.
+  Evidence: `~/.cache/ds41-runs/paged-attention-batch/cost-persistence/` contains
+  the clean-build manifest, exact PID/start identity, config, four request JSON
+  and matching metrics, and GDB log. Its six coherent-build lifecycle controls
+  are in `lifecycle-integrated/cost-persistence/`. There is no timing overlay or
+  diagnostic execution-memory override. The same process is being reused for
+  cold rollback and pressure qualification before another native relink.
 - **Subsequent bounded lifecycle checks:** The normal run completed a 32-request
   learning cohort plus its owner probe. It published and saved an improved compact
   candidate for layer 0/expert 237: current held-out NMSE improved from
