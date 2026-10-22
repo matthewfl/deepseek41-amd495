@@ -32,7 +32,8 @@ ExpertRollbackInfo AdaptiveMixedRegistry::expert_rollback_info(int layer, int ex
         out.rollback_recovery = RollbackRecoveryInfo{
             rollback_artifact_text(record->source), rollback_artifact_text(record->selected),
             rollback_artifact_text(record->quarantined), record->committed,
-            record->selected == h.current, record->discovery_skips};
+            record->selected == h.current, record->discovery_skips,
+            record->selected_was_current_at_discovery, record->observed_version};
     }
     return out;
 }
@@ -50,6 +51,8 @@ void AdaptiveMixedRegistry::record_rollback_recovery(
         throw std::invalid_argument("rollback discovery expert out of range");
     if (stopping_)
         return;
+    const auto &owner = *layers_.at(layer);
+    next.observe_current(owner.rollback_history[expert].current, owner.versions[expert]);
     rollback_recovery_.observe(next);
 }
 

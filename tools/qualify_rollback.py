@@ -184,7 +184,7 @@ def verify_restart(url, layer, expert, previous, seconds=600, poll_seconds=1, *,
     result = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": url,
               "layer": layer, "expert": expert, "qualification_status": "inconclusive",
               "mutation_attempted": False, "observations": [],
-              "scope": "distinct-process source-bound committed quarantine consumption and current selection; no quality or historical-lineage claim"}
+              "scope": "distinct-process source-bound committed quarantine consumption and discovery-boundary selection; no quality or historical-lineage claim"}
     try:
         if (not isinstance(previous, dict) or previous.get("qualification_status") != "complete"
                 or previous.get("layer") != layer or previous.get("expert") != expert
@@ -237,8 +237,10 @@ def verify_restart(url, layer, expert, previous, seconds=600, poll_seconds=1, *,
                 if (recovery.get("committed") is True
                         and type(recovery.get("discovery_skips")) is int
                         and recovery["discovery_skips"] > 0
-                        and recovery.get("selected_matches_current") is True
-                        and artifact_id(info.get("current_id")) == target):
+                        and recovery.get("selected_was_current_at_discovery") is True
+                        and type(recovery.get("observed_version")) is int
+                        and type(info.get("version")) is int
+                        and 0 <= recovery["observed_version"] <= info["version"]):
                     if identity() != original or clock() > end:
                         raise ValueError("server identity/deadline changed before final evidence")
                     result.update(qualification_status="complete",

@@ -46,10 +46,19 @@ int main() {
     assert(rejected);
     RollbackRecoveryHistory recovery;
     const auto source = rollback_artifact_id(std::string(64, 'f'));
-    recovery.observe({0, 237, source, {}, a, true, 1});
+    RollbackRecoveryRecord observed{0, 237, source, {}, a, true, 1};
+    observed.observe_current(b, 2);
+    assert(!observed.selected_was_current_at_discovery && observed.observed_version == 2);
+    observed.observe_current({}, 3);
+    assert(observed.selected_was_current_at_discovery);
+    recovery.observe(observed);
     assert(recovery.find(0, 237) && recovery.find(0, 237)->selected == RollbackArtifactId{});
     recovery.observe({0, 237, source, {}, a, true, 1});
     assert(recovery.find(0, 237)->discovery_skips == 2);
+    assert(recovery.find(0, 237)->selected_was_current_at_discovery);
+    assert(recovery.find(0, 237)->observed_version == 3); // Later promotion/rediscovery cannot erase proof.
+    recovery.observe({0, 237, source, b, a, true, 1});
+    assert(!recovery.find(0, 237)->selected_was_current_at_discovery); // New selection needs its own proof.
     for (int expert = 0; expert < 8; ++expert)
         recovery.observe({1, expert, source, a, b, true, 1});
     assert(!recovery.find(0, 237)); // Bounded observations are not full lineage.

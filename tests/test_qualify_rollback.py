@@ -65,7 +65,8 @@ class RollbackQualificationTests(unittest.TestCase):
             'committed': True, 'aborted': False}
         evidence = {'source_identity': 'f'*64, 'selected_id': target,
                     'quarantined_id': 'b'*64, 'committed': True,
-                    'selected_matches_current': True, 'discovery_skips': 1}
+                    'selected_matches_current': True, 'discovery_skips': 1,
+                    'selected_was_current_at_discovery': True, 'observed_version': 0}
         if change: evidence.update(change)
         now, calls = [0.0], []
         def request(url, method, body, timeout):
@@ -97,14 +98,24 @@ class RollbackQualificationTests(unittest.TestCase):
     def test_cold_recovery_requires_real_discovery_and_committed_matching_evidence(self):
         for options in ({'recovery': False}, {'change': {'committed': False}},
                         {'change': {'discovery_skips': 0}},
-                        {'change': {'selected_matches_current': False}},
+                        {'change': {'selected_was_current_at_discovery': False}},
+                        {'change': {'selected_was_current_at_discovery': None}},
+                        {'change': {'observed_version': None}},
+                        {'change': {'observed_version': -1}},
+                        {'change': {'observed_version': 1}},
                         {'change': {'source_identity': 'c'*64}},
                         {'change': {'quarantined_id': 'c'*64}},
-                        {'change': {'selected_id': 'a'*64}}, {'current_id': 'c'*64}):
+                        {'change': {'selected_id': 'a'*64}}):
             with self.subTest(options=options):
                 result, calls = self.restart_case(**options)
                 self.assertEqual(result['qualification_status'], 'inconclusive')
                 self.assertFalse(any(method == 'POST' for _, method, _ in calls))
+
+    def test_later_legitimate_promotion_preserves_discovery_boundary_evidence(self):
+        result, calls = self.restart_case(current_id='c'*64,
+            change={'selected_matches_current': False})
+        self.assertEqual(result['qualification_status'], 'complete')
+        self.assertTrue(all(method == 'GET' for _, method, _ in calls))
 
     def test_cold_recovery_refuses_same_process_or_missing_original_identity(self):
         for options in ({'same_process': True}, {'previous_missing_identity': True}):

@@ -32,6 +32,8 @@ struct RollbackRecoveryInfo {
     std::string source_identity, selected_id, quarantined_id;
     bool committed = false, selected_matches_current = false;
     uint64_t discovery_skips = 0;
+    bool selected_was_current_at_discovery = false;
+    uint64_t observed_version = 0;
 };
 struct ExpertRollbackInfo {
     uint64_t version = 0;
@@ -60,6 +62,13 @@ struct RollbackRecoveryRecord {
     RollbackArtifactId source{}, selected{}, quarantined{};
     bool committed = false;
     uint64_t discovery_skips = 0;
+    bool selected_was_current_at_discovery = false;
+    uint64_t observed_version = 0;
+    // Called only while the registry lock protects preferred identity/version.
+    void observe_current(const RollbackArtifactId &current, uint64_t version) {
+        selected_was_current_at_discovery = selected == current;
+        observed_version = version;
+    }
 };
 class RollbackRecoveryHistory {
     std::array<RollbackRecoveryRecord, 8> records_{};
@@ -71,9 +80,14 @@ class RollbackRecoveryHistory {
             if (record.layer != next.layer || record.expert != next.expert)
                 continue;
             if (record.source == next.source && record.selected == next.selected &&
-                record.quarantined == next.quarantined && record.committed == next.committed)
+                record.quarantined == next.quarantined && record.committed == next.committed) {
+                if (record.selected_was_current_at_discovery) {
+                    next.selected_was_current_at_discovery = true;
+                    next.observed_version = record.observed_version;
+                }
                 next.discovery_skips = record.discovery_skips == UINT64_MAX
                     ? UINT64_MAX : record.discovery_skips + 1;
+            }
             record = next;
             return;
         }

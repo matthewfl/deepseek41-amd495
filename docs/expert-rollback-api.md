@@ -75,8 +75,8 @@ python3 tools/qualify_rollback.py --url http://127.0.0.1:8142 \
 ```
 
 This mode sends **GET requests only**. It requires a different verified process,
-fresh healthy zero-swap telemetry, the exact prior target as the current compact
-selection, and `rollback_recovery` evidence from actual source-bound candidate
+fresh healthy zero-swap telemetry, the exact prior target as the selected
+incumbent at discovery, and `rollback_recovery` evidence from actual source-bound candidate
 discovery. That diagnostic is recorded when native discovery excludes the
 persisted quarantined ID; GET never reparses the journal to manufacture it.
 The source, selected and quarantined IDs must match the original committed
@@ -84,7 +84,9 @@ operation. Canonical targets use an empty selected ID. Only the eight most
 recent expert recovery observations are retained; absent diagnostics or no
 actual discovery are explicitly incomplete. This tool generates no calibration
 traffic, so a separate normal workload may be needed before discovery occurs.
-A valid later promotion may supersede the recovered selection and make this
-point-in-time check inconclusive; rollback does not permanently pin an expert.
-This proves observed quarantine consumption and selection after restart, not
+The registry records `selected_was_current_at_discovery` and `observed_version`
+under the same lock protecting preferred identity and generation. Later valid
+promotions may change `current_id`; they do not erase this boundary witness for
+the same durable selection. Missing or false boundary evidence remains
+inconclusive. This proves quarantine consumption and selection at discovery, not
 whole-model quality, permanent selection or historical lineage retention.

@@ -120,6 +120,8 @@ bool HttpServer::handle_expert_admin(SocketHandle fd, const HttpRequest & hr) {
                         {"selected_id", recovery.selected_id}, {"quarantined_id", recovery.quarantined_id},
                         {"committed", recovery.committed},
                         {"selected_matches_current", recovery.selected_matches_current},
+                        {"selected_was_current_at_discovery", recovery.selected_was_current_at_discovery},
+                        {"observed_version", recovery.observed_version},
                         {"discovery_skips", recovery.discovery_skips}};
                 } else {
                     body["rollback_recovery"] = nullptr;
