@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import socket
@@ -29,6 +30,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
+    parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
     args = parser.parse_args()
     if not 512 <= args.candidates <= 16384:
         parser.error('candidates must be in 512..16384')
@@ -47,6 +49,12 @@ def main():
         if probe.connect_ex((config.host, config.port)) == 0:
             parser.error('benchmark port is occupied')
     env = config.environment(dict(os.environ))
+    if args.capture_indexer:
+        capture = args.capture_indexer.expanduser().resolve()
+        capture.mkdir(parents=True, exist_ok=True)
+        if (capture/'arm').exists():
+            parser.error('capture directory is already armed')
+        env['LUCE_DS41_INDEXER_CAPTURE_DIR'] = str(capture)
     command = ['gdb','--batch','--return-child-result',
                '-ex','set pagination off','-ex','set auto-solib-add off',
                '-ex','set debuginfod enabled off',
@@ -109,7 +117,11 @@ def main():
                     raise TimeoutError('startup exceeded 600 seconds')
                 if not pid:
                     raise RuntimeError('native child PID was not found')
-                record['ready_metrics']=metrics; save()
+                record['ready_metrics']=metrics
+                record['native_pid']=pid
+                record['ready_proc_status']=Path(f'/proc/{pid}/status').read_text()
+                record['ready_proc_io']=Path(f'/proc/{pid}/io').read_text()
+                save()
                 warmup=[{'role':'user','content':'Explain why inference servers reuse cached state.'}]
                 run('warmup',warmup,8,1)
                 corpus = args.prompt_file.read_text() if args.prompt_file else (
@@ -123,8 +135,23 @@ def main():
                 cold=run('cold64k',cold_messages,128,65536)
                 continued=cold_messages+[{'role':'assistant','content':cold['generated_text']},
                                         {'role':'user','content':'Continue your explanation.'}]
-                run('continued64k',continued,64,65536,True)
+                continuation=run('continued64k',continued,64,65536,True)
+                if args.capture_indexer:
+                    (capture/'arm').touch()
+                    diagnostic_messages=continued+[
+                        {'role':'assistant','content':continuation['generated_text']},
+                        {'role':'user','content':'Give another concrete example.'}]
+                    diagnostic=run('capture_diagnostic',diagnostic_messages,8,65536,True)
+                    diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
+                    record['indexer_capture_dir']=str(capture);save()
                 record['final_metrics']=get_json(url+'/metrics')
+                record['final_proc_status']=Path(f'/proc/{pid}/status').read_text()
+                record['final_proc_io']=Path(f'/proc/{pid}/io').read_text()
+                indexer_log=(out/'gdb.log').read_text(errors='replace')
+                counts=[int(x) for x in re.findall(r'executed_binary_calls=(\d+)',indexer_log)]
+                record['executed_binary_calls_observed']=max(counts,default=0)
+                if args.mode == 'binary' and not record['executed_binary_calls_observed']:
+                    raise RuntimeError('binary trial never demonstrated binary indexer execution')
                 record['passed']=True
             finally:
                 pid = pid or native_child(process.pid,binary)
