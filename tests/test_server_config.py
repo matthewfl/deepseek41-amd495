@@ -73,6 +73,7 @@ class ServerConfigTests(unittest.TestCase):
     def test_indexer_lookup_selection_is_owned_by_configuration(self):
         base = '[model]\ncheckpoint="weights"\n'
         self.assertEqual(self.load(base).indexer_lookup, "exact")
+        self.assertEqual(self.load(base).indexer_candidates, 16384)
         for mode, expected in (("exact", "0"), ("binary", "4096")):
             config = self.load(base + f'indexer_lookup="{mode}"\nindexer_candidates=4096\n')
             env = config.environment({"LUCE_DS41_INDEXER_BINARY_CANDIDATES": "untrusted"})

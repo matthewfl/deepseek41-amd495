@@ -31,7 +31,7 @@ class ServerConfig:
     mtp: bool = False
     vocab_lookup: str = "binary"
     indexer_lookup: str = "exact"
-    indexer_candidates: int = 2048
+    indexer_candidates: int = 16384
     draft_model: Path | None = None
 
     @classmethod
@@ -86,7 +86,7 @@ class ServerConfig:
             mtp=mtp,
             vocab_lookup=vocab_lookup,
             indexer_lookup=indexer_lookup,
-            indexer_candidates=integer(model, "indexer_candidates", 2048, 512, 16384),
+            indexer_candidates=integer(model, "indexer_candidates", 16384, 512, 16384),
             checkpoint=location(model.get("checkpoint"), "model.checkpoint"),
             prepared_model=location(model.get("prepared_model"), "model.prepared_model", True),
             hot_index=location(model.get("hot_index"), "model.hot_index", True),

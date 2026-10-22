@@ -56,7 +56,7 @@ In a normal manual-launch TOML configuration:
 ```toml
 [model]
 indexer_lookup = "binary"  # "exact" is the default and disables this feature
-indexer_candidates = 2048
+indexer_candidates = 16384
 ```
 
 The public candidate range is 512 through 16,384. An unsupported shape or a
@@ -71,7 +71,7 @@ Run each mode separately, with no other GPU workload or heavy build overlapping:
 ```sh
 python3 tools/qualify_indexer.py --mode exact \
   --output ~/.cache/ds41-runs/indexer64k-exact
-python3 tools/qualify_indexer.py --mode binary --candidates 2048 \
+python3 tools/qualify_indexer.py --mode binary --candidates 16384 \
   --output ~/.cache/ds41-runs/indexer64k-binary
 ```
 

@@ -26,7 +26,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=ROOT/'config/local.toml')
     parser.add_argument('--mode', choices=['exact','binary'], required=True)
-    parser.add_argument('--candidates', type=int, default=2048)
+    parser.add_argument('--candidates', type=int, default=16384)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
