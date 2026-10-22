@@ -531,6 +531,19 @@ The smaller allowance is not a production default or a universal shape bound.
 
 ## Implemented system
 
+The next coherent lifecycle build (`42db3e2`) passed eight focused checks:
+rollback state, reservation races/recovery, baseline admission/reclaim receipts,
+candidate restart, HTTP lifecycle, actual pinned-upload shutdown, actual GPU
+rollback and WMMA MTP engine. Shutdown now trims tracked thread-local upload
+staging before destroying the backend; its three-cycle GPU fixture reaches zero
+physical workspace tickets and clean provider detach. A new full-model shutdown
+still needs verification. The existing expert GET exposes source-bound durable
+quarantine-consumption diagnostics; optional physical bytes are reported separately
+from booked bytes. Severe reclaim now atomically closes an empty optional budget
+before granting baseline reclamation, with a source-owned receipt. Active severe
+pressure and cold rollback remain unqualified on the real model. Evidence:
+`~/.cache/ds41-runs/lifecycle-integrated/{results.json,shutdown.log,http.log}`.
+
 | Area | Implemented behavior | Qualification still needed |
 | --- | --- | --- |
 | Standalone serving | One project owns checkpoint preparation, native/GGML execution and HTTP serving; manual launch scripts do not auto-start it. Strict framing, streaming metadata, cancellation, worker exception safety and shutdown are tested. | Continued/concurrent MTP acceptance and complete adaptive restart lifecycle. |
