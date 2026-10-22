@@ -18,6 +18,8 @@ namespace {
 struct Frozen {
     SampleBatch batch;
     uint64_t use = 0;
+    quantization::CandidateDiscoveryCursor discovery;
+    std::string discovery_error;
 };
 struct WorkerBridge {
     AdaptiveMixedRegistry &registry;
@@ -73,7 +75,7 @@ struct WorkerBridge {
                     });
                 older.erase(victim);
             }
-            older.emplace(key, Frozen{std::move(frozen), ++clock});
+            older.emplace(key, Frozen{std::move(frozen), ++clock, {}, {}});
             registry.record_maintenance_verdict(batch.layer, batch.expert, "older_cohort_frozen");
             std::fprintf(stderr,
                          "[ds41-requantize] layer=%d expert=%d froze independent "
@@ -156,11 +158,22 @@ struct WorkerBridge {
             source_bytes += hash;
         const auto source_key =
             ds41_official::detail::sha256(source_bytes.data(), source_bytes.size());
-        auto saved = quantization::discover_candidates(
+        auto discovery = quantization::discover_candidate_slice(
+            old.discovery,
             directory, job->provenance, [&] { return !lease.cancelled(); }, 8,
             [&](int layer, int expert, const RollbackRecoveryInfo &evidence) {
                 registry.record_rollback_recovery(layer, expert, evidence);
             });
+        if (!discovery.error.empty()) {
+            if (old.discovery_error != discovery.error)
+                std::fprintf(stderr, "[ds41-requantize] layer=%d expert=%d discovery_error=%s\n",
+                             batch.layer, batch.expert, discovery.error.c_str());
+            old.discovery_error = discovery.error;
+            registry.record_maintenance_verdict(batch.layer, batch.expert, "restart_discovery_error");
+            return false;
+        }
+        old.discovery_error.clear();
+        auto saved = std::move(discovery.candidates);
         const auto selected=quantization::rollback_selected_candidate(directory,batch.layer,batch.expert,
             index->source_identity,[&]{return !lease.cancelled();});
         if(selected && !selected->empty()) {
@@ -193,6 +206,10 @@ struct WorkerBridge {
             });
         if (choice.waiting_for_samples)
             return false;
+        if (!choice.candidate && !discovery.scan_complete) {
+            registry.record_maintenance_verdict(batch.layer, batch.expert, "restart_discovery_pending");
+            return false; // Yield; later admitted slices resume without rebuilding candidates.
+        }
         std::string reused_id = std::move(choice.id);
         std::optional<quantization::Candidate> candidate = std::move(choice.candidate);
         if (candidate)

@@ -27,11 +27,42 @@ struct StoredCandidate {
     Provenance provenance;
     bool historical_restore = false; // Only authenticated rollback selection.
 };
-// Metadata-only discovery visits at most1024 directory entries (filesystem
-// order). Ordering is deterministic ONLY within that visited subset; no global
-// recency/determinism claim above the scan bound. Pending/mismatched ignored.
+// Metadata-only discovery is bounded to1024 filesystem entries per slice.
+// Ordering is deterministic within each visited subset, not globally recent.
+// Pending/mismatched entries are ignored; production retains a cursor to resume.
 using RollbackRecoveryObserver = std::function<void(int layer, int expert,
                                                      const RollbackRecoveryInfo &)>;
+struct CandidateDiscoverySlice;
+// One admitted maintenance owner retains this cursor across bounded slices.
+// It owns directory iteration metadata only, never candidate payloads.
+class CandidateDiscoveryCursor {
+    std::filesystem::directory_iterator next_;
+    std::filesystem::path root_;
+    Provenance binding_;
+    bool started_ = false;
+    friend CandidateDiscoverySlice discover_candidate_slice(
+        CandidateDiscoveryCursor &, const std::filesystem::path &, const Provenance &,
+        const Checkpoint &, size_t, const RollbackRecoveryObserver &);
+public:
+    CandidateDiscoveryCursor() = default;
+    CandidateDiscoveryCursor(CandidateDiscoveryCursor &&) = default;
+    CandidateDiscoveryCursor &operator=(CandidateDiscoveryCursor &&) = default;
+    CandidateDiscoveryCursor(const CandidateDiscoveryCursor &) = delete;
+    CandidateDiscoveryCursor &operator=(const CandidateDiscoveryCursor &) = delete;
+};
+struct CandidateDiscoverySlice {
+    std::vector<StoredCandidate> candidates;
+    size_t entries_scanned = 0;
+    bool scan_complete = false;
+    std::string error;
+};
+// At most1024 entries per call. Source changes restart the scan; reaching the
+// actual end completes a sweep. The next call begins a new sweep, so artifacts
+// published while scanning become visible without an unbounded directory walk.
+CandidateDiscoverySlice discover_candidate_slice(
+    CandidateDiscoveryCursor &, const std::filesystem::path &, const Provenance &,
+    const Checkpoint &, size_t maximum = 8, const RollbackRecoveryObserver & = {});
+// Compatibility one-shot slice. Long-lived maintenance uses the resumable API.
 std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &,
                                                  const Provenance &source_and_incumbent,
                                                  const Checkpoint &, size_t maximum = 8,

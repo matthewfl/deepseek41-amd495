@@ -2,6 +2,8 @@
 #include "deepseek4/expert_candidate_store.h"
 #include "deepseek4/expert_sample_candidate.h"
 #include "ggml.h"
+#include "common/official_fp4_index.h"
+#include <map>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -10,6 +12,92 @@
 #include <sys/wait.h>
 #include <unistd.h>
 using namespace luce::deepseek4::quantization;
+static void check_resumable_discovery(const std::filesystem::path &original,
+                                     const std::string &original_id,
+                                     const Provenance &source) {
+  const auto root = std::filesystem::path(original.string() + "-wide");
+  std::filesystem::remove_all(root);
+  std::filesystem::create_directories(root);
+  nlohmann::json manifest;
+  std::ifstream(original / original_id / "manifest.json") >> manifest;
+  std::map<std::string, Provenance> bindings;
+  for (int i = 0; i < 1025; ++i) {
+    auto binding = source;
+    binding.layer = i / 384;
+    binding.expert = i % 384;
+    manifest["provenance"]["layer"] = binding.layer;
+    manifest["provenance"]["expert"] = binding.expert;
+    const std::string text = manifest.dump();
+    const auto id = ds41_official::detail::sha256(text.data(), text.size());
+    std::filesystem::create_directory(root / id);
+    std::ofstream(root / id / "manifest.json") << text;
+    bindings.emplace(id, std::move(binding));
+  }
+  std::filesystem::create_directory(root / ".pending-incomplete");
+  std::ofstream(root / "unrelated-file") << "ignored";
+  // Select an actual filesystem-order entry beyond the first slice. This
+  // proves progress without assuming insertion order or a particular FS.
+  size_t ordinal = 0;
+  std::string selected;
+  for (const auto &entry : std::filesystem::directory_iterator(root)) {
+    const auto id = entry.path().filename().string();
+    if (ordinal >= 1024 && bindings.count(id)) selected = id;
+    ++ordinal;
+  }
+  assert(!selected.empty());
+  const auto expected = bindings.at(selected);
+  for (int p = 0; p < 3; ++p)
+    std::filesystem::create_hard_link(original / original_id / (std::to_string(p) + ".bin"),
+                                     root / selected / (std::to_string(p) + ".bin"));
+  CandidateDiscoveryCursor cursor;
+  auto slice = discover_candidate_slice(cursor, root, expected, [] { return true; });
+  assert(slice.entries_scanned == 1024 && !slice.scan_complete && slice.candidates.empty());
+  bool cancelled = false;
+  try { (void)discover_candidate_slice(cursor, root, expected, [] { return false; }); }
+  catch (const Cancelled &) { cancelled = true; }
+  assert(cancelled);
+  auto fresh_cohort = expected;
+  ++fresh_cohort.generation;
+  fresh_cohort.calibration_hash = std::string(64, 'b');
+  slice = discover_candidate_slice(cursor, root, fresh_cohort, [] { return true; });
+  assert(slice.scan_complete && slice.entries_scanned < 1024 && slice.error.empty());
+  assert(slice.candidates.size() == 1 && slice.candidates[0].id == selected);
+  auto loaded = load_candidate(root, selected, expected, [] { return true; });
+  assert(!loaded.accepted); // Discovery/authentication never restores approval.
+  auto scan = [&](const Provenance &binding) {
+    std::vector<StoredCandidate> found;
+    bool complete = false;
+    for (int i = 0; i < 3 && !complete; ++i) {
+      auto part = discover_candidate_slice(cursor, root, binding, [] { return true; });
+      assert(part.error.empty() && part.entries_scanned <= 1024);
+      found.insert(found.end(), part.candidates.begin(), part.candidates.end());
+      complete = part.scan_complete;
+    }
+    assert(complete);
+    return found;
+  };
+  auto wrong = expected;
+  wrong.source_identity = std::string(64, 'c');
+  assert(scan(wrong).empty());
+  assert(scan(expected).size() == 1); // Source change restarts the cursor.
+  write_rollback_selection(root, expected.layer, expected.expert, 1, expected.source_identity,
+                           selected, "", true, [] { return true; });
+  assert(scan(expected).empty());
+  write_rollback_selection(root, expected.layer, expected.expert, 1, expected.source_identity,
+                           selected, "", false, [] { return true; }, true);
+  assert(scan(expected).size() == 1);
+  std::ofstream(root / selected / "manifest.json", std::ios::app) << " ";
+  assert(scan(expected).empty()); // Same ID with altered manifest is not authenticated.
+  const auto bad_root = root / "unrelated-file";
+  auto error = discover_candidate_slice(cursor, bad_root, expected, [] { return true; });
+  assert(!error.error.empty() && !error.scan_complete);
+  std::filesystem::remove(bad_root);
+  std::filesystem::create_directory(bad_root);
+  auto recovered = discover_candidate_slice(cursor, bad_root, expected, [] { return true; });
+  assert(recovered.error.empty() && recovered.scan_complete && recovered.candidates.empty());
+  std::filesystem::remove_all(root);
+  std::fprintf(stderr, "PASS resumable discovery beyond1024: cancellation/cohort progress, authenticated same-ID, source/quarantine/corruption/error recovery\n");
+}
 int main() {
   constexpr size_t dim = 256;
   std::array<std::vector<uint8_t>, 3> w, s;
@@ -166,6 +254,7 @@ int main() {
   for (int p = 0; p < 3; ++p)
       assert(loaded.weights[p].payload == result.weights[p].payload);
   assert(id == save_candidate(dir, result, provenance, [] { return true; }));
+  check_resumable_discovery(dir, id, provenance);
   // A fresh process owns no candidate payload: restart discovery and reload
   // must reconstruct bytes from disk, then pass independent new cohorts.
   const pid_t restarted = ::fork();

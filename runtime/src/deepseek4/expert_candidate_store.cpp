@@ -394,73 +394,109 @@ bool candidate_quarantined(const std::filesystem::path &root, const std::string 
     }
     return true;
 }
+CandidateDiscoverySlice discover_candidate_slice(
+        CandidateDiscoveryCursor &cursor, const std::filesystem::path &root,
+        const Provenance &expected, const Checkpoint &alive, size_t maximum,
+        const RollbackRecoveryObserver &observer) {
+    if (maximum == 0 || maximum > 8)
+        throw std::invalid_argument("candidate discovery bound");
+    CandidateDiscoverySlice result;
+    auto &out = result.candidates;
+    const auto same_binding = [](const Provenance &a, const Provenance &b) {
+        return a.layer == b.layer && a.expert == b.expert &&
+            a.source_identity == b.source_identity &&
+            a.official_component_hashes == b.official_component_hashes &&
+            a.incumbent_component_hashes == b.incumbent_component_hashes;
+    };
+    try {
+        checkpoint(alive);
+        if (!cursor.started_ || cursor.root_ != root || !same_binding(cursor.binding_, expected)) {
+            cursor = CandidateDiscoveryCursor{};
+            cursor.root_ = root;
+            cursor.binding_ = expected;
+            if (!std::filesystem::exists(root)) {
+                result.scan_complete = true;
+                return result;
+            }
+            cursor.next_ = std::filesystem::directory_iterator(root);
+            cursor.started_ = true;
+        }
+        const std::filesystem::directory_iterator end;
+        for (; cursor.next_ != end && result.entries_scanned < 1024; ++cursor.next_) {
+            checkpoint(alive);
+            ++result.entries_scanned;
+            const auto &entry = *cursor.next_;
+            const auto id = entry.path().filename().string();
+            if (!hash(id) || entry.is_symlink() || !entry.is_directory())
+                continue;
+            try {
+                if (candidate_quarantined(root, id, expected.layer, expected.expert,
+                                          expected.source_identity, alive, observer))
+                    continue;
+                const auto text = read(entry.path() / "manifest.json", 1 << 20, alive);
+                if (ds41_official::detail::sha256(text.data(), text.size()) != id)
+                    continue;
+                const auto j = Json::parse(text.begin(), text.end());
+                if (j.at("schema") != 2 || j.at("codec") != "ggml-iq2xxs-q2k-imatrix-v1" ||
+                    j.at("quality_approved") != false || j.at("weights").size() != 3 ||
+                    j.at("arithmetic") != "cold-q8_1-f32-route-after-down-v1" ||
+                    j.at("reference") != "official-bf16-fp8per32-fp4-route-before-down-v1")
+                    continue;
+                const auto &v = j.at("provenance");
+                Provenance p;
+                p.layer = v.at("layer");
+                p.expert = v.at("expert");
+                p.generation = v.at("generation");
+                p.source_identity = v.at("source_identity");
+                p.official_component_hashes =
+                    v.at("official_components").get<std::array<std::string, 6>>();
+                p.incumbent_component_hashes =
+                    v.at("incumbent_components").get<std::array<std::string, 3>>();
+                p.calibration_hash = v.at("calibration");
+                p.current_hash = v.at("current_heldout");
+                p.older_hash = v.at("older_heldout");
+                (void)provenance(p);
+                if (p.layer != expected.layer || p.expert != expected.expert ||
+                    p.source_identity != expected.source_identity ||
+                    p.official_component_hashes != expected.official_component_hashes ||
+                    p.incumbent_component_hashes != expected.incumbent_component_hashes)
+                    continue;
+                out.push_back({id, std::move(p)});
+                // Directory iteration order is unspecified. Retain only bounded best
+                // proposals while scanning, highest recorded generation then immutable ID.
+                std::sort(out.begin(), out.end(), [](const auto &a, const auto &b) {
+                    if (a.provenance.generation != b.provenance.generation)
+                        return a.provenance.generation > b.provenance.generation;
+                    return a.id < b.id;
+                });
+                if (out.size() > maximum)
+                    out.pop_back();
+            } catch (const std::bad_alloc &) {
+                throw;
+            } catch (...) {
+                checkpoint(alive); /* Corrupt/incomplete sidecars never publish. */
+            }
+
+        }
+        result.scan_complete = cursor.next_ == end;
+        if (result.scan_complete) cursor.started_ = false;
+    } catch (const std::filesystem::filesystem_error &error) {
+        // Directory replacement/removal invalidates the walk. Report one failed
+        // slice and retry a fresh sweep on a later admitted maintenance tick.
+        cursor = CandidateDiscoveryCursor{};
+        result.candidates.clear();
+        result.error = error.what();
+    }
+    return result;
+}
 std::vector<StoredCandidate> discover_candidates(const std::filesystem::path &root,
                                                  const Provenance &expected,
                                                  const Checkpoint &alive, size_t maximum,
                                                  const RollbackRecoveryObserver &observer) {
-    if (maximum == 0 || maximum > 8)
-        throw std::invalid_argument("candidate discovery bound");
-    std::vector<StoredCandidate> out;
-    if (!std::filesystem::exists(root))
-        return out;
-    size_t scanned = 0;
-    for (const auto &entry : std::filesystem::directory_iterator(root)) {
-        checkpoint(alive);
-        if (++scanned > 1024)
-            break;
-        const auto id = entry.path().filename().string();
-        if (!hash(id) || entry.is_symlink() || !entry.is_directory())
-            continue;
-        try {
-            if (candidate_quarantined(root, id, expected.layer, expected.expert,
-                                      expected.source_identity, alive, observer))
-                continue;
-            const auto text = read(entry.path() / "manifest.json", 1 << 20, alive);
-            if (ds41_official::detail::sha256(text.data(), text.size()) != id)
-                continue;
-            const auto j = Json::parse(text.begin(), text.end());
-            if (j.at("schema") != 2 || j.at("codec") != "ggml-iq2xxs-q2k-imatrix-v1" ||
-                j.at("quality_approved") != false || j.at("weights").size() != 3 ||
-                j.at("arithmetic") != "cold-q8_1-f32-route-after-down-v1" ||
-                j.at("reference") != "official-bf16-fp8per32-fp4-route-before-down-v1")
-                continue;
-            const auto &v = j.at("provenance");
-            Provenance p;
-            p.layer = v.at("layer");
-            p.expert = v.at("expert");
-            p.generation = v.at("generation");
-            p.source_identity = v.at("source_identity");
-            p.official_component_hashes =
-                v.at("official_components").get<std::array<std::string, 6>>();
-            p.incumbent_component_hashes =
-                v.at("incumbent_components").get<std::array<std::string, 3>>();
-            p.calibration_hash = v.at("calibration");
-            p.current_hash = v.at("current_heldout");
-            p.older_hash = v.at("older_heldout");
-            (void)provenance(p);
-            if (p.layer != expected.layer || p.expert != expected.expert ||
-                p.source_identity != expected.source_identity ||
-                p.official_component_hashes != expected.official_component_hashes ||
-                p.incumbent_component_hashes != expected.incumbent_component_hashes)
-                continue;
-            out.push_back({id, std::move(p)});
-            // Directory iteration order is unspecified. Retain only bounded best
-            // proposals while scanning, highest recorded generation then immutable ID.
-            std::sort(out.begin(), out.end(), [](const auto &a, const auto &b) {
-                if (a.provenance.generation != b.provenance.generation)
-                    return a.provenance.generation > b.provenance.generation;
-                return a.id < b.id;
-            });
-            if (out.size() > maximum)
-                out.pop_back();
-        } catch (const std::bad_alloc &) {
-            throw;
-        } catch (...) {
-            checkpoint(alive); /* Corrupt/incomplete sidecars never publish. */
-        }
-    }
-    return out;
+    CandidateDiscoveryCursor cursor;
+    return discover_candidate_slice(cursor, root, expected, alive, maximum, observer).candidates;
 }
+
 std::string sample_digest(std::span<const WeightedSample> samples) {
     ds41_official::detail::Sha256Ctx ctx;
     ds41_official::detail::sha256_init(ctx);
