@@ -11,6 +11,8 @@ import json
 import re
 import sqlite3
 import tempfile
+import sys
+import time
 from pathlib import Path
 
 
@@ -111,13 +113,44 @@ def load(db, kind, path):
     db.commit()
 
 
-def summarize(db, table, where='1', params=()):
+def index_dispatch(db):
+    """Outward integer bins prune candidates; original ns decide containment.
+
+    Coarse coordinates avoid SQLite RTree float precision at large timestamps.
+    An adaptive bin width keeps every relative coordinate within signed int32.
+    CROSS JOIN in lookup forces the spatial index before exact scope filtering.
+    """
+    db.execute("CREATE TABLE dispatch AS SELECT * FROM marker WHERE name LIKE 'ggml.dispatch%'")
+    origin, end = db.execute('SELECT MIN(a),MAX(b) FROM dispatch').fetchone()
+    origin = origin or 0
+    width = max(1_000_000, ((end or origin)-origin)//(2**30)+1)
+    db.execute('CREATE VIRTUAL TABLE dispatch_interval USING rtree_i32(id,lo,hi)')
+    db.execute('INSERT INTO dispatch_interval SELECT rowid,(a-?)/?,(b-?+?-1)/? FROM dispatch',
+               (origin,width,origin,width,width))
+    return origin,width
+
+
+def innermost_dispatch(db, api, coordinates):
+    origin,width = coordinates
+    # floor(start), ceil(end) preserve every truly containing interval.
+    lower = (api[0]-origin)//width
+    upper = -((origin-api[1])//width)
+    # Events outside the index's coordinate range cannot match a dispatch.
+    if upper < 0 or lower > 2**31-1:
+        return None
+    return db.execute("SELECT d.name FROM dispatch_interval r CROSS JOIN dispatch d ON d.rowid=r.id "
+                      "WHERE r.lo<=? AND r.hi>=? AND d.tid=? AND d.a<=? AND d.b>=? "
+                      "ORDER BY d.b-d.a,d.a DESC LIMIT 1",
+                      (lower,upper,api[2],api[0],api[1])).fetchone()
+
+
+def summarize(db, table, where='1', params=(), quantiles=True):
     count, duration = db.execute(f'SELECT COUNT(*),COALESCE(SUM(b-a),0) FROM {table} WHERE {where}', params).fetchone()
     busy = union_ns(db.execute(f'SELECT a,b FROM {table} WHERE {where} ORDER BY a', params))
-    quantiles = {}
-    for name, fraction in [('p50', .5), ('p90', .9), ('p99', .99)]:
-        quantiles[name] = db.execute(f'SELECT b-a FROM {table} WHERE {where} ORDER BY b-a LIMIT 1 OFFSET ?', (*params, max(0, int((count-1)*fraction)))).fetchone()[0] if count else None
-    return {'count': count, 'summed_ns': duration, 'union_wall_ns': busy, 'duration_quantiles_ns': quantiles}
+    quantile_values = {}
+    for name, fraction in ([('p50', .5), ('p90', .9), ('p99', .99)] if quantiles else []):
+        quantile_values[name] = db.execute(f'SELECT b-a FROM {table} WHERE {where} ORDER BY b-a LIMIT 1 OFFSET ?', (*params, max(0, int((count-1)*fraction)))).fetchone()[0] if count else None
+    return {'count': count, 'summed_ns': duration, 'union_wall_ns': busy, 'duration_quantiles_ns': quantile_values}
 
 
 def probe_clock(probes):
@@ -126,36 +159,42 @@ def probe_clock(probes):
     return matches[0] if len(matches)==1 else None
 
 
-def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
+def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None, log=None):
+    log = log or (lambda message: None)
     directory = Path(directory)
     with tempfile.TemporaryDirectory(prefix='ds41-profile-') as temp:
         db = sqlite3.connect(str(Path(temp) / 'trace.sqlite'))
         db.execute('PRAGMA temp_store=FILE')
         for kind, suffix in [('kernel', 'kernel'), ('api', 'hip_api'), ('marker', 'marker_api')]:
+            log(f'loading {kind} CSV and indexes')
             load(db, kind, directory / f'{prefix}_{suffix}_trace.csv')
-        db.execute("CREATE TABLE dispatch AS SELECT * FROM marker WHERE name LIKE 'ggml.dispatch%'")
-        db.execute('CREATE INDEX dispatch_thread ON dispatch(tid,a DESC,b ASC)')
+            log(f'loaded {kind}: {db.execute("SELECT COUNT(*) FROM " + kind).fetchone()[0]} rows')
+        log('building spatial dispatch interval index')
+        coordinates = index_dispatch(db)
         db.execute('CREATE TABLE joined(a INTEGER,b INTEGER,name TEXT,category TEXT,label TEXT,api TEXT,latency INTEGER,join_status TEXT,family TEXT,family_rule TEXT)')
         # Duplicate correlation IDs are explicitly rejected, never multiplied by joins.
         db.execute('CREATE TABLE unique_api AS SELECT cid,MIN(a) a,MAX(b) b,tid,name,COUNT(*) n FROM api GROUP BY cid')
         db.execute('CREATE INDEX unique_api_cid ON unique_api(cid)')
-        for a,b,tid,cid,name in db.execute('SELECT * FROM kernel'):
+        log('joining kernels to APIs and dispatch ranges')
+        for number,(a,b,tid,cid,name) in enumerate(db.execute('SELECT * FROM kernel'),1):
+            if number % 100000 == 0:
+                log(f'joined {number} kernels')
             api = db.execute('SELECT a,b,tid,name,n FROM unique_api WHERE cid=?', (cid,)).fetchone()
             label = ''
             status = 'missing_api'
             if api and api[4] == 1:
                 status = 'no_dispatch_marker'
-                scopes = db.execute("SELECT name FROM dispatch WHERE tid=? AND a<=? AND b>=? ORDER BY a DESC,b ASC LIMIT 1", (api[2],api[0],api[1])).fetchall()
-                if scopes:
-                    label = scopes[0][0]
+                scope = innermost_dispatch(db, api, coordinates)
+                if scope:
+                    label = scope[0]
                     status = 'joined'
             elif api:
                 status = 'ambiguous_api_correlation'
             db.execute('INSERT INTO joined VALUES(?,?,?,?,?,?,?,?,?,?)', (a,b,name,category(name,label),shape_label(label),api[3] if api and api[4]==1 else '',a-api[0] if api and api[4]==1 else None,status,*kernel_family(name)))
         db.commit()
         extent = db.execute('SELECT MIN(a),MAX(b) FROM (SELECT a,b FROM kernel UNION ALL SELECT a,b FROM api UNION ALL SELECT a,b FROM marker)').fetchone()
-        progress = directory / 'progress.json'
-        cases = json.loads(progress.read_text()).get('cases', []) if progress.exists() else []
+        progress_path = directory / 'progress.json'
+        cases = json.loads(progress_path.read_text()).get('cases', []) if progress_path.exists() else []
         evidence = choose_clock(cases, extent)
         if clock_probe:
             probes = json.loads(Path(clock_probe).read_text())
@@ -167,18 +206,28 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
         if evidence['selected']:
             bounds += [(c['name'],c['begin'][evidence['selected']],c['end'][evidence['selected']]) for c in cases]
         phase_windows = []
+        request_summaries = {}
         if evidence['selected']:
             for c in cases:
-                if c['name'] != 'cold64k':
-                    continue
                 lo, hi = c['begin'][evidence['selected']], c['end'][evidence['selected']]
-                matches = [(a,b,n) for a,b,n in db.execute("SELECT a,b,name FROM marker WHERE a>=? AND b<=? AND name LIKE 'ds4.%' AND name LIKE '% tokens=1024 %' ORDER BY a", (lo,hi)) if ('prefill' in n or 'layer_range' in n) and metadata(n).get('mode') not in ('decode','verify','batched')]
-                if matches:
-                    a,b = min(x[0] for x in matches),max(x[1] for x in matches)
-                    ga,gb = db.execute('SELECT MIN(k.a),MAX(k.b) FROM kernel k JOIN unique_api u ON k.cid=u.cid WHERE u.n=1 AND u.a>=? AND u.b<=?',(a,b)).fetchone()
-                    bounds.append(('near64k_63k_to64k_envelope',min(a,ga) if ga else a,max(b,gb) if gb else b))
-                    phase_windows.append({'name':'near64k_63k_to64k_envelope','cpu_begin_ns':a,'cpu_end_ns':b,'markers':[{'begin':x,'end':y,'label':n} for x,y,n in matches], 'note':'Envelope includes correlated GPU tails and any concurrent work; verify token provenance against request and chunk configuration.'})
-        result = {'kernel_family_rules': [{'family':family,'rule':rule,'regex':pattern} for family,rule,pattern in FAMILY_RULES], 'kernel_family_policy':'First matching source kernel-name rule wins, independent of GGML dispatch op. Unknown is explicit; families are name-based attribution, not measured model components.', 'phase_windows':phase_windows,'clock': evidence,'trace_extent_ns':extent,'cases':{},'limitations':[
+                request_path = directory / (c['name'] + '.json')
+                request = json.loads(request_path.read_text()) if request_path.exists() else {}
+                request_summaries[c['name']] = {k:request[k] for k in ('actual_prompt_tokens','prefilled_tokens','cached_prefix_tokens','committed_output_tokens','prefill_s','decode_s') if k in request}
+                rounds = db.execute("SELECT MIN(a),MAX(b),COUNT(*),SUM(b-a) FROM marker WHERE a>=? AND b<=? AND name LIKE 'ds4.spec_decode.round %'",(lo,hi)).fetchone()
+                first_round,last_round,count,round_sum = rounds
+                if first_round is None:
+                    continue
+                for phase,a,b in [('prefill',lo,first_round),('decode_rounds',first_round,last_round)]:
+                    name = c['name'] + '_' + phase + '_envelope'
+                    bounds.append((name,a,b))
+                    phase_windows.append({'name':name,'cpu_begin_ns':a,'cpu_end_ns':b,'round_count':count,'summed_round_ns':round_sum,'note':'Marker-based phase envelope; GPU kernels clipped at CPU phase boundary. Prefill includes final single-token paged step before first speculative round.'})
+                if c['name'] == 'cold64k' and request.get('actual_prompt_tokens') == 65536:
+                    late = db.execute("SELECT a,b,name FROM marker WHERE a>=? AND b<=? AND name LIKE 'ds4.layer_range %' AND name LIKE '% mode=dense %' AND name LIKE '% tokens=1023 %' AND name LIKE '% layer_begin=0 %' ORDER BY a DESC LIMIT 1",(lo,first_round)).fetchone()
+                    if late:
+                        name = 'cold64k_late_prefill_64512_to65536_envelope'
+                        bounds.append((name,late[0],first_round))
+                        phase_windows.append({'name':name,'cpu_begin_ns':late[0],'cpu_end_ns':first_round,'initial_marker':late[2],'tokens_from':64512,'tokens_to':65536,'note':'Final 1023-token bulk chunk, including truncated late-layer cones, followed by held-back single-token paged step. Explicit boundaries require 65536-token request and 3072-token chunk provenance.'})
+        result = {'kernel_family_rules': [{'family':family,'rule':rule,'regex':pattern} for family,rule,pattern in FAMILY_RULES], 'kernel_family_policy':'First matching source kernel-name rule wins, independent of GGML dispatch op. Unknown is explicit; families are name-based attribution, not measured model components.', 'request_summaries':request_summaries, 'phase_windows':phase_windows,'clock': evidence,'trace_extent_ns':extent,'cases':{},'limitations':[
             'No dependency critical path: union occupancy and summed durations are separate.',
             'Case boundary intervals are clipped; events may contribute to adjacent cases.',
             'GGML op identifies the dispatch start node; fusion=start is not proof of an independent node.',
@@ -187,10 +236,12 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
             'CPU unions across threads are wall occupancy, not CPU core time; sums include nested scopes.',
             'Exact quantiles use SQLite sorting on disk; raw CSV rows are streamed.']}
         for case, left, right in bounds:
+            log(f'summarizing case {case}')
             db.execute('DROP TABLE IF EXISTS selected')
             db.execute('CREATE TEMP TABLE selected AS SELECT MAX(a,?) a,MIN(b,?) b,name,category,label,api,latency,join_status,family,family_rule FROM joined WHERE a<? AND b>?',(left,right,right,left))
             db.execute('CREATE INDEX selected_kernel ON selected(name,a)')
             db.execute('CREATE INDEX selected_family ON selected(family,a)')
+            db.execute('CREATE INDEX selected_category ON selected(category,a)')
             entry = {'wall_ns':right-left,'gpu':summarize(db,'selected'),'categories':{},'cpu':{}}
             for (cat,) in db.execute('SELECT DISTINCT category FROM selected'):
                 entry['categories'][cat] = summarize(db,'selected','category=?',(cat,))
@@ -210,14 +261,23 @@ def analyze(directory, prefix='server', clock=None, top=30, clock_probe=None):
             for table in ('api','marker'):
                 db.execute('DROP TABLE IF EXISTS cpu_selected')
                 db.execute(f'CREATE TEMP TABLE cpu_selected AS SELECT MAX(a,?) a,MIN(b,?) b,tid,name FROM {table} WHERE a<? AND b>?',(left,right,right,left))
-                entry['cpu'][table] = summarize(db,'cpu_selected')
+                db.execute('CREATE INDEX cpu_thread_time ON cpu_selected(tid,a)')
+                db.execute('CREATE INDEX cpu_time ON cpu_selected(a)')
+                entry['cpu'][table] = summarize(db,'cpu_selected',quantiles=False)
+                db.execute('DROP TABLE IF EXISTS cpu_operations')
+                db.execute("CREATE TEMP TABLE cpu_operations AS SELECT a,b,substr(name,1,instr(name || ' ',' ')-1) operation FROM cpu_selected")
+                db.execute('CREATE INDEX cpu_operation_time ON cpu_operations(operation,a)')
+                entry['cpu'][table]['operations'] = {}
+                for (operation,) in db.execute('SELECT DISTINCT operation FROM cpu_operations'):
+                    entry['cpu'][table]['operations'][operation] = summarize(db,'cpu_operations','operation=?',(operation,),quantiles=False)
                 entry['cpu'][table]['top_ranges'] = [dict(zip(('name','count','summed_ns'), row)) for row in db.execute('SELECT name,COUNT(*),SUM(b-a) FROM cpu_selected GROUP BY name ORDER BY SUM(b-a) DESC LIMIT ?',(top,))]
                 entry['cpu'][table]['per_thread_union_ns'] = {tid:union_ns(db.execute('SELECT a,b FROM cpu_selected WHERE tid=? ORDER BY a',(tid,))) for (tid,) in db.execute('SELECT DISTINCT tid FROM cpu_selected')}
                 if table == 'marker':
                     entry['cpu']['marker_classes'] = {}
-                    for kind, pattern in [('dispatch','ggml.dispatch%'),('read','%read%'),('wait','%wait%'),('background','%background%')]:
-                        entry['cpu']['marker_classes'][kind] = summarize(db,'cpu_selected','name LIKE ?',(pattern,))
+                    for kind,condition in [('dispatch',"name LIKE 'ggml.dispatch%'"),('read',"name LIKE '%read%'"),('wait',"name LIKE '%wait%'"),('background',"name LIKE 'ds4.quant.%' OR name LIKE 'ds4.expert.%' OR name LIKE '%background%'")]:
+                        entry['cpu']['marker_classes'][kind] = summarize(db,'cpu_selected',condition,quantiles=False)
             result['cases'][case] = entry
+        log('analysis complete')
         db.close()
         return result
 
@@ -231,7 +291,10 @@ def main():
     parser.add_argument('--clock-probe', type=Path, help='JSON timestamp bracketing samples from the same SDK')
     parser.add_argument('--top', type=int, default=30)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(analyze(args.directory,args.prefix,args.clock,args.top,args.clock_probe),indent=2)+'\n')
+    started = time.monotonic()
+    def log(message):
+        print(f'[profile +{time.monotonic()-started:.1f}s] {message}',file=sys.stderr,flush=True)
+    args.output.write_text(json.dumps(analyze(args.directory,args.prefix,args.clock,args.top,args.clock_probe,log),indent=2)+'\n')
 
 
 if __name__ == '__main__':

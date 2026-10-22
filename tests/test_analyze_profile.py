@@ -1,5 +1,7 @@
 import csv
 import json
+import sqlite3
+import random
 from pathlib import Path
 import sys
 import tempfile
@@ -48,6 +50,60 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(result['categories']['ggml.MUL_MAT']['count'],1)
             self.assertEqual(result['cpu']['marker']['union_wall_ns'],39)
             self.assertEqual(next(r['dispatch_metadata']['src0'] for r in result['top_kernel_op_shapes'] if 'src0' in r['dispatch_metadata']),'q8_0[4,4]')
+
+    def test_actual_late_chunk_and_speculative_phase_windows(self):
+        with tempfile.TemporaryDirectory() as t:
+            d=Path(t)
+            header=['Start_Timestamp','End_Timestamp','Thread_Id','Correlation_Id','Function']
+            records={
+                'kernel':[(25,35,'1','1','hc_expand')],
+                'hip_api':[(22,23,'1','1','hipLaunchKernel')],
+                'marker_api':[(20,30,'1','2','ds4.layer_range mode=dense tokens=1023 layer_begin=0 layer_end=1 device=0'),
+                              (31,40,'1','3','ds4.layer_range mode=dense tokens=895 layer_begin=1 layer_end=40 device=0'),
+                              (41,49,'1','4','ds4.paged_gathered_step mode=batched tokens=1'),
+                              (50,60,'1','5','ds4.spec_decode.round mode=batched tokens=31'),
+                              (61,70,'1','6','ds4.spec_decode.round mode=batched tokens=31'),
+                              (71,80,'1','7','ds4.quant.publish bytes=10 work_id=1'),
+                              (81,90,'1','8','ds4.quant.publish bytes=20 work_id=2')]}
+            for kind,values in records.items():
+                with (d/f'server_{kind}_trace.csv').open('w',newline='') as f:
+                    w=csv.writer(f);w.writerow(header[:-1]+(['Kernel_Name'] if kind=='kernel' else ['Function']));w.writerows(values)
+            (d/'progress.json').write_text(json.dumps({'cases':[{'name':'cold64k','begin':{'monotonic_ns':10,'monotonic_raw_ns':1000},'end':{'monotonic_ns':95,'monotonic_raw_ns':1085}}]}))
+            (d/'cold64k.json').write_text(json.dumps({'actual_prompt_tokens':65536,'prefill_s':.04}))
+            logs=[]
+            result=p.analyze(d,clock='monotonic_ns',log=logs.append)
+            phases={x['name']:x for x in result['phase_windows']}
+            late=phases['cold64k_late_prefill_64512_to65536_envelope']
+            self.assertEqual((late['cpu_begin_ns'],late['cpu_end_ns']),(20,50))
+            self.assertEqual(phases['cold64k_decode_rounds_envelope']['round_count'],2)
+            self.assertEqual(result['cases']['cold64k']['cpu']['marker']['operations']['ds4.quant.publish']['count'],2)
+            self.assertEqual(result['cases']['cold64k']['cpu']['marker_classes']['background']['count'],2)
+            self.assertIn('analysis complete',logs)
+
+    def test_spatial_candidates_match_exact_nested_interval_search(self):
+        db=sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE marker(a INTEGER,b INTEGER,tid TEXT,cid TEXT,name TEXT)')
+        origin=900_000_000_000_001
+        scopes=[(origin,origin+20_000_000,'1','0','ggml.dispatch outer'),
+                (origin+10_000_000,origin+11_000_000,'1','1','ggml.dispatch inner'),
+                (origin+1,origin+999_999,'2','2','ggml.dispatch other_thread')]
+        rng=random.Random(17)
+        for i in range(100):
+            a=origin+rng.randrange(25_000_000)
+            scopes.append((a,a+rng.randrange(1,2_000_000),str(i%3),str(i+3),f'ggml.dispatch random{i}'))
+        db.executemany('INSERT INTO marker VALUES(?,?,?,?,?)',scopes)
+        coordinates=p.index_dispatch(db)
+        examples=[(origin+11_000_001,origin+12_000_000,'1'), # later inner fails; outer contains
+                  (origin+10_000_001,origin+10_999_999,'1'),
+                  (origin-1,origin,'1'),(origin+999_999,origin+1_000_001,'2'),
+                  (origin+50_000_000,origin+50_000_001,'1')]
+        for _ in range(200):
+            a=origin+rng.randrange(-100,30_000_000)
+            examples.append((a,a+rng.randrange(0,2_000_000),str(rng.randrange(3))))
+        for a,b,tid in examples:
+            expected=db.execute('SELECT name FROM marker WHERE tid=? AND a<=? AND b>=? ORDER BY b-a,a DESC LIMIT 1',(tid,a,b)).fetchone()
+            self.assertEqual(p.innermost_dispatch(db,(a,b,tid),coordinates),expected)
+        db.close()
 
     def test_family_rules_precedence_and_unknown_are_explicit(self):
         examples = {
