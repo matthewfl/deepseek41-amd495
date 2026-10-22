@@ -76,7 +76,13 @@ abandonment, truncated-file failure and final lease retirement. The coherent bui
 above. Do not claim inference has no dependency waits:
 Engram consumer waits and emergency expert demand loads remain separately
 measurable; `engram_wait_us` distinguishes consumer waiting from read elapsed time.
-These are functional checks, not new 64K throughput measurements. The feature-complete notification has been sent. Audit and profile the complete
+These are functional checks, not new 64K throughput measurements. The profiling report notification was delivered through `~/notify-matthew.sh`
+(message ID `Inirg9Z1hL6I`). Follow-up audit traced initial holes to MTP startup
+handoff, not direct moderate-pressure eviction. Physical re-admission of a
+producer-derived smaller prefill working set is under investigation; no
+unmeasured opaque credit or reduced host margin is authorized by these findings.
+
+The feature-complete notification has been sent. Audit and profile the complete
 implementation and write its component budgets before resuming performance
 optimization.
 
@@ -702,6 +708,12 @@ committed cold rollback recovery passed as recorded above.
    components against the report's proposed budgets. Latest earlier normal
    cold/continued decode is 10.989/9.582 TPS and cold prefill 447.851 TPS.
    Targets remain unmet together. Shared-map work remains parked.
+
+The profiling report notification was delivered through `~/notify-matthew.sh`
+(message ID `Inirg9Z1hL6I`). Follow-up audit traced initial holes to MTP startup
+handoff, not direct moderate-pressure eviction. Physical re-admission of a
+producer-derived smaller prefill working set is under investigation; no
+unmeasured opaque credit or reduced host margin is authorized by these findings.
 
 The feature-complete notification has been sent. Preserve the existing failed
 behavioral screens and the successful cold-reuse, rollback, pressure/recovery,

@@ -183,10 +183,17 @@ native decode 9.805 TPS; these are pressure diagnostics, not normal benchmark
 results. Evidence is in `control-settled/`, including `control-rejection.json`,
 `final-capacity-metrics.json` and `cpu-io-notes.md`.
 
-This is not evidence of swapping: process swap remained zero. It is evidence that
-the admission/reclamation/recovery policy can send an ordinary request into the
-intentionally slow emergency path. The precise accounting or headroom cause is
-not yet established. The first performance task is to reproduce and correct that
+This is not evidence of swapping: process swap remained zero. Source/log audit
+shows that the initial 22 groups were reclaimed by the explicit MTP startup
+handoff, covering a 431,632,384-byte deficit rounded to 437,944,320 bytes.
+Moderate pressure does not directly evict baseline groups. Subsequent demand
+loads replaced other resident groups when fresh physical-headroom checks could
+not admit growth; background recovery then remained below its reserve threshold.
+The precise cause of the startup accounting discrepancy is not yet established.
+The bank's opaque platform allowance is reserved but has no measured physical
+credit; already materialized control overhead is a hypothesis, not permission to
+credit the whole allowance. This policy chain can send an ordinary request into
+the intentionally slow emergency path. The first performance task is to reproduce and correct that
 behavior with small capacity-policy tests, then verify stable full coverage in a
 normal run. Do not lower the host safety margin or override memory pressure merely
 to obtain a passing benchmark. The common-case expert demand-wait budget is
