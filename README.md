@@ -5,12 +5,14 @@ HTTP serving, native execution, expert residency, quantization and idle refineme
 The native code incorporates the existing Lucebox/GGML work directly; building or
 launching does not use another checkout or a preserved experiment binary.
 
-The normal production configuration has measured **510.4 prefill TPS for a complete
-cold 64K prompt**, **11.44 decode TPS at 64K**, and **14.32 TPS on continuation**.
-These are one-active-sequence rates with MTP and two configured serving slots.
+The latest integrated matrix-optimization run measured **499.1 prefill TPS for a
+complete cold 64K prompt**, **10.06 decode TPS at 64K**, and **10.67 TPS on
+continuation**. These are one-active-sequence rates with MTP and two configured
+serving slots. Component gains have not established an end-to-end speedup over
+the earlier qualification; speculative acceptance was lower in this run.
 Concurrent/continued serving, cancellation, strict shutdown, pressure recovery and
-observed-input learning/restart have separate passing qualification. See
-[current status](docs/STATUS.md) for exact precision, provenance and evidence limits.
+observed-input learning/restart have separate qualification evidence. See
+[current status](docs/STATUS.md) for precision, provenance and limits.
 
 [Documentation](docs/README.md) · [Design](docs/design.md) ·
 [Current status](docs/STATUS.md) · [Latest profiling analysis](docs/performance-750-20-analysis.md)

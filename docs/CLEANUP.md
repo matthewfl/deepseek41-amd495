@@ -100,3 +100,14 @@ Verification for this cleanup: all 74 checks in the CPU-only build pass;
 `scripts/serve.sh --check` validates the local configuration; relative Markdown
 links and `git diff --check` pass. The recovery bundle was verified again after
 retirement. No GPU benchmark or service was started.
+
+
+## Matrix campaign worktrees, 2026-10-22
+
+The subsequent matrix investigation used three temporary worktrees. Selected
+changes and positive/negative measurement reports were integrated on `master`.
+After checking that each worktree was clean, their original branch tips and
+ignored probe sources were archived to
+`~/llm-lab/archives/ds41-matmul-2026-10-22/`. The branch bundle was verified before
+retiring all three worktrees and branch names. Detailed experiment artifacts
+remain under `~/.cache/ds41-runs/matmul-*`; they are not serving dependencies.

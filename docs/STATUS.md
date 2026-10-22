@@ -1,11 +1,30 @@
 # Current status
 
-Updated 2026-10-22. The standalone DS4.1 server and its original performance goals
-are implemented and qualified on the AMD495/gfx1151 machine. Development is
+Updated 2026-10-22. The standalone DS4.1 features are implemented. The earlier
+AMD495/gfx1151 qualification reached the original performance goals; the latest
+matrix-optimization follow-up has component gains but has not requalified that
+throughput floor. Development is
 consolidated on `master`; [the design](design.md) describes the intended behavior,
 and [the architecture](ARCHITECTURE.md) maps it to the code.
 
-## Current qualification boundary
+## Latest matrix-operation follow-up
+
+The current source includes compact expert gate/up fusion, five-column MXFP8
+projection scheduling and BF16 vocabulary-head occupancy changes. Component A/B
+checks show improvements, but the fresh integrated 64K run measured **499.09 TPS
+prefill, 10.06 TPS cold decode and 10.67 TPS continued decode**, with speculative
+acceptance **0.580 / 0.630**. Excluding the prefill-produced output gives
+**9.977 / 10.504 TPS**. This does not demonstrate an end-to-end improvement or
+requalify a strict 500/10 floor. All baseline experts stayed available without
+demand waits or process swap; continuation and strict shutdown passed.
+
+See the [profile follow-up](performance-750-20-analysis.md) for workload,
+provenance, component results, failed experiments and the changed-acceptance
+comparison. Four affected GPU fixtures, six BF16 head probes and 74 CPU checks
+pass. The server is stopped. The earlier measurements below remain historical
+qualification for their named binary, not measurements of the updated binary.
+
+## Earlier qualification boundary
 
 | Workload | Complete cold 64K prefill | Decode at 64K | Continued decode |
 | --- | ---: | ---: | ---: |

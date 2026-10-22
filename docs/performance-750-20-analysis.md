@@ -1,7 +1,9 @@
 # Current DS4.1 profile and a path to 750 / 20 TPS
 
-Measured 2026-10-22 on the AMD495/gfx1151 machine. This is analysis only: the
-server, kernels, precision policy and build configuration were not changed.
+Original profile measured 2026-10-22 on the AMD495/gfx1151 machine. The original
+analysis below did not change the runtime. A subsequent matrix-operation campaign
+implemented the changes recorded in the follow-up section; its measurements are
+separate from the original traced breakdown.
 
 ## Assessment
 
@@ -24,6 +26,108 @@ The most useful new structural finding is that **native HIP graph replay is not
 used by this build**. Decode submits thousands of small kernels per speculative
 round. Reducing that submission work deserves investigation, but replay alone
 cannot supply the required speedup: the measured GPU work itself remains too large.
+
+## Matrix-operation follow-up, 2026-10-22
+
+A subsequent bounded campaign tested shape-matched operators using synthetic
+activations, independent correctness references and selected official matrices.
+It implemented three changes, without loading the complete model for each
+experiment:
+
+| Implemented change | Measured component result | Scope |
+| --- | --- | --- |
+| Fuse compact expert gate/up projections with SwiGLU | Three-token all-compact routed projection pipeline: **1.379 → 1.181 ms, 1.17×**; half-native: **1.817 → 1.726 ms, 1.05×**. Single-token compact: **1.23–1.29×**. | Same IQ2/Q2 formats, Q8 activations and accumulation order. All 24 pipeline comparisons bit-exact. Excludes the outer shared/residual combine and sampling/journal work. |
+| Improve five-column native MXFP8 scheduling | Conservative 300-repeat GGML graph measurements: query expansion **1.32×**, final attention output projection **1.24×**, grouped output projection **1.38×**. | Large five-column projections on gfx1151. Dominant two/three-column target projections retain their existing schedule. Exact weight decoding and F32 arithmetic retained. |
+| Improve BF16 vocabulary-head occupancy | Auxiliary `256 → 129280`: **0.692 → 0.338 ms, 2.05×** at one column. Large `5120 → 129280`: **1.09× / 1.16×** at two/three columns. | Isolated kernel medians; no new precision boundary. F32 partial-sum order changes; sampled production outputs match F64 references with NMSE below 3e-14. |
+
+These are different measurement boundaries, so their speedup factors must not be
+multiplied or applied to the entire linear/FFN buckets. None establishes a
+twofold improvement for all matrix operations.
+
+### Integrated 64K result
+
+The rebuilt runtime completed warmup, a full uncached 65,536-token prompt with
+128 committed outputs, and a continuation with 65,663 cached tokens, nine new
+prompt tokens and 64 outputs. Configuration and precision match the original
+control: MTP, two configured slots/one active stream, 32 threads, 73,728 context
+capacity and internal 4,096-row prefill batches. This run used neither GPU
+tracing nor CPU sampling. No heavy CPU build or other GPU benchmark overlapped.
+
+| Run | Cold prefill | Cold decode | Continued decode | Acceptance, cold / continued |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier CPU-sampled control | 510.36 TPS / 128.4106 s | 11.80 TPS | 14.77 TPS | 0.750 / 0.976 |
+| Integrated matrix changes | **499.09 TPS / 131.3118 s** | **10.06 TPS** | **10.67 TPS** | **0.580 / 0.630** |
+
+**This run does not demonstrate an end-to-end speedup.** Cold prefill was 2.3%
+slower; reported decode rates were also lower, with substantially lower
+speculative acceptance. A different accepted token stream changes subsequent
+work and continuation content. These single runs cannot assign the difference
+to a particular kernel change, rule out regression, or establish how much is
+workload/acceptance variation. The component A/B tests establish their own
+narrow speedups; they do not override this server result.
+
+Decode took 12.7295 s cold and 5.9976 s continued. Excluding the initial
+prefill-produced output gives **9.977 and 10.504 TPS**, respectively. The latest
+run therefore does not requalify a strict 500-prefill/10-post-prefill-output TPS
+floor, and it is far from establishing 750/20. The continuation's
+`decode_sample_complete` is true; its combined `performance_sample_complete`
+is false by design because nine newly prefilled tokens are not a cold 64K
+prefill sample.
+
+For additional context, the cold cumulative diagnostic at round 32 reports
+head **6.6 ms** and draft **9.6 ms**, versus **8.0 / 11.0 ms** in the earlier
+control. Verification is **173.4 versus 170.4 ms**. These are partial-request
+CPU-wall means over different rounds, not matched kernel A/B measurements or
+an additive explanation of the final TPS. They suggest that improving the
+smaller head/draft pieces has not established a faster verification-dominated
+server. Another isolated tuning pass cannot be assumed to close the gap.
+
+All three requests passed residency checks: all 7,680 baseline groups remained
+available, with zero demand loads, waits, reclamation or process swap. Continued
+KV reuse succeeded. Strict shutdown passed and GDB exited zero. The four
+affected GPU fixtures pass (bulk FFN, adaptive batched FFN, compact gate/up,
+MXFP8 output), as do 74 CPU checks. Six final production-path BF16 head probes
+also pass their finite-output and sampled F64-reference checks. This is not a
+repeat of every concurrent/pressure/learning qualification from the earlier
+seven-case campaign, nor a new whole-model quality evaluation.
+
+The compact [integrated result record](evidence/matmul-integrated-2026-10-22.json)
+is also checked in. Evidence is under
+`~/.cache/ds41-runs/matmul-optimization/`: `integrated/` contains the exact
+launcher/configuration, results, request artifacts, process observations and
+GDB log; `integrated-gpu-checks.log`, `cpu-checks.log` and
+`final-bf16-head-checks.log` record the checks. Source at launch was `4fc403a`
+(the uncommitted changes were documentation only). Binary SHA-256:
+`d776775db64339abdd5f8a85cdb44fc11e5a5bb69632fa48be73d24729cbda2e`;
+backend SHA-256:
+`6d50e39f608bc12d4a180f2e070947259ab08301c1cd3797edaf3d2cd4aea3b0`.
+The server is stopped. Investigation worktrees were archived and removed;
+selected changes are committed on `master`.
+
+The detailed reports preserve timing methods, correctness scope and rejected
+experiments: [expert matmuls](expert-matmul-microbenchmarks.md),
+[native FP8 projections](measurements/mxfp8-decode-2026-10-22/README.md),
+[BF16 heads](measurements/bf16-head-2026-10-22/README.md), and
+[bulk prefill screens](performance-bulk-tiles.md).
+
+The campaign did **not** find a verified large prefill acceleration. Vendor
+rocBLAS algorithm enumeration, physically transposed BF16 weights, native FP4
+dot2 and tiny-query WMMA implementations did not justify production changes.
+A wider bulk FFN tile regressed important cases; an exact three-magnitude IQ2
+decoder lacked a convincing speedup against baseline drift and was left out.
+An apparent 2.5× vendor improvement disappeared when a concurrent CPU build
+ended. GPU benchmarks must be separated from heavy CPU compilation on this
+shared-memory/package-power machine.
+
+The dominant two/three-column query-expansion probe already reads roughly
+43.25 MB of native FP8 payload per call in 0.191 ms, about **226 GB/s**. This is
+effective payload bandwidth, not a hardware-counter measurement. Together with
+the launch sweeps, it suggests limited bandwidth headroom for those operations;
+it does not exclude cache or instruction bottlenecks. A further twofold gain is
+not demonstrated. Fewer bytes, additional cross-token/request reuse or a different
+precision policy are more substantial avenues than another launch tweak; hardware
+counters would be needed to establish the limiting resource. The broader 750/20 targets still require improvements beyond
+these verified component changes; the original budgets remain research targets.
 
 ## Measurement and comparison
 
@@ -425,7 +529,8 @@ safe resident replay/fusion path and a measured large GPU-kernel improvement.
 Without those, the profile does not support promising either target through
 routine tuning. A staged evaluation around 600–650 prefill and 15–17 decode TPS
 would test whether the necessary trajectory exists before a broader rewrite.
-No implementation work was performed for this report.
+No implementation work was performed for the original profile analysis. The
+subsequent matrix-operation campaign is recorded separately above.
 
 ## Evidence, reproducibility and limits
 
@@ -457,5 +562,6 @@ successfully before that signal, every case passed residency/swap checks, no
 workspace-detach diagnostic was found, and the parser accepted the complete CSVs.
 That run supplies trace evidence, **not a new clean-shutdown qualification**.
 Both inference processes are stopped. These are representative single runs, not
-confidence intervals or universal prompt/quality guarantees. No server source,
-kernel, build setting or numerical configuration was modified.
+confidence intervals or universal prompt/quality guarantees. The original profile collection did not modify server source,
+kernels, build settings or numerical configuration; the later matrix-operation
+changes have their own evidence above.

@@ -20,6 +20,8 @@ artifacts are machine-local data, not source dependencies.
   component/kernel costs and proposed budgets; no optimization implementation.
 - [Original full profile and 500/10 target qualification](performance-profile.md):
   earlier trace, subsequent improvements and the completed performance goal.
+- [Expert matmul experiments](expert-matmul-microbenchmarks.md): compact gate/up
+  fusion, unchanged precision, and rejected native FP4/library alternatives.
 - [Execution workspace sizing](execution-workspace-sizing.md),
   [prefill graph sizing](prefill-graph-sizing.md) and
   [verifier working owners](paged-verifier-working-owners.md): physical ownership
