@@ -111,3 +111,25 @@ The isolated implementation workspace is
 `~/.cache/ds41-worktrees/prefill-tiles/`. Its final build recompiled `mmb.cu` and
 linked an isolated HIP backend against unchanged backend objects from source
 commit `035bff5`; the root build outputs were not modified.
+
+## Direct vendor FFN comparison
+
+A subsequent model-free screen compared this policy with hipBLAS and tuned
+hipBLASLt at 5,120→2,304→5,120, 384 compact experts and top-6 routing, using
+3,072/1,023 tokens and roughly 48/72/96/128 rows per active expert. Vendor totals
+include bounded BF16 decoding, input gather/rounding, GEMMs, clamp/SiLU/multiply,
+BF16 intermediate rounding, scatter and route combination. Gate/up/down GEMMs
+retain F32 outputs and accumulation; there is no additional BF16 output boundary.
+
+Across eight cases, tuned hipBLASLt took **2.52–3.57×** the fused operator's total
+time; hipBLAS took **7.67–9.20×**. All nine applicable algorithms enumerated by
+the installed Lt library were timed, with a 256 MiB workspace limit. The local
+grouped API offered no algorithms for the required BF16/F32 configuration;
+measured results use strided-batched groups of eight experts. The vendor path
+uses a 566,231,040-byte decoded cache rather than expanding all experts. It
+also benefits from synthetic routing that omits a general histogram/sort.
+Independent CPU arithmetic checks passed; the largest Lt/native NMSE was
+2.51e-9. This covers compact experts and these layouts, not every possible vendor
+packing scheme or mixed native-FP4 configuration. No vendor integration is
+justified by these measurements. Source, raw logs, memory accounting and timing
+limitations are retained in `~/.cache/ds41-runs/ffn-vendor/report.md`.

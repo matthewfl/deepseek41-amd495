@@ -6,11 +6,12 @@ in Git. Component correctness and full-model qualification are distinguished bel
 
 ## Current qualification boundary
 
-**Feature implementation and functional qualification are complete.** The next
-work is the requested design audit, complete CPU/GPU/I/O profile and component
-budget report, followed by performance optimization. The 64K performance targets
-remain unmet in the normal production configuration; the latest measurements
-are below. The shared-map optimization is still parked and not integrated.
+**Feature implementation, functional qualification and the requested profiling
+report are complete.** Performance work is underway; see
+[performance-profile.md](performance-profile.md) for measured component times,
+limitations and proposed target budgets. The 64K throughput targets remain unmet
+together in the normal production configuration. Current changes and their
+qualification boundary are recorded below. Shared-map work remains parked.
 
 The final `ba4460f` native build (docs-only HEAD `91afe33`) passed the real
 Engram worker/retention fixture, DSpark TLS shutdown and paged MTP checks. Its
@@ -79,8 +80,9 @@ measurable; `engram_wait_us` distinguishes consumer waiting from read elapsed ti
 These are functional checks, not new 64K throughput measurements. The profiling report notification was delivered through `~/notify-matthew.sh`
 (message ID `Inirg9Z1hL6I`). Follow-up audit traced initial holes to MTP startup
 handoff, not direct moderate-pressure eviction. Physical re-admission of a
-producer-derived smaller prefill working set is under investigation; no
-unmeasured opaque credit or reduced host margin is authorized by these findings.
+producer-derived smaller prefill working set is implemented and undergoing
+integrated qualification; it grants no unmeasured opaque credit and preserves
+the host margin.
 
 A CPU-only actual expert-index probe found 218,124 KiB anonymous RSS after
 parsing with only 41,635,888 bytes of live malloc allocations. Releasing unused
@@ -103,15 +105,33 @@ HIP metadata sizing passed (3,072-row execution floor 12,334,473,216 bytes;
 2,048-row floor 10,568,921,088 bytes); nine focused CPU memory/admission tests
 passed; production-width native/compact/mixed FFN GPU checks passed under GDB.
 See [performance-bulk-tiles.md](performance-bulk-tiles.md) for synthetic timing
-results. The normal server run in
-`~/.cache/ds41-runs/readmission-qualification/server/` is still in progress;
-these component checks do not establish the requested TPS targets. A preceding
-trim-only attempt ended at its too-short cold-start observation deadline before
-any request and supplies no inference timing.
+results. Normal native source `b341ee0` completed the real 64K qualification in
+`~/.cache/ds41-runs/readmission-qualification/server/`, with two streams configured
+and one active, 32 threads, MTP, normal memory policy and a 73,728 context limit:
 
-The feature-complete notification has been sent. Audit and profile the complete
-implementation and write its component budgets before resuming performance
-optimization.
+| Request | Computed / cached prompt | Outputs | Prefill | Native decode | MTP acceptance |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold 64K | 65,536 / 0 | 128 | 152.3304 s, **430.223 TPS** | **11.163 TPS** | 0.828 |
+| Continuation | 9 / 65,663 | 64 | 1.0437 s incremental | **13.110 TPS** | 0.886 |
+
+Counting only the outputs after the first prefill output gives conservative
+11.076/12.906 decode TPS. Both exceed 10; cold prefill still needs 21.2584 seconds
+less wall time to reach 500 TPS. All 7,680 baseline groups stayed resident, with
+zero expert demand loads/waits/reclamation and zero process swap throughout all
+three scored cases. Startup selected the real 2,048-row topology and
+11,268,837,376-byte bank, with no MTP handoff deficit. Normal shutdown exited zero
+without outstanding-owner/detach diagnostics. This is a successful resident
+single-stream qualification, not a new concurrent-stream or pressure screen.
+The continuation's `performance_sample_complete=false` reflects its deliberately
+non-cold prefill; `decode_sample_complete=true` qualifies its decode timing.
+
+The run combines memory-policy and tile changes and has different speculative
+acceptance from earlier results; it does not isolate causal speedups per change.
+An earlier trim-only attempt ended at its too-short cold-start observation
+deadline before any request and supplies no inference timing.
+
+The feature-complete and report-ready notifications have been sent. Performance
+optimization has resumed from the measured profile.
 
 - **Current normal 64K result:** native product `a29af4c` includes batched
   q2/q3 attention, four-checkpoint paged retention, width-cost persistence on
@@ -722,52 +742,19 @@ committed cold rollback recovery passed as recorded above.
 
 ## Remaining work, in order
 
-1. Profiling and the component/target budget report are complete: see
-   [performance-profile.md](performance-profile.md). The full resident trace
-   measured 414.588 cold-prefill TPS and native cold/continued decode
-   9.997/10.789 TPS. Round-only decode was 9.921/10.631 TPS. These are
-   instrumented measurements, not a new normal-runtime qualification.
-2. Fix unstable baseline residency before tuning kernels. Both same-build
-   control attempts failed coverage qualification; an unscored 1K prewarm
-   demanded 477 groups and spent 14.726 seconds waiting. The root cause is
-   not yet established. Preserve the host safety margin and pressure response.
-3. Qualify a resident control, then improve the large FFN/projection/attention
-   components against the report's proposed budgets. Latest earlier normal
-   cold/continued decode is 10.989/9.582 TPS and cold prefill 447.851 TPS.
-   Targets remain unmet together. Shared-map work remains parked.
+1. Preserve the now-qualified resident decode path (11.163 cold / 13.110
+   continued TPS at actual 64K). Common-case expert demand waits must remain zero.
+2. Improve complete cold prefill from 430.223 TPS to at least 500 TPS. The
+   remaining measured wall-time gap is 21.2584 seconds. Engram sharing the serial
+   attention/FFN arena is under investigation as a way to retain larger batches
+   without giving up expert coverage. Do not lower the host margin or substitute
+   an unproven allocator estimate.
+3. Continue representative operator checks before expensive model runs, then
+   qualify the final implementation's actual 64K throughput and affected
+   lifecycle paths. The profiling report is complete; shared-map work is parked.
 
-The profiling report notification was delivered through `~/notify-matthew.sh`
-(message ID `Inirg9Z1hL6I`). Follow-up audit traced initial holes to MTP startup
-handoff, not direct moderate-pressure eviction. Physical re-admission of a
-producer-derived smaller prefill working set is under investigation; no
-unmeasured opaque credit or reduced host margin is authorized by these findings.
-
-A CPU-only actual expert-index probe found 218,124 KiB anonymous RSS after
-parsing with only 41,635,888 bytes of live malloc allocations. Releasing unused
-libc pages reduced anonymous RSS to 40,884 KiB while retaining all 15,360 expert
-records (`~/.cache/ds41-runs/capacity-index-probe/result.txt`). MTP physical
-admission now releases unused host heap pages after maintenance quiescence;
-this grants no synthetic memory credit and changes no live model allocation.
-The native translation unit and standalone helper smoke compiled/passed.
-An integrated residency/throughput result is still required.
-
-Post-profile changes are now in the production branch: unused preparation heap
-pages are returned at quiescent admission boundaries, startup can derive the
-existing 2,048-row topology before giving up compact expert coverage, and bulk
-FFN uses one BN128 tile for 65–127 routed rows instead of two BN64 tiles.
-The new topology retains all fixed KV/checkpoint/MTP buckets and the 8 GiB host
-guard. It is a real smaller staged graph, not a reduced accounting allowance.
-
-Qualification so far: full dependent server rebuild passed; actual authenticated
-HIP metadata sizing passed (3,072-row execution floor 12,334,473,216 bytes;
-2,048-row floor 10,568,921,088 bytes); nine focused CPU memory/admission tests
-passed; production-width native/compact/mixed FFN GPU checks passed under GDB.
-See [performance-bulk-tiles.md](performance-bulk-tiles.md) for synthetic timing
-results. The normal server run in
-`~/.cache/ds41-runs/readmission-qualification/server/` is still in progress;
-these component checks do not establish the requested TPS targets. A preceding
-trim-only attempt ended at its too-short cold-start observation deadline before
-any request and supplies no inference timing.
+Current post-profile changes and their focused qualification are recorded in
+[Current qualification boundary](#current-qualification-boundary) above.
 
 The feature-complete notification has been sent. Preserve the existing failed
 behavioral screens and the successful cold-reuse, rollback, pressure/recovery,
