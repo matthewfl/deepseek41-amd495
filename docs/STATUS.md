@@ -10,13 +10,11 @@ in Git. Component correctness and full-model qualification are distinguished bel
 Promotion ranking now incorporates version-bound measured expert error and native
 loading cost (`a6fac86`). Saved-artifact discovery now retains a bounded cursor
 across maintenance slices (`bc86dd7`), with a regression proving discovery beyond
-entry 1,024. Both changes passed the coherent native build's focused checks;
-full-server integration is running, so feature completion is not yet claimed.
-Full-server workspace teardown still reports outstanding owners. Per-kind owner
-counts/bytes are now instrumented (`ed51c3c`) to identify that remaining defect;
-small HC, staging and cross-thread lifecycle regressions pass but do not prove
-clean full-server shutdown. The shared-map optimization remains parked on its
-worktree and is not part of the current server.
+entry 1,024. Focused checks and full-server learning integration passed. Idle
+scan continuation and clean full-server shutdown are now verified as described
+below. The remaining gate is integrated qualification of asynchronous paged
+Engram loading. The shared-map optimization remains parked on its worktree
+and is not part of the current server.
 
 The `feature-completion/` evidence directory records all nine passing focused
 checks (promotion, artifact discovery, pinned owner pool, immutable workspaces,
@@ -36,8 +34,9 @@ fresh validation inputs were missing. One additional bounded 32-request tranche
 plus an owner probe established publication; both original records are retained.
 There was zero swap. Shutdown completed, but detach diagnosed exactly **five
 GraphBuffer owners / 4,820,992 bytes**; scratch, staging, PoolPhysical,
-HostPhysical and HostGraphBuffer were zero. The server is stopped. This narrows
-the remaining lifecycle defect; normal process exit does not qualify clean detach.
+HostPhysical and HostGraphBuffer were zero. That process is stopped. This was the diagnostic used to isolate the lifecycle
+defect fixed and qualified below; normal process exit alone was not counted as
+clean detach.
 
 A follow-up scheduling audit found another discovery boundary: a cursor's next
 slice must resume during idle time without needing more foreground traffic.
@@ -50,18 +49,27 @@ shutdown, HC mirror, weight shutdown and paged MTP checks. `bdaa245` fixes the
 full-server diagnostic's likely cause: DSpark TLS raw allocators lacked destructors,
 so main-thread reset reached different owners from the worker's. The regression
 reproduces five leaked GraphBuffers before the fix and strict detach after it.
-A fresh normal full-server serving/shutdown check is running; feature completion
-is not yet claimed.
+A fresh normal full-server check at native source `bdaa245` passed cold/continued
+two-stream behavior, cancellation followed by a fresh request, and strict shutdown
+with **no detach rejection or outstanding-owner diagnostic**. Evidence:
+`feature-final/server/{results.json,server-gdb.log,pair/,continued/,cancel.json}`.
+This closes the five-GraphBuffer teardown defect; the process is stopped.
 
 The disk-I/O design audit also identified a concrete asynchronous-loading gap:
 `deepseek4_graph.cpp`'s gathered paged path calls `engram.read_layer()` directly
 on the execution thread and can wait for io_uring completions there. Resident
 expert access has its fast no-disk path, and bulk/fused paths retain reader
 workers, but that does not make paged Engram access asynchronous at the host
-execution boundary. A bounded worker implementation for this supported path is
-being designed before declaring feature completion. Do not claim that inference
-never blocks on host I/O; Engram dependencies and emergency expert demand loads
-must remain separately measurable.
+execution boundary. `ba4460f` implements one bounded worker for this supported path, reusing existing
+pinned key payload and reader scratch. It overlaps reads with CPU map preparation,
+retains payload leases, and commits chronological slot history only on success;
+early returns drain without publishing history. The actual-reader CPU regression
+covers 200 one-to-five-lane jobs, repeated slots, passive lanes, busy rejection,
+abandonment, truncated-file failure and final lease retirement. The coherent
+build and integrated serving verification are pending. This is the remaining
+feature qualification gate. Do not claim inference has no dependency waits:
+Engram consumer waits and emergency expert demand loads remain separately
+measurable; `engram_wait_us` distinguishes consumer waiting from read elapsed time.
 These are functional checks, not new 64K throughput measurements. After the
 feature gate, notify the user, then audit and profile the complete implementation
 and write its component budgets before resuming performance optimization.
