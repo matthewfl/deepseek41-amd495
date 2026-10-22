@@ -2,6 +2,7 @@
 // init from loaded weights live in deepseek4_engram_apply.cpp so this file
 // builds without ggml (the standalone test compiles it directly).
 #include "deepseek4_engram.h"
+#include "deepseek4_cpu_roctx.h"
 
 #include <algorithm>
 #include <array>
@@ -413,6 +414,12 @@ bool DeepSeek4EngramRuntime::read_layer(const DeepSeek4EngramTokens & ctx, const
         if (err) *err = "engram: no such Engram layer";
         return false;
     }
+    auto trace_metadata = deepseek4_cpu_roctx_metadata(layer_id(layer));
+    trace_metadata.tokens = count <= INT32_MAX ? int(count) : -1;
+    const size_t width = key_floats();
+    if (width && count <= size_t(INT64_MAX) / sizeof(float) / width)
+        trace_metadata.bytes = int64_t(count * width * sizeof(float));
+    DeepSeek4CpuRoctxRange read_range("ds4.engram.read_layer", trace_metadata);
     if(scratch){
         auto&s=*scratch;if(first_pos<0||count>s.max_tokens||size_t(hasher_.n_layers())!=s.layers||size_t(hasher_.cols())!=s.cols){if(err)*err="Engram admitted scratch geometry mismatch";return false;}
         DeepSeek4EngramHistory history;
