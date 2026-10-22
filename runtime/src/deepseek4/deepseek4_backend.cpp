@@ -1,10 +1,16 @@
 #include "dspark_kernel_defaults.h"
 #include "common/admitted_host_payload.h"
+#include "common/host_heap.h"
 #include "quality_forced_decode.h"
 #include "adaptive_paged_policy.h"
 #include "dspark_request_progress.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
+#include "startup_execution_working_set.h"
+#include "startup_workspace_plan.h"
+#include "startup_physical_readmission.h"
+#include "prepared_model_descriptors.h"
+#include "prepared_dspark_descriptors.h"
 #include "../common/mandatory_workspace_cuda_provider.h"
 #include "../common/pinned_graph_metadata.h"
 #include "../common/qualified_workspace_profile.h"
@@ -1442,6 +1448,97 @@ std::shared_ptr<MandatoryWorkspaceBank> DeepSeek4Backend::mandatory_workspace_ba
     const uint32_t coverage=bank->snapshot().coverage;
     bank->set_coverage((coverage&~profile_bits)|(coverage&scoped&profile_bits));
     return bank;
+}
+
+// Main immutable weights, routing and Engram metadata now have physical owners.
+// Select execution topology before creating the bank, KV, or kernel budget, so
+// a lower working set preserves baseline coverage without granting fake credit
+// for opaque reservations or reducing the host/cgroup guard.
+bool DeepSeek4Backend::readmit_materialized_workspace() {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (!w_.adaptive_runtime || !w_.admitted_execution_floor ||
+        !w_.adaptive_runtime->baseline_ready())
+        return true;
+    try {
+        if (mandatory_workspace_provider_ || mandatory_workspace_bound_ ||
+            w_.admitted_execution_floor > w_.admitted_workspace_capacity)
+            throw std::logic_error("physical re-admission requires an unbound workspace");
+        const uint64_t fixed_workspace =
+            w_.admitted_workspace_capacity - w_.admitted_execution_floor;
+        const uint64_t future = luce::deepseek4::workspace_add(
+            w_.adaptive_runtime->future_mtp_reserve_bytes(),
+            w_.admitted_future_nonworkspace_bytes);
+        release_unused_host_heap();
+        auto sample = LinuxPressureProbe{}.sample();
+        auto available = std::min(sample.available, sample.cgroup_headroom);
+        auto fits = [&](uint64_t execution) {
+            return luce::deepseek4::startup_physical_workspace_fits(
+                available, fixed_workspace, execution, future, uint64_t(8) << 30);
+        };
+        if (fits(w_.admitted_execution_floor))
+            return true;
+        const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG");
+        const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
+        const std::string draft_path = !cfg_.draft_path.empty() ? cfg_.draft_path
+            : (spec_requested_ && legacy_draft ? legacy_draft : "");
+        if (!catalog || !*catalog || draft_path.empty())
+            throw std::logic_error("derived workspace lost authenticated startup sources");
+        auto draft = PreparedDSparkDescriptors::load(draft_path, catalog, PlacementBackend::Hip);
+        PreparedModelDescriptorRequest request;
+        request.slots = cfg_.max_concurrency;
+        request.max_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
+        if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
+                cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0,
+                request.physical_blocks))
+            throw std::runtime_error("physical re-admission paged geometry invalid");
+        request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(
+            ggml_backend_name(backend_));
+        request.capture_layers = draft->drafter().capture_layer_ids;
+        auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
+        const auto buft = ggml_backend_get_default_buffer_type(backend_);
+        const int previous_rows = w_.admitted_prefill_max_rows;
+        for (int rows : {2048}) {
+            if (rows >= previous_rows)
+                continue;
+            const auto execution = size_startup_execution_working_set(*target, *draft, buft, rows);
+            if (!execution.complete)
+                throw std::runtime_error("physical re-admission sizing incomplete: " + execution.reason);
+            const auto floor = luce::deepseek4::workspace_add(execution.execution_floor,
+                w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0);
+            // Metadata construction may itself change host use. Authorize the
+            // complete promise from a fresh sample, never the earlier sample.
+            release_unused_host_heap();
+            sample = LinuxPressureProbe{}.sample();
+            available = std::min(sample.available, sample.cgroup_headroom);
+            if (!fits(floor))
+                continue;
+            if (!w_.adaptive_runtime->baseline_ready())
+                return true; // Genuine pressure took coverage during metadata sizing.
+            const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
+            std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
+                "rows=%d previous_capacity=%llu capacity=%llu future_nonworkspace=%llu "
+                "host_guard=8589934592 baseline_preserved=1\n",
+                (unsigned long long)available, previous_rows, rows,
+                (unsigned long long)w_.admitted_workspace_capacity,
+                (unsigned long long)capacity, (unsigned long long)future);
+            w_.admitted_execution_floor = floor;
+            w_.admitted_workspace_capacity = capacity;
+            w_.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+            w_.admitted_prefill_max_rows = rows;
+            return true;
+        }
+        // Existing partial-residency/MTP admission remains the bounded fallback
+        // when even the smallest qualified complete-baseline topology cannot fit.
+        std::fprintf(stderr, "[ds41-physical-readmission] no complete-baseline topology fits; "
+            "retaining existing bounded partial-residency admission\n");
+        return true;
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "[ds41-physical-readmission] failed closed: %s\n", error.what());
+        return false;
+    }
+#else
+    return true;
+#endif
 }
 
 bool DeepSeek4Backend::configure_mandatory_workspace() {
@@ -3266,7 +3363,7 @@ bool DeepSeek4Backend::init() {
             prefill_attention_mode_name(cfg_.prefill_mode));
     }
 
-    if(!configure_mandatory_workspace())return false;
+    if(!readmit_materialized_workspace() || !configure_mandatory_workspace())return false;
     const int max_ctx = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
     if (cfg_.paged_attention) {
         const uint64_t requested = cfg_.kv_pool_tokens > 0

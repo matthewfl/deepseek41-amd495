@@ -2957,6 +2957,11 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 workspace = admission.workspace;
                 workspace_and_io = workspace.capacity;
                 out.admitted_workspace_capacity = workspace.capacity;
+                out.admitted_execution_floor = workspace.derived_execution_complete
+                    ? workspace.execution_floor : 0;
+                out.admitted_future_nonworkspace_bytes = luce::deepseek4::workspace_add(
+                    session_quota, luce::deepseek4::workspace_add(quality.teacher_bytes,
+                        quality.additional_workspace_bytes()));
                 baseline_resident_limit = size_t(admission.baseline.resident_limit);
                 const uint64_t mandatory = luce::deepseek4::workspace_add(
                     fixed_nonworkspace, workspace_and_io);

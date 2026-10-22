@@ -20,5 +20,5 @@ struct StartupExecutionWorkingSet {
 // capacity is optional. The opaque platform allowance is reserved, not free.
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
-    ggml_backend_buffer_type_t);
+    ggml_backend_buffer_type_t, int maximum_prefill_rows = 3072);
 } // namespace luce::common

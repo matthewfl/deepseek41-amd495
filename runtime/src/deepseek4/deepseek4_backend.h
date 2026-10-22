@@ -182,6 +182,7 @@ private:
     bool mandatory_profile_gfx1151_ = false;
     QualifiedWorkspaceProfile qualified_workspace_profile() const;
     uint32_t qualified_workspace_profile_bits() const;
+    bool readmit_materialized_workspace();
     bool configure_mandatory_workspace();
     bool detach_mandatory_workspace();
 

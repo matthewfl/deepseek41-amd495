@@ -13,7 +13,7 @@
 namespace luce::common {
 StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
-        ggml_backend_buffer_type_t buft) {
+        ggml_backend_buffer_type_t buft, int maximum_prefill_rows) {
     StartupExecutionWorkingSet result;
     try {
         using luce::deepseek4::workspace_add;
@@ -40,7 +40,9 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         // Keep startup's real working set small enough to leave physical
         // materialization headroom. This selects a qualified topology family,
         // not a smaller guessed execution-memory allowance.
-        request.maximum_chunk_rows = 3072;
+        if (maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048)
+            throw std::invalid_argument("unsupported startup prefill topology tier");
+        request.maximum_chunk_rows = maximum_prefill_rows;
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);

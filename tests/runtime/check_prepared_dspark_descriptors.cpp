@@ -137,6 +137,22 @@ int main(int argc, char **argv) {
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
                     plan.mtp + plan.engram_immutable + plan.opaque_platform);
                 assert(plan.opaque_platform == uint64_t(1) << 30);
+                uint64_t previous_floor = plan.execution_floor;
+                for (int rows : {2048}) {
+                    const auto tier = size_startup_execution_working_set(*target, *owner, buft, rows);
+                    assert(tier.complete && tier.maximum_prefill_rows == rows);
+                    assert(tier.execution_floor < previous_floor);
+                    assert(tier.verifier == plan.verifier && tier.mtp == plan.mtp);
+                    assert(tier.opaque_platform == plan.opaque_platform);
+                    assert(tier.engram_immutable == plan.engram_immutable);
+                    assert(tier.shared_hc == plan.shared_hc);
+                    previous_floor = tier.execution_floor;
+                    std::printf("Startup tier: rows=%d floor=%llu pool=%llu\n", rows,
+                        (unsigned long long)tier.execution_floor,
+                        (unsigned long long)tier.kernel_pool_bytes);
+                }
+                assert(!size_startup_execution_working_set(*target, *owner, buft, 0).complete);
+                assert(!size_startup_execution_working_set(*target, *owner, buft, 8192).complete);
                 assert_metadata(*owner);
                 for (auto *t = ggml_get_first_tensor(target->weights().ctx); t;
                      t = ggml_get_next_tensor(target->weights().ctx, t))

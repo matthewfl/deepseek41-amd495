@@ -177,3 +177,32 @@ The sparse CPU fixture and actual prepared target/draft header probes passed. CP
 One serialized backend pool is charged as the maximum transient plus the maximum per-evaluation retained memo across prefill, verifier and MTP. The verifier's already included pool charge is removed first; the MTP named total already excludes it. Incomplete backend coverage returns a reason and no consumable execution floor. This requires draft/head execution on the same serialized target backend; alternate draft placement is outside this profile.
 
 The unchanged 1 GiB opaque platform reservation remains inside the floor. It covers the existing qualified control/backend bookkeeping residual, including small prefill control vectors and MTP graph-allocator/vector malloc overhead that named payload estimates exclude. It is reserved ownership, never free cache capacity, and normal runtime qualification must still enforce its residual bound. Explicit verifier history/control/allocator estimates remain named rather than being silently charged to that residual. Engram hash constants/token-map storage are separately derived and rounded from the actual metadata hasher. No admission behavior changes in this producer.
+
+
+## Physical startup re-admission
+
+The loader retains the exact derived execution floor alongside its selected
+prefill row ceiling. After target weights, routing adjustments and Engram
+metadata materialize, and before creating the mandatory bank or paged KV, the
+backend releases unused libc heap pages and samples host/cgroup headroom again.
+Already materialized target weights are represented by that sample. The full
+future workspace bank, shared MTP weights, session/quality reservations and the
+unchanged 8 GiB host guard must still fit.
+
+This re-admission applies when the loader established complete baseline coverage;
+startup that already required partial coverage retains its existing policy.
+If the admitted 3,072-row topology no longer fits with complete baseline coverage,
+startup derives the same authenticated graph-owner bounds at the existing
+2,048-row topology and selects it only if a fresh physical sample fits. It
+updates the execution floor, kernel-pool ceiling and prefill row ceiling together
+before binding owners. Context capacity, two serving slots, KV encoding,
+speculation and compact expert coverage are preserved. Fixed KV, checkpoint,
+transport and MTP workspace buckets do not shrink. If that topology does not fit, existing
+bounded partial-residency admission remains the fallback and is reported.
+
+This changes actual graph topology rather than lowering a guessed memory
+allowance. The opaque platform reservation receives no assumed physical credit;
+tracking any physically materialized portion of that allowance remains separate
+accounting work. Metadata sizing checks both supported tiers without reading
+weight payloads. End-to-end coverage and throughput still require a normal
+integrated run after review.
