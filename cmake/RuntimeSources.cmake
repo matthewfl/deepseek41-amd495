@@ -22,7 +22,6 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_engram.cpp
     src/deepseek4/deepseek4_engram_apply.cpp
     src/deepseek4/deepseek4_snapshot.cpp
-    src/deepseek4/deepseek4_roctx.cpp
     src/deepseek4/deepseek4_paged_prefix.cpp
     src/deepseek4/deepseek4_paged_mtp.cpp
     src/deepseek4/deepseek4_paged_observation.cpp

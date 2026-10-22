@@ -1,3 +1,4 @@
+#include "deepseek4_cpu_roctx.h"
 // Expert registry implementation: publication.
 // Behavior moved from adaptive_mixed_registry.h without changing execution order.
 #include "adaptive_mixed_registry.h"
@@ -70,6 +71,9 @@ bool AdaptiveMixedRegistry::layer_has_owned_version(const Key &key) const {
 
 bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demotion,
                                     bool preferred_restore) {
+    common::DeepSeek4CpuRoctxRange range("ds4.expert.publication_attempt",
+        common::deepseek4_cpu_roctx_metadata(key.layer, key.expert,
+            version.storage ? int64_t(version.storage->charged_bytes()) : -1));
     auto &layer = *layers_.at(key.layer);
     if (version.storage)
         validate(version);

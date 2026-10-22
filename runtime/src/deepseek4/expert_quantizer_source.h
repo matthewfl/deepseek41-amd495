@@ -1,3 +1,4 @@
+#include "deepseek4_cpu_roctx.h"
 #pragma once
 #include "../common/official_fp4_index.h"
 #include "common/mandatory_workspace_bank.h"
@@ -94,6 +95,8 @@ inline std::unique_ptr<SourceJob>
 prepare_source(const ds41_official::Index &index, int layer, int expert,
                std::span<const IncumbentView, 3> incumbent, const Checkpoint &alive,
                std::shared_ptr<common::MandatoryWorkspaceBank> workspace = {}) {
+    common::DeepSeek4CpuRoctxRange range("ds4.quant.prepare_source",
+        common::deepseek4_cpu_roctx_metadata(layer, expert));
     checkpoint(alive);
     const auto &ranges = index.lookup(layer, expert);
     if (index.dim != 5120 || index.inter != 2304)
@@ -148,6 +151,8 @@ inline std::optional<Candidate> evaluate_job(SourceJob &job,
                                              const maintenance::SampleBatch &older,
                                              const maintenance::IdleLease &lease,
                                              float clamp = 10.f) {
+    common::DeepSeek4CpuRoctxRange range("ds4.quant.evaluate",
+        common::deepseek4_cpu_roctx_metadata(job.provenance.layer, job.provenance.expert));
     if (current.layer != job.provenance.layer || current.expert != job.provenance.expert)
         throw std::invalid_argument("sample/source expert mismatch");
     auto result = evaluate_samples(job.official, job.incumbent, current, older, lease, clamp,

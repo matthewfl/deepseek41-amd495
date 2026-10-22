@@ -1,3 +1,4 @@
+#include "../deepseek4/deepseek4_cpu_roctx.h"
 // Startup/worker-only original GGUF baseline range loader. The open FD is
 // retained and its identity/size/timestamps checked; reload never reopens
 // paths.
@@ -124,6 +125,8 @@ public:
     auto group_owner = found->arena->load(
         physical_, group, [&](size_t slot, void *dst, size_t n) {
           void *scratch = const_cast<void *>(staging_->projection(0));
+          DeepSeek4CpuRoctxRange range("ds4.baseline.read_and_stage",
+              deepseek4_cpu_roctx_metadata(layer, -1, int64_t(n)));
           const uint64_t start = found->spec.file_offset[slot] + group * n;
           for (size_t done = 0; done < n;) {
             const size_t chunk = std::min(staging_bytes, n - done);

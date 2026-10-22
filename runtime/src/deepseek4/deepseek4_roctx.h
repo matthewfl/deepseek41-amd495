@@ -5,6 +5,7 @@
 #pragma once
 
 #include "common/inference_phase.h"
+#include <cstdint>
 
 namespace luce::common {
 
@@ -14,6 +15,9 @@ struct DeepSeek4RoctxMetadata {
     int layer_begin = -1;
     int layer_end = -1;
     int device = -1;
+    int expert = -1;
+    int64_t bytes = -1;
+    int64_t work_id = -1;
 };
 
 // Callback injection keeps range lifetime and metadata independently testable

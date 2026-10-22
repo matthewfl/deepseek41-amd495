@@ -267,3 +267,5 @@ ds41_cpu_test(ds41-graph-kernel-scratch tests/runtime/check_graph_kernel_scratch
 ds41_cpu_test(ds41-cropped-causal-bounds tests/runtime/check_cropped_causal_bounds.cpp)
 
 ds41_cpu_test(ds41-mtp-kernel-scratch tests/runtime/check_mtp_kernel_scratch.cpp)
+
+ds41_cpu_test(ds41-cpu-roctx tests/runtime/check_cpu_roctx.cpp)

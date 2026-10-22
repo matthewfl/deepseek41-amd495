@@ -5,8 +5,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #if defined(LUCE_BACKEND_HIP)
+#  include "ggml-cuda-trace.h"
 #  if defined(_WIN32)
 #    define WIN32_LEAN_AND_MEAN
 #    include <windows.h>
@@ -95,7 +97,12 @@ DeepSeek4RoctxCallbacks configured_callbacks() {
         if (!deepseek4_roctx_env_enabled(std::getenv("LUCE_DS4_ROCTX"))) {
             return DeepSeek4RoctxCallbacks{};
         }
-        return runtime_callbacks();
+        const auto callbacks = runtime_callbacks();
+#if defined(LUCE_BACKEND_HIP)
+        if (callbacks.push && callbacks.pop)
+            (void)ggml_backend_cuda_trace_install_callbacks({callbacks.push, callbacks.pop});
+#endif
+        return callbacks;
     }();
     return callbacks;
 }
@@ -221,6 +228,16 @@ DeepSeek4RoctxRange::DeepSeek4RoctxRange(
     append_field(message, sizeof(message), used, " layer_begin=%d", metadata.layer_begin);
     append_field(message, sizeof(message), used, " layer_end=%d", metadata.layer_end);
     append_field(message, sizeof(message), used, " device=%d", metadata.device);
+
+    append_field(message, sizeof(message), used, " expert=%d", metadata.expert);
+    for (const auto &field : {std::pair<const char *, int64_t>{"bytes", metadata.bytes},
+                              {"work_id", metadata.work_id}}) {
+        if (field.second >= 0 && used < sizeof(message) - 1) {
+            const int n = std::snprintf(message + used, sizeof(message) - used,
+                                        " %s=%lld", field.first, (long long)field.second);
+            if (n > 0) used += std::min(size_t(n), sizeof(message) - used - 1);
+        }
+    }
 
     if (callbacks.push(message) >= 0) {
         pop_ = callbacks.pop;

@@ -48,6 +48,15 @@ target_include_directories(ds41-checkpoint-converter PRIVATE
     runtime/deps/llama.cpp/ggml/rocmfp4)
 target_link_libraries(ds41-checkpoint-converter PRIVATE ggml-base ds41_json OpenSSL::Crypto m)
 
+# Optional host ranges are shared by CPU quantization and the serving runtime.
+add_library(ds41_roctx STATIC runtime/src/deepseek4/deepseek4_roctx.cpp)
+target_compile_features(ds41_roctx PRIVATE cxx_std_17)
+target_include_directories(ds41_roctx PUBLIC runtime/src)
+if(DS41_BUILD_SERVER)
+    target_compile_definitions(ds41_roctx PRIVATE LUCE_BACKEND_HIP=1)
+    target_link_libraries(ds41_roctx PRIVATE ggml-hip ${CMAKE_DL_LIBS})
+endif()
+
 add_library(ds41_quantization STATIC
     runtime/src/deepseek4/expert_quantizer.cpp
     runtime/src/deepseek4/expert_candidate_eval.cpp
@@ -58,7 +67,7 @@ target_compile_features(ds41_quantization PRIVATE cxx_std_20)
 target_include_directories(ds41_quantization PUBLIC
     runtime/src runtime/deps/llama.cpp/ggml/include
     PRIVATE runtime/deps/llama.cpp/ggml/src)
-target_link_libraries(ds41_quantization PUBLIC ggml-base ds41_json)
+target_link_libraries(ds41_quantization PUBLIC ggml-base ds41_json ds41_roctx)
 if(DS41_BUILD_SERVER)
     target_link_libraries(luce_common PRIVATE ds41_quantization ds41_checkpoint)
 endif()

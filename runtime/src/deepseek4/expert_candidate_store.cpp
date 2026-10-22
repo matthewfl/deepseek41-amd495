@@ -1,3 +1,4 @@
+#include "deepseek4_cpu_roctx.h"
 #include "expert_candidate_store.h"
 #include "../common/official_fp4_index.h"
 #include <atomic>
@@ -125,6 +126,8 @@ std::vector<uint8_t> read(const std::filesystem::path &p, size_t limit, const Ch
 } // namespace
 std::string save_candidate(const std::filesystem::path &root, const Candidate &candidate,
                            const Provenance &p, const Checkpoint &alive, uint64_t max_store_bytes) {
+    common::DeepSeek4CpuRoctxRange range("ds4.quant.persist",
+        common::deepseek4_cpu_roctx_metadata(p.layer, p.expert));
     checkpoint(alive);
     if (!candidate.accepted || !improves(candidate.current, candidate.older))
         throw std::invalid_argument("unevaluated/regressing candidate cannot persist");

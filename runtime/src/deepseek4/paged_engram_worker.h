@@ -1,3 +1,4 @@
+#include "deepseek4_cpu_roctx.h"
 #pragma once
 #include "common/pinned_graph_metadata.h"
 #include "deepseek4_engram.h"
@@ -26,6 +27,8 @@ class PagedEngramWorker {
     size_t lanes_ = 0, context_count_ = 0, floats_ = 0;
     float *keys_ = nullptr;
     uint64_t read_us_ = 0;
+    int64_t work_id_ = 0;
+    InferencePhase phase_ = InferencePhase::Unspecified;
     std::string error_;
     void run() {
         std::unique_lock<std::mutex> lock(mutex_);
@@ -38,6 +41,9 @@ class PagedEngramWorker {
             const auto begin = std::chrono::steady_clock::now();
             bool ok = true;
             try {
+                DeepSeek4RoctxPhaseScope phase(phase_);
+                DeepSeek4CpuRoctxRange read_range("ds4.engram.worker_read",
+                    deepseek4_cpu_roctx_metadata(-1, -1, int64_t(floats_ * sizeof(float)), work_id_));
                 std::fill_n(keys_, floats_, 0.f);
                 const size_t width = runtime_->key_floats();
                 for (size_t lane = 0; lane < lanes_ && ok; ++lane) {
@@ -131,6 +137,8 @@ class PagedEngramWorker {
         std::copy_n(positions, lanes, positions_.begin());
         std::copy_n(slots, lanes, slots_.begin());
         error_.clear();
+        phase_ = deepseek4_roctx_current_phase();
+        if (work_id_ < INT64_MAX) ++work_id_;
         active_ = true;
         done_ = false;
         pending_ = true;
@@ -145,7 +153,11 @@ class PagedEngramWorker {
         std::unique_lock<std::mutex> lock(mutex_);
         if (!active_)
             return true;
-        cv_.wait(lock, [&] { return done_; });
+        {
+            DeepSeek4CpuRoctxRange wait_range("ds4.engram.consumer_wait",
+                deepseek4_cpu_roctx_metadata(-1, -1, int64_t(floats_ * sizeof(float)), work_id_));
+            cv_.wait(lock, [&] { return done_; });
+        }
         const bool ok = ok_ && (!contexts || count == context_count_);
         if (ok && contexts)
             std::copy_n(contexts_.begin(), count, contexts);

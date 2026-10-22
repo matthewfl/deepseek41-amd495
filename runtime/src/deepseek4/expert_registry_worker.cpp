@@ -1,3 +1,4 @@
+#include "deepseek4_cpu_roctx.h"
 // Expert registry implementation: worker.
 // Behavior moved from adaptive_mixed_registry.h without changing execution order.
 #include "adaptive_mixed_registry.h"
@@ -86,7 +87,11 @@ void AdaptiveMixedRegistry::work() {
         }
         if (release) {
             const auto before = budget_.stats()[0];
-            release.reset();
+            {
+                common::DeepSeek4CpuRoctxRange range("ds4.expert.reclaim",
+                    common::deepseek4_cpu_roctx_metadata(-1, -1, int64_t(release->charged_bytes())));
+                release.reset();
+            }
             const auto after = budget_.stats()[0];
             std::lock_guard<std::mutex> lock(mutex_);
             if (before > after)
@@ -127,7 +132,11 @@ void AdaptiveMixedRegistry::work() {
             // reservations admitted earlier remain charged until actual free.
             Version version;
             const auto load_started = std::chrono::steady_clock::now();
-            version.storage = load_(key.layer, key.expert, budget_);
+            {
+                common::DeepSeek4CpuRoctxRange range("ds4.expert.native_load",
+                    common::deepseek4_cpu_roctx_metadata(key.layer, key.expert, int64_t(version_bytes_)));
+                version.storage = load_(key.layer, key.expert, budget_);
+            }
             version.format = 4;
             for (int j = 0; j < 6; ++j)
                 version.pointers[j] = reinterpret_cast<uintptr_t>(version.storage->projection(j));
