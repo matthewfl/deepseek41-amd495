@@ -158,6 +158,17 @@ int main() {
   g.upload(7);auto old=stats();
   for(int repeat=0;repeat<3;++repeat){assert(compute(g,true));auto out=g.read(backend);assert(!std::memcmp(out.data(),changed.data(),out.size()*sizeof(float)));}
   auto next=stats();assert(next.key_misses>old.key_misses && next.captures>old.captures);
+  // The MXFP8 arithmetic is unchanged by MMVQ policy, but replay signatures
+  // must still track the calling thread's dispatch override. No intervening
+  // eager compute/invalidation may hide a missing TLS signature component.
+  const int original_mmvq=ggml_backend_cuda_set_mmvq_max_ncols_override(1);
+  if(original_mmvq==1)ggml_backend_cuda_set_mmvq_max_ncols_override(2);
+  old=stats();
+  for(int repeat=0;repeat<3;++repeat){assert(compute(g,true));auto out=g.read(backend);assert(!std::memcmp(out.data(),changed.data(),out.size()*sizeof(float)));}
+  next=stats();assert(next.key_misses>old.key_misses && next.warmups>old.warmups && next.captures>old.captures && next.replays>old.replays);
+  ggml_backend_cuda_set_mmvq_max_ncols_override(original_mmvq);old=stats();
+  for(int repeat=0;repeat<3;++repeat){assert(compute(g,true));auto out=g.read(backend);assert(!std::memcmp(out.data(),changed.data(),out.size()*sizeof(float)));}
+  next=stats();assert(next.key_misses>old.key_misses && next.warmups>old.warmups && next.captures>old.captures);
   old=stats();ggml_backend_cuda_graph_invalidate_range(backend,g.weight->data,ggml_nbytes(g.weight));
   assert(stats().evictions>old.evictions);
   for(int repeat=0;repeat<3;++repeat)assert(compute(g,true));
