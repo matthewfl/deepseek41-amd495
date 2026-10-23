@@ -30,3 +30,11 @@ g++ -std=c++17 -O0 -D__HIP_PLATFORM_AMD__ -Iruntime/src -I/opt/rocm/include \
 ```
 
 These tests establish bounded Linux/HIP compatibility and source exclusion, not that a full153GB startup has zero swap or that replay becomes eligible. The next full run must still verify process VmSwap0, actual resident-lease/replay counters, source-cache headroom, publication behavior, quality, and existing physical-capacity contracts.
+
+## glibc trim and source-worker review
+
+`release_unused_host_heap()` remains a best-effort request, not proof of physical reclamation. A bounded glibc experiment allocated16MiB in64KiB heap blocks, retained first/last owners, and freed the interior. Without global pinning, trim reduced RSS20260→4004KiB. With pinning, RSS20284→20280KiB: interior MADV_DONTNEED cannot reclaim the locked pages. **malloc_trim returned1 in both cases**, so even its success boolean is not a byte-refund receipt. After freeing both end owners and trimming, pinned RSS fell to3896KiB, confirming brk/unmap retirement still reclaims physical pages. No whole-heap unlock was used or proposed. Reproduce with `g++ -std=c++17 -O0 -Iruntime/src tests/runtime/check_process_pin_trim.cpp -o /tmp/check_process_pin_trim`, then run once without arguments and once with `pinned`.
+
+This means process pinning can retain freed interior parser/graph heap pages and lower actual available memory. Existing startup/MTP boundaries read fresh LinuxPressureProbe samples after trimming; they do not mint capacity from the trim boolean, so retained pages cannot create phantom admission credit. Existing log text saying pages were released is stronger than this boolean establishes. Dynamic expert/pinned-owner storage uses explicit isolated munlock/munmap and remains the primary reliable physical reclamation path. Any future heap-layout optimization must preserve live heap/stack pinning and use real physical measurements.
+
+The expert IPC exclusion was traced through its call site: `open_expert_mmap` maps the read-only GGUF source, `load_remote_moe_runtime` copies its selected payload into backend owners, and `close_expert_mmap` runs immediately after that load, before cached graph construction. Its separately created writable shared IPC result payload is never passed to the exclusion helper. This is a source-copy window, not a resident model buffer being unlocked.
