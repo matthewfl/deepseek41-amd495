@@ -1,0 +1,12 @@
+{
+  "run": "/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-profile-v1",
+  "git_head": "4914af213be2c4d03a6c5a51569f53d573f2f01b",
+  "clock_probe": "/home/llm-server/.cache/ds41-runs/decode17-baseline-profile/sdk-clock.json",
+  "inputs_sha256": {
+    "results.json": "92b64d18f99504e2ee70a36957ae4855951a408fd096ab409956b2043bdb96c4",
+    "gdb.log": "677cf5179b86c71185bece3ebd924cf8638f9dd23ec45f04c847d973c37716fc"
+  },
+  "clock_probe_sha256": "737119292f9f12a1cbdf815bca4a6ad06140a9e56b2f3c971398bcb4d44d1277",
+  "gdb_exit": 0,
+  "profile_mode": "kernels"
+}
