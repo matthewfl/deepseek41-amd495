@@ -8891,7 +8891,7 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         result.graph_temporaries = add(result.graph_temporaries,
             mul(2 * sizeof(int32_t) * 5, mul(layers, w.n_indexer_top_k)));
         uploads.gather = add(uploads.gather, 262143) / 262144 * 262144;
-        uploads.reader_bytes = uploads.keys ? DeepSeek4EngramReadScratch::required_bytes(1, 2, 24) : 0;
+        uploads.reader_bytes = uploads.keys ? DeepSeek4EngramReadScratch::required_bytes(5, 2, 24) : 0;
         result.upload = page(uploads.bytes());
         result.upload_replacement_overlap = result.upload;
         result.optional_upload_cache = mul(23, result.upload);
