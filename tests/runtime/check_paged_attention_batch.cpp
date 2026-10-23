@@ -371,4 +371,5 @@ int main() {
         for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed, paged_groups);
     ggml_backend_free(backend);
     if (!sweep) std::puts("PASS q2/q3/q4/q5 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
+    return 0;
 }

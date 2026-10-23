@@ -15,3 +15,18 @@ flock /home/llm-server/.cache/ds41-gpu.lock python3 tools/check_paged_attention_
 ```
 
 The fixture compiles the actual modified HIP TU, verifies dispatch via an internal thread-local counter, and tests q1/2/3/5,ratios1/2,disjoint/shared selections,normal/high scores,sink-dominated and RoPE cases. It compares split1/4/5 against unsplit WMMA and an independent double dot/softmax/PV oracle over the same F16 Q/K boundary (8heads/token,allvisible640rows; oracle cases omit RoPE). Future compressed/raw NaNs must not alter earlier visible outputs. Tiny0/1/16/17/31row cases test empty partitions and sinks absent/present/dominant. Event/wall measurements include graph assembly and merge. No GPU build/run has occurred as of this prototype commit; results will be recorded separately.
+
+## Model-free screen result
+
+The actual-TU fixture built successfully and completed64 full-geometry cases (q1/2/3/5 ×ratios1/2 ×selection overlap0/100 ×ordinary/high-score/sink-dominated/RoPE), each tested with split1/4/5. All dispatch-counter checks and exact future-NaN isolation passed. Thirty additional split4/5 tiny0/1/16/17/31-row cases with sinks absent/present/dominant passed finite output checks, including entirely empty no-sink attention.
+
+| q | Unsplit graph ms | Split4 graph ms | Split5 graph ms | Split4 speedup | Split5 speedup |
+|---|---:|---:|---:|---:|---:|
+|1|0.28865|0.12937|0.11812|2.23x|2.44x|
+|2|0.29208|0.14403|0.14028|2.03x|2.08x|
+|3|0.30601|0.16022|0.15913|1.91x|1.92x|
+|5|0.31299|0.23642|0.23698|1.32x|1.32x|
+
+These are means over three ten-iteration complete-graph event samples per case, including raw assembly, dispatch gaps and merge; warm model-free timings do not predict whole-model throughput. Split4/5 maximum NMSE against unsplit was7.37e-8/6.85e-8; maximum absolute deviation3.40e-5/2.34e-5. Against the independent double oracle (ordinary/high-score/sink-dominated cases, eight sampled heads/token,allvisiblekeys), split4/5 maximum NMSE5.77e-8/5.79e-8, compared with unsplit5.80e-8. Oracle maximum absolute deviation was3.65e-5. RoPE-case “oracle” columns in the raw log compare against sampled unsplit heads, not an independent RoPE oracle; exclude those rows when quoting independent-oracle statistics.
+
+Raw measurements: `docs/evidence/paged-attention-split-gfx1151.txt`. The gate supports actual target-quality and whole-model performance qualification for q1–3, with split5 a reasonable first candidate. q5 is below the1.5x attention threshold. The feature remains OFF by default and no full-model quality or throughput approval is claimed. GPU lock released at terminal exit0; no further GPU tasks queued.
