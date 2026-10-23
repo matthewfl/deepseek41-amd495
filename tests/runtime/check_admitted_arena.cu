@@ -1,0 +1,63 @@
+// Real graph_compute + separately compiled MMVQ and BF16 conversion kernels.
+#include "common.cuh"
+#include "common/mandatory_workspace_cuda_provider.h"
+#include "ggml-backend-impl.h"
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <vector>
+using namespace luce::common;
+int main() {
+ setenv("LUCE_HIP_NO_AUTO_UMA","1",1);setenv("LUCE_Q8_MEMO","1",1);
+ constexpr size_t MiB=1u<<20,cap=8*MiB;
+ auto backend=ggml_backend_cuda_init(0);assert(backend);
+ auto metadata=PinnedOwnerPool::create();auto bank=MandatoryWorkspaceBank::create_pinned(metadata,64*MiB);
+ auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,MiB,metadata);
+ assert(ggml_backend_cuda_set_workspace_provider(backend,provider));
+ auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,cap);
+ assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
+ auto &ctx=*static_cast<ggml_backend_cuda_context*>(backend->context);
+ for(auto type:{GGML_TYPE_Q8_0,GGML_TYPE_MXFP8}) {
+  const int columns=type==GGML_TYPE_Q8_0?2:33;
+  auto gc=ggml_init({1u<<20,nullptr,true});assert(gc);
+  auto w=ggml_new_tensor_2d(gc,type,256,128);
+  auto x=ggml_new_tensor_2d(gc,GGML_TYPE_F32,256,columns);
+  auto a=ggml_mul_mat(gc,w,x),b=ggml_mul_mat(gc,w,x),out=ggml_add(gc,a,b);
+  auto gf=ggml_new_graph(gc);ggml_build_forward_expand(gf,out);
+  auto fallback=ggml_cumsum(gc,x);auto unsupported=ggml_new_graph(gc);ggml_build_forward_expand(unsupported,fallback);
+  ggml_cuda_graph_pool_estimate bound{};
+  assert(ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),gf,&bound));
+  assert(bound.total_charge<=cap);
+  if(type==GGML_TYPE_Q8_0)assert(bound.retained_charge>0);else assert(bound.transient_charge>0);
+  ggml_cuda_graph_pool_estimate unknown{};assert(!ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),unsupported,&unknown));
+  auto buffer=ggml_backend_alloc_ctx_tensors_from_buft(gc,ggml_backend_get_default_buffer_type(backend));assert(buffer);
+  std::vector<float> weights(256*128,1.f),input(256*columns);
+  for(int col=0;col<columns;col++)for(int k=0;k<256;k++)input[col*256+k]=float(col+1);
+  std::vector<char> quantized(ggml_nbytes(w));
+  assert(ggml_quantize_chunk(type,weights.data(),quantized.data(),0,128,256,nullptr)==quantized.size());
+  ggml_backend_tensor_set(w,quantized.data(),0,quantized.size());ggml_backend_tensor_set(x,input.data(),0,input.size()*sizeof(float));
+  std::vector<float> reference;
+  // Start unset to verify the actual default; then reuse and disable the arena.
+  for(int mode:{-1,1,1,0}) {
+   if(mode<0)unsetenv("GGML_CUDA_EAGER_POOL_ARENA");else setenv("GGML_CUDA_EAGER_POOL_ARENA",mode?"1":"0",1);
+   assert(ggml_backend_graph_compute(backend,gf)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);
+   std::vector<float> output(128*columns);ggml_backend_tensor_get(out,output.data(),0,output.size()*sizeof(float));
+   for(int col=0;col<columns;col++)for(int n=0;n<128;n++)assert(std::abs(output[col*128+n]-512.f*(col+1))<0.01f);
+   if(reference.empty())reference=output;else assert(reference==output);
+   assert(ggml_cuda_pool_eager_arena_active(ctx.pool())==(mode==1));
+   ggml_cuda_eager_pool_stats stats{};assert(ggml_backend_cuda_get_eager_pool_stats(backend,&stats));
+   assert(stats.physical_charge<=cap && stats.active_charge<=bound.retained_charge);
+   if(mode==1)assert(stats.physical_charge==cap);
+   if(type==GGML_TYPE_Q8_0)assert(!ctx.luce_q8_memo.empty());
+  }
+  setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
+  assert(ggml_backend_graph_compute(backend,gf)==GGML_STATUS_SUCCESS);
+  assert(ggml_cuda_pool_eager_arena_active(ctx.pool()));
+  assert(ggml_backend_graph_compute(backend,unsupported)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);
+  assert(!ggml_cuda_pool_eager_arena_active(ctx.pool()));
+  ggml_backend_cuda_trim_pool(backend);ggml_backend_buffer_free(buffer);ggml_free(gc);
+  printf("PASS admitted arena real graph type=%s transient=%zu retained=%zu default/1/1/0 exact, unsupported fallback\n",ggml_type_name(type),bound.transient_charge,bound.retained_charge);
+ }
+ assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));ggml_backend_free(backend);
+ assert(ggml_backend_cuda_clear_workspace_provider(0,provider));provider->context_destroyed();assert(!bank->snapshot().used);
+}
