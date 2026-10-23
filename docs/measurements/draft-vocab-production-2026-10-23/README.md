@@ -149,3 +149,29 @@ not a q4 measurement. Query-B's existing q3/q4 timings0.191/0.224ms add another
 1.32ms over40 layers on that matrix alone. Other dense matrices and one extra
 shortlist column also cost time. Current q4 therefore merits an actual normal
 trial; these bounds do not establish17TPS and do not justify preferring q5.
+
+## Follow-up feature-contract source audit
+
+No new conditioning defect was identified. Fused target capture takes mean HC
+streams after layers36/37/38 and concatenates them in token-major capture-layer
+order. These are the official pre-layer37/38/39 boundaries; no Engram update
+intervenes there. Request progress pushes only committed seed/prefix columns,
+leaving the corrective/bonus token pending. The projected128-row context cache
+appends accepted features with positions `committed-n_new..committed-1`.
+
+The seed-plus-mask block, first hidden row predicting proposal1, and previous
+proposal IDs indexing Markov W1 agree with supplied `inference/model.py`.
+Confidence consumes pre-output-normalization HC collapse; vocabulary consumes
+its normalized state. Current REFERENCE_LINEAR=1 and INPUT_RMS=0 match the earlier
+qualified profile. REFERENCE_QAT=0 does not suppress attention QAT when reference
+linears are enabled: the source uses an OR gate.
+
+Earlier independent official-reference evidence already matched325/325 greedy
+predictions on65 captured windows and62/64 first target predictions for both
+native and reference. This audit does not rerun that numerical comparison or
+extend it to cold low-acceptance rounds. Documented residual expert activation
+arithmetic differences remain. The32 easy continuation captures and their64
+head-recall samples cannot identify the cause of cold~56% acceptance. A useful
+next correctness diagnostic would capture an actually low-acceptance cold round
+and replay its identical features/noise through the existing official-reference
+screen, rather than modifying feature boundaries or numerical flags speculatively.
