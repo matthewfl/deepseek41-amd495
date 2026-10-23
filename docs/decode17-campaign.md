@@ -282,3 +282,33 @@ RoPE, but partition-local maxima can change FP16 probability rounding. It stays
 off by default pending comparison with both unsplit WMMA and an independent
 higher-precision oracle, followed by state/quality and normal-serving checks.
 This is an occupancy hypothesis, not an established speedup.
+
+## Integrated split-KV and Engram validation
+
+The split-KV model-free screen passed 64 full geometries and 30 tiny/empty/sink
+cases, including future-NaN isolation and comparison with an independent
+higher-precision oracle. Complete-graph speedups (merge included) averaged
+2.44x for q1, 2.08x for q2 and 1.92x for q3 with five partitions. Error remained
+comparable to the existing unsplit algorithm. These are attention-component
+measurements, not engine TPS.
+
+The rebuilt native runtime also passed the maintained 144-case attention
+fixture with split5 selected for both serial and batched paths, plus the WMMA
+speculative-state fixture. CPU source audits independently confirmed the
+candidate was selected rather than silently bypassed by HEAD2 overrides.
+The maintained source-hash and metadata-admission tests pass.
+
+Engram I/O now batches consecutive tokens from one sequence per table, reducing
+q3 from six serial batches to two. Heterogeneous sequences retain the original
+path. The actual-runtime CPU fixture compares keys and history byte-for-byte
+with serial preparation for q1/q2/q3/q5, tests cancellation/read failure, and
+passes together with the updated mandatory-admission geometry. No separate
+Engram wall-time improvement is established yet. See
+[its validation](measurements/direct-indexer-profile-2026-10-23/engram-batch-validation.md).
+
+The normal HTTP qualification at
+`~/.cache/ds41-runs/decode17-normal-split5-q2/` is now running q2, split5,
+exact direct scoring, strict speculation, active expert promotion and the
+unchanged codecs. It also includes the faster native-source SHA256 path.
+Completion still requires measured cold prefill >=500 TPS and sustained cold
+and continued decode >=17 TPS; no completion notification has been sent.
