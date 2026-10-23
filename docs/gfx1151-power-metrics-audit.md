@@ -48,3 +48,22 @@ The process completed normally in 11.02 seconds including polling/after sampling
 | After | 14 | 14.205 | 4.478 | 803 | 3000 | 32896203 |
 
 FPPT increased by **2165** ticks; SPL, SPPT, PROCHOT, and all three thermal counters had zero deltas. GFX temperature at the two busy samples was 37.00/36.50 C. The enforced GFX maximum fell during limiter engagement and returned to 3000 MHz afterward. Fast PPT therefore **actually engaged during representative FFN execution**. This is materially stronger than the earlier historical-only evidence and supports investigating the platform power policy. It still does not establish an exact configured 54 W cap, the cap's BIOS source, how an advertised 120 W platform value relates to this socket rail, or an achievable throughput gain. The short active interval and one-second power filter also prevent treating these sampled watts as a precise limit. No timer-derived percentages are asserted.
+
+
+## Counter order and available configuration queries
+
+Counter order was independently rechecked against **both** `struct gpu_metrics_v3_0` and the SMU14 getter's assignments: offset 228 PROCHOT, 232 SPL, **236 FPPT**, 240 SPPT, 244 thermal core, 248 thermal GFX, 252 thermal SOC. The changing third word is therefore fast PPT, not SPL. Earlier informal summaries listing only SPL/FPPT/SPPT omitted the preceding PROCHOT word; they were not an alternative offset layout. Every evidence sample retains all 264 original bytes as `raw_hex` so the interpretation can be independently reproduced.
+
+Read-only platform identification: GMKtec EVO-X5 Pro, board EVO-X5 Pro, American Megatrends BIOS `EVO-X5 Pro V1.01`. No serial number or memory contents were read. `amd_pstate/status` is active; CPU0 scaling governor is powersave, EPP balance_performance; GPU `power_dpm_force_performance_level` is auto. The CPU governor name alone does not identify the APU PPT or imply an incorrect configuration. Both legacy ACPI platform_profile paths and `/sys/class/platform-profile` entries were absent; neither `powerprofilesctl` nor `ryzenadj` was installed. AMD-SMI 26.2.2 / ROCm 7.2.4 `static --limit --json` returned N/A for both PPT0/PPT1 min/max/socket limits. Thus the existing unprivileged interfaces did not reveal a numeric long/fast PPT setting.
+
+Useful read-only commands, safe to repeat without changing policy:
+
+```sh
+cat /sys/class/dmi/id/{sys_vendor,product_name,bios_version}
+cat /sys/class/drm/card0/device/power_dpm_force_performance_level
+cat /sys/class/drm/card0/device/hwmon/hwmon*/power1_{label,average,input}
+/opt/rocm/bin/amd-smi static --limit --json
+cat /sys/firmware/acpi/platform_profile{,_choices}
+```
+
+The next actionable configuration check is the manufacturer's documented BIOS/platform power mode and its numeric fast/slow PPT settings, recorded without changing them. No existing OS performance-profile switch was available to test. If an authorized later comparison changes a documented supported platform mode, use the same bounded probe and full qualification with all clocks, limiter deltas, temperature, power, and precision settings recorded; perform it only when serving/testing is idle. Do not write arbitrary SMU registers, infer wattages from unsupported sentinels, or assume forcing a GFX clock removes a socket power limit. This audit changed no hardware or OS settings.
