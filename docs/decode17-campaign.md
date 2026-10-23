@@ -3,11 +3,26 @@
 ## Current decision (2026-10-23)
 
 The goal is **not met**. The latest complete normal HTTP qualification is
-[`decode17-normal-eager-replay-q3-v2`](measurements/decode17-q3-replay-v2-normal-2026-10-23.json):
-512.739 TPS cold prefill, 13.917 TPS cold sustained decode and 12.482 TPS
-continued sustained decode. It executed 86 actual HIP replays without fallback;
-GDB shutdown was clean, retained KV was reused and process swap was zero.
-Later component tests are not replacement end-to-end performance figures.
+[`decode17-q3-exact-replay-router-pinned-normal-v1`](measurements/decode17-q3-pinned-normal-2026-10-23.json):
+**506.261 TPS cold prefill, 13.483 TPS cold sustained decode and17.182 TPS
+continued sustained decode**. Cold decode still needs about26.1% higher
+throughput (9.420s down to7.471s for127 outputs). Continued decode and full
+cold prefill pass their individual gates in this configuration; both decode
+cases must pass together before completion.
+
+The run used on-fault pinning and the existing bitexact fused router. It ran
+normally through both timed requests, then attached CPU perf only for a separate
+cached128-output diagnostic. Independent clock joining found zero perf samples
+in warmup/cold/continued and first sampling234.8ms after continued timing ended.
+Normal measurements remain headline-eligible; the diagnostic is excluded.
+GDB exited0, swap remained0, and the timed owner had87 publications/79 hot
+versions/0 load failures. Terminal replay counters (12 captures/135 replays)
+include the extra diagnostic, so they are not assigned entirely to timed work.
+Different output/roster trajectories prevent isolated causal gain claims.
+
+The earlier normal q3-v2 result remains recorded as512.739 prefill,13.917 cold
+decode and12.482 continued decode. Later component tests and instrumented rates
+are not replacement end-to-end performance figures.
 
 The follow-up model-free screens found no substantial replacement kernel:
 

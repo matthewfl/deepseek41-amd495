@@ -1,0 +1,247 @@
+{
+  "source_results": "/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-normal-v1/results.json",
+  "source_hashes": {
+    "results.json": "f86776c682b1ef6d7bb9d287b00075063609578ca547ade432ff0cc05676f05b",
+    "gdb.log": "005c9cf66c06542def2fb4d9f3b4faf7b6c281e0f0c59fd51b5c1121f3b22400",
+    "power-analysis.json": "c5b6de32120cafc0553d07f7ba19d490d2a4e88e9b690d409409535f8a0b15ee"
+  },
+  "recorded_git_head": "b90878bb7a232e649b9cd6ffdbe1da783ec751de",
+  "recorded_git_status": "",
+  "started_utc": "2026-10-23T17:09:10.723673+00:00",
+  "finished_utc": "2026-10-23T17:17:43.678957+00:00",
+  "config": {
+    "mode": "exact",
+    "spec_width_cap": 3,
+    "adaptive_width": 0,
+    "confidence_width": 0,
+    "reference_qat": 0,
+    "map_buckets": 1,
+    "paged_attention_head_groups": 1,
+    "paged_attention_splits": 5,
+    "direct_paged_indexer": 1,
+    "draft_vocab_candidates": 1024,
+    "admitted_arena": 1,
+    "eager_replay": 1,
+    "fused_router": 1,
+    "input_rms": 0,
+    "reference_linear": 1,
+    "minimum_probability_ratio": 1.0,
+    "acceptance_audit": false,
+    "freeze_experts": false,
+    "concurrency": 1,
+    "configured_slots": 2,
+    "context_capacity": 73728
+  },
+  "functional_passed": true,
+  "headline_eligible": true,
+  "target_met": false,
+  "gdb_exit": 0,
+  "case_timestamps": [
+    {
+      "name": "warmup",
+      "begin": {
+        "monotonic_ns": 339919124841919,
+        "monotonic_raw_ns": 339918833905007,
+        "unix_ns": 1792775705116624594
+      },
+      "end": {
+        "monotonic_ns": 339920754720395,
+        "monotonic_raw_ns": 339920463784363,
+        "unix_ns": 1792775706746504230
+      },
+      "exit": 0
+    },
+    {
+      "name": "cold64k",
+      "begin": {
+        "monotonic_ns": 339921109315066,
+        "monotonic_raw_ns": 339920818377555,
+        "unix_ns": 1792775707101096961
+      },
+      "end": {
+        "monotonic_ns": 340060003322173,
+        "monotonic_raw_ns": 340059712385441,
+        "unix_ns": 1792775845995104698
+      },
+      "exit": 0
+    },
+    {
+      "name": "continued64k",
+      "begin": {
+        "monotonic_ns": 340060004413784,
+        "monotonic_raw_ns": 340059713475422,
+        "unix_ns": 1792775845996193999
+      },
+      "end": {
+        "monotonic_ns": 340064499663642,
+        "monotonic_raw_ns": 340064208726961,
+        "unix_ns": 1792775850491446237
+      },
+      "exit": 0
+    },
+    {
+      "name": "cpu_perf_diagnostic",
+      "begin": {
+        "monotonic_ns": 340064721681560,
+        "monotonic_raw_ns": 340064430751668,
+        "unix_ns": 1792775850713470965
+      },
+      "end": {
+        "monotonic_ns": 340076264122547,
+        "monotonic_raw_ns": 340075973185575,
+        "unix_ns": 1792775862255904902
+      },
+      "exit": 0
+    }
+  ],
+  "perf_cpu": {
+    "enabled": true,
+    "native_pid": 1428993,
+    "command": [
+      "perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "99",
+      "--call-graph",
+      "dwarf,4096",
+      "--clockid",
+      "mono",
+      "-p",
+      "1428993",
+      "-o",
+      "/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-normal-v1/cpu.perf.data"
+    ],
+    "started_utc": "2026-10-23T17:17:30.502532+00:00",
+    "exit": -2,
+    "forced_kill": false,
+    "interrupt_requested": true,
+    "scope": "post_timing_cached_diagnostic_only",
+    "timed_requests_instrumented": false,
+    "diagnostic_request_label": "cpu_perf_diagnostic",
+    "timed_metrics_saved_before_attachment": true,
+    "finished_utc": "2026-10-23T17:17:42.380765+00:00",
+    "data_bytes": 5704388,
+    "data_readable": true,
+    "clean_flush": true
+  },
+  "replay_summaries_including_post_timing_diagnostic": [
+    {
+      "captures": 12,
+      "replays": 135,
+      "warmups": 33,
+      "evictions": 33,
+      "key_misses": 33,
+      "fallbacks": 0,
+      "scope_eligible": 180,
+      "graph_nodes": 5326,
+      "last_fallback": "none",
+      "last_eviction": "arena_retired"
+    }
+  ],
+  "replay_scope_caveat": "Terminal counters include the additional CPU diagnostic; not all executions can be assigned to timed cases.",
+  "timed_owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 6,
+    "compact_published": 0,
+    "hot_bytes": 1485250560,
+    "hot_versions": 79,
+    "load_failures": 0,
+    "optional_physical_bytes": 1485250560,
+    "published": 87,
+    "steps": 49171
+  },
+  "timed_pressure": {
+    "available_bytes": 17905229824,
+    "blocks_admitted_maintenance": false,
+    "cgroup_headroom_bytes": 18446744073709551615,
+    "effective_headroom_bytes": 17905229824,
+    "full_avg10": 0.0,
+    "future_mtp_reserved_bytes": 0,
+    "host_reserved_bytes": 8589934592,
+    "maintenance_paused": false,
+    "optional_headroom_bytes": 0,
+    "pause_promotions": true,
+    "process_swap_bytes": 0,
+    "reason": "moderate",
+    "reclaim_bytes": 0,
+    "required_unallocated_bytes": 17886437376,
+    "reserve_only": true,
+    "sample_additional_reserve_bytes": 9450676224,
+    "sample_age_ms": 794,
+    "sample_valid": true,
+    "severe": false,
+    "some_avg10": 0.0,
+    "workspace_bound": true,
+    "workspace_capacity_bytes": 12528812032,
+    "workspace_physical_bytes": 3232309248,
+    "workspace_unallocated_bytes": 9296502784
+  },
+  "artifact_sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "ba4dcac2dedf8605fad6b70479b6324ccb22f470c869ae561cf6461b22d06645",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "afc23a40f64d4ea0e12deda26039012d8793b3eacc4dc59b50c896c9a758737d",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "985ed2d448301fbab971720f148b57e53cd71a5473d9a5234bc3d856d8f0661d"
+  },
+  "requests": [
+    {
+      "label": "warmup",
+      "actual_prompt_tokens": 12,
+      "prefilled_tokens": 12,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 8,
+      "prefill_s": 1.1395,
+      "prefill_tokens_per_s": 10.530934620447566,
+      "decode_s": 0.4828,
+      "post_prefill_decode_tokens_per_s": 14.498757249378624,
+      "speculation_accept_rate": 1.0,
+      "scope": null
+    },
+    {
+      "label": "cold64k",
+      "actual_prompt_tokens": 65536,
+      "prefilled_tokens": 65536,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 128,
+      "prefill_s": 129.4511,
+      "prefill_tokens_per_s": 506.26066522416573,
+      "decode_s": 9.4196,
+      "post_prefill_decode_tokens_per_s": 13.482525797273768,
+      "speculation_accept_rate": 0.591304347826087,
+      "scope": null
+    },
+    {
+      "label": "continued64k",
+      "actual_prompt_tokens": 65672,
+      "prefilled_tokens": 9,
+      "cached_prefix_tokens": 65663,
+      "committed_output_tokens": 64,
+      "prefill_s": 0.8071,
+      "prefill_tokens_per_s": 11.15103456820716,
+      "decode_s": 3.6666999999999996,
+      "post_prefill_decode_tokens_per_s": 17.181661984891047,
+      "speculation_accept_rate": 0.8888888888888888,
+      "scope": null
+    },
+    {
+      "label": "cpu_perf_diagnostic",
+      "actual_prompt_tokens": 65745,
+      "prefilled_tokens": 10,
+      "cached_prefix_tokens": 65735,
+      "committed_output_tokens": 128,
+      "prefill_s": 0.936,
+      "prefill_tokens_per_s": 10.683760683760683,
+      "decode_s": 10.584,
+      "post_prefill_decode_tokens_per_s": 11.999244142101285,
+      "speculation_accept_rate": 0.512,
+      "scope": "post-timing CPU-profile diagnostic only; exclude from throughput qualification"
+    }
+  ]
+}
