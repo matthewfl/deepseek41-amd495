@@ -245,3 +245,30 @@ and eight explicit post-timing FFN routing windows. The timed requests precede
 all route readbacks. Routing evidence will determine whether conditional block
 scheduling can exploit cross-token expert reuse without slowing disjoint routes;
 unconditional scheduling was rejected by the existing microbenchmark screen.
+
+## Normal q3 qualification and real-route rejection
+
+The q3 normal run also completed cleanly, with all eight post-timing captures:
+`~/.cache/ds41-runs/decode17-normal-direct-q3-routes/`. Cold prefill was
+494.531 TPS (132.5225 seconds); sustained cold/continued decode was
+12.190/11.768 TPS. Required decode gains remain 1.395x/1.445x. Strict acceptance
+was 56.30%/51.61%. These measurements do not meet either throughput gate.
+The process-wide direct-indexer counter rose from zero to 2,256 by the end of
+timed requests, proving that the new path executes in actual serving. At that
+point 92 native versions had been published; idle evaluation remained zero and
+process swap was zero. Diagnostic requests ran afterward and are excluded.
+
+The 320 captured layer-windows show only 14.99% redundant compact-expert route
+reads, far short of the reuse needed for a large FFN gain. A controlled
+single-executable test of all 320 actual geometries plus 36 synthetic cases
+compared baseline, unconditional block swizzle and GPU-conditional swizzle.
+Every output was bit-identical. Actual aggregate pipeline time regressed 6.84%
+for unconditional scheduling; the conditional probe improved only 0.32%, which
+is too small to pursue. Both production changes are rejected. See
+[route reuse bounds](ffn-route-reuse-64k.md) and
+[the controlled screen](ffn-adaptive-blockswizzle-plan.md).
+
+A fresh diagnostic profile of the same normal q3 configuration is now collecting
+current component costs. It must not replace the untraced qualification above.
+Dense q3 kernels already load and decode weights once for all query columns;
+there is no remaining simple three-query dense batching omission.
