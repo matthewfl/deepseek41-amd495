@@ -42,13 +42,18 @@ and placement paths stay empty as in the existing qualification command.
 Normal executor environment supplies CPU thread policy and prepared paths;
 HTTP prefix-cache policy, disk cache and tokenizer are not backend config fields.
 
+Startup enables map buckets for the worst-case metadata admission envelope.
+Each quiescent case then selects exact-size or bucketed maps explicitly. Their
+separate topology keys prevent stale cross-policy graph reuse. The first fixed3
+exact-map token stream is the numerical reference for the bucketed cases.
+
 The capture request computes the full prompt and saves a checkpoint at the
 specified cut. It emits two warmup tokens and retires. Every measured case then
 restores the same independent checkpoint and computes the identical suffix.
 Target KV, recurrent state and feature tail are restored by the serving prefix
 protocol; retirement resets the slot's MTP session. Existing width environment
 variables change only between those quiescent requests. Measurements alternate
-fixed3/fixed4/fixed5/adaptive5-no-confidence, reversing order on odd repeats.
+fixed3-exact-maps/fixed3-buckets/fixed4-buckets/fixed5-buckets/adaptive5-no-confidence-buckets, reversing order on odd repeats.
 The shared controller's context-banded measured cost memory remains alive as in
 serving; each request gets fresh acceptance state. Consequently the first
 adaptive case includes controller cost exploration, and repeated cases can use

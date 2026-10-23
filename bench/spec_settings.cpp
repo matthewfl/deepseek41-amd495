@@ -15,7 +15,7 @@ static void require(bool value, const std::string &message) {
 static void setting(const char *name, const char *value) {
     require(setenv(name, value, 1) == 0, std::string("setenv ") + name);
 }
-struct Mode { const char *name, *width, *adaptive; };
+struct Mode { const char *name, *width, *adaptive, *buckets; };
 static json run(SeqEngine &engine, const std::vector<int32_t> &prompt,
                 PrefixStoreRef checkpoint, bool capture, int outputs, uint64_t request) {
     SamplerCfg sampler; sampler.temp = 0; sampler.top_k = 0;
@@ -89,6 +89,7 @@ int main(int argc, char **argv) try {
     setting("LUCE_DS41_AUTOPROMOTE","0");
     setting("LUCE_DS41_CAPTURE_SAMPLES","1");
     setting("LUCE_DS41_SPEC_MIN_PROB_RATIO","1");
+    setting("LUCE_DS41_PAGED_MAP_BUCKETS","1"); // Admit the larger metadata envelope before comparing both modes.
     setting("LUCE_DS4_SPEC_Q","3"); setting("LUCE_DS4_ADAPTIVE_WIDTH","0"); setting("LUCE_DS4_CONFIDENCE_WIDTH","0");
     DeepSeek4BackendConfig config;
     config.model_path=argv[1]; config.draft_path=argv[2];
@@ -106,14 +107,20 @@ int main(int argc, char **argv) try {
                  {"comparison_only_frozen_publications",true},{"strict_greedy",true},
                  {"cases",json::array()}};
     report["capture"]=run(*engine,prompt,checkpoint,true,2,1000);
-    const Mode modes[]={{"fixed3","3","0"},{"fixed4","4","0"},{"fixed5","5","0"},{"adaptive5-no-confidence","5","1"}};
+    const Mode modes[]={{"fixed3-exact-maps","3","0","0"},
+                        {"fixed3-buckets","3","0","1"},
+                        {"fixed4-buckets","4","0","1"},
+                        {"fixed5-buckets","5","0","1"},
+                        {"adaptive5-no-confidence-buckets","5","1","1"}};
+    constexpr int mode_count = sizeof(modes)/sizeof(modes[0]);
     std::vector<int32_t> reference;
     bool token_equal=true;
     auto save=[&] { std::ofstream file(argv[4]); require(bool(file),"output open"); file << report.dump(2) << '\n'; };
-    for(int repeat=0;repeat<repeats;++repeat) for(int pos=0;pos<4;++pos) {
-        const auto &mode=modes[repeat%2?3-pos:pos];
+    for(int repeat=0;repeat<repeats;++repeat) for(int pos=0;pos<mode_count;++pos) {
+        const auto &mode=modes[repeat%2?mode_count-1-pos:pos];
         setting("LUCE_DS4_SPEC_Q",mode.width); setting("LUCE_DS4_ADAPTIVE_WIDTH",mode.adaptive);
-        auto result=run(*engine,prompt,checkpoint,false,outputs,2000+repeat*4+pos);
+        setting("LUCE_DS41_PAGED_MAP_BUCKETS",mode.buckets);
+        auto result=run(*engine,prompt,checkpoint,false,outputs,2000+repeat*mode_count+pos);
         result["mode"]=mode.name; result["repeat"]=repeat;
         const auto tokens=result.at("tokens").get<std::vector<int32_t>>();
         if(reference.empty()) reference=tokens;
