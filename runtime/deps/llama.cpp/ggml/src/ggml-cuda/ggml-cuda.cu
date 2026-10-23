@@ -7421,7 +7421,9 @@ bool ggml_backend_cuda_set_workspace_provider(ggml_backend_t backend,
 #endif
     ggml_backend_synchronize(backend);
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
-    if(ctx->eager_replay)ctx->eager_replay->clear();
+    // Release executable, opaque subdivision, signature capacity and the old
+    // provider owner before changing the device-wide metadata allocator.
+    std::atomic_store(&ctx->eager_replay,std::shared_ptr<ggml_cuda_eager_replay_state>{});
 #endif
     ggml_cuda_thread_staging.clear();
     if(ggml_cuda_device_scratch[ctx->device].snapshot().physical!=0||ggml_cuda_staging_live[ctx->device].load()!=0)return false;
