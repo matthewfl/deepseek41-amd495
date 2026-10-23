@@ -174,3 +174,41 @@ still a frozen-publication comparison, not normal HTTP qualification. The
 manifest records the native executable and shared-library hashes. Final
 qualification still requires both sustained decode targets and complete cold
 prefill under the same normal-adaptive serving configuration.
+
+## Completed wider comparison: target still unmet
+
+All 14 timed cases completed, each returning the same 64 token IDs (no EOS).
+The process then exited1 during report finalization because optional cached
+owner telemetry was absent. The original evidence therefore does **not** prove
+zero publication counters or a clean qualified run. The reporting fix now saves
+raw final metrics first and explicitly distinguishes unknown counters from zero;
+it does not invent a snapshot or run extra idle work to manufacture one.
+
+| Setting | Median decode TPS, two samples | Speedup still needed for 17 TPS |
+| --- | ---: | ---: |
+| q3, exact maps, two head groups | 11.463 | 1.483x |
+| q3, buckets, two head groups | 11.790 | 1.442x |
+| q3, buckets, one head group | 12.125 | 1.402x |
+| q2, buckets, one head group | 12.356 | 1.376x |
+| q4, buckets, one head group | 11.830 | 1.437x |
+| q5, buckets, one head group | 10.062 | 1.689x |
+| adaptive q2–q5, buckets, one head group | 11.502 | 1.478x |
+
+The q2 case averages 1.703 committed outputs per round and 137.80 ms/round;
+the same yield requires about 100.16 ms/round for17TPS. Q3 needs119.54ms rather
+than167.61ms. The prefill capture processed65,672tokens at510.18TPS with global
+two-head attention. One-head settings changed only afterward; that prefill is
+not proof of full-prefill performance under a global one-head configuration.
+A scoped paged-only override can preserve contiguous-prefill scheduling, but
+still needs integrated qualification. Raw and derived evidence lives in the
+grid directory's `results.json` and `analysis.json`.
+
+The dense payload audit finds roughly9.62GB of logical weight traffic perq3
+round, including draft/head work: about42.6ms service at226GB/s before activation
+traffic, compared with the traced53.5ms linear category. It does not support
+another20ms dense-only gain. See [the calculation](measurements/dense-payload-2026-10-23/README.md).
+The1GiB expert allowance is a growth runway, not a fixed cache cap; raising it
+is not a demonstrated speed fix, and native FP4 was slower than compact in the
+existing pipeline screen. Current larger candidate work targets exact indexer
+LDS occupancy. An independent audit is evaluating prompt-lookup speculation
+with unchanged exact target verification.
