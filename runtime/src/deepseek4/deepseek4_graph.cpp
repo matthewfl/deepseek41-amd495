@@ -4094,7 +4094,7 @@ static ggml_tensor * build_mla_paged_consecutive_attention(
         ggml_context *ctx, const DeepSeek4Weights &w,
         ggml_tensor *raw_union, const std::vector<ggml_tensor *> &lanes) {
     const int count = int(lanes.size());
-    GGML_ASSERT(count >= 2 && count <= 3);
+    GGML_ASSERT(count >= 2 && count <= 5);
     for (auto *op : lanes) {
         if (!op || op->op != GGML_OP_FLASH_ATTN_EXT || !op->src[0] ||
             !op->src[3] || !op->src[5] || !op->src[7] || !op->src[9])

@@ -3822,7 +3822,10 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
         // latent rows. The existing WMMA kernel treats those heads as matrix
         // rows; it does not need a large token batch. Its qualified precision
         // is F16 Q/K/V and softmax weights, with F32 accumulation/output.
-        const bool paged_wmma = paged_kv && n_tokens >= 1 && n_tokens <= 3 && n_heads == 64 &&
+        // Every query owns one workgroup grid slice and independent visibility,
+        // selection and softmax state; extending the bounded paged verifier
+        // width does not change a query's head arithmetic or shared storage.
+        const bool paged_wmma = paged_kv && n_tokens >= 1 && n_tokens <= 5 && n_heads == 64 &&
             ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") &&
             ds4_fa_wmma_device(device_info.cc);
         if (streaming_topk_enabled && indexed_mask && indexer_topk &&

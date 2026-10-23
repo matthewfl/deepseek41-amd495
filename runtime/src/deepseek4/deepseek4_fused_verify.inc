@@ -1037,7 +1037,7 @@ static bool ds4_build_fused_verify_graph(
             const bool any_direct_paged = std::any_of(
                 paged_rows->at((size_t) il).begin(), paged_rows->at((size_t) il).end(),
                 direct_paged_lane);
-            bool consecutive_mapped = !hybrid && q >= 2 && q <= 3 &&
+            bool consecutive_mapped = !hybrid && q >= 2 && q <= 5 &&
                 w.n_head == 64 && w.n_swa == 128 &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
