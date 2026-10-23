@@ -7883,31 +7883,70 @@ template<class Emit> static bool ggml_cuda_eager_signature(
         if(n>ggml_cuda_eager_replay_state::max_signature-size)return false;
         size+=n;return emit(p,n);
     };
-    auto value=[&](const auto &v){return bytes(&v,sizeof(v));};
-    auto tensor=[&](const ggml_tensor *t) {
-        if(!value(t))return false;
-        if(!t)return true;
-        return value(t->data)&&value(t->buffer)&&value(t->extra)&&value(t->type)&&value(t->op)&&
-            value(t->flags)&&bytes(t->ne,sizeof(t->ne))&&bytes(t->nb,sizeof(t->nb))&&
-            bytes(t->op_params,sizeof(t->op_params))&&value(t->view_src)&&
-            value(t->view_offs)&&bytes(t->name,sizeof(t->name));
+    auto number=[&](uint64_t v) {
+        uint8_t encoded[10];size_t n=0;
+        do {encoded[n]=uint8_t(v&127);v>>=7;if(v)encoded[n]|=128;++n;}while(v);
+        return bytes(encoded,n);
     };
-    const auto stream=ctx.stream();
-    if(!value(ctx.device)||!value(stream)||!value(graph.n_nodes)||
-       !value(ggml_cuda_mmvq_max_ncols_override)||!value(ggml_cuda_ds4_mix_mmv_max_tokens)||
-       !value(ggml_cuda_mmvq_batch_invariant_enabled)||!value(qwen4exp_profile)||
-       !value(ggml_cuda_graphs_disabled_override)||!value(ggml_cuda_skip_props_check))return false;
+    auto pointer=[&](const void *p){return number(uint64_t(reinterpret_cast<uintptr_t>(p)));};
+    // Reversible zero compression, including bytes after a name's first NUL.
+    // Mode0 records the complete nonzero prefix; mode1 records a 64-bit byte
+    // bitmap plus all nonzero bytes. Neither format hashes or rounds values.
+    auto block64=[&](const void *data) {
+        const auto *p=static_cast<const uint8_t *>(data);
+        size_t prefix=0,count=0;uint64_t mask=0;
+        for(size_t i=0;i<64;++i)if(p[i]){prefix=i+1;++count;mask|=uint64_t(1)<<i;}
+        const size_t prefix_bytes=(prefix==64?2:1)+prefix;
+        if(prefix_bytes<=9+count)return number(prefix*2)&&bytes(p,prefix);
+        if(!number(1)||!bytes(&mask,sizeof(mask)))return false;
+        for(size_t i=0;i<64;++i)if(p[i] && !bytes(p+i,1))return false;
+        return true;
+    };
+    static_assert(GGML_MAX_OP_PARAMS==64 && GGML_MAX_NAME==64,"signature byte-block contract");
+    // Borrow only the graph's READ-ONLY collision-resolved membership table.
+    // A separately admitted/reset bitset marks first visits; no hash/gradient
+    // state is changed and absent dependencies fail safely before execution.
+    const auto &visited=graph.visited_hash_set;
+    constexpr size_t max_visited_slots=size_t(1)<<20; // <=128KiB transient metadata
+    if(!visited.size || visited.size>max_visited_slots || !visited.used || !visited.keys)return false;
+    std::vector<uint64_t,ggml_cuda_workspace_allocator<uint64_t>> seen(
+        (visited.size+63)/64,0,
+        ggml_cuda_workspace_allocator<uint64_t>(&ggml_cuda_workspace_devices[ctx.device]));
+    auto tensor=[&](const ggml_tensor *t) {
+        if(!pointer(t))return false;
+        if(!t)return true;
+        const size_t slot=ggml_hash_find(&visited,t);
+        if(slot==GGML_HASHSET_FULL || slot>=visited.size ||
+           !ggml_bitset_get(visited.used,slot) || visited.keys[slot]!=t)return false;
+        const uint64_t bit=uint64_t(1)<<(slot%64);
+        const bool fresh=(seen[slot/64]&bit)==0;
+        if(!number(fresh?1:0))return false;
+        if(!fresh)return true;
+        seen[slot/64]|=bit;
+        if(!pointer(t->data)||!pointer(t->buffer)||!pointer(t->extra)||
+           !number(uint64_t(t->type))||!number(uint64_t(t->op))||!number(uint64_t(t->flags)))return false;
+        for(int i=0;i<GGML_MAX_DIMS;++i)if(!number(uint64_t(t->ne[i])))return false;
+        for(int i=0;i<GGML_MAX_DIMS;++i)if(!number(uint64_t(t->nb[i])))return false;
+        return block64(t->op_params)&&pointer(t->view_src)&&number(t->view_offs)&&block64(t->name);
+    };
+    if(!number(uint64_t(ctx.device))||!pointer(ctx.stream())||!number(uint64_t(graph.n_nodes))||
+       !number(uint64_t(ggml_cuda_mmvq_max_ncols_override))||!number(uint64_t(ggml_cuda_ds4_mix_mmv_max_tokens))||
+       !number(ggml_cuda_mmvq_batch_invariant_enabled)||!number(uint64_t(qwen4exp_profile))||
+       !number(ggml_cuda_graphs_disabled_override)||!number(ggml_cuda_skip_props_check))return false;
     for(int i=0;i<graph.n_nodes;++i) {
         const auto *n=graph.nodes[i];
         if(!tensor(n))return false;
-        for(int j=0;j<GGML_MAX_SRC;++j)if(!tensor(n->src[j]))return false;
+        uint64_t source_slots=0;
+        for(int j=0;j<GGML_MAX_SRC;++j)if(n->src[j])source_slots|=uint64_t(1)<<j;
+        if(!number(source_slots))return false;
+        for(int j=0;j<GGML_MAX_SRC;++j)if(n->src[j] && !tensor(n->src[j]))return false;
     }
     // Dispatch/fusion controls may change only between quiescent requests.
     extern char **environ;
     for(char **e=environ;*e;++e)
         if(std::strncmp(*e,"GGML_",5)==0 || std::strncmp(*e,"LUCE_",5)==0) {
             const size_t n=std::strlen(*e)+1;
-            if(!value(n)||!bytes(*e,n))return false;
+            if(!number(n)||!bytes(*e,n))return false;
         }
     return true;
 }
@@ -7961,14 +8000,15 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     std::array<bool,ggml_cuda_eager_replay_state::cache_entries> matches{};
     for(size_t i=0;i<matches.size();++i)
         matches[i]=state.entries[i].generation==pool->arena_generation && !state.entries[i].signature.empty();
-    const bool bounded=ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
+    bool bounded=false;
+    try {bounded=ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
         for(size_t i=0;i<matches.size();++i)if(matches[i]) {
             const auto &signature=state.entries[i].signature;
             if(required>signature.size() || n>signature.size()-required ||
                std::memcmp(signature.data()+required,p,n)!=0)matches[i]=false;
         }
         required+=n;return true;
-    });
+    });} catch(...) {state.fallback("signature_index_admission");return false;}
     if(!bounded) {state.fallback("signature_limit");return false;}
     ggml_cuda_eager_replay_state::Entry *selected=nullptr;
     for(size_t i=0;i<matches.size();++i)

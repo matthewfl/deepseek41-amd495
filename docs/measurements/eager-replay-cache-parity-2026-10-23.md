@@ -40,9 +40,12 @@ Nine distinct keys occur including map-band edges and the final narrowed round.
 This is a teacher-forced locality calculation on recorded outputs, not a new
 quality/performance result or prediction that every eligible real graph fits.
 It ignores other invalidations, metadata limits and opaque admission denial.
-Normal active-publication outputs may differ. The terminal native counters of
-the ongoing one-entry normal run must be checked before claiming a hit-rate
-improvement. HEAD2 reference divergence in that diagnostic grid is not used as
+Normal active-publication outputs may differ. The one-entry normal run subsequently completed with **0 captures, 0 replays,
+26 warmups and 89 signature-admission fallbacks** (6936 real GGML nodes). Thus
+metadata admission, before locality, was the first actual blocker. The old
+fully duplicated signatures requested4,879,424–4,941,824bytes while the16,773,120byte
+metadata pool already held approximately11.9million bytes. No cache hit-rate
+improvement has yet been established. HEAD2 reference divergence in that diagnostic grid is not used as
 an output-equivalence claim here.
 
 The follow-up implements exactly two backend entries, independently keyed,
@@ -70,3 +73,25 @@ these topologies and collects `max_nodes` for admission. Multiplying a two-layer
 fixture by20 is not exact because fixed heads, captures and layer-specific
 indexer/hash/Engram work differ. The live terminal `graph_nodes` statistic is
 the next authoritative real-graph measurement; no extra build/load is needed.
+
+Compact exact signature follow-up
+--------------------------------
+
+The signature now uses the existing graph visited hash table read-only to locate
+an actual tensor's collision-resolved slot, verifies `used` AND pointer equality,
+and keeps a separately admitted bitset of first visits. Missing dependencies or
+oversized table geometry refuse replay. No hash or gradient table is mutated;
+only8KiB of transient bitset is needed for a65536-slot table (hard maximum128KiB).
+Every ordered node identity and all nonnull source identities/slot positions
+remain serialized. Full tensor metadata is serialized once per unique tensor.
+Pointers and integer dimensions/strides/flags use reversible unsigned varints;
+all64bytes of op_params and names use reversible zero compression, including
+bytes after a name's first NUL. There is no hash equality, truncation, floating
+rounding or omitted source argument. TLS/environment dispatch policies remain
+in the signature. Capacity limits and the original16MiB pinned pool are unchanged.
+
+The next maintained test uses two independently owned7000-node SCALE graphs
+while holding11,895,392metadata bytes, then requires real capture/replay for both
+with exact changing-input eager equality. This models the observed pressure;
+source inclusion alone does not establish that it passes or that real6936-node
+verifier signatures fit. No two-entry/compact full-model result is claimed here.
