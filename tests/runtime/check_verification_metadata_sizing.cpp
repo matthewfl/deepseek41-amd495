@@ -9,6 +9,10 @@
 using namespace luce::common;
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    // Exercise the actual supported mapped-WMMA admission in CPU metadata
+    // mode; absent these flags an unrelated serial path masks regressions.
+    setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
+    setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
     auto backend = ggml_backend_cpu_init();
     assert(backend);
     for (int profile : {0, 1})
@@ -66,6 +70,49 @@ int main() {
                     inputs.prefix_snapshots = &snapshots;
                 } else
                     inputs.prefix_snapshots = nullptr;
+                if (ratio <= 2) for (int start : {127, 128, 129, 130, 131, 253, 254, 255, 256, 257, 507}) {
+                    if (start + q > 512) continue;
+                    std::vector<int64_t> at;
+                    for (int t = 0; t < q; ++t) at.push_back(start + t);
+                    auto padded_rows = rows;
+                    bool post_emission_monotonic = true;
+                    bool emitted_coordinates_match = true;
+                    for (int layer = 0; layer < w.n_layer; ++layer) {
+                        auto &lanes = padded_rows[size_t(layer)];
+                        assert(prepare_deepseek4_gathered_lane_rows(slots.data(), at.data(), q,
+                            blocks, 4, 8, uint32_t(ratio), lanes));
+                        for (auto &lane : lanes)
+                            lane.compressed_history.resize(size_t(ds4_padded_comp_rows(
+                                int(lane.compressed_history_valid), int(cache.layers[size_t(layer)].physical_rows))), 0);
+                        const auto extent = [](const auto &lane) {
+                            return lane.compressed_history.size() + size_t(lane.compressed_emitted);
+                        };
+                        for (const auto &lane : lanes) {
+                            const auto &last = lanes.back();
+                            post_emission_monotonic &= extent(lane) <= extent(last);
+                            if (lane.compressed_emitted) {
+                                const auto logical = lane.compressed_history.size();
+                                emitted_coordinates_match &= logical < last.compressed_history.size()
+                                    ? last.compressed_history[logical] == lane.compressed_scatter
+                                    : last.compressed_emitted && last.compressed_scatter == lane.compressed_scatter;
+                            }
+                        }
+                    }
+                    auto exact = inputs;
+                    exact.bucket_history = false;
+                    exact.mapped_buckets = false;
+                    auto padded = ds4_build_metadata_verification(
+                        w, cache, padded_rows, ggml_backend_cpu_buffer_type(), exact);
+                    size_t combined = 0;
+                    for (int n = 0; n < ggml_graph_n_nodes(padded->graph.sg.gf); ++n)
+                        combined += std::strcmp(ggml_graph_node(padded->graph.sg.gf, n)->name,
+                            "ds41_consecutive_mapped_attention") == 0;
+                    if (!post_emission_monotonic || !emitted_coordinates_match || q < 2 || q > 3)
+                        assert(combined == 0);
+                    else assert(combined == size_t(w.n_layer));
+                    std::printf("padded-exact profile%d ratio%d q%d start%d monotonic%d coordinates%d combined%zu\n",
+                        profile, ratio, q, start, post_emission_monotonic, emitted_coordinates_match, combined);
+                }
                 // Explicit policy inputs must override the ambient option.
                 // Exercise raw/256-map boundaries and final-context cases on
                 // both independently built metadata topologies.

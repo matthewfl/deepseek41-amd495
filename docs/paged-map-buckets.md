@@ -60,3 +60,14 @@ must not be scaled into a claimed whole-model speedup.
 Machine-local overlay builds and evidence are under
 `~/.cache/ds41-worktrees/verify17/build/overlay/`. Full-model throughput and
 quality qualification are required before changing the default.
+
+The exact-policy metadata envelope also exercises capacity-padded histories.
+Such independent maximum geometry can give an earlier emitting lane a longer
+post-emission map than the final lane, or place its appended current row at a
+logical coordinate that the final map uses for a different physical row.
+Consecutive attention uses the final map for all queries, so admission now
+checks both extent and emitted-row coordinate compatibility in addition to
+valid-history prefix compatibility. Unsupported combinations retain serial
+q1 attention operations. The CPU actual-graph fixture explicitly enables
+streaming WMMA and covers these padded exact geometries at both sides of raw,
+compressed-padding and final-context boundaries for q1..5 and ratios1/2.

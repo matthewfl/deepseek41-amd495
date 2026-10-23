@@ -1048,7 +1048,29 @@ static bool ds4_build_fused_verify_graph(
                     rows.position == first_rows.position + t && direct_paged_lane(rows) &&
                     rows.raw_history.size() == size_t(w.n_swa - 1);
                 // The latest map must extend each earlier chronological map.
-                const auto &latest = (*paged_rows)[size_t(il)][size_t(q - 1)].compressed_history;
+                const auto &last_rows = (*paged_rows)[size_t(il)][size_t(q - 1)];
+                const auto &latest = last_rows.compressed_history;
+                // Combined attention binds last->src[9] as the common logical
+                // compressed-row map for every query. Its post-emission extent
+                // must cover every earlier src[9], and the valid chronological
+                // prefixes must name the same physical rows. Capacity-padded
+                // exact sizing rows can append an earlier emitted ID beyond
+                // the last non-emitting lane's extent; retain serial q1 ops.
+                const auto map_extent = [](const auto &r) {
+                    return r.compressed_history.size() + size_t(
+                        r.compressed_emitted && !r.compressed_map_includes_current);
+                };
+                consecutive_mapped = consecutive_mapped && map_extent(rows) <= map_extent(last_rows);
+                if (consecutive_mapped && rows.compressed_emitted && !rows.compressed_map_includes_current) {
+                    const size_t emitted_logical = rows.compressed_history.size();
+                    // An exact map appends the current ID after its capacity.
+                    // A later padded lane must name that same physical row at
+                    // the same logical coordinate, not merely have more rows.
+                    consecutive_mapped = emitted_logical < latest.size()
+                        ? latest[emitted_logical] == rows.compressed_scatter
+                        : last_rows.compressed_emitted && !last_rows.compressed_map_includes_current &&
+                          last_rows.compressed_scatter == rows.compressed_scatter;
+                }
                 consecutive_mapped = consecutive_mapped && rows.compressed_history_valid <= (*paged_rows)[size_t(il)][size_t(q - 1)].compressed_history_valid &&
                     std::equal(rows.compressed_history.begin(),
                         rows.compressed_history.begin() + rows.compressed_history_valid, latest.begin());
