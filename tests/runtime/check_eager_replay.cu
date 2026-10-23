@@ -48,6 +48,51 @@ struct Graph {
  void invalidate(ggml_backend_t backend){ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(context),ggml_get_mem_size(context));}
  ~Graph(){invalidate(backend);ggml_backend_buffer_free(buffer);ggml_free(context);}
 };
+// Match the failed normal graph's node count and occupied metadata budget,
+// without model payloads. The old ~4.9MB duplicate signature cannot fit here.
+void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedOwnerPool> &metadata) {
+ constexpr int nodes=7000,width=256;
+ constexpr size_t target_held=11895392; // actual failed normal-run held bytes
+ const size_t prior=metadata->upstream_used();assert(prior<target_held);
+ const size_t hold_bytes=target_held-prior;
+ struct Hold {
+  std::pmr::memory_resource *resource;size_t bytes;void *p;
+  Hold(std::pmr::memory_resource *r,size_t n):resource(r),bytes(n),p(r->allocate(n,16)){}
+  ~Hold(){resource->deallocate(p,bytes,16);}
+ } hold(metadata->resource(),hold_bytes);
+ const size_t held=metadata->upstream_used();assert(held>=target_held && held<target_held+4096);
+ struct Large {
+  ggml_backend_t backend;ggml_context *c;ggml_cgraph *g;ggml_tensor *x,*out;ggml_backend_buffer_t buffer;
+  explicit Large(ggml_backend_t b):backend(b){
+   const size_t bytes=(nodes+8)*ggml_tensor_overhead()+ggml_graph_overhead_custom(8192,false)+(1u<<20);
+   c=ggml_init({bytes,nullptr,true});assert(c);g=ggml_new_graph_custom(c,8192,false);
+   x=ggml_new_tensor_1d(c,GGML_TYPE_F32,width);out=x;ggml_set_name(x,"production_shape_input");
+   for(int i=0;i<nodes;++i){out=ggml_scale(c,out,i%2?1.f:1.000001f);ggml_format_name(out,"layer_scale_%04d",i);}
+   ggml_set_output(out);ggml_build_forward_expand(g,out);assert(ggml_graph_n_nodes(g)==nodes);
+   buffer=ggml_backend_alloc_ctx_tensors_from_buft(c,ggml_backend_get_default_buffer_type(b));assert(buffer);
+  }
+  void upload(int seed){std::vector<float> v(width);for(int i=0;i<width;++i)v[i]=float((i*13+seed*17)%127-63)*.015625f;ggml_backend_tensor_set(x,v.data(),0,v.size()*4);}
+  std::vector<float> read(){std::vector<float> v(width);ggml_backend_tensor_get(out,v.data(),0,v.size()*4);for(float f:v)assert(std::isfinite(f));return v;}
+  ~Large(){ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(c),ggml_get_mem_size(c));ggml_backend_buffer_free(buffer);ggml_free(c);}
+ } a(backend),b(backend);
+ Large *graphs[]{&a,&b};auto proof=std::make_shared<const int>(31);
+ auto stats=[&](){ggml_cuda_eager_replay_stats v{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&v));return v;};
+ std::vector<std::vector<float>> oracle[2];setenv("GGML_CUDA_EAGER_REPLAY","0",1);
+ for(int which=0;which<2;++which)for(int round=0;round<4;++round){auto &g=*graphs[which];g.upload(round+11*which);assert(ggml_backend_graph_compute(backend,g.g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);oracle[which].push_back(g.read());}
+ assert(oracle[0][0]!=oracle[0][1]);setenv("GGML_CUDA_EAGER_REPLAY","1",1);auto before=stats();ggml_cuda_eager_replay_stats filled{};
+ for(int round=0;round<4;++round)for(int which=0;which<2;++which){
+  auto &g=*graphs[which];g.upload(round+11*which);auto prior_stats=stats();
+  assert(ggml_backend_cuda_eager_replay_begin(backend,g.g,proof));assert(ggml_backend_graph_compute(backend,g.g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);ggml_backend_cuda_eager_replay_end(backend);
+  auto out=g.read();assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*4));
+  if(round>=2)assert(stats().replays==prior_stats.replays+1);
+  if(round==1 && which==1)filled=stats();
+ }
+ auto after=stats();assert(filled.captures==before.captures+2 && filled.warmups==before.warmups+2);
+ assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
+ assert(metadata->upstream_used()<=metadata->capacity());
+ printf("PASS two production-scale graphs nodes=%d each held_metadata=%zu active_metadata=%zu capacity=%zu four exact replays without churn\n",nodes,held,metadata->upstream_used(),metadata->capacity());
+}
+
 // Keep payload construction local and small; the maintained adaptive FFN
 // oracle uses the same official geometry and exact encoded block conventions.
 void check_dynamic_roster(ggml_backend_t backend) {
@@ -225,6 +270,7 @@ int main() {
   auto after=stats();assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
   puts("PASS two independent graph owners alternating inputs: two captures, eight exact replays, no cache churn");
  }
+ check_large_signatures(backend,metadata);
  check_dynamic_roster(backend);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));
  ggml_backend_free(backend);assert(ggml_backend_cuda_clear_workspace_provider(0,provider));
