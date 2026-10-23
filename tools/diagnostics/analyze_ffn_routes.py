@@ -1,7 +1,8 @@
-import argparse,json,pathlib,collections
+import argparse,json,pathlib,collections,math
 parser=argparse.ArgumentParser(description="Independently validate captured typed FFN routes and measure weight reuse bounds")
 parser.add_argument("archive",type=pathlib.Path)
 parser.add_argument("--output",type=pathlib.Path)
+parser.add_argument("--experts",type=int,default=384)
 args=parser.parse_args()
 root=args.archive
 records=[];windows=[];total=collections.Counter();perlayer=collections.defaultdict(list)
@@ -9,11 +10,14 @@ for d in sorted(root.iterdir()):
  m=json.loads((d/'metadata.json').read_text());layers=json.loads((d/'routes.json').read_text());h=json.loads((d/'histogram.json').read_text());assert m['success'] and len(layers)==40 and sorted(l['layer'] for l in layers)==list(range(40))
  agg=collections.Counter();hist=collections.Counter();chist=collections.Counter()
  for l in layers:
+  assert l['q']==m['q'] and len(l['routes'])==m['q'] and l['positions']==m['positions']
+  assert all(len(row)==l['routes_per_token'] for row in l['routes'])
   by={};counts=collections.Counter(); cc=collections.Counter();active=invalid=zero=dup=0
   for ti,row in enumerate(l['routes']):
    seen=set()
    for v in row:
-    if v['id']<0 or v['id']>=384:invalid+=1;continue
+    assert math.isfinite(v['weight']) and isinstance(v['id'],int)
+    if v['id']<0 or v['id']>=args.experts:invalid+=1;continue
     if not v['weight']:zero+=1;continue
     active+=1;dup+=v['id'] in seen;seen.add(v['id']);by.setdefault(v['format'],collections.defaultdict(set))[v['id']].add(ti)
    for eid in seen:counts[eid]+=1
