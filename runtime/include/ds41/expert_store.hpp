@@ -1,4 +1,5 @@
 #pragma once
+#include "ds41/hash.hpp"
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -70,5 +71,4 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-std::string sha256(const void *data, std::size_t bytes);
 } // namespace ds41

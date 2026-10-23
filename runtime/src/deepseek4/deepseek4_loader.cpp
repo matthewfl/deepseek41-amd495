@@ -58,7 +58,7 @@
 #include "adaptive_mixed_registry.h"
 #include "expert_maintenance_bridge.h"
 #include "common/official_fp4_index.h"
-#include "ds41/expert_store.hpp"
+#include "ds41/hash.hpp"
 #include "common/vmm_baseline_source.h"
 #endif
 #endif
