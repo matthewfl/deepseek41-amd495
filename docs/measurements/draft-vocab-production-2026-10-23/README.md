@@ -94,3 +94,28 @@ rank, with lowest-ID tie breaking. JSONL reports conditional top1 matches for102
 and4096 and whether1024 reproduces the actually recorded proposal. Summaries group
 by candidate count/depth. One separate20-call timing sample per mode uses the last
 complete captured block; no20-repetition timing loop runs per recall case.
+
+## Recorded 32-case screen
+
+Terminal exit0 under exclusive flock, with32 completed cases from
+`decode17-normal-split5-draft1024-q3/captures/cases/manifest.json`. Both complete
+Markov tables and the original head/packed table stayed resident once throughout.
+
+| Candidates | Depth0 | Depth1 | All observed proposals |
+|---|---:|---:|---:|
+|1024|32/32|32/32|64/64|
+|4096|32/32|32/32|64/64|
+
+The1024 path reproduced all64 actually recorded proposals. Every returned
+shortlist proposal ranked1 under full production BF16+Markov logits; no failure
+ranks occurred. The independent full-logit graph agreed with the fused full-head
+oracle on every observed depth. These are conditional proposal-recall samples
+from32 related continuation captures (nine distinct previous IDs and16 distinct
+full-head winners, positions65745–66308), not a broad distribution guarantee and not
+an end-to-end quality result. No unobserved depths enter the counts.
+
+One separate20-warm-call sample on the last full captured block measured q3 fused
+component wall6.386257ms OFF,2.139142ms with1024 (4.247115ms saved,2.985x), and
+2.546522ms with4096 (3.839735ms saved). No timings were repeated20times per case.
+Raw results are `recall-32-cases.jsonl`; terminal logs remain in
+`~/.cache/ds41-runs/proposal-recall-batch`.
