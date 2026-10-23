@@ -25,6 +25,14 @@ a causal draft-quality regression; the next evidence is a shared-input
 reference screen and an existing fixed-width setting. See
 [the corrected-q5 record](measurements/speculation64k-reference-q5-20261023.json).
 
+The corrected **fixed-q3** trial completed at **10.96 sustained TPS cold and
+14.76 TPS on continuation**. This is the best sustained continuation result
+in this investigation, but remains below 15 TPS. Its 64 post-timing captures
+contain actual target and native proposal labels; 62 of the 64 first proposals
+match the running target. Official-reference replay on these same inputs is
+pending, so this number alone does not prove reference parity. See
+[the fixed-q3 record](measurements/speculation64k-reference-fixed3-20261023.json).
+
 The qualification tool separates a valid completed experiment from meeting
 the speed objective. The latter requires at least 15 sustained TPS in both
 timed decode samples. Instrumented captures run after timed samples. Target
@@ -318,3 +326,23 @@ attention output error is 1.698%. Thus this direct arithmetic port closes a
 verified primitive gap, but does not establish complete drafter parity or
 serving throughput. Outputs are finite; the default numerical path is retained.
 Evidence: `native-reference-fp32-rope/reference-comparison.json`.
+
+## Replaying a shared captured corpus
+
+The offline `ds41-replay-draft` CLI accepts either its original capture directory
+or a JSON manifest with `cases: [{"name":"case0","capture":"relative/path"}]`.
+Relative capture paths resolve against the manifest's directory. Names must be
+unique single directory components. Additional fields, including actual target
+labels, are preserved in the output manifest.
+
+All cases are validated before HIP initialization: successful captured forward,
+matching checkpoint/draft identities, context and model dimensions, capture
+layer identities, input file byte counts, and output collisions. One drafter is
+loaded for the whole corpus. Graph and context-cache state reset between cases
+so unrelated histories cannot leak into one another; weights stay loaded. Each
+case writes `OUTPUT/name/hidden.f32`, `confidence_hidden.f32` and `metadata.json`.
+The final `OUTPUT/manifest.json` records the source manifest, preserved case
+labels, output paths and `model_loads: 1`. The numerical flags apply to the
+entire process and are recorded per case. Use separate output directories for
+the original and reference arithmetic on the same captured corpus. This is an
+offline quality diagnostic, not a serving throughput benchmark.
