@@ -37,4 +37,23 @@ int main(){
   for(auto z:m) { v.release(z.offset,z.bytes); }
   assert(v.empty());v.begin_graph(16*c,16*c);auto first=v.allocate(4096,Plan::lifetime::retained);assert(first.offset==16*c);v.release(first.offset,first.bytes);
  }
+ // Exact nested lifetime that defeated a plain bump arena in grouped MXFP8:
+ // one packed F32 matrix survives eight serial BF16 conversion/GEMM calls.
+ // The producer prices their live peak, not eight accumulated dead groups.
+ {constexpr size_t MiB=1u<<20;
+  const size_t graph_t=ggml_cuda_pool_cold_charge(80*MiB)+ggml_cuda_pool_cold_charge(10*MiB)+ggml_cuda_pool_cold_charge(256*MiB);
+  Plan nested(graph_t);nested.begin_graph(graph_t,0);
+  const auto outer=nested.allocate(64*MiB,Plan::lifetime::transient);
+  size_t first=0;
+  for(int group=0;group<8;group++) {
+   auto w=nested.allocate(8*MiB,Plan::lifetime::transient);
+   auto x=nested.allocate(32*MiB,Plan::lifetime::transient);
+   auto y=nested.allocate(8*MiB,Plan::lifetime::transient);
+   if(!group)first=w.offset;else assert(w.offset==first);
+   nested.release(y.offset,y.bytes);nested.release(x.offset,x.bytes);nested.release(w.offset,w.bytes);
+   assert(nested.snapshot().transient_bump==outer.bytes);
+  }
+  nested.release(outer.offset,outer.bytes);assert(nested.empty());
+ }
+
 }

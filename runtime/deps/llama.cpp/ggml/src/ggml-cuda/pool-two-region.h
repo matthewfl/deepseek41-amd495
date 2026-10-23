@@ -56,6 +56,21 @@ public:
         --count;
         // Transient owners are stream-local and cannot escape their operation.
         // Retained bytes NEVER reset here: only next graph after memo clear.
-        if (kind==lifetime::transient && !count) transient_bump=0;
+        if (kind==lifetime::transient) {
+            if(!count) transient_bump=0;
+            else {
+                // Reclaim a retired tail beneath a still-live outer owner.
+                // Grouped MXFP8 retains its packed input across many serial
+                // BLAS calls; their nested temporaries free in reverse order.
+                // Keeping the old high-water bump until the outer owner frees
+                // would incorrectly charge every iteration instead of the
+                // producer's maximum concurrently live group. Interior holes
+                // remain unavailable until every later owner also retires.
+                auto tail=live.lower_bound(transient_limit);
+                if(tail==live.begin())throw std::logic_error("missing transient owner");
+                --tail;
+                transient_bump=tail->first+tail->second.bytes;
+            }
+        }
     }
 };
