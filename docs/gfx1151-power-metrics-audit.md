@@ -32,3 +32,19 @@ The profile had already ended when the first successful decode was obtained. Tha
 Two later samples one second apart (Unix ns 1792740372147039883 and 1792740373148191973) remained idle, socket 7077 then 6494 mW, GFX 0 mW and 600 MHz. Both had identical counters: PROCHOT 0, SPL 15687840, FPPT 32894038, SPPT 18650268, core thermal 400143, GFX/SOC thermal zero. Power limiters have genuinely engaged historically; these samples do not establish when. The existing profile clock JSONL lacks these counters, so the historical profile cannot supply the missing attribution.
 
 The next already-planned qualification/profile should collect this binary table alongside existing clock samples, including a pre-load baseline and phase timestamps. SPL/FPPT/SPPT growth during sustained busy approximately 54 W operation, without thermal counter growth, would support investigating the platform's power policy. If no such deltas occur, lower clocks may reflect workload/occupancy instead. BIOS or power-setting changes are not warranted from the currently available measurements alone.
+
+
+## Bounded active follow-up
+
+A later authorized model-free probe used the existing `build/server/ds41-bench-mixed-ffn` binary with `DS41_PROBE_N=1024`, no other probe overrides, under the shared GPU flock. The inspected source has no CLI; it generates IQ2_XXS gate/up and Q2_K down payloads, runs three warmups and seven measured whole-FFN graphs, and validates finite output. No model or build was needed. Its native device implementation is production ROCm, not the rejected FP4 prototype. Reproduction: `flock /home/llm-server/.cache/ds41-gpu.lock python3 tools/diagnostics/sample_ffn_power_probe.py` (script uses absolute workspace paths and a 25-second child-process bound).
+
+The process completed normally in 11.02 seconds including polling/after sampling, median 206.401526 ms, minimum 205.047086 ms, finite=true, output FNV64 b7f9a16d883d85e0. The binary SHA256 was `5b2cac40817079e3700427e4aa4e8077ce81d3a737cc07485f51e809f935d5a2`. Raw table bytes and parsed samples are preserved in [the evidence JSONL](evidence/gfx1151-power-probe-2026-10-23.jsonl); the complete original benchmark output remains `/home/llm-server/.cache/ds41-runs/ffn17/power-probe/benchmark.log`.
+
+| Phase | Busy % | Socket W | GFX W | Averaged GFX MHz | Enforced GFX max MHz | FPPT counter |
+|---|---:|---:|---:|---:|---:|---:|
+| Before | 0 | 7.246 | 0 | 600 | 3000 | 32894038 |
+| Running | 67 | 44.687 | 20.005 | 1534 | 2243 | 32895089 |
+| Running | 88 | 50.607 | 27.959 | 1846 | 1895 | 32896090 |
+| After | 14 | 14.205 | 4.478 | 803 | 3000 | 32896203 |
+
+FPPT increased by **2165** ticks; SPL, SPPT, PROCHOT, and all three thermal counters had zero deltas. GFX temperature at the two busy samples was 37.00/36.50 C. The enforced GFX maximum fell during limiter engagement and returned to 3000 MHz afterward. Fast PPT therefore **actually engaged during representative FFN execution**. This is materially stronger than the earlier historical-only evidence and supports investigating the platform power policy. It still does not establish an exact configured 54 W cap, the cap's BIOS source, how an advertised 120 W platform value relates to this socket rail, or an achievable throughput gain. The short active interval and one-second power filter also prevent treating these sampled watts as a precise limit. No timer-derived percentages are asserted.
