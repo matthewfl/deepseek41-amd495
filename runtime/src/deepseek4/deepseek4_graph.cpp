@@ -7185,6 +7185,7 @@ struct DeepSeek4FusedDecodeGraph {
         int width = 0;
         ggml_tensor * selected = nullptr;
         ggml_tensor * weights = nullptr;
+        ggml_tensor * typed_ffn = nullptr; // Explicit builder identity; tensor storage may alias across layers.
     };
     std::vector<int64_t> shape_key;
     uint64_t last_use = 0;
@@ -11773,14 +11774,16 @@ bool deepseek4_paged_gathered_step(
             using luce::deepseek4::ffn_route_diagnostic::Json;
             Json layers = Json::array();
             std::set<int> captured_layers;
-            for (int n = 0; n < ggml_graph_n_nodes(fg->sg.gf); ++n) {
-                const auto *node = ggml_graph_node(fg->sg.gf, n);
-                if (node->op != GGML_OP_DS41_ADAPTIVE_FFN) continue;
-                int layer = -1;
-                for (int il = 0; il < w.n_layer; ++il)
-                    if (w.layers[size_t(il)].adaptive_expert_pointers == node->src[3]) { layer = il; break; }
-                if (layer < 0 || !captured_layers.insert(layer).second || node->ne[1] != lanes)
-                    throw std::runtime_error("route capture requires one q-wide typed FFN per layer");
+            for (const auto &route : fg->authoritative_routes) {
+                const auto *node = route.typed_ffn;
+                if (!node) continue;
+                const int layer = route.layer;
+                if (layer < 0 || layer >= w.n_layer || !captured_layers.insert(layer).second ||
+                    route.lane_start != 0 || route.n_tokens != int(lanes) || node->ne[1] != lanes)
+                    throw std::runtime_error("route capture requires one q-wide typed FFN per layer: layer=" +
+                        std::to_string(layer) + " first=" + std::to_string(route.lane_start) +
+                        " tokens=" + std::to_string(route.n_tokens) + " node_q=" +
+                        std::to_string(node->ne[1]) + " expected_q=" + std::to_string(lanes));
                 const int width = int(node->src[1]->ne[0]);
                 const int experts = int(node->src[4]->ne[0]);
                 std::vector<int32_t> ids; std::vector<float> weights;

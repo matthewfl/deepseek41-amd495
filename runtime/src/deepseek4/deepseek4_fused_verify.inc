@@ -864,6 +864,22 @@ static bool ds4_build_fused_verify_graph(
                     != GGML_STATUS_SUCCESS) return false;
         }
         const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {
+            if (capture_typed_routes) {
+                if (!op || op->op != GGML_OP_DS41_ADAPTIVE_FFN) return false;
+                DeepSeek4FusedDecodeGraph::AuthoritativeRouteOutput route;
+                route.layer = il;
+                route.lane_start = first_row;
+                route.n_tokens = int(op->ne[1]);
+                route.width = int(op->src[1]->ne[0]);
+                route.selected = op->src[1];
+                route.weights = op->src[2];
+                route.typed_ffn = op;
+                // Armed diagnostic only: retain intermediates before gallocr
+                // assigns lifetimes, and record the semantic layer explicitly.
+                ggml_set_output(route.selected);
+                ggml_set_output(route.weights);
+                fg.authoritative_routes.push_back(route);
+            }
             if (!prefix_journal) return true;
             if (!op || op->op != GGML_OP_DS41_ADAPTIVE_FFN) return false;
             ggml_ds41_adaptive_ffn_set_prefix_journals(op,prefix_journal,first_row);
@@ -2114,18 +2130,6 @@ static bool ds4_build_fused_verify_graph(
         for (int i = 0; i < ggml_graph_n_nodes(gf); ++i)
             sizing->result.adaptive_ffn_nodes += ggml_graph_node(gf,i)->op == GGML_OP_DS41_ADAPTIVE_FFN;
         return true;
-    }
-
-    if (capture_typed_routes) {
-        // Explicit untimed capture only: retain these intermediate matrices
-        // until the whole forward completes, before gallocr computes lifetimes.
-        for (int i = 0; i < ggml_graph_n_nodes(fg.sg.gf); ++i) {
-            auto *node = ggml_graph_node(fg.sg.gf, i);
-            if (node->op == GGML_OP_DS41_ADAPTIVE_FFN) {
-                ggml_set_output(node->src[1]);
-                ggml_set_output(node->src[2]);
-            }
-        }
     }
 
     if (hybrid) {
