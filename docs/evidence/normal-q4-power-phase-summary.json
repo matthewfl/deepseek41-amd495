@@ -1,0 +1,248 @@
+{
+  "source": "/home/llm-server/.cache/ds41-runs/decode17-normal-arena-fixed-q4-final",
+  "sources_sha256": {
+    "results.json": "f076743e2a1aae861af1aef60617edefba988860e5a64c2d8bf286340d6a2c13",
+    "gdb.log": "cadc61b7a074f0e6dcb97b060dd51862b3465fc3f231ed0779203e53e0e3db13",
+    "power-metrics.jsonl": "491e78ea3339dc31aadc71ff6001c74e34faacf05e65295d19305933e2be2b55"
+  },
+  "sample_count": 395,
+  "windows": {
+    "cold_prefill_inferred": {
+      "begin_monotonic_ns": 305338656929652,
+      "end_monotonic_ns": 305466569829652,
+      "samples": 128,
+      "socket_mw": {
+        "min": 34311,
+        "median": 53954.0,
+        "mean": 53616.6328125,
+        "max": 54051
+      },
+      "gfx_mw": {
+        "min": 13576,
+        "median": 30717.0,
+        "mean": 30395.0546875,
+        "max": 32588
+      },
+      "core_mw": {
+        "min": 5183,
+        "median": 8984.0,
+        "mean": 8914.421875,
+        "max": 9750
+      },
+      "gfx_mhz": {
+        "min": 1227,
+        "median": 1986.5,
+        "mean": 1960.5546875,
+        "max": 2025
+      },
+      "gfx_limit_mhz": {
+        "min": 1512,
+        "median": 1942.0,
+        "mean": 1989.734375,
+        "max": 3000
+      },
+      "temperature_gfx_centi": {
+        "min": 3000,
+        "median": 4025.0,
+        "mean": 4004.2421875,
+        "max": 4300
+      },
+      "busy_percent": {
+        "min": 41,
+        "median": 99.0,
+        "mean": 97.9140625,
+        "max": 100
+      },
+      "counter_delta_first_to_last_samples": {
+        "prochot": 0,
+        "spl": 75569,
+        "fppt": 126035,
+        "sppt": 93206,
+        "thermal_core": 0,
+        "thermal_gfx": 0,
+        "thermal_soc": 0
+      },
+      "counter_interval_seconds": 127.175545975
+    },
+    "cold_prefill_interior": {
+      "begin_monotonic_ns": 305340656929652,
+      "end_monotonic_ns": 305464569829652,
+      "samples": 124,
+      "socket_mw": {
+        "min": 51108,
+        "median": 53954.0,
+        "mean": 53826.459677419356,
+        "max": 54051
+      },
+      "gfx_mw": {
+        "min": 27194,
+        "median": 30717.0,
+        "mean": 30573.814516129034,
+        "max": 32153
+      },
+      "core_mw": {
+        "min": 7908,
+        "median": 8997.0,
+        "mean": 8971.008064516129,
+        "max": 9750
+      },
+      "gfx_mhz": {
+        "min": 1843,
+        "median": 1988.0,
+        "mean": 1970.3306451612902,
+        "max": 2025
+      },
+      "gfx_limit_mhz": {
+        "min": 1512,
+        "median": 1961.0,
+        "mean": 1987.3870967741937,
+        "max": 3000
+      },
+      "temperature_gfx_centi": {
+        "min": 3500,
+        "median": 4025.0,
+        "mean": 4011.6370967741937,
+        "max": 4300
+      },
+      "busy_percent": {
+        "min": 90,
+        "median": 99.0,
+        "mean": 98.54838709677419,
+        "max": 100
+      },
+      "counter_delta_first_to_last_samples": {
+        "prochot": 0,
+        "spl": 73821,
+        "fppt": 122101,
+        "sppt": 91421,
+        "thermal_core": 0,
+        "thermal_gfx": 0,
+        "thermal_soc": 0
+      },
+      "counter_interval_seconds": 123.171217365
+    },
+    "cold_decode_exact": {
+      "begin_monotonic_ns": 305466569829652,
+      "end_monotonic_ns": 305477011270328,
+      "samples": 11,
+      "socket_mw": {
+        "min": 51070,
+        "median": 52233,
+        "mean": 52176.818181818184,
+        "max": 53009
+      },
+      "gfx_mw": {
+        "min": 25495,
+        "median": 26302,
+        "mean": 26609.81818181818,
+        "max": 29735
+      },
+      "core_mw": {
+        "min": 6528,
+        "median": 6674,
+        "mean": 6836.818181818182,
+        "max": 7947
+      },
+      "gfx_mhz": {
+        "min": 1641,
+        "median": 1666,
+        "mean": 1684.5454545454545,
+        "max": 1817
+      },
+      "gfx_limit_mhz": {
+        "min": 1536,
+        "median": 1656,
+        "mean": 1895.909090909091,
+        "max": 3000
+      },
+      "temperature_gfx_centi": {
+        "min": 3975,
+        "median": 4212,
+        "mean": 4160,
+        "max": 4300
+      },
+      "busy_percent": {
+        "min": 89,
+        "median": 91,
+        "mean": 90.81818181818181,
+        "max": 93
+      },
+      "counter_delta_first_to_last_samples": {
+        "prochot": 0,
+        "spl": 4028,
+        "fppt": 9306,
+        "sppt": 3603,
+        "thermal_core": 0,
+        "thermal_gfx": 0,
+        "thermal_soc": 0
+      },
+      "counter_interval_seconds": 10.022176439
+    },
+    "continued_decode_exact": {
+      "begin_monotonic_ns": 305477782378175,
+      "end_monotonic_ns": 305481553688890,
+      "samples": 4,
+      "socket_mw": {
+        "min": 51662,
+        "median": 52350.5,
+        "mean": 52211.75,
+        "max": 52484
+      },
+      "gfx_mw": {
+        "min": 25493,
+        "median": 26226.0,
+        "mean": 26062,
+        "max": 26303
+      },
+      "core_mw": {
+        "min": 6655,
+        "median": 6957.5,
+        "mean": 7022.75,
+        "max": 7521
+      },
+      "gfx_mhz": {
+        "min": 1669,
+        "median": 1703.5,
+        "mean": 1714,
+        "max": 1780
+      },
+      "gfx_limit_mhz": {
+        "min": 1619,
+        "median": 1757.0,
+        "mean": 1789.75,
+        "max": 2026
+      },
+      "temperature_gfx_centi": {
+        "min": 4200,
+        "median": 4212.0,
+        "mean": 4221.5,
+        "max": 4262
+      },
+      "busy_percent": {
+        "min": 88,
+        "median": 90.5,
+        "mean": 90.25,
+        "max": 92
+      },
+      "counter_delta_first_to_last_samples": {
+        "prochot": 0,
+        "spl": 666,
+        "fppt": 2819,
+        "sppt": 878,
+        "thermal_core": 0,
+        "thermal_gfx": 0,
+        "thermal_soc": 0
+      },
+      "counter_interval_seconds": 3.00311245
+    }
+  },
+  "whole_capture_delta": {
+    "prochot": 0,
+    "spl": 81387,
+    "fppt": 141734,
+    "sppt": 98836,
+    "thermal_core": 0,
+    "thermal_gfx": 0,
+    "thermal_soc": 0
+  }
+}
