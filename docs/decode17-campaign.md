@@ -272,3 +272,13 @@ A fresh diagnostic profile of the same normal q3 configuration is now collecting
 current component costs. It must not replace the untraced qualification above.
 Dense q3 kernels already load and decode weights once for all query columns;
 there is no remaining simple three-query dense batching omission.
+
+The next larger candidate is split-KV attention. Source inspection found only
+12 workgroups for q3 with the scoped one-head configuration: three query tokens
+and four head tiles, each walking the full selected-key sequence. Splitting that
+sequence into four or five partitions offers 48–60 workgroups and a stable FP32
+softmax merge. The prototype preserves masks, the sink contribution and inverse
+RoPE, but partition-local maxima can change FP16 probability rounding. It stays
+off by default pending comparison with both unsplit WMMA and an independent
+higher-precision oracle, followed by state/quality and normal-serving checks.
+This is an occupancy hypothesis, not an established speedup.
