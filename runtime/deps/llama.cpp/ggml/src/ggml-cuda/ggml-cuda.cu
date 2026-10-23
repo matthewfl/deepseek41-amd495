@@ -812,7 +812,8 @@ static void ggml_cuda_pool_release_physical(ggml_cuda_workspace_records &records
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
 struct ggml_cuda_eager_replay_state {
     static constexpr size_t max_nodes=8192, max_signature=size_t(8)<<20;
-    static constexpr size_t opaque_admission=size_t(64)<<20;
+    static constexpr size_t opaque_admission=size_t(128)<<20;
+    static constexpr size_t cache_entries=2, max_total_nodes=cache_entries*max_nodes;
     struct AtomicStats {
         std::atomic<uint64_t> captures{0},replays{0},warmups{0},evictions{0},key_misses{0},fallbacks{0},scope_eligible{0},graph_nodes{0};
         std::atomic<const char *> last_fallback{"none"},last_eviction{"none"};
@@ -827,20 +828,37 @@ struct ggml_cuda_eager_replay_state {
     std::shared_ptr<const void> resident_lease, opaque_permit;
     const ggml_cgraph *armed_graph=nullptr;
     bool in_compute=false;
-    cudaGraph_t graph=nullptr;
-    cudaGraphExec_t exec=nullptr;
+    struct Entry {
+        cudaGraph_t graph=nullptr;
+        cudaGraphExec_t exec=nullptr;
+        std::vector<uint8_t,ggml_cuda_workspace_allocator<uint8_t>> signature;
+        uint64_t generation=0,last_use=0;
+        size_t captured_nodes=0;
+        explicit Entry(int device):signature(ggml_cuda_workspace_allocator<uint8_t>(&ggml_cuda_workspace_devices[device])){}
+    };
     std::shared_ptr<ggml_cuda_workspace_provider> provider;
-    std::vector<uint8_t,ggml_cuda_workspace_allocator<uint8_t>> signature;
+    std::array<Entry,cache_entries> entries;
+    uint64_t counter=0;
     ggml_cuda_eager_replay_state(int device,std::shared_ptr<ggml_cuda_workspace_provider> p)
-        :provider(std::move(p)),signature(ggml_cuda_workspace_allocator<uint8_t>(&ggml_cuda_workspace_devices[device])){}
-    uint64_t generation=0;
+        :provider(std::move(p)),entries{Entry(device),Entry(device)}{}
     void fallback(const char *reason) {++stats.fallbacks;stats.last_fallback=reason;}
-    void clear() {
-        if(exec) {CUDA_CHECK(cudaGraphExecDestroy(exec));exec=nullptr;}
-        if(graph) {CUDA_CHECK(cudaGraphDestroy(graph));graph=nullptr;}
-        if(!signature.empty()) ++stats.evictions;
-        signature.clear(); generation=0; opaque_permit.reset();
+    void release_unused_opaque() {
+        for(const auto &entry:entries)if(entry.exec)return;
+        opaque_permit.reset();
     }
+    size_t clear_entry(Entry &entry) {
+        if(entry.exec) {CUDA_CHECK(cudaGraphExecDestroy(entry.exec));entry.exec=nullptr;}
+        if(entry.graph) {CUDA_CHECK(cudaGraphDestroy(entry.graph));entry.graph=nullptr;}
+        const bool occupied=!entry.signature.empty();
+        if(occupied)++stats.evictions;
+        // Release capacity too: total signature metadata is <=8MiB across
+        // both slots, not 8MiB per previously largest resident variant.
+        {decltype(entry.signature) empty(entry.signature.get_allocator());entry.signature.swap(empty);}
+        entry.generation=entry.last_use=entry.captured_nodes=0;
+        release_unused_opaque();return occupied?1:0;
+    }
+    bool empty() const {for(const auto &entry:entries)if(!entry.signature.empty())return false;return true;}
+    size_t clear() {size_t n=0;for(auto &entry:entries)n+=clear_entry(entry);return n;}
     ~ggml_cuda_eager_replay_state(){clear();}
 };
 #endif
@@ -7312,11 +7330,11 @@ extern "C" size_t ggml_backend_cuda_graph_invalidate_range(
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
     if(!backend || !begin || !size || !ggml_backend_is_cuda(backend)) return 0;
     auto *ctx=static_cast<ggml_backend_cuda_context *>(backend->context);
-    if(!ctx->eager_replay || ctx->eager_replay->signature.empty()) return 0;
+    if(!ctx->eager_replay || ctx->eager_replay->empty()) return 0;
     ggml_backend_synchronize(backend);
-    ctx->eager_replay->clear(); // One-entry cache: conservative range invalidation.
+    const size_t erased=ctx->eager_replay->clear(); // Conservative bounded-cache invalidation.
     ctx->eager_replay->stats.last_eviction="range_invalidated";
-    return 1;
+    return erased;
 #elif defined(USE_CUDA_GRAPH)
     if (backend == nullptr || begin == nullptr || size == 0 ||
         !ggml_backend_is_cuda(backend)) {
@@ -7939,49 +7957,67 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     if(cudaStreamIsCapturing(ctx.stream(),&status)!=cudaSuccess || status!=cudaStreamCaptureStatusNone) {
         state.fallback("nested_capture");return false;
     }
-    size_t compared=0;
-    bool same=state.generation==pool->arena_generation && !state.signature.empty();
-    const bool matched=ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
-        if(compared>state.signature.size() || n>state.signature.size()-compared ||
-           std::memcmp(state.signature.data()+compared,p,n)!=0)same=false;
-        compared+=n;return true;
+    size_t required=0;
+    std::array<bool,ggml_cuda_eager_replay_state::cache_entries> matches{};
+    for(size_t i=0;i<matches.size();++i)
+        matches[i]=state.entries[i].generation==pool->arena_generation && !state.entries[i].signature.empty();
+    const bool bounded=ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
+        for(size_t i=0;i<matches.size();++i)if(matches[i]) {
+            const auto &signature=state.entries[i].signature;
+            if(required>signature.size() || n>signature.size()-required ||
+               std::memcmp(signature.data()+required,p,n)!=0)matches[i]=false;
+        }
+        required+=n;return true;
     });
-    if(!matched) {state.fallback("signature_limit");return false;}
-    same &= compared==state.signature.size();
-    if(!same) {
+    if(!bounded) {state.fallback("signature_limit");return false;}
+    ggml_cuda_eager_replay_state::Entry *selected=nullptr;
+    for(size_t i=0;i<matches.size();++i)
+        if(matches[i] && required==state.entries[i].signature.size()) {selected=&state.entries[i];break;}
+    const bool hit=selected!=nullptr;
+    if(!selected) {
         ++state.stats.key_misses;
-        state.clear();state.stats.last_eviction="signature_or_generation";
+        // Empty slots precede LRU replacement. Only an explicitly scoped
+        // target invocation participates in this LRU; draft graphs do not.
+        selected=&state.entries[0];
+        for(auto &entry:state.entries) {
+            if(entry.signature.empty()){selected=&entry;break;}
+            if(entry.last_use<selected->last_use)selected=&entry;
+        }
+        size_t other_capacity=0;
+        for(const auto &entry:state.entries)if(&entry!=selected)other_capacity+=entry.signature.capacity();
+        if(other_capacity>state.max_signature || required>state.max_signature-other_capacity) {
+            state.fallback("total_signature_limit");return false;
+        }
+        state.clear_entry(*selected);state.stats.last_eviction="signature_or_generation";
         try {
-            if(compared>state.signature.capacity()) {
-                // Retire old metadata before growing, avoiding simultaneous
-                // old+new signature buffers in the admitted pinned heap.
-                {decltype(state.signature) empty(state.signature.get_allocator());state.signature.swap(empty);}
-                state.signature.reserve(compared);
+            selected->signature.reserve(required);
+            if(selected->signature.capacity()>state.max_signature-other_capacity) {
+                state.clear_entry(*selected);state.fallback("total_signature_limit");return false;
             }
             if(!ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
                 const auto *data=static_cast<const uint8_t *>(p);
-                state.signature.insert(state.signature.end(),data,data+n);return true;
-            })) {state.clear();state.fallback("signature_limit");return false;}
-        } catch(...) {state.clear();state.fallback("signature_admission");return false;}
-        // Run exactly once eagerly before capture. All BLAS handles, lazy
-        // dispatch caches and arena physical storage must already exist.
+                selected->signature.insert(selected->signature.end(),data,data+n);return true;
+            })) {state.clear_entry(*selected);state.fallback("signature_limit");return false;}
+        } catch(...) {state.clear_entry(*selected);state.fallback("signature_admission");return false;}
+    }
+    auto &entry=*selected;
+    entry.last_use=++state.counter;
+    if(!hit) {
+        // Warm each variant independently before its first capture.
         ggml_cuda_graph_evaluate_and_capture(&ctx,&graph,false,false,nullptr);
         while(!ctx.luce_q8_memo.empty())ctx.luce_q8_memo.pop_back();
         try {pool->ensure_arena_storage();}
-        catch(...) {state.clear();state.fallback("warm_materialization_failed");return true;}
-        state.generation=pool->arena_generation;
-        pool->replay_owner=owner;
-        ++state.stats.warmups;
-        return true;
+        catch(...) {state.clear_entry(entry);state.fallback("warm_materialization_failed");return true;}
+        entry.generation=pool->arena_generation;pool->replay_owner=owner;
+        ++state.stats.warmups;return true;
     }
-    if(state.exec) {
-        // Launch failure can have partially queued writes: fail closed,
-        // never eagerly execute a second journal/counter mutation.
-        CUDA_CHECK(cudaGraphLaunch(state.exec,ctx.stream()));
+    if(entry.exec) {
+        // Launch failure may have queued writes; never rerun its journals.
+        CUDA_CHECK(cudaGraphLaunch(entry.exec,ctx.stream()));
         ++state.stats.replays;return true;
     }
     if(!pool->arena_ptr) {state.fallback("not_materialized");return false;}
-    try {state.opaque_permit=provider->acquire_eager_replay_opaque(state.opaque_admission);}
+    if(!state.opaque_permit)try {state.opaque_permit=provider->acquire_eager_replay_opaque(state.opaque_admission);}
     catch(...) {state.fallback("opaque_admission");return false;}
     if(!state.opaque_permit) {state.fallback("opaque_admission");return false;}
     struct CaptureLock {
@@ -7989,7 +8025,7 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
         ~CaptureLock(){ggml_cuda_lock_counter.fetch_sub(1,std::memory_order_relaxed);ggml_cuda_lock_cv.notify_all();}
     } capture_lock;
     if(cudaStreamBeginCapture(ctx.stream(),hipStreamCaptureModeThreadLocal)!=cudaSuccess) {
-        state.opaque_permit.reset();state.fallback("begin_capture_failed");return false;
+        state.release_unused_opaque();state.fallback("begin_capture_failed");return false;
     }
     struct CaptureScope {
         ggml_backend_cuda_context &ctx;ggml_cuda_pool_leg &pool;
@@ -8014,17 +8050,21 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     if(!evaluated || ended!=cudaSuccess || !captured) {
         if(captured)CUDA_CHECK(cudaGraphDestroy(captured));
         (void)cudaGetLastError();
-        state.opaque_permit.reset();state.fallback("capture_failed");return false;
+        state.release_unused_opaque();state.fallback("capture_failed");return false;
     }
     size_t nodes=0;
-    if(cudaGraphGetNodes(captured,nullptr,&nodes)!=cudaSuccess || nodes>state.max_nodes) {
-        CUDA_CHECK(cudaGraphDestroy(captured));state.opaque_permit.reset();state.fallback("captured_node_limit");return false;
+    size_t other_nodes=0;
+    for(const auto &other:state.entries)if(&other!=&entry)other_nodes+=other.captured_nodes;
+    if(cudaGraphGetNodes(captured,nullptr,&nodes)!=cudaSuccess || nodes>state.max_nodes ||
+       nodes>state.max_total_nodes-other_nodes) {
+        CUDA_CHECK(cudaGraphDestroy(captured));state.release_unused_opaque();state.fallback("captured_node_limit");return false;
     }
     cudaGraphExec_t exec=nullptr;
     if(cudaGraphInstantiate(&exec,captured,nullptr,nullptr,0)!=cudaSuccess) {
-        CUDA_CHECK(cudaGraphDestroy(captured));state.opaque_permit.reset();state.fallback("instantiate_failed");return false;
+        if(exec)CUDA_CHECK(cudaGraphExecDestroy(exec));
+        CUDA_CHECK(cudaGraphDestroy(captured));state.release_unused_opaque();state.fallback("instantiate_failed");return false;
     }
-    state.graph=captured;state.exec=exec;
+    entry.graph=captured;entry.exec=exec;entry.captured_nodes=nodes;
     ++state.stats.captures;
     CUDA_CHECK(cudaGraphLaunch(exec,ctx.stream()));
     return true;

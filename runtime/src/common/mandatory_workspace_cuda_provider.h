@@ -215,7 +215,7 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
         std::lock_guard<std::mutex> lock(replay_mutex_);return replay_opaque_live_;
     }
     std::shared_ptr<const void> acquire_eager_replay_opaque(size_t bytes) override {
-        constexpr size_t cap=size_t(64)<<20;
+        constexpr size_t cap=size_t(128)<<20;
         std::lock_guard<std::mutex> lock(replay_mutex_);
         if(!bytes || bytes>cap || !opaque_ || bytes>opaque_.bytes() || replay_opaque_live_ || bank_->snapshot().poisoned)
             return {};

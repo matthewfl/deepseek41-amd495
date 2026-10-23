@@ -1,0 +1,72 @@
+Fixed-q3 replay locality and bounded two-entry follow-up
+=====================================================
+
+CPU-only source/record replay. No new model run, GPU work or build.
+
+Actual paged target rounds call `deepseek4_paged_gathered_step` through
+`DeepSeek4PagedTargetRound::Impl::run`, not the separate legacy contiguous
+verifier cache. The paged FG key in `deepseek4_graph.cpp` includes each lane's
+compressed-map extent and `compressed_emitted` flag. Official target metadata
+has layers0/1 uncompressed, layers2..19 ratio2 and layers20..39 ratio1. At64K,
+raw-history extent is fixed127 and mapped compressed history is padded in256-row
+bands. For q3, steady topology therefore has TWO position-parity variants:
+ratio2 emits alternate lane patterns `[0,1,0]` and `[1,0,1]`. Ratio1 emits every
+lane. Map bands add occasional variants at256 target-token (ratio1) or512
+(ratio2) boundaries, including mixed-band lanes near the edge.
+
+Position, RoPE indices, scatter/state rows, compressed counts/maps and sample
+identities are device input uploads. The per-round fill path does not rewrite
+host op_params or tensor data pointers. Target scratch is retained by the
+SeqEngine, so prefix snapshot/journal addresses in the FG key remain stable
+through the request. Each graph slot retains its metadata, tensors and buffers.
+No unavoidable always-mutating host scalar was found that would defeat the
+full backend signature. Real arena retirement or registry rebinding may still
+invalidate the backend executable and must remain authoritative.
+
+The exact existing frozen current-kernel grid records are
+`~/.cache/ds41-runs/decode17-current-kernel-settings-grid/{input,results}.json`.
+Its prompt length is65672, restored prefix65536 and output budget512. The HEAD1
+fixed-q3 case has245rounds: outputs1/2/3 occur82/60/103times. Advance position by
+actual round outputs and width by `proposed+1` (the last round is q2). Simulate
+key `(width,position%2,per-lane ratio1 padded visible,per-lane ratio2 padded
+visible)`, with first use eager warm, second capture and later uses replay:
+
+| Backend entry cap | Warmups | Captures | Replays |
+| --- | ---: | ---: | ---: |
+| 1 | 186 | 44 | 15 (6.1%) |
+| 2, LRU | 9 | 6 | 230 (93.9%) |
+
+Nine distinct keys occur including map-band edges and the final narrowed round.
+This is a teacher-forced locality calculation on recorded outputs, not a new
+quality/performance result or prediction that every eligible real graph fits.
+It ignores other invalidations, metadata limits and opaque admission denial.
+Normal active-publication outputs may differ. The terminal native counters of
+the ongoing one-entry normal run must be checked before claiming a hit-rate
+improvement. HEAD2 reference divergence in that diagnostic grid is not used as
+an output-equivalence claim here.
+
+The follow-up implements exactly two backend entries, independently keyed,
+warmed and captured, with LRU only for explicitly scoped verifier invocations.
+Unscoped draft graphs do not participate in that LRU. Limits remain8192 nodes
+per entry,16384 captured nodes globally, and8MiB TOTAL allocated signature
+capacity across both entries. A victim's signature capacity is freed before
+replacement allocation. There is ONE shared128MiB opaque permit subdividing the
+existing1GiB provider allowance, not two separately charged bank reservations
+and not a raised bank cap. HIP private allocation size remains unproven by that
+conservative admission reservation. Capture failure retains the shared permit
+while the other executable exists; the last executable's destruction releases
+it. Range invalidation conservatively retires both entries before owner frees.
+
+The maintained fixture's next gate alternates independent A/B graph owners,
+requires per-variant warm/capture then actual replay of both with changing
+inputs and exact eager equality. No two-entry component or full-model speed
+claim is made by this source leaf.
+
+Exact real node counts are available without weight payloads through existing
+`deepseek4_size_paged_verification`: metadata-only weights/cache, prepared rows,
+HIP capabilities and actual adaptive/hash/Engram/capture/snapshot inputs produce
+`DeepSeek4VerificationArenaEstimate::graph_nodes`. Startup already evaluates
+these topologies and collects `max_nodes` for admission. Multiplying a two-layer
+fixture by20 is not exact because fixed heads, captures and layer-specific
+indexer/hash/Engram work differ. The live terminal `graph_nodes` statistic is
+the next authoritative real-graph measurement; no extra build/load is needed.
