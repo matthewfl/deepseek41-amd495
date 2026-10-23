@@ -1,0 +1,79 @@
+{
+  "started_utc": "2026-10-23T06:55:51.443876+00:00",
+  "finished_utc": "2026-10-23T07:03:50.290628+00:00",
+  "git_head": "2082be3992db1571758793f582b1908bc7090662",
+  "sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "bded2f5bfcc1ffdb86ecfe3d3968233a00fe8f53dc63283893f595d356fe6ae6",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "92457ed1335c54f60e4c7badac2d9b9a04219bb9f445abc0c7021db628bf4ddc",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "256903784d2842a9b9dd51138089710f3cd17fbd250ce365190960e3bc9eb03d"
+  },
+  "spec_width_cap": 4,
+  "adaptive_width": 0,
+  "confidence_width": 0,
+  "minimum_probability_ratio": 1.0,
+  "freeze_experts": false,
+  "acceptance_audit": false,
+  "admitted_arena": 0,
+  "passed": true,
+  "headline_eligible": true,
+  "target_met": false,
+  "gdb_exit": 0,
+  "source": "/home/llm-server/.cache/ds41-runs/decode17-normal-no-unused-q8-q4/results.json",
+  "requests": [
+    {
+      "label": "warmup",
+      "actual_prompt_tokens": 12,
+      "committed_output_tokens": 8,
+      "prefill_s": 1.1484,
+      "decode_s": 0.5064,
+      "prefill_tokens_per_s": 10.44932079414838,
+      "post_prefill_decode_tokens_per_s": 13.82306477093207,
+      "speculation_accept_rate": 0.8,
+      "cached_prefix_tokens": 0,
+      "prefilled_tokens": 12
+    },
+    {
+      "label": "cold64k",
+      "actual_prompt_tokens": 65536,
+      "committed_output_tokens": 128,
+      "prefill_s": 133.5359,
+      "decode_s": 9.3846,
+      "prefill_tokens_per_s": 490.7743910064634,
+      "post_prefill_decode_tokens_per_s": 13.532809070178802,
+      "speculation_accept_rate": 0.5492957746478874,
+      "cached_prefix_tokens": 0,
+      "prefilled_tokens": 65536
+    },
+    {
+      "label": "continued64k",
+      "actual_prompt_tokens": 65672,
+      "committed_output_tokens": 64,
+      "prefill_s": 0.7417999999999999,
+      "decode_s": 3.4984,
+      "prefill_tokens_per_s": 12.13265031005662,
+      "post_prefill_decode_tokens_per_s": 18.008232334781614,
+      "speculation_accept_rate": 0.8,
+      "cached_prefix_tokens": 65663,
+      "prefilled_tokens": 9
+    }
+  ],
+  "owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 21,
+    "compact_published": 0,
+    "hot_bytes": 1616855040,
+    "hot_versions": 86,
+    "load_failures": 0,
+    "optional_physical_bytes": 1616855040,
+    "published": 94,
+    "steps": 61459
+  },
+  "process_swap_bytes": 0
+}

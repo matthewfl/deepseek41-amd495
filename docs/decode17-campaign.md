@@ -391,3 +391,29 @@ of the worker's temporary owner outside the mutex. The fixture now waits for
 both events and passes; the agent also ran100 repetitions. No production
 lifetime semantics changed. GPU completion-event integration and graph capture
 remain unqualified, so this prerequisite is not credited with a speed gain.
+
+## Normal q4 after removing unused MXFP8 producer memos
+
+The normal HTTP qualification completed cleanly using the legacy allocator,
+strict target verification, split5 attention, direct indexer and1024 draft
+candidates. See [the compact result](measurements/decode17-q4-normal-2026-10-23.json).
+
+| Request | Sustained decode TPS | Gain still needed for17TPS | Draft acceptance |
+| --- | ---: | ---: | ---: |
+| Cold65,536-token prompt,128 outputs | 13.533 | 25.6% | 54.93% |
+| Cached continuation,64 outputs | 18.008 | Target cleared | 80.00% |
+
+Prefill was490.774TPS (133.5359s), requiring1.88% improvement to500TPS.
+Continuation reused65,663 cached tokens and prefilled9 new tokens. Adaptive
+publication remained enabled (94 publications,86 hot versions, no load
+failures); process swap waszero and GDB shutdown clean. Different proposal
+streams and adaptive rosters prevent treating this as an isolated causal
+comparison against q3. The continuation result does not satisfy the cold
+decode gate or the joint goal.
+
+Arena attempts before this run failed during warmup and prefill and produced
+no throughput results. Small tests identified an unused Q8 producer allocation
+before native MXFP8 and then transient tail fragmentation across grouped
+GEMMs. The unused producer is fixed and tested exactly. The bounded tail-reuse
+fix passes CPU tests and is undergoing actual grouped-matrix GPU validation;
+the full arena qualification remains pending.
