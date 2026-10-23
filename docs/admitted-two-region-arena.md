@@ -66,11 +66,25 @@ Failure diagnostics include request, lifetime, region bounds/bumps, owner count,
 
 A later eligibility audit ruled out the hypothesized HC owner as the cause of the qualified graph's failure: HC-boundary fusion requires F16 fn weights, while the current sizing producer rejects F16 dense matrices before its MMVF check. It also rejects fusion token width greater than MMVF_MAX_BATCH_SIZE=8. Such HC graphs therefore run through the legacy fallback, and a12-token graph cannot fuse that boundary as one batch. The conservative HC union was removed because it is unreachable under current arena qualification. A metadata fixture now explicitly verifies the F16 HC fn matrix makes coverage incomplete; no F16 admission was expanded. The demonstrated correction is graph scope and external-helper allocation isolation; the original full-model failure had insufficient diagnostics to prove its exact location. Request and graph diagnostics remain available for any future failure.
 
-## Pending width-4 qualification
+## Diagnosed unused producer memo and current qualification
 
-The final scoped native fixture passes, including exact default/on output
-comparison, external allocation isolation and the F16 coverage check. The
-normal width-4 run is active in
-`~/.cache/ds41-runs/decode17-normal-arena-scoped-split5-draft1024-q4/`.
-It retains strict target verification and the existing scratch cap. No new
-throughput result is established yet.
+The scoped width-4 retry also failed during warmup. Its diagnostics identified
+an in-graph retained request of2880B againstM=0, with no existing owners. The
+shared-FFN GLU produces2304 F32 values; the generic producer helper padded this
+to2560 and allocated2560/32*36=2880B of Q8 data. The following native MXFP8
+matrix product reads F32 directly and never consumes this memo. Thus the sizing
+producer's zero retained charge was correct; the auxiliary allocation was not
+needed. See [the independent source audit](arena-unused-q8-producer-audit.md).
+
+A small actual-backend graph reproduced the exact failure before the fix. The
+helper now skips MXFP8 consumers. Tests of widths1,3 and33 compare F32 GLU
+outputs exactly with the original write-along implementation and require exact
+final outputs with the arena disabled/enabled. The genuine Q8 MMVQ memo case
+still passes. The integrated native fixture passed in0.47s; root evidence is
+`~/.cache/ds41-runs/decode17-arena-unused-q8-native-tests.log`.
+
+The new normal width-4 run is active in
+`~/.cache/ds41-runs/decode17-normal-arena-no-unused-q8-q4/`.
+It retains strict target verification and the existing scratch cap. Neither
+failed warmup produced a throughput result, and no new serving speed gain is
+claimed until this run completes.
