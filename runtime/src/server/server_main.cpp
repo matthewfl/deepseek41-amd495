@@ -18,6 +18,7 @@
 #include "model_card.h"
 #include "common/backend_factory.h"
 #include "common/process_memory_pin.h"
+#include "common/hip_wait_policy.h"
 #include "common/chain_rollback_policy.h"
 #include "common/cluster_participant.h"
 #include "common/gguf_inspect.h"
@@ -631,8 +632,11 @@ int main(int argc, char **argv) {
         return status;
     try {
         luce::common::pin_process_memory();
+        luce::common::configure_private_hip_wait_policy(
+            options.bargs.device.backend == luce::common::PlacementBackend::Hip,
+            options.bargs.device.is_multi_device(),options.bargs.device.gpu);
     } catch (const std::exception &error) {
-        std::fprintf(stderr,"server memory pinning: %s\n",error.what());
+        std::fprintf(stderr,"server startup policy: %s\n",error.what());
         return 1;
     }
     LoadedModel model;

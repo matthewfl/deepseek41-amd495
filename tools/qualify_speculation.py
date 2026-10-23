@@ -76,6 +76,8 @@ def main():
                         help='experimental resident-only HIP replay; requires admitted arena')
     parser.add_argument('--fused-router', type=int, choices=[0,1], default=0,
                         help='existing fused DS4 expert selection and route weights')
+    parser.add_argument('--hip-wait-mode', choices=['default','blocking'], default='default',
+                        help='private HIP completion-wait diagnostic; requires explicit HIP target')
     parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
     parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
@@ -167,6 +169,7 @@ def main():
                GGML_CUDA_EAGER_POOL_ARENA=str(args.admitted_arena),
                GGML_CUDA_EAGER_REPLAY=str(args.eager_replay),
                LUCE_DS4_FUSE_ROUTER=str(args.fused_router),
+               LUCE_DS41_HIP_BLOCKING_WAIT='1' if args.hip_wait_mode == 'blocking' else '0',
                LUCE_DS41_DSPARK_REFERENCE_QAT=str(args.reference_qat),
                LUCE_DS41_DSPARK_REFERENCE_LINEAR=str(args.reference_linear),
                LUCE_DS41_DSPARK_INPUT_RMS=str(args.input_rms))
@@ -213,6 +216,7 @@ def main():
               'admitted_arena':args.admitted_arena,
               'eager_replay':args.eager_replay,
               'fused_router':args.fused_router,
+              'hip_wait_mode':args.hip_wait_mode,
               'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
               'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit, 'freeze_experts':args.freeze_experts,
               'candidates':args.candidates, 'command':command, 'concurrency':1,
@@ -299,6 +303,13 @@ def main():
                     raise TimeoutError('startup exceeded 600 seconds')
                 if not pid:
                     raise RuntimeError('native child PID was not found')
+                if args.hip_wait_mode == 'blocking':
+                    wait_rows=re.findall(r'\[hip-wait-policy\] device=(\d+) previous=(\d+) requested=(\d+) actual=(\d+) schedule=blocking verified=1',
+                                         (out/'gdb.log').read_text(errors='replace'))
+                    record['hip_wait_policy_startup']=[dict(zip(('device','previous','requested','actual'),map(int,row))) for row in wait_rows]
+                    target_device=application[application.index('--target-device')+1]
+                    if len(wait_rows)!=1 or target_device != 'hip:'+wait_rows[0][0] or (int(wait_rows[0][3])&7) != 4:
+                        raise RuntimeError('requested HIP blocking wait was not verified at startup')
                 record['ready_metrics']=metrics
                 record['native_pid']=pid
                 record['ready_proc_status']=Path(f'/proc/{pid}/status').read_text()
