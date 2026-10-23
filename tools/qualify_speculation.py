@@ -33,7 +33,7 @@ def main():
     parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
     parser.add_argument('--minimum-probability-ratio', type=float, default=1.0)
-    parser.add_argument('--freeze-experts', action='store_true', help='disable expert promotion and calibration for matched policy comparisons')
+    parser.add_argument('--freeze-experts', action='store_true', help='disable expert promotions; verify zero version publications in the report')
     parser.add_argument('--acceptance-audit', action='store_true', help='full-logit mismatch ranks; includes readback overhead')
     parser.add_argument('--candidates', type=int, default=16384)
     parser.add_argument('--output', type=Path, required=True)
@@ -72,7 +72,7 @@ def main():
         parser.error('minimum-probability-ratio must be in (0,1]')
     env = config.environment(dict(os.environ))
     if args.freeze_experts:
-        env.update(LUCE_DS41_AUTOPROMOTE='0', LUCE_DS41_CAPTURE_SAMPLES='0')
+        env['LUCE_DS41_AUTOPROMOTE'] = '0'
     if args.acceptance_audit:
         env['LUCE_DS41_SPEC_ACCEPT_AUDIT'] = '1'
     if args.capture_draft:
@@ -274,6 +274,11 @@ def main():
                                 {'role':'assistant','content':diagnostic['generated_text']},
                                 {'role':'user','content':questions[case%len(questions)]}]
                 record['final_metrics']=get_json(url+'/metrics')
+                if args.freeze_experts:
+                    owner = record['final_metrics']['backend'].get('owner', {})
+                    record['frozen_experts_verified'] = (owner.get('published') == 0 and owner.get('compact_published') == 0)
+                    if not record['frozen_experts_verified']:
+                        raise RuntimeError('expert publication occurred in frozen comparison')
                 record['final_proc_status']=Path(f'/proc/{pid}/status').read_text()
                 record['final_proc_io']=Path(f'/proc/{pid}/io').read_text()
                 indexer_log=(out/'gdb.log').read_text(errors='replace')

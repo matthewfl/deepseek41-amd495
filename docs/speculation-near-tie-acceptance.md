@@ -93,7 +93,11 @@ Do not attribute that difference to acceptance. A 50% run was stopped before
 measurement once this confound was identified; it supplies no performance data.
 
 The matched comparison uses `--freeze-experts`, which explicitly sets existing
-`LUCE_DS41_AUTOPROMOTE=0` and `LUCE_DS41_CAPTURE_SAMPLES=0` controls in the test
-process. The report analyzer verifies zero ordinary/compact expert publications.
+`LUCE_DS41_AUTOPROMOTE=0` control in the test process. Sample collection
+remains enabled; zero ordinary/compact publications must be verified empirically. The report analyzer verifies zero ordinary/compact expert publications.
+An initial attempt to also disable sample collection exposed an existing
+startup prefix-journal shape assertion before model loading; that failed run
+is not a performance sample. The assertion is outside this acceptance change,
+and the comparison keeps the supported sample-enabled journal geometry.
 Normal serving remains adaptive; this test-only control isolates the acceptance
 policy rather than changing product defaults. Frozen results are pending.
