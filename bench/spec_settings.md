@@ -95,3 +95,32 @@ publications can actually be verified. Nonzero counters or a token mismatch
 exit 1; a completed matching comparison with observed zero counters exits 0.
 Every result remains `headline_eligible=false`: normal HTTP qualification with
 adaptive publication enabled is a separate measurement.
+
+Current-kernel convergence comparison (same input token array and prefix): set
+`outputs` to 512 and `repeats` to 1, and select named modes, for example:
+
+```json
+{"outputs":512,"repeats":1,"modes":["fixed3-exact-maps",
+ "fixed2-buckets-head1","fixed3-buckets-head1","fixed4-buckets-head1",
+ "fixed5-buckets-head1","adaptive5-buckets-head1"]}
+```
+
+Retain `tokens` and `prefix_tokens` from the existing prepared input. The first
+mode remains the strict token reference. Every request restores that same prefix;
+all complete output token arrays must equal the reference. `adaptive5-buckets-head1`
+is explicitly confidence **off**. Optional named confidence-on modes are
+`adaptive5-confidence-buckets-head1` and `adaptive3-confidence-buckets-head1`;
+the original default mode list is unchanged. Duplicate/unknown mode names fail
+before model initialization. Startup admits maximum width5; per-case settings
+change only after retirement. Both stream and paged head-group settings now
+follow the selected mode.
+
+Inherit the current serving executor environment, notably split5,
+`LUCE_DS41_DRAFT_VOCAB_CANDIDATES=1024`, and the admitted arena flags; this tool
+does not silently pick their values. Reports record startup and per-case
+LUCE/GGML/DS41 environment, explicit selected settings, input SHA256 and executable
+SHA256. It does not reread/hash checkpoint payloads; supplied model/draft paths
+identify those artifacts. Comparison freezes autopromotion and keeps collection
+on, so it remains ineligible for normal HTTP headline qualification. Missing
+owner counters remain unknown, never zero. Cost-memory learning across requests
+is intentionally retained; request ordering/repeat index is recorded.
