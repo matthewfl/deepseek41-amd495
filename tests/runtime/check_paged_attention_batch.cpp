@@ -53,7 +53,7 @@ struct Inputs {
     std::vector<int32_t> physical_map;
     Inputs(ggml_backend_t backend, int width, int tokens, int compression, int overlap,
            unsigned seed, float scale)
-        : q(width), position(tokens + int(seed % 2)), ratio(compression),
+        : q(width), position(tokens + (seed % 2 ? compression - 1 : 0)), ratio(compression),
           logical((position + q) / ratio + 4), union_rows(window - 1 + q) {
         auto *ctx = context.ctx;
         const int page_rows = 128 / ratio;
@@ -101,8 +101,10 @@ struct Inputs {
             current_rows[size_t(t)] = window - 1 + t;
             for (int k = 0; k < keep; ++k)
                 choices[size_t(t) * keep + k] = k < common ? k : common + t * keep + k;
-            // Exercise just-emitted rows, then explicitly selected future rows.
-            choices[size_t(t) * keep + keep - 3] = (position + q) / ratio - 1;
+            // Select every potentially just-emitted row across q<=5, then
+            // explicitly select permanently future map padding as well.
+            for (int j = 0; j < 4; ++j)
+                choices[size_t(t) * keep + keep - 3 - j] = (position + q) / ratio - 1 - j;
             choices[size_t(t) * keep + keep - 2] = logical - 2;
             choices[size_t(t) * keep + keep - 1] = logical - 1;
             std::shuffle(choices.begin() + size_t(t) * keep, choices.begin() + size_t(t + 1) * keep, rng);
@@ -229,6 +231,12 @@ void compare(const std::vector<float> &gold, const std::vector<float> &actual, b
 void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsigned seed) {
     const float scale = seed ? 512.f : 1.f;
     Inputs in(backend, q, tokens, ratio, overlap, seed, scale);
+    // Begin immediately before an emission on the odd seed. q5/ratio4 must
+    // span two compressed emissions, with a 132-row raw union.
+    if (q == 5 && ratio == 4 && seed % 2) {
+        assert((in.position + q) / ratio - in.position / ratio == 2);
+        assert(in.union_rows == 132);
+    }
     Pipeline original(backend, in, false, true), same(backend, in, false, false), batch(backend, in, true, false);
     const auto gold = original.compute(backend), same_output = same.compute(backend), output = batch.compute(backend);
     double nmse = 0, absolute = 0;
@@ -241,17 +249,40 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         ggml_backend_tensor_set(in.compressed, poison.data(), size_t(in.physical_map[size_t(logical)]) * dim * 2, dim * 2);
     const auto no_future = batch.compute(backend);
     compare(output, no_future, true, nmse, absolute);
+    // Poison each compressed row emitted after the first query, rather than
+    // only permanently masked map padding. Earlier query columns must retain
+    // their original output even when the row is visible to a later query.
+    const size_t output_column = size_t(dim) * heads;
+    for (int logical = (in.position + 1) / ratio; logical < (in.position + q) / ratio; ++logical) {
+        const size_t offset = size_t(in.physical_map[size_t(logical)]) * dim * sizeof(ggml_fp16_t);
+        std::vector<ggml_fp16_t> saved(dim);
+        ggml_backend_tensor_get(in.compressed, saved.data(), offset, saved.size() * sizeof(ggml_fp16_t));
+        ggml_backend_tensor_set(in.compressed, poison.data(), offset, poison.size() * sizeof(ggml_fp16_t));
+        const auto no_compressed_future = batch.compute(backend);
+        int earlier_queries = 0;
+        while (earlier_queries < q && (in.position + earlier_queries + 1) / ratio <= logical)
+            ++earlier_queries;
+        assert(earlier_queries > 0 && earlier_queries < q);
+        assert(std::equal(output.begin(), output.begin() + size_t(earlier_queries) * output_column,
+                          no_compressed_future.begin()));
+        ggml_backend_tensor_set(in.compressed, saved.data(), offset, saved.size() * sizeof(ggml_fp16_t));
+    }
+    // Every later raw query is a future source for all preceding columns.
+    // q4/q5 exercise the interior boundaries as well as the final union row.
     std::vector<float> future(dim, 32.f);
-    ggml_backend_tensor_set(in.current, future.data(), size_t(q - 1) * dim * 4, dim * 4);
-    const auto no_raw_future = batch.compute(backend);
-    assert(std::equal(output.begin(), output.begin() + size_t(q - 1) * dim * heads, no_raw_future.begin()));
-    write(in.current, in.current_values);
+    for (int t = 1; t < q; ++t) {
+        ggml_backend_tensor_set(in.current, future.data(), size_t(t) * dim * sizeof(float), dim * sizeof(float));
+        const auto no_raw_future = batch.compute(backend);
+        assert(std::equal(output.begin(), output.begin() + size_t(t) * output_column, no_raw_future.begin()));
+        ggml_backend_tensor_set(in.current, in.current_values.data() + size_t(t) * dim,
+                               size_t(t) * dim * sizeof(float), dim * sizeof(float));
+    }
     const double original_ms = original.time(backend, false), same_ms = same.time(backend, false);
     const double batch_ms = batch.time(backend, false), assembly_ms = batch.time(backend, true);
     const double original_assembly_ms = original.time(backend, true);
-    std::printf("batch q=%d context=%d ratio=%d overlap=%d seed=%u scale=%.0f nmse=%.9g maxabs=%.9g "
+    std::printf("batch q=%d context=%d position=%d ratio=%d overlap=%d seed=%u scale=%.0f nmse=%.9g maxabs=%.9g "
         "cropped_complete_ms=%.6f union_serial_complete_ms=%.6f batch_complete_ms=%.6f "
-        "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, ratio, overlap, seed, scale, nmse,
+        "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, in.position, ratio, overlap, seed, scale, nmse,
         absolute, original_ms, same_ms, batch_ms, original_assembly_ms, assembly_ms, original_ms / batch_ms);
 }
 void scheduling_sweep(ggml_backend_t backend, bool waves8 = false) {
@@ -320,8 +351,8 @@ int main() {
     auto *backend = ggml_backend_cuda_init(0); assert(backend);
     const bool sweep = std::getenv("DS41_ATTENTION_SCHEDULING_SWEEP") != nullptr;
     if (sweep) scheduling_sweep(backend, std::getenv("DS41_ATTENTION_WAVES8_SWEEP") != nullptr);
-    else for (int tokens : {32768, 65536}) for (int q : {2, 3}) for (int ratio : {1, 2})
+    else for (int tokens : {32768, 65536}) for (int q : {2, 3, 4, 5}) for (int ratio : {1, 2, 4})
         for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed);
     ggml_backend_free(backend);
-    if (!sweep) std::puts("PASS q2/q3 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
+    if (!sweep) std::puts("PASS q2/q3/q4/q5 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
 }
