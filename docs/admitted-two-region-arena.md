@@ -50,7 +50,16 @@ performance improvement.
 Source review subsequently found a scope hole: arena allocation mode remains
 enabled after graph execution, so direct backend helpers can inherit a previous
 graph's small regions. A model-free graph-to-external-allocation reproducer and
-scoped fix are being prepared. Allocation-failure diagnostics must distinguish
+scoped fix are described below. Allocation-failure diagnostics must distinguish
 this case from an in-graph sizing omission before attributing the observed
 failure. The arena remains unpromoted and default off; the next full-model load
 waits for the focused regression test.
+## Warmup scope and fusion correction
+
+The first full-model arena attempt failed during warmup before a qualification case. Source audit found two independent coverage gaps: arena allocation mode outlived graph_compute, and HC boundary fusion can create a q8 memo without a quantized consumer whose individual node fragment would price it. The old failure had no request diagnostic, so its precise cause remains unproven.
+
+Arena allocation mode now has graph_compute scope. Its guard clears graph-local memo owners after all graph kernels enqueue, then requires no remaining planner owners and ends the allocation envelope, including on exception unwind. Idle physical backing stays available for the next graph. An external direct backend helper fences and retires this idle arena before allocating through the legacy pool; it cannot inherit the previous graph's T/M. Default-off memo lifetime stays unchanged.
+
+For HC collapse mode6 candidates with width divisible by512 and T<=64, an arena-only conservative union adds the independently rounded q8 payload to retained charge. This covers the otherwise hidden HC-boundary memo even when no quantized consumer follows; it may double count a downstream memo. Startup admission and physical cap remain unchanged. A union exceeding the existing cap falls back before entering the arena. Long prefill T>64 cannot take that fusion and receives no additional charge.
+
+Failure diagnostics include request, lifetime, region bounds/bumps, owner count, graph node names/operations/shapes and a backtrace, including physical-backing reservation failures. The updated actual-backend overlay passes Q8 MMVQ and MXFP8 conversion exact default/ON/ON/OFF comparisons, graph-to-external allocation regression, memo scope retirement, unsupported fallback and HC candidate charge checks. Evidence: `docs/evidence/arena17/model-free-scope-gpu.log`. Native maintained rerun and full-model qualification remain necessary after integration.

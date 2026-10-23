@@ -6,7 +6,11 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <cstring>
+#include "ggml-cuda/pool-sizing.h"
 using namespace luce::common;
+// Internal sizing diagnostic; no common.cuh/context ABI change.
+extern size_t ggml_cuda_pool_arena_extra_retained(const ggml_cgraph *);
 int main() {
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);setenv("LUCE_Q8_MEMO","1",1);
  constexpr size_t MiB=1u<<20,cap=8*MiB;
@@ -17,6 +21,14 @@ int main() {
  auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,cap);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
  auto &ctx=*static_cast<ggml_backend_cuda_context*>(backend->context);
+ // HC-boundary fusion may create a q8 memo without any quantized consumer.
+ // Its arena-only conservative union must price that hidden owner.
+ {auto c=ggml_init({1u<<20,nullptr,true});auto h=ggml_new_tensor_2d(c,GGML_TYPE_F32,512,12);
+  h->op=GGML_OP_DS4_HC;int mode=6;std::memcpy(h->op_params,&mode,sizeof(mode));
+  auto g=ggml_new_graph(c);ggml_build_forward_expand(g,h);
+  assert(ggml_cuda_pool_arena_extra_retained(g)==ggml_cuda_pool_cold_charge(12*512/QK8_1*sizeof(block_q8_1)));
+  h->ne[1]=65;assert(!ggml_cuda_pool_arena_extra_retained(g));ggml_free(c);}
+
  for(auto type:{GGML_TYPE_Q8_0,GGML_TYPE_MXFP8}) {
   const int columns=type==GGML_TYPE_Q8_0?2:33;
   auto gc=ggml_init({1u<<20,nullptr,true});assert(gc);
@@ -70,8 +82,14 @@ int main() {
    ggml_cuda_eager_pool_stats stats{};assert(ggml_backend_cuda_get_eager_pool_stats(backend,&stats));
    assert(stats.physical_charge<=cap && stats.active_charge<=bound.retained_charge);
    if(mode==1)assert(stats.physical_charge==cap);
-   if(type==GGML_TYPE_Q8_0)assert(!ctx.luce_q8_memo.empty());
+   if(type==GGML_TYPE_Q8_0)assert(ctx.luce_q8_memo.empty()==(mode==1));
   }
+  // Regression: an external helper must not inherit the previous graph's
+  // much smaller transient envelope. Its allocation uses fenced legacy mode.
+  setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
+  assert(ggml_backend_graph_compute(backend,gf)==GGML_STATUS_SUCCESS);
+  {ggml_cuda_pool_alloc<char> external(ctx.pool(),MiB);assert(external.get());}
+  assert(!ggml_cuda_pool_eager_arena_active(ctx.pool()));
   setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
   assert(ggml_backend_graph_compute(backend,gf)==GGML_STATUS_SUCCESS);
   assert(ggml_cuda_pool_eager_arena_active(ctx.pool()));

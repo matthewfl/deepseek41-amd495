@@ -18,6 +18,8 @@ private:
 public:
     explicit ggml_cuda_two_region_plan(size_t cap, std::pmr::memory_resource * resource=nullptr)
         : live(resource ? resource : std::pmr::get_default_resource()), capacity(cap) {}
+    struct state { size_t transient_limit, retained_limit, transient_bump, retained_bump, owners; };
+    state snapshot() const { return {transient_limit,retained_limit,transient_bump,retained_bump,live.size()}; }
     bool empty() const { return live.empty(); }
     size_t active_count() const { return live.size(); }
     void begin_graph(size_t transient, size_t retained) {

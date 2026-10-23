@@ -833,6 +833,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     size_t arena_capacity = 0;
     bool arena_mode = false;
     size_t arena_graphs = 0;
+    const ggml_cgraph *arena_graph = nullptr;
     std::unique_ptr<ggml_cuda_two_region_plan> arena_plan;
 
     void release_arena() {
@@ -886,10 +887,26 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     }
     void * arena_allocate(size_t request,size_t *actual_size,bool retained) {
         eager_guard(false);
-        ensure_arena_storage();
-        const auto a=arena_plan->allocate(request,retained
+        ggml_cuda_two_region_plan::allocation a{};
+        try {
+            ensure_arena_storage();
+            a=arena_plan->allocate(request,retained
             ? ggml_cuda_two_region_plan::lifetime::retained
-            : ggml_cuda_two_region_plan::lifetime::transient);
+            : ggml_cuda_two_region_plan::lifetime::transient); }
+        catch (...) {
+            const auto st=arena_plan->snapshot();
+            GGML_LOG_ERROR("[cuda-admitted-arena] allocation failure request=%zu lifetime=%s T=%zu M=%zu t_bump=%zu m_bump=%zu owners=%zu scope=%d graph=%p\n",
+                request,retained?"retained":"transient",st.transient_limit,st.retained_limit,
+                st.transient_bump,st.retained_bump,st.owners,int(arena_mode),(const void*)arena_graph);
+            if(arena_graph)for(int i=0;i<arena_graph->n_nodes;i++) {
+                const auto *n=arena_graph->nodes[i];
+                GGML_LOG_ERROR("[cuda-admitted-arena] node=%d name=%s op=%s type=%s ne=[%lld,%lld,%lld,%lld]\n",
+                    i,n->name,ggml_op_name(n->op),ggml_type_name(n->type),
+                    (long long)n->ne[0],(long long)n->ne[1],(long long)n->ne[2],(long long)n->ne[3]);
+            }
+            ggml_print_backtrace();
+            throw;
+        }
         try { if(accounting)accounting->acquire(a.bytes); }
         catch (...) { arena_plan->release(a.offset,a.bytes); throw; }
         *actual_size=a.bytes; eager_active+=a.bytes;
@@ -916,6 +933,10 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
 
     void *alloc(size_t size, size_t *actual_size) override {
         if(arena_mode) return arena_allocate(size,actual_size,false);
+        // Direct backend helpers are outside the previous graph's declared
+        // envelope. Retire idle backing before the legacy allocator can charge
+        // a new block; never inherit its last (possibly tiny) T/M bounds.
+        if(arena_ptr) release_arena();
         size_t bounded_lookahead = 0, request_charge = 0;
         if (eager_budget) {
             eager_guard(false);
@@ -1032,6 +1053,11 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     void *alloc_retained(size_t size,size_t *actual_size) {
         return arena_mode ? arena_allocate(size,actual_size,true) : alloc(size,actual_size);
     }
+    void end_eager_graph() {
+        if(arena_plan && !arena_plan->empty())
+            throw std::logic_error("arena graph exit has live owners");
+        arena_mode=false; arena_graph=nullptr;
+    }
     bool eager_arena_active() const { return arena_mode || arena_ptr; }
     void begin_eager_graph(size_t transient,size_t retained,bool supported) {
         if(!eager_budget) return;
@@ -1040,8 +1066,11 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         if(!supported) { release_arena(); return; }
         eager_guard(false);
         if(eager_active) throw std::logic_error("arena transition has legacy live owners");
-        if(transient>eager_budget->bytes() || retained>eager_budget->bytes()-transient)
-            throw std::bad_alloc();
+        if(transient>eager_budget->bytes() || retained>eager_budget->bytes()-transient) {
+            GGML_LOG_INFO("[cuda-admitted-arena] fallback: union exceeds existing cap T=%zu M=%zu cap=%zu\n",
+                transient,retained,eager_budget->bytes());
+            release_arena();return;
+        }
         if(!arena_plan) {
             eager_guard(true);
             trim(); // Physical legacy cache must not coexist beyond its budget.
@@ -1082,6 +1111,27 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
 void * ggml_cuda_pool_alloc_retained(ggml_cuda_pool &pool,size_t bytes,size_t *actual) {
     return pool.is_legacy() ? static_cast<ggml_cuda_pool_leg &>(pool).alloc_retained(bytes,actual)
                             : pool.alloc(bytes,actual);
+}
+// Conservative candidate-op bound for HC-boundary fusion's otherwise hidden
+// q8 memo. A collapse can belong to at most one boundary fusion. Its output
+// [n_embd,T] is exactly the fused q8 payload. Count candidates even when other
+// fusion conditions fail, and even if a downstream matrix's bound overlaps it.
+// This is an arena-only union: the already admitted budget never increases.
+size_t ggml_cuda_pool_arena_extra_retained(const ggml_cgraph *graph) {
+    size_t extra=0;
+    for(int i=0;i<graph->n_nodes;i++) {
+        const auto *n=graph->nodes[i];
+        if(n->op==GGML_OP_DS4_HC && ggml_get_op_params_i32(n,0)==6 &&
+           n->ne[0]%MATRIX_ROW_PADDING==0 && n->ne[1]<=64) {
+            const auto elements=ggml_cuda_pool_checked_mul(size_t(n->ne[0]),size_t(n->ne[1]));
+            const auto bytes=ggml_cuda_pool_checked_mul(elements/QK8_1,sizeof(block_q8_1));
+            extra=ggml_cuda_pool_checked_add(extra,ggml_cuda_pool_cold_charge(bytes));
+        }
+    }
+    return extra;
+}
+void ggml_cuda_pool_end_eager_graph(ggml_cuda_pool &pool) {
+    if(pool.is_legacy())static_cast<ggml_cuda_pool_leg &>(pool).end_eager_graph();
 }
 void ggml_cuda_pool_begin_eager_graph(ggml_cuda_pool &pool,size_t transient,size_t retained,bool supported) {
     if(pool.is_legacy()) static_cast<ggml_cuda_pool_leg &>(pool).begin_eager_graph(transient,retained,supported);
@@ -7877,16 +7927,35 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
     }
 
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+    // Graph-local memo owners must retire before leaving their allocation
+    // envelope, including exception unwind. Physical storage stays cached.
+    struct arena_scope_guard {
+        ggml_backend_cuda_context *ctx=nullptr;
+        ggml_cuda_pool *pool=nullptr;
+        ~arena_scope_guard() {
+            if(!pool)return;
+            while(!ctx->luce_q8_memo.empty())ctx->luce_q8_memo.pop_back();
+            ggml_cuda_pool_end_eager_graph(*pool);
+        }
+    } arena_scope;
     const char * arena_env=std::getenv("GGML_CUDA_EAGER_POOL_ARENA");
     const bool arena_requested=arena_env && std::strcmp(arena_env,"1")==0;
     auto *eager_pool=cuda_ctx->pools[cuda_ctx->device][0].get();
     if(arena_requested || (eager_pool && ggml_cuda_pool_eager_arena_active(*eager_pool))) {
         if(!eager_pool)eager_pool=&cuda_ctx->pool();
         ggml_cuda_graph_pool_estimate bound{};
-        const bool qualified=arena_requested && cuda_ctx->curr_stream_no==0 &&
+        bool qualified=arena_requested && cuda_ctx->curr_stream_no==0 &&
             cuda_ctx->stream_context().concurrent_events.empty() &&
             ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),cgraph,&bound);
+        if(qualified)try {
+            bound.retained_charge=ggml_cuda_pool_checked_add(bound.retained_charge,
+                ggml_cuda_pool_arena_extra_retained(cgraph));
+        } catch(const std::bad_alloc &) { qualified=false; }
         ggml_cuda_pool_begin_eager_graph(*eager_pool,bound.transient_charge,bound.retained_charge,qualified);
+        if(qualified && ggml_cuda_pool_eager_arena_active(*eager_pool)) {
+            arena_scope.ctx=cuda_ctx;arena_scope.pool=eager_pool;
+            static_cast<ggml_cuda_pool_leg *>(eager_pool)->arena_graph=cgraph;
+        }
     }
 #endif
 
