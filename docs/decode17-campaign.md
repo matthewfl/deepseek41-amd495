@@ -88,3 +88,26 @@ down-projection is the more important ongoing kernel experiment.
 The goal remains active until both rates and quality/function requirements are
 verified. Send `~/notify-matthew.sh` only after completion; no automatic launch
 service is installed.
+
+## Integrated comparison in progress
+
+The one-load settings grid restores the same real 65,536-token checkpoint for
+each case, with strict greedy acceptance and expert publications frozen solely
+to isolate the comparison. Its first exact-map q3 case measured 10.376 TPS;
+bucketed q3 measured 11.213 TPS (+8.1%), with all 128 generated token IDs and
+acceptance counts identical (61 accepted of 130 proposed). This is a diagnostic
+comparison, not normal-adaptive HTTP qualification or proof of the goal.
+Evidence: `~/.cache/ds41-runs/decode17-settings-grid/results.json`.
+
+The integrated compact down-projection candidate reuses activation sums across
+four output rows and passes the agent's bit-exact component checks. The explicit
+union of exact/bucketed metadata envelopes is now in source, pending its new CPU
+fixture run after the current GPU job. Existing cached journal backing ownership
+was audited across request retirement and is retained by the graph cache.
+
+The synchronization audit found that most long HIP synchronization calls wait
+for actual GPU work. Short calls total only about 2–3 ms per speculative round;
+batching them alone cannot explain or close the remaining throughput gap. See
+[the copy/synchronization audit](gathered-copy-sync-audit.md). A separate expert
+prototype will test sharing IQ2 weight decoding between tokens routed to the
+same expert, keeping independent accumulation and the existing unpaired path.
