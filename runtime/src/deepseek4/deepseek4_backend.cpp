@@ -5633,6 +5633,10 @@ luce::deepseek4::ExpertRollbackInfo DeepSeek4Backend::expert_rollback_info(int l
 std::string DeepSeek4Backend::serving_metrics_json() const {
     nlohmann::json out = nlohmann::json::object();
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    // Process totals include admission/startup fixtures. Qualification compares
+    // ready/final samples to establish actual request-path usage.
+    out["indexer"] = {{"process_direct_paged_launches",
+        ggml_backend_cuda_get_indexer_direct_paged_launch_count()}};
     auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
     if (!handle || !handle->adaptive) return out.dump();
     auto registry = handle->registry.lock();

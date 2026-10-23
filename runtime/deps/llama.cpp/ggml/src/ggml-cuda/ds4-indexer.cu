@@ -12,9 +12,11 @@ namespace ds41_indexer_cub = hipcub;
 namespace ds41_indexer_cub = cub;
 #endif
 
-static thread_local size_t ds4_indexer_direct_paged_launch_count = 0;
+// Process-wide observation: request execution and HTTP metrics run on
+// different threads. Count dispatches only; this does not synchronize the GPU.
+static std::atomic<size_t> ds4_indexer_direct_paged_launch_count{0};
 extern "C" size_t ggml_backend_cuda_get_indexer_direct_paged_launch_count(void) {
-    return ds4_indexer_direct_paged_launch_count;
+    return ds4_indexer_direct_paged_launch_count.load(std::memory_order_relaxed);
 }
 
 #if defined(GGML_USE_HIP)
@@ -1087,7 +1089,7 @@ void ggml_cuda_op_ds4_indexer_score(
                     static_cast<float *>(dst->data), static_cast<const float *>(q->data),
                     static_cast<const float *>(weights->data), static_cast<const half *>(comp->data),
                     mask, n_comp, kv_start, n_head, ratio, mapping, (int) comp->ne[1]);
-                ++ds4_indexer_direct_paged_launch_count;
+                ds4_indexer_direct_paged_launch_count.fetch_add(1, std::memory_order_relaxed);
             } else {
             ds4_indexer_score_decode_wmma_kernel<false><<<grid, 256, 0, stream>>>(
                 static_cast<float *>(dst->data), static_cast<const float *>(q->data),
