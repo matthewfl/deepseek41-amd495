@@ -17,6 +17,8 @@ struct DeepSeek4VerificationSizingInputs {
     bool adaptive = false;
     bool have_token_ids = true;
     bool bucket_history = true;
+    // Explicit producer policy; unset follows the execution environment.
+    std::optional<bool> mapped_buckets;
     size_t engram_key_floats = 0;
     std::vector<int> engram_layer_ids;
     std::vector<bool> hash_routing_loaded;

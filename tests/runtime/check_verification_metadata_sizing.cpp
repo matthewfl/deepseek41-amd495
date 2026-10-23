@@ -66,6 +66,34 @@ int main() {
                     inputs.prefix_snapshots = &snapshots;
                 } else
                     inputs.prefix_snapshots = nullptr;
+                // Explicit policy inputs must override the ambient option.
+                // Exercise raw/256-map boundaries and final-context cases on
+                // both independently built metadata topologies.
+                if (ratio <= 2) for (int start : {125, 126, 127, 128, 129, 253, 254, 255, 256, 257, 507}) {
+                    if (start + q > 512) continue;
+                    std::vector<int64_t> at;
+                    for (int t = 0; t < q; ++t) at.push_back(start + t);
+                    auto policies = inputs;
+                    policies.bucket_history = false;
+                    auto policy_rows = rows;
+                    for (int layer = 0; layer < w.n_layer; ++layer)
+                        assert(prepare_deepseek4_gathered_lane_rows(slots.data(), at.data(), q,
+                            blocks, 4, 8, uint32_t(ratio), policy_rows[size_t(layer)]));
+                    for (bool bucket : {false, true}) {
+                        policies.mapped_buckets = bucket;
+                        auto one = ds4_build_metadata_verification(
+                            w, cache, policy_rows, ggml_backend_cpu_buffer_type(), policies);
+                        size_t causal_masks = 0;
+                        for (int n = 0; n < ggml_graph_n_nodes(one->graph.sg.gf); ++n)
+                            causal_masks += std::strcmp(ggml_graph_node(one->graph.sg.gf, n)->name,
+                                "ds41_paged_runtime_causal_mask") == 0;
+                        assert(causal_masks == (bucket ? size_t(q * w.n_layer) : 0));
+                        const auto &e = one->sizing.result;
+                        std::printf("union-input profile%d ratio%d q%d start%d buckets%d temporary%zu metadata%zu nodes%zu gather%zu\n",
+                            profile, ratio, q, start, bucket, e.all_temporaries_bytes,
+                            e.metadata_bytes, e.graph_nodes, e.upload_gather);
+                    }
+                }
                 auto topology = ds4_build_metadata_verification(
                     w, cache, rows, ggml_backend_cpu_buffer_type(), inputs);
                 auto estimate = topology->sizing.result;

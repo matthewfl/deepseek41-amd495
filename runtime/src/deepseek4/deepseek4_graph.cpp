@@ -8702,7 +8702,7 @@ ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &
     std::vector<std::vector<DeepSeek4GatheredLaneRows>> mapped_rows;
     const auto *sizing_rows = &rows;
     if (!inputs.bucket_history && w.shared_index_topk &&
-        ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS")) {
+        inputs.mapped_buckets.value_or(ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS"))) {
         mapped_rows = rows;
         sizing_rows = &mapped_rows;
         for (int il = 0; il < w.n_layer; ++il) {
@@ -8765,14 +8765,14 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         std::vector<uint32_t> ratios = w.compress_ratios;
         std::sort(ratios.begin(), ratios.end());
         ratios.erase(std::unique(ratios.begin(), ratios.end()), ratios.end());
+        const bool map_buckets = w.shared_index_topk && ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
         size_t layer_history = 0, ratio_history = 0, max_nodes = 0;
         for (auto ratio : w.compress_ratios) {
-            const bool map_buckets = w.shared_index_topk && ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
-            const size_t compressed = !ratio ? 0 : map_buckets
-                ? std::min(size_t(cache.plan.physical_blocks) * (128 / ratio),
-                    ((context / ratio + 255) / 256) * 256)
-                : size_t(ds4_padded_comp_rows(
-                    int((context - 1) / ratio), int(cache.plan.physical_blocks * (128 / ratio))));
+            const size_t exact_capacity = ratio ? size_t(ds4_padded_comp_rows(
+                int((context - 1) / ratio), int(cache.plan.physical_blocks * (128 / ratio)))) : 0;
+            const size_t bucket_capacity = ratio ? std::min(size_t(cache.plan.physical_blocks) * (128 / ratio),
+                ((context / ratio + 255) / 256) * 256) : 0;
+            const size_t compressed = map_buckets ? std::max(exact_capacity, bucket_capacity) : exact_capacity;
             layer_history = add(layer_history, add(127, compressed));
         }
         for (auto ratio : ratios)
@@ -8848,6 +8848,11 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
                             snapshots.journal_layer_bytes = add(mul(16, w.n_expert), sizeof(ds41_sample_tail));
                             inputs.prefix_snapshots = &snapshots;
                         }
+                        // Startup may admit a quiescent exact/bucket comparison.
+                        // Prove the union explicitly rather than assuming the
+                        // new mask topology dominates the old emitted-ID concat.
+                        for (int policy = 0; policy <= int(map_buckets); ++policy) {
+                        inputs.mapped_buckets = policy != 0;
                         auto e = deepseek4_size_paged_verification(w, cache, rows, buft, inputs);
                         ++result.topology_families;
                         if (!e.kernel_scratch.complete)
@@ -8860,6 +8865,7 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
                         uploads.i32 = std::max(uploads.i32, e.upload_i32);
                         uploads.i64 = std::max(uploads.i64, e.upload_i64);
                         uploads.gather = std::max(uploads.gather, e.upload_gather);
+                        }
                     }
             }
         // Identity/selected-index concatenation coexistence is not maximized

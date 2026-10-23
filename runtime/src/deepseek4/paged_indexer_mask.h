@@ -13,6 +13,8 @@ inline ggml_tensor * deepseek4_paged_indexer_mask(
     auto *logical_rows = ggml_arange(ctx, 0.0f, float(rows), 1.0f);
     auto *hidden = ggml_step(ctx, ggml_scale_bias(
         ctx, ggml_sub(ctx, logical_rows, visible), 1.0f, 1.0f));
-    return ggml_scale(ctx, hidden, -1.0e30f);
+    auto *mask = ggml_scale(ctx, hidden, -1.0e30f);
+    ggml_set_name(mask, "ds41_paged_runtime_causal_mask");
+    return mask;
 }
 }

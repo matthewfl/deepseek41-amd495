@@ -20,8 +20,12 @@ round. Each compressor parity has its own shape key. The post-write cache
 tensors remain score/value dependencies, and prefix snapshots and learning
 journals keep their original chronological ordering. Short histories retain the
 existing implementation. The metadata sizing producer includes bucket geometry
-and runtime mask temporaries when the option is enabled, and its host-history
-capacity bound includes the larger maps.
+and runtime mask temporaries when the option is enabled. The working-set
+producer explicitly enumerates both exact and bucketed policies and takes their
+componentwise maxima, so a quiescent comparison can switch either way after
+startup admission. Its host-history capacity bound likewise covers both map
+geometries. Individual metadata queries can select a policy explicitly without
+changing the process environment.
 
 This reuses the CPU/ggml topology and allocation. HIP graph capture remains
 disabled in the supported build, and the expert demand provider independently
