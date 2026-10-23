@@ -1220,6 +1220,12 @@ struct ggml_cuda_pool {
     virtual bool local_stream0_only() const { return false; }
 };
 
+// Internal helpers preserve the existing pool virtual ABI. Only explicit
+// memo owners request retained lifetime; ordinary scratch keeps alloc/free.
+void * ggml_cuda_pool_alloc_retained(ggml_cuda_pool &, size_t, size_t *);
+void ggml_cuda_pool_begin_eager_graph(ggml_cuda_pool &, size_t, size_t, bool);
+bool ggml_cuda_pool_eager_arena_active(const ggml_cuda_pool &);
+
 template<typename T>
 struct ggml_cuda_pool_alloc {
     ggml_cuda_pool * pool = nullptr;
@@ -1233,6 +1239,13 @@ struct ggml_cuda_pool_alloc {
 
     ggml_cuda_pool_alloc(ggml_cuda_pool & pool, size_t size) : pool(&pool) {
         alloc(size);
+    }
+    enum class lifetime { transient, retained };
+    ggml_cuda_pool_alloc(ggml_cuda_pool & pool, size_t size, lifetime kind) : pool(&pool) {
+        GGML_ASSERT(size <= SIZE_MAX / sizeof(T));
+        ptr = (T *) (kind == lifetime::retained
+            ? ggml_cuda_pool_alloc_retained(pool, size * sizeof(T), &actual_size)
+            : pool.alloc(size * sizeof(T), &actual_size));
     }
 
     ~ggml_cuda_pool_alloc() {

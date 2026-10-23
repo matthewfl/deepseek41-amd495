@@ -3855,7 +3855,7 @@ void ggml_cuda_mul_mat_vec_q(
             ent.src1_data = (const void *) src1_d;
             ent.src0_type = q8_key_type;
             ent.ne[0] = q8_key_ne[0]; ent.ne[1] = q8_key_ne[1]; ent.ne[2] = q8_key_ne[2]; ent.ne[3] = q8_key_ne[3];
-            ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), q8_bytes);
+            ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), q8_bytes, ggml_cuda_pool_alloc<char>::lifetime::retained);
             q8_dst = ent.buf->ptr;
             ctx.luce_q8_memo.push_back(std::move(ent));
         } else {
@@ -3947,7 +3947,7 @@ void ggml_cuda_mul_mat_vec_q(
                 ent.src1_data = (const void *) ids_d;
                 ent.src0_type = MMID_PREP_MEMO_KIND;
                 ent.ne[0] = np; ent.ne[1] = ncols_dst; ent.ne[2] = nchannels_dst; ent.ne[3] = ids_stride;
-                ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), MMID_META_INTS*sizeof(int32_t));
+                ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), MMID_META_INTS*sizeof(int32_t), ggml_cuda_pool_alloc<char>::lifetime::retained);
                 meta_d = (int32_t *) ent.buf->ptr;
                 ctx.luce_q8_memo.push_back(std::move(ent));
             } else {

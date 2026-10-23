@@ -2,6 +2,7 @@
 #include "ggml-cuda.h"
 #include "ggml-cuda/trace.h"
 #include "ggml-cuda-workspace.h"
+#include "pool-two-region.h"
 #include "ggml-cuda-ds41-prefill.h"
 #include "ggml-impl.h"
 #include "ggml-backend-impl.h"
@@ -828,6 +829,72 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     std::function<void(bool)> eager_guard;
     size_t eager_physical = 0, eager_active = 0, eager_peak = 0, eager_evicted = 0,
            eager_oversized = 0;
+    void * arena_ptr = nullptr;
+    size_t arena_capacity = 0;
+    bool arena_mode = false;
+    size_t arena_graphs = 0;
+    std::unique_ptr<ggml_cuda_two_region_plan> arena_plan;
+
+    void release_arena() {
+        if (arena_plan && !arena_plan->empty())
+            throw std::logic_error("arena retirement has live owners");
+        if (arena_ptr) {
+            eager_guard(true); // No CPU/GPU reader can outlive physical backing.
+            ggml_cuda_pool_release_physical(workspace_records, arena_ptr);
+            eager_physical -= arena_capacity; pool_size -= arena_capacity;
+            if (accounting) accounting->release(arena_capacity);
+            arena_ptr = nullptr; arena_capacity = 0;
+        }
+        arena_plan.reset(); arena_mode = false;
+    }
+    void ensure_arena_storage() {
+        if (arena_ptr) return;
+        const size_t bytes = eager_budget->bytes();
+        auto record=ggml_cuda_workspace_prepare_record(device,bytes,ggml_cuda_workspace_kind::PoolPhysical);
+        if(accounting)accounting->reserve(bytes);
+        bool locked_host=false;
+        const bool mapped=!record.empty() && record.mapped().ticket->allows_locked_host_mapping() &&
+            ggml_cuda_device_is_integrated(device) &&
+            ggml_cuda_info().devices[device].cc == GGML_CUDA_CC_OFFSET_AMD + 0x1151;
+        const auto status=ggml_cuda_pool_allocate_physical(mapped,locked_host,
+            [&]{return ggml_cuda_device_malloc(&arena_ptr,bytes,device);},
+            [&]{
+#if defined(GGML_USE_HIP) && defined(__linux__)
+                return ggml_cuda_host_spill_malloc(&arena_ptr,bytes,device,true,true,"PoolPhysicalArena");
+#else
+                return false;
+#endif
+            });
+        if(status!=cudaSuccess){if(accounting)accounting->release(bytes);CUDA_CHECK(status);}
+        try {
+            ggml_cuda_workspace_commit_record(workspace_records,arena_ptr,std::move(record),locked_host);
+        } catch (...) {
+            // A provider callback may throw even though insertion transfers a
+            // preallocated map node. Never leave unaccounted physical backing.
+            if (locked_host) {
+                CUDA_CHECK(cudaFreeHost(arena_ptr));
+                GGML_ASSERT(ggml_cuda_host_spill_take(arena_ptr));
+            } else { CUDA_CHECK(cudaFree(arena_ptr)); }
+            arena_ptr=nullptr;
+            if(accounting)accounting->release(bytes);
+            throw;
+        }
+        arena_capacity=bytes; eager_physical+=bytes; pool_size+=bytes;
+        eager_peak=std::max(eager_peak,eager_physical);
+        GGML_LOG_INFO("[cuda-admitted-arena] materialized_backing=%zu cap=%zu graphs=%zu\n",
+            arena_capacity,eager_budget->bytes(),arena_graphs);
+    }
+    void * arena_allocate(size_t request,size_t *actual_size,bool retained) {
+        eager_guard(false);
+        ensure_arena_storage();
+        const auto a=arena_plan->allocate(request,retained
+            ? ggml_cuda_two_region_plan::lifetime::retained
+            : ggml_cuda_two_region_plan::lifetime::transient);
+        try { if(accounting)accounting->acquire(a.bytes); }
+        catch (...) { arena_plan->release(a.offset,a.bytes); throw; }
+        *actual_size=a.bytes; eager_active+=a.bytes;
+        return static_cast<char *>(arena_ptr)+a.offset;
+    }
 
     explicit ggml_cuda_pool_leg(int device) :
         device(device), accounting(&ggml_cuda_device_scratch[device]),
@@ -837,6 +904,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
 
     ~ggml_cuda_pool_leg() {
         ggml_cuda_set_device(device);
+        release_arena();
         for (auto & entry : free_buffers) {
             ggml_cuda_pool_release_physical(workspace_records,entry.second);
             pool_size -= entry.first;
@@ -847,6 +915,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     }
 
     void *alloc(size_t size, size_t *actual_size) override {
+        if(arena_mode) return arena_allocate(size,actual_size,false);
         size_t bounded_lookahead = 0, request_charge = 0;
         if (eager_budget) {
             eager_guard(false);
@@ -932,6 +1001,13 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     }
 
     void free(void * ptr, size_t size) override {
+        if(arena_ptr && uintptr_t(ptr)>=uintptr_t(arena_ptr) &&
+           uintptr_t(ptr)-uintptr_t(arena_ptr)<arena_capacity) {
+            arena_plan->release(uintptr_t(ptr)-uintptr_t(arena_ptr),size);
+            GGML_ASSERT(eager_active>=size); eager_active-=size;
+            if(accounting)accounting->retire(size);
+            return;
+        }
         if (eager_budget) {
             const size_t charge = ggml_cuda_workspace_page_charge(size);
             GGML_ASSERT(eager_active >= charge);
@@ -953,6 +1029,32 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         if(accounting)accounting->release(size);
     }
 
+    void *alloc_retained(size_t size,size_t *actual_size) {
+        return arena_mode ? arena_allocate(size,actual_size,true) : alloc(size,actual_size);
+    }
+    bool eager_arena_active() const { return arena_mode || arena_ptr; }
+    void begin_eager_graph(size_t transient,size_t retained,bool supported) {
+        if(!eager_budget) return;
+        if(arena_plan && !arena_plan->empty())
+            throw std::logic_error("arena graph transition before owner retirement");
+        if(!supported) { release_arena(); return; }
+        eager_guard(false);
+        if(eager_active) throw std::logic_error("arena transition has legacy live owners");
+        if(transient>eager_budget->bytes() || retained>eager_budget->bytes()-transient)
+            throw std::bad_alloc();
+        if(!arena_plan) {
+            eager_guard(true);
+            trim(); // Physical legacy cache must not coexist beyond its budget.
+            auto provider=eager_budget->provider();
+            arena_plan=std::make_unique<ggml_cuda_two_region_plan>(eager_budget->bytes(),provider->metadata_resource());
+        }
+        arena_plan->begin_graph(transient,retained);
+        arena_mode=true;
+        ++arena_graphs;
+        if(arena_graphs==1 || arena_graphs%128==0)
+            GGML_LOG_INFO("[cuda-admitted-arena] graphs=%zu transient=%zu retained=%zu admitted_backing=%zu physical=%zu\n",
+                arena_graphs,transient,retained,eager_budget->bytes(),arena_capacity);
+    }
     bool local_stream0_only() const override {
         return bool(eager_budget);
     }
@@ -963,7 +1065,8 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
 
     size_t trim() override {
         ggml_cuda_set_device(device);
-        size_t freed = 0;
+        size_t freed = arena_capacity;
+        release_arena();
         for (auto & entry : free_buffers) {
             ggml_cuda_pool_release_physical(workspace_records,entry.second);
             freed += entry.first;
@@ -975,6 +1078,18 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
         return freed;
     }
 };
+
+void * ggml_cuda_pool_alloc_retained(ggml_cuda_pool &pool,size_t bytes,size_t *actual) {
+    return pool.is_legacy() ? static_cast<ggml_cuda_pool_leg &>(pool).alloc_retained(bytes,actual)
+                            : pool.alloc(bytes,actual);
+}
+void ggml_cuda_pool_begin_eager_graph(ggml_cuda_pool &pool,size_t transient,size_t retained,bool supported) {
+    if(pool.is_legacy()) static_cast<ggml_cuda_pool_leg &>(pool).begin_eager_graph(transient,retained,supported);
+}
+bool ggml_cuda_pool_eager_arena_active(const ggml_cuda_pool &pool) {
+    return pool.is_legacy() && static_cast<const ggml_cuda_pool_leg &>(pool).eager_arena_active();
+}
+
 
 // pool with virtual memory
 #if defined(GGML_USE_VMM)
@@ -5910,7 +6025,7 @@ static void ggml_cuda_q8_memo_for_producer(ggml_backend_cuda_context & ctx, cons
     ent.src1_data = t->data;
     ent.src0_type = -1;
     ent.ne[0] = t->ne[0]; ent.ne[1] = nrows; ent.ne[2] = 1; ent.ne[3] = 1;
-    ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), (size_t) nrows * padded / QK8_1 * sizeof(block_q8_1));
+    ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), (size_t) nrows * padded / QK8_1 * sizeof(block_q8_1), ggml_cuda_pool_alloc<char>::lifetime::retained);
     *q8_out = ent.buf->ptr;
     *ncols_q8 = (int) padded;
     ctx.luce_q8_memo.push_back(std::move(ent));
@@ -6032,7 +6147,7 @@ static int ggml_cuda_try_cont_into_mmvq(ggml_backend_cuda_context & ctx, ggml_cg
     ent.src0_type = -1;
     ent.ne[0] = src1->ne[0]; ent.ne[1] = ggml_nrows(src1); ent.ne[2] = 1; ent.ne[3] = 1;
     ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(
-        ctx.pool(), (size_t) ggml_nelements(c) / QK8_1 * sizeof(block_q8_1));
+        ctx.pool(), (size_t) ggml_nelements(c) / QK8_1 * sizeof(block_q8_1), ggml_cuda_pool_alloc<char>::lifetime::retained);
     char * q8 = ent.buf->ptr;
     ctx.luce_q8_memo.push_back(std::move(ent));
     quantize_row_q8_1_cuda((const float *) v->data, nullptr, q8, src0->type, v->ne[0],
@@ -6078,7 +6193,7 @@ static bool ggml_cuda_try_rope_q8(ggml_backend_cuda_context & ctx, ggml_cgraph *
     ent.src0_type = (int) src0->type;
     ent.ne[0] = src1->ne[0]; ent.ne[1] = src1->ne[1]; ent.ne[2] = src1->ne[2]; ent.ne[3] = src1->ne[3];
     ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(
-        ctx.pool(), (size_t) ggml_nelements(src1) / QK8_1 * sizeof(block_q8_1));
+        ctx.pool(), (size_t) ggml_nelements(src1) / QK8_1 * sizeof(block_q8_1), ggml_cuda_pool_alloc<char>::lifetime::retained);
     void * q8 = ent.buf->ptr;
     ctx.luce_q8_memo.push_back(std::move(ent));
     ggml_cuda_rope_q8(ctx, rope, q8, (int) (G / D));
@@ -6195,7 +6310,7 @@ static int ggml_cuda_try_ds4_hc_boundary(ggml_backend_cuda_context & ctx, ggml_c
         ent.src0_type = -1;
         ent.ne[0] = n_embd; ent.ne[1] = T; ent.ne[2] = 1; ent.ne[3] = 1;
         const size_t q8_bytes = (size_t) T * n_embd * sizeof(block_q8_1) / QK8_1;
-        ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), q8_bytes);
+        ent.buf = std::make_unique<ggml_cuda_pool_alloc<char>>(ctx.pool(), q8_bytes, ggml_cuda_pool_alloc<char>::lifetime::retained);
         q8_out = ent.buf->ptr;
         ctx.luce_q8_memo.push_back(std::move(ent));
     }
@@ -7582,7 +7697,7 @@ bool ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
         cached_bytes += entry.first;
     // Reject live owners before any cache/memo retirement. A smaller budget
     // must not change their lifetime, even when the caller violates idle scope.
-    if (cached_bytes != pool.pool_size || pool.eager_active)
+    if (cached_bytes + pool.arena_capacity != pool.pool_size || pool.eager_active)
         return false;
     ggml_backend_cuda_trim_pool(backend);
     GGML_ASSERT(!pool.pool_size);
@@ -7760,6 +7875,20 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
     while (!cuda_ctx->luce_q8_memo.empty()) {
         cuda_ctx->luce_q8_memo.pop_back();
     }
+
+#if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+    const char * arena_env=std::getenv("GGML_CUDA_EAGER_POOL_ARENA");
+    const bool arena_requested=arena_env && std::strcmp(arena_env,"1")==0;
+    auto *eager_pool=cuda_ctx->pools[cuda_ctx->device][0].get();
+    if(arena_requested || (eager_pool && ggml_cuda_pool_eager_arena_active(*eager_pool))) {
+        if(!eager_pool)eager_pool=&cuda_ctx->pool();
+        ggml_cuda_graph_pool_estimate bound{};
+        const bool qualified=arena_requested && cuda_ctx->curr_stream_no==0 &&
+            cuda_ctx->stream_context().concurrent_events.empty() &&
+            ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),cgraph,&bound);
+        ggml_cuda_pool_begin_eager_graph(*eager_pool,bound.transient_charge,bound.retained_charge,qualified);
+    }
+#endif
 
 #if defined(GGML_USE_HIP)
     // Pre-dequantize eligible dense weights into a bf16 shadow (outside stream capture); qwen4exp graphs only.
