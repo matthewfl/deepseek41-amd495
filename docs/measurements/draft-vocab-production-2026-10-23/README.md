@@ -65,3 +65,32 @@ flock /home/llm-server/.cache/ds41-gpu.lock build/server/ds41-bench-draft-vocab 
 
 Raw terminal logs and exact isolated build scripts are retained in
 `~/.cache/ds41-runs/draft-vocab-production/`; successful results are copied here.
+
+## One-loaded multi-capture conditional screen
+
+The same benchmark now accepts a multi-capture manifest without reloading weights:
+
+```
+build/server/ds41-bench-draft-vocab HEAD.bf16 MTP.gguf --batch CAPTURES/cases/manifest.json
+```
+
+Run only under the shared exclusive GPU lock after active qualification terminates.
+One complete original BF16 head, BOTH full Markov matrices (W1 and W2,66.19MB each)
+and one packed table stay loaded across all cases. Any in-graph alternate chain
+therefore accesses initialized W1 rows. No per-case checkpoint/model loads occur.
+
+For each observed proposal depth, the previous ID is the actual recorded seed or
+preceding proposal from that capture's verification line. Hidden shape, success,
+manifest position, first recorded proposal and noise/seed alignment are validated.
+The primary conditional recall never recursively substitutes a new full-head
+teacher path. A q3 run records two proposal IDs;32 such captures therefore yield
+64 observed-depth samples (32 each at depths0/1), not128. Unobserved hidden rows
+are excluded from primary recall.
+
+The production fused full-head oracle is cross-checked against a second graph
+using the same GGML head/Markov operations and shared immutable weights. The latter
+reads full corrected logits to compute each shortlist proposal's exact full-head
+rank, with lowest-ID tie breaking. JSONL reports conditional top1 matches for1024
+and4096 and whether1024 reproduces the actually recorded proposal. Summaries group
+by candidate count/depth. One separate20-call timing sample per mode uses the last
+complete captured block; no20-repetition timing loop runs per recall case.

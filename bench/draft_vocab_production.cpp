@@ -5,7 +5,13 @@
 #include "gguf.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
+#include "ggml-alloc.h"
+#include <nlohmann/json.hpp>
+#include <filesystem>
+#include <regex>
+#include <sstream>
 #include <chrono>
+#include <cmath>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -21,7 +27,9 @@ static void load_tensor(const char*p,gguf_context*g,ggml_context*h,const char*na
  std::vector<char>bytes(ggml_nbytes(src));read(p,gguf_get_data_offset(g)+gguf_get_tensor_offset(g,gguf_find_tensor(g,name)),bytes.data(),bytes.size());ggml_backend_tensor_set(dst,bytes.data(),0,bytes.size());
 }
 int main(int argc,char**argv){try{
- const bool real=argc==5;require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED]");
+ const bool real=argc==5;
+ const bool batch=real && std::strcmp(argv[3],"--batch")==0;
+ require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf --batch MANIFEST.json");
  auto*backend=ggml_backend_cuda_init(0);require(backend,"HIP backend unavailable");
  auto*ctx=ggml_init({size_t(2)<<20,nullptr,true});require(ctx,"weight metadata");
  const int dim=5120,vocab=real?129280:4096,rank=256;
@@ -37,13 +45,13 @@ int main(int argc,char**argv){try{
  std::vector<float>zero_conf(dim,0.f);
  ggml_backend_tensor_set(dw.dspark.confidence_w,zero_conf.data(),0,dim*sizeof(float));
  ggml_backend_tensor_set(dw.dspark.confidence_b,zero_conf.data(),0,sizeof(float));
- std::vector<float>hidden(size_t(6)*dim,0.f);int seed=real?std::atoi(argv[4]):3;
+ std::vector<float>hidden(size_t(6)*dim,0.f);int seed=real&&!batch?std::atoi(argv[4]):3;
  if(real){
   std::vector<char>bytes(ggml_nbytes(head));read(argv[1],0,bytes.data(),bytes.size());ggml_backend_tensor_set(head,bytes.data(),0,bytes.size());std::vector<char>().swap(bytes);
-  read(argv[2],0,hidden.data()+dim,5*dim*sizeof(float));
-  ggml_context*headers=nullptr;gguf_init_params ip{};ip.no_alloc=true;ip.ctx=&headers;auto*g=gguf_init_from_file(argv[3],ip);require(g,"MTP metadata");
-  load_tensor(argv[3],g,headers,"dflash.dspark.markov.w1",dw.dspark.markov_w1);
-  load_tensor(argv[3],g,headers,"dflash.dspark.markov.w2",dw.dspark.markov_w2);gguf_free(g);ggml_free(headers);
+  if(!batch)read(argv[2],0,hidden.data()+dim,5*dim*sizeof(float));
+  ggml_context*headers=nullptr;gguf_init_params ip{};ip.no_alloc=true;ip.ctx=&headers;auto*g=gguf_init_from_file(batch?argv[2]:argv[3],ip);require(g,"MTP metadata");
+  load_tensor(batch?argv[2]:argv[3],g,headers,"dflash.dspark.markov.w1",dw.dspark.markov_w1);
+  load_tensor(batch?argv[2]:argv[3],g,headers,"dflash.dspark.markov.w2",dw.dspark.markov_w2);gguf_free(g);ggml_free(headers);
  }else{
   std::vector<ggml_bf16_t>base(size_t(dim)*vocab,ggml_fp32_to_bf16(1.f));
   std::fill(base.end()-dim,base.end(),ggml_fp32_to_bf16(-1.f));
@@ -68,6 +76,74 @@ int main(int argc,char**argv){try{
   }
   if(output_mode==2){require(c.size()==size_t(q-1),"confidence fallback outputs");for(float x:c)require(x==0.5f,"confidence value");}
  };
+ if(batch) {
+  using json=nlohmann::json;
+  std::ifstream mf(argv[4]);json manifest;mf>>manifest;
+  require(manifest.contains("cases")&&manifest["cases"].is_array()&&!manifest["cases"].empty(),"empty capture manifest");
+  // Independent production-operation logit graph for failure ranks. All head
+  // and Markov tensors refer to the SAME immutable weight owner above.
+  auto*rc=ggml_init({size_t(2)<<20,nullptr,true});require(rc,"rank metadata");
+  auto*rq=ggml_new_tensor_2d(rc,GGML_TYPE_F32,dim,1);ggml_set_input(rq);
+  auto*rp=ggml_new_tensor_1d(rc,GGML_TYPE_I32,1);ggml_set_input(rp);
+  auto*rb=ggml_mul_mat(rc,dw.dspark.markov_w2,ggml_get_rows(rc,dw.dspark.markov_w1,rp));
+  auto*rs=ggml_add(rc,ggml_mul_mat(rc,head,rq),rb);ggml_set_output(rs);
+  auto*rg=ggml_new_graph_custom(rc,64,false);ggml_build_forward_expand(rg,rs);
+  auto*ra=ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));require(ra&&ggml_gallocr_alloc_graph(ra,rg),"rank graph allocation");
+  std::vector<float>full_scores(vocab);int totals[2][5]{},hits[2][5]{};int reproduced=0,observed_count=0;
+  for(const auto&entry:manifest["cases"]) {
+   const std::string case_name=entry.at("name").get<std::string>();
+   const auto directory=std::filesystem::path(entry.at("capture").get<std::string>());
+   std::ifstream md(directory/"metadata.json");json metadata;md>>metadata;
+   require(metadata.value("forward_success",false)&&metadata.at("embedding_dim")==dim&&
+     metadata.at("hidden_shape")==json::array({5,dim}),"capture geometry/success");
+   require(metadata.at("position")==entry.at("position"),"capture manifest position mismatch");
+   const int recorded_seed=metadata.at("seed_token").get<int>();require(recorded_seed>=0&&recorded_seed<vocab,"capture seed bounds");
+   int32_t noise_seed=-1;const auto noise_path=(directory/"noise_ids.i32").string();read(noise_path.c_str(),0,&noise_seed,4);
+   require(noise_seed==recorded_seed,"capture seed/noise alignment");
+   const std::string line=entry.at("verification_line").get<std::string>();std::smatch match;
+   require(std::regex_search(line,match,std::regex(R"(draft=\[([^\]]+)\])")),"missing recorded proposal IDs");
+   std::vector<int>observed;std::istringstream parser(match[1].str());int id;
+   while(parser>>id){if(id<0)break;require(id<vocab,"observed proposal bounds");observed.push_back(id);}
+   require(!observed.empty()&&observed.size()<=4,"empty/oversize observed chain");
+   require(observed[0]==entry.at("native_proposal_top1").get<int>(),"manifest first proposal mismatch");
+   std::vector<float>capture(5*dim);const auto hp=(directory/"hidden.f32").string();read(hp.c_str(),0,capture.data(),capture.size()*4);
+   for(size_t depth=0;depth<observed.size();++depth) {
+    seed=depth?observed[depth-1]:recorded_seed;
+    std::copy_n(capture.data()+depth*dim,dim,hidden.data()+dim);
+    std::vector<int32_t>gold;run(2,0,gold);
+    ggml_backend_tensor_set(rq,capture.data()+depth*dim,0,dim*4);ggml_backend_tensor_set(rp,&seed,0,4);
+    require(ggml_backend_graph_compute(backend,rg)==GGML_STATUS_SUCCESS,"rank logits compute");
+    ggml_backend_tensor_get(rs,full_scores.data(),0,full_scores.size()*4);
+    require(std::all_of(full_scores.begin(),full_scores.end(),[](float x){return std::isfinite(x);}),"nonfinite oracle logits");
+    const int independent_gold=int(std::max_element(full_scores.begin(),full_scores.end())-full_scores.begin());
+    require(independent_gold==gold[1],"production operation oracle disagreement");
+    for(int mode=0;mode<2;++mode) {
+     const int k=mode?4096:1024;std::vector<int32_t>ids;run(2,k,ids);
+     const int proposal=ids[1];int rank=1;
+     for(int token=0;token<vocab;++token)rank+=full_scores[token]>full_scores[proposal]||
+       (full_scores[token]==full_scores[proposal]&&token<proposal);
+     ++totals[mode][depth];hits[mode][depth]+=proposal==gold[1];
+     if(!mode){++observed_count;reproduced+=proposal==observed[depth];}
+     json result={{"case",case_name},{"position",metadata.at("position")},{"depth",depth},
+      {"actual_recorded_previous",seed},{"actual_recorded_proposal",observed[depth]},
+      {"candidates",k},{"full_production_top1",gold[1]},{"shortlist_top1",proposal},
+      {"top1_match",proposal==gold[1]},{"shortlist_proposal_full_rank",rank},
+      {"recorded_1024_reproduced",mode?json(nullptr):json(proposal==observed[depth])}};
+     std::puts(result.dump().c_str());
+    }
+   }
+   // Keep a complete genuine block for one separate timing sample after all
+   // recall cases. Never recursively substitute teacher-chain previous IDs.
+   seed=recorded_seed;std::copy(capture.begin(),capture.end(),hidden.begin()+dim);
+  }
+  for(int mode=0;mode<2;++mode)for(int depth=0;depth<5;++depth)if(totals[mode][depth]) {
+   json summary={{"summary","conditional_recall"},{"candidates",mode?4096:1024},
+    {"depth",depth},{"matches",hits[mode][depth]},{"samples",totals[mode][depth]}};
+   std::puts(summary.dump().c_str());
+  }
+  json reproduction={{"summary","recorded_1024_reproduction"},{"matches",reproduced},{"samples",observed_count}};std::puts(reproduction.dump().c_str());
+  ggml_gallocr_free(ra);ggml_free(rc);
+ } else {
  for(int q:{2,3,5}){
   std::vector<int32_t>gold;run(q,0,gold);
   for(int k:{1024,4096}){
@@ -82,6 +158,7 @@ int main(int argc,char**argv){try{
    std::vector<int32_t>confidence_ids;run(q,k,confidence_ids,2);require(confidence_ids==gold,"confidence fallback");
   }
   std::vector<int32_t>off_again;run(q,0,off_again);require(off_again==gold,"1024/4096/OFF cache toggle");
+ }
  }
  for(int k:{0,1024,4096}){
   std::vector<int32_t>ids;run(3,k,ids);auto begin=std::chrono::steady_clock::now();const int n=20;for(int i=0;i<n;++i)run(3,k,ids);
