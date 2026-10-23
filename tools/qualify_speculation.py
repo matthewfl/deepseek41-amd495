@@ -37,7 +37,11 @@ def main():
     parser.add_argument('--prompt-file', type=Path)
     parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
     parser.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
+    parser.add_argument('--capture-after-deltas', type=int, default=0,
+                        help='delay diagnostic capture until this many streamed content deltas')
     args = parser.parse_args()
+    if not 0 <= args.capture_after_deltas <= 128:
+        parser.error('capture-after-deltas must be in 0..128')
     if not 512 <= args.candidates <= 16384:
         parser.error('candidates must be in 512..16384')
     out = args.output.expanduser().resolve()
@@ -96,14 +100,27 @@ def main():
     def save():
         (out/'results.json').write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n')
     url = f'http://{config.host}:{config.port}'
-    def run(label, messages, tokens, target, continued=False):
+    def run(label, messages, tokens, target, continued=False, delayed_arm=None):
         with deadline(600):
             started = time.monotonic()
             body = {'model':'ds41','messages':messages,'max_tokens':tokens,
                     'temperature':0,'reasoning_effort':'none','stream':True,
                     'stream_options':{'include_usage':True}}
             with post(url+'/v1/chat/completions',body,600) as response:
-                measured = read_stream(response,started)
+                if delayed_arm is None:
+                    measured = read_stream(response,started)
+                else:
+                    def instrumented_stream():
+                        seen = 0
+                        for line in response:
+                            if line.startswith(b'data:') and b'[DONE]' not in line:
+                                event = json.loads(line[5:].strip())
+                                if any(c.get('delta', {}).get('content') for c in event.get('choices', [])):
+                                    seen += 1
+                                    if seen == args.capture_after_deltas:
+                                        delayed_arm()
+                            yield line
+                    measured = read_stream(instrumented_stream(),started)
             result = summarize(measured,target,tokens)
             require_speculation(measured['usage'])
             if continued:
@@ -170,15 +187,21 @@ def main():
                     record['indexer_capture_metadata']=json.loads((capture/'metadata.json').read_text())
                     save()
                 if args.capture_draft:
-                    (draft_capture/'arm').write_text(json.dumps({
-                        'draft_model': str(config.draft_model),
-                        'checkpoint': str(config.checkpoint),
-                        'target_model': str(config.prepared_model),
-                    }))
+                    def arm_draft():
+                        (draft_capture/'arm').write_text(json.dumps({
+                            'draft_model': str(config.draft_model),
+                            'checkpoint': str(config.checkpoint),
+                            'target_model': str(config.prepared_model),
+                            'capture_after_content_deltas': args.capture_after_deltas,
+                        }))
+                    if args.capture_after_deltas == 0:
+                        arm_draft()
                     draft_messages=continued+[
                         {'role':'assistant','content':continuation['generated_text']},
                         {'role':'user','content':'Give one further example.'}]
-                    diagnostic=run('draft_capture_diagnostic',draft_messages,8,65536,True)
+                    diagnostic=run('draft_capture_diagnostic',draft_messages,
+                                   max(8, args.capture_after_deltas + 16),65536,True,
+                                   arm_draft if args.capture_after_deltas else None)
                     diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
                     if not (draft_capture/'metadata.json').exists():
                         raise RuntimeError('draft diagnostic did not capture inputs')
