@@ -229,3 +229,11 @@ HC. HC error after successive complete draft blocks is 4.47%, 6.44%, and
 block rather than the captured-feature projection. Evidence and manifests:
 `~/llm-lab/cache/dspark-reference-20261022/native-linear1-rms0-taps/` and
 `reference-intermediates/` in the same parent directory.
+
+A subsequent sub-block export finds the first attention normalized input
+bitwise identical to the official reference. Its attention output differs by
+3.126% relative L2, before the routed FFN has run. The first FFN input already
+differs by 3.134%, and its output by 4.755%. The existing MXFP4 activation
+representation therefore cannot explain the entire residual. The normalized
+input taps are `attn_input_Li` and `ffn_input_Li`; evidence is retained in
+`native-linear1-rms0-subblock-taps/subblock-comparison.json`.

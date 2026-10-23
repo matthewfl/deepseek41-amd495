@@ -16379,6 +16379,7 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         ggml_tensor * split_attn = nullptr;
         ggml_tensor * attn_in = hc_pre_block(L.hc_attn_fn, L.hc_attn_base, C.s_attn[il], &split_attn);
         ggml_tensor * attn_normed = dspark_norm(ctx, attn_in, L.attn_norm, w.rms_eps);
+        dbg_tap("attn_input_L" + std::to_string(il), attn_normed);
         ggml_tensor * layer_ctx_kv = nullptr;
         if (context_kv_cache && graph_ctx_len > 0) {
             layer_ctx_kv = ggml_view_2d(
@@ -16409,6 +16410,7 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         ggml_tensor * split_ffn = nullptr;
         ggml_tensor * ffn_in = hc_pre_block(L.hc_ffn_fn, L.hc_ffn_base, C.s_ffn[il], &split_ffn);
         ggml_tensor * ffn_normed = dspark_norm(ctx, ffn_in, L.ffn_norm, w.rms_eps);
+        dbg_tap("ffn_input_L" + std::to_string(il), ffn_normed);
         ggml_tensor * ffn_out = nullptr;
         if (dspark_split) {
             const int shexp_ff = L.ffn_gate_shexp ? (int) L.ffn_gate_shexp->ne[1] : 0;
