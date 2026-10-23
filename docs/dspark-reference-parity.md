@@ -57,16 +57,35 @@ output has the input's shape and needs no hidden workspace or disk access.
 The cached and uncached drafter paths use the same operation.
 
 Another existing numerical difference remains: native feature projection
-normalizes captured features before `main_proj` to avoid activation overflow
-in its existing quantized implementation. The official code normalizes only
-after projection. Positive scale invariance motivates the workaround, but
-finite precision and normalization epsilon mean complete reference identity
+normalizes captured features before `main_proj`; the official code normalizes
+only after projection. The pre-normalization originated as a workaround for
+an older ROCmFP4 representation. That historical overflow explanation does
+**not** describe the current officially prepared artifact:
+
+- The checkpoint's `mtp.0.main_proj.weight` is F8 E4M3, shape `[5120,15360]`.
+  Draft preparation preserves it as native `GGML_TYPE_MXFP8`.
+- `ggml-cuda.cu` routes MXFP8 batches of up to eight columns to `mxfp8.cu`,
+  which loads FP32 activations directly and accumulates FP32 FMAs.
+- Wider batches decode weights to BF16 and cast activations to BF16 for GEMM
+  with FP32 accumulation. They do not use the historical FP16 activation path.
+- The Q8_1 activation path applies to MXFP4 experts, **not** this MXFP8 context
+  projection. In Q8_1, the half-stored scale `amax/127` overflows only at an
+  activation maximum around 8,321,040. Its separate half-stored sum can overflow
+  at absolute block sums of 65,520; MXFP4's symmetric dot consumes only the
+  scale, so overflow of the unused sum is not itself a source of NaNs there.
+
+Positive scale invariance motivates comparing input normalization on and off,
+but finite precision and normalization epsilon mean full reference identity
 must not be asserted from that argument alone. Private ablation
-`LUCE_DS41_DSPARK_INPUT_RMS=0` bypasses this extra input normalization in both
-cached and uncached context projection. It defaults to the existing enabled
-behavior. Disabling it may expose the numerical overflow the workaround was
-introduced to prevent; captured real feature comparisons must check finite
-values as well as errors before whole-model conclusions are drawn.
+`LUCE_DS41_DSPARK_INPUT_RMS=0` bypasses the extra input normalization in both
+cached and uncached context projection, leaving the existing enabled behavior
+as default until measured. Actual captured feature ranges and finite outputs
+must be checked before attributing an acceptance difference to this operation.
+
+Expert activation arithmetic remains a separate reference difference: the
+original FP4 expert GEMMs use FP8 activations, whereas the existing native
+MXFP4 expert path uses Q8_1 activations. The attention-QAT primitive check below
+does not validate or replace that expert path.
 
 ## Independent small qualification
 

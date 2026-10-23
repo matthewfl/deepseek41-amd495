@@ -16248,13 +16248,12 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
     // main_x = main_norm(main_proj(ctx_features)).  Shared across layers.
     ggml_tensor * main_x = nullptr;
     if (graph_ctx_len > 0 && !context_kv_cache) {
-        // Captured target features have large magnitude (rms ~1e3 — HC streams
-        // accumulate over 40+ layers). main_proj is rocmfp4-quantized and its
-        // activation quantization overflows on inputs that big -> NaN. Since
-        // main_norm (RMSNorm) normalizes main_proj's output and RMSNorm is
-        // scale-invariant, pre-normalizing the features to unit RMS gives a
-        // mathematically identical main_x while keeping the rocmfp4 activation
-        // in a safe range: main_norm(main_proj(f/rms(f))) == main_norm(main_proj(f)).
+        // Historical input pre-normalization is retained by default for the
+        // paired reference ablation. Current official-prepared main_proj uses
+        // MXFP8: <=8-column F32-activation GEMV, otherwise BF16 GEMM/F32
+        // accumulation. The legacy ROCmFP4 overflow rationale does not apply
+        // to that path. Reference uses raw features before main_proj; the
+        // private INPUT_RMS=0 switch tests it without changing model weights.
         ggml_tensor * fc_in_normed = dspark_main_projection_input(ctx, C.inp_ctx, w.rms_eps);
         ggml_tensor * fc_out = ggml_mul_mat(ctx, d.main_proj, fc_in_normed);   // [n_embd, ctx_len]
         dbg_tap("fc_out", fc_out);
