@@ -52,7 +52,9 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
                                               std::vector<int32_t> & draft_tok,
                                               std::vector<float> * confidence_out = nullptr,
                                               const float * confidence_hidden = nullptr,
-                                              std::vector<float> * logit_margin_out = nullptr);
+                                              std::vector<float> * logit_margin_out = nullptr,
+                                              ggml_tensor * packed_vocab = nullptr,
+                                              int vocab_candidates = 0);
 
 // The fused chain with the vocabulary split across ranks that run the same
 // graph in lockstep (a cluster's head and workers). Each rank projects rows

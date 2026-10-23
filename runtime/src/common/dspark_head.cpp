@@ -1,3 +1,4 @@
+#include "ggml-ds41-vocab.h"
 #include "dspark_head.h"
 #include "dspark_head_sizing.h"
 #include <stdexcept>
@@ -283,6 +284,8 @@ struct MarkovChainGraphCache {
     const void * confidence_b = nullptr;
     ggml_backend_t backend = nullptr;
     int n_candidates = -1;
+    ggml_tensor * packed_vocab = nullptr;
+    int vocab_candidates = 0;
     bool want_confidence = false;
     bool want_logit_margin = false;
     // Pinned staging for the per-call uploads and readbacks.
@@ -291,8 +294,9 @@ struct MarkovChainGraphCache {
     bool matches(const DraftWeights & dw, ggml_tensor * head,
                  ggml_backend_t candidate_backend, int candidate_count,
                  bool confidence, bool logit_margin,
-                 uint64_t current_generation) const {
+                 uint64_t current_generation, ggml_tensor *packed, int shortlist) const {
         return built && generation == current_generation &&
+               packed_vocab == packed && vocab_candidates == shortlist &&
                lm_head == head && backend == candidate_backend &&
                n_candidates == candidate_count &&
                want_confidence == confidence &&
@@ -372,7 +376,7 @@ bool build_markov_chain_graph(const DraftWeights & dw,
                               bool confidence_are_outputs,
                               bool logit_margin_are_outputs,
                               std::vector<uint8_t> & arena,
-                              MarkovChainGraph & out) {
+                              MarkovChainGraph & out, ggml_tensor *packed_vocab = nullptr, int vocab_candidates = 0) {
     const int hdim   = dw.n_embd;
     const int vocab  = (int)lm_head->ne[1];
     const int n_corr = n_positions - first_corrected;
@@ -405,7 +409,9 @@ bool build_markov_chain_graph(const DraftWeights & dw,
     ggml_set_input(out.inp_hidden);
     ggml_set_input(out.inp_seed);
 
-    out.base = ggml_mul_mat(out.ctx, lm_head, out.inp_hidden);
+    const bool shortlist = packed_vocab && vocab_candidates > 0 && !first_corrected &&
+        !corrected_are_outputs && !confidence_are_outputs && !logit_margin_are_outputs;
+    out.base = shortlist ? nullptr : ggml_mul_mat(out.ctx, lm_head, out.inp_hidden);
     if (first_corrected > 0) {
         // The uncorrected rows are read back by the caller.
         ggml_set_output(out.base);
@@ -421,14 +427,22 @@ bool build_markov_chain_graph(const DraftWeights & dw,
         const int row = first_corrected + i;
         ggml_tensor * prev_emb = ggml_get_rows(out.ctx, dw.dspark.markov_w1, prev_ids);
         ggml_tensor * bias = ggml_mul_mat(out.ctx, dw.dspark.markov_w2, prev_emb);
-        ggml_tensor * base_i = ggml_view_2d(out.ctx, out.base, vocab, 1,
-                                            out.base->nb[1], (size_t)row * out.base->nb[1]);
-        ggml_tensor * corrected = ggml_add(out.ctx, base_i, bias);
-        if (corrected_are_outputs) {
-            ggml_set_output(corrected);
-            ggml_build_forward_expand(out.gf, corrected);
+        ggml_tensor * corrected = nullptr;
+        ggml_tensor * tok = nullptr;
+        if (shortlist) {
+            auto *query = ggml_view_2d(out.ctx, out.inp_hidden, hdim, 1,
+                out.inp_hidden->nb[1], size_t(row)*out.inp_hidden->nb[1]);
+            tok = ggml_ds41_vocab_top1_bias(out.ctx, lm_head, packed_vocab, query, bias, vocab_candidates);
+        } else {
+            auto *base_i = ggml_view_2d(out.ctx, out.base, vocab, 1,
+                out.base->nb[1], size_t(row)*out.base->nb[1]);
+            corrected = ggml_add(out.ctx, base_i, bias);
+            if (corrected_are_outputs) {
+                ggml_set_output(corrected);
+                ggml_build_forward_expand(out.gf, corrected);
+            }
+            tok = ggml_argmax(out.ctx, corrected);
         }
-        ggml_tensor * tok = ggml_argmax(out.ctx, corrected);
         ggml_set_output(tok);
         ggml_build_forward_expand(out.gf, tok);
         out.corrected[(size_t)i] = corrected;
@@ -507,7 +521,8 @@ static void size_head_arena(DSparkHeadGraphEstimate &result, ggml_context *ctx,
 
 DSparkHeadGraphEstimate dspark_size_head_graph(const DraftWeights &dw,
         ggml_tensor *head, int candidates, DSparkHeadGraphMode mode,
-        bool confidence, bool margin, ggml_backend_buffer_type_t buffer_type) {
+        bool confidence, bool margin, ggml_backend_buffer_type_t buffer_type,
+        ggml_tensor *packed_vocab, int vocab_candidates) {
     if (!buffer_type || !head || candidates < 1 || candidates > 4 ||
         dw.n_embd <= 0 || dw.n_embd > 32768 || head->ne[0] != dw.n_embd ||
         head->ne[1] < 2 || head->ne[1] > (1 << 24) ||
@@ -546,7 +561,7 @@ DSparkHeadGraphEstimate dspark_size_head_graph(const DraftWeights &dw,
             throw std::invalid_argument("unsupported head graph mode");
         const bool built = build_markov_chain_graph(dw, head,
             candidates + (sampling ? 1 : 0), sampling ? 1 : 0,
-            sampling, confidence, margin, owner.arena, chain);
+            sampling, confidence, margin, owner.arena, chain, packed_vocab, vocab_candidates);
         owner.ctx = chain.ctx;
         if (!built) throw std::runtime_error("cannot define chain head sizing graph");
         graph = chain.gf;
@@ -556,7 +571,7 @@ DSparkHeadGraphEstimate dspark_size_head_graph(const DraftWeights &dw,
             result.pinned_stage_bytes = std::max(markov_chain_transport_bytes(dw.n_embd, candidates), size_t(1) << 20);
     }
     std::vector<ggml_tensor *> external;
-    for (auto *tensor : {head, dw.dspark.markov_w1, dw.dspark.markov_w2,
+    for (auto *tensor : {head, packed_vocab, dw.dspark.markov_w1, dw.dspark.markov_w2,
                         dw.dspark.confidence_w, dw.dspark.confidence_b})
         if (tensor) external.push_back(tensor);
     size_head_arena(result, owner.ctx, graph, external.data(), external.size(), buffer_type);
@@ -589,12 +604,23 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
                                               std::vector<int32_t> & draft_tok,
                                               std::vector<float> * confidence_out,
                                               const float * confidence_hidden,
-                                              std::vector<float> * logit_margin_out) {
+                                              std::vector<float> * logit_margin_out,
+                                              ggml_tensor * packed_vocab, int vocab_candidates) {
     if (q_len <= 1) return false;
     if (!dspark_fused_usable(dw, backend, lm_head, local_hidden, "dspark_fused")) return false;
     const int hdim   = dw.n_embd;
     const int n_cand = q_len - 1;
 
+    // Only ID-only greedy proposals may use a shortlist. Unsupported modes
+    // retain the full vocabulary path and its original outputs.
+    if (confidence_out || logit_margin_out || !packed_vocab ||
+        (vocab_candidates != 1024 && vocab_candidates != 4096) ||
+        lm_head->type != GGML_TYPE_BF16 || lm_head->ne[0] != 5120 ||
+        !ggml_is_contiguous(lm_head) || vocab_candidates > lm_head->ne[1] ||
+        packed_vocab->type != GGML_TYPE_I32 ||
+        ggml_nelements(packed_vocab) != 161*lm_head->ne[1]) {
+        packed_vocab = nullptr; vocab_candidates = 0;
+    }
     auto & cache = markov_chain_cache();
     const bool want_confidence = confidence_out != nullptr;
     const bool want_logit_margin = logit_margin_out != nullptr;
@@ -605,7 +631,7 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
     const uint64_t generation = dspark_drafter_generation();
     const bool reuse = !dspark_chain_graph_cache_disabled() &&
         cache.matches(dw, lm_head, backend, n_cand, want_confidence,
-                      want_logit_margin, generation);
+                      want_logit_margin, generation, packed_vocab, vocab_candidates);
     if (!reuse) {
         cache.invalidate();
         if (!build_markov_chain_graph(
@@ -613,9 +639,20 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
                 /*corrected_are_outputs=*/false,
                 /*confidence_are_outputs=*/want_confidence,
                 /*logit_margin_are_outputs=*/want_logit_margin,
-                cache.arena, cache.graph)) {
+                cache.arena, cache.graph, packed_vocab, vocab_candidates)) {
             cache.invalidate();
             return false;
+        }
+        if (packed_vocab) {
+            bool supported = true;
+            for (int node = 0; node < cache.graph.gf->n_nodes; ++node)
+                if (!ggml_backend_supports_op(backend, cache.graph.gf->nodes[node])) { supported = false; break; }
+            if (!supported) {
+                cache.invalidate();
+                return dspark_markov_correct_greedy_chain_fused(dw, backend, lm_head,
+                    local_hidden, q_len, last_tok, draft_tok, confidence_out,
+                    confidence_hidden, logit_margin_out, nullptr, 0);
+            }
         }
         if (cache.allocator && cache.backend != backend) {
             // The allocator is bound to a buffer type; a new backend needs
@@ -634,6 +671,8 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
             cache.invalidate();
             return false;
         }
+        cache.packed_vocab = packed_vocab;
+        cache.vocab_candidates = vocab_candidates;
         cache.lm_head = lm_head;
         cache.markov_w1 = dw.dspark.markov_w1;
         cache.markov_w2 = dw.dspark.markov_w2;

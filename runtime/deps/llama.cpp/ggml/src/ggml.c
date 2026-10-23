@@ -1,3 +1,4 @@
+#include "ggml-ds41-vocab.h"
 #include "ggml-ds41-indexer.h"
 #include "ggml-ds41-bulk.h"
 #define _CRT_SECURE_NO_DEPRECATE // Disables "unsafe" warnings on Windows
@@ -10250,23 +10251,31 @@ struct ggml_tensor * ggml_ds41_vocab_pack(struct ggml_context * ctx, struct ggml
     result->src[0] = weights;
     return result;
 }
-struct ggml_tensor * ggml_ds41_vocab_top1(struct ggml_context * ctx,
+struct ggml_tensor * ggml_ds41_vocab_top1_bias(struct ggml_context * ctx,
         struct ggml_tensor * weights, struct ggml_tensor * packed,
-        struct ggml_tensor * queries, int candidates) {
+        struct ggml_tensor * queries, struct ggml_tensor * bias, int candidates) {
     GGML_ASSERT(weights->type == GGML_TYPE_BF16 && weights->ne[0] == 5120);
     GGML_ASSERT(ggml_is_matrix(weights) && ggml_is_contiguous(weights));
     GGML_ASSERT(packed->type == GGML_TYPE_I32 && ggml_nelements(packed) == 161 * weights->ne[1]);
     GGML_ASSERT(queries->type == GGML_TYPE_F32 && queries->ne[0] == 5120);
     GGML_ASSERT(ggml_is_matrix(queries) && ggml_is_contiguous(queries));
     GGML_ASSERT(candidates > 0 && candidates <= weights->ne[1]);
+    GGML_ASSERT(!bias || (bias->type == GGML_TYPE_F32 && ggml_is_contiguous(bias) &&
+        bias->ne[0] == weights->ne[1] && bias->ne[1] == queries->ne[1] && ggml_is_matrix(bias)));
     // All GPU scratch is graph-owned and therefore visible to gallocr sizing.
     // One lane at a time reuses the same storage; IDs occupy the first words.
     const int64_t scratch_words = 1280 + 2 + weights->ne[1] + candidates + 260 + candidates;
     struct ggml_tensor * result = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, queries->ne[1] + scratch_words);
     result->op = GGML_OP_DS41_VOCAB_TOP1;
-    result->src[0] = weights; result->src[1] = packed; result->src[2] = queries;
+    result->src[0] = weights; result->src[1] = packed; result->src[2] = queries; result->src[3] = bias;
     ggml_set_op_params_i32(result, 0, candidates);
     return ggml_view_1d(ctx, result, queries->ne[1], 0);
+}
+
+struct ggml_tensor * ggml_ds41_vocab_top1(struct ggml_context * ctx,
+        struct ggml_tensor * weights, struct ggml_tensor * packed,
+        struct ggml_tensor * queries, int candidates) {
+    return ggml_ds41_vocab_top1_bias(ctx, weights, packed, queries, NULL, candidates);
 }
 
 struct ggml_tensor * ggml_ds41_indexer_pack(struct ggml_context *ctx, struct ggml_tensor *keys) {

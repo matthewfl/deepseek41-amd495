@@ -25,7 +25,7 @@ struct DSparkHeadGraphEstimate {
 // separate pool bound; an incomplete estimate cannot be used for admission.
 DSparkHeadGraphEstimate dspark_size_head_graph(const DraftWeights &, ggml_tensor *lm_head,
     int candidates, DSparkHeadGraphMode, bool confidence, bool logit_margin,
-    ggml_backend_buffer_type_t);
+    ggml_backend_buffer_type_t, ggml_tensor *packed_vocab = nullptr, int vocab_candidates = 0);
 inline constexpr size_t DSparkHiddenLogitsMetadataBytes = size_t(32) << 20;
 struct DSparkHiddenLogitsGraph {
     ggml_cgraph *graph = nullptr;

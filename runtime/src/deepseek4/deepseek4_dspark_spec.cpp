@@ -1,4 +1,5 @@
 #include "dspark_head_bindings.h"
+#include "deepseek4_vocab.h"
 // DeepSeek-V4-Flash DSpark speculative decode: DFlashTarget adapter + spec loop.
 //
 // The drafter (DSparkDrafter, deepseek4_dspark.{h,cpp}) proposes block_size
@@ -1886,7 +1887,14 @@ void DSparkSerialSession::Impl::numerical_round() {
                             use_confidence_width ? &draft_confidence : nullptr,
                             use_confidence_width
                                 ? padded_confidence_hidden.data() : nullptr,
-                            nullptr);
+                            nullptr,
+                            deepseek4_binary_vocab_tensor(target_w),
+                            [] {
+                                const char *value = std::getenv("LUCE_DS41_DRAFT_VOCAB_CANDIDATES");
+                                if (!value) return 0;
+                                return std::strcmp(value, "1024") == 0 ? 1024 :
+                                       std::strcmp(value, "4096") == 0 ? 4096 : 0;
+                            }());
             }
             if (!ds_ok) {
                 ds_ok = dspark_markov_correct_greedy_chain(dw, backend, target,

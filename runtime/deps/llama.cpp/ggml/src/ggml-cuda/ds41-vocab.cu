@@ -51,6 +51,10 @@ template<int WARPS,int ROWS> static __global__ void scan_dot(const unsigned* w,c
  #pragma unroll
  for(int r=0;r<ROWS;r++){int a=sums[r];for(int d=16;d;d/=2)a+=__shfl_down(a,d,32);if(lane==0&&first+r<vocab)out[first+r]=(float(a)*2.f-qs[1])*scales[first+r]*(*qs);}
 }
+static __global__ void add_vocab_bias(float * scores, const float * bias, const int * ids, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) scores[i] += bias[ids ? ids[i] : i];
+}
 __device__ unsigned ordered(float x) {unsigned u=__float_as_uint(x);return (u>>31)?~u:(u^0x80000000u);}
 static __global__ void init(unsigned* s,unsigned* h,int k) {int t=threadIdx.x;h[t]=0;if(t==0){s[0]=0;s[1]=k;s[2]=s[3]=0;}}
 static __global__ void histogram(const float* x,unsigned* s,unsigned* h,int n,int shift) {
@@ -116,6 +120,9 @@ void ggml_cuda_op_ds41_vocab_top1(ggml_backend_cuda_context & ctx, ggml_tensor *
         const auto * q=static_cast<const float *>(dst->src[2]->data)+size_t(lane)*5120;
         quant_query<<<1,256,0,stream>>>(q,query_words,qs);
         scan_dot<4,4><<<(vocab+15)/16,128,0,stream>>>(packed,scales,query_words,qs,scores,vocab);
+        const float * bias = dst->src[3]
+            ? static_cast<const float *>(dst->src[3]->data) + size_t(lane)*vocab : nullptr;
+        if (bias) add_vocab_bias<<<(vocab+255)/256,256,0,stream>>>(scores,bias,nullptr,vocab);
         init<<<1,256,0,stream>>>(state,hist,k);
         for(int shift=24;shift>=0;shift-=8) {
             histogram<<<128,256,0,stream>>>(scores,state,hist,vocab,shift);
@@ -123,6 +130,7 @@ void ggml_cuda_op_ds41_vocab_top1(ggml_backend_cuda_context & ctx, ggml_tensor *
         }
         compact<<<(vocab+255)/256,256,0,stream>>>(scores,ids,state,vocab,k);
         rerank<<<(k+7)/8,256,0,stream>>>(weights,q,ids,exact,k);
+        if (bias) add_vocab_bias<<<(k+255)/256,256,0,stream>>>(exact,bias,ids,k);
         best_id<<<1,256,0,stream>>>(exact,ids,k,out+lane);
     }
     CUDA_CHECK(cudaGetLastError());

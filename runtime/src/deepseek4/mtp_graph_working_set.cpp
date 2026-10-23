@@ -5,6 +5,7 @@
 #include "common/dspark_head_sizing.h"
 #include <algorithm>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 
 namespace luce::common {
@@ -71,6 +72,15 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
     }
     const bool have_confidence = d.confidence_w && d.confidence_b && d.confidence_dim > 0;
     const int candidates = d.block_size - 1;
+    // Both opt-in shortlist sizes share the existing greedy graph owner.
+    // Size a leaf descriptor only: immutable packed model storage is owned
+    // and reserved by the target loader, never duplicated here.
+    auto *packed_ctx = ggml_init({ggml_tensor_overhead()*2 + 4096, nullptr, true});
+    if (!packed_ctx) throw std::bad_alloc();
+    const auto packed_cleanup = std::unique_ptr<ggml_context, decltype(&ggml_free)>(packed_ctx, ggml_free);
+    auto *packed = target_output->type == GGML_TYPE_BF16 && target_output->ne[0] == 5120 &&
+        ggml_is_contiguous(target_output) && target_output->ne[1] >= 4096
+        ? ggml_new_tensor_1d(packed_ctx, GGML_TYPE_I32, 161*target_output->ne[1]) : nullptr;
     for (int count = 1; count <= candidates; ++count) {
         for (int confidence = 0; confidence <= int(have_confidence); ++confidence) {
             // Margin is not requested by DSparkSerialSession. Confidence width
@@ -81,6 +91,13 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
             retain(result.greedy_head, greedy.arena_bytes, greedy.metadata_bytes,
                    greedy.pinned_stage_bytes);
             retain_scratch(result, result.greedy_head, greedy.kernel_scratch, "greedy head");
+            ++result.head_shapes;
+        }
+        if (packed) for (int shortlist : {1024, 4096}) {
+            const auto estimate = dspark_size_head_graph(shim, target_output, count,
+                DSparkHeadGraphMode::greedy_chain, false, false, buffer_type, packed, shortlist);
+            retain(result.greedy_head, estimate.arena_bytes, estimate.metadata_bytes, estimate.pinned_stage_bytes);
+            retain_scratch(result, result.greedy_head, estimate.kernel_scratch, "greedy shortlist head");
             ++result.head_shapes;
         }
         const auto hidden = dspark_size_hidden_logits_graph(target_output, count, buffer_type);
