@@ -2,6 +2,7 @@
 #include "deepseek4/deepseek4_backend.h"
 #include <nlohmann/json.hpp>
 #include <chrono>
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -108,16 +109,29 @@ int main(int argc, char **argv) try {
                  {"cases",json::array()}};
     report["capture"]=run(*engine,prompt,checkpoint,true,2,1000);
     const Mode modes[]={{"fixed3-exact-maps","3","0","0"},
+                        {"fixed2-buckets","2","0","1"},
                         {"fixed3-buckets","3","0","1"},
+                        {"adaptive3-no-confidence-buckets","3","1","1"},
                         {"fixed4-buckets","4","0","1"},
                         {"fixed5-buckets","5","0","1"},
                         {"adaptive5-no-confidence-buckets","5","1","1"}};
-    constexpr int mode_count = sizeof(modes)/sizeof(modes[0]);
+    std::vector<Mode> selected;
+    const auto requested=input.value("modes",std::vector<std::string>{});
+    if(requested.empty()) selected.assign(std::begin(modes),std::end(modes));
+    else for(const auto &name:requested) {
+        const auto found=std::find_if(std::begin(modes),std::end(modes),
+                                     [&](const Mode &mode){return name==mode.name;});
+        require(found!=std::end(modes),"unknown mode: "+name);
+        selected.push_back(*found);
+    }
+    const int mode_count=int(selected.size());
+    require(std::string(selected.front().name)=="fixed3-exact-maps",
+            "first mode must be fixed3-exact-maps for the token reference");
     std::vector<int32_t> reference;
     bool token_equal=true;
     auto save=[&] { std::ofstream file(argv[4]); require(bool(file),"output open"); file << report.dump(2) << '\n'; };
     for(int repeat=0;repeat<repeats;++repeat) for(int pos=0;pos<mode_count;++pos) {
-        const auto &mode=modes[repeat%2?mode_count-1-pos:pos];
+        const auto &mode=selected[repeat%2?mode_count-1-pos:pos];
         setting("LUCE_DS4_SPEC_Q",mode.width); setting("LUCE_DS4_ADAPTIVE_WIDTH",mode.adaptive);
         setting("LUCE_DS41_PAGED_MAP_BUCKETS",mode.buckets);
         auto result=run(*engine,prompt,checkpoint,false,outputs,2000+repeat*mode_count+pos);
