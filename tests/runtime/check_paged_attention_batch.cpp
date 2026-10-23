@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <numeric>
 #include <random>
 #include <string>
@@ -228,7 +229,7 @@ void compare(const std::vector<float> &gold, const std::vector<float> &actual, b
     worst_nmse = std::max(worst_nmse, nmse); worst_absolute = std::max(worst_absolute, absolute);
     assert(nmse <= maximum_nmse && absolute <= maximum_absolute_error);
 }
-void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsigned seed) {
+void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsigned seed, int paged_groups) {
     const float scale = seed ? 512.f : 1.f;
     Inputs in(backend, q, tokens, ratio, overlap, seed, scale);
     // Begin immediately before an emission on the odd seed. q5/ratio4 must
@@ -238,7 +239,13 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         assert(in.union_rows == 132);
     }
     Pipeline original(backend, in, false, true), same(backend, in, false, false), batch(backend, in, true, false);
-    const auto gold = original.compute(backend), same_output = same.compute(backend), output = batch.compute(backend);
+    // The serial q1 oracle always retains HEAD2. Only the paged candidate
+    // changes scheduling, while contiguous prefill's global selection stays at 2.
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
+    const auto gold = original.compute(backend), same_output = same.compute(backend);
+    const auto candidate_groups = std::to_string(paged_groups);
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", candidate_groups.c_str(), 1);
+    const auto output = batch.compute(backend);
     double nmse = 0, absolute = 0;
     compare(same_output, output, true, nmse, absolute);
     compare(gold, output, false, nmse, absolute);
@@ -277,20 +284,23 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         ggml_backend_tensor_set(in.current, in.current_values.data() + size_t(t) * dim,
                                size_t(t) * dim * sizeof(float), dim * sizeof(float));
     }
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
     const double original_ms = original.time(backend, false), same_ms = same.time(backend, false);
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", candidate_groups.c_str(), 1);
     const double batch_ms = batch.time(backend, false), assembly_ms = batch.time(backend, true);
     const double original_assembly_ms = original.time(backend, true);
-    std::printf("batch q=%d context=%d position=%d ratio=%d overlap=%d seed=%u scale=%.0f nmse=%.9g maxabs=%.9g "
+    std::printf("batch q=%d context=%d position=%d ratio=%d overlap=%d seed=%u scale=%.0f paged_groups=%d global_groups=2 nmse=%.9g maxabs=%.9g "
         "cropped_complete_ms=%.6f union_serial_complete_ms=%.6f batch_complete_ms=%.6f "
-        "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, in.position, ratio, overlap, seed, scale, nmse,
+        "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, in.position, ratio, overlap, seed, scale, paged_groups, nmse,
         absolute, original_ms, same_ms, batch_ms, original_assembly_ms, assembly_ms, original_ms / batch_ms);
 }
 void scheduling_sweep(ggml_backend_t backend, bool waves8 = false) {
-    for (int q : {2, 3}) for (int ratio : {1, 2})
+    for (int q : {2, 3, 4, 5}) for (int ratio : {1, 2, 4})
         for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) {
             Inputs in(backend, q, 65536, ratio, overlap, seed, seed ? 512.f : 1.f);
             Pipeline batch(backend, in, true, false);
             setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
+            setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
             setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
             const auto reference = batch.compute(backend);
             // Reverse order for the high-scale seed to reduce monotonic
@@ -299,7 +309,7 @@ void scheduling_sweep(ggml_backend_t backend, bool waves8 = false) {
                                                  : std::vector<int>{1, 2, 4};
             for (int group : groups) {
                 const auto value = std::to_string(group);
-                setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", value.c_str(), 1);
+                setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", value.c_str(), 1);
                 setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", waves8 ? "8" : "16", 1);
                 const auto actual = batch.compute(backend);
                 double nmse = 0, absolute = 0;
@@ -331,7 +341,7 @@ void scheduling_sweep(ggml_backend_t backend, bool waves8 = false) {
                 for (int sample = 0; sample < 3; ++sample) {
                     const auto timing = batch.scheduling_time(backend, 10);
                     std::printf("schedule q=%d context=65536 ratio=%d overlap=%d seed=%u scale=%.0f "
-                        "groups=%d waves=%d sample=%d iterations=10 exact=%d nmse=%.9g maxabs=%.9g "
+                        "groups=%d global_groups=2 scope=paged waves=%d sample=%d iterations=10 exact=%d nmse=%.9g maxabs=%.9g "
                         "graph_event_ms=%.6f graph_wall_ms=%.6f\n", q, ratio, overlap, seed,
                         seed ? 512.f : 1.f, group, waves8 ? 8 : 16, sample, absolute == 0, nmse, absolute,
                         timing.event_ms, timing.wall_ms);
@@ -339,6 +349,7 @@ void scheduling_sweep(ggml_backend_t backend, bool waves8 = false) {
             }
         }
     setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
     setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
     if (!waves8) std::puts("PASS existing WMMA scheduling groups1/2/4 waves16: exact baseline output, warm graph timings");
     else std::puts("PASS existing WMMA waves8 diagnostic: finite baseline comparison, exact future isolation, warm graph timings; no quality approval");
@@ -348,11 +359,16 @@ int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
     setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
+    const char * requested = std::getenv("DS41_ATTENTION_PAGED_HEAD_GROUPS");
+    const int paged_groups = !requested ? 2 : std::strcmp(requested, "1") == 0 ? 1
+        : std::strcmp(requested, "2") == 0 ? 2 : std::strcmp(requested, "4") == 0 ? 4 : 0;
+    assert(paged_groups != 0);
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
     auto *backend = ggml_backend_cuda_init(0); assert(backend);
     const bool sweep = std::getenv("DS41_ATTENTION_SCHEDULING_SWEEP") != nullptr;
     if (sweep) scheduling_sweep(backend, std::getenv("DS41_ATTENTION_WAVES8_SWEEP") != nullptr);
     else for (int tokens : {32768, 65536}) for (int q : {2, 3, 4, 5}) for (int ratio : {1, 2, 4})
-        for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed);
+        for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed, paged_groups);
     ggml_backend_free(backend);
     if (!sweep) std::puts("PASS q2/q3/q4/q5 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
 }

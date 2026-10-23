@@ -3872,6 +3872,17 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                 constexpr int wmma_heads = 16;
                 const char * head_groups_env =
                     getenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS");
+                // A paged decode policy must not change contiguous prefill
+                // scheduling. Unset/invalid scoped values retain the existing
+                // global selection; this override has no default of its own.
+                if (paged_wmma) {
+                    const char * paged_head_groups =
+                        getenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS");
+                    if (paged_head_groups && (strcmp(paged_head_groups, "1") == 0 ||
+                                             strcmp(paged_head_groups, "2") == 0 ||
+                                             strcmp(paged_head_groups, "4") == 0))
+                        head_groups_env = paged_head_groups;
+                }
                 const bool use_four_head_groups = head_groups_env &&
                     strcmp(head_groups_env, "4") == 0 && n_heads % 64 == 0;
                 const bool use_two_head_groups = head_groups_env &&

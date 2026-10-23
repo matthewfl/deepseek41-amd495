@@ -64,3 +64,21 @@ NMSE was 9.254e-11 and maximum absolute difference 3.286e-5. These are local
 operator errors, not a whole-model quality result. Evidence is beside the
 waves16 artifacts as `attention-waves8.log`, `attention-waves8-results.json` and
 `build-attention-waves8.log`. No production setting changes.
+
+
+The optional `GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS` selector scopes an existing
+1/2/4-head-group scheduling choice to the mapped paged WMMA path. Unset or
+invalid values fall back to `GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS`.
+Contiguous prefill ignores the scoped selector. No new profile default is
+installed, and wave count/precision remain unchanged.
+
+The maintained fixture explicitly overrides ambient production head-group
+settings. Its default remains paged/global HEAD2; setting
+`DS41_ATTENTION_PAGED_HEAD_GROUPS=1` or `=4` runs all 144 geometry/numerical
+cases with that paged candidate against the HEAD2 serial-q1 oracle, preserving
+the existing cropped tolerance and full future-isolation checks. Scheduling
+sweeps now vary the scoped paged setting over q2/q3/q4/q5 and ratios1/2/4 while
+the contiguous/global setting stays HEAD2. This prevents an inherited scoped
+override from silently masking the requested sweep. These selector/fixture
+changes require integrated GPU validation before any default or throughput
+claim is updated.
