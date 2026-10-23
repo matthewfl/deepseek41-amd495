@@ -32,6 +32,8 @@ def main():
     parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--map-buckets', type=int, choices=[0,1], default=0,
                         help='exact padded history maps for verifier topology reuse')
+    parser.add_argument('--paged-attention-head-groups', type=int, choices=[0,1,2,4], default=0,
+                        help='paged attention scheduling override; 0 inherits the global setting')
     parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
     parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
@@ -99,6 +101,10 @@ def main():
                LUCE_DS41_DSPARK_REFERENCE_QAT=str(args.reference_qat),
                LUCE_DS41_DSPARK_REFERENCE_LINEAR=str(args.reference_linear),
                LUCE_DS41_DSPARK_INPUT_RMS=str(args.input_rms))
+    if args.paged_attention_head_groups:
+        env['GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS'] = str(args.paged_attention_head_groups)
+    else:
+        env.pop('GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS', None)
     if args.capture_indexer:
         capture = args.capture_indexer.expanduser().resolve()
         capture.mkdir(parents=True, exist_ok=True)
@@ -125,6 +131,7 @@ def main():
               'spec_width_cap':args.spec_width, 'adaptive_width':args.adaptive_width,
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
               'map_buckets':args.map_buckets,
+              'paged_attention_head_groups':args.paged_attention_head_groups,
               'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
               'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit, 'freeze_experts':args.freeze_experts,
               'candidates':args.candidates, 'command':command, 'concurrency':1,
