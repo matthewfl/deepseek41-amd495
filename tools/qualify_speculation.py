@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Qualify existing DSpark width and reference-QAT settings at 64K.
+
+Runs one bounded trial under gdb and the shared GPU lock. No service is installed.
+"""
+from __future__ import annotations
+import argparse
+from dataclasses import replace
+from datetime import datetime, timezone
+import json
+import os
+import re
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import time
+
+from benchmark import deadline, fit_prompt, post, read_stream, require_speculation, summarize
+from gpu_lock import exclusive_gpu
+from qualify_vocab import get_json, native_child, sha256
+from server import ROOT, ServerConfig
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, default=ROOT/'config/local.toml')
+    parser.add_argument('--mode', choices=['exact','binary'], default='exact')
+    parser.add_argument('--spec-width', type=int, choices=[2,3,4,5], required=True)
+    parser.add_argument('--adaptive-width', type=int, choices=[0,1], default=1)
+    parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)
+    parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
+    parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
+    parser.add_argument('--candidates', type=int, default=16384)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--port', type=int, default=8146)
+    parser.add_argument('--prompt-file', type=Path)
+    parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
+    parser.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
+    args = parser.parse_args()
+    if not 512 <= args.candidates <= 16384:
+        parser.error('candidates must be in 512..16384')
+    out = args.output.expanduser().resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if (out/'provenance.json').exists():
+        parser.error('refusing to overwrite a previous trial')
+    binary = (ROOT/'build/server/ds41-server').resolve()
+    config = replace(ServerConfig.read(args.config), host='127.0.0.1', port=args.port,
+                     context=73728, chunk=8192, threads=32, concurrency=2,
+                     mtp=True, vocab_lookup='binary', indexer_lookup=args.mode,
+                     indexer_candidates=args.candidates)
+    config = config.prepared(binary.parent/'ds41-checkpoint-converter')
+    config.check_inputs(binary)
+    with socket.socket() as probe:
+        if probe.connect_ex((config.host, config.port)) == 0:
+            parser.error('benchmark port is occupied')
+    env = config.environment(dict(os.environ))
+    if args.capture_draft:
+        draft_capture = args.capture_draft.expanduser().resolve()
+        draft_capture.mkdir(parents=True, exist_ok=True)
+        if any((draft_capture / name).exists() for name in ('arm', 'claimed', 'metadata.json')):
+            parser.error('draft capture directory has already been used')
+        env['LUCE_DS41_DRAFT_CAPTURE_DIR'] = str(draft_capture)
+    # Apply private qualification flags after production environment sanitization.
+    env.update(LUCE_DS4_SPEC_Q=str(args.spec_width),
+               LUCE_DS4_ADAPTIVE_WIDTH=str(args.adaptive_width),
+               LUCE_DS4_CONFIDENCE_WIDTH=str(args.confidence_width),
+               LUCE_DS41_DSPARK_REFERENCE_QAT=str(args.reference_qat),
+               LUCE_DS41_DSPARK_INPUT_RMS=str(args.input_rms))
+    if args.capture_indexer:
+        capture = args.capture_indexer.expanduser().resolve()
+        capture.mkdir(parents=True, exist_ok=True)
+        if (capture/'arm').exists():
+            parser.error('capture directory is already armed')
+        env['LUCE_DS41_INDEXER_CAPTURE_DIR'] = str(capture)
+    command = ['gdb','--batch','--return-child-result',
+               '-ex','set pagination off','-ex','set auto-solib-add off',
+               '-ex','set debuginfod enabled off',
+               '-ex','handle SIGPIPE nostop noprint pass',
+               '-ex','handle SIGTERM nostop noprint pass',
+               '-ex','run','-ex','thread apply all bt','--args'] + config.command(binary)
+    libs = binary.parent/'runtime/deps/llama.cpp/ggml/src'
+    hashed = [binary, libs/'libggml-base.so', libs/'libggml.so', libs/'ggml-hip/libggml-hip.so']
+    record = {'started_utc':datetime.now(timezone.utc).isoformat(), 'mode':args.mode,
+              'spec_width_cap':args.spec_width, 'adaptive_width':args.adaptive_width,
+              'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
+              'input_rms':args.input_rms,
+              'candidates':args.candidates, 'command':command, 'concurrency':1,
+              'configured_slots':2, 'context_capacity':73728,
+              'git_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+              'git_status':subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True),
+              'sha256':{str(p):sha256(p) for p in hashed},
+              'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
+              'requests':[], 'passed':False}
+    (out/'provenance.json').write_text(json.dumps(record,indent=2)+'\n')
+    def save():
+        (out/'results.json').write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n')
+    url = f'http://{config.host}:{config.port}'
+    def run(label, messages, tokens, target, continued=False):
+        with deadline(600):
+            started = time.monotonic()
+            body = {'model':'ds41','messages':messages,'max_tokens':tokens,
+                    'temperature':0,'reasoning_effort':'none','stream':True,
+                    'stream_options':{'include_usage':True}}
+            with post(url+'/v1/chat/completions',body,600) as response:
+                measured = read_stream(response,started)
+            result = summarize(measured,target,tokens)
+            require_speculation(measured['usage'])
+            if continued:
+                if not result['decode_sample_complete'] or result['cached_prefix_tokens'] <= 0:
+                    raise RuntimeError('continuation did not complete with reused KV')
+            elif not result['performance_sample_complete']:
+                raise RuntimeError('cold benchmark did not complete')
+            result.update(label=label,request_messages=messages)
+            record['requests'].append(result); save()
+            return result
+    process = None
+    pid = None
+    error = None
+    try:
+        with exclusive_gpu(inherit=True) as lock, (out/'gdb.log').open('w') as log:
+            process = subprocess.Popen(command,cwd=ROOT,env=env,stdout=log,
+                                       stderr=subprocess.STDOUT,pass_fds=(lock.fileno(),))
+            try:
+                ready_until = time.monotonic()+600
+                while time.monotonic()<ready_until:
+                    if process.poll() is not None:
+                        raise RuntimeError('server exited during startup')
+                    pid = native_child(process.pid,binary) or pid
+                    try:
+                        metrics = get_json(url+'/metrics')
+                        if metrics['readiness']['ready']:
+                            break
+                    except (OSError,ValueError,KeyError):
+                        pass
+                    time.sleep(1)
+                else:
+                    raise TimeoutError('startup exceeded 600 seconds')
+                if not pid:
+                    raise RuntimeError('native child PID was not found')
+                record['ready_metrics']=metrics
+                record['native_pid']=pid
+                record['ready_proc_status']=Path(f'/proc/{pid}/status').read_text()
+                record['ready_proc_io']=Path(f'/proc/{pid}/io').read_text()
+                save()
+                warmup=[{'role':'user','content':'Explain why inference servers reuse cached state.'}]
+                run('warmup',warmup,8,1)
+                corpus = args.prompt_file.read_text() if args.prompt_file else (
+                    'This is a systems engineering notebook. Memory ownership, asynchronous disk reads, '
+                    'attention state, numerical precision and request scheduling interact during inference. '
+                    'Compare the tradeoffs carefully and describe practical ways to measure them.\n')
+                with deadline(600):
+                    text,count = fit_prompt(url,65536,corpus,600)
+                record['counted_cold_prompt_tokens']=count; save()
+                cold_messages=[{'role':'user','content':text}]
+                cold=run('cold64k',cold_messages,128,65536)
+                continued=cold_messages+[{'role':'assistant','content':cold['generated_text']},
+                                        {'role':'user','content':'Continue your explanation.'}]
+                continuation=run('continued64k',continued,64,65536,True)
+                if args.capture_indexer:
+                    (capture/'arm').touch()
+                    diagnostic_messages=continued+[
+                        {'role':'assistant','content':continuation['generated_text']},
+                        {'role':'user','content':'Give another concrete example.'}]
+                    diagnostic=run('capture_diagnostic',diagnostic_messages,8,65536,True)
+                    diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
+                    record['indexer_capture_dir']=str(capture)
+                    if not (capture/'metadata.json').exists():
+                        raise RuntimeError('post-timing indexer diagnostic did not capture tensors')
+                    record['indexer_capture_metadata']=json.loads((capture/'metadata.json').read_text())
+                    save()
+                if args.capture_draft:
+                    (draft_capture/'arm').write_text(json.dumps({
+                        'draft_model': str(config.draft_model),
+                        'checkpoint': str(config.checkpoint),
+                        'target_model': str(config.prepared_model),
+                    }))
+                    draft_messages=continued+[
+                        {'role':'assistant','content':continuation['generated_text']},
+                        {'role':'user','content':'Give one further example.'}]
+                    diagnostic=run('draft_capture_diagnostic',draft_messages,8,65536,True)
+                    diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
+                    if not (draft_capture/'metadata.json').exists():
+                        raise RuntimeError('draft diagnostic did not capture inputs')
+                    record['draft_capture_metadata']=json.loads((draft_capture/'metadata.json').read_text())
+                    record['draft_capture_dir']=str(draft_capture)
+                    save()
+                record['final_metrics']=get_json(url+'/metrics')
+                record['final_proc_status']=Path(f'/proc/{pid}/status').read_text()
+                record['final_proc_io']=Path(f'/proc/{pid}/io').read_text()
+                indexer_log=(out/'gdb.log').read_text(errors='replace')
+                counts=[int(x) for x in re.findall(r'executed_binary_calls=(\d+)',indexer_log)]
+                record['executed_binary_calls_observed']=max(counts,default=0)
+                if args.mode == 'binary' and not record['executed_binary_calls_observed']:
+                    raise RuntimeError('binary trial never demonstrated binary indexer execution')
+                record['passed']=True
+            finally:
+                pid = pid or native_child(process.pid,binary)
+                if pid and process.poll() is None:
+                    os.kill(pid,signal.SIGTERM)
+                try:
+                    record['gdb_exit']=process.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    record['forced_shutdown']=True
+                    if pid:
+                        try: os.kill(pid,signal.SIGKILL)
+                        except ProcessLookupError: pass
+                    process.kill();record['gdb_exit']=process.wait(timeout=30)
+                if record['gdb_exit'] != 0 or record.get('forced_shutdown'):
+                    raise RuntimeError('unclean server shutdown; inspect gdb.log')
+    except Exception as exc:
+        error=exc; record['error']=f'{type(exc).__name__}: {exc}';record['passed']=False
+    finally:
+        record['finished_utc']=datetime.now(timezone.utc).isoformat();save()
+    print(json.dumps({'passed':record['passed'],'results':str(out/'results.json'),
+                      'error':record.get('error')}),flush=True)
+    return 1 if error else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
