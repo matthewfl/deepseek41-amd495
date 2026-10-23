@@ -67,3 +67,12 @@ cat /sys/firmware/acpi/platform_profile{,_choices}
 ```
 
 The next actionable configuration check is the manufacturer's documented BIOS/platform power mode and its numeric fast/slow PPT settings, recorded without changing them. No existing OS performance-profile switch was available to test. If an authorized later comparison changes a documented supported platform mode, use the same bounded probe and full qualification with all clocks, limiter deltas, temperature, power, and precision settings recorded; perform it only when serving/testing is idle. Do not write arbitrary SMU registers, infer wattages from unsupported sentinels, or assume forcing a GFX clock removes a socket power limit. This audit changed no hardware or OS settings.
+
+
+## Manufacturer power modes
+
+The [manufacturer specification](https://www.gmktec.com/products/gmktec-evo-x5-pro-amd-ryzen-ai-max-pro-495-ai-mini-pc) checked on 2026-10-23 lists Silent at 54 W, Balanced at 85 W, and Performance at 120 W sustained / 160 W peak. It also explicitly lists a physical P-MODE button selecting Silent / Balanced / Performance. Read-only DMI identifies this host as GMKtec EVO-X5 Pro, BIOS EVO-X5 Pro V1.01, matching the product.
+
+The observed approximately 54 W PPT during earlier prefill, plus actual FPPT engagement in the bounded FFN probe, makes the selected physical/firmware power mode a concrete next check. These facts do not prove Silent is selected: the exposed metrics still do not return its configured wattage. Ask the owner which mode is active before changing anything. Do not press the button or change a power setting during a timed run. There is no reason to invent SMU register writes or install an unsupported power-tuning utility for this initial check.
+
+A normal untraced arena qualification is now running with unchanged hardware settings, with raw power-table samples recorded once per second at `~/.cache/ds41-runs/decode17-normal-arena-fixed-q4-final/power-metrics.jsonl`. Its results, rather than the diagnostic profile, must establish current TPS. If the owner changes to a documented higher mode after that run, repeat the same component probe and HTTP qualification; do not predict that increased power translates proportionally into TPS, especially for bandwidth-bound kernels.
