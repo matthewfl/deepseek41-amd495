@@ -1,0 +1,9 @@
+# FFN route-fast block scheduling screen (not promoted)
+
+A bijective block-coordinate swizzle changes only scheduling. Flatten the unchanged2D grid as `linear=blockIdx.x+gridDim.x*blockIdx.y`, then use `tile=linear/gridDim.y`, `route=linear%gridDim.y`. The old tile/route pair occurs exactly once, with identical dot products, reduction, route IDs and output addresses. No CPU read, prepass, pairing or extra accumulator is required.
+
+Isolated prototype copies apply this to compact IQ2 gate/up (4 rows/CTA), compact Q2 down (16 rows/CTA), native FP4 gate/up and down (8 rows/CTA). Production remains unchanged. Full pipeline geometries are D5120,H2304,6 routes/token,q1/2/3/5, native/compact/mixed codecs and disjoint/50%/full cross-token expert overlap. Baseline/current production headers were copied from master after the Q2 four-row integration. Both separately compiled binaries serialize every output; byte comparison passes all36 cases. Event timing uses3 repetitions of5 iterations per path, reporting medians. Between-binary timings are directional micro evidence, not a controlled end-to-end result.
+
+Full overlap gains are substantial: native q3 22%,q5 33%; compact q3 13%,q5 14%; mixed q2–5 about10–14%. However disjoint compact q3 regresses8%,q5 10%; native q5 regresses5%, mixed q5 4%. Partial overlap native q2–5 improves9–11%, mixed4–8%, compact1–4%. Therefore unconditional promotion is rejected. Actual captured route overlap and heterogeneous expert format distributions are needed before designing an adaptive launch policy. Raw measurements: `docs/evidence/ffn-blockswizzle-gfx1151.csv`.
+
+Local prototype/reproducer remains under `/home/llm-server/.cache/ds41-worktrees/verify17/build/blockswizzle/`: `prepare.py`, `run.sh`, `whole-blockswizzle.cu`, and independent baseline/swizzle header trees. The task only authorized copied headers; no production CUDA edits were made. GPU lock was released after the bounded screen.
