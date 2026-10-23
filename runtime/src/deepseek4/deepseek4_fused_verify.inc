@@ -266,6 +266,31 @@ static enum ggml_status ds4_fused_graph_compute(
     const std::vector<MoeStreamedMailbox::Job> jobs =
         mailbox ? ds4_fused_stream_jobs(fg) : std::vector<MoeStreamedMailbox::Job>{};
     if (!jobs.empty()) mailbox->begin(jobs, ds4_fused_invalid_route());
+#if defined(LUCE_BACKEND_HIP)
+    // Optional invocation proof, not a roster freeze. Publication and input
+    // uploads already happened outside this boundary. The public compute API
+    // below synchronizes before returning, so both this typed owner and the
+    // backend authorization survive the last GPU read without an event queue.
+    std::shared_ptr<const luce::deepseek4::AdaptiveMixedRegistry::ResidentGraphLease> resident_lease;
+    struct ReplayEnd {
+        ggml_backend_t backend=nullptr;
+        ~ReplayEnd() { if(backend)ggml_backend_cuda_eager_replay_end(backend); }
+    } replay_end;
+    const char *replay_env=std::getenv("GGML_CUDA_EAGER_REPLAY");
+    if(replay_env && std::strcmp(replay_env,"1")==0 && !fg.sched && !hybrid &&
+       fg.inp_embed && fg.inp_embed->ne[1]>=1 && fg.inp_embed->ne[1]<=5 &&
+       ggml_backend_is_cuda(backend) && w.adaptive_runtime) {
+        const auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+        resident_lease=w.adaptive_runtime->try_resident_graph_lease(stream,[&] {
+            return w.adaptive_runtime->severe_request_cancel() ||
+                   w.adaptive_runtime->inference_poisoned();
+        });
+        // A null optional proof is passed too, so backend fallback telemetry
+        // distinguishes refused ownership from an unused feature flag.
+        if(ggml_backend_cuda_eager_replay_begin(backend,fg.sg.gf,resident_lease))
+            replay_end.backend=backend;
+    }
+#endif
     enum ggml_status status = fg.sched
         ? ggml_backend_sched_graph_compute(fg.sched, fg.sg.gf)
         : ggml_backend_graph_compute(backend, fg.sg.gf);

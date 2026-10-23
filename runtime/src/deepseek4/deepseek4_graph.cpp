@@ -83,6 +83,9 @@
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
+#if defined(LUCE_BACKEND_HIP)
+#include "ggml-cuda-eager-replay.h"
+#endif
 
 #include <set>
 #include <algorithm>

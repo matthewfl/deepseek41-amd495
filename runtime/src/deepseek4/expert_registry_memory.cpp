@@ -45,7 +45,10 @@ AdaptiveMixedRegistry::try_resident_graph_lease(
             (cancelled && cancelled())) return {};
         owner(stream); // Validate the ordinary owner/device/stream contract.
         std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-        if (!lock || pressure_.severe || pressure_.pause_promotions) return {};
+        // Reserve-only promotion hysteresis must not deny a proof over
+        // already resident, already admitted owners. Actual/severe pressure
+        // keeps the ordinary fail-eager policy.
+        if (!lock || common::blocks_admitted_maintenance(pressure_)) return {};
         const auto catalog = std::atomic_load(&baseline_catalog_);
         if (!catalog || layers_.empty()) return {}; // No unproved non-VMM shortcut.
         const size_t groups_per_layer = (size_t(experts_)+baseline_group_experts_-1)/baseline_group_experts_;

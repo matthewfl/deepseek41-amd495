@@ -1,5 +1,6 @@
 #include "common/baseline_catalog.h"
 #include "common/resident_published_roster.h"
+#include "common/linux_memory_pressure.h"
 #include <cassert>
 #include <atomic>
 #include <chrono>
@@ -42,6 +43,20 @@ int main(){
  assert(proof&&proof->groups.size()==2&&proof->generation==0&&proof->resident_bytes==8192);
  assert(pool->contains(proof.get())&&pool->contains(proof->groups.data(),proof->groups.capacity()*sizeof(std::shared_ptr<Group>)));
  assert(first.use_count()==2&&second.use_count()==2&&loads==0);
+ // The production registry uses this exact admitted-work pressure predicate.
+ // A proof under reserve-only hysteresis pins resident groups without IO or
+ // policy mutation; actual/severe/unavailable pressure still denies it.
+ for(bool pause:{false,true})for(bool reserve:{false,true})for(bool severe:{false,true}) {
+  LinuxPressureDecision decision;decision.pause_promotions=pause;decision.reserve_only=reserve;decision.severe=severe;
+  const bool admitted=!blocks_admitted_maintenance(decision);
+  auto extra=admitted?catalog->try_resident_snapshot():std::shared_ptr<const Catalog::ResidentSnapshot>{};
+  assert(bool(extra)==(!severe&&(!pause||reserve)));
+  assert(first.use_count()==(extra?3:2)&&second.use_count()==(extra?3:2)&&loads==0);
+ }
+ LinuxPressureDecision unknown;assert(blocks_admitted_maintenance(unknown));
+ LinuxPressureDecision reserve_only;reserve_only.pause_promotions=true;reserve_only.reserve_only=true;
+ assert(!blocks_admitted_maintenance(reserve_only));
+ assert(!catalog->try_resident_snapshot([]{return true;})); // cancellation remains authoritative
  int visits=0;assert(!catalog->try_resident_snapshot([&]{return ++visits==3;}));
  assert(first.use_count()==2&&second.use_count()==2); // partial-copy cancellation unwinds
  assert(!catalog->try_resident_snapshot([]{return true;}));
