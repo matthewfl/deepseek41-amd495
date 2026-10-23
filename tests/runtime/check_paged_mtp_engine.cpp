@@ -411,7 +411,8 @@ void check_draft_reload(DeepSeek4Backend &backend,
 // Verify the mapped source/reader graph at every supported speculative
 // width, comparing the real engine to independent one-token execution.
 void check_wide_mapped_verify(DeepSeek4Backend & backend,
-                             ds41_fixture::AdaptiveFixture & adaptive, ggml_backend_t gpu) {
+                             ds41_fixture::AdaptiveFixture & adaptive, ggml_backend_t gpu,
+                             bool reject) {
     constexpr int limit = 24;
     const auto expected = reference(backend, adaptive, gpu, 0, limit, 0, true);
     Domain domain(backend, adaptive, gpu, 0, true);
@@ -428,10 +429,11 @@ void check_wide_mapped_verify(DeepSeek4Backend & backend,
     compare(expected, request.outcome);
     constexpr uint32_t required = (1u << 2) | (1u << 3) | (1u << 4) | (1u << 5);
     assert((domain.verified_widths & required) == required);
-    assert(domain.observed_bulk_round && request.outcome.accepted > 0);
+    assert(domain.observed_bulk_round);
+    assert(reject ? request.outcome.accepted == 0 : request.outcome.accepted > 0);
     std::fprintf(stderr,
-        "PASS actual bulk257 mapped source/reader verify widths2/3/4/5 "
-        "mask0x%x tokens/KV/features/samples exact isolated q1\n", domain.verified_widths);
+        "PASS actual bulk257 mapped source/reader verify reject%d widths2/3/4/5 "
+        "mask0x%x tokens/KV/features/samples exact isolated q1\n", reject, domain.verified_widths);
 }
 // History length and lane topology change the real gathered graph shape.
 // This intentionally small component bank cannot retain all those arenas.
@@ -545,7 +547,7 @@ int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
     assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion");
     const bool wmma_only = selected == "wmma";
-    if (wmma_only) {
+    if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
         setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
         setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
@@ -616,7 +618,7 @@ int main() {
             } else if (transition_only) {
                 if (!reject) check_long_short_transition(backend, adaptive, gpu);
             } else if (wide_only) {
-                if (!reject) check_wide_mapped_verify(backend, adaptive, gpu);
+                check_wide_mapped_verify(backend, adaptive, gpu, reject);
             } else check(backend, adaptive, gpu, reject, false, false, 0, true);
             Access::release_draft(backend);
         }
@@ -631,7 +633,7 @@ int main() {
         check_many_shape_pressure(backend, adaptive, gpu);
         Access::release_draft(backend);
     }
-    if (wmma_only) {
+    if (wmma_only || wide_only) {
         assert(ggml_backend_cuda_get_mla_stream_topk_launch_count() > streaming_before);
         std::fprintf(stderr, "PASS mapped WMMA engine profile executed matrix attention\n");
     }
