@@ -16,7 +16,7 @@ static void require(bool value, const std::string &message) {
 static void setting(const char *name, const char *value) {
     require(setenv(name, value, 1) == 0, std::string("setenv ") + name);
 }
-struct Mode { const char *name, *width, *adaptive, *buckets; };
+struct Mode { const char *name, *width, *adaptive, *buckets; const char *head_groups="2"; };
 static json run(SeqEngine &engine, const std::vector<int32_t> &prompt,
                 PrefixStoreRef checkpoint, bool capture, int outputs, uint64_t request) {
     SamplerCfg sampler; sampler.temp = 0; sampler.top_k = 0;
@@ -111,6 +111,9 @@ int main(int argc, char **argv) try {
     const Mode modes[]={{"fixed3-exact-maps","3","0","0"},
                         {"fixed2-buckets","2","0","1"},
                         {"fixed3-buckets","3","0","1"},
+                        {"fixed3-buckets-head1","3","0","1","1"},
+                        {"fixed2-buckets-head1","2","0","1","1"},
+                        {"adaptive3-buckets-head1","3","1","1","1"},
                         {"adaptive3-no-confidence-buckets","3","1","1"},
                         {"fixed4-buckets","4","0","1"},
                         {"fixed5-buckets","5","0","1"},
@@ -134,6 +137,7 @@ int main(int argc, char **argv) try {
         const auto &mode=selected[repeat%2?mode_count-1-pos:pos];
         setting("LUCE_DS4_SPEC_Q",mode.width); setting("LUCE_DS4_ADAPTIVE_WIDTH",mode.adaptive);
         setting("LUCE_DS41_PAGED_MAP_BUCKETS",mode.buckets);
+        setting("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS",mode.head_groups);
         auto result=run(*engine,prompt,checkpoint,false,outputs,2000+repeat*mode_count+pos);
         result["mode"]=mode.name; result["repeat"]=repeat;
         const auto tokens=result.at("tokens").get<std::vector<int32_t>>();
