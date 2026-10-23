@@ -1,0 +1,9 @@
+{"q":2,"candidates":1024,"production_chain_matches":1,"positions":1,"gold":[3,4095],"proposal":[3,4095]}
+{"q":2,"candidates":4096,"production_chain_matches":1,"positions":1,"gold":[3,4095],"proposal":[3,4095]}
+{"q":3,"candidates":1024,"production_chain_matches":2,"positions":2,"gold":[3,4095,17],"proposal":[3,4095,17]}
+{"q":3,"candidates":4096,"production_chain_matches":2,"positions":2,"gold":[3,4095,17],"proposal":[3,4095,17]}
+{"q":5,"candidates":1024,"production_chain_matches":4,"positions":4,"gold":[3,4095,17,4095,17],"proposal":[3,4095,17,4095,17]}
+{"q":5,"candidates":4096,"production_chain_matches":4,"positions":4,"gold":[3,4095,17,4095,17],"proposal":[3,4095,17,4095,17]}
+{"q":3,"candidates":0,"production_fused_component_wall_ms":0.270760,"repetitions":20}
+{"q":3,"candidates":1024,"production_fused_component_wall_ms":0.387421,"repetitions":20}
+{"q":3,"candidates":4096,"production_fused_component_wall_ms":0.883003,"repetitions":20}
