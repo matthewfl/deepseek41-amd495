@@ -50,6 +50,8 @@ def main():
     parser.add_argument('--decode-target', type=float, default=15.0)
     parser.add_argument('--prefill-target', type=float, default=0.0)
     parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
+    parser.add_argument('--capture-ffn-routes', type=Path,
+                        help='one untimed post-benchmark capture of typed expert routes')
     parser.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
     parser.add_argument('--capture-draft-count', type=int, default=1,
                         help='capture 1..64 short continued requests with one model load')
@@ -114,6 +116,12 @@ def main():
         if (capture/'arm').exists():
             parser.error('capture directory is already armed')
         env['LUCE_DS41_INDEXER_CAPTURE_DIR'] = str(capture)
+    if args.capture_ffn_routes:
+        route_capture = args.capture_ffn_routes.expanduser().resolve()
+        route_capture.mkdir(parents=True, exist_ok=True)
+        if any((route_capture / name).exists() for name in ('arm', 'claimed', 'metadata.json')):
+            parser.error('FFN route capture directory has already been used')
+        env['LUCE_DS41_FFN_ROUTE_CAPTURE_DIR'] = str(route_capture)
     application = config.command(binary)
     if args.profile_sdk:
         sdk = args.profile_sdk.expanduser().resolve()
@@ -237,6 +245,25 @@ def main():
                 continued=cold_messages+[{'role':'assistant','content':cold['generated_text']},
                                         {'role':'user','content':'Continue your explanation.'}]
                 continuation=run('continued64k',continued,64,65536,True)
+                record['timed_metrics']=get_json(url+'/metrics')
+                if args.capture_ffn_routes:
+                    (route_capture/'arm').touch()
+                    diagnostic_messages=continued+[
+                        {'role':'assistant','content':continuation['generated_text']},
+                        {'role':'user','content':'Give another concrete example.'}]
+                    diagnostic=run('ffn_route_diagnostic',diagnostic_messages,8,65536,True)
+                    diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
+                    record['ffn_route_capture_dir']=str(route_capture)
+                    if not (route_capture/'metadata.json').exists():
+                        raise RuntimeError('post-timing FFN route diagnostic did not capture routes')
+                    record['ffn_route_capture_metadata']=json.loads((route_capture/'metadata.json').read_text())
+                    captured=record['ffn_route_capture_metadata']
+                    if (captured.get('schema') != 'ds41-typed-ffn-routes-v1'
+                            or captured.get('success') is not True
+                            or captured.get('layers') != 40
+                            or captured.get('q') not in (2,3,4,5)):
+                        raise RuntimeError('FFN route diagnostic did not capture a complete verification round')
+                    save()
                 if args.capture_indexer:
                     (capture/'arm').touch()
                     diagnostic_messages=continued+[
