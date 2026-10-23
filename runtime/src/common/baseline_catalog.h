@@ -4,6 +4,7 @@
 // on demand, with invocation leases protecting every submitted GPU reader.
 #pragma once
 #include "pinned_owner_pool.h"
+#include "pinned_shared_owner.h"
 #include "expert_demand_queue.h"
 #include "baseline_residency_policy.h"
 #include <algorithm>
@@ -418,6 +419,41 @@ public:
         wake_.notify_all();
       }
     });
+  }
+  // Proof only: no loading, waiting, drain grant or residency-policy mutation.
+  // Keep this object alive through GPU completion. The caller callbacks must
+  // be nonblocking and must not reenter the catalog. Allocation is charged to
+  // the existing locked metadata pool, including the shared control block.
+  struct ResidentSnapshot {
+    uint64_t generation = 0;
+    size_t resident_bytes = 0;
+    std::pmr::vector<std::shared_ptr<Group>> groups;
+    explicit ResidentSnapshot(std::pmr::memory_resource *memory) : groups(memory) {}
+    size_t metadata_payload_bytes() const noexcept {
+      return sizeof(*this) + groups.capacity() * sizeof(std::shared_ptr<Group>);
+    }
+  };
+  std::shared_ptr<const ResidentSnapshot> try_resident_snapshot(
+      const std::function<bool()> &cancelled = {},
+      const std::function<bool(int,size_t)> &accepts_group = {}) const noexcept {
+    try {
+      if (cancelled && cancelled()) return {};
+      std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+      if (!lock || stop_ || fatal_ || requested_ || drained_ || !worker_.joinable() ||
+          !status_.ready || status_.reason != Reason::ready || status_.missing_groups ||
+          entries_.empty()) return {};
+      auto result = pinned_shared_owner<ResidentSnapshot>(pool_, pool_->resource());
+      result->groups.reserve(entries_.size());
+      for (const auto &entry : entries_) {
+        if ((cancelled && cancelled()) || !entry.owner || !entry.owner->resident() ||
+            (accepts_group && !accepts_group(entry.layer,entry.group))) return {};
+        result->groups.emplace_back(entry.owner);
+      }
+      if (cancelled && cancelled()) return {};
+      result->generation = status_.generation;
+      result->resident_bytes = resident_bytes_;
+      return result;
+    } catch (...) { return {}; } // Optional proof failure always falls back eagerly.
   }
   bool ready() const { return poll_status().ready; }
   bool has_missing_groups() const noexcept { return missing_.load(std::memory_order_acquire); }

@@ -26,6 +26,7 @@ endforeach()
 ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_convergence.cpp)
 
 ds41_cpu_test(ds41-ffn-route-capture tests/runtime/check_ffn_route_capture.cpp)
+ds41_cpu_test(ds41-resident-graph-lease tests/runtime/check_resident_graph_lease.cpp)
 
 ds41_cpu_test(ds41-official-source-hash tests/runtime/check_official_source_hash.cpp)
 target_link_libraries(ds41-official-source-hash PRIVATE ds41_checkpoint)

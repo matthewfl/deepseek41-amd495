@@ -10,6 +10,7 @@
 #include "../common/pinned_owner_pool.h"
 #include "../common/optional_workspace_loans.h"
 #include "../common/pinned_shared_owner.h"
+#include "../common/resident_published_roster.h"
 #include "../common/vmm_baseline_catalog.h"
 #include "../common/canonical_expert_file.h"
 #include "adaptive_hot_policy.h"
@@ -582,6 +583,25 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         }
         require_execution_ready();
     }
+    // Optional invocation-scoped ownership proof, not an inspection freeze.
+    // Caller must retain through its completion event; destruction does not fence.
+    struct ResidentGraphLease : common::ResidentPublishedRoster {
+        std::shared_ptr<AdaptiveMixedRegistry> registry;
+        std::shared_ptr<const common::VmmBaselineCatalog::ResidentSnapshot> baseline;
+        ResidentGraphLease(std::shared_ptr<AdaptiveMixedRegistry> owner,
+                           std::pmr::memory_resource *memory)
+            : common::ResidentPublishedRoster(memory), registry(std::move(owner)) {}
+        size_t metadata_payload_bytes() const noexcept {
+            return sizeof(*this) + owned.capacity()*sizeof(std::shared_ptr<const void>) +
+                epochs.capacity()*sizeof(LayerEpoch) +
+                (baseline ? baseline->metadata_payload_bytes() : 0);
+        }
+    };
+    // Call on the inference owner AFTER ordinary before_graph publication.
+    // No source IO, GPU wait, journal copy or publication suppression. Returns
+    // empty on contention, pressure, cancellation, missing groups or metadata denial.
+    std::shared_ptr<const ResidentGraphLease> try_resident_graph_lease(
+        hipStream_t stream, const std::function<bool()> &cancelled = {}) noexcept;
     struct PrefillLayerSnapshot {
         std::shared_ptr<const void> lease;
         uint64_t epoch = 0; // Zero is the valid original compact checkpoint epoch.

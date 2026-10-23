@@ -34,6 +34,42 @@ void AdaptiveMixedRegistry::bind_demand_backend(ggml_backend_t backend) {
     demand_bound_.store(true, std::memory_order_release);
 }
 
+std::shared_ptr<const AdaptiveMixedRegistry::ResidentGraphLease>
+AdaptiveMixedRegistry::try_resident_graph_lease(
+    hipStream_t stream, const std::function<bool()> &cancelled) noexcept {
+    try {
+        if (!stream || owner_ != std::this_thread::get_id() || stream_ != stream ||
+            (owner_freeze_ && (owner_freeze_->purpose == TransactionPurpose::inspection ||
+                               owner_freeze_->keep_journal)) || inference_poisoned() || mtp_transition_.load() ||
+            maintenance_state_->stopping.load() || !maintenance_state_->foreground.load() ||
+            (cancelled && cancelled())) return {};
+        owner(stream); // Validate the ordinary owner/device/stream contract.
+        std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+        if (!lock || pressure_.severe || pressure_.pause_promotions) return {};
+        const auto catalog = std::atomic_load(&baseline_catalog_);
+        if (!catalog || layers_.empty()) return {}; // No unproved non-VMM shortcut.
+        const size_t groups_per_layer = (size_t(experts_)+baseline_group_experts_-1)/baseline_group_experts_;
+        auto baseline = catalog->try_resident_snapshot(cancelled,
+            [&](int layer,size_t group) { return layers_.count(layer) && group < groups_per_layer; });
+        if (!baseline || baseline->groups.size() != layers_.size()*groups_per_layer) return {};
+        auto result = common::pinned_shared_owner<ResidentGraphLease>(
+            owner_pool_, shared_from_this(), owner_pool_->resource());
+        result->baseline = std::move(baseline);
+        size_t owned = 0;
+        for (const auto &entry : layers_)
+            for (const auto &version : entry.second->active) owned += bool(version.storage);
+        result->owned.reserve(owned);
+        result->epochs.reserve(layers_.size());
+        for (const auto &entry : layers_) {
+            const auto &layer = *entry.second;
+            if (!result->add_layer(entry.first,layer.epoch,layer.pointers,layer.formats,
+                                   layer.active,[&] { return cancelled && cancelled(); })) return {};
+        }
+        if (cancelled && cancelled()) return {};
+        return result;
+    } catch (...) { return {}; }
+}
+
 bool AdaptiveMixedRegistry::execution_ready() const noexcept {
     if (inference_poisoned() || maintenance_state_->stopping.load() || mtp_transition_.load())
         return false;
