@@ -66,6 +66,8 @@ int main(int argc, char **argv) {
                            nullptr, true});
             need(ctx, "graph metadata allocation failed");
             auto *w = ggml_new_tensor_3d(ctx, type, k, m, groups);
+            // Retain checkpoint identity for explicitly armed backend diagnostics.
+            ggml_set_name(w, argv[2]);
             auto *activation = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, k, tokens, groups);
             auto *buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
             need(buffer, "probe tensor allocation failed");
