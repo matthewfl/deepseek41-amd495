@@ -56,7 +56,9 @@ int main(int argc, char **argv) {
         if (draft.block_size != block || draft.n_target_layers != layers ||
             draft.core.n_embd != width)
             throw std::runtime_error("artifact dimensions differ from capture");
-        std::vector<float> hidden, confidence;
+        // Match HIP serving policy; the raw loader intentionally leaves this unset.
+    draft.flash_attention = true;
+    std::vector<float> hidden, confidence;
         if (!deepseek4_dspark_draft_forward(backend, draft, noise.data(), features.data(), context,
                                             position, hidden, &confidence))
             throw std::runtime_error("standalone draft forward failed");
