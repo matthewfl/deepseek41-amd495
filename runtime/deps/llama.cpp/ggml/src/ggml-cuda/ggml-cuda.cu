@@ -5934,6 +5934,7 @@ static int ggml_cuda_try_rms_norm_rope_f16(ggml_backend_cuda_context & ctx, ggml
     const int i_cpy = next(i_rope + 1); if (i_cpy >= n) return -1;
     ggml_tensor * cpy = cgraph->nodes[i_cpy];
     if (rope->op != GGML_OP_ROPE || cpy->op != GGML_OP_CPY) return -1;
+    if (((const int32_t *) rope->op_params)[15] != 0) return -1;
 
     const ggml_tensor * x = norm->src[0];
     const ggml_tensor * w = mul->src[1];
@@ -6048,6 +6049,7 @@ static int ggml_cuda_try_cont_into_mmvq(ggml_backend_cuda_context & ctx, ggml_cg
 static bool ggml_cuda_try_rope_q8(ggml_backend_cuda_context & ctx, ggml_cgraph * cgraph, int i) {
     const ggml_tensor * rope = cgraph->nodes[i];
     const ggml_tensor * x = rope->src[0];
+    if (((const int32_t *) rope->op_params)[15] != 0) return false;
     const int mode = ((const int32_t *) rope->op_params)[2];
     if ((mode & ~GGML_ROPE_TYPE_TAIL) != GGML_ROPE_TYPE_NORMAL || rope->src[2] != nullptr ||
         rope->type != GGML_TYPE_F32 || x->type != GGML_TYPE_F32 || !ggml_is_contiguous(rope) ||

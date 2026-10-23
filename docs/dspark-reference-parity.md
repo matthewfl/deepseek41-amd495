@@ -254,3 +254,35 @@ rotation. At positions near 65K their finite-precision results differ; later
 quantization thresholds can amplify that difference. No RoPE arithmetic was
 changed by these diagnostics. Evidence:
 `native-linear1-rms0-attention-taps/primitive-comparison.json`.
+
+## Device-correct reference RoPE qualification
+
+A later audit found that the diagnostic reference initially constructed rotary
+frequencies on CPU before copying them to GPU. Official generation constructs
+them on the default GPU device. The retained `reference-gpu-rope/` run corrects
+this oracle; earlier CPU-frequency full-network error percentages are historical
+and must not be compared directly with this corrected oracle.
+
+The private reference-Linear mode now selects an FP32-frequency branch of the
+existing NORMAL/TAIL RoPE operator for DSpark only. It uses reciprocal FP32
+powers, FP32 position multiplication and direct `sinf`/`cosf`, matching the
+official equation. The reserved final RoPE parameter selects this arithmetic;
+ordinary/main-model nodes remain zero and retain the existing FP64 path.
+Fusions that assume the old arithmetic do not consume these reference nodes.
+No new operator or GPU kernel family is introduced.
+
+`ds41-bench-dspark-rope` applies both arithmetic modes to the same actual
+163,840-element query projection. Against official GPU-generated frequencies,
+the existing mode has 2,464 BF16 output mismatches and 0.13575% relative L2
+error. The reference mode has **zero mismatches and zero absolute error**.
+Evidence: `~/llm-lab/cache/dspark-reference-20261022/rope-tiny.jsonl`.
+
+On the complete captured draft, corrected-oracle normalized hidden error is
+12.453% for original arithmetic, 9.769% for reference Linears with old RoPE,
+and 9.324% with reference Linears and reference RoPE. The first block's KV is
+now bitwise exact; context KV differs by 0.123%, raw attention by 0.101%,
+post-attention FP8 simulation by 0.349%, and output-A by 0.610%. Final first
+attention output error is 1.698%. Thus this direct arithmetic port closes a
+verified primitive gap, but does not establish complete drafter parity or
+serving throughput. Outputs are finite; the default numerical path is retained.
+Evidence: `native-reference-fp32-rope/reference-comparison.json`.

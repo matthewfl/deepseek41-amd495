@@ -15602,6 +15602,22 @@ static ggml_tensor * dspark_reference_fp8_qat(ggml_context *ctx, ggml_tensor *va
         ? ggml_ds41_dspark_fp8_qat(ctx, ggml_cont(ctx, value)) : value;
 }
 
+// Use the existing NORMAL/TAIL RoPE operator with its reserved final parameter.
+// Only DSpark private reference qualification sets it; main-model nodes stay zero.
+static ggml_tensor * dspark_reference_rope(ggml_tensor *rope) {
+    if (dspark_reference_linears()) {
+        const int32_t reference_fp32 = 1;
+        static_assert(GGML_MAX_OP_PARAMS >= 16 * sizeof(int32_t));
+        ggml_tensor *operation = rope;
+        while (operation->op == GGML_OP_RESHAPE || operation->op == GGML_OP_VIEW)
+            operation = operation->src[0];
+        if (operation->op != GGML_OP_ROPE)
+            throw std::logic_error("DSpark reference precision requires a RoPE operation");
+        operation->op_params[15] = reference_fp32;
+    }
+    return rope;
+}
+
 static ggml_tensor * dspark_linear_input(ggml_context *ctx, ggml_tensor *weight, ggml_tensor *input) {
     if (!dspark_reference_linears()) return input;
     input = dspark_bf16_round(ctx, input);
@@ -15710,18 +15726,18 @@ static ggml_tensor * build_dspark_attention(
     if (w.attn_q_head_norm) {
         q = ggml_rms_norm(ctx, q, eps);                           // per-head unweighted (V4)
     }
-    q = build_tail_rope_3d(ctx, q, pos_block, n_rot, head_dim, n_head, block,
+    q = dspark_reference_rope(build_tail_rope_3d(ctx, q, pos_block, n_rot, head_dim, n_head, block,
                            rope_freq, rope_scale, rope_ext, rope_attn,
-                           w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
+                           w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig));
 
     q = dspark_bf16_round(ctx, q);
     debug("q_rope", q);
 
     // ── KV: block positions ─────────────────────────────────────────
     ggml_tensor * kv_b = dspark_norm(ctx, dspark_linear(ctx, L.attn_kv, cur), L.attn_kv_a_norm, eps);
-    kv_b = build_tail_rope_2d(ctx, kv_b, pos_block, n_rot, head_dim, block,
+    kv_b = dspark_reference_rope(build_tail_rope_2d(ctx, kv_b, pos_block, n_rot, head_dim, block,
                               rope_freq, rope_scale, rope_ext, rope_attn,
-                              w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
+                              w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig));
 
     kv_b=dspark_reference_fp8_qat(ctx,kv_b);
     debug("kv_block", kv_b);
@@ -15733,9 +15749,9 @@ static ggml_tensor * build_dspark_attention(
         ggml_tensor * kv_c = cached_ctx_kv;
         if (!kv_c) {
             kv_c = dspark_norm(ctx, dspark_linear(ctx, L.attn_kv, main_x), L.attn_kv_a_norm, eps);
-            kv_c = build_tail_rope_2d(ctx, kv_c, pos_ctx, n_rot, head_dim, ctx_len,
+            kv_c = dspark_reference_rope(build_tail_rope_2d(ctx, kv_c, pos_ctx, n_rot, head_dim, ctx_len,
                                       rope_freq, rope_scale, rope_ext, rope_attn,
-                                      w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
+                                      w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig));
         }
         // Cached context already went through the same reference QAT stage.
         if(!cached_ctx_kv)kv_c=dspark_reference_fp8_qat(ctx,kv_c);
@@ -15802,9 +15818,9 @@ static ggml_tensor * build_dspark_attention(
     context = dspark_bf16_round(ctx, context);
     context = ggml_reshape_3d(ctx, context, head_dim, n_head, block);
     debug("attention_raw", context);
-    context = build_tail_rope_3d(ctx, context, neg_block, n_rot, head_dim, n_head, block,
+    context = dspark_reference_rope(build_tail_rope_3d(ctx, context, neg_block, n_rot, head_dim, n_head, block,
                                  rope_freq, rope_scale, rope_ext, rope_attn,
-                                 w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
+                                 w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig));
     context=dspark_reference_fp8_qat(ctx,context);
     debug("attention_post_qat", context);
     ggml_tensor * attn_out = ggml_reshape_2d(ctx, context, head_dim * n_head, block);
@@ -16009,11 +16025,11 @@ static bool dspark_build_context_projection_graph(DsparkContextKvGraph &G,
         ggml_tensor * kv = dspark_norm(
             G.ctx, dspark_linear(G.ctx, L.attn_kv, main_x),
             L.attn_kv_a_norm, w.rms_eps);
-        kv = build_tail_rope_2d(
+        kv = dspark_reference_rope(build_tail_rope_2d(
             G.ctx, kv, G.positions, w.n_rot, head_dim, n_cols,
             w.rope_freq_base, 1.0f, 0.0f, 1.0f,
             w.rope_yarn_beta_fast, w.rope_yarn_beta_slow,
-            (int) w.rope_orig_ctx);
+            (int) w.rope_orig_ctx));
         kv=dspark_reference_fp8_qat(G.ctx,kv);
         kv = ggml_reshape_3d(G.ctx, kv, head_dim, n_cols, 1);
         stacked = stacked ? ggml_concat(G.ctx, stacked, kv, 2) : kv;

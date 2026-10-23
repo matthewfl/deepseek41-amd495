@@ -104,7 +104,8 @@ static __global__ void rope_norm(const T *            x,
                                  const float *        freq_factors,
                                  const int64_t *      row_indices,
                                  const int            set_rows_stride,
-                                 const int            rot_offset) {
+                                 const int            rot_offset,
+                                 const float          reference_fp32_base) {
     const int i0 = 2*(blockDim.y*blockIdx.y + threadIdx.y);
 
     if (i0 >= ne00) {
@@ -145,14 +146,21 @@ static __global__ void rope_norm(const T *            x,
     }
     const int j0 = i0 - rot_offset;
 
-    const double theta_base = rope_theta_fp64(pos[i2], theta_scale, j0/2);
-
-    const float freq_factor = has_ff ? freq_factors[j0/2] : 1.0f;
-
     float cos_theta;
     float sin_theta;
-
-    rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, j0, ext_factor, attn_factor, cos_theta, sin_theta);
+    if (reference_fp32_base != 0.0f) {
+        // Official DSpark: reciprocal pow frequencies and position product
+        // both rounded in FP32 before trigonometry. No FP64 angle reduction.
+        const float frequency = 1.0f / powf(reference_fp32_base, float(j0) / float(n_dims));
+        const float phase = float(pos[i2]) * frequency;
+        cos_theta = cosf(phase);
+        sin_theta = sinf(phase);
+        if (!forward) sin_theta = -sin_theta;
+    } else {
+        const double theta_base = rope_theta_fp64(pos[i2], theta_scale, j0/2);
+        const float freq_factor = has_ff ? freq_factors[j0/2] : 1.0f;
+        rope_yarn<forward>(theta_base/freq_factor, freq_scale, corr_dims, j0, ext_factor, attn_factor, cos_theta, sin_theta);
+    }
 
     const float x0 = x[ix + 0];
     const float x1 = x[ix + 1];
@@ -646,6 +654,7 @@ static void rope_norm_cuda(const T *            x,
                            const int64_t *      row_indices,
                            const int            set_rows_stride,
                            const int            rot_offset,
+                           const bool           reference_fp32,
                            cudaStream_t         stream) {
     GGML_ASSERT(ne00 % 2 == 0);
     const dim3 block_dims(1, CUDA_ROPE_BLOCK_SIZE, 1);
@@ -657,11 +666,13 @@ static void rope_norm_cuda(const T *            x,
     if (freq_factors == nullptr) {
         rope_norm<forward, false><<<block_nums, block_dims, 0, stream>>>(
             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
-            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride, rot_offset);
+            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride, rot_offset,
+            reference_fp32 ? freq_base : 0.0f);
     } else {
         rope_norm<forward, true><<<block_nums, block_dims, 0, stream>>>(
             x, dst, ne00, ne01, ne02, s01, s02, s03, s1, s2, s3, n_dims, pos, freq_scale, ext_factor,
-            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride, rot_offset);
+            attn_factor, corr_dims, theta_scale, freq_factors, row_indices, set_rows_stride, rot_offset,
+            reference_fp32 ? freq_base : 0.0f);
     }
 }
 
@@ -888,6 +899,12 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
     memcpy(&beta_slow,   (int32_t *) dst->op_params + 10, sizeof(float));
     memcpy(&sections.v,  (int32_t *) dst->op_params + 11, sizeof(int)*4);
 
+    // Reserved final op parameter: private DSpark reference qualification.
+    const bool reference_fp32 = ((const int32_t *) dst->op_params)[15] == 1;
+    if (reference_fp32) {
+        GGML_ASSERT((mode & ~GGML_ROPE_TYPE_TAIL) == GGML_ROPE_TYPE_NORMAL);
+        GGML_ASSERT(freq_scale == 1.0f && ext_factor == 0.0f && attn_factor == 1.0f && dst->src[2] == nullptr);
+    }
     const bool is_tail = mode & GGML_ROPE_TYPE_TAIL;
     const int  mode_base = mode & ~GGML_ROPE_TYPE_TAIL;
     const bool is_neox = mode_base & GGML_ROPE_TYPE_NEOX;
@@ -964,17 +981,17 @@ void ggml_cuda_op_rope_impl(ggml_backend_cuda_context & ctx,
             rope_norm_cuda<forward, float, float>((const float *) src0_d, (float *) dst_d, ne00, ne01, ne02, s01, s02,
                                                   s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
                                                   ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
-                                                  set_rows_stride, rot_offset, stream);
+                                                  set_rows_stride, rot_offset, reference_fp32, stream);
         } else if (src0->type == GGML_TYPE_F32 && dst_type == GGML_TYPE_F16) {
             rope_norm_cuda<forward, float, half>((const float *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
                                                  s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
                                                  ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
-                                                 set_rows_stride, rot_offset, stream);
+                                                 set_rows_stride, rot_offset, reference_fp32, stream);
         } else if (src0->type == GGML_TYPE_F16 && dst_type == GGML_TYPE_F16) {
             rope_norm_cuda<forward, half, half>((const half *) src0_d, (half *) dst_d, ne00, ne01, ne02, s01, s02,
                                                 s03, s1, s2, s3, n_dims, nr, pos, freq_scale, freq_base,
                                                 ext_factor, attn_factor, corr_dims, freq_factors, row_indices,
-                                                set_rows_stride, rot_offset, stream);
+                                                set_rows_stride, rot_offset, reference_fp32, stream);
         } else {
             GGML_ABORT("fatal error");
         }
