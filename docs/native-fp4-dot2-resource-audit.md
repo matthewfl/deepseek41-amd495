@@ -54,3 +54,41 @@ The script extracts the existing gfx1151 object with LLVM tools, records binary
 and object SHA256, and reports resources/static instructions. It performs no
 compilation or GPU work. Checked-in summary:
 [expert-native-dot2-resource-audit-2026-10-23.json](evidence/expert-native-dot2-resource-audit-2026-10-23.json).
+
+## Repair and controlled followup
+
+Experimental source repair is preserved separately on `perf/ffn17`, commit
+`ce5bb3d`. It replaces `wb[2]` with named Blocks,
+processes each row through a compile-time helper, and declares the actual128
+thread launch bound. Before any GPU run the same resource audit confirmed:
+
+| Candidate kernel | VGPR | SGPR | LDS | Private | Spills | Max workgroup |
+|---|---:|---:|---:|---:|---:|---:|
+| Repaired gate/up | 191 | 34 | 0 | 0 | 0/0 | 128 |
+| Repaired down | 110 | 25 | 0 | 0 | 0/0 | 128 |
+
+Only after this check did the same eight-case full-pipeline/oracle screen run.
+It completed exit0 with an empty error log. Normal q3 native candidate fell
+from the original12.783ms to3.877ms, confirming a major implementation defect.
+However it still lost against its interleaved baseline2.059ms (0.531x).
+Normal q3 one-native/18-route mixed measured1.082ms baseline versus1.209ms
+candidate (0.895x). At q2 all-native the result was1.359ms versus2.527ms;
+one-native/12 routes was0.768ms versus0.925ms. Scale-extreme q3 native was
+2.005ms versus5.365ms.
+
+All GPU encoding checks passed again. Finite normal baseline/candidate NMSE
+remained<=4.28705e-11; candidate/F64 oracle NMSE<=1.66617e-10; nonfinite
+category mismatches remained zero. Extreme matrices include a NaN scale in
+every native row, so their zero finite NMSE does not qualify isolated finite
+scale extremes. No teacher or end-to-end quality claim is made.
+
+The repaired implementation is unsuitable for integration. The fair conclusion
+is narrower than rejecting the underlying instruction or algorithm: its191
+VGPR gate/up, FP8 conversion/control-flow work and changed accumulation
+scheduling still outweigh the packed-dot benefit. No runtime counters were
+collected to assign exact fractions to those costs. No further GPU tuning was
+performed after this justified repair.
+
+Raw repaired output and resource summary:
+[expert-native-dot2-repaired-2026-10-23.csv](evidence/expert-native-dot2-repaired-2026-10-23.csv),
+[expert-native-dot2-repaired-resources-2026-10-23.json](evidence/expert-native-dot2-repaired-resources-2026-10-23.json).
