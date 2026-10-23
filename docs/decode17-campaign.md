@@ -1,5 +1,41 @@
 # 64K decode 17 TPS campaign
 
+## Current decision (2026-10-23)
+
+The goal is **not met**. The latest complete normal HTTP qualification is
+[`decode17-normal-eager-replay-q3-v2`](measurements/decode17-q3-replay-v2-normal-2026-10-23.json):
+512.739 TPS cold prefill, 13.917 TPS cold sustained decode and 12.482 TPS
+continued sustained decode. It executed 86 actual HIP replays without fallback;
+GDB shutdown was clean, retained KV was reused and process swap was zero.
+Later component tests are not replacement end-to-end performance figures.
+
+The follow-up model-free screens found no substantial replacement kernel:
+
+- [Native-row BF16 WMMA](measurements/mxfp8-bf16-wmma-2026-10-23/README.md)
+  passed its numerical screen but was much slower than native MXFP8.
+- [Integer IQ2 WMMA and allocation origin](iq2-wmma-and-allocation-origin-screen.md)
+  rejected the WMMA prototype and found no large NonCoherent-memory penalty.
+- [Native route grid caps](native-empty-route-grid-screen.md) preserved outputs
+  but regressed active routes; the entire empty-route stage is only a few ms.
+- [Gufo IQ2 row-group reuse](gufo-iq2-rowgroup-reuse-screen.md) retained this
+  engine's per32 Q8_1 activation precision and passed the numerical screen,
+  but regressed compact/mixed full pipelines. These prototypes are diagnostic
+  sources only; they are not production dispatches.
+
+The [existing fused router](router-fusion-screen.md) is a proven bitexact
+component improvement of roughly 0.7–1.2 ms per forty-layer round. The qualifier
+now exposes `--fused-router 1`, default off. Its combined normal-serving impact
+has not yet been measured. It cannot close the gap by itself.
+
+The remaining parallel proposer experiment uses a separate diagnostic copy of
+the drafter with dense Q4_K weights, first testing captured inputs offline.
+The target checkpoint and strict target verification remain unchanged. This
+does not establish a speedup: drafter quantization can reduce proposal
+acceptance, and its measured benefit must exceed that loss before integration.
+No new full-target load is justified solely to retest a rejected component.
+The completion notification remains withheld until both throughput targets
+and the qualification requirements below actually pass.
+
 ## Goal and acceptance
 
 Reach at least **17 sustained decode tokens/s at 64K context**, while a complete
