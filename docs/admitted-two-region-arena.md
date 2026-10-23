@@ -1,4 +1,4 @@
-Opt-in HIP eager scratch arena
+# Opt-in HIP eager scratch arena
 
 `GGML_CUDA_EAGER_POOL_ARENA=1` selects a bounded two-region scratch arena only for producer-qualified gfx1151 eager graphs. Unset/0 retains the legacy pool. This changes allocation placement, not kernels, arithmetic, graph topology, cache policy or model quality.
 
@@ -15,3 +15,29 @@ flock /home/llm-server/.cache/ds41-gpu.lock python3 tools/check_two_region_pool.
 ```
 
 The helper compiles the changed backend TU and links existing libraries without rewriting them. The fixture covers the real graph sizing producer's two Q8 matmul retained sum, actual producer memo creation/retirement, ten graph boundaries, retained/transient separation, same-address stream-ordered queued-reader reuse, region overflow, unchanged48MiB physical cap, unsupported fallback and idle budget removal. CPU planner coverage includes adversarial free order, invalid frees, live-owner boundary rejection, zero/overflow sizes and injected metadata allocation failure. Full native maintained fixtures are still required after integration because the isolated pool fixture does not execute the separately compiled MMVQ kernels.
+
+## Integrated native validation
+
+The root native build completed with32 build threads. The existing attention,
+WMMA MTP state and eager-budget fixtures passed (16.23s total). Those tests
+validate the reference paths; merely setting the arena flag does not install
+an admitted pool budget in a fixture.
+
+The new `ds41-gpu-admitted-arena` fixture installs that budget and exercises
+actual graph execution with separately compiled Q8 MMVQ and MXFP8-to-BF16
+conversion kernels. It passed in0.36s. Outputs match exactly across default
+unset, enabled, repeated enabled, and disabled modes. Actual arena activation,
+physical charge within the8MiB cap, retained memo sizing and unsupported-graph
+fallback are asserted. The independent CPU planner test also passes.
+
+Two fixture defects were corrected before this pass: private backend feature
+definitions must match when inspecting its internal context, and the analytic
+numeric reference must use the stored quantized weights rather than assuming
+all-ones weights remain exactly one. The latter reference allows normal
+activation quantization rounding; the arena-versus-reference comparison still
+requires exact output equality.
+
+Root logs are in `~/.cache/ds41-runs/decode17-arena-native-reference-tests.log`
+and `decode17-arena-native-tests-oracle.log`. A normal64K q3 HTTP qualification
+is now running in `decode17-normal-arena-split5-draft1024-q3/`. No serving speed
+gain is established until that run completes.
