@@ -133,3 +133,13 @@ target_compile_definitions(ds41-gpu-top-k-cub-sizing PRIVATE
 
 # Actual metadata reuse through alternating graph widths and native captures.
 ds41_gpu_fixture(ds41-gpu-reusable-graph-metadata tests/runtime/check_reusable_graph_metadata_gpu.cpp)
+
+add_test(NAME ds41-gpu-paged-map-buckets COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
+set_tests_properties(ds41-gpu-paged-map-buckets PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT
+    "DS41_PAGED_TARGET_64K=1;DS41_PAGED_MAP_BUCKET_TEST=1;LUCE_DS41_PAGED_MAP_BUCKETS=1;GGML_CUDA_MLA_STREAM_TOPK=1;GGML_CUDA_MLA_STREAM_WMMA=1")
+add_test(NAME ds41-gpu-verification-map-bucket-topology COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-verification-topology>")
+set_tests_properties(ds41-gpu-verification-map-bucket-topology PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PAGED_MAP_BUCKET_TEST=1")

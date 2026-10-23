@@ -20,8 +20,8 @@ void check_zero_pages(const DeepSeek4PagedCache & cache, const std::vector<int32
     }
 }
 void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
-                        ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel) {
-    constexpr int initial_position = 65535, context = initial_position + 5;
+                        ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel, int width = 3) {
+    constexpr int initial_position = 65535, context = initial_position + 16;
     constexpr int stride = (context + 127) / 128;
     DeepSeek4PagedCache cache;
     assert(create_deepseek4_paged_cache(backend, weights, 2, context, 2 * stride, cache));
@@ -40,8 +40,8 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         return admission.slot;
     };
     const int slot = admit(69), reference_slot = admit(102);
-    const int32_t tokens[]{4, 5, 6};
-    auto reference_lease = manager->reserve_target_round(reference_slot, tokens, 3);
+    const int32_t tokens[]{4, 5, 6, 4, 5};
+    auto reference_lease = manager->reserve_target_round(reference_slot, tokens, width);
     assert(reference_lease);
     const auto & reference_blocks = reference_lease.block_table();
     const size_t rollback_bytes = deepseek4_paged_mtp_rollback_bytes(cache, 5);
@@ -53,7 +53,7 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     };
     auto reference_storage = allocate(rollback_bytes);
     DeepSeek4PagedMtpRollback reference_rollback;
-    reference_rollback.save(cache, reference_slot, initial_position, 3,
+    reference_rollback.save(cache, reference_slot, initial_position, width,
         reference_blocks.data(), reference_blocks.size(), reference_storage->data(),
         reference_storage->size());
     std::vector<unsigned char> other_state(deepseek4_paged_prefix_state_bytes(cache));
@@ -65,8 +65,8 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     };
     const auto before = journal();
     auto scratch = allocate(DeepSeek4PagedTargetRound::scratch_bytes(weights, cache, 2));
-    ds41_sample_row rows[3]{};
-    for (int i = 0; i < 3; ++i)
+    ds41_sample_row rows[5]{};
+    for (int i = 0; i < width; ++i)
         rows[i] = {69, uint64_t(initial_position + i), manager->slot(slot).handle.generation, 1};
     std::vector<float> actual_logits, actual_features, retained_logits;
     bool poisoned = false;
@@ -76,7 +76,7 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         DeepSeek4PagedTargetRound round(backend, 0, weights, cache, *manager, slot,
             {0, 1}, scratch, [&] { poisoned = true; });
         auto started = now();
-        assert(round.verify(tokens, 3, reinterpret_cast<const uint64_t *>(rows)));
+        assert(round.verify(tokens, width, reinterpret_cast<const uint64_t *>(rows)));
         verify_ms = std::chrono::duration<double, std::milli>(now() - started).count();
         {
             auto *runtime = static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
@@ -87,19 +87,19 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
                 for (int n = 0; n < ggml_graph_n_nodes(graph.sg.gf); ++n) {
                     auto *op = ggml_graph_node(graph.sg.gf, n);
                     if (std::strcmp(op->name, "ds41_consecutive_mapped_attention") != 0) continue;
-                    assert(op->op == GGML_OP_FLASH_ATTN_EXT && op->src[0]->ne[1] == 3);
-                    assert(op->src[1]->ne[1] == weights.n_swa + 2 && op->src[9]);
+                    assert(op->op == GGML_OP_FLASH_ATTN_EXT && op->src[0]->ne[1] == width);
+                    assert(op->src[1]->ne[1] == weights.n_swa + width - 1 && op->src[9]);
                     ++combined;
                 }
             }
-            const bool enabled = ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
+            const bool enabled = width >= 2 && width <= 3 && ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
             assert(enabled ? combined > 0 : combined == 0);
         }
 
-        actual_logits.assign(round.logits(), round.logits() + 3 * weights.n_vocab);
+        actual_logits.assign(round.logits(), round.logits() + width * weights.n_vocab);
         actual_features.assign(round.verification_features(),
-                                round.verification_features() + 3 * 2 * weights.n_embd);
+                                round.verification_features() + width * 2 * weights.n_embd);
         assert(manager->slot(slot).cur_pos == initial_position);
         started = now();
         if (cancel) assert(round.cancel());
@@ -156,9 +156,11 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         }
         return std::vector<float>(output, output + weights.n_vocab);
     };
-    for (int i = 0; i < 3; ++i) q1(i, true);
-    compare(actual_logits, reference_logits, "64K target q3 vs independent q1 logits");
-    compare(actual_features, reference_features, "64K target q3 vs independent q1 features");
+    const bool buckets = ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
+    if (buckets) setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "0", 1);
+    for (int i = 0; i < width; ++i) q1(i, true);
+    compare(actual_logits, reference_logits, "64K target qN vs independent q1 logits");
+    compare(actual_features, reference_features, "64K target qN vs independent q1 features");
     reference_rollback.restore(cache);
     std::vector<float> replayed;
     for (int i = 0; i < committed; ++i) {
@@ -169,7 +171,7 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     assert(reference_lease.commit(committed));
     auto continue_one = [&](int id, uint64_t request) {
         const int32_t token = 7;
-        const ds41_sample_row row{request, uint64_t(initial_position + committed),
+        const ds41_sample_row row{request, uint64_t(manager->slot(id).cur_pos),
                                   manager->slot(id).handle.generation, 1};
         DeepSeek4PagedTargetRound next(backend, 0, weights, cache, *manager, id,
             {0, 1}, scratch, [&] { poisoned = true; });
@@ -177,14 +179,41 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         assert(next.commit(1));
         return std::vector<float>(next.logits(), next.logits() + weights.n_vocab);
     };
+    if (buckets) setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
     const auto continuation = continue_one(slot, 69);
+    if (buckets) setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "0", 1);
     const auto reference_continuation = continue_one(reference_slot, 102);
+    if (buckets) setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
     compare(continuation, reference_continuation, "64K continuation after decision");
+    if (buckets) {
+        const auto bucket_graphs = [&] {
+            size_t count = 0;
+            auto *runtime = static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
+            for (const auto &graph : runtime->model.fused_verify_graph_cache.slots)
+                if (graph.built() && graph.shape_key.size() > 7 &&
+                    graph.shape_key[1] == 1 && graph.shape_key[5] == 1 &&
+                    graph.shape_key[7] == slot) ++count;
+            return count;
+        };
+        size_t before_reuse = 0;
+        for (int iteration = 0; iteration < 8; ++iteration) {
+            setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
+            const auto candidate = continue_one(slot, 69);
+            setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "0", 1);
+            const auto reference = continue_one(reference_slot, 102);
+            compare(candidate, reference, "64K reused bucket continuation");
+            if (iteration == 3) before_reuse = bucket_graphs();
+        }
+        setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
+        // Warm both ratio2 compressor parities after crossing both bucket
+        // boundary, then four rounds must reuse exactly those graph templates.
+        assert(bucket_graphs() == before_reuse);
+    }
     assert(!poisoned);
     std::fprintf(stderr,
-        "PASS synthetic64K position%d ratios2/128 retained%d cancel%d verify_ms%.3f commit_ms%.3f "
+        "PASS synthetic64K position%d q%d ratios%u/%u retained%d cancel%d verify_ms%.3f commit_ms%.3f "
         "cache_bytes%zu scratch_bytes%zu rollback_bytes%zu (component only, no prompt prefill)\n",
-        initial_position, retained, cancel, verify_ms, commit_ms,
+        initial_position, width, weights.compress_ratios[0], weights.compress_ratios[1], retained, cancel, verify_ms, commit_ms,
         ggml_backend_buffer_get_size(cache.buf), scratch->size(), rollback_bytes);
     reference_rollback.clear();
     reference_storage.reset();

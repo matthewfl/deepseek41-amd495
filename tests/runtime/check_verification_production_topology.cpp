@@ -11,6 +11,9 @@ using namespace luce::common;
 
 using ds41_fixture::same_topology;
 int main() {
+    setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
+    if (std::getenv("DS41_PAGED_MAP_BUCKET_TEST"))
+        setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
     setvbuf(stdout, nullptr, _IONBF, 0);
     auto backend = ggml_backend_cuda_init(0);
     assert(backend);
@@ -54,6 +57,7 @@ int main() {
             inputs.adaptive = true;
             inputs.hash_routing_loaded = {false, false};
             inputs.capture_layers = {0, 1};
+            inputs.bucket_history = !ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
             for (int q = 1; q <= 5; ++q) {
                 std::vector<int32_t> slots(size_t(q), 0);
                 std::vector<int64_t> positions;
@@ -63,12 +67,17 @@ int main() {
                 for (auto &layer : rows)
                     assert(prepare_deepseek4_gathered_lane_rows(slots.data(), positions.data(), q,
                                                                 blocks, 4, 8, ratio, layer));
+                if (!inputs.bucket_history)
+                    for (auto &layer : rows) for (auto &row : layer)
+                        if (row.compressed_history.size() > size_t(weights.n_indexer_top_k))
+                            assert(bucket_deepseek4_compressed_map(row, 256,
+                                cache.plan.physical_blocks * (128 / ratio)));
                 DeepSeek4FusedDecodeGraph production;
                 Ds4FusedVerifyCache::Extra extra;
                 std::vector<HashRoutingTableCpu> hash(2);
                 assert(ds4_build_fused_verify_graph(
                     mirrors, production, extra, backend, weights, nullptr, hc, output, hash, 0, q,
-                    true, inputs.capture_layers, nullptr, false, {}, &cache, &rows, true));
+                    true, inputs.capture_layers, nullptr, false, {}, &cache, &rows, inputs.bucket_history));
                 auto topology = ds4_build_metadata_verification(
                     metadata, cache, rows, ggml_backend_get_default_buffer_type(backend), inputs);
                 same_topology(production.sg.gf, topology->graph.sg.gf);

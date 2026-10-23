@@ -71,6 +71,7 @@ struct DeepSeek4GatheredLaneRows {
     int64_t raw_scatter = -1;
     int64_t compressed_scatter = -1;
     bool compressed_emitted = false;
+    bool compressed_map_includes_current = false;
 };
 
 // Convert the configured pool capacity into 128-token physical pages. A zero
@@ -94,6 +95,12 @@ bool prepare_deepseek4_gathered_lane_rows(
     uint32_t physical_blocks,
     uint32_t ratio,
     std::vector<DeepSeek4GatheredLaneRows> & out);
+
+// Long indexed lanes may retain a fixed-capacity chronological map. The
+// emitted row occupies its real logical index; trailing physical IDs are only
+// capacity and must be hidden by the indexer's runtime causal frontier.
+bool bucket_deepseek4_compressed_map(DeepSeek4GatheredLaneRows & row,
+                                     uint32_t stride, uint32_t capacity);
 
 // One geometry per layer; ratios must page (0, 1, 2, 4 or 128). A layer
 // without compressed storage (ratio zero, or a V4.1 reader) has a raw ring

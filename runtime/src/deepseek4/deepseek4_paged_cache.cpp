@@ -152,6 +152,23 @@ bool prepare_deepseek4_gathered_lane_rows(
     return true;
 }
 
+bool bucket_deepseek4_compressed_map(DeepSeek4GatheredLaneRows & row,
+                                     uint32_t stride, uint32_t capacity) {
+    if (!stride || row.slot < 0 || row.compressed_map_includes_current ||
+        row.compressed_history.size() != row.compressed_history_valid ||
+        (row.compressed_emitted && row.compressed_scatter < 0)) return false;
+    const uint64_t visible = uint64_t(row.compressed_history_valid) +
+        uint64_t(row.compressed_emitted);
+    if (!visible || visible > capacity) return false;
+    const uint64_t padded = std::min<uint64_t>(capacity,
+        ((visible + stride - 1) / stride) * stride);
+    if (row.compressed_emitted) row.compressed_history.push_back(row.compressed_scatter);
+    row.compressed_history.resize(size_t(padded), 0);
+    row.compressed_history_valid = uint32_t(visible);
+    row.compressed_map_includes_current = true;
+    return true;
+}
+
 bool plan_deepseek4_paged_cache(uint32_t head_dim, uint32_t indexer_head_dim,
                                 uint32_t slots, uint32_t max_ctx,
                                 uint32_t physical_blocks,

@@ -1,3 +1,4 @@
+#include "paged_indexer_mask.h"
 #include "deepseek4_indexer_policy.h"
 #include "deepseek4_vocab.h"
 #include "paged_mtp_target_memory.h"
@@ -2331,6 +2332,7 @@ struct DeepSeek4MlaLaneBindings {
     ggml_tensor * comp_history = nullptr;
     ggml_tensor * paged_comp_rows = nullptr; // logical chronological rows -> canonical F16 cache
     int n_comp_history = 0;
+    bool compressed_map_includes_current = false;
     ggml_tensor * index_comp_history = nullptr;
     int n_index_comp_history = 0;
 
@@ -3001,7 +3003,8 @@ static ggml_tensor * build_mla_attention_lane_core(
     // A reader of a shared cache sees the row its kv source emitted for this
     // token earlier in the graph, so the emit depends on the lane, not on
     // whether this layer runs the compressor.
-    const bool gathered_emits_comp = gathered_history && lane.write_raw &&
+    const bool gathered_emits_comp = !lane.compressed_map_includes_current &&
+        gathered_history && lane.write_raw &&
         ratio > 0 && ((token_pos + 1) % ratio) == 0;
     const int n_comp_live = gathered_history
         ? lane.n_comp_history + (gathered_emits_comp ? 1 : 0) : lane.n_comp_live;
@@ -3010,6 +3013,13 @@ static ggml_tensor * build_mla_attention_lane_core(
     ggml_tensor * index_comp_history_source = gathered_history
         ? lane.index_comp_history : index_comp_kv_source;
     ggml_tensor * paged_comp_rows = lane.paged_comp_rows;
+    if (lane.compressed_map_includes_current) {
+        GGML_ASSERT(paged_comp_rows);
+        // Include this lane's compressor writes before either score or value
+        // reads, including shared-cache readers and rollback-prefix captures.
+        comp_history_source = comp_kv_source;
+        index_comp_history_source = index_comp_kv_source;
+    }
     if (gathered_emits_comp && paged_comp_rows) {
         // Keep the post-write tensors as dependencies without copying history.
         comp_history_source = comp_kv_source;
@@ -3067,7 +3077,10 @@ static ggml_tensor * build_mla_attention_lane_core(
         if (gathered_history) {
             n_index_comp = lane.n_index_comp_history +
                 (gathered_emits_comp ? 1 : 0);
-            if (masked_kv && n_index_comp > 0) {
+            if (lane.compressed_map_includes_current) {
+                index_visibility_mask = deepseek4_paged_indexer_mask(
+                    ctx, rope_pos, n_index_comp, ratio);
+            } else if (masked_kv && n_index_comp > 0) {
                 // Bucketed histories pad the compressed rows; the lane's mask
                 // [raw history | current rows | compressed rows] hides them.
                 index_visibility_mask = ggml_cont(ctx, ggml_view_2d(
@@ -8686,10 +8699,31 @@ ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &
     std::vector<HashRoutingTableCpu> hash(size_t(w.n_layer));
     for (int il = 0; il < w.n_layer; ++il)
         hash[size_t(il)].loaded = inputs.hash_routing_loaded[size_t(il)];
+    std::vector<std::vector<DeepSeek4GatheredLaneRows>> mapped_rows;
+    const auto *sizing_rows = &rows;
+    if (!inputs.bucket_history && w.shared_index_topk &&
+        ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS")) {
+        mapped_rows = rows;
+        sizing_rows = &mapped_rows;
+        for (int il = 0; il < w.n_layer; ++il) {
+            if (!w.compress_ratios[size_t(il)]) continue;
+            for (auto &row : mapped_rows[size_t(il)]) {
+                if (w.head_dim != 512 || w.n_rot != 64 ||
+                    w.n_indexer_top_k <= 0 || w.n_indexer_top_k > 1024 ||
+                    row.slot < 0 || row.compressed_map_includes_current ||
+                    row.compressed_history.size() <= size_t(w.n_indexer_top_k)) continue;
+                const size_t visible = size_t(row.compressed_history_valid) + row.compressed_emitted;
+                const size_t capacity = size_t(ds4_comp_cache(cache, w, il).physical_rows);
+                row.compressed_history.resize(std::min(capacity, ((visible + 255) / 256) * 256), 0);
+                row.compressed_history_valid = uint32_t(visible);
+                row.compressed_map_includes_current = true;
+            }
+        }
+    }
     const bool ok = ds4_build_fused_verify_graph(
         mirrors, topology->graph, topology->extra, nullptr, w, nullptr, hc, output, hash, 0,
         int(rows.front().size()), inputs.have_token_ids, inputs.capture_layers, nullptr, false, {},
-        &cache, &rows, inputs.bucket_history, {}, inputs.prefix_snapshots, &sizing);
+        &cache, sizing_rows, inputs.bucket_history, {}, inputs.prefix_snapshots, &sizing);
     if (!ok)
         throw std::runtime_error("unsupported verification sizing topology");
     return topology;
@@ -8733,8 +8767,12 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         ratios.erase(std::unique(ratios.begin(), ratios.end()), ratios.end());
         size_t layer_history = 0, ratio_history = 0, max_nodes = 0;
         for (auto ratio : w.compress_ratios) {
-            const size_t compressed = ratio ? size_t(ds4_padded_comp_rows(
-                int((context - 1) / ratio), int(cache.plan.physical_blocks * (128 / ratio)))) : 0;
+            const bool map_buckets = w.shared_index_topk && ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
+            const size_t compressed = !ratio ? 0 : map_buckets
+                ? std::min(size_t(cache.plan.physical_blocks) * (128 / ratio),
+                    ((context / ratio + 255) / 256) * 256)
+                : size_t(ds4_padded_comp_rows(
+                    int((context - 1) / ratio), int(cache.plan.physical_blocks * (128 / ratio))));
             layer_history = add(layer_history, add(127, compressed));
         }
         for (auto ratio : ratios)
@@ -11334,6 +11372,9 @@ bool deepseek4_paged_gathered_step(
                                 token_ids ? 1 : 0, hybrid ? 1 : 0,
                                 bucket_history ? 1 : 0};
     const bool binary_vocab = deepseek4_binary_vocab_tensor(w) != nullptr;
+    const bool mapped_buckets = !bucket_history && w.shared_index_topk &&
+        ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
+    key.push_back(mapped_buckets);
     key.push_back(binary_vocab);
     for (uint32_t lane = 0; lane < lanes; ++lane) {
         key.push_back(slots[lane]);
@@ -11358,6 +11399,12 @@ bool deepseek4_paged_gathered_step(
         }
         prepared[(size_t) il] = rows_it->second;
         for (auto & row : prepared[(size_t) il]) {
+            if (mapped_buckets && ratio > 0 && w.head_dim == 512 &&
+                w.n_rot == 64 && w.n_indexer_top_k > 0 && w.n_indexer_top_k <= 1024 &&
+                row.slot >= 0 && row.compressed_history.size() > size_t(w.n_indexer_top_k)) {
+                if (!bucket_deepseek4_compressed_map(row, 256,
+                        uint32_t(ds4_comp_cache(cache, w, il).physical_rows))) return false;
+            }
             if (bucket_history) {
                 row.raw_history.resize(
                     (size_t) ds4_padded_gathered_raw_rows(
@@ -11372,6 +11419,7 @@ bool deepseek4_paged_gathered_step(
                         (int) ds4_comp_cache(cache, w, il).physical_rows),
                     0);
             }
+            key.push_back(row.compressed_map_includes_current);
             key.push_back((int64_t) row.raw_history.size());
             key.push_back((int64_t) row.compressed_history.size());
             // The gathered graph's topology depends on the lane's position only
@@ -11427,6 +11475,8 @@ bool deepseek4_paged_gathered_step(
         (void)required;
 #endif
     };
+    const bool cache_hit = fg != nullptr;
+    uint64_t cache_build_us = 0;
     if (!fg) {
         ds4_fused_cache_make_room(vc, slot_limit, backend);
         size_t pick = 0;
@@ -11435,6 +11485,7 @@ bool deepseek4_paged_gathered_step(
             if (vc.slots[i].last_use < vc.slots[pick].last_use) pick = i;
         }
         fg = &vc.slots[pick]; ex = &vc.extra[pick];
+        const auto cache_build_t0 = Ds4TimingClock::now();
         fg->release_for_rebuild(vc.backend, vc.peer_backend);
         ex->reset(bool(w.adaptive_runtime));
         if (!ds4_build_fused_verify_graph(
@@ -11451,7 +11502,13 @@ bool deepseek4_paged_gathered_step(
             ex->reset();
             return false;
         }
+        cache_build_us = ds4_elapsed_us(cache_build_t0, Ds4TimingClock::now());
     }
+    if (ds4_env_flag("LUCE_DS41_PAGED_CACHE_TIMING"))
+        std::fprintf(stderr, "[ds41-paged-cache] position=%lld rows=%u buckets=%d hit=%d build_us=%llu prepare_build_us=%llu\n",
+            (long long) positions[0], lanes, mapped_buckets, cache_hit,
+            (unsigned long long) cache_build_us,
+            (unsigned long long) ds4_elapsed_us(build_t0, Ds4TimingClock::now()));
     if (telemetry) telemetry->full_graph_build_us += ds4_elapsed_us(build_t0, Ds4TimingClock::now());
     const auto set_t0 = Ds4TimingClock::now();
     fg->last_use = vc.counter;

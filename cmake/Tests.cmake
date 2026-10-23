@@ -288,3 +288,9 @@ target_link_libraries(ds41-output-view-lifetime PRIVATE ggml ggml-cpu)
 ds41_cpu_test(ds41-replay-draft-manifest tests/runtime/check_replay_draft_manifest.cpp)
 
 ds41_cpu_test(ds41-dspark-greedy-accept tests/runtime/check_dspark_greedy_accept.cpp)
+
+ds41_cpu_test(ds41-paged-map-buckets tests/runtime/check_paged_map_buckets.cpp)
+target_sources(ds41-paged-map-buckets PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
+target_compile_definitions(ds41-paged-map-buckets PRIVATE LUCE_DS4_PLAN_ONLY)
+ds41_cpu_test(ds41-paged-indexer-mask tests/runtime/check_paged_indexer_mask.cpp)
+target_link_libraries(ds41-paged-indexer-mask PRIVATE ggml-cpu)

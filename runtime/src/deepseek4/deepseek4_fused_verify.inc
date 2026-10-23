@@ -1049,8 +1049,9 @@ static bool ds4_build_fused_verify_graph(
                     rows.raw_history.size() == size_t(w.n_swa - 1);
                 // The latest map must extend each earlier chronological map.
                 const auto &latest = (*paged_rows)[size_t(il)][size_t(q - 1)].compressed_history;
-                consecutive_mapped = consecutive_mapped && rows.compressed_history.size() <= latest.size() &&
-                    std::equal(rows.compressed_history.begin(), rows.compressed_history.end(), latest.begin());
+                consecutive_mapped = consecutive_mapped && rows.compressed_history_valid <= (*paged_rows)[size_t(il)][size_t(q - 1)].compressed_history_valid &&
+                    std::equal(rows.compressed_history.begin(),
+                        rows.compressed_history.begin() + rows.compressed_history_valid, latest.begin());
             }
             std::vector<ggml_tensor *> mapped_flash(size_t(q), nullptr);
             ggml_tensor *mapped_raw_union = nullptr;
@@ -1133,6 +1134,7 @@ static bool ds4_build_fused_verify_graph(
                 lane.comp_history = comp_history;
                 lane.paged_comp_rows = direct_paged ? px.comp_gather : nullptr;
                 lane.n_comp_history = (int) rows.compressed_history.size();
+                lane.compressed_map_includes_current = rows.compressed_map_includes_current;
                 lane.index_comp_history = index_history;
                 lane.n_index_comp_history = (int) rows.compressed_history.size();
                 // Writes use the same flattened physical-row geometry as the

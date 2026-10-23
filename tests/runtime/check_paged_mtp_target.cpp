@@ -304,6 +304,8 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
 } // namespace
 #include "prefill/paged_target_long_fixture.h"
 int main() {
+    if (std::getenv("DS41_PAGED_MAP_BUCKET_TEST"))
+        setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS41_VERIFY_GRAPH_DECODE", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
@@ -324,10 +326,18 @@ int main() {
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
         if (long_position) {
-            weights.compress_ratios = {2, 128};
+            weights.compress_ratios = ds4_env_flag("DS41_PAGED_MAP_BUCKET_TEST")
+                ? std::vector<uint32_t>{1, 2} : std::vector<uint32_t>{2, 128};
             weights.layers[0].attn_compressor_ape = nullptr; // V4.1 ratio2 has no APE.
+            if (ds4_env_flag("DS41_PAGED_MAP_BUCKET_TEST"))
+                weights.layers[1].attn_compressor_ape = nullptr;
             for (int retained : {0, 1, 3}) check_long_adapter(backend, weights, adaptive, retained, false);
             check_long_adapter(backend, weights, adaptive, 0, true);
+            if (ds4_env_flag("DS41_PAGED_MAP_BUCKET_TEST"))
+                for (int q : {1, 2, 4, 5}) {
+                    check_long_adapter(backend, weights, adaptive, q, false, q);
+                    check_long_adapter(backend, weights, adaptive, 1, false, q);
+                }
         } else {
             for (uint32_t q : {2U,3U,4U,5U})
                 for (uint32_t retained=0;retained<=q;++retained)
