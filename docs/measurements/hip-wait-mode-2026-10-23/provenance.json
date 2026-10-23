@@ -1,0 +1,12 @@
+{
+  "source_sha256": {
+    "bench/hip_wait_mode.cpp": "cfbae7cde5404f0b9641d5370aa0bf1163aeff635dc4d369e24d9f4701e278a8",
+    "bench/run_hip_wait_modes.py": "39f038145649e11f3e119a00ff904a79eb8cebcee189a229521c6589c6e97fa6",
+    "build/hipwait-screen/hip-wait-mode": "177bb4bf13b4c8256c0f7965867c4f561295ac64020f5a91b538480687fd09f2"
+  },
+  "compile_command": "/opt/rocm/bin/hipcc -O3 --offload-arch=gfx1151 bench/hip_wait_mode.cpp -o build/hipwait-screen/hip-wait-mode",
+  "run_command": "flock /home/llm-server/.cache/ds41-gpu.lock python3 bench/run_hip_wait_modes.py build/hipwait-screen/hip-wait-mode /home/llm-server/.cache/ds41-runs/linear17-hipwait-abba",
+  "all_processes_exit": 0,
+  "model_loaded": false,
+  "runtime_changed": false
+}

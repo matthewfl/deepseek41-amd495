@@ -1,4 +1,6 @@
-# Bounded HIP wait-policy diagnostic (prepared, not run)
+# Bounded HIP wait-policy diagnostic (initial preparation)
+
+Subsequently executed: see [bounded screen results](hip-wait-mode-2026-10-23/README.md).
 
 `bench/hip_wait_mode.cpp` is a standalone HIP source with no backend/model changes. Each fresh process calls `hipSetDeviceFlags` as its first HIP API, selecting Auto, Spin, Yield or BlockingSync, and records the flags returned by `hipGetDeviceFlags`. Installed HIP documentation says Auto uses a heuristic and BlockingSync is a Yield synonym on ROCm; source defaults alone do not establish actual CPU behavior.
 
