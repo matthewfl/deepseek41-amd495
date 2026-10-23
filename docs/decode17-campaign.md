@@ -35,14 +35,19 @@ tensors were byte-identical. This is not a demonstrated full-serving gain;
 the variant has not been promoted. The target checkpoint and strict target
 verification remain unchanged.
 
-A new q3/native-drafter profile combines kernel-only SDK tracing with bounded
-user-CPU perf sampling and the existing fused router. Its initial attempt
-failed before weight loading because exact adjacent VMM reservation failed.
-That process exited; the single retry passed initial VA carving and is running
-at `~/.cache/ds41-runs/decode17-q3-replay-router-cpu-kernel-profile-v2/`.
-No performance conclusion is available until that run completes and its
-timestamps, CPU samples and actual replay counters are checked. Instrumented
-rates will remain diagnostic.
+A new q3/native-drafter profile combined kernel-only SDK tracing with bounded
+user-CPU perf sampling and the existing fused router. Its first attempt failed
+before weight loading because exact adjacent VMM reservation failed. The retry
+completed, but **is excluded from baseline comparisons**: its launch mistakenly
+selected the binary indexer, and ordinary process memory swapped during startup
+(22.99 MB at readiness, 7.00 MB at the timed snapshot). The pressure guard
+correctly suspended promotions and replay; actual replay count was zero.
+The artifacts at `~/.cache/ds41-runs/decode17-q3-replay-router-cpu-kernel-profile-v2/`
+include an explicit `baseline-exclusion.json`. They can answer generic CPU-wait
+questions, not describe the current exact/replayed configuration. The next
+corrected profile requires exact indexer settings and swap-free runtime memory;
+pressure checks will not be weakened to obtain it. Instrumented rates remain
+diagnostic.
 The completion notification remains withheld until both throughput targets
 and the qualification requirements below actually pass.
 
