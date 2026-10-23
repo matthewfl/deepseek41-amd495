@@ -1,0 +1,3381 @@
+{
+  "method": "Causal latest prior occurrence; longest suffix chosen without future labels. Future exact tokens used only for scoring.",
+  "limits": [
+    "All available qualifying runs use the same systems-notebook benchmark family; multiple runs are not independent diverse workloads.",
+    "Normal cmp logging covers only first8rounds; unknown first seed is sentinel -1 and excluded from scoring.",
+    "Only exact-equal raw cold request_messages receive native65536prompt IDs. Continuations use output-only history because their full native prompt IDs are unavailable.",
+    "No retokenization; no future continuation prompt attached to cold context.",
+    "Same-start MTP overlap is not online hybrid simulation; choosing lookup changes future boundaries."
+  ],
+  "full_grid_streams": [
+    {
+      "modes": [
+        "fixed3-exact-maps"
+      ],
+      "output_tokens": 512,
+      "token_sha256": "91dc755cd72cccde9ca2e5838dff9d11f4c13e6bb16b6ba76caff1ba4a3a7d94",
+      "q3": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 71,
+          "accepted_prefix_sum_on_hits": 39,
+          "offered_on_hits": 141,
+          "zero_accept_hits": 43
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 29,
+          "accepted_prefix_sum_on_hits": 17,
+          "offered_on_hits": 57,
+          "zero_accept_hits": 17
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 12,
+          "accepted_prefix_sum_on_hits": 8,
+          "offered_on_hits": 23,
+          "zero_accept_hits": 7
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 5,
+          "accepted_prefix_sum_on_hits": 4,
+          "offered_on_hits": 10,
+          "zero_accept_hits": 2
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 3,
+          "accepted_prefix_sum_on_hits": 1,
+          "offered_on_hits": 6,
+          "zero_accept_hits": 2
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 1,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 2,
+          "zero_accept_hits": 1
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 71,
+          "accepted_prefix_sum_on_hits": 39,
+          "offered_on_hits": 141,
+          "zero_accept_hits": 43
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 29,
+          "accepted_prefix_sum_on_hits": 17,
+          "offered_on_hits": 57,
+          "zero_accept_hits": 17
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 12,
+          "accepted_prefix_sum_on_hits": 8,
+          "offered_on_hits": 23,
+          "zero_accept_hits": 7
+        }
+      ],
+      "q5": [
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 5,
+          "scored_positions": 511,
+          "hit_positions": 71,
+          "accepted_prefix_sum_on_hits": 45,
+          "offered_on_hits": 276,
+          "zero_accept_hits": 43
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 5,
+          "scored_positions": 511,
+          "hit_positions": 29,
+          "accepted_prefix_sum_on_hits": 21,
+          "offered_on_hits": 111,
+          "zero_accept_hits": 17
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 5,
+          "scored_positions": 511,
+          "hit_positions": 12,
+          "accepted_prefix_sum_on_hits": 9,
+          "offered_on_hits": 45,
+          "zero_accept_hits": 7
+        }
+      ],
+      "actual_round_overlaps": [
+        {
+          "mode": "fixed3-exact-maps",
+          "rounds": 259,
+          "decode_s": 44.680075122,
+          "policies": [
+            {
+              "nmin": 2,
+              "nmax": 8,
+              "q": 3,
+              "scored_positions": 511,
+              "hit_positions": 71,
+              "accepted_prefix_sum_on_hits": 39,
+              "offered_on_hits": 141,
+              "zero_accept_hits": 43,
+              "observed_mtp_starts": {
+                "scored": 259,
+                "hits_potential_calls_skipped": 24,
+                "lookup_accepted_on_hits": 15,
+                "mtp_accepted_on_hits": 23,
+                "lookup_worse_hit_rounds": 8
+              }
+            },
+            {
+              "nmin": 3,
+              "nmax": 8,
+              "q": 3,
+              "scored_positions": 511,
+              "hit_positions": 29,
+              "accepted_prefix_sum_on_hits": 17,
+              "offered_on_hits": 57,
+              "zero_accept_hits": 17,
+              "observed_mtp_starts": {
+                "scored": 259,
+                "hits_potential_calls_skipped": 13,
+                "lookup_accepted_on_hits": 8,
+                "mtp_accepted_on_hits": 11,
+                "lookup_worse_hit_rounds": 4
+              }
+            },
+            {
+              "nmin": 4,
+              "nmax": 8,
+              "q": 3,
+              "scored_positions": 511,
+              "hit_positions": 12,
+              "accepted_prefix_sum_on_hits": 8,
+              "offered_on_hits": 23,
+              "zero_accept_hits": 7,
+              "observed_mtp_starts": {
+                "scored": 259,
+                "hits_potential_calls_skipped": 5,
+                "lookup_accepted_on_hits": 4,
+                "mtp_accepted_on_hits": 7,
+                "lookup_worse_hit_rounds": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modes": [
+        "fixed2-buckets-head1",
+        "fixed3-buckets-head1",
+        "fixed4-buckets-head1",
+        "fixed5-buckets-head1",
+        "adaptive5-buckets-head1"
+      ],
+      "output_tokens": 512,
+      "token_sha256": "8597ba304269e40b68b5217be0cfb565f1dc1a71e91241d937647c46764ca8d5",
+      "q3": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 60,
+          "accepted_prefix_sum_on_hits": 32,
+          "offered_on_hits": 119,
+          "zero_accept_hits": 38
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 23,
+          "accepted_prefix_sum_on_hits": 16,
+          "offered_on_hits": 45,
+          "zero_accept_hits": 12
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 10,
+          "accepted_prefix_sum_on_hits": 8,
+          "offered_on_hits": 20,
+          "zero_accept_hits": 5
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 5,
+          "accepted_prefix_sum_on_hits": 4,
+          "offered_on_hits": 10,
+          "zero_accept_hits": 2
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 3,
+          "accepted_prefix_sum_on_hits": 1,
+          "offered_on_hits": 6,
+          "zero_accept_hits": 2
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 1,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 2,
+          "zero_accept_hits": 1
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 60,
+          "accepted_prefix_sum_on_hits": 32,
+          "offered_on_hits": 119,
+          "zero_accept_hits": 38
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 23,
+          "accepted_prefix_sum_on_hits": 16,
+          "offered_on_hits": 45,
+          "zero_accept_hits": 12
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 511,
+          "hit_positions": 10,
+          "accepted_prefix_sum_on_hits": 8,
+          "offered_on_hits": 20,
+          "zero_accept_hits": 5
+        }
+      ],
+      "q5": [
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 5,
+          "scored_positions": 511,
+          "hit_positions": 60,
+          "accepted_prefix_sum_on_hits": 38,
+          "offered_on_hits": 235,
+          "zero_accept_hits": 38
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 5,
+          "scored_positions": 511,
+          "hit_positions": 23,
+          "accepted_prefix_sum_on_hits": 20,
+          "offered_on_hits": 89,
+          "zero_accept_hits": 12
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 5,
+          "scored_positions": 511,
+          "hit_positions": 10,
+          "accepted_prefix_sum_on_hits": 9,
+          "offered_on_hits": 40,
+          "zero_accept_hits": 5
+        }
+      ],
+      "actual_round_overlaps": [
+        {
+          "mode": "fixed2-buckets-head1",
+          "rounds": 305,
+          "decode_s": 37.24897833,
+          "policies": [
+            {
+              "nmin": 2,
+              "nmax": 8,
+              "q": 2,
+              "scored_positions": 511,
+              "hit_positions": 60,
+              "accepted_prefix_sum_on_hits": 22,
+              "offered_on_hits": 60,
+              "zero_accept_hits": 38,
+              "observed_mtp_starts": {
+                "scored": 305,
+                "hits_potential_calls_skipped": 33,
+                "lookup_accepted_on_hits": 14,
+                "mtp_accepted_on_hits": 23,
+                "lookup_worse_hit_rounds": 10
+              }
+            },
+            {
+              "nmin": 3,
+              "nmax": 8,
+              "q": 2,
+              "scored_positions": 511,
+              "hit_positions": 23,
+              "accepted_prefix_sum_on_hits": 11,
+              "offered_on_hits": 23,
+              "zero_accept_hits": 12,
+              "observed_mtp_starts": {
+                "scored": 305,
+                "hits_potential_calls_skipped": 9,
+                "lookup_accepted_on_hits": 6,
+                "mtp_accepted_on_hits": 7,
+                "lookup_worse_hit_rounds": 2
+              }
+            },
+            {
+              "nmin": 4,
+              "nmax": 8,
+              "q": 2,
+              "scored_positions": 511,
+              "hit_positions": 10,
+              "accepted_prefix_sum_on_hits": 5,
+              "offered_on_hits": 10,
+              "zero_accept_hits": 5,
+              "observed_mtp_starts": {
+                "scored": 305,
+                "hits_potential_calls_skipped": 5,
+                "lookup_accepted_on_hits": 3,
+                "mtp_accepted_on_hits": 4,
+                "lookup_worse_hit_rounds": 1
+              }
+            }
+          ]
+        },
+        {
+          "mode": "fixed3-buckets-head1",
+          "rounds": 245,
+          "decode_s": 36.510794797,
+          "policies": [
+            {
+              "nmin": 2,
+              "nmax": 8,
+              "q": 3,
+              "scored_positions": 511,
+              "hit_positions": 60,
+              "accepted_prefix_sum_on_hits": 32,
+              "offered_on_hits": 119,
+              "zero_accept_hits": 38,
+              "observed_mtp_starts": {
+                "scored": 245,
+                "hits_potential_calls_skipped": 28,
+                "lookup_accepted_on_hits": 13,
+                "mtp_accepted_on_hits": 27,
+                "lookup_worse_hit_rounds": 11
+              }
+            },
+            {
+              "nmin": 3,
+              "nmax": 8,
+              "q": 3,
+              "scored_positions": 511,
+              "hit_positions": 23,
+              "accepted_prefix_sum_on_hits": 16,
+              "offered_on_hits": 45,
+              "zero_accept_hits": 12,
+              "observed_mtp_starts": {
+                "scored": 245,
+                "hits_potential_calls_skipped": 8,
+                "lookup_accepted_on_hits": 7,
+                "mtp_accepted_on_hits": 8,
+                "lookup_worse_hit_rounds": 2
+              }
+            },
+            {
+              "nmin": 4,
+              "nmax": 8,
+              "q": 3,
+              "scored_positions": 511,
+              "hit_positions": 10,
+              "accepted_prefix_sum_on_hits": 8,
+              "offered_on_hits": 20,
+              "zero_accept_hits": 5,
+              "observed_mtp_starts": {
+                "scored": 245,
+                "hits_potential_calls_skipped": 5,
+                "lookup_accepted_on_hits": 4,
+                "mtp_accepted_on_hits": 7,
+                "lookup_worse_hit_rounds": 2
+              }
+            }
+          ]
+        },
+        {
+          "mode": "fixed4-buckets-head1",
+          "rounds": 221,
+          "decode_s": 40.299232794,
+          "policies": [
+            {
+              "nmin": 2,
+              "nmax": 8,
+              "q": 4,
+              "scored_positions": 511,
+              "hit_positions": 60,
+              "accepted_prefix_sum_on_hits": 36,
+              "offered_on_hits": 177,
+              "zero_accept_hits": 38,
+              "observed_mtp_starts": {
+                "scored": 221,
+                "hits_potential_calls_skipped": 20,
+                "lookup_accepted_on_hits": 14,
+                "mtp_accepted_on_hits": 24,
+                "lookup_worse_hit_rounds": 8
+              }
+            },
+            {
+              "nmin": 3,
+              "nmax": 8,
+              "q": 4,
+              "scored_positions": 511,
+              "hit_positions": 23,
+              "accepted_prefix_sum_on_hits": 19,
+              "offered_on_hits": 67,
+              "zero_accept_hits": 12,
+              "observed_mtp_starts": {
+                "scored": 221,
+                "hits_potential_calls_skipped": 5,
+                "lookup_accepted_on_hits": 7,
+                "mtp_accepted_on_hits": 9,
+                "lookup_worse_hit_rounds": 3
+              }
+            },
+            {
+              "nmin": 4,
+              "nmax": 8,
+              "q": 4,
+              "scored_positions": 511,
+              "hit_positions": 10,
+              "accepted_prefix_sum_on_hits": 9,
+              "offered_on_hits": 30,
+              "zero_accept_hits": 5,
+              "observed_mtp_starts": {
+                "scored": 221,
+                "hits_potential_calls_skipped": 2,
+                "lookup_accepted_on_hits": 3,
+                "mtp_accepted_on_hits": 5,
+                "lookup_worse_hit_rounds": 1
+              }
+            }
+          ]
+        },
+        {
+          "mode": "fixed5-buckets-head1",
+          "rounds": 215,
+          "decode_s": 48.03405862,
+          "policies": [
+            {
+              "nmin": 2,
+              "nmax": 8,
+              "q": 5,
+              "scored_positions": 511,
+              "hit_positions": 60,
+              "accepted_prefix_sum_on_hits": 38,
+              "offered_on_hits": 235,
+              "zero_accept_hits": 38,
+              "observed_mtp_starts": {
+                "scored": 215,
+                "hits_potential_calls_skipped": 17,
+                "lookup_accepted_on_hits": 11,
+                "mtp_accepted_on_hits": 23,
+                "lookup_worse_hit_rounds": 8
+              }
+            },
+            {
+              "nmin": 3,
+              "nmax": 8,
+              "q": 5,
+              "scored_positions": 511,
+              "hit_positions": 23,
+              "accepted_prefix_sum_on_hits": 20,
+              "offered_on_hits": 89,
+              "zero_accept_hits": 12,
+              "observed_mtp_starts": {
+                "scored": 215,
+                "hits_potential_calls_skipped": 6,
+                "lookup_accepted_on_hits": 5,
+                "mtp_accepted_on_hits": 9,
+                "lookup_worse_hit_rounds": 3
+              }
+            },
+            {
+              "nmin": 4,
+              "nmax": 8,
+              "q": 5,
+              "scored_positions": 511,
+              "hit_positions": 10,
+              "accepted_prefix_sum_on_hits": 9,
+              "offered_on_hits": 40,
+              "zero_accept_hits": 5,
+              "observed_mtp_starts": {
+                "scored": 215,
+                "hits_potential_calls_skipped": 3,
+                "lookup_accepted_on_hits": 2,
+                "mtp_accepted_on_hits": 7,
+                "lookup_worse_hit_rounds": 2
+              }
+            }
+          ]
+        },
+        {
+          "mode": "adaptive5-buckets-head1",
+          "rounds": 276,
+          "decode_s": 36.310145374,
+          "policies": [
+            {
+              "nmin": 2,
+              "nmax": 8,
+              "q": 5,
+              "scored_positions": 511,
+              "hit_positions": 60,
+              "accepted_prefix_sum_on_hits": 38,
+              "offered_on_hits": 235,
+              "zero_accept_hits": 38,
+              "observed_mtp_starts": {
+                "scored": 276,
+                "hits_potential_calls_skipped": 27,
+                "lookup_accepted_on_hits": 18,
+                "mtp_accepted_on_hits": 27,
+                "lookup_worse_hit_rounds": 8
+              }
+            },
+            {
+              "nmin": 3,
+              "nmax": 8,
+              "q": 5,
+              "scored_positions": 511,
+              "hit_positions": 23,
+              "accepted_prefix_sum_on_hits": 20,
+              "offered_on_hits": 89,
+              "zero_accept_hits": 12,
+              "observed_mtp_starts": {
+                "scored": 276,
+                "hits_potential_calls_skipped": 6,
+                "lookup_accepted_on_hits": 7,
+                "mtp_accepted_on_hits": 9,
+                "lookup_worse_hit_rounds": 2
+              }
+            },
+            {
+              "nmin": 4,
+              "nmax": 8,
+              "q": 5,
+              "scored_positions": 511,
+              "hit_positions": 10,
+              "accepted_prefix_sum_on_hits": 9,
+              "offered_on_hits": 40,
+              "zero_accept_hits": 5,
+              "observed_mtp_starts": {
+                "scored": 276,
+                "hits_potential_calls_skipped": 2,
+                "lookup_accepted_on_hits": 2,
+                "mtp_accepted_on_hits": 6,
+                "lookup_worse_hit_rounds": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "log_windows": [
+    {
+      "run": "decode17-normal-eager-replay-q3-v1",
+      "request": "warmup",
+      "history": "observed_output_only",
+      "known_target_tokens": 6,
+      "logged_rounds": 2,
+      "actual_prompt_tokens": 12,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-eager-replay-q3-v1",
+      "request": "cold64k",
+      "history": "exact_native_cold_prompt",
+      "known_target_tokens": 17,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65536,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-eager-replay-q3-v1",
+      "request": "continued64k",
+      "history": "observed_output_only",
+      "known_target_tokens": 17,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65672,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-eager-replay-q3-v2",
+      "request": "warmup",
+      "history": "observed_output_only",
+      "known_target_tokens": 6,
+      "logged_rounds": 2,
+      "actual_prompt_tokens": 12,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-eager-replay-q3-v2",
+      "request": "cold64k",
+      "history": "exact_native_cold_prompt",
+      "known_target_tokens": 15,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65536,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-eager-replay-q3-v2",
+      "request": "continued64k",
+      "history": "observed_output_only",
+      "known_target_tokens": 17,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65672,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 14,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-arena-fixed-q4-final",
+      "request": "warmup",
+      "history": "observed_output_only",
+      "known_target_tokens": 6,
+      "logged_rounds": 2,
+      "actual_prompt_tokens": 12,
+      "policy_q": 4,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-arena-fixed-q4-final",
+      "request": "cold64k",
+      "history": "exact_native_cold_prompt",
+      "known_target_tokens": 20,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65536,
+      "policy_q": 4,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 2,
+          "accepted_prefix_sum_on_hits": 6,
+          "offered_on_hits": 6,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 1,
+            "lookup_accepted_on_hits": 3,
+            "mtp_accepted_on_hits": 1,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 1,
+          "accepted_prefix_sum_on_hits": 3,
+          "offered_on_hits": 3,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 2,
+          "accepted_prefix_sum_on_hits": 6,
+          "offered_on_hits": 6,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 1,
+            "lookup_accepted_on_hits": 3,
+            "mtp_accepted_on_hits": 1,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 1,
+          "accepted_prefix_sum_on_hits": 3,
+          "offered_on_hits": 3,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-normal-arena-fixed-q4-final",
+      "request": "continued64k",
+      "history": "observed_output_only",
+      "known_target_tokens": 28,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65672,
+      "policy_q": 4,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 24,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-q4-arena-kernel-profile",
+      "request": "warmup",
+      "history": "observed_output_only",
+      "known_target_tokens": 6,
+      "logged_rounds": 2,
+      "actual_prompt_tokens": 12,
+      "policy_q": 4,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 2,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 0,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-q4-arena-kernel-profile",
+      "request": "cold64k",
+      "history": "exact_native_cold_prompt",
+      "known_target_tokens": 20,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65536,
+      "policy_q": 4,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 2,
+          "accepted_prefix_sum_on_hits": 6,
+          "offered_on_hits": 6,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 1,
+            "lookup_accepted_on_hits": 3,
+            "mtp_accepted_on_hits": 1,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 1,
+          "accepted_prefix_sum_on_hits": 3,
+          "offered_on_hits": 3,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 2,
+          "accepted_prefix_sum_on_hits": 6,
+          "offered_on_hits": 6,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 1,
+            "lookup_accepted_on_hits": 3,
+            "mtp_accepted_on_hits": 1,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 1,
+          "accepted_prefix_sum_on_hits": 3,
+          "offered_on_hits": 3,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 16,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 6,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-q4-arena-kernel-profile",
+      "request": "continued64k",
+      "history": "observed_output_only",
+      "known_target_tokens": 17,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65672,
+      "policy_q": 4,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 4,
+          "scored_positions": 13,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-q3-exact-replay-router-pinned-profile-v1",
+      "request": "warmup",
+      "history": "observed_output_only",
+      "known_target_tokens": 6,
+      "logged_rounds": 2,
+      "actual_prompt_tokens": 12,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 3,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 1,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-q3-exact-replay-router-pinned-profile-v1",
+      "request": "cold64k",
+      "history": "exact_native_cold_prompt",
+      "known_target_tokens": 15,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65536,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 12,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 5,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    },
+    {
+      "run": "decode17-q3-exact-replay-router-pinned-profile-v1",
+      "request": "continued64k",
+      "history": "observed_output_only",
+      "known_target_tokens": 20,
+      "logged_rounds": 8,
+      "actual_prompt_tokens": 65672,
+      "policy_q": 3,
+      "policies": [
+        {
+          "nmin": 2,
+          "nmax": 2,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 3,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 4,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 5,
+          "nmax": 5,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 6,
+          "nmax": 6,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 7,
+          "nmax": 7,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 8,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 2,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 3,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        },
+        {
+          "nmin": 4,
+          "nmax": 8,
+          "q": 3,
+          "scored_positions": 17,
+          "hit_positions": 0,
+          "accepted_prefix_sum_on_hits": 0,
+          "offered_on_hits": 0,
+          "zero_accept_hits": 0,
+          "observed_mtp_starts": {
+            "scored": 7,
+            "hits_potential_calls_skipped": 0,
+            "lookup_accepted_on_hits": 0,
+            "mtp_accepted_on_hits": 0,
+            "lookup_worse_hit_rounds": 0
+          }
+        }
+      ]
+    }
+  ],
+  "skipped_logs": [
+    "decode17-normal-arena-no-unused-q8-q4"
+  ],
+  "provenance_sha256": {
+    "/home/llm-server/.cache/ds41-worktrees/linear17/docs/measurements/prompt-lookup-2026-10-23/audit.py": "0bd461dae132fd372acd5c22de26ce65c9df92b77b2c47b773bd074c0c8f0dc0",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-arena-fixed-q4-final/gdb.log": "cadc61b7a074f0e6dcb97b060dd51862b3465fc3f231ed0779203e53e0e3db13",
+    "/home/llm-server/.cache/ds41-runs/decode17-baseline-profile/results.json": "db2780ff76f8a7abfc9d7fb778a0af8fcbe03a3717cbf7e660979e2c75277210",
+    "/home/llm-server/.cache/ds41-runs/decode17-q4-arena-kernel-profile/gdb.log": "42c28e48c6cfa5fd7b174c9d6ed7a9c5f68518fbe03d2f1ec13241b48dd889dd",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-eager-replay-q3-v2/gdb.log": "022a0cd6caa6ecab5d33638dd2b5c6ac80cd6ba64b6e9e8cbc080a545072e0af",
+    "/home/llm-server/.cache/ds41-runs/decode17-current-kernel-settings-grid/results.json": "2ca0ebc78e008c3349eb188e2e68bbdb825a56efdaaba746d5d9017c9fa18a1c",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-eager-replay-q3-v1/gdb.log": "ddba24ae39dd17f626f09df94a1397c72fdc84efa41b442912bed7c90c0088ad",
+    "/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-profile-v1/gdb.log": "677cf5179b86c71185bece3ebd924cf8638f9dd23ec45f04c847d973c37716fc",
+    "/home/llm-server/.cache/ds41-runs/decode17-current-kernel-settings-grid/input.json": "9445db6a44e17a9efd54486029553f4f65c6a796f5fcbdf8f3fbad5a9443f346"
+  }
+}
