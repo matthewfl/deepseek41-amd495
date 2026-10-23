@@ -11561,7 +11561,7 @@ bool deepseek4_paged_gathered_step(
         layout.keys=ex->engram_keys?size_t(ggml_nelements(ex->engram_keys)):0;
         layout.mask=bucket_history&&fg->mask_bundle?size_t(ggml_nelements(fg->mask_bundle)):0;
         if(layout.keys){if(!w.engram_runtime||w.engram_runtime->n_layers()!=2||w.engram_runtime->hasher().cols()!=24)return false;
-            layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);}
+            layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(5,2,24);}
         if(!ex->pinned_upload_owner||!ex->pinned_upload_layout.contains(layout)){
             if(ex->pinned_upload_owner)ggml_backend_synchronize(backend);
             NumericUploadLayout capacity=layout;
@@ -11577,7 +11577,7 @@ bool deepseek4_paged_gathered_step(
             auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
             auto owner=PinnedGraphMetadata::create(pool,bytes,std::move(ticket));NumericUploadLayout::Views views;capacity.bind(owner->data(),&views);
             std::shared_ptr<DeepSeek4EngramReadScratch>reader;
-            if(capacity.reader_bytes)reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,owner,views.reader,capacity.reader_bytes,1,2,24);
+            if(capacity.reader_bytes)reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,owner,views.reader,capacity.reader_bytes,5,2,24);
             ex->pinned_upload_layout=capacity;ex->pinned_upload_owner=std::move(owner);ex->pinned_upload_reader=std::move(reader);
         }
         ex->pinned_upload_layout.bind(ex->pinned_upload_owner->data(),&ex->pinned_upload);

@@ -27,6 +27,7 @@ class PagedEngramWorker {
     size_t lanes_ = 0, context_count_ = 0, floats_ = 0;
     float *keys_ = nullptr;
     uint64_t read_us_ = 0;
+    size_t read_calls_ = 0;
     int64_t work_id_ = 0;
     InferencePhase phase_ = InferencePhase::Unspecified;
     std::string error_;
@@ -46,20 +47,37 @@ class PagedEngramWorker {
                     deepseek4_cpu_roctx_metadata(-1, -1, int64_t(floats_ * sizeof(float)), work_id_));
                 std::fill_n(keys_, floats_, 0.f);
                 const size_t width = runtime_->key_floats();
-                for (size_t lane = 0; lane < lanes_ && ok; ++lane) {
-                    if (slots_[lane] < 0)
-                        continue;
-                    auto &context = contexts_[size_t(slots_[lane])];
-                    for (int layer = 0; layer < runtime_->n_layers(); ++layer)
-                        if (!runtime_->read_layer(context, &tokens_[lane], int(positions_[lane]), 1,
-                                                  layer,
-                                                  keys_ + (size_t(layer) * lanes_ + lane) * width,
-                                                  &error_, reader_.get())) {
-                            ok = false;
-                            break;
-                        }
-                    if (ok)
+                // A speculative cohort is one chronological sequence. Hash all
+                // its tokens per table and submit the rows in one I/O batch.
+                // Heterogeneous/passive lanes retain the per-lane path below.
+                bool consecutive = slots_[0] >= 0 && lanes_ <= reader_->max_tokens;
+                for (size_t lane = 1; lane < lanes_; ++lane)
+                    consecutive = consecutive && slots_[lane] == slots_[0] &&
+                        positions_[lane] == positions_[0] + int64_t(lane);
+                if (consecutive) {
+                    auto &context = contexts_[size_t(slots_[0])];
+                    for (int layer = 0; layer < runtime_->n_layers() && ok; ++layer) {
+                        ++read_calls_;
+                        ok = runtime_->read_layer(context, tokens_.data(), int(positions_[0]), lanes_, layer,
+                            keys_ + size_t(layer) * lanes_ * width, &error_, reader_.get());
+                    }
+                    if (ok) for (size_t lane = 0; lane < lanes_; ++lane)
                         context.put(int(positions_[lane]), tokens_[lane]);
+                } else {
+                    for (size_t lane = 0; lane < lanes_ && ok; ++lane) {
+                        if (slots_[lane] < 0) continue;
+                        auto &context = contexts_[size_t(slots_[lane])];
+                        for (int layer = 0; layer < runtime_->n_layers(); ++layer) {
+                            ++read_calls_;
+                            if (!runtime_->read_layer(context, &tokens_[lane], int(positions_[lane]), 1,
+                                    layer, keys_ + (size_t(layer) * lanes_ + lane) * width,
+                                    &error_, reader_.get())) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                        if (ok) context.put(int(positions_[lane]), tokens_[lane]);
+                    }
                 }
             } catch (const std::exception &error) {
                 ok = false;
@@ -137,6 +155,7 @@ class PagedEngramWorker {
         std::copy_n(positions, lanes, positions_.begin());
         std::copy_n(slots, lanes, slots_.begin());
         error_.clear();
+        read_calls_ = 0;
         phase_ = deepseek4_roctx_current_phase();
         if (work_id_ < INT64_MAX) ++work_id_;
         active_ = true;
@@ -176,6 +195,8 @@ class PagedEngramWorker {
         keys_ = nullptr;
         return ok;
     }
+    // Read only after finish has joined the job through its mutex boundary.
+    size_t completed_read_calls() const { return read_calls_; }
     std::thread::id thread_id() const {
         return thread_.get_id();
     }

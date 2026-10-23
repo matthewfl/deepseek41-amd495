@@ -50,7 +50,7 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
   unlink(path);
   NumericUploadLayout layout;
   layout.keys = 2 * 5 * 6144;
-  layout.reader_bytes = DeepSeek4EngramReadScratch::required_bytes(1, 2, 24);
+  layout.reader_bytes = DeepSeek4EngramReadScratch::required_bytes(5, 2, 24);
   const size_t bytes = layout.bytes();
   auto ticket = binding.reserve(ggml_cuda_workspace_page_charge(bytes),
                                 ggml_cuda_workspace_kind::HostGraphBuffer);
@@ -58,7 +58,7 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
   NumericUploadLayout::Views views;
   layout.bind(owner->data(), &views);
   auto reader = pinned_shared_owner<DeepSeek4EngramReadScratch>(
-      pool, owner, views.reader, layout.reader_bytes, 1, 2, 24);
+      pool, owner, views.reader, layout.reader_bytes, 5, 2, 24);
   DeepSeek4EngramTokens old_context[3], new_context[3];
   int next_position[3]{};
   const int slots[5] = {0, 1, 0, 2, -1};
@@ -88,6 +88,34 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
   }
   {
     auto worker=pinned_shared_owner<PagedEngramWorker>(pool);
+    // Independent serial prepare oracle: batching must preserve numerical
+    // bytes and ring history across wraparound, not just return success.
+    for (int q : {1,2,3,5}) {
+      DeepSeek4EngramTokens cohort[1], reference[1];
+      for (int round=0; round<40; ++round) {
+        int32_t ids[5], ss[5]{}; int64_t pp[5];
+        std::vector<float> expected(2*q*runtime.key_floats());
+        for(int j=0;j<q;++j) {
+          ids[j]=(round*31+j)%w.n_vocab; pp[j]=round*q+j;
+          std::vector<float> serial(2*runtime.key_floats());
+          assert(runtime.prepare(reference[0],ids+j,int(pp[j]),1,serial.data(),&error));
+          for(int layer=0;layer<2;++layer)
+            std::copy_n(serial.data()+layer*runtime.key_floats(),runtime.key_floats(),
+              expected.data()+(layer*q+j)*runtime.key_floats());
+        }
+        assert(worker->start(runtime_owner,owner,reader,views.keys.data(),expected.size(),cohort,1,ids,pp,ss,q));
+        assert(worker->finish(cohort,1,nullptr,nullptr,&error));
+        assert(worker->completed_read_calls()==2);
+        assert(!std::memcmp(expected.data(),views.keys.data(),expected.size()*sizeof(float)));
+        assert(!std::memcmp(cohort,reference,sizeof(cohort)));
+        // Drain/cancellation cannot publish tentative context to the caller.
+        auto before=cohort[0];
+        for(int j=0;j<q;++j)pp[j]+=q;
+        assert(worker->start(runtime_owner,owner,reader,views.keys.data(),expected.size(),cohort,1,ids,pp,ss,q));
+        assert(worker->finish());
+        assert(!std::memcmp(&before,cohort,sizeof(before)));
+      }
+    }
     DeepSeek4EngramTokens actual[5],oracle[5],before[5];
     int next[5]{};
     uint64_t read_us=0,wait_us=0;
@@ -126,7 +154,10 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
       assert(worker->start(runtime_owner,owner,reader,views.keys.data(),2*runtime.key_floats(),actual,5,&token,&position,&slot,1)); }
     assert(!std::memcmp(before,actual,sizeof(before)));
     assert(ftruncate(corrupt_fd,0)==0);
-    assert(worker->start(runtime_owner,owner,reader,views.keys.data(),2*runtime.key_floats(),actual,5,&token,&position,&slot,1));
+    int32_t failure_tokens[3]={3,5,7}, failure_slots[3]={0,0,0};
+    int64_t failure_positions[3]={position,position+1,position+2};
+    assert(worker->start(runtime_owner,owner,reader,views.keys.data(),6*runtime.key_floats(),actual,5,
+      failure_tokens,failure_positions,failure_slots,3));
     std::weak_ptr<void>leased_owner=owner,leased_reader=reader,leased_runtime=runtime_owner;
     owner.reset();reader.reset();runtime_owner.reset();
     assert(!leased_owner.expired()&&!leased_reader.expired()&&!leased_runtime.expired());
@@ -137,7 +168,7 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
     assert(worker->finish());
   }
   close(corrupt_fd);
-  std::puts("PASS persistent gathered worker 1..5 lanes exact keys/history, same-slot chronology, passive lane, separate read thread, busy rejection, cancel drain and read failure");
+  std::puts("PASS homogeneous q1/2/3/5 two batches exact serial prepare oracle, cancellation and q3 failure; persistent gathered worker 1..5 lanes exact keys/history, same-slot chronology, passive lane, separate read thread, busy rejection, cancel drain and read failure");
   std::puts("PASS actualEngramRuntime40interleaved5lane rounds oldprepare "
             "vsadmittedread_layer exactkeys/history includingtailringwrap");
 }
