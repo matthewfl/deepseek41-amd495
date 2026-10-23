@@ -120,3 +120,31 @@ batching them alone cannot explain or close the remaining throughput gap. See
 [the copy/synchronization audit](gathered-copy-sync-audit.md). A separate expert
 prototype will test sharing IQ2 weight decoding between tokens routed to the
 same expert, keeping independent accumulation and the existing unpaired path.
+
+## Follow-up screens and current integration issue
+
+The expert-pairing prototype was rejected: even bit-identical whole-pipeline
+comparisons regressed when routes did not overlap, and favorable q3 overlap
+gave only 1.5%. See the retained expert evidence. Capturing only FFN kernel
+launches is also a weak lever: the verified trace contains about 1.37 ms of
+internal FFN GPU gaps per round, not tens of milliseconds of removable work.
+
+The attention scheduling fixture found a better exact configuration: one head
+group at 16 waves is 1.182–1.236x faster than two groups across the tested q2/q3
+geometries, with bit-identical results and future-row isolation. Eight waves
+was slower and was rejected. See [the attention screen](paged-attention-scheduling.md).
+
+The first follow-up full-model launch stopped before weight loading: the new
+union sizing producer exposed non-monotonic padded map lengths in the combined
+attention graph's admission assumption (`present <= compressed_rows`). CPU
+map/mask tests had not exercised that complete metadata graph. This is an
+integration failure, not a measured throughput result; add the actual metadata
+regression case and correct eligibility before retrying. Failed run evidence:
+`~/.cache/ds41-runs/decode17-attention-width-grid/`.
+
+A separate wider-verification investigation found two concrete restrictions:
+native MXFP8 q5 projections split into 4+1 columns, and combined paged attention
+and its backend eligibility are limited to q2/q3. The former has bit-exact
+component evidence for retaining native batches through eight columns; the
+latter requires causal/rollback/quality qualification before extending to q4/q5.
+Neither is yet a passing full-model performance result or a promoted default.
