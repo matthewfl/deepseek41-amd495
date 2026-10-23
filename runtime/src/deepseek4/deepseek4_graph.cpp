@@ -11483,6 +11483,9 @@ bool deepseek4_paged_gathered_step(
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_layers) : 0);
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_prefixes) : 0);
     key.push_back(ds4_env_flag("LUCE_DS41_INDEXER_DIRECT_PAGED_B"));
+    const char * wmma_splits = std::getenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS");
+    const int split_count = wmma_splits ? std::atoi(wmma_splits) : 1;
+    key.push_back(split_count == 4 || split_count == 5 ? split_count : 1);
     vc.counter++;
     DeepSeek4FusedDecodeGraph * fg = nullptr;
     Ds4FusedVerifyCache::Extra * ex = nullptr;

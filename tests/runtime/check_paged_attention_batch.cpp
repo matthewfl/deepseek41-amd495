@@ -134,7 +134,7 @@ struct Pipeline {
     ggml_gallocr_t allocator;
     std::vector<ggml_tensor *> outputs;
     int assembly_end;
-    Pipeline(ggml_backend_t backend, Inputs &in, bool batch, bool cropped) {
+    Pipeline(ggml_backend_t backend, Inputs &in, bool batch, bool cropped, bool rope = true) {
         auto *ctx = context.ctx;
         graph = ggml_new_graph_custom(ctx, 1024, false);
         std::vector<ggml_tensor *> raw;
@@ -162,7 +162,7 @@ struct Pipeline {
             auto *out = ggml_flash_attn_ext(ctx, q, kv, kv, mask, 1.f / std::sqrt(float(dim)), 0, 0);
             ggml_flash_attn_ext_set_prec(out, GGML_PREC_F32);
             ggml_flash_attn_ext_add_sinks(out, in.sinks);
-            ggml_flash_attn_ext_set_ds4_inverse_rope(out, in.position + t, 10000.f, 1.f / 16.f,
+            if (rope) ggml_flash_attn_ext_set_ds4_inverse_rope(out, in.position + t, 10000.f, 1.f / 16.f,
                 1.f, 1.f, 32.f, 1.f, 4096, true);
             ggml_flash_attn_ext_set_ds4_sparse(out, cropped ? window : in.union_rows, window, -keep, 32);
             ggml_flash_attn_ext_set_ds4_indexer_topk(out, topk);

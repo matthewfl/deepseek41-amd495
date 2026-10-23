@@ -2195,7 +2195,7 @@ __global__ static void ds4_flash_attn_d512_streaming_topk_kernel(
 // Softmax state and the final output stay in FP32; the exponentials use
 // __expf like the qualified streaming top-k default on gfx1151.
 template <int HEAD_GROUPS = 1, bool MASKLESS_CAUSAL = false,
-          bool INDEXED_ROWS = true, int NWAVES = 16>
+          bool INDEXED_ROWS = true, int NWAVES = 16, int N_SPLITS = 1>
 __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         float       * dst,
         const float * q,
@@ -2310,7 +2310,13 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         }
     }
 
-    for (int row_base = 0; row_base < total_rows; row_base += KEYS) {
+    // Split only between complete 16-key WMMA stages. Each selected/raw row
+    // is consumed once, and all page/map/mask reads retain their original IDs.
+    const int split = N_SPLITS == 1 ? 0 : int(blockIdx.z);
+    const int tiles_per_split = ((total_rows + KEYS - 1) / KEYS + N_SPLITS - 1) / N_SPLITS;
+    const int split_begin = split * tiles_per_split * KEYS;
+    const int split_end = min(total_rows, split_begin + tiles_per_split * KEYS);
+    for (int row_base = split_begin; row_base < split_end; row_base += KEYS) {
         if (tid < KEYS) {
             const int selected = row_base + tid;
             int row = -1;
@@ -2463,7 +2469,7 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         }
     }
 
-    if (sinks && tid < TOTAL_HEADS) {
+    if (sinks && tid < TOTAL_HEADS && (N_SPLITS == 1 || split == 0)) {
         const int state = tid;
         const float sink = sinks[head_begin + state];
         const float next_max = fmaxf(row_max[state], sink);
@@ -2474,10 +2480,17 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         row_sum[state] = row_sum[state] * rescale + sink_weight;
         row_max[state] = next_max;
         old_scale[state] = rescale;
-    } else if (!sinks && tid < TOTAL_HEADS) {
+    } else if (tid < TOTAL_HEADS) {
         old_scale[tid] = 1.0f;
     }
     __syncthreads();
+    if constexpr (N_SPLITS > 1) {
+        if (tid < TOTAL_HEADS) {
+            float * state = dst + (((size_t) token * n_heads + head_begin + tid) * N_SPLITS + split) * (D + 2);
+            state[D] = row_max[tid];
+            state[D + 1] = row_sum[tid];
+        }
+    }
 
 #pragma unroll
     for (int head_group = 0; head_group < HEAD_GROUPS; ++head_group) {
@@ -2493,9 +2506,9 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
                     output_slice * 16 + local_dim;
                 float value = row_sum[state] > 0.0f
                     ? output_acc[head_group][output_slice].x[element] *
-                      old_scale[state] / row_sum[state]
+                      old_scale[state] / (N_SPLITS == 1 ? row_sum[state] : 1.0f)
                     : 0.0f;
-                if (inverse_rope.enabled && dim >= D - 64) {
+                if (N_SPLITS == 1 && inverse_rope.enabled && dim >= D - 64) {
                     const float partner = __shfl_xor_sync(
                         0xffffffffu, value, 1, WAVE);
                     const float x0 = (dim & 1) == 0 ? value : partner;
@@ -2512,8 +2525,9 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
                         y0, y1);
                     value = (dim & 1) == 0 ? y0 : y1;
                 }
-                dst[((size_t) token * n_heads + head_begin + state) * D +
-                    dim] = value;
+                const size_t row = (size_t) token * n_heads + head_begin + state;
+                dst[N_SPLITS == 1 ? row * D + dim
+                    : (row * N_SPLITS + split) * (D + 2) + dim] = value;
             }
         }
     }
@@ -2855,7 +2869,7 @@ __global__ static void ds4_flash_attn_d512_indexed_split_stage2_kernel(
             denom += state[D + 1] * expf(state[D] - max_value);
         }
         global_max = max_value;
-        inverse_denom = 1.0f / denom;
+        inverse_denom = denom > 0.0f ? 1.0f / denom : 0.0f;
     }
     __syncthreads();
 
@@ -3144,6 +3158,13 @@ static size_t ds4_attention_pool_elements(size_t a, size_t b = 1,
     return ggml_cuda_pool_checked_mul(ggml_cuda_pool_checked_mul(a, b),
         ggml_cuda_pool_checked_mul(c, d));
 }
+static thread_local size_t g_ds4_stream_wmma_split_launches = 0; // diagnostic fixture counter
+static int ds4_stream_wmma_split_count() {
+    const char * value = getenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS");
+    const int count = value ? atoi(value) : 1;
+    return count == 4 || count == 5 ? count : 1;
+}
+
 static int ds4_attention_split_count() {
     const char *value = getenv("GGML_CUDA_MLA_SPLIT_KV_COUNT");
     const int count = value && *value ? atoi(value) : 4;
@@ -3900,6 +3921,47 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                     const auto launch_waves = [&](auto waves_tag) {
                     constexpr int waves = decltype(waves_tag)::value;
                     const dim3 wmma_block(32, waves, 1);
+                    // Opt-in small-q split-KV: stable F32 partial state in
+                    // the same admitted stream-local pool as existing splits.
+                    if constexpr (head_groups == 1 && waves == 16) {
+                        const int splits = ds4_stream_wmma_split_count();
+                        if (paged_wmma && n_tokens <= 5 && splits > 1) {
+                            const auto launch_split = [&](auto split_tag) {
+                                constexpr int nsplit = decltype(split_tag)::value;
+                                ggml_cuda_pool_alloc<float> partial_alloc(ctx.pool());
+                                float * partial = partial_alloc.alloc(ds4_attention_pool_elements(
+                                    size_t(n_tokens), size_t(n_heads), nsplit, 514));
+                                const dim3 split_grid(n_tokens, n_heads / 16, nsplit);
+                    ds4_flash_attn_d512_streaming_wmma_kernel<
+                        head_groups, maskless, true, waves, nsplit>
+                        <<<split_grid, wmma_block, 0, stream>>>(
+                                partial,
+                                (const float *) Q->data,
+                                q_stride_token, q_stride_head,
+                                paged_wmma ? nullptr : (const half *) K->data,
+                                maskless ? nullptr
+                                         : (const half *) mask->data,
+                                sinks ? (const float *) sinks->data : nullptr,
+                                n_tokens, n_heads, n_kv, scale,
+                                visibility_bounds, indexed_rows,
+                                indexed_counts, indexed_capacity,
+                                inverse_rope, inverse_rope_coefficients,
+                                forward_rope_coefficients,
+                                paged_wmma ? (const float *) K->data : nullptr,
+                                paged_wmma ? (const half *) kv_compressed->data : nullptr,
+                                paged_wmma ? (const int *) compressed_row_map->data : nullptr,
+                                raw_rows);
+                                ds4_flash_attn_d512_indexed_split_stage2_kernel<nsplit>
+                                    <<<dim3(n_tokens, n_heads), 256, 0, stream>>>(
+                                        (float *) dst->data, partial, n_tokens, n_heads,
+                                        inverse_rope, inverse_rope_coefficients);
+                            };
+                            if (splits == 4) launch_split(std::integral_constant<int, 4>{});
+                            else launch_split(std::integral_constant<int, 5>{});
+                            ++g_ds4_stream_wmma_split_launches;
+                            return;
+                        }
+                    }
                     ds4_flash_attn_d512_streaming_wmma_kernel<
                         head_groups, maskless, true, waves>
                         <<<wmma_grid, wmma_block, 0, stream>>>(
@@ -4294,6 +4356,13 @@ ggml_cuda_pool_fragment ggml_cuda_size_flash_attn_pool(const ggml_tensor *op, in
             result.add(ds4_attention_pool_elements(tokens, sizeof(int)));
             result.add(ds4_attention_pool_elements(tokens, 257, sizeof(int)));
             result.add(ds4_attention_pool_elements(tokens, capacity, sizeof(int)));
+            // Explicit maximum for the opt-in paged WMMA split branch. Its
+            // pool lifetime ends after the queued merge, and no buffer survives
+            // this attention op. Reserve even while flag OFF so quiescent
+            // experiment toggles cannot exceed startup admission.
+            if (map && tokens <= 5)
+                result.add(ds4_attention_pool_elements(tokens, heads, size_t(5),
+                    (512 + 2) * sizeof(float)));
             const bool ratio_causal = op->src[5] && !op->src[3];
             const bool split_default = ds4_fa_is_gfx1151(ggml_cuda_info().devices[device].cc);
             if (!ratio_causal && tokens <= 8 &&
