@@ -31,6 +31,8 @@
 #include "common/graph_workspace_store.h"
 #include "common/pinned_ggml_context.h"
 #include <map>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
 // DeepSeek V4 Flash ggml compute graph builder.
 //
@@ -16263,7 +16265,10 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
     C.gf = gf;
     auto dbg_tap = [&](const std::string & nm, ggml_tensor * t) {
         if (!DS4_DBG || !t) return;
+        if (!ggml_is_contiguous(t)) t = ggml_cont(ctx, t);
         ggml_set_output(t);
+        for (auto *backing = t->view_src; backing; backing = backing->view_src)
+            ggml_set_output(backing);
         ggml_build_forward_expand(gf, t);
         C.dbg_taps.push_back({nm, t});
     };
@@ -16333,6 +16338,8 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         ctx, ggml_repeat_4d(ctx, noise3, n_embd, n_hc, block, 1),
         (int64_t) n_embd * n_hc, block);
 
+    dbg_tap("initial_hc", hc_cur);
+
     // Staggered pre-mix (V4.1, see ds4_hc_collapse): each sub-block's
     // input collapses the HC copies with the previous sub-block's pre
     // coefficients; the first attention takes copy 0 (identity mix) and
@@ -16395,6 +16402,8 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         dbg_tap(std::string("attn_L") + std::to_string(il), attn_out);
         // ── HC post (attention) ─────────────────────────────────────
         hc_cur = hc_post_block(attn_out, split_attn);
+        dbg_tap("stage" + std::to_string(2 * il) + "_hc", hc_cur);
+        dbg_tap("stage" + std::to_string(2 * il) + "_pre_mix", prev_pre);
 
         // ── HC pre (FFN) ────────────────────────────────────────────
         ggml_tensor * split_ffn = nullptr;
@@ -16421,6 +16430,8 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         hc_cur = hc_post_block(ggml_is_contiguous(ffn_out) ? ffn_out : ggml_cont(ctx, ffn_out),
                                split_ffn);
         dbg_tap(std::string("hcL") + std::to_string(il), hc_cur);
+        dbg_tap("stage" + std::to_string(2 * il + 1) + "_hc", hc_cur);
+        dbg_tap("stage" + std::to_string(2 * il + 1) + "_pre_mix", prev_pre);
     }
 
     // ── Tail: hc_head collapse -> out_norm ──────────────────────────
@@ -16599,7 +16610,9 @@ static bool deepseek4_dspark_draft_forward_impl(
     }
 
     DsparkDraftCache & C = g_dspark_draft_cache;
-    const bool DS4_DBG = std::getenv("LUCE_DS4_DSPARK_DEBUG") != nullptr;
+    const char *tap_directory = std::getenv("LUCE_DS41_DRAFT_TAPS_DIR");
+    const bool DS4_DBG = std::getenv("LUCE_DS4_DSPARK_DEBUG") != nullptr ||
+        (tap_directory && *tap_directory);
     // LUCE_CLUSTER_DRAFT_SPLIT: half the heads and this rank's experts, the
     // partial sums all-reduced after the attention and after the FFN.
     Ds4ClusterRuntime * split_rt = d.split_size > 1 ? (Ds4ClusterRuntime *) d.cluster_rt : nullptr;
@@ -16798,10 +16811,32 @@ static bool deepseek4_dspark_draft_forward_impl(
     }
 
     if (DS4_DBG) {
+        std::ofstream manifest;
+        if (tap_directory && *tap_directory) {
+            std::filesystem::create_directories(tap_directory);
+            manifest.open(std::filesystem::path(tap_directory) / "manifest.json");
+            if (!manifest) throw std::runtime_error("DSpark diagnostic manifest open failed");
+            manifest << "{\"dtype\":\"float32-native-endian\",\"layout\":\"ggml dimension zero contiguous; numpy shape reverses ne\",\"tensors\":[";
+        }
+        bool first_tap = true;
         for (auto & tp : C.dbg_taps) {
             const size_t ne = ggml_nelements(tp.second);
             std::vector<float> buf(ne);
             ggml_backend_tensor_get(tp.second, buf.data(), 0, sizeof(float) * ne);
+            if (manifest.is_open()) {
+                const std::string filename = tp.first + ".f32";
+                std::ofstream raw(std::filesystem::path(tap_directory) / filename, std::ios::binary);
+                raw.write(reinterpret_cast<const char *>(buf.data()), std::streamsize(buf.size() * sizeof(float)));
+                if (!raw) throw std::runtime_error("DSpark diagnostic tap write failed");
+                if (!first_tap) manifest << ',';
+                first_tap = false;
+                manifest << "{\"name\":\"" << tp.first << "\",\"file\":\"" << filename << "\",\"ne\":[";
+                for (int dimension = 0; dimension < GGML_MAX_DIMS; ++dimension) {
+                    if (dimension) manifest << ',';
+                    manifest << tp.second->ne[dimension];
+                }
+                manifest << "]}";
+            }
             double ss = 0.0; size_t nnan = 0; float mn = 1e30f, mx = -1e30f;
             for (float v : buf) {
                 if (!std::isfinite(v)) { nnan++; }
@@ -16809,6 +16844,10 @@ static bool deepseek4_dspark_draft_forward_impl(
             }
             std::fprintf(stderr, "[ds4-dspark-dbg] %-10s ne=%zu nnan=%zu rms=%.4f min=%.3f max=%.3f\n",
                          tp.first.c_str(), ne, nnan, std::sqrt(ss / (double) ne), mn, mx);
+        }
+        if (manifest.is_open()) {
+            manifest << "]}\n";
+            if (!manifest) throw std::runtime_error("DSpark diagnostic manifest write failed");
         }
     }
 

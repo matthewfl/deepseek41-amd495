@@ -204,3 +204,28 @@ captured block, not acceptance or serving-throughput measurements; the remaining
 error prevents a claim of complete reference parity. All four replays and
 `linear-reference-comparison.json` are retained in
 `~/llm-lab/cache/dspark-reference-20261022/`.
+
+## Optional replay stage exports
+
+For offline replay only, `LUCE_DS41_DRAFT_TAPS_DIR=/absolute/output/path`
+exports existing draft diagnostic taps as contiguous native-endian F32 files
+and a `manifest.json` with names and GGML dimensions. NumPy shapes reverse the
+`ne` dimensions; dimension zero is contiguous. Exported reshape/view backing
+allocations are retained until readback. Without this environment variable,
+raw-file export is disabled. These diagnostic readbacks and retained
+intermediates must not be used for throughput measurements.
+
+Exports include `fc_out`, `main_x`, `initial_hc`, each `attn_Li`/`ffn_Li`, and
+`hcLi`. `stage{2*i}_hc` is after attention, and `stage{2*i+1}_hc` is after FFN;
+matching `pre_mix` taps describe the next sub-block's collapse coefficients.
+The official per-layer `stage{i}_hc` therefore maps to native `hcLi`, or native
+`stage{2*i+1}_hc`.
+
+The first reference-Linear/RMS0 export is bitwise identical to the no-tap replay
+at both final outputs. Its relative L2 errors against official intermediates
+are 0.00235% for `main_projected`, 0.01014% for `main_x`, and zero for initial
+HC. HC error after successive complete draft blocks is 4.47%, 6.44%, and
+6.93%. This localizes the first substantial residual inside the first draft
+block rather than the captured-feature projection. Evidence and manifests:
+`~/llm-lab/cache/dspark-reference-20261022/native-linear1-rms0-taps/` and
+`reference-intermediates/` in the same parent directory.
