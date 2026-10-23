@@ -6,6 +6,37 @@ import signal
 import subprocess
 import time
 
+def cpu_profile_policy(entire_run, after_timing, sdk):
+    if entire_run and after_timing:
+        raise ValueError('--perf-cpu and --perf-cpu-after-timing are mutually exclusive')
+    if after_timing and sdk is not None:
+        raise ValueError('--perf-cpu-after-timing requires an uninstrumented server; omit --profile-sdk')
+    return {'enabled': bool(entire_run or after_timing),
+            'scope': ('post_timing_cached_diagnostic_only' if after_timing else
+                      'entire_run' if entire_run else None),
+            'timed_requests_instrumented': bool(entire_run)}
+
+
+def profile_cached_request(recorder, record, run, messages, save):
+    """Own attachment/flush around one cached request, after a saved timing snapshot."""
+    if 'timed_metrics' not in record:
+        raise ValueError('post-timing CPU profiling requires a timed metrics snapshot')
+    recorder.status.update(cpu_profile_policy(False, True, None))
+    recorder.status['diagnostic_request_label'] = 'cpu_perf_diagnostic'
+    recorder.status['timed_metrics_saved_before_attachment'] = True
+    record['perf_cpu'] = recorder.status
+    try:
+        recorder.start()
+        save()
+        result = run('cpu_perf_diagnostic', messages, 128, 65536, True)
+        result['scope'] = 'post-timing CPU-profile diagnostic only; exclude from throughput qualification'
+    finally:
+        record['perf_cpu'] = recorder.stop()
+        save()
+    if not record['perf_cpu'].get('clean_flush'):
+        raise RuntimeError('post-timing CPU perf did not flush cleanly; inspect cpu.perf.log')
+
+
 class CpuPerfRecorder:
     def __init__(self, pid: int, output: Path):
         self.output = output

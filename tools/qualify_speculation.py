@@ -19,7 +19,7 @@ import time
 
 from benchmark import deadline, fit_prompt, post, read_stream, require_speculation, summarize
 from gpu_lock import exclusive_gpu
-from perf_cpu_profile import CpuPerfRecorder
+from perf_cpu_profile import CpuPerfRecorder, cpu_profile_policy, profile_cached_request
 from qualify_vocab import get_json, native_child, sha256
 from server import ROOT, ServerConfig
 
@@ -89,6 +89,8 @@ def main():
     parser.add_argument('--profile-sdk', type=Path, help='rocprof SDK root; diagnostic trace, not headline timing')
     parser.add_argument('--perf-cpu', action='store_true',
                         help='diagnostic cpu-clock perf sampling; excludes headline qualification')
+    parser.add_argument('--perf-cpu-after-timing', action='store_true',
+                        help='attach CPU perf after timing/metrics; profile one extra cached request only')
     parser.add_argument('--profile-mode', choices=['system','kernels'], default='system',
                         help='kernel-only tracing disables ROCTX and HIP API capture')
     parser.add_argument('--decode-target', type=float, default=15.0)
@@ -110,6 +112,7 @@ def main():
         parser.error('multiple route captures require --capture-ffn-routes')
     try:
         profiling = profile_settings(args.profile_mode, args.profile_sdk)
+        cpu_policy = cpu_profile_policy(args.perf_cpu, args.perf_cpu_after_timing, args.profile_sdk)
     except ValueError as error:
         parser.error(str(error))
     if not 1 <= args.capture_draft_count <= 64:
@@ -219,7 +222,7 @@ def main():
               'sha256':{str(p):sha256(p) for p in hashed},
               'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
               'requests':[], 'cases':[], 'passed':False,
-              'perf_cpu':{'enabled':args.perf_cpu},
+              'perf_cpu':cpu_policy,
               'headline_eligible':not args.perf_cpu and not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit,
               'profile_sdk':str(args.profile_sdk) if args.profile_sdk else None,
               'profile_mode':args.profile_mode if args.profile_sdk else None,
@@ -303,6 +306,7 @@ def main():
                 save()
                 if args.perf_cpu:
                     cpu_perf = CpuPerfRecorder(pid, out)
+                    cpu_perf.status.update(cpu_policy)
                     record['perf_cpu'] = cpu_perf.status
                     cpu_perf.start()
                     save()
@@ -321,6 +325,13 @@ def main():
                                         {'role':'user','content':'Continue your explanation.'}]
                 continuation=run('continued64k',continued,64,65536,True)
                 record['timed_metrics']=get_json(url+'/metrics')
+                save()  # Persist the uninstrumented snapshot before optional attachment.
+                if args.perf_cpu_after_timing:
+                    diagnostic_messages=continued+[
+                        {'role':'assistant','content':continuation['generated_text']},
+                        {'role':'user','content':'Give another concrete example.'}]
+                    profile_cached_request(CpuPerfRecorder(pid, out), record, run,
+                                           diagnostic_messages, save)
                 if args.capture_ffn_routes:
                     diagnostic_messages=continued+[
                         {'role':'assistant','content':continuation['generated_text']},
