@@ -89,7 +89,7 @@ int main(int argc,char**argv){try{
   auto*rs=ggml_add(rc,ggml_mul_mat(rc,head,rq),rb);ggml_set_output(rs);
   auto*rg=ggml_new_graph_custom(rc,64,false);ggml_build_forward_expand(rg,rs);
   auto*ra=ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));require(ra&&ggml_gallocr_alloc_graph(ra,rg),"rank graph allocation");
-  std::vector<float>full_scores(vocab);int totals[2][5]{},hits[2][5]{};int reproduced=0,observed_count=0;
+  std::vector<float>full_scores(vocab);int totals[2][5]{},hits[2][5]{};int reproduced=0,observed_count=0,case_count=0,observed_prefix_sum=0,q4_eligible=0,q4_extra[2]{};
   for(const auto&entry:manifest["cases"]) {
    const std::string case_name=entry.at("name").get<std::string>();
    const auto directory=std::filesystem::path(entry.at("capture").get<std::string>());
@@ -106,6 +106,10 @@ int main(int argc,char**argv){try{
    while(parser>>id){if(id<0)break;require(id<vocab,"observed proposal bounds");observed.push_back(id);}
    require(!observed.empty()&&observed.size()<=4,"empty/oversize observed chain");
    require(observed[0]==entry.at("native_proposal_top1").get<int>(),"manifest first proposal mismatch");
+   std::smatch target_match;require(std::regex_search(line,target_match,std::regex(R"(tgt=\[([^\]]+)\])")),"missing target IDs");
+   std::vector<int>target;std::istringstream target_parser(target_match[1].str());while(target_parser>>id)target.push_back(id);
+   int matched_prefix=0;for(size_t i=0;i<observed.size()&&i<target.size();++i){if(observed[i]!=target[i])break;++matched_prefix;}
+   ++case_count;observed_prefix_sum+=matched_prefix;
    std::vector<float>capture(5*dim);const auto hp=(directory/"hidden.f32").string();read(hp.c_str(),0,capture.data(),capture.size()*4);
    for(size_t depth=0;depth<observed.size();++depth) {
     seed=depth?observed[depth-1]:recorded_seed;
@@ -132,6 +136,17 @@ int main(int argc,char**argv){try{
      std::puts(result.dump().c_str());
     }
    }
+   if(observed.size()==2&&matched_prefix==2&&target.size()>2&&target[2]>=0) {
+    ++q4_eligible;seed=observed[1];std::copy_n(capture.data()+2*dim,dim,hidden.data()+dim);
+    for(int mode=0;mode<2;++mode) {
+     const int k=mode?4096:1024;std::vector<int32_t>candidate;run(2,k,candidate);
+     const bool extra=candidate[1]==target[2];q4_extra[mode]+=extra;
+     json q4={{"case",case_name},{"comparison","unobserved_q4_third_proposal_vs_observed_q3_target_bonus"},
+      {"candidates",k},{"actual_recorded_previous",seed},{"third_proposal",candidate[1]},
+      {"observed_exact_target_bonus",target[2]},{"extra_accepted_token",extra}};
+     std::puts(q4.dump().c_str());
+    }
+   }
    // Keep a complete genuine block for one separate timing sample after all
    // recall cases. Never recursively substitute teacher-chain previous IDs.
    seed=recorded_seed;std::copy(capture.begin(),capture.end(),hidden.begin()+dim);
@@ -140,6 +155,16 @@ int main(int argc,char**argv){try{
    json summary={{"summary","conditional_recall"},{"candidates",mode?4096:1024},
     {"depth",depth},{"matches",hits[mode][depth]},{"samples",totals[mode][depth]}};
    std::puts(summary.dump().c_str());
+  }
+  for(int mode=0;mode<2;++mode) {
+   const double baseline=1.0+double(observed_prefix_sum)/case_count;
+   const double extended=baseline+double(q4_extra[mode])/case_count;
+   json q4summary={{"summary","q4_counterfactual_local_yield"},{"candidates",mode?4096:1024},
+    {"cases",case_count},{"observed_q3_full_accept_cases",q4_eligible},
+    {"extra_accepted_tokens",q4_extra[mode]},{"q3_mean_outputs_per_round",baseline},
+    {"q4_mean_outputs_per_round",extended},{"q4_break_even_cost_ratio",extended/baseline},
+    {"unobserved_proposals_only_not_full_model_run",true}};
+   std::puts(q4summary.dump().c_str());
   }
   json reproduction={{"summary","recorded_1024_reproduction"},{"matches",reproduced},{"samples",observed_count}};std::puts(reproduction.dump().c_str());
   ggml_gallocr_free(ra);ggml_free(rc);

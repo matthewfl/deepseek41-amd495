@@ -119,3 +119,33 @@ component wall6.386257ms OFF,2.139142ms with1024 (4.247115ms saved,2.985x), and
 2.546522ms with4096 (3.839735ms saved). No timings were repeated20times per case.
 Raw results are `recall-32-cases.jsonl`; terminal logs remain in
 `~/.cache/ds41-runs/proposal-recall-batch`.
+
+## q4 counterfactual without a target run
+
+A q3 verification already computes `tgt_am[2]`: the exact next-token bonus after
+`[seed,p1,p2]`. On cases where both recorded proposals match, the third MTP query
+(hidden row2, actual previous ID p2) can be compared against that observed bonus.
+The new proposal was not generated during the recorded q3 run; this is an exact
+conditional counterfactual, not an observed q4 throughput/acceptance measurement.
+
+Across32 related captures, q3 matched-prefix histogram is0:1,1:2,2:29. Both1024
+and4096 third-proposal candidates match the existing target bonus27/29 times on
+eligible cases. Hence the local mean output count would change2.875→3.71875;
+q4 breaks even if its complete round costs less than1.293478x q3. Primary q3
+conditional recall/reproduction still passes64/64. One bounded batch rerun exited0;
+no target model/backend was loaded. Raw conditional rows are in
+`q4-counterfactual.jsonl`.
+
+This continuation cohort is much easier than the measured cold workload. Earlier
+real width-grid outputs/round were2.032(q3),2.333(q4),2.423(q5), corresponding to
+only14.8%/19.2% more output than q3. q5's fourth target result is absent from the
+q3 verification log, so the available captures cannot qualify its extra depth.
+
+Existing current split5 attention fixture at64K averages roughly0.1375ms/layer
+for q3,0.190ms q4,0.215ms q5: about2.1/3.1ms extra over40 layers. The FFN pipeline
+fixture measures q3=1.015989ms and q5=1.635657ms per layer for disjoint compact
+routes; a linear q4 interpolation adds12.4ms over40 layers, explicitly an estimate,
+not a q4 measurement. Query-B's existing q3/q4 timings0.191/0.224ms add another
+1.32ms over40 layers on that matrix alone. Other dense matrices and one extra
+shortlist column also cost time. Current q4 therefore merits an actual normal
+trial; these bounds do not establish17TPS and do not justify preferring q5.
