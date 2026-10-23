@@ -60,10 +60,10 @@ conservative admission reservation. Capture failure retains the shared permit
 while the other executable exists; the last executable's destruction releases
 it. Range invalidation conservatively retires both entries before owner frees.
 
-The maintained fixture's next gate alternates independent A/B graph owners,
-requires per-variant warm/capture then actual replay of both with changing
-inputs and exact eager equality. No two-entry component or full-model speed
-claim is made by this source leaf.
+The maintained fixture now passes independent A/B graph alternation: each
+variant warms/captures, then both actually replay with changing inputs and
+bit-exact eager equality, without LRU churn. This qualifies component behavior,
+not full-model throughput.
 
 Exact real node counts are available without weight payloads through existing
 `deepseek4_size_paged_verification`: metadata-only weights/cache, prepared rows,
@@ -90,8 +90,22 @@ bytes after a name's first NUL. There is no hash equality, truncation, floating
 rounding or omitted source argument. TLS/environment dispatch policies remain
 in the signature. Capacity limits and the original16MiB pinned pool are unchanged.
 
-The next maintained test uses two independently owned7000-node SCALE graphs
-while holding11,895,392metadata bytes, then requires real capture/replay for both
-with exact changing-input eager equality. This models the observed pressure;
-source inclusion alone does not establish that it passes or that real6936-node
-verifier signatures fit. No two-entry/compact full-model result is claimed here.
+Parent-coordinated integrated GDB fixture passed in0.95s with34captures and
+87actual replays across basic q1..q5 graphs, adaptive mixed-FFN roster/journal
+oracles, TLS/op-constant invalidation and independent A/B alternation. Outputs
+and journals match eager references bit for bit. Opaque/workspace teardown is clean.
+
+The production-pressure regression uses two independently owned7000-node SCALE
+graphs while withholding11,895,456metadata bytes. Active metadata after both
+captures is12,894,064bytes against16,777,216byte capacity: approximately999KB
+additional active metadata, including both compact signatures and control
+owners. Four alternating changing-input replays occur without churn and match
+the eager oracle exactly. No16MiB pool enlargement hides the observed obstruction.
+The original normal failed allocations used the separately reported16,773,120byte
+usable allowance; these component figures retain their own exact fixture values.
+
+This directly establishes that the compact two-entry component fits realistic
+metadata pressure. It does not prove actual full-verifier signature size,
+normal cache hit rate, driver-private memory delta, target-output equality or TPS.
+The next normal fixed-q3 64K run must confirm actual captures/replays and normal
+quality/performance. There is no guarantee of17TPS and no such outcome is claimed.
