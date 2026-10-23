@@ -432,7 +432,11 @@ bool build_markov_chain_graph(const DraftWeights & dw,
         if (shortlist) {
             auto *query = ggml_view_2d(out.ctx, out.inp_hidden, hdim, 1,
                 out.inp_hidden->nb[1], size_t(row)*out.inp_hidden->nb[1]);
-            tok = ggml_ds41_vocab_top1_bias(out.ctx, lm_head, packed_vocab, query, bias, vocab_candidates);
+            // Materialize the tiny ID before the next chain depth may reuse
+            // the operator's large scratch-backed result. The retained output
+            // and next Markov get_rows must own an independent I32 value.
+            tok = ggml_cont(out.ctx, ggml_ds41_vocab_top1_bias(
+                out.ctx, lm_head, packed_vocab, query, bias, vocab_candidates));
         } else {
             auto *base_i = ggml_view_2d(out.ctx, out.base, vocab, 1,
                 out.base->nb[1], size_t(row)*out.base->nb[1]);

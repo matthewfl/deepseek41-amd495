@@ -62,7 +62,10 @@ int main(int argc,char**argv){try{
  require(ggml_backend_graph_compute(backend,pg)==GGML_STATUS_SUCCESS,"pack compute");ggml_backend_synchronize(backend);packed->op=GGML_OP_NONE;packed->src[0]=nullptr;
  auto run=[&](int q,int k,std::vector<int32_t>&ids,int output_mode=0){std::vector<float>m,c;
   require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),q,seed,ids,output_mode==2?&c:nullptr,output_mode==2?hidden.data():nullptr,output_mode==1?&m:nullptr,k?packed:nullptr,k),"fused head compute");
-  if(!real)for(size_t i=1;i<ids.size();++i)require(ids[i]==(i%2?vocab-1:17),"biased selection/rerank and ordered IDs");
+  if(!real)for(size_t i=1;i<ids.size();++i)if(ids[i]!=(i%2?vocab-1:17)) {
+   std::fprintf(stderr,"synthetic mismatch q=%d candidates=%d output_mode=%d depth=%zu expected=%d got=%d\n",q,k,output_mode,i,int(i%2?vocab-1:17),ids[i]);
+   require(false,"biased selection/rerank and ordered IDs");
+  }
   if(output_mode==2){require(c.size()==size_t(q-1),"confidence fallback outputs");for(float x:c)require(x==0.5f,"confidence value");}
  };
  for(int q:{2,3,5}){
