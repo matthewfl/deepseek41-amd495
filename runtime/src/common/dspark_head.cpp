@@ -709,6 +709,13 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
         return false;
     }
 
+    if (packed_vocab) {
+        static std::atomic<uint64_t> shortlist_calls{0};
+        const auto count = shortlist_calls.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (count == 1 || count % 128 == 0)
+            std::fprintf(stderr, "[ds41-draft-vocab] executed_calls=%llu candidates=%d proposal_columns=%d greedy_proposals_only=1\n",
+                (unsigned long long)count, vocab_candidates, n_cand);
+    }
     draft_tok.assign((size_t)q_len, 0);
     draft_tok[0] = last_tok;
     // One synchronize for the graph and every readback.
