@@ -48,3 +48,19 @@ The measured overlay links the existing native libraries read-only. Machine-loca
 evidence: `~/.cache/ds41-worktrees/verify17/build/overlay/attention-sweep-final.log`,
 `attention-results-final.json`, and `build-attention.log`. GPU work was serialized
 with `~/.cache/ds41-gpu.lock`; the fixture exited normally.
+
+## Separate waves8 diagnostic
+
+Set both `DS41_ATTENTION_SCHEDULING_SWEEP=1` and
+`DS41_ATTENTION_WAVES8_SWEEP=1` for the separate existing-kernel diagnostic.
+It reports finite numerical differences against groups2/waves16, without
+asserting quality approval or bitwise parity. Future compressed/raw isolation
+still requires exact equality within the selected configuration.
+
+The 24-geometry screen passed isolation but rejected waves8 for performance:
+median q3 graph-event time was 0.4283 ms at groups1, 0.5094 ms at groups2 and
+0.7660 ms at groups4, versus 0.2782/0.3357/0.4981 ms for waves16. Worst observed
+NMSE was 9.254e-11 and maximum absolute difference 3.286e-5. These are local
+operator errors, not a whole-model quality result. Evidence is beside the
+waves16 artifacts as `attention-waves8.log`, `attention-waves8-results.json` and
+`build-attention-waves8.log`. No production setting changes.

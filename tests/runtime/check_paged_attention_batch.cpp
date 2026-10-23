@@ -254,7 +254,7 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, ratio, overlap, seed, scale, nmse,
         absolute, original_ms, same_ms, batch_ms, original_assembly_ms, assembly_ms, original_ms / batch_ms);
 }
-void scheduling_sweep(ggml_backend_t backend) {
+void scheduling_sweep(ggml_backend_t backend, bool waves8 = false) {
     for (int q : {2, 3}) for (int ratio : {1, 2})
         for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) {
             Inputs in(backend, q, 65536, ratio, overlap, seed, seed ? 512.f : 1.f);
@@ -269,34 +269,48 @@ void scheduling_sweep(ggml_backend_t backend) {
             for (int group : groups) {
                 const auto value = std::to_string(group);
                 setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", value.c_str(), 1);
+                setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", waves8 ? "8" : "16", 1);
                 const auto actual = batch.compute(backend);
                 double nmse = 0, absolute = 0;
-                compare(reference, actual, true, nmse, absolute);
+                if (!waves8) compare(reference, actual, true, nmse, absolute);
+                else {
+                    double error = 0, norm = 0;
+                    for (size_t i = 0; i < actual.size(); ++i) {
+                        assert(std::isfinite(actual[i]) && std::isfinite(reference[i]));
+                        const double difference = double(actual[i]) - reference[i];
+                        error += difference * difference;
+                        norm += double(reference[i]) * reference[i];
+                        absolute = std::max(absolute, std::abs(difference));
+                    }
+                    nmse = error / std::max(norm, 1e-30);
+                }
+                double isolation_nmse = 0, isolation_absolute = 0;
                 std::vector<ggml_fp16_t> poison(dim, ggml_fp32_to_fp16(32.f));
                 for (int logical = in.logical - 2; logical < in.logical; ++logical)
                     ggml_backend_tensor_set(in.compressed, poison.data(),
                         size_t(in.physical_map[size_t(logical)]) * dim * 2, dim * 2);
-                compare(reference, batch.compute(backend), true, nmse, absolute);
+                compare(actual, batch.compute(backend), true, isolation_nmse, isolation_absolute);
                 std::vector<float> future(dim, 32.f);
                 ggml_backend_tensor_set(in.current, future.data(), size_t(q - 1) * dim * 4, dim * 4);
                 const auto no_raw_future = batch.compute(backend);
-                assert(std::equal(reference.begin(), reference.begin() + size_t(q - 1) * dim * heads,
+                assert(std::equal(actual.begin(), actual.begin() + size_t(q - 1) * dim * heads,
                     no_raw_future.begin()));
                 write(in.current, in.current_values);
-                compare(reference, batch.compute(backend), true, nmse, absolute);
+                compare(actual, batch.compute(backend), true, isolation_nmse, isolation_absolute);
                 for (int sample = 0; sample < 3; ++sample) {
                     const auto timing = batch.scheduling_time(backend, 10);
                     std::printf("schedule q=%d context=65536 ratio=%d overlap=%d seed=%u scale=%.0f "
-                        "groups=%d waves=16 sample=%d iterations=10 exact=1 nmse=%.9g maxabs=%.9g "
+                        "groups=%d waves=%d sample=%d iterations=10 exact=%d nmse=%.9g maxabs=%.9g "
                         "graph_event_ms=%.6f graph_wall_ms=%.6f\n", q, ratio, overlap, seed,
-                        seed ? 512.f : 1.f, group, sample, nmse, absolute,
+                        seed ? 512.f : 1.f, group, waves8 ? 8 : 16, sample, absolute == 0, nmse, absolute,
                         timing.event_ms, timing.wall_ms);
                 }
             }
         }
     setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
     setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
-    std::puts("PASS existing WMMA scheduling groups1/2/4 waves16: exact baseline output, warm graph timings");
+    if (!waves8) std::puts("PASS existing WMMA scheduling groups1/2/4 waves16: exact baseline output, warm graph timings");
+    else std::puts("PASS existing WMMA waves8 diagnostic: finite baseline comparison, exact future isolation, warm graph timings; no quality approval");
 }
 } // namespace
 int main() {
@@ -305,7 +319,7 @@ int main() {
     setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
     auto *backend = ggml_backend_cuda_init(0); assert(backend);
     const bool sweep = std::getenv("DS41_ATTENTION_SCHEDULING_SWEEP") != nullptr;
-    if (sweep) scheduling_sweep(backend);
+    if (sweep) scheduling_sweep(backend, std::getenv("DS41_ATTENTION_WAVES8_SWEEP") != nullptr);
     else for (int tokens : {32768, 65536}) for (int q : {2, 3}) for (int ratio : {1, 2})
         for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed);
     ggml_backend_free(backend);
