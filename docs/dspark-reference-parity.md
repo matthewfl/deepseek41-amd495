@@ -1,5 +1,9 @@
 # DSpark reference parity audit and activation QAT ablation
 
+Subsequent work adds [optional near-tie acceptance](speculation-near-tie-acceptance.md).
+It is disabled by default and deliberately relaxes greedy verification; the
+reference-parity results below describe exact acceptance.
+
 ## Current result and limits
 
 The speculation investigation is complete. The corrected native drafter matched

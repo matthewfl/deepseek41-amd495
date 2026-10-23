@@ -53,6 +53,78 @@ counted as independent usable proposals. Audit overhead is included when that
 flag is enabled. The runtime's extra-kept summary counts only retained alternate
 candidates after output-length/EOS handling.
 
+## Matched 64K results
+
+The completed comparison uses the same native binary/library hashes, identical
+65,536-token cold input, fixed width three, corrected reference draft arithmetic,
+exact indexer, 32 CPU threads and one active stream in two configured slots.
+It produces 128 cold outputs, then reuses 65,663 KV tokens and adds nine prompt
+tokens for a 64-output continuation. Both processes completed under GDB with
+exit status zero. Expert promotion is disabled only for this comparison; both
+final counters confirm **zero ordinary and zero compact expert publications**.
+All full-logit readback, mismatch ranking and audit logging costs are included.
+
+| Policy | Cold sustained TPS | Continued sustained TPS | Acceptance cold / continued | Retained alternate tokens cold / continued |
+|---|---:|---:|---:|---:|
+| Exact-ID acceptance, full-logit control | 11.46 | 11.80 | 68.22% / 67.92% | 0 / 0 |
+| Minimum probability ratio 0.8 | 11.65 | 14.83 | 62.50% / 93.18% | 1 / 0 |
+| Observed difference | +0.19 (+1.6%) | +3.04 (+25.8%) | | |
+
+Sustained rates exclude the first token supplied by prompt processing. The
+relaxed continuation's native rate counts that token and rounds to 15.1 TPS;
+**its sustained result is 14.83 TPS**, not a demonstrated 15 TPS result.
+Acceptance in the relaxed row includes permitted alternates, rather than
+counting only exact matches.
+
+Only **one alternate was retained**: a rank-2 proposal at position 65,645,
+with **88.75%** of the winner's probability (log-probability difference 0.11934
+nats). The cold outputs share their first 531 text characters, corresponding
+to generation before this acceptance near output token 110. The strict text
+continues `refcounts vs. paged/offloaded ownership`; the alternate continues
+`refcounts; pinned host memory ...`. Later generation therefore follows a
+different, validly cached history.
+
+The cold input is matched, but continuation inputs necessarily contain those
+different assistant outputs. **No near-tie token was accepted in the relaxed
+continuation itself.** Its much higher draft acceptance and TPS accompany an
+easier-to-predict continuation of that changed history. Do not interpret the
+25.8% as a direct verification/kernel speedup or an expected gain on arbitrary
+requests. The cold 1.6% difference is small: the earlier strict run reproduced
+exactly the same output at 11.29/11.21 TPS, showing meaningful timing variation
+even without changing text. There is one measured cold/continuation pair per
+policy, not a broad workload study or confidence interval.
+
+The evidence is [the committed qualification summary](measurements/speculation-near-tie-20261023.json),
+which includes hashes, effective settings, prompt hashes, generated outputs,
+per-proposal ranks/gaps and publication counters. Full machine-local logs and
+request records are identified by path and SHA256 in that summary. Its first
+two runs are the matched comparison; the following two are exploratory data.
+
+### Conclusion
+
+Near-tie acceptance works, preserves the existing accepted-prefix/cache rules,
+and occasionally keeps plausible rank-2 alternatives. This initial screen
+**does not establish a repeatable substantial throughput gain**. Keep `1.0` as
+the default; `0.8` is an explicit experimental quality/speed tradeoff. The one
+accepted alternate's probability is local evidence of plausibility, not a broad
+answer-quality score or a comparison with unquantized DeepSeek.
+
+This comparison also does not establish a gain over the previous **14.76 TPS**
+best cached result with the normal binary-vocabulary profile: the new 14.83 TPS
+is only about 0.5% above that isolated result, uses a different head path and
+runs with promotions disabled. The default profile and its published baseline
+remain unchanged. A useful next implementation step, if this mode merits more
+work, is to retain binary lookup and compute only the winner/proposal BF16 dot
+products on the GPU, reading back those few scores instead of a full vocabulary
+logits. That compact path is **not implemented or benchmarked here**.
+Larger draft widths and broad answer-quality evaluation are also not tested by
+this screen.
+
+CPU validation passed the new decision/prefix fixture and all 22 launcher/config
+tests, covering exact-ID ties, ratio boundaries, common-logit-offset invariance,
+nonfinite rejection, prefix termination, configuration validation and inherited
+environment isolation. No automatic startup or root package changes were made.
+
 ## Exploratory full-logit trials: confounded
 
 The first completed control uses fixed width three (seed plus two candidates),
@@ -99,5 +171,6 @@ An initial attempt to also disable sample collection exposed an existing
 startup prefix-journal shape assertion before model loading; that failed run
 is not a performance sample. The assertion is outside this acceptance change,
 and the comparison keeps the supported sample-enabled journal geometry.
-Normal serving remains adaptive; this test-only control isolates the acceptance
-policy rather than changing product defaults. Frozen results are pending.
+Normal serving remains adaptive; this test-only control isolates expert-version
+changes without changing product defaults. The matched results above supersede
+these exploratory timings for assessing the policy.

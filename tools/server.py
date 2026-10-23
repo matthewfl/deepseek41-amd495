@@ -77,7 +77,7 @@ class ServerConfig:
             raise ValueError("model.mtp must be a boolean")
 
         ratio = model.get("speculation_min_probability_ratio", 1.0)
-        if type(ratio) not in (int, float) or not math.isfinite(ratio) or not 0 < ratio <= 1:
+        if type(ratio) not in (int, float) or not 0 < ratio <= 1 or not math.isfinite(ratio):
             raise ValueError("model.speculation_min_probability_ratio must be a number in (0,1]")
         if ratio < 1 and not mtp:
             raise ValueError("speculation_min_probability_ratio < 1 requires model.mtp=true")

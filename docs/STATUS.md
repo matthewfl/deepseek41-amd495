@@ -13,6 +13,16 @@ See the [speculation report](dspark-reference-parity.md) for fixes, settings,
 measurement provenance and limits. Earlier indexer results below use the older
 speculation profile and remain historical comparisons.
 
+## Optional near-tie speculative acceptance
+
+`[model].speculation_min_probability_ratio` is implemented, with exact greedy
+acceptance (`1.0`) as the default. Lower values explicitly permit non-greedy
+draft tokens near the target winner's probability; sampled verification keeps
+its existing rule. The initial implementation uses full target logits, so extra
+acceptance must outweigh that head/readback cost. See the
+[near-tie experiment](speculation-near-tie-acceptance.md) for qualification and
+limits. This optional experiment does not replace the default rates above.
+
 ## Earlier 64K indexer comparison
 
 Both modes include binary vocabulary lookup and MTP, with two configured slots
