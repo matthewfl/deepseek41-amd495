@@ -1279,7 +1279,15 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     struct WidthCosts { std::mutex mutex; SpecWidthCostMemory memory; };
     static WidthCosts & width_cost_memory() { static WidthCosts costs; return costs; }
     explicit Impl(DSparkSessionBindings bindings) : DSparkSessionBindings(std::move(bindings)) {}
-    ~Impl() { save_width_costs(); }
+    ~Impl() {
+        save_width_costs();
+        // Paged HTTP sessions retire directly after their final round and do
+        // not call the legacy finish() handoff. Report at the owning lifetime.
+        if (greedy_acceptance.approximate() || acceptance_audit) std::fprintf(stderr,
+            "[ds4-spec-near-summary] minimum_ratio=%.8g mismatches=%llu extra_kept=%llu rejected=%llu\n",
+            greedy_acceptance.minimum_ratio, (unsigned long long)near_examined,
+            (unsigned long long)near_extra, (unsigned long long)near_rejected);
+    }
     void save_width_costs() noexcept {
         if (!initialized || !request_state) return;
         try {
@@ -2540,10 +2548,6 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
                  steps ? (double) offered_sum / steps : 0.0, q_cap,
                  (int) full_snap, sampling ? 1 : 0,
                  steps ? tm_sample / steps : 0.0);
-    if (greedy_acceptance.approximate() || acceptance_audit) std::fprintf(stderr,
-        "[ds4-spec-near-summary] minimum_ratio=%.8g mismatches=%llu extra_kept=%llu rejected=%llu\n",
-        greedy_acceptance.minimum_ratio, (unsigned long long)near_examined,
-        (unsigned long long)near_extra, (unsigned long long)near_rejected);
     if (width_controller.enabled()) {
         std::fprintf(
             stderr,
