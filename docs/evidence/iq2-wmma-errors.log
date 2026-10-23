@@ -1,0 +1,6 @@
+numerics q2 trial0 NMSE0 maxabs0
+numerics q2 trial1 NMSE0 maxabs0
+numerics q2 trial2 NMSE0 maxabs0
+numerics q3 trial0 NMSE1.5958544099e-08 maxabs0.00122547149658
+numerics q3 trial1 NMSE1.60845990026e-08 maxabs0.00122547149658
+numerics q3 trial2 NMSE1.60597564558e-08 maxabs0.00122547149658
