@@ -1157,6 +1157,13 @@ static bool ds4_build_fused_verify_graph(
                 lane.paged_comp_rows = direct_paged ? px.comp_gather : nullptr;
                 lane.n_comp_history = (int) rows.compressed_history.size();
                 lane.compressed_map_includes_current = rows.compressed_map_includes_current;
+                // prepare_deepseek4_gathered_lane_rows certifies page-aligned
+                // chronological IDs. Legacy bucket_history can insert holes
+                // before an emitted row and therefore retains generic staging.
+                lane.indexer_page_rows = direct_paged && !paged_history_buckets &&
+                    (rows.compressed_map_includes_current ||
+                     rows.compressed_history.size() == rows.compressed_history_valid)
+                    ? int(rows.indexer_page_rows) : 0;
                 lane.index_comp_history = index_history;
                 lane.n_index_comp_history = (int) rows.compressed_history.size();
                 // Writes use the same flattened physical-row geometry as the

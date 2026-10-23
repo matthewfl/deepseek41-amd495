@@ -9909,6 +9909,15 @@ struct ggml_tensor * ggml_ds4_indexer_score_tokenwise_mapped(
     return result;
 }
 
+void ggml_ds4_indexer_score_set_paged_tiles(struct ggml_tensor *score, int page_rows) {
+    GGML_ASSERT(score && score->op == GGML_OP_DS4_INDEXER_SCORE && score->src[4]);
+    GGML_ASSERT(score->src[0]->type == GGML_TYPE_F32);
+    GGML_ASSERT(page_rows == 32 || page_rows == 64 || page_rows == 128);
+    GGML_ASSERT(score->src[2]->ne[1] >= page_rows && score->src[2]->ne[1] % page_rows == 0);
+    GGML_ASSERT(ggml_get_op_params_i32(score, 1) == 128 / page_rows);
+    ggml_set_op_params_i32(score, 3, page_rows);
+}
+
 struct ggml_tensor * ggml_ds4_indexer_score(
         struct ggml_context * ctx,
         struct ggml_tensor  * q,

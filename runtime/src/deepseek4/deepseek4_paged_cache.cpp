@@ -147,6 +147,14 @@ bool prepare_deepseek4_gathered_lane_rows(
                                      rows.compressed_emitted) ||
             scatter > uint64_t(INT64_MAX)) return false;
         if (rows.compressed_emitted) rows.compressed_scatter = int64_t(scatter);
+        // Every 16-row logical key tile starts inside one validated physical
+        // page. The complete tile, including invisible future columns, fits
+        // because page_rows is a multiple of 16 and the allocation contains
+        // every full physical page. The visible current row extends this same
+        // prefix; no kernel needs a second packed cache to consume it.
+        const uint32_t page_rows = DS4_PAGE_TOKENS / ratio;
+        if (page_rows >= 32 && page_rows <= 128 && page_rows % 16 == 0)
+            rows.indexer_page_rows = page_rows;
     }
     out = std::move(prepared);
     return true;

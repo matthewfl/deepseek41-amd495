@@ -12,6 +12,11 @@ namespace ds41_indexer_cub = hipcub;
 namespace ds41_indexer_cub = cub;
 #endif
 
+static thread_local size_t ds4_indexer_direct_paged_launch_count = 0;
+extern "C" size_t ggml_backend_cuda_get_indexer_direct_paged_launch_count(void) {
+    return ds4_indexer_direct_paged_launch_count;
+}
+
 #if defined(GGML_USE_HIP)
 // rocWMMA 1.x rejects RDNA4/gfx1151 at compile time. Use the optimized path
 // only with rocWMMA 2.x or newer; older or header-less ROCm installations
@@ -278,7 +283,7 @@ static __global__ void ds4_indexer_score_wmma_kernel(
 // when n_tokens == 1, which made decode scale linearly with context length.
 // blockIdx.y picks the token: a tokenwise call runs this one-token kernel for
 // each of its tokens in one launch.
-template <bool BINARY_KEYS = false>
+template <bool BINARY_KEYS = false, bool DIRECT_PAGED_B = false>
 static __global__ void ds4_indexer_score_decode_wmma_kernel(
     float *scores, const float *q, const float *weights, const half *index_comp,
     const float *visibility_mask, int n_comp, int kv_start, int n_head, int ratio,
@@ -301,27 +306,38 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
 
     constexpr int QUERY_STRIDE = DS4_INDEXER_QUERY_STRIDE;
     __shared__ half a_sh[16 * QUERY_STRIDE];
-    __shared__ half b_sh[128 * 128];
+    __shared__ half b_sh[DIRECT_PAGED_B ? 1 : 128 * 128];
     __shared__ float c_sh[8 * 16 * 16];
 
-    for (int i = tid; i < 128 * 128; i += 256) {
-        const int c = i >> 7;
-        const int d = i & 127;
-        const int comp = tile_c + c;
-        const int physical = comp < n_comp ? (row_map ? row_map[comp] : comp) : -1;
-        const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
-        if constexpr (BINARY_KEYS) {
-            const bool eligible = comp < n_comp && valid && (!allowed || allowed[comp]);
-            const uint32_t word = eligible ? binary_keys[(size_t)physical * 5 + (d >> 5)] : 0;
-            b_sh[d + c * 128] = eligible ? __float2half((word >> (d & 31)) & 1u ? 1.0f : -1.0f)
-                                         : __float2half(0.0f);
-        } else {
-            b_sh[d + c * 128] = comp < n_comp && valid ? index_comp[(size_t)physical * 128 + d]
-                                                       : __float2half(0.0f);
+    static_assert(!DIRECT_PAGED_B || !BINARY_KEYS);
+    if constexpr (!DIRECT_PAGED_B) {
+        for (int i = tid; i < 128 * 128; i += 256) {
+            const int c = i >> 7;
+            const int d = i & 127;
+            const int comp = tile_c + c;
+            const int physical = comp < n_comp ? (row_map ? row_map[comp] : comp) : -1;
+            const bool valid = physical >= 0 && (!row_map || physical < physical_rows);
+            if constexpr (BINARY_KEYS) {
+                const bool eligible = comp < n_comp && valid && (!allowed || allowed[comp]);
+                const uint32_t word = eligible ? binary_keys[(size_t)physical * 5 + (d >> 5)] : 0;
+                b_sh[d + c * 128] = eligible ? __float2half((word >> (d & 31)) & 1u ? 1.0f : -1.0f)
+                                             : __float2half(0.0f);
+            } else {
+                b_sh[d + c * 128] = comp < n_comp && valid ? index_comp[(size_t)physical * 128 + d]
+                                                           : __float2half(0.0f);
+            }
         }
+        __syncthreads();
     }
-    __syncthreads();
-
+    // Each warp reads one 16-key column tile directly from a certified
+    // canonical page. A partial visible prefix may read future columns, but
+    // never beyond its physical page or cache allocation. Output masking is
+    // unchanged and makes those independent columns unobservable.
+    const int logical_base = tile_c + warp * 16;
+    const int mapped_base = DIRECT_PAGED_B && logical_base < n_comp
+        ? row_map[logical_base] : 0;
+    const int physical_base = mapped_base >= 0 && mapped_base <= physical_rows - 16
+        ? mapped_base : 0;
     float score = 0.0f;
     for (int head0 = 0; head0 < n_head; head0 += 16) {
         for (int i = tid; i < 16 * 128; i += 256) {
@@ -346,9 +362,11 @@ static __global__ void ds4_indexer_score_decode_wmma_kernel(
             const ds4_indexer_wmma_half *a_wmma =
                 reinterpret_cast<const ds4_indexer_wmma_half *>(a_sh);
             const ds4_indexer_wmma_half *b_wmma =
-                reinterpret_cast<const ds4_indexer_wmma_half *>(b_sh);
+                reinterpret_cast<const ds4_indexer_wmma_half *>(DIRECT_PAGED_B
+                    ? index_comp + (size_t) physical_base * 128 : b_sh);
             ds4_wmma::load_matrix_sync(a_frag, a_wmma + k0, QUERY_STRIDE);
-            ds4_wmma::load_matrix_sync(b_frag, b_wmma + col0 * 128 + k0, 128);
+            ds4_wmma::load_matrix_sync(b_frag,
+                b_wmma + (DIRECT_PAGED_B ? 0 : col0 * 128) + k0, 128);
             ds4_wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);
         }
         ds4_wmma::store_matrix_sync(c_sh + warp * 16 * 16, c_frag, 16, ds4_wmma::mem_row_major);
@@ -1062,10 +1080,20 @@ void ggml_cuda_op_ds4_indexer_score(
 #if DS4_INDEXER_WMMA_AVAILABLE
         if (wmma_capable && q->type == GGML_TYPE_F32) {
             const dim3 grid((unsigned) ((n_comp + 127) / 128), (unsigned) n_tokens, 1);
+            const int page_rows = ggml_get_op_params_i32(dst, 3);
+            if (page_rows >= 32 && page_rows <= 128 && page_rows * ratio == 128 &&
+                comp->ne[1] >= page_rows && comp->ne[1] % page_rows == 0) {
+                ds4_indexer_score_decode_wmma_kernel<false, true><<<grid, 256, 0, stream>>>(
+                    static_cast<float *>(dst->data), static_cast<const float *>(q->data),
+                    static_cast<const float *>(weights->data), static_cast<const half *>(comp->data),
+                    mask, n_comp, kv_start, n_head, ratio, mapping, (int) comp->ne[1]);
+                ++ds4_indexer_direct_paged_launch_count;
+            } else {
             ds4_indexer_score_decode_wmma_kernel<false><<<grid, 256, 0, stream>>>(
                 static_cast<float *>(dst->data), static_cast<const float *>(q->data),
                 static_cast<const float *>(weights->data), static_cast<const half *>(comp->data),
                 mask, n_comp, kv_start, n_head, ratio, mapping, (int) comp->ne[1]);
+            }
         } else
 #endif
         {

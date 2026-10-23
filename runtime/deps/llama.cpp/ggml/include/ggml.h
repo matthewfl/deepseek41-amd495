@@ -3085,6 +3085,15 @@ extern "C" {
             int                   kv_start,
             int                   ratio);
 
+    // Opt-in exact kernel contract for canonical page maps. The caller must
+    // guarantee visible logical rows are a chronological prefix, mapped in
+    // aligned physical pages of page_rows=32/64/128 rows; trailing dummy IDs
+    // may repeat. Every aligned group of 16 visible rows is contiguous and its
+    // complete physical 16-row tile remains inside the allocated canonical
+    // cache. Generic/arbitrary row maps must retain the default (zero) policy.
+    GGML_API void ggml_ds4_indexer_score_set_paged_tiles(
+            struct ggml_tensor * score, int page_rows);
+
     // Sort each row of already-selected block ids ascending (does not select or change top-k ties).
     // blocks: I32 [budget,T], 1 <= budget <= 1024, contiguous dim 0; positions: contiguous I32 [T].
     // Block ids and positions must be nonnegative. ratio >= 2. Returns I32 [budget*ratio+ratio-1,T].

@@ -72,6 +72,9 @@ struct DeepSeek4GatheredLaneRows {
     int64_t compressed_scatter = -1;
     bool compressed_emitted = false;
     bool compressed_map_includes_current = false;
+    // Nonzero only for the constructor's certified chronological prefix map.
+    // Copying/bucketing may preserve it; arbitrary remapping must clear it.
+    uint32_t indexer_page_rows = 0;
 };
 
 // Convert the configured pool capacity into 128-token physical pages. A zero

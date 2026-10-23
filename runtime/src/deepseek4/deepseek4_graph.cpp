@@ -2137,7 +2137,7 @@ ggml_tensor * deepseek4_build_indexer_topk(
         ggml_tensor * visibility_mask,
         std::vector<DeepSeek4I32ArrayBinding> & i32_array_inputs,
         DeepSeek4IndexCandidates * candidates,
-        ggml_tensor * compressed_row_map) {
+        ggml_tensor * compressed_row_map, int canonical_page_rows) {
     if (!qr_norm || !cur || !L.indexer_attn_q_b || !L.indexer_proj ||
         !index_comp_source || !rope_pos || n_tokens <= 0 ||
         n_comp <= w.n_indexer_top_k) {
@@ -2266,6 +2266,9 @@ ggml_tensor * deepseek4_build_indexer_topk(
                 compressed_row_map, visibility_mask, kv_start + first_scored, ratio)
             : ggml_ds4_indexer_score_masked(ctx, index_q, head_weights, comp,
                 visibility_mask, kv_start + first_scored, ratio);
+        if (compressed_row_map && canonical_page_rows >= 32 &&
+            ds4_env_flag("LUCE_DS41_INDEXER_DIRECT_PAGED_B"))
+            ggml_ds4_indexer_score_set_paged_tiles(scores, canonical_page_rows);
         retain_indexer(scores, "ds41-index-scores");
         // Candidate blocks (model.py Indexer.forward): only once a query can see
         // more rows than the candidate blocks hold does the restriction change
@@ -2337,6 +2340,7 @@ struct DeepSeek4MlaLaneBindings {
     ggml_tensor * paged_comp_rows = nullptr; // logical chronological rows -> canonical F16 cache
     int n_comp_history = 0;
     bool compressed_map_includes_current = false;
+    int indexer_page_rows = 0; // certified chronological canonical page map only
     ggml_tensor * index_comp_history = nullptr;
     int n_index_comp_history = 0;
 
@@ -3135,7 +3139,8 @@ static ggml_tensor * build_mla_attention_lane_core(
             ctx, qr, cur, w, L, index_comp_history_source,
             n_index_comp, kv_start, n_tokens, ratio, rope_pos,
             index_visibility_mask,
-            i32_array_inputs, uses_candidates ? &candidates : nullptr, paged_comp_rows);
+            i32_array_inputs, uses_candidates ? &candidates : nullptr, paged_comp_rows,
+            lane.indexer_page_rows);
         if (shared_selection && lane.index_selection) {
             *lane.index_selection = indexer_topk && candidates.blocks
                 ? ggml_concat(ctx, indexer_topk, ggml_cont(ctx, candidates.blocks), 0)
@@ -8831,6 +8836,9 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
                             for (size_t t = 0; t < rows[il].size(); ++t) {
                                 auto &row = rows[il][t];
                                 if (max_history) {
+                                    // Independent maximal geometry has synthetic
+                                    // IDs, not a certified executable page map.
+                                    row.indexer_page_rows = 0;
                                     size_t late = context - (concurrent ? 1 : size_t(q));
                                     if ((late & 1) != (start & 1) && late) --late;
                                     row.position = int64_t(late + (concurrent ? 0 : t));
@@ -11469,6 +11477,7 @@ bool deepseek4_paged_gathered_step(
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_layer_bytes) : 0);
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_layers) : 0);
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->journal_prefixes) : 0);
+    key.push_back(ds4_env_flag("LUCE_DS41_INDEXER_DIRECT_PAGED_B"));
     vc.counter++;
     DeepSeek4FusedDecodeGraph * fg = nullptr;
     Ds4FusedVerifyCache::Extra * ex = nullptr;
