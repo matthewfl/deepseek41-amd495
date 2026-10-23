@@ -49,6 +49,63 @@ static __global__ void route_gemv(const uintptr_t * expert_ptrs,
     if (lane == 0) output[slot * output_stride + row] = final_routing ? value * final_routing[slot] : value;
 }
 
+// Four output rows share each Q8 input load and the integer sum of its four
+// activation bytes. The minimum correction is exactly m * sum(q8), so it need
+// not repack m four times and issue a separate dot for every output row.
+// Each row retains route_gemv's per-lane float accumulation and reduction order.
+template<int SelectionFormat = 16>
+static __global__ void route_q2_k_four_rows(const uintptr_t * expert_ptrs,
+    const uint8_t * formats, const int32_t * ids, const block_q8_1 * x,
+    float * output, int columns, int rows, int routes, int input_rows,
+    int experts, int64_t output_stride, const float * final_routing) {
+    const int row = (blockIdx.x * 4 + threadIdx.x / 32) * 4;
+    const int slot = blockIdx.y, lane = threadIdx.x % 32;
+    if (row >= rows || slot >= routes) return;
+    const int expert = ids[slot];
+    if (expert < 0 || expert >= experts || formats[expert] != SelectionFormat) return;
+    const auto * matrix = reinterpret_cast<const block_q2_K *>(expert_ptrs[expert]);
+    const auto * vector = x + (slot % input_rows) * (columns / 32);
+    float values[4] = {};
+    for (int segment = lane; segment < columns / 16; segment += 32) {
+        const int block = segment / 16, iqs = segment % 16;
+        int u[4], sums[4];
+        float d8[4];
+#pragma unroll
+        for (int j = 0; j < 4; ++j) {
+            const int offset = 4 * (iqs / 8) + j;
+            u[j] = get_int_b4(vector[block * 8 + offset].qs, iqs % 8);
+            d8[j] = __low2float(vector[block * 8 + offset].ds);
+            sums[j] = ggml_cuda_dp4a(0x01010101, u[j], 0);
+        }
+#pragma unroll
+        for (int r = 0; r < 4; ++r) {
+            if (row + r >= rows) continue;
+            const auto & weight = matrix[(row + r) * (columns / 256) + block];
+            const int v = get_int_b4(weight.qs, iqs);
+            const int offset = iqs - iqs % 8 + (iqs % 8) / 4;
+            float sum_d = 0.f, sum_m = 0.f;
+#pragma unroll
+            for (int j = 0; j < 4; ++j) {
+                const int scale = weight.scales[offset + 2 * j];
+                const int q = (v >> (2 * j)) & 0x03030303;
+                // |dot| <= 4*3*128 and |sum| <= 4*128; both operands
+                // fit signed24. Full-rate mul24 is the same integer product.
+                sum_d += d8[j] * __mul24(ggml_cuda_dp4a(q, u[j], 0), scale & 15);
+                sum_m += d8[j] * __mul24(scale >> 4, sums[j]);
+            }
+            const float2 dm = __half22float2(weight.dm);
+            values[r] += dm.x * sum_d - dm.y * sum_m;
+        }
+    }
+#pragma unroll
+    for (int r = 0; r < 4; ++r) {
+        values[r] = warp_reduce_sum<32>(values[r]);
+        if (lane == 0 && row + r < rows)
+            output[slot * output_stride + row + r] = final_routing
+                ? values[r] * final_routing[slot] : values[r];
+    }
+}
+
 // One token; input_rows=1 for gate/up, input_rows=routes for down. All strides
 // are float elements. q8_scratch holds input_rows*(columns/32)*sizeof(block_q8_1).
 // Caller owns descriptor/weight/Q8/output lifetimes until stream completion.

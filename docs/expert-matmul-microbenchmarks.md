@@ -149,3 +149,46 @@ pipeline calls/sample as the earlier pipeline fixture were used. Results:
 [`expert-fp4-u32-pipeline-2026-10-22.csv`](evidence/expert-fp4-u32-pipeline-2026-10-22.csv).
 Machine-local reproduction sources and log: `~/.cache/ds41-runs/ffn17/whole-u32.cu`,
 its `baseline-*.cuh`/`.hip` snapshots, and `whole-u32.log`.
+
+
+## Compact Q2_K down projection reuse
+
+The mixed FFN down projection now computes four output rows per wave, sharing
+the four Q8 activation words and scales loaded by each lane. It also computes
+each four-byte activation sum once. The minimum correction uses the identical
+integer expression `minimum * sum(q8)` instead of packing the minimum into
+four bytes and issuing another dot for each output row. Bounded integer
+products use full-rate signed 24-bit multiplies on gfx1151; every operand and
+result fits signed 24 bits. Per-output FP32 multiplication, accumulation,
+warp reduction and final route weighting retain their previous order.
+Quantization, expert pointers, version selection and publication are unchanged.
+
+The maintained `ds41-gpu-compact-q2-down` fixture passes 34 cases bit for bit:
+q=1/2/3/5, production K=2304/N=5120, independently owned expert matrices,
+random Q2 scale bytes and varying finite block scales, extreme signed Q8
+values, mixed native/compact format masks, invalid IDs, zero/signed route
+weights, null final weights, output padding, smaller K and odd output tails.
+
+A bounded isolated down screen at q3/q5 improved approximately 1.3–1.4×.
+The more useful complete routed pipeline A/B passed all 24 cases bit for bit.
+Compact-only q3 improved 1.095→1.016 ms with disjoint routes and 1.007→0.909 ms
+with complete overlap; q5 improved 1.784→1.636 ms and 1.619→1.459 ms. These
+are 1.08–1.11× pipeline gains, not a 1.5× complete FFN improvement. Mixed
+resident-format gains are smaller. Native-only controls improve around 1%
+from reducing inactive compact dispatch blocks. Sampling, shared/residual
+combination and journals remain outside this pipeline probe. No full model
+was loaded. Nine alternating A/B event-timed samples, ten pipeline
+calls/sample, were used as above. Results are in
+[`expert-q2-four-rows-pipeline-2026-10-22.csv`](evidence/expert-q2-four-rows-pipeline-2026-10-22.csv).
+
+Shared IQ2 level-grid, fixed-K unrolling and two-row fused gate/up variants,
+adapted from the existing tuned MMVQ implementation, were bit-exact but did
+not improve the already fused compact gate/up path. Eight Q2 output rows per
+wave regressed markedly; two rows improved less than four. 64/128/256-thread
+blocks were close for the four-row Q2 projection; the existing 128-thread
+block size is retained.
+
+Machine-local sources/logs: `~/.cache/ds41-runs/ffn17/q2multi*.cu` / `.log`,
+`iq2shared.cu` / `.log`, `whole-q2multi.cu` / `.log`, and `check-q2down.log`.
+The maintained fixture can be built as `ds41-gpu-compact-q2-down` in the
+optional GPU-test configuration and executed through `tools/run_gpu_test.py`.

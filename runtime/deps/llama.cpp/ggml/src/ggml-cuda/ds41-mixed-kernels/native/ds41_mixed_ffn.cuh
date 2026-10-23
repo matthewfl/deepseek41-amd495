@@ -110,7 +110,7 @@ inline hipError_t launch(const uint64_t * pointers,const uint8_t * formats,
  error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::quantize_rows<<<dim3((inter+127)/128,routes),128,0,stream>>>(w.hidden,static_cast<block_q8_1*>(w.q8_hidden),inter,routes,inter);
  error=hipGetLastError();if(error!=hipSuccess)return error;
- ds41_iq1::route_gemv<10,16><<<dim3((dim+3)/4,routes),128,0,stream>>>(pointers+2*experts,formats,ids,
+ ds41_iq1::route_q2_k_four_rows<16><<<dim3((dim+15)/16,routes),128,0,stream>>>(pointers+2*experts,formats,ids,
  static_cast<const block_q8_1*>(w.q8_hidden),output,inter,dim,routes,routes,experts,output_stride,routing);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  return ds41_fp4::launch(pointers,formats,ids,input,routing,output,w.routed,

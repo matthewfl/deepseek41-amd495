@@ -22,6 +22,7 @@ ds41_gpu_fixture(ds41-gpu-paged-gather-upload tests/runtime/check_paged_gather_u
 ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-adaptive-ffn-batch tests/runtime/check_adaptive_ffn_batch.cpp)
 ds41_gpu_fixture(ds41-gpu-compact-gate-up tests/runtime/check_compact_gate_up.cu)
+ds41_gpu_fixture(ds41-gpu-compact-q2-down tests/runtime/check_compact_q2_down.cu)
 ds41_gpu_fixture(ds41-gpu-candidate-native-oracle tests/runtime/check_candidate_native_oracle.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-indexer tests/runtime/check_paged_indexer.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-history tests/runtime/check_paged_history_gpu.cpp)
