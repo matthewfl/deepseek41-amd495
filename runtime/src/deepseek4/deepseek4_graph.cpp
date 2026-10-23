@@ -2428,7 +2428,11 @@ static Ds4RopeParams ds4_rope_params(const DeepSeek4Weights & w, int ratio) {
 static int ds4_projection_part_columns(const ggml_tensor * weights, int columns) {
     if (columns <= 0) return 0;
     if (weights->type == GGML_TYPE_Q4_0_ROCMFP4_FAST) return std::max(columns, 16);
-    if (weights->type == GGML_TYPE_F16) return std::max(columns, 8);
+    // Native MXFP8 reuses each decoded weight across up to eight F32 input
+    // columns with the same per-column FMA/reduction order as q1. Splitting
+    // q5 into 4+1 rereads the complete matrix and bypasses its tuned q5 path.
+    if (weights->type == GGML_TYPE_F16 || weights->type == GGML_TYPE_MXFP8)
+        return std::max(columns, 8);
     return columns;
 }
 
