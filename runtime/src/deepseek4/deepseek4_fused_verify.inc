@@ -274,7 +274,14 @@ static enum ggml_status ds4_fused_graph_compute(
     std::shared_ptr<const luce::deepseek4::AdaptiveMixedRegistry::ResidentGraphLease> resident_lease;
     struct ReplayEnd {
         ggml_backend_t backend=nullptr;
-        ~ReplayEnd() { if(backend)ggml_backend_cuda_eager_replay_end(backend); }
+        bool armed=false, completed=false;
+        ~ReplayEnd() {
+            if(!backend)return;
+            // The public synchronous wrapper is skipped if its async method
+            // throws. Drain that exceptional path before releasing the proof.
+            if(!completed)ggml_backend_synchronize(backend);
+            if(armed)ggml_backend_cuda_eager_replay_end(backend);
+        }
     } replay_end;
     const char *replay_env=std::getenv("GGML_CUDA_EAGER_REPLAY");
     if(replay_env && std::strcmp(replay_env,"1")==0 && !fg.sched && !hybrid &&
@@ -287,13 +294,16 @@ static enum ggml_status ds4_fused_graph_compute(
         });
         // A null optional proof is passed too, so backend fallback telemetry
         // distinguishes refused ownership from an unused feature flag.
-        if(ggml_backend_cuda_eager_replay_begin(backend,fg.sg.gf,resident_lease))
-            replay_end.backend=backend;
+        if(resident_lease)replay_end.backend=backend;
+        replay_end.armed=ggml_backend_cuda_eager_replay_begin(backend,fg.sg.gf,resident_lease);
     }
 #endif
     enum ggml_status status = fg.sched
         ? ggml_backend_sched_graph_compute(fg.sched, fg.sg.gf)
         : ggml_backend_graph_compute(backend, fg.sg.gf);
+#if defined(LUCE_BACKEND_HIP)
+    replay_end.completed=true;
+#endif
     if (!jobs.empty()) {
         std::string error;
         if (!mailbox->end(&error)) {
