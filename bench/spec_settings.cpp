@@ -92,6 +92,8 @@ int main(int argc, char **argv) try {
     setting("LUCE_DS41_CAPTURE_SAMPLES","1");
     setting("LUCE_DS41_SPEC_MIN_PROB_RATIO","1");
     setting("LUCE_DS41_PAGED_MAP_BUCKETS","1"); // Admit the larger metadata envelope before comparing both modes.
+    setting("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS","2");
+    setting("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS","2");
     setting("LUCE_DS4_SPEC_Q","3"); setting("LUCE_DS4_ADAPTIVE_WIDTH","0"); setting("LUCE_DS4_CONFIDENCE_WIDTH","0");
     DeepSeek4BackendConfig config;
     config.model_path=argv[1]; config.draft_path=argv[2];
@@ -141,7 +143,7 @@ int main(int argc, char **argv) try {
         const auto &mode=selected[repeat%2?mode_count-1-pos:pos];
         setting("LUCE_DS4_SPEC_Q",mode.width); setting("LUCE_DS4_ADAPTIVE_WIDTH",mode.adaptive);
         setting("LUCE_DS41_PAGED_MAP_BUCKETS",mode.buckets);
-        setting("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS",mode.head_groups);
+        setting("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS",mode.head_groups);
         auto result=run(*engine,prompt,checkpoint,false,outputs,2000+repeat*mode_count+pos);
         result["mode"]=mode.name; result["repeat"]=repeat;
         const auto tokens=result.at("tokens").get<std::vector<int32_t>>();
