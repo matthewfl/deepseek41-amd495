@@ -1,5 +1,6 @@
 #include "dspark_head_bindings.h"
 #include "deepseek4_vocab.h"
+#include "common/dspark_draft_vocab_policy.h"
 // DeepSeek-V4-Flash DSpark speculative decode: DFlashTarget adapter + spec loop.
 //
 // The drafter (DSparkDrafter, deepseek4_dspark.{h,cpp}) proposes block_size
@@ -1881,6 +1882,11 @@ void DSparkSerialSession::Impl::numerical_round() {
                     /*disable_graphs=*/false, /*mmvq_max_ncols=*/0,
                     /*skip_property_check=*/false, /*ds4_mix_mmv_max_tokens=*/0,
                     /*mmvq_batch_invariant=*/true);
+                const int shortlist_candidates = dspark_draft_vocab_candidates(
+                    std::getenv("LUCE_DS41_DRAFT_VOCAB_CANDIDATES"),
+                    {bool(sampling), greedy_acceptance.approximate(), acceptance_audit,
+                     use_confidence_width, false,
+                     bool(sampling) || greedy_acceptance.approximate() || acceptance_audit});
                 ds_ok = dspark_markov_correct_greedy_chain_fused(
                             dw, backend, target.lm_head_tensor(), padded_hidden.data(),
                             q_step_cap, lt, draft_tok,
@@ -1888,13 +1894,8 @@ void DSparkSerialSession::Impl::numerical_round() {
                             use_confidence_width
                                 ? padded_confidence_hidden.data() : nullptr,
                             nullptr,
-                            deepseek4_binary_vocab_tensor(target_w),
-                            [] {
-                                const char *value = std::getenv("LUCE_DS41_DRAFT_VOCAB_CANDIDATES");
-                                if (!value) return 0;
-                                return std::strcmp(value, "1024") == 0 ? 1024 :
-                                       std::strcmp(value, "4096") == 0 ? 4096 : 0;
-                            }());
+                            shortlist_candidates ? deepseek4_binary_vocab_tensor(target_w) : nullptr,
+                            shortlist_candidates);
             }
             if (!ds_ok) {
                 ds_ok = dspark_markov_correct_greedy_chain(dw, backend, target,
