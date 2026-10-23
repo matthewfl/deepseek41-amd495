@@ -8052,6 +8052,15 @@ bool ggml_backend_cuda_eager_replay_begin(ggml_backend_t backend,ggml_cgraph *gr
         }
         if(state.armed_graph || state.in_compute) {state.fallback("nested_scope");return false;}
         if(!resident_lease) {state.fallback("missing_resident_lease");return false;}
+        const char *capture=std::getenv("LUCE_DS41_INDEXER_CAPTURE_DIR");
+        if((capture && *capture) || ggml_cuda_trace.installed.load(std::memory_order_acquire)) {
+            // Host arm files/readback and per-node observer callbacks must run
+            // on every eager dispatch; executable replay cannot reproduce them.
+            state.fallback("host_diagnostic_capture");return false;
+        }
+#ifdef GGML_CUDA_DEBUG
+        state.fallback("debug_dispatch_observer");return false;
+#endif
         const char *arena=std::getenv("GGML_CUDA_EAGER_POOL_ARENA");
         auto *base=ctx->pools[ctx->device][0].get();
         auto *pool=base && base->is_legacy()?static_cast<ggml_cuda_pool_leg *>(base):nullptr;
