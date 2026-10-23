@@ -1,0 +1,70 @@
+# 64K decode 17 TPS campaign
+
+## Goal and acceptance
+
+Reach at least **17 sustained decode tokens/s at 64K context**, while a complete
+uncached 65,536-token prefill remains at least **500 tokens/s**. Qualification
+must cover both the 128-output cold request and 64-output cached continuation
+using the same serving configuration. Exclude the first prefill-produced output
+from decode TPS. Normal adaptive expert residency, continued KV reuse and HTTP
+serving remain part of final qualification. Instrumented traces are diagnostics,
+not headline timings. Each timed request has a ten-minute limit.
+
+Quality must not be traded away to meet the rate. Near-tie acceptance remains
+`1.0` (exact matching); the approximate indexer remains disabled. Existing model
+weights/codecs and official-reference drafter arithmetic are the baseline.
+Arithmetic/kernel changes need independent numerical checks and appropriate
+real-input quality evidence; bitwise output identity is sufficient but is not
+itself the only possible evidence of unchanged quality. New lower precision or
+approximate pruning cannot be silently substituted for this baseline.
+
+The prior untraced reference-MTP fixed-q3 result was 511.49 prefill TPS,
+10.96 sustained cold decode TPS and 14.76 continued TPS. Its full prefill has
+only about 2.95 seconds of margin to the 131.072-second prefill limit. The new
+17 TPS budgets are 7.4706 seconds for 127 subsequent cold outputs and 3.7059
+seconds for 63 continuation outputs. Those historical rates are context, not a
+fresh qualification of this campaign.
+
+## Parallel work
+
+The root agent owns integration, fresh full-model profiles, quality/performance
+qualification and the completion notification. Isolated worktrees contain three
+parallel investigations:
+
+- `perf/ffn17`: routed expert kernels, unchanged compact/native encodings and
+  activation semantics, checked with shape-matched synthetic GGML pipelines.
+- `perf/verify17`: exact history mapping, verification topology reuse, attention,
+  indexer and scheduling. Causal row identity and all speculative rollback,
+  observation-journal and expert-lifetime rules must remain correct.
+- `perf/linear17`: large projections/heads and efficient existing speculation
+  settings. Avoid redoing bandwidth-limited launch sweeps without a new reason.
+
+All GPU execution and substantial builds share
+`~/.cache/ds41-gpu.lock`; compilation and GPU benchmarks must not overlap on
+this package. Small CPU tests and source work can proceed concurrently. Use up
+to 32 build threads and bounded random-data tests before full model runs.
+
+## Findings so far
+
+Large two/three-column MXFP8 projections already reuse their weight reads and
+approach measured memory bandwidth. A direct-F32 weight decode screen regressed
+dominant shapes and was rejected. Native FFN scalar decode representation has
+promising bit-identical component savings, pending whole-pipeline qualification.
+
+Exact compressed-history lengths currently change the verifier topology key
+nearly every round. Padded physical maps may amortize graph construction if
+newly emitted compressed rows retain their true logical index before padding;
+merely appending after padded history is incorrect. HIP graph replay has separate
+compile-time and expert-demand lifetime gates, so CPU topology reuse alone must
+not be described as HIP replay. This work is under investigation, not a proven
+speedup.
+
+The fresh baseline trace uses the current native binary with reference MTP q3,
+exact indexer, binary vocabulary and normal adaptive residency. It is running
+under GDB/rocprof with GPU, API and ROCTX tracing. Raw evidence is being written
+to `~/.cache/ds41-runs/decode17-baseline-profile/`. The headline threshold gate
+explicitly rejects instrumented runs as proof of goal achievement.
+
+The goal remains active until both rates and quality/function requirements are
+verified. Send `~/notify-matthew.sh` only after completion; no automatic launch
+service is installed.

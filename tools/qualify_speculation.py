@@ -39,6 +39,9 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
+    parser.add_argument('--profile-sdk', type=Path, help='rocprof SDK root; diagnostic trace, not headline timing')
+    parser.add_argument('--decode-target', type=float, default=15.0)
+    parser.add_argument('--prefill-target', type=float, default=0.0)
     parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
     parser.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
     parser.add_argument('--capture-draft-count', type=int, default=1,
@@ -70,7 +73,7 @@ def main():
             parser.error('benchmark port is occupied')
     if not 0 < args.minimum_probability_ratio <= 1:
         parser.error('minimum-probability-ratio must be in (0,1]')
-    env = config.environment(dict(os.environ))
+    env = config.environment(dict(os.environ), profile=args.profile_sdk is not None)
     if args.freeze_experts:
         env['LUCE_DS41_AUTOPROMOTE'] = '0'
     if args.acceptance_audit:
@@ -94,12 +97,20 @@ def main():
         if (capture/'arm').exists():
             parser.error('capture directory is already armed')
         env['LUCE_DS41_INDEXER_CAPTURE_DIR'] = str(capture)
+    application = config.command(binary)
+    if args.profile_sdk:
+        sdk = args.profile_sdk.expanduser().resolve()
+        if not (sdk/'bin/rocprofv3').is_file(): parser.error('missing profile-sdk/bin/rocprofv3')
+        env['LD_LIBRARY_PATH'] = '/opt/rocm/lib'
+        application = ['/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),
+            '--sys-trace','--output-format','csv','--output-directory',str(out/'profile'),
+            '--output-file','server','--'] + application
     command = ['gdb','--batch','--return-child-result',
                '-ex','set pagination off','-ex','set auto-solib-add off',
                '-ex','set debuginfod enabled off',
                '-ex','handle SIGPIPE nostop noprint pass',
                '-ex','handle SIGTERM nostop noprint pass',
-               '-ex','run','-ex','thread apply all bt','--args'] + config.command(binary)
+               '-ex','run','-ex','thread apply all bt','--args'] + application
     libs = binary.parent/'runtime/deps/llama.cpp/ggml/src'
     hashed = [binary, libs/'libggml-base.so', libs/'libggml.so', libs/'ggml-hip/libggml-hip.so']
     record = {'started_utc':datetime.now(timezone.utc).isoformat(), 'mode':args.mode,
@@ -113,13 +124,20 @@ def main():
               'git_status':subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True),
               'sha256':{str(p):sha256(p) for p in hashed},
               'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
-              'requests':[], 'passed':False}
+              'requests':[], 'cases':[], 'passed':False,
+              'profile_sdk':str(args.profile_sdk) if args.profile_sdk else None,
+              'decode_target':args.decode_target, 'prefill_target':args.prefill_target}
     (out/'provenance.json').write_text(json.dumps(record,indent=2)+'\n')
     def save():
         (out/'results.json').write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n')
     url = f'http://{config.host}:{config.port}'
+    def stamp():
+        return {'monotonic_ns':time.monotonic_ns(),
+                'monotonic_raw_ns':time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW),
+                'unix_ns':time.time_ns()}
     def run(label, messages, tokens, target, continued=False, delayed_arm=None):
         with deadline(600):
+            begin_stamp = stamp()
             started = time.monotonic()
             body = {'model':'ds41','messages':messages,'max_tokens':tokens,
                     'temperature':0,'reasoning_effort':'none','stream':True,
@@ -139,6 +157,7 @@ def main():
                                         delayed_arm()
                             yield line
                     measured = read_stream(instrumented_stream(),started)
+            end_stamp = stamp()
             result = summarize(measured,target,tokens)
             # The first output token comes from prompt processing. Exclude it
             # when qualifying sustained decode against the 15 TPS objective.
@@ -152,6 +171,7 @@ def main():
             elif not result['performance_sample_complete']:
                 raise RuntimeError('cold benchmark did not complete')
             result.update(label=label,request_messages=messages)
+            record['cases'].append({'name':label,'begin':begin_stamp,'end':end_stamp,'exit':0})
             record['requests'].append(result); save()
             return result
     process = None
@@ -286,10 +306,13 @@ def main():
                 record['executed_binary_calls_observed']=max(counts,default=0)
                 if args.mode == 'binary' and not record['executed_binary_calls_observed']:
                     raise RuntimeError('binary trial never demonstrated binary indexer execution')
-                record['decode_target_tps']=15.0
+                record['decode_target_tps']=args.decode_target
                 timed=[r for r in record['requests'] if r['label'] in ('cold64k','continued64k')]
                 record['decode_target_met']=len(timed)==2 and all(
-                    r['post_prefill_decode_tokens_per_s'] >= 15.0 for r in timed)
+                    r['post_prefill_decode_tokens_per_s'] >= args.decode_target for r in timed)
+                record['prefill_target_met']=cold['prefill_tokens_per_s'] >= args.prefill_target
+                record['headline_eligible']=not args.profile_sdk and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
+                record['target_met']=record['headline_eligible'] and record['decode_target_met'] and record['prefill_target_met']
                 record['passed']=True
             finally:
                 pid = pid or native_child(process.pid,binary)
