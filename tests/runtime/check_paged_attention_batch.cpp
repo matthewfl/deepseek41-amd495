@@ -12,11 +12,13 @@
 #include <hip/hip_runtime.h>
 #include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <numeric>
 #include <random>
+#include <string>
 #include <vector>
 
 namespace {
@@ -180,6 +182,24 @@ struct Pipeline {
         }
         return result;
     }
+    struct Timing { double event_ms, wall_ms; };
+    Timing scheduling_time(ggml_backend_t backend, int iterations) {
+        // Stream events measure the entire graph interval, including gaps in
+        // host submission. They are not summed isolated kernel durations.
+        const auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+        hipEvent_t first, last; checked(hipEventCreate(&first)); checked(hipEventCreate(&last));
+        checked(hipStreamSynchronize(stream));
+        const auto started = std::chrono::steady_clock::now();
+        checked(hipEventRecord(first, stream));
+        for (int i = 0; i < iterations; ++i)
+            assert(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
+        checked(hipEventRecord(last, stream)); checked(hipEventSynchronize(last));
+        const double wall_ms = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - started).count() / iterations;
+        float ms = 0; checked(hipEventElapsedTime(&ms, first, last));
+        checked(hipEventDestroy(first)); checked(hipEventDestroy(last));
+        return {double(ms) / iterations, wall_ms};
+    }
     double time(ggml_backend_t backend, bool assembly_only) {
         auto view = ggml_graph_view(graph, 0, assembly_only ? assembly_end : ggml_graph_n_nodes(graph));
         const auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
@@ -234,14 +254,60 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         "cropped_assembly_ms=%.6f batch_assembly_ms=%.6f speedup=%.3f\n", q, tokens, ratio, overlap, seed, scale, nmse,
         absolute, original_ms, same_ms, batch_ms, original_assembly_ms, assembly_ms, original_ms / batch_ms);
 }
+void scheduling_sweep(ggml_backend_t backend) {
+    for (int q : {2, 3}) for (int ratio : {1, 2})
+        for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) {
+            Inputs in(backend, q, 65536, ratio, overlap, seed, seed ? 512.f : 1.f);
+            Pipeline batch(backend, in, true, false);
+            setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
+            setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
+            const auto reference = batch.compute(backend);
+            // Reverse order for the high-scale seed to reduce monotonic
+            // clock/thermal bias. Every group retains the 16-wave reduction.
+            const std::vector<int> groups = seed ? std::vector<int>{4, 2, 1}
+                                                 : std::vector<int>{1, 2, 4};
+            for (int group : groups) {
+                const auto value = std::to_string(group);
+                setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", value.c_str(), 1);
+                const auto actual = batch.compute(backend);
+                double nmse = 0, absolute = 0;
+                compare(reference, actual, true, nmse, absolute);
+                std::vector<ggml_fp16_t> poison(dim, ggml_fp32_to_fp16(32.f));
+                for (int logical = in.logical - 2; logical < in.logical; ++logical)
+                    ggml_backend_tensor_set(in.compressed, poison.data(),
+                        size_t(in.physical_map[size_t(logical)]) * dim * 2, dim * 2);
+                compare(reference, batch.compute(backend), true, nmse, absolute);
+                std::vector<float> future(dim, 32.f);
+                ggml_backend_tensor_set(in.current, future.data(), size_t(q - 1) * dim * 4, dim * 4);
+                const auto no_raw_future = batch.compute(backend);
+                assert(std::equal(reference.begin(), reference.begin() + size_t(q - 1) * dim * heads,
+                    no_raw_future.begin()));
+                write(in.current, in.current_values);
+                compare(reference, batch.compute(backend), true, nmse, absolute);
+                for (int sample = 0; sample < 3; ++sample) {
+                    const auto timing = batch.scheduling_time(backend, 10);
+                    std::printf("schedule q=%d context=65536 ratio=%d overlap=%d seed=%u scale=%.0f "
+                        "groups=%d waves=16 sample=%d iterations=10 exact=1 nmse=%.9g maxabs=%.9g "
+                        "graph_event_ms=%.6f graph_wall_ms=%.6f\n", q, ratio, overlap, seed,
+                        seed ? 512.f : 1.f, group, sample, nmse, absolute,
+                        timing.event_ms, timing.wall_ms);
+                }
+            }
+        }
+    setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
+    setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
+    std::puts("PASS existing WMMA scheduling groups1/2/4 waves16: exact baseline output, warm graph timings");
+}
 } // namespace
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
     setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
     auto *backend = ggml_backend_cuda_init(0); assert(backend);
-    for (int tokens : {32768, 65536}) for (int q : {2, 3}) for (int ratio : {1, 2})
+    const bool sweep = std::getenv("DS41_ATTENTION_SCHEDULING_SWEEP") != nullptr;
+    if (sweep) scheduling_sweep(backend);
+    else for (int tokens : {32768, 65536}) for (int q : {2, 3}) for (int ratio : {1, 2})
         for (int overlap : {0, 50, 100}) for (unsigned seed : {0u, 1u}) run(backend, q, tokens, ratio, overlap, seed);
     ggml_backend_free(backend);
-    std::puts("PASS q2/q3 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
+    if (!sweep) std::puts("PASS q2/q3 existing WMMA batch: exact union reference, bounded cropped reference, future isolation");
 }
