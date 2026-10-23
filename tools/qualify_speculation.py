@@ -23,6 +23,26 @@ from qualify_vocab import get_json, native_child, sha256
 from server import ROOT, ServerConfig
 
 
+
+def eager_replay_summaries(log):
+    """Only complete terminal counter snapshots count as replay evidence."""
+    required = ('captures', 'replays', 'warmups', 'evictions', 'key_misses',
+                'fallbacks', 'scope_eligible', 'graph_nodes')
+    summaries = []
+    for line in log.splitlines():
+        if not line.startswith('[cuda-eager-replay-summary] '):
+            continue
+        fields = dict(re.findall(r'(\w+)=([^\s]+)', line))
+        if not all(fields.get(k, '').isdigit() for k in required):
+            continue
+        row = {k: int(fields[k]) for k in required}
+        for key in ('last_fallback', 'last_eviction'):
+            if key in fields:
+                row[key] = fields[key][:128]
+        summaries.append(row)
+    return summaries
+
+
 def profile_settings(mode, sdk):
     if mode not in ('system', 'kernels'):
         raise ValueError('unknown profile mode')
@@ -426,6 +446,10 @@ def main():
                         try: os.kill(pid,signal.SIGKILL)
                         except ProcessLookupError: pass
                     process.kill();record['gdb_exit']=process.wait(timeout=30)
+                replay_rows=eager_replay_summaries((out/'gdb.log').read_text(errors='replace'))
+                record['eager_replay_summaries']=replay_rows
+                record['executed_eager_replays_observed']=sum(row['replays'] for row in replay_rows)
+                record['replay_requested_but_not_executed']=bool(args.eager_replay and not record['executed_eager_replays_observed'])
                 if record['gdb_exit'] != 0 or record.get('forced_shutdown'):
                     raise RuntimeError('unclean server shutdown; inspect gdb.log')
     except Exception as exc:
