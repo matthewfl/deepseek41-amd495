@@ -7875,7 +7875,10 @@ template<class Emit> static bool ggml_cuda_eager_signature(
             value(t->view_offs)&&bytes(t->name,sizeof(t->name));
     };
     const auto stream=ctx.stream();
-    if(!value(ctx.device)||!value(stream)||!value(graph.n_nodes))return false;
+    if(!value(ctx.device)||!value(stream)||!value(graph.n_nodes)||
+       !value(ggml_cuda_mmvq_max_ncols_override)||!value(ggml_cuda_ds4_mix_mmv_max_tokens)||
+       !value(ggml_cuda_mmvq_batch_invariant_enabled)||!value(qwen4exp_profile)||
+       !value(ggml_cuda_graphs_disabled_override)||!value(ggml_cuda_skip_props_check))return false;
     for(int i=0;i<graph.n_nodes;++i) {
         const auto *n=graph.nodes[i];
         if(!tensor(n))return false;
