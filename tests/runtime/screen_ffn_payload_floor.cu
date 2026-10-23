@@ -1,5 +1,5 @@
 // Standalone diagnostic, not a production dispatch or correctness oracle.
-// Build with hipcc -O3 -UNDEBUG --offload-arch=gfx1151 -std=c++20 and
+// Build with hipcc -O3 -UNDEBUG -DGGML_USE_HIP --offload-arch=gfx1151 -std=c++20 and
 // ggml/src plus ggml/include paths. No model weights are loaded.
 #include "ggml-cuda/ds41-mixed-kernels/native/ds41_batched_mixed_ffn.cuh"
 #include <algorithm>

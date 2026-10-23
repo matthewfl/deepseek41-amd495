@@ -81,3 +81,46 @@ working set exceeding cache. If the load-only time exceeds baseline/1.5, a
 collect occupancy/cache/VALU counters on the unchanged kernels before
 choosing an algorithm. This screen is proposed only; no GPU work or production
 change was performed for this audit.
+
+## Payload floor measured 2026-10-23
+
+The proposed screen is now implemented in
+`tests/runtime/screen_ffn_payload_floor.cu`. It allocates96 independent compact
+experts plus native versions for every16th expert (~1.1GB), initializes finite
+realistic codec scales, duplicates token inputs across its six routes, and
+rotates route sets over nine trials. Every8KiB payload chunk produces four
+warp checksum sinks; CPU byte checksums validate full payload coverage before
+timing. Trials alternate five actual pipeline calls versus five optimized
+coalesced checksum calls. All36 trials passed checksum and finite-output checks.
+No model was loaded. Build/run under the shared GPU lock:
+
+```sh
+/opt/rocm/bin/hipcc -O3 -UNDEBUG -DGGML_USE_HIP --offload-arch=gfx1151 \
+  -std=c++20 -Iruntime/deps/llama.cpp/ggml/src \
+  -Iruntime/deps/llama.cpp/ggml/include tests/runtime/screen_ffn_payload_floor.cu \
+  -o /tmp/screen-ffn-payload-floor
+/tmp/screen-ffn-payload-floor
+```
+
+| q | Routes | Pipeline median ms | Load median ms | Ratio of medians |
+|---|---|---:|---:|---:|
+| 2 | Compact | 0.671977 | 0.567496 | 1.184x |
+| 3 | Compact | 0.997729 | 0.854849 | 1.167x |
+| 2 | Mixed6.48% native | 0.760017 | 0.596424 | 1.274x |
+| 3 | Mixed6.79% native | 1.135281 | 0.891049 | 1.274x |
+
+Compact q3 effective payload rate was179.6GB/s versus209.6GB/s load-only.
+Its entire optimistic gap is0.143ms/layer (~5.7ms over40layers), before adding
+back any arithmetic or activation work. Mixed cases have more headroom because
+native projections cost more. These are disjoint expert routes, so actual
+within-round reuse is a separate opportunity bounded above.
+
+This floor changes access layout/coalescing and uses one launch. The gap
+therefore includes instruction work, register occupancy, cache behavior,
+activation processing and launch overhead; it is not evidence that IQ2 lookup
+alone costs14%. Its checksum instructions also make it a measured reference,
+not a mathematical hard lower bound. The initial theoretical bandwidth roof
+above is superseded by this more useful same-allocation measurement for these
+cases. No production tuning was introduced.
+
+Raw36-case output: [expert-payload-floor-2026-10-23.csv](evidence/expert-payload-floor-2026-10-23.csv).
