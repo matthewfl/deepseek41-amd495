@@ -189,10 +189,12 @@ public:
  // Destination is caller-admitted pinned storage; no hidden payload allocation.
  // Return hash identifies this loaded immutable component, not a preverified
  // official component hash (catalog contains header, not payload hashes).
- std::string read_into(void*destination,size_t capacity) {
+ std::string read_into(void*destination,size_t capacity,
+                       std::string (*hash)(const void*,size_t)=detail::sha256) {
+  if(!hash)throw std::invalid_argument("official source hash function required");
   if(!destination||capacity!=r_.bytes)throw std::runtime_error("exact admitted destination size required");
   check();detail::pread_exact(fd_,destination,r_.bytes,r_.offset);check();
-  return detail::sha256(destination,r_.bytes);
+  return hash(destination,r_.bytes);
  }
 };
 

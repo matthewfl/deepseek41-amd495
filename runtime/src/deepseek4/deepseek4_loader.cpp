@@ -58,6 +58,7 @@
 #include "adaptive_mixed_registry.h"
 #include "expert_maintenance_bridge.h"
 #include "common/official_fp4_index.h"
+#include "ds41/expert_store.hpp"
 #include "common/vmm_baseline_source.h"
 #endif
 #endif
@@ -3478,7 +3479,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     try{for(size_t j=0;j<6;++j){readers[j]=std::make_unique<ds41_official::OpenRange>(record.parts[j]);sizes[j]=record.parts[j].bytes;}}
                     catch(const std::exception&error){throw Registry::SourceInvalid(error.what());}
                     auto storage=PinnedExpertStorage::allocate_and_fill(budget,sizes,[&](size_t j,void*dest,size_t bytes){
-                        try{hashes[j]=readers[j]->read_into(dest,bytes);}
+                        try{hashes[j]=readers[j]->read_into(dest,bytes,ds41::sha256);}
                         catch(const std::exception&error){throw Registry::SourceInvalid(error.what());}
                     });
                     try{for(const auto &reader:readers)reader->check();}

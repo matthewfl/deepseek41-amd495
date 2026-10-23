@@ -27,6 +27,9 @@ ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_converg
 
 ds41_cpu_test(ds41-ffn-route-capture tests/runtime/check_ffn_route_capture.cpp)
 
+ds41_cpu_test(ds41-official-source-hash tests/runtime/check_official_source_hash.cpp)
+target_link_libraries(ds41-official-source-hash PRIVATE ds41_checkpoint)
+
 ds41_cpu_test(ds41-candidate-restart tests/runtime/check_candidate_restart.cpp)
 
 ds41_cpu_test(ds41-completion-prefix tests/runtime/check_completion_prefix.cpp)
