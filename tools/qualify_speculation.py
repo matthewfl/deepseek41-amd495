@@ -124,6 +124,11 @@ def main():
                             yield line
                     measured = read_stream(instrumented_stream(),started)
             result = summarize(measured,target,tokens)
+            # The first output token comes from prompt processing. Exclude it
+            # when qualifying sustained decode against the 15 TPS objective.
+            result['post_prefill_decode_tokens_per_s'] = (
+                max(0, result['committed_output_tokens'] - 1) / result['decode_s']
+                if result['decode_s'] > 0 else 0.0)
             require_speculation(measured['usage'])
             if continued:
                 if not result['decode_sample_complete'] or result['cached_prefix_tokens'] <= 0:
@@ -218,6 +223,10 @@ def main():
                 record['executed_binary_calls_observed']=max(counts,default=0)
                 if args.mode == 'binary' and not record['executed_binary_calls_observed']:
                     raise RuntimeError('binary trial never demonstrated binary indexer execution')
+                record['decode_target_tps']=15.0
+                timed=[r for r in record['requests'] if r['label'] in ('cold64k','continued64k')]
+                record['decode_target_met']=len(timed)==2 and all(
+                    r['post_prefill_decode_tokens_per_s'] >= 15.0 for r in timed)
                 record['passed']=True
             finally:
                 pid = pid or native_child(process.pid,binary)
