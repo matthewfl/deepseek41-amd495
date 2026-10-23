@@ -36,14 +36,36 @@ int main() {
   std::vector<char> quantized(ggml_nbytes(w));
   assert(ggml_quantize_chunk(type,weights.data(),quantized.data(),0,128,256,nullptr)==quantized.size());
   ggml_backend_tensor_set(w,quantized.data(),0,quantized.size());ggml_backend_tensor_set(x,input.data(),0,input.size()*sizeof(float));
+  // Compare the baseline against the actual stored weights, rather than
+  // assuming quantizing literal 1 preserves it exactly. MMVQ also quantizes
+  // activations; allow its normal q8 rounding here, independently of the
+  // strict bit-for-bit arena ON/OFF comparison below.
+  std::vector<float> dequantized(weights.size());
+  ggml_get_type_traits(type)->to_float(quantized.data(),dequantized.data(),dequantized.size());
+  std::vector<double> row_sums(128);
+  for(int n=0;n<128;n++)for(int k=0;k<256;k++)row_sums[n]+=dequantized[n*256+k];
   std::vector<float> reference;
   // Start unset to verify the actual default; then reuse and disable the arena.
   for(int mode:{-1,1,1,0}) {
    if(mode<0)unsetenv("GGML_CUDA_EAGER_POOL_ARENA");else setenv("GGML_CUDA_EAGER_POOL_ARENA",mode?"1":"0",1);
    assert(ggml_backend_graph_compute(backend,gf)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);
    std::vector<float> output(128*columns);ggml_backend_tensor_get(out,output.data(),0,output.size()*sizeof(float));
-   for(int col=0;col<columns;col++)for(int n=0;n<128;n++)assert(std::abs(output[col*128+n]-512.f*(col+1))<0.01f);
-   if(reference.empty())reference=output;else assert(reference==output);
+   for(int col=0;col<columns;col++)for(int n=0;n<128;n++) {
+    const double expected=2*row_sums[n]*(col+1);
+    const double tolerance=0.02+0.002*std::abs(expected);
+    if(!std::isfinite(output[col*128+n]) || std::abs(output[col*128+n]-expected)>tolerance) {
+     fprintf(stderr,"arena numeric failure type=%s mode=%d col=%d row=%d actual=%.9g dequant_expected=%.12g tolerance=%.9g\n",
+       ggml_type_name(type),mode,col,n,output[col*128+n],expected,tolerance);
+     assert(false);
+    }
+   }
+   if(reference.empty())reference=output;else {
+    if(reference!=output)for(size_t i=0;i<output.size();i++)if(reference[i]!=output[i]) {
+     fprintf(stderr,"arena equality failure type=%s mode=%d index=%zu legacy=%.9g actual=%.9g\n",
+       ggml_type_name(type),mode,i,reference[i],output[i]);break;
+    }
+    assert(reference==output);
+   }
    assert(ggml_cuda_pool_eager_arena_active(ctx.pool())==(mode==1));
    ggml_cuda_eager_pool_stats stats{};assert(ggml_backend_cuda_get_eager_pool_stats(backend,&stats));
    assert(stats.physical_charge<=cap && stats.active_charge<=bound.retained_charge);
