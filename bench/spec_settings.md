@@ -100,8 +100,8 @@ Current-kernel convergence comparison (same input token array and prefix): set
 `outputs` to 512 and `repeats` to 1, and select named modes, for example:
 
 ```json
-{"outputs":512,"repeats":1,"modes":["fixed3-exact-maps",
- "fixed2-buckets-head1","fixed3-buckets-head1","fixed4-buckets-head1",
+{"outputs":512,"repeats":1,"modes":["fixed3-buckets-head1",
+ "fixed2-buckets-head1","fixed4-buckets-head1",
  "fixed5-buckets-head1","adaptive5-buckets-head1"]}
 ```
 
@@ -112,8 +112,14 @@ is explicitly confidence **off**. Optional named confidence-on modes are
 `adaptive5-confidence-buckets-head1` and `adaptive3-confidence-buckets-head1`;
 the original default mode list is unchanged. Duplicate/unknown mode names fail
 before model initialization. Startup admits maximum width5; per-case settings
-change only after retirement. Both stream and paged head-group settings now
-follow the selected mode.
+change only after retirement. The global stream head-group setting stays at two
+for prefill; only the paged override follows the selected mode. Any selected
+named mode may be the first reference; the default list retains its legacy
+`fixed3-exact-maps` reference. Use one attention scheduling policy throughout a
+width comparison: changing head grouping can alter floating-point reductions
+and tip a near-tied greedy decision, confounding later width/acceptance rates.
+A nonlegacy reference records `tokens_equal_first_fixed3=null`; the authoritative
+fields are `reference_mode` and `tokens_equal_reference`.
 
 Inherit the current serving executor environment, notably split5,
 `LUCE_DS41_DRAFT_VOCAB_CANDIDATES=1024`, and the admitted arena flags; this tool

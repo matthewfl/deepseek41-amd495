@@ -139,8 +139,6 @@ int main(int argc, char **argv) try {
         require(unique_modes.insert(mode.name).second,"duplicate mode: "+std::string(mode.name));
     require(selected.size()<=16,"at most 16 modes per grid");
     const int mode_count=int(selected.size());
-    require(std::string(selected.front().name)=="fixed3-exact-maps",
-            "first mode must be fixed3-exact-maps for the token reference");
     setting("LUCE_DS41_AUTOPROMOTE","0");
     setting("LUCE_DS41_CAPTURE_SAMPLES","1");
     setting("LUCE_DS41_SPEC_MIN_PROB_RATIO","1");
@@ -188,7 +186,7 @@ int main(int argc, char **argv) try {
         if(reference.empty()) reference=tokens;
         const bool equal=tokens==reference; token_equal &= equal;
         result["tokens_equal_reference"]=equal;
-        result["tokens_equal_first_fixed3"]=equal; // Legacy field; see reference_mode.
+        result["tokens_equal_first_fixed3"]=std::string(selected.front().name)=="fixed3-exact-maps" ? json(equal) : json(nullptr);
         report["cases"].push_back(std::move(result));
         std::cerr << "[settings-bench] " << mode.name << " repeat=" << repeat << " "
                   << report["cases"].back().at("sustained_tps") << " TPS equal=" << equal << '\n';
