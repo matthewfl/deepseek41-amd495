@@ -312,3 +312,32 @@ exact direct scoring, strict speculation, active expert promotion and the
 unchanged codecs. It also includes the faster native-source SHA256 path.
 Completion still requires measured cold prefill >=500 TPS and sustained cold
 and continued decode >=17 TPS; no completion notification has been sent.
+
+## Combined normal result: improved, still short
+
+The split5 q2 qualification completed with GDB exit0, normal expert promotion,
+retained continuation and zero swap. Evidence:
+`~/.cache/ds41-runs/decode17-normal-split5-q2/results.json`.
+
+| Request | Prior normal q2 TPS | Combined TPS | Gain | Further decode gain for 17 TPS |
+| --- | ---: | ---: | ---: | ---: |
+| Cold-prompt sustained decode | 12.608 | 14.011 | 11.1% | 21.3% |
+| Continued sustained decode | 11.290 | 12.618 | 11.8% | 34.7% |
+| Cold 65,536-token prefill | 496.895 | 495.192 | -0.34% | 0.97% for 500 TPS |
+
+Cold prefill took132.3445s; decode took9.0644s/127 post-prefill tokens and
+4.9930s/63 continuation tokens. Acceptance was76.39%/61.54%. The owner published
+102 versions, with98 hot versions and1.861GB hot payload, without load failures.
+These are combined changes with different adaptive rosters, not an isolated
+causal measurement of split attention or hashing. The hashing CPU improvement
+has **not** established a prefill wall-time improvement.
+
+A subsequent attention experiment reduced shared memory and doubled measured
+CTA residency, but failed to improve useful time; larger partition counts also
+gave no material benefit. Both were rejected. See
+[the controlled occupancy screen](paged-attention-folded-lds-screen.md).
+A native-expert dot2 prototype was initially much slower; binary inspection
+found an unintended49KiB shared-memory allocation from dynamically indexed
+thread-local arrays. That implementation result does not reject the underlying
+algorithm. A narrowly scoped scalarization repair is being tested; see
+[the resource audit](native-fp4-dot2-resource-audit.md).
