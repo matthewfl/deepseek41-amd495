@@ -1,5 +1,29 @@
 # DSpark reference parity audit and activation QAT ablation
 
+## Current result and limits
+
+The speculation investigation is still active. The corrected draft reproduces
+all five greedy predictions of the official GPU reference on one captured
+64K-context block; the previous path missed the first prediction. The isolated
+RoPE correction matches all 163,840 tested query elements exactly. Neither
+result establishes general draft-quality parity: whole-draft hidden states
+still differ, and expert activation kernels retain additional Q8 arithmetic.
+
+The completed wider-cap control measured 11.12 server-reported decode TPS for
+128 outputs after a 65,536-token prefill, and 12.77 TPS for a 64-output cached
+continuation. Excluding the first output supplied by prompt processing gives
+11.03 and 12.57 sustained decode TPS. This control used the previous draft
+numerics, exact indexer, binary target vocabulary and adaptive width capped at
+five. Its committed evidence is
+[the qualification record](measurements/speculation64k-q5-control-20261023.json).
+
+A matched 64K trial of the corrected reference arithmetic is running. The
+qualification tool records success of the experiment separately from meeting
+the 15 TPS objective; the latter requires at least 15 sustained TPS in both
+timed decode samples. Instrumented draft captures run after timed samples.
+The target model, its quantization and prefill configuration are held constant.
+
+
 This work targets speculative decoding only. The main DeepSeek model, its
 expert quantization, learned indexer and ordinary attention kernels are
 unchanged. The local official checkpoint's `inference/model.py` and
