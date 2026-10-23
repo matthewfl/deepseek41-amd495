@@ -29,8 +29,14 @@ int main(int argc,char**argv){try{
  auto*head=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,dim,vocab);
  dw.dspark.markov_w1=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,rank,vocab);
  dw.dspark.markov_w2=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,rank,vocab);
+ dw.dspark.confidence_dim=dim;
+ dw.dspark.confidence_w=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,dim,1);
+ dw.dspark.confidence_b=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,1);
  auto*packed=ggml_ds41_vocab_pack(ctx,head);auto*pg=ggml_new_graph_custom(ctx,16,false);ggml_build_forward_expand(pg,packed);
  auto*buf=ggml_backend_alloc_ctx_tensors(ctx,backend);require(buf,"single weights owner allocation");
+ std::vector<float>zero_conf(dim,0.f);
+ ggml_backend_tensor_set(dw.dspark.confidence_w,zero_conf.data(),0,dim*sizeof(float));
+ ggml_backend_tensor_set(dw.dspark.confidence_b,zero_conf.data(),0,sizeof(float));
  std::vector<float>hidden(size_t(6)*dim,0.f);int seed=real?std::atoi(argv[4]):3;
  if(real){
   std::vector<char>bytes(ggml_nbytes(head));read(argv[1],0,bytes.data(),bytes.size());ggml_backend_tensor_set(head,bytes.data(),0,bytes.size());std::vector<char>().swap(bytes);
@@ -47,23 +53,32 @@ int main(int argc,char**argv){try{
   // The biased winner is the STRICT base-score loser, outside a 1024-row
   // base shortlist. Omitting bias at either selection or rerank must fail.
   w2[size_t(vocab-1)*rank]=ggml_fp32_to_bf16(16384.f);
+  w1[size_t(vocab-1)*rank]=ggml_fp32_to_bf16(0.f);
+  w1[size_t(vocab-1)*rank+1]=ggml_fp32_to_bf16(1.f);
+  w2[size_t(17)*rank+1]=ggml_fp32_to_bf16(16384.f);
   ggml_backend_tensor_set(dw.dspark.markov_w1,w1.data(),0,w1.size()*2);ggml_backend_tensor_set(dw.dspark.markov_w2,w2.data(),0,w2.size()*2);
   for(size_t i=dim;i<hidden.size();++i)hidden[i]=1.f;
  }
  require(ggml_backend_graph_compute(backend,pg)==GGML_STATUS_SUCCESS,"pack compute");ggml_backend_synchronize(backend);packed->op=GGML_OP_NONE;packed->src[0]=nullptr;
- auto run=[&](int q,int k,std::vector<int32_t>&ids,bool margin=false){std::vector<float>m;
-  require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),q,seed,ids,nullptr,nullptr,margin?&m:nullptr,k?packed:nullptr,k),"fused head compute");
-  if(!real)for(size_t i=1;i<ids.size();++i)require(ids[i]==vocab-1,"biased selection/rerank winner");
+ auto run=[&](int q,int k,std::vector<int32_t>&ids,int output_mode=0){std::vector<float>m,c;
+  require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),q,seed,ids,output_mode==2?&c:nullptr,output_mode==2?hidden.data():nullptr,output_mode==1?&m:nullptr,k?packed:nullptr,k),"fused head compute");
+  if(!real)for(size_t i=1;i<ids.size();++i)require(ids[i]==(i%2?vocab-1:17),"biased selection/rerank and ordered IDs");
+  if(output_mode==2){require(c.size()==size_t(q-1),"confidence fallback outputs");for(float x:c)require(x==0.5f,"confidence value");}
  };
  for(int q:{2,3,5}){
   std::vector<int32_t>gold;run(q,0,gold);
   for(int k:{1024,4096}){
-   std::vector<int32_t>ids;run(q,k,ids);int hits=0;for(int i=1;i<q;++i)hits+=ids[i]==gold[i];
+   std::vector<int32_t>ids;run(q,k,ids);
+   const auto builds=dspark_chain_graph_build_count();std::vector<int32_t>repeat;run(q,k,repeat);
+   require(repeat==ids&&dspark_chain_graph_build_count()==builds,"same-mode ID transport/cache reuse");
+   int hits=0;for(int i=1;i<q;++i)hits+=ids[i]==gold[i];
    std::printf("{\"q\":%d,\"candidates\":%d,\"production_chain_matches\":%d,\"positions\":%d,\"gold\":[",q,k,hits,q-1);
    for(int i=0;i<q;++i)std::printf("%s%d",i?",":"",gold[i]);std::printf("],\"proposal\":[");for(int i=0;i<q;++i)std::printf("%s%d",i?",":"",ids[i]);std::puts("]}");
    // Output requirements force the original full-head path.
-   std::vector<int32_t>margin_ids;run(q,k,margin_ids,true);require(margin_ids==gold,"margin fallback");
+   std::vector<int32_t>margin_ids;run(q,k,margin_ids,1);require(margin_ids==gold,"margin fallback");
+   std::vector<int32_t>confidence_ids;run(q,k,confidence_ids,2);require(confidence_ids==gold,"confidence fallback");
   }
+  std::vector<int32_t>off_again;run(q,0,off_again);require(off_again==gold,"1024/4096/OFF cache toggle");
  }
  for(int k:{0,1024,4096}){
   std::vector<int32_t>ids;run(3,k,ids);auto begin=std::chrono::steady_clock::now();const int n=20;for(int i=0;i<n;++i)run(3,k,ids);

@@ -617,7 +617,7 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
         (vocab_candidates != 1024 && vocab_candidates != 4096) ||
         lm_head->type != GGML_TYPE_BF16 || lm_head->ne[0] != 5120 ||
         !ggml_is_contiguous(lm_head) || vocab_candidates > lm_head->ne[1] ||
-        packed_vocab->type != GGML_TYPE_I32 ||
+        packed_vocab->type != GGML_TYPE_I32 || !ggml_is_contiguous(packed_vocab) ||
         ggml_nelements(packed_vocab) != 161*lm_head->ne[1]) {
         packed_vocab = nullptr; vocab_candidates = 0;
     }
