@@ -303,3 +303,6 @@ target_sources(ds41-paged-map-buckets PRIVATE runtime/src/deepseek4/deepseek4_pa
 target_compile_definitions(ds41-paged-map-buckets PRIVATE LUCE_DS4_PLAN_ONLY)
 ds41_cpu_test(ds41-paged-indexer-mask tests/runtime/check_paged_indexer_mask.cpp)
 target_link_libraries(ds41-paged-indexer-mask PRIVATE ggml-cpu)
+
+ds41_cpu_test(ds41-requant-draft-test tests/runtime/check_requant_draft.cpp)
+target_link_libraries(ds41-requant-draft-test PRIVATE ggml-base)
