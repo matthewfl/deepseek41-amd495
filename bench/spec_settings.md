@@ -14,6 +14,16 @@ The executable takes four positional arguments:
 ds41-bench-spec-settings MODEL.gguf DRAFT.gguf INPUT.json OUTPUT.json
 ```
 
+Generate input from an existing HTTP result without model payload loading:
+
+```text
+ds41-prepare-spec-input MODEL.gguf HTTP_RESULTS.json INPUT.json
+```
+
+This CPU helper invokes the native server renderer and metadata-only GGUF
+Tokenizer for `cold64k` and `continued64k`, checks both token counts against
+HTTP, and requires that all 65536 cold IDs exactly prefix the continuation.
+
 Input uses exact tokenizer-produced IDs, avoiding chat-template differences:
 
 ```json
@@ -25,6 +35,12 @@ continuation prompt, including at least one token after that prefix. No EOS
 policy is applied: every case emits the requested bounded count. The configured
 context is 73728, internal prefill chunk 8192 and slots two, with one live case.
 The prefill mode is Dense, matching the existing HTTP qualification recipe.
+`fused_decode` stays false: V4.1 rejects that legacy switch, while paged
+attention already selects monolithic execution. F16 fused-verifier KV stays at
+its false default, pool tokens zero selects automatic sizing, optional routing
+and placement paths stay empty as in the existing qualification command.
+Normal executor environment supplies CPU thread policy and prepared paths;
+HTTP prefix-cache policy, disk cache and tokenizer are not backend config fields.
 
 The capture request computes the full prompt and saves a checkpoint at the
 specified cut. It emits two warmup tokens and retires. Every measured case then

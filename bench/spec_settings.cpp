@@ -95,7 +95,7 @@ int main(int argc, char **argv) try {
     config.device.backend=PlacementBackend::Hip; config.device.gpu=0;
     config.draft_device=config.device; config.max_ctx=73728; config.device.max_ctx=config.max_ctx;
     config.chunk=8192; config.prefill_mode=PrefillAttentionMode::Dense;
-    config.fused_decode=true; config.paged_attention=true; config.max_concurrency=2;
+    config.fused_decode=false; config.paged_attention=true; config.max_concurrency=2;
     DeepSeek4Backend backend(config);
     require(backend.init(), "backend initialization");
     auto *engine=backend.seq_engine();
