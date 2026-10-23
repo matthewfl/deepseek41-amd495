@@ -1,0 +1,484 @@
+{
+  "started_utc": "2026-10-23T17:09:10.723673+00:00",
+  "finished_utc": "2026-10-23T17:17:43.678957+00:00",
+  "git_head": "b90878bb7a232e649b9cd6ffdbe1da783ec751de",
+  "passed": true,
+  "gdb_exit": 0,
+  "headline_eligible": true,
+  "target_met": false,
+  "mode": "exact",
+  "spec_width_cap": 3,
+  "adaptive_width": 0,
+  "confidence_width": 0,
+  "reference_qat": 0,
+  "reference_linear": 1,
+  "input_rms": 0,
+  "fused_router": 1,
+  "minimum_probability_ratio": 1.0,
+  "freeze_experts": false,
+  "acceptance_audit": false,
+  "perf_cpu": {
+    "enabled": true,
+    "native_pid": 1428993,
+    "command": [
+      "perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "99",
+      "--call-graph",
+      "dwarf,4096",
+      "--clockid",
+      "mono",
+      "-p",
+      "1428993",
+      "-o",
+      "/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-normal-v1/cpu.perf.data"
+    ],
+    "started_utc": "2026-10-23T17:17:30.502532+00:00",
+    "exit": -2,
+    "forced_kill": false,
+    "interrupt_requested": true,
+    "scope": "post_timing_cached_diagnostic_only",
+    "timed_requests_instrumented": false,
+    "diagnostic_request_label": "cpu_perf_diagnostic",
+    "timed_metrics_saved_before_attachment": true,
+    "finished_utc": "2026-10-23T17:17:42.380765+00:00",
+    "data_bytes": 5704388,
+    "data_readable": true,
+    "clean_flush": true
+  },
+  "sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "ba4dcac2dedf8605fad6b70479b6324ccb22f470c869ae561cf6461b22d06645",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "afc23a40f64d4ea0e12deda26039012d8793b3eacc4dc59b50c896c9a758737d",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "985ed2d448301fbab971720f148b57e53cd71a5473d9a5234bc3d856d8f0661d"
+  },
+  "eager_replay_summaries": [
+    {
+      "captures": 12,
+      "replays": 135,
+      "warmups": 33,
+      "evictions": 33,
+      "key_misses": 33,
+      "fallbacks": 0,
+      "scope_eligible": 180,
+      "graph_nodes": 5326,
+      "last_fallback": "none",
+      "last_eviction": "arena_retired"
+    }
+  ],
+  "source_results": "/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-normal-v1/results.json",
+  "source_results_sha256": "f86776c682b1ef6d7bb9d287b00075063609578ca547ade432ff0cc05676f05b",
+  "current_sha256_verified": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": true
+  },
+  "timed_end_monotonic_ns": 340064499663642,
+  "first_perf_sample_monotonic_ns": 340064734467299,
+  "first_perf_sample_after_timed_end_ms": 234.803657,
+  "recorder_started_after_timed_end_ms": 11.085824,
+  "requests": [
+    {
+      "label": "warmup",
+      "prefilled_tokens": 12,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 8,
+      "prefill_tokens_per_s": 10.530934620447566,
+      "post_prefill_decode_tokens_per_s": 14.498757249378624
+    },
+    {
+      "label": "cold64k",
+      "prefilled_tokens": 65536,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 128,
+      "prefill_tokens_per_s": 506.26066522416573,
+      "post_prefill_decode_tokens_per_s": 13.482525797273768
+    },
+    {
+      "label": "continued64k",
+      "prefilled_tokens": 9,
+      "cached_prefix_tokens": 65663,
+      "committed_output_tokens": 64,
+      "prefill_tokens_per_s": 11.15103456820716,
+      "post_prefill_decode_tokens_per_s": 17.181661984891047
+    },
+    {
+      "label": "cpu_perf_diagnostic",
+      "prefilled_tokens": 10,
+      "cached_prefix_tokens": 65735,
+      "committed_output_tokens": 128,
+      "prefill_tokens_per_s": 10.683760683760683,
+      "post_prefill_decode_tokens_per_s": 11.999244142101285
+    }
+  ],
+  "snapshots": {
+    "timed_metrics": {
+      "owner": {
+        "baseline_reclaim_grant": {
+          "optional_booked": 0,
+          "optional_physical": 0,
+          "reclaimed_before": 0,
+          "requested_bytes": 0,
+          "sequence": 0
+        },
+        "capacity_deferrals": 6,
+        "compact_published": 0,
+        "hot_bytes": 1485250560,
+        "hot_versions": 79,
+        "load_failures": 0,
+        "optional_physical_bytes": 1485250560,
+        "published": 87,
+        "steps": 49171
+      },
+      "memory": {
+        "available_bytes": 17905229824,
+        "blocks_admitted_maintenance": false,
+        "cgroup_headroom_bytes": 18446744073709551615,
+        "effective_headroom_bytes": 17905229824,
+        "full_avg10": 0.0,
+        "future_mtp_reserved_bytes": 0,
+        "host_reserved_bytes": 8589934592,
+        "maintenance_paused": false,
+        "optional_headroom_bytes": 0,
+        "pause_promotions": true,
+        "process_swap_bytes": 0,
+        "reason": "moderate",
+        "reclaim_bytes": 0,
+        "required_unallocated_bytes": 17886437376,
+        "reserve_only": true,
+        "sample_additional_reserve_bytes": 9450676224,
+        "sample_age_ms": 794,
+        "sample_valid": true,
+        "severe": false,
+        "some_avg10": 0.0,
+        "workspace_bound": true,
+        "workspace_capacity_bytes": 12528812032,
+        "workspace_physical_bytes": 3232309248,
+        "workspace_unallocated_bytes": 9296502784
+      }
+    },
+    "final_metrics": {
+      "owner": {
+        "baseline_reclaim_grant": {
+          "optional_booked": 0,
+          "optional_physical": 0,
+          "reclaimed_before": 0,
+          "requested_bytes": 0,
+          "sequence": 0
+        },
+        "capacity_deferrals": 6,
+        "compact_published": 0,
+        "hot_bytes": 1485250560,
+        "hot_versions": 79,
+        "load_failures": 0,
+        "optional_physical_bytes": 1485250560,
+        "published": 87,
+        "steps": 49171
+      },
+      "memory": {
+        "available_bytes": 16471535616,
+        "blocks_admitted_maintenance": false,
+        "cgroup_headroom_bytes": 18446744073709551615,
+        "effective_headroom_bytes": 16471535616,
+        "full_avg10": 0.0,
+        "future_mtp_reserved_bytes": 0,
+        "host_reserved_bytes": 8589934592,
+        "maintenance_paused": false,
+        "optional_headroom_bytes": 0,
+        "pause_promotions": true,
+        "process_swap_bytes": 0,
+        "reason": "moderate",
+        "reclaim_bytes": 0,
+        "required_unallocated_bytes": 16534470656,
+        "reserve_only": true,
+        "sample_additional_reserve_bytes": 8098750464,
+        "sample_age_ms": 697,
+        "sample_valid": true,
+        "severe": false,
+        "some_avg10": 0.0,
+        "workspace_bound": true,
+        "workspace_capacity_bytes": 12528812032,
+        "workspace_physical_bytes": 4584275968,
+        "workspace_unallocated_bytes": 7944536064
+      }
+    }
+  },
+  "cpu": {
+    "total_samples": 1279,
+    "outside_envelopes": 0,
+    "other_pids": 0,
+    "empty_stacks": 0,
+    "phases": [
+      {
+        "label": "cpu_perf_diagnostic_native_spec",
+        "begin_ns": 340065676624767,
+        "end_ns": 340076263652657,
+        "wall_seconds": 10.58702789,
+        "steps": 63,
+        "samples": 1183,
+        "stack_visibility_categories": [
+          {
+            "name": "application-visible stack",
+            "samples": 969,
+            "sample_fraction": 0.8191039729501268
+          },
+          {
+            "name": "HSA/unresolved/other stack",
+            "samples": 214,
+            "sample_fraction": 0.1808960270498732
+          }
+        ],
+        "top_callchains": [
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_synchronize(ggml_backend*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); ggml_backend_graph_compute (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11); luce::common::ds4_fused_graph_compute(luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4FusedDecodeGraph&, ggml_backend*, luce::common::MoeHybridStorage*, char const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 773,
+            "sample_fraction": 0.6534234995773457
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 165,
+            "sample_fraction": 0.13947590870667795
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_synchronize(ggml_backend*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); luce::common::deepseek4_dspark_draft_forward_impl(ggml_backend*, luce::common::DSparkDrafter const&, float const*, float const*, int, int, luce::common::DSparkFloatOutput*, luce::common::DSparkFloatOutput*, bool) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server); luce::common::deepseek4_dspark_draft_forward(ggml_backend*, luce::common::DSparkDrafter const&, float const*, float const*, int, int, luce::common::BufferView<float>, luce::common::BufferView<float>) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 55,
+            "sample_fraction": 0.04649196956889264
+          },
+          {
+            "name": "ioctl (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 32,
+            "sample_fraction": 0.027049873203719356
+          },
+          {
+            "name": "luce::common::fill_paged_gather_indices(luce::common::NumericUploadSpan<int>, std::vector<long, std::allocator<long> > const&) [clone .isra.0] (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 16,
+            "sample_fraction": 0.013524936601859678
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_synchronize(ggml_backend*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); luce::common::dspark_markov_correct_greedy_chain_fused(luce::common::DraftWeights const&, ggml_backend*, ggml_tensor*, float const*, int, int, std::vector<int, std::allocator<int> >&, std::vector<float, std::allocator<float> >*, float const*, std::vector<float, std::allocator<float> >*, ggml_tensor*, int) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server); luce::common::(anonymous namespace)::DSparkSerialSession::step() (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server); luce::common::DSparkTargetSession::step(int, bool) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 16,
+            "sample_fraction": 0.013524936601859678
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); luce::common::bucket_deepseek4_compressed_map(luce::common::DeepSeek4GatheredLaneRows&, unsigned int, unsigned int) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 8,
+            "sample_fraction": 0.006762468300929839
+          },
+          {
+            "name": "luce::common::prepare_deepseek4_gathered_lane_rows(int const*, long const*, unsigned int, int const*, unsigned int, unsigned int, unsigned int, std::vector<luce::common::DeepSeek4GatheredLaneRows, std::allocator<luce::common::DeepSeek4GatheredLaneRows> >&) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 8,
+            "sample_fraction": 0.006762468300929839
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer*, ggml_tensor*, void const*, unsigned long, unsigned long) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); ggml_backend_tensor_set (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11); luce::common::deepseek4_paged_gathered_step(ggml_backend*, int, luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4PagedCache&, float const*, int const*, long const*, int const*, unsigned int, int const*, unsigned int, bool, unsigned char const*, std::vector<float, std::allocator<float> >&, std::vector<int, std::allocator<int> >&, luce::common::MoeHybridStorage*, luce::common::MoeHybridRoutingStats*, luce::common::DeepSeek4StepTelemetry*, unsigned long const*, float*, unsigned long, std::vector<int, std::allocator<int> > const*, float*, unsigned long, luce::common::DeepSeek4PagedObservationTransaction*, luce::common::DeepSeek4PagedPrefixSnapshots const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 7,
+            "sample_fraction": 0.005917159763313609
+          },
+          {
+            "name": "__libc_calloc (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 5,
+            "sample_fraction": 0.00422654268808115
+          },
+          {
+            "name": "ggml_cuda_eager_signature<ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context&, ggml_cgraph&)::{lambda(void const*, unsigned long)#1}>(ggml_backend_cuda_context&, ggml_cgraph const&, ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context&, ggml_cgraph&)::{lambda(void const*, unsigned long)#1})::{lambda(ggml_tensor const*)#1}::operator()(ggml_tensor const*) const (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 5,
+            "sample_fraction": 0.00422654268808115
+          },
+          {
+            "name": "local_Rb_tree_increment (inlined); std::_Rb_tree_increment(std::_Rb_tree_node_base*) (/usr/lib/libstdc++.so.6.0.36); luce::deepseek4::AdaptiveMixedRegistry::schedule_wanted() (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 5,
+            "sample_fraction": 0.00422654268808115
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); luce::common::DeepSeek4GatheredLaneRows* std::__do_uninit_copy<__gnu_cxx::__normal_iterator<luce::common::DeepSeek4GatheredLaneRows const*, std::vector<luce::common::DeepSeek4GatheredLaneRows, std::allocator<luce::common::DeepSeek4GatheredLaneRows> > >, __gnu_cxx::__normal_iterator<luce::common::DeepSeek4GatheredLaneRows const*, std::vector<luce::common::DeepSeek4GatheredLaneRows, std::allocator<luce::common::DeepSeek4GatheredLaneRows> > >, luce::common::DeepSeek4GatheredLaneRows*>(__gnu_cxx::__normal_iterator<luce::common::DeepSeek4GatheredLaneRows const*, std::vector<luce::common::DeepSeek4GatheredLaneRows, std::allocator<luce::common::DeepSeek4GatheredLaneRows> > >, __gnu_cxx::__normal_iterator<luce::common::DeepSeek4GatheredLaneRows const*, std::vector<luce::common::DeepSeek4GatheredLaneRows, std::allocator<luce::common::DeepSeek4GatheredLaneRows> > >, luce::common::DeepSeek4GatheredLaneRows*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 4,
+            "sample_fraction": 0.0033812341504649195
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_graph_compute(ggml_backend*, ggml_cgraph*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); ggml_backend_graph_compute (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11); luce::common::ds4_fused_graph_compute(luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4FusedDecodeGraph&, ggml_backend*, luce::common::MoeHybridStorage*, char const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 4,
+            "sample_fraction": 0.0033812341504649195
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer*, ggml_tensor*, void const*, unsigned long, unsigned long) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 4,
+            "sample_fraction": 0.0033812341504649195
+          },
+          {
+            "name": "cfree (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 4,
+            "sample_fraction": 0.0033812341504649195
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_cuda_eager_replay_state::clear_entry(ggml_cuda_eager_replay_state::Entry&) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 3,
+            "sample_fraction": 0.00253592561284869
+          },
+          {
+            "name": "ggml_cuda_eager_signature<ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context&, ggml_cgraph&)::{lambda(void const*, unsigned long)#1}>(ggml_backend_cuda_context&, ggml_cgraph const&, ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context&, ggml_cgraph&)::{lambda(void const*, unsigned long)#1})::{lambda(unsigned long)#1}::operator()(unsigned long) const (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 3,
+            "sample_fraction": 0.00253592561284869
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); ggml_cuda_eager_signature<ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context&, ggml_cgraph&)::{lambda(void const*, unsigned long)#1}>(ggml_backend_cuda_context&, ggml_cgraph const&, ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context&, ggml_cgraph&)::{lambda(void const*, unsigned long)#1})::{lambda(unsigned long)#1}::operator()(unsigned long) const (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 3,
+            "sample_fraction": 0.00253592561284869
+          },
+          {
+            "name": "luce::common::bucket_deepseek4_compressed_map(luce::common::DeepSeek4GatheredLaneRows&, unsigned int, unsigned int) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 3,
+            "sample_fraction": 0.00253592561284869
+          }
+        ]
+      },
+      {
+        "label": "cpu_perf_diagnostic_before_native_spec",
+        "begin_ns": 340064721681560,
+        "end_ns": 340065676624767,
+        "wall_seconds": 0.954943207,
+        "steps": null,
+        "samples": 96,
+        "stack_visibility_categories": [
+          {
+            "name": "application-visible stack",
+            "samples": 85,
+            "sample_fraction": 0.8854166666666666
+          },
+          {
+            "name": "HSA/unresolved/other stack",
+            "samples": 11,
+            "sample_fraction": 0.11458333333333333
+          }
+        ],
+        "top_callchains": [
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_synchronize(ggml_backend*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); ggml_backend_graph_compute (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11); luce::common::ds4_fused_graph_compute(luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4FusedDecodeGraph&, ggml_backend*, luce::common::MoeHybridStorage*, char const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 69,
+            "sample_fraction": 0.71875
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 7,
+            "sample_fraction": 0.07291666666666667
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); __posix_memalign (inlined); posix_memalign (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); rms_norm_f32_cuda(float const*, float*, int, int, int, int, long, long, long, float, ihipStream_t*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 2,
+            "sample_fraction": 0.020833333333333332
+          },
+          {
+            "name": "ioctl (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 2,
+            "sample_fraction": 0.020833333333333332
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_graph_compute(ggml_backend*, ggml_cgraph*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); ggml_backend_graph_compute (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11); luce::common::ds4_fused_graph_compute(luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4FusedDecodeGraph&, ggml_backend*, luce::common::MoeHybridStorage*, char const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 2,
+            "sample_fraction": 0.020833333333333332
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer*, ggml_tensor*, void const*, unsigned long, unsigned long) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); [unknown] ([unknown])",
+            "samples": 2,
+            "sample_fraction": 0.020833333333333332
+          },
+          {
+            "name": "luce::common::byte_to_gpt2_unicode(unsigned char) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); getenv (/usr/lib/libc.so.6); luce::common::DeepSeek4SeqEngine::step(luce::common::SeqEngine::StepPlan const&) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_cuda_eager_replay_state::clear_entry(ggml_cuda_eager_replay_state::Entry&) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); luce::common::allocate_paged_feature_owner(ggml_backend*, std::shared_ptr<luce::common::PinnedOwnerPool> const&, unsigned long) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); void ggml_cpy_scalar_contiguous_cuda<__hip_bfloat16, float>(char const*, char*, long, ihipStream_t*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_add_ref_copy() (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server); [unknown] ([unknown])",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "tcache_get_n (inlined); tcache_get (inlined); __libc_calloc (/usr/lib/libc.so.6); [unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/usr/lib/libc.so.6)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/usr/lib/libc.so.6); ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer*, ggml_tensor*, void const*, unsigned long, unsigned long) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); ggml_backend_tensor_set (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11); luce::common::deepseek4_paged_gathered_step(ggml_backend*, int, luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4PagedCache&, float const*, int const*, long const*, int const*, unsigned int, int const*, unsigned int, bool, unsigned char const*, std::vector<float, std::allocator<float> >&, std::vector<int, std::allocator<int> >&, luce::common::MoeHybridStorage*, luce::common::MoeHybridRoutingStats*, luce::common::DeepSeek4StepTelemetry*, unsigned long const*, float*, unsigned long, std::vector<int, std::allocator<int> > const*, float*, unsigned long, luce::common::DeepSeek4PagedObservationTransaction*, luce::common::DeepSeek4PagedPrefixSnapshots const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); luce::deepseek4::AdaptiveMixedRegistry::release_owner_freeze(luce::deepseek4::AdaptiveMixedRegistry::OwnerFreezeState*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server); std::_Sp_counted_ptr_inplace<luce::deepseek4::AdaptiveMixedRegistry::OwnerFreezeState, luce::common::PinnedSharedAllocator<luce::deepseek4::AdaptiveMixedRegistry::OwnerFreezeState>, (__gnu_cxx::_Lock_policy)2>::_M_dispose() (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server); luce::common::DeepSeek4SeqEngine::step(luce::common::SeqEngine::StepPlan const&) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "[unknown] (/opt/rocm/lib/libhsa-runtime64.so.1.18.0); [unknown] (/opt/rocm/lib/libamdhip64.so.7.2.53211); ggml_backend_cuda_buffer_get_tensor(ggml_backend_buffer*, ggml_tensor const*, void*, unsigned long, unsigned long) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); luce::common::deepseek4_paged_gathered_step(ggml_backend*, int, luce::common::DeepSeek4Weights const&, luce::common::DeepSeek4PagedCache&, float const*, int const*, long const*, int const*, unsigned int, int const*, unsigned int, bool, unsigned char const*, std::vector<float, std::allocator<float> >&, std::vector<int, std::allocator<int> >&, luce::common::MoeHybridStorage*, luce::common::MoeHybridRoutingStats*, luce::common::DeepSeek4StepTelemetry*, unsigned long const*, float*, unsigned long, std::vector<int, std::allocator<int> > const*, float*, unsigned long, luce::common::DeepSeek4PagedObservationTransaction*, luce::common::DeepSeek4PagedPrefixSnapshots const*) (/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server)",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          },
+          {
+            "name": "ggml_backend_cuda_size_graph_pool(ggml_backend_buffer_type*, ggml_cgraph*, ggml_cuda_graph_pool_estimate*) (/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11); [unknown] ([unknown])",
+            "samples": 1,
+            "sample_fraction": 0.010416666666666666
+          }
+        ]
+      }
+    ]
+  },
+  "power": {
+    "cold64k_native_spec": {
+      "sample_count": 10,
+      "socket_mw": 51587.9,
+      "gfx_mw": 25349.6,
+      "core_mw": 7507.6,
+      "gfx_mhz": 1666.4,
+      "busy_percent": 88.3
+    },
+    "continued64k_native_spec": {
+      "sample_count": 3,
+      "socket_mw": 51286,
+      "gfx_mw": 24574.666666666668,
+      "core_mw": 7074,
+      "gfx_mhz": 1658.6666666666667,
+      "busy_percent": 86.33333333333333
+    },
+    "cpu_perf_diagnostic_native_spec": {
+      "sample_count": 11,
+      "socket_mw": 49850.818181818184,
+      "gfx_mw": 23605.727272727272,
+      "core_mw": 6627.545454545455,
+      "gfx_mhz": 1610.4545454545455,
+      "busy_percent": 82.81818181818181
+    }
+  },
+  "limitations": [
+    "Perf attached only to additional post-timing request; timed cases have zero recorded samples.",
+    "Final replay totals include diagnostic request; timed-only replay count unavailable.",
+    "Active synchronization samples cover GPU execution waits, not removable GPU work.",
+    "Power is sparse approximately1Hz sample means, not isolated causal attribution."
+  ]
+}
