@@ -1,3 +1,4 @@
+#include "../common/process_memory_pin.h"
 #include "deepseek4_vocab.h"
 #include <filesystem>
 #include <initializer_list>
@@ -166,6 +167,10 @@ struct DS4Mmap {
         len = (size_t)st.st_size;
         addr = ::mmap(nullptr, len, PROT_READ, MAP_PRIVATE, fd, 0);
         if (addr == MAP_FAILED) { err = "mmap"; addr = nullptr; ::close(fd); fd = -1; return false; }
+        if (!luce::common::exclude_fresh_source_mapping_from_pin(addr,len)) {
+            err = std::string("source mmap munlock: ")+strerror(errno);
+            ::munmap(addr,len);addr=nullptr;::close(fd);fd=-1;return false;
+        }
 #endif
         return true;
     }

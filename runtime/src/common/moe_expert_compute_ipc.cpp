@@ -1,3 +1,4 @@
+#include "process_memory_pin.h"
 // Mixed-backend MoE expert compute IPC.
 //
 // The parent backend computes router + hot experts. This client sends the
@@ -574,6 +575,11 @@ bool open_expert_mmap(const char * target_path,
         gctx = nullptr;
         mmap_addr = nullptr;
         return false;
+    }
+    if (!exclude_fresh_source_mapping_from_pin(mmap_addr,file_size)) {
+        if (err) *err = "fresh expert source mmap munlock failed";
+        ::munmap(mmap_addr,file_size);mmap_addr=nullptr;
+        gguf_free(gctx);gctx=nullptr;return false;
     }
     data_start = gguf_get_data_offset(gctx);
     file_bytes = static_cast<const uint8_t *>(mmap_addr);

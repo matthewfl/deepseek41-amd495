@@ -17,6 +17,7 @@
 #include "chat_template.h"
 #include "model_card.h"
 #include "common/backend_factory.h"
+#include "common/process_memory_pin.h"
 #include "common/chain_rollback_policy.h"
 #include "common/cluster_participant.h"
 #include "common/gguf_inspect.h"
@@ -628,6 +629,12 @@ int main(int argc, char **argv) {
     ModelOptions options;
     if (const int status = parse_model_options(argc, argv, options))
         return status;
+    try {
+        luce::common::pin_process_memory();
+    } catch (const std::exception &error) {
+        std::fprintf(stderr,"server memory pinning: %s\n",error.what());
+        return 1;
+    }
     LoadedModel model;
     if (const int status = load_model(options, model))
         return status;

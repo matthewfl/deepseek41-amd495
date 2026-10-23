@@ -8,6 +8,7 @@
 // Never: ../common/gguf_mmap.h or absolute paths.
 
 #pragma once
+#include "process_memory_pin.h"
 
 #include <cstddef>
 #include <algorithm>
@@ -194,6 +195,10 @@ inline bool GgufMmap::open(const std::string & path, std::string & out_error) {
         out_error = std::string("GgufMmap: mmap failed: ") + strerror(errno);
         ::close(fd);
         return false;
+    }
+    if (!exclude_fresh_source_mapping_from_pin(addr,file_size)) {
+        out_error = std::string("GgufMmap: source munlock failed: ")+strerror(errno);
+        ::munmap(addr,file_size);::close(fd);return false;
     }
     data_ = addr;
     size_ = file_size;
