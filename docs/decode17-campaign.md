@@ -148,3 +148,29 @@ and its backend eligibility are limited to q2/q3. The former has bit-exact
 component evidence for retaining native batches through eight columns; the
 latter requires causal/rollback/quality qualification before extending to q4/q5.
 Neither is yet a passing full-model performance result or a promoted default.
+
+## Wider-path integration qualification
+
+The map-compatibility fix and q4/q5 attention eligibility are now integrated,
+along with the native MXFP8 projection batching change. The following tests pass
+against the integrated native backend:
+
+- `ds41-gpu-paged-attention-batch`: 144 q2–q5 numerical/future-isolation cases,
+  including ratio4 and two compressed emissions within q5 (11.08 seconds).
+- `ds41-gpu-paged-mtp-engine-wide`: explicitly enabled WMMA, full acceptance and
+  full rejection compared with q1 tokens, KV, features and journals (2.07 seconds).
+- `ds41-gpu-paged-mtp-target-64k`: 64K target/state fixture (1.15 seconds).
+- `ds41-verification-metadata-sizing`: corrected q<=5 expectations, ratio4 CSA
+  geometry, 330 padded graph families, 660 policy cases and 40 CPU allocation
+  oracles (1.65 seconds). The initial stale q<=3 assertion was updated; its
+  subsequent passing run is the relevant metadata result.
+
+The next diagnostic grid is running under GDB and the shared GPU lock at
+`~/.cache/ds41-runs/decode17-wide-attention-grid/`. It captures at token 65,671
+of the same 65,672-token prompt, restores one remaining suffix token per case,
+and compares seven settings twice with 64 outputs each. It includes exact-map
+q3, bucketed q3 at two/one head groups, and one-head q2/q4/q5/adaptive5. This is
+still a frozen-publication comparison, not normal HTTP qualification. The
+manifest records the native executable and shared-library hashes. Final
+qualification still requires both sustained decode targets and complete cold
+prefill under the same normal-adaptive serving configuration.
