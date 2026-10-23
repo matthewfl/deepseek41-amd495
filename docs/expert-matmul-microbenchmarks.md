@@ -112,3 +112,40 @@ not load a model. The measurements above used direct standalone HIP builds of
 the same production headers, so iteration required seconds rather than model
 startup or complete runtime rebuilding. Integrated runtime and end-to-end
 validation are recorded separately in the main performance report.
+
+## Native FP4 packed extraction screen
+
+A second screen changes the native FP4 block's local packed representation from
+2 × 64-bit words to 4 × 32-bit words. It retains the same 16 input bytes,
+E2M1 nibble order, scale multiplication, FP32 accumulation order and BF16
+boundaries. The FP2 block representation stays unchanged. This avoids 64-bit
+variable shifts in FP4 extraction on gfx1151; it does not expand weights or
+change immutable expert pointers.
+
+The isolated screen uses random canonical FP4 payloads, scale code 121, BF16
+inputs, official 5,120/2,304 projection widths, six routes/token, and q=2/3/5.
+All output BF16 words matched bit for bit. Gate/up improves 1.07–1.09× and down
+improves 1.16–1.19×, measured by the median of nine alternating A/B samples,
+20 kernel calls/sample. These component results do not establish full-model
+throughput. Raw results are in
+[`expert-fp4-u32-screen-2026-10-22.csv`](evidence/expert-fp4-u32-screen-2026-10-22.csv).
+
+Other exact alternatives failed the same bounded screen: constructing FP4
+values from float bit fields regressed approximately 10–20%; one output row
+per warp yielded only 2–4% gate/up improvement and regressed down 5–8%; partial
+loop unrolling regressed both projections substantially. These variants were
+not installed. Machine-local synthetic probe sources are under
+`~/.cache/ds41-runs/ffn17/`: `native-bits.cu`, `native-row1.cu`, `native-u32.cu`,
+and `native-unroll4.cu`.
+
+The production-header whole routed projection pipeline A/B then passed bit for
+bit in all 24 q=1/2/3/5, resident-format, and route-overlap cases. Baseline and
+candidate both include the existing compact gate/up fusion. Native-only
+pipeline speedups are 1.04–1.08×, mixed-format cases 1.01–1.08×. Compact-only
+controls vary from 0.98–1.00× and execute unchanged kernels. This is a modest
+native improvement, not the targeted 1.5–2× component improvement or proof of
+17 TPS at 64K. No model was loaded. The same nine alternating samples and ten
+pipeline calls/sample as the earlier pipeline fixture were used. Results:
+[`expert-fp4-u32-pipeline-2026-10-22.csv`](evidence/expert-fp4-u32-pipeline-2026-10-22.csv).
+Machine-local reproduction sources and log: `~/.cache/ds41-runs/ffn17/whole-u32.cu`,
+its `baseline-*.cuh`/`.hip` snapshots, and `whole-u32.log`.

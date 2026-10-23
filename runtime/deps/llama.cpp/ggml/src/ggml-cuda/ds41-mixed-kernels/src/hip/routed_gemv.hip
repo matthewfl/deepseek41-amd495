@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <climits>
 #include <cmath>
+#include <type_traits>
 
 namespace {
 __device__ __forceinline__ float fp8(unsigned code) {
@@ -24,7 +25,9 @@ __device__ __forceinline__ unsigned short bf16(float x) {
 __device__ __forceinline__ float f32(unsigned short x) {return __uint_as_float(unsigned(x)<<16);}
 
 template<int Bits> struct Block {
-    std::uint64_t code[2];float scale[2];
+    // FP4 extraction stays within one 32-bit word. Avoid 64-bit variable
+    // shifts on gfx1151 while retaining the FP2 packed representation.
+    std::conditional_t<Bits==4,std::uint32_t,std::uint64_t> code[Bits==4?4:2];float scale[2];
     __device__ __forceinline__ Block(const unsigned char* w,const unsigned char* s,int row,int g,int k) {
         if constexpr(Bits==2) {
             const unsigned char* p=w+(std::size_t(row)*(k/32)+g)*10;
@@ -40,7 +43,7 @@ template<int Bits> struct Block {
     __device__ __forceinline__ float value(int j) const {
         if constexpr(Bits==2)return scale[j/16]*float(int((code[0]>>(2*j))&3)-1);
         else {
-            unsigned c=(code[j/16]>>(4*(j%16)))&15,m=c&7;
+            unsigned c=(code[j/8]>>(4*(j%8)))&15,m=c&7;
             constexpr float levels[8]={0,.5f,1,1.5f,2,3,4,6};
             return scale[0]*((c&8)?-levels[m]:levels[m]);
         }
