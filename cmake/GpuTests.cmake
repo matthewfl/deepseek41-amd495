@@ -60,7 +60,7 @@ foreach(test IN ITEMS pool_trim_retry eager_pool_budget pool_host_mapping weight
 endforeach()
 # This fixture inspects the backend's internal context/pool. Its layout must
 # match private HIP feature definitions (vision fields and graph cache fields).
-foreach(test IN ITEMS pool_trim_retry eager_pool_budget)
+foreach(test IN ITEMS pool_trim_retry eager_pool_budget admitted-arena)
     target_compile_definitions(ds41-gpu-${test} PRIVATE
         $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
 endforeach()
