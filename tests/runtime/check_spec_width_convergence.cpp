@@ -92,10 +92,32 @@ static void context_memory() {
     assert(SpecWidthCostMemory::range(32768) == 3);
 }
 
+static void weak_memory_confidence() {
+    SpecWidthCostMemory memory;
+    auto original = controller();
+    // q2 has four live samples; q3 has only one after its four warmups.
+    for (int i=0;i<8;++i) original.observe(2,2,100);
+    for (int i=0;i<5;++i) original.observe(3,3,1000);
+    assert(original.next_width_cost_aware({1,1},3)==3);
+    memory.store(original,65536);
+    auto restored=controller();memory.load(restored,65536);
+    // Pure storage must not promote q3's single sample into a trusted window.
+    assert(restored.next_width_cost_aware({1,1},3)==3);
+    assert(restored.measured_costs()[2]==original.measured_costs()[2]);
+    assert(restored.measured_costs()[3]==original.measured_costs()[3]);
+    auto borrowed=controller();memory.load(borrowed,8192);
+    assert(borrowed.next_width_cost_aware({1,1},3)==3);
+    // Three more actual live timings complete q3's four-sample trust floor.
+    for(int i=0;i<3;++i)restored.observe(3,3,1000);
+    assert(restored.next_width_cost_aware({1,1},3)==2);
+    std::puts("PASS weak measured cost confidence survives own/borrowed request boundary; trust requires actual samples");
+}
+
 int main() {
     convergence(.30f);
     convergence(.68f);
     convergence(.90f);
     convergence(.68f, true);
     context_memory();
+    weak_memory_confidence();
 }

@@ -532,6 +532,8 @@ public:
     int max_width() const { return max_width_; }
 
 private:
+    friend class SpecWidthCostMemory;
+
     bool has_seed(int width) const {
         const float seed = width_cost_seed_[(size_t) width];
         return std::isfinite(seed) && seed > 0.0f;
@@ -730,8 +732,19 @@ public:
         for (int distance = 0; distance < kRanges; ++distance) {
             for (const int other : {own - distance, own + distance}) {
                 if (other < 0 || other >= kRanges || costs_[(size_t) other].empty()) continue;
-                width.set_measured_costs(costs_[(size_t) other],
-                    distance == 0 ? AdaptiveSpecWidth::kCostWindow : AdaptiveSpecWidth::kCostTrustSamples);
+                const int cap = distance == 0 ? AdaptiveSpecWidth::kCostWindow
+                                              : AdaptiveSpecWidth::kCostTrustSamples;
+                width.set_measured_costs(costs_[(size_t) other], cap);
+                // A request boundary cannot turn one live timing sample into
+                // a full trusted window. Retain the observed confidence, with
+                // the existing lower cap when borrowing another context.
+                const auto &weights = weights_[(size_t) other];
+                for (size_t q = 0; q < width.width_cost_samples_.size(); ++q) {
+                    if (!width.has_measured_cost(int(q))) continue;
+                    const int live = q < weights.size() ? std::min(cap, weights[q]) : 0;
+                    width.width_cost_samples_[q] = live > 0
+                        ? AdaptiveSpecWidth::kCostWarmupSamples + live : 0;
+                }
                 return;
             }
         }
@@ -740,10 +753,15 @@ public:
 
     void store(const AdaptiveSpecWidth & width, int64_t context) {
         costs_[(size_t) range(context)] = width.measured_costs();
+        auto &weights = weights_[(size_t) range(context)];
+        weights.resize(width.width_cost_samples_.size());
+        for (size_t q = 0; q < weights.size(); ++q)
+            weights[q] = std::min(AdaptiveSpecWidth::kCostWindow, width.live_samples(int(q)));
     }
 
 private:
     std::array<std::vector<float>, kRanges> costs_;
+    std::array<std::vector<int>, kRanges> weights_;
 };
 
 } // namespace luce::common
