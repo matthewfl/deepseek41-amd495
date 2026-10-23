@@ -550,7 +550,13 @@ int main() {
     if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
         setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
-        setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
+        const char * split_fixture = std::getenv("DS41_ENGINE_FIXTURE_WMMA_SPLITS");
+        if (split_fixture) {
+            assert(std::string(split_fixture) == "4" || std::string(split_fixture) == "5");
+            setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "1", 1);
+            setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
+            setenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS", split_fixture, 1);
+        } else setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1);
     }
     const size_t streaming_before = ggml_backend_cuda_get_mla_stream_topk_launch_count();
     const bool transition_only = selected == "transition";

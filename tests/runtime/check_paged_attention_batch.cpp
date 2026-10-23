@@ -239,9 +239,10 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         assert(in.union_rows == 132);
     }
     Pipeline original(backend, in, false, true), same(backend, in, false, false), batch(backend, in, true, false);
-    // The serial q1 oracle always retains HEAD2. Only the paged candidate
-    // changes scheduling, while contiguous prefill's global selection stays at 2.
-    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
+    // Scheduling screens retain HEAD2 as the serial reference. Split-KV
+    // lifecycle checks use HEAD1 for both serial and batched candidate paths.
+    const char * reference_groups = std::getenv("DS41_ATTENTION_SPLIT_VALIDATION") ? "1" : "2";
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", reference_groups, 1);
     const auto gold = original.compute(backend), same_output = same.compute(backend);
     const auto candidate_groups = std::to_string(paged_groups);
     setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", candidate_groups.c_str(), 1);
@@ -284,7 +285,7 @@ void run(ggml_backend_t backend, int q, int tokens, int ratio, int overlap, unsi
         ggml_backend_tensor_set(in.current, in.current_values.data() + size_t(t) * dim,
                                size_t(t) * dim * sizeof(float), dim * sizeof(float));
     }
-    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
+    setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", reference_groups, 1);
     const double original_ms = original.time(backend, false), same_ms = same.time(backend, false);
     setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", candidate_groups.c_str(), 1);
     const double batch_ms = batch.time(backend, false), assembly_ms = batch.time(backend, true);
@@ -359,8 +360,14 @@ int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
     setenv("GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2", 1); setenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES", "16", 1);
+    const char * split_fixture = std::getenv("DS41_ATTENTION_SPLIT_VALIDATION");
+    if (split_fixture) {
+        assert(std::string(split_fixture) == "4" || std::string(split_fixture) == "5");
+        assert(!std::getenv("DS41_ATTENTION_SCHEDULING_SWEEP"));
+        setenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS", split_fixture, 1);
+    }
     const char * requested = std::getenv("DS41_ATTENTION_PAGED_HEAD_GROUPS");
-    const int paged_groups = !requested ? 2 : std::strcmp(requested, "1") == 0 ? 1
+    const int paged_groups = split_fixture ? 1 : !requested ? 2 : std::strcmp(requested, "1") == 0 ? 1
         : std::strcmp(requested, "2") == 0 ? 2 : std::strcmp(requested, "4") == 0 ? 4 : 0;
     assert(paged_groups != 0);
     setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
