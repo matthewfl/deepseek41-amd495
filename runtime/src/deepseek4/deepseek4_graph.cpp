@@ -1,4 +1,5 @@
 #include "paged_indexer_mask.h"
+#include "ffn_route_capture.h"
 #include "deepseek4_indexer_policy.h"
 #include "deepseek4_vocab.h"
 #include "paged_mtp_target_memory.h"
@@ -11389,6 +11390,8 @@ bool deepseek4_paged_gathered_step(
         return false;
     }
 
+    luce::deepseek4::ffn_route_diagnostic::Capture ffn_route_capture(
+        bool(w.adaptive_runtime) && !hybrid && prefix_snapshots, positions, slots, lanes);
     std::vector<std::vector<DeepSeek4GatheredLaneRows>> prepared((size_t) w.n_layer);
     std::vector<int64_t> key = {0x5041474544LL, (int64_t) lanes,
                                 token_ids ? 1 : 0, hybrid ? 1 : 0,
@@ -11398,6 +11401,7 @@ bool deepseek4_paged_gathered_step(
         ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
     key.push_back(mapped_buckets);
     key.push_back(binary_vocab);
+    key.push_back(ffn_route_capture.active()); // Output lifetimes differ only for this armed graph.
     for (uint32_t lane = 0; lane < lanes; ++lane) {
         key.push_back(slots[lane]);
         key.push_back(logit_lanes[lane] != 0);
@@ -11517,7 +11521,7 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
                 &cache, &prepared, bucket_history, admit_workspace, prefix_snapshots, nullptr,
-                logit_lanes, binary_vocab)) {
+                logit_lanes, binary_vocab, ffn_route_capture.active())) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
@@ -11764,6 +11768,51 @@ bool deepseek4_paged_gathered_step(
     if (telemetry) telemetry->full_graph_compute_us += ds4_elapsed_us(compute_t0, Ds4TimingClock::now());
     const auto read_t0 = Ds4TimingClock::now();
     ds4_fused_consume_route_diagnostics(*fg, hybrid, routing_stats, slots);
+    if (ffn_route_capture.active()) {
+        try {
+            using luce::deepseek4::ffn_route_diagnostic::Json;
+            Json layers = Json::array();
+            std::set<int> captured_layers;
+            for (int n = 0; n < ggml_graph_n_nodes(fg->sg.gf); ++n) {
+                const auto *node = ggml_graph_node(fg->sg.gf, n);
+                if (node->op != GGML_OP_DS41_ADAPTIVE_FFN) continue;
+                int layer = -1;
+                for (int il = 0; il < w.n_layer; ++il)
+                    if (w.layers[size_t(il)].adaptive_expert_pointers == node->src[3]) { layer = il; break; }
+                if (layer < 0 || !captured_layers.insert(layer).second || node->ne[1] != lanes)
+                    throw std::runtime_error("route capture requires one q-wide typed FFN per layer");
+                const int width = int(node->src[1]->ne[0]);
+                const int experts = int(node->src[4]->ne[0]);
+                std::vector<int32_t> ids; std::vector<float> weights;
+                if (!ds4_fused_read_route_matrix(node->src[1], GGML_TYPE_I32, width, lanes, ids) ||
+                    !ds4_fused_read_route_matrix(node->src[2], GGML_TYPE_F32, width, lanes, weights))
+                    throw std::runtime_error("route capture tensor read failed");
+                std::vector<uint8_t> formats(size_t(experts), uint8_t(0));
+                ggml_backend_tensor_get(node->src[4], formats.data(), 0, formats.size());
+                Json rows = Json::array();
+                for (uint32_t t = 0; t < lanes; ++t) {
+                    Json row = Json::array();
+                    for (int r = 0; r < width; ++r) {
+                        const size_t index = size_t(t) * width + r;
+                        const int id = ids[index];
+                        row.push_back({{"id", id}, {"weight", weights[index]},
+                                       {"format", id >= 0 && id < experts ? int(formats[size_t(id)]) : -1}});
+                    }
+                    rows.push_back(std::move(row));
+                }
+                int inter = 0; std::memcpy(&inter, node->op_params, sizeof(inter));
+                const uint64_t payload = uint64_t(node->ne[0]) * uint64_t(inter) / 256 * 84;
+                layers.push_back({{"layer", layer}, {"q", lanes}, {"routes_per_token", width},
+                    {"positions", std::vector<int64_t>(positions, positions + lanes)},
+                    {"routes", rows},
+                    {"summary", luce::deepseek4::ffn_route_diagnostic::summarize(rows, experts, payload)}});
+            }
+            if (captured_layers.size() != size_t(w.n_layer))
+                throw std::runtime_error("route capture did not retain every target layer");
+            ffn_route_capture.finish(std::move(layers));
+        } catch (const std::exception &error) { ffn_route_capture.fail(error.what()); }
+    }
+
     if (!capture_ids.empty()) {
         if (!ex->capture) return false;
         ggml_backend_tensor_get(ex->capture, captured_features, 0,

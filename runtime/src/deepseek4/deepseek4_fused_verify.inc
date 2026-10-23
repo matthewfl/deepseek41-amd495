@@ -477,7 +477,8 @@ static bool ds4_build_fused_verify_graph(
         const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr,
         Ds4VerificationSizingContext *sizing = nullptr,
         const uint8_t * exact_logit_lanes = nullptr,
-        bool approximate_greedy = false) {
+        bool approximate_greedy = false,
+        bool capture_typed_routes = false) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
@@ -2113,6 +2114,18 @@ static bool ds4_build_fused_verify_graph(
         for (int i = 0; i < ggml_graph_n_nodes(gf); ++i)
             sizing->result.adaptive_ffn_nodes += ggml_graph_node(gf,i)->op == GGML_OP_DS41_ADAPTIVE_FFN;
         return true;
+    }
+
+    if (capture_typed_routes) {
+        // Explicit untimed capture only: retain these intermediate matrices
+        // until the whole forward completes, before gallocr computes lifetimes.
+        for (int i = 0; i < ggml_graph_n_nodes(fg.sg.gf); ++i) {
+            auto *node = ggml_graph_node(fg.sg.gf, i);
+            if (node->op == GGML_OP_DS41_ADAPTIVE_FFN) {
+                ggml_set_output(node->src[1]);
+                ggml_set_output(node->src[2]);
+            }
+        }
     }
 
     if (hybrid) {

@@ -229,3 +229,36 @@ NMSE around 1e-14. That screen is not evidence of bit identity. The current
 fused-kernel fixture and production-header complete pipeline comparisons above
 are the relevant exact checks; the raw discrepancy was not used to justify an
 integration. No full model was loaded for these screens.
+
+## One-shot real typed-route diagnostic
+
+`LUCE_DS41_FFN_ROUTE_CAPTURE_DIR` is a private, opt-in diagnostic, with no
+normal-serving default or routing-policy effect. After timed requests finish,
+create an empty or JSON-provenance `arm` file in that directory and issue an
+**untimed** diagnostic request. The first consecutive q2–q5 typed paged
+verification forward with prefix snapshots atomically renames `arm` to
+`claimed`. Q1 seed forwards, ordinary prefill and normal unarmed requests do
+not claim it. Existing `claimed` directories cannot silently overwrite a capture.
+
+Armed state is part of the gathered graph cache key. Only that graph marks
+all typed FFN ID/weight matrices as outputs before allocation, preserving the
+40 layers' intermediate routing until the whole forward completes. It then
+reads each layer's IDs, weights and existing format table on CPU. These
+per-layer readbacks are intentionally unsuitable for timed measurements.
+
+Successful completion writes `routes.json`, `histogram.json`, and finally
+`metadata.json` (atomic temporary-file renames). Metadata includes q, absolute
+positions, slot IDs and optional arm provenance. Raw routes retain zero and
+invalid slots for audit; summaries count nonzero valid routes, flag same-token
+duplicates, and report experts used by one/two/three/etc. query rows. Compact
+format16 receives a Q2_K payload-only perfect-reuse bound, aggregated across
+layers; it excludes cache effects, activation operands, classification and
+launch overhead, and is not a kernel-speedup prediction. Failures produce
+`metadata.json` with `success=false` and do not change inference policy.
+
+The CPU fixture `ds41-ffn-route-capture` checks signed/zero/nonfinite weights,
+negative/out-of-range/oversized IDs, within-token duplicates, cross-token
+multiplicity, native/compact filtering, disjoint routes, and one-shot file
+claim/output behavior. Its standalone CPU run passed. Runtime graph integration
+still requires the integrated build and an explicitly armed diagnostic run;
+no GPU test or full model was run to develop this capture.
