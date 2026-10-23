@@ -416,4 +416,33 @@ no throughput results. Small tests identified an unused Q8 producer allocation
 before native MXFP8 and then transient tail fragmentation across grouped
 GEMMs. The unused producer is fixed and tested exactly. The bounded tail-reuse
 fix passes CPU tests and is undergoing actual grouped-matrix GPU validation;
-the full arena qualification remains pending.
+the full arena qualification was pending at that point; the completed follow-up is below.
+
+
+## Completed normal q4 arena qualification: prefill passes, decode remains short
+
+The unprofiled run at `~/.cache/ds41-runs/decode17-normal-arena-fixed-q4-final/`
+completed all HTTP requests and clean GDB shutdown (exit0). Its recorded source
+is f6a9faf with a clean worktree. [Compact evidence](measurements/decode17-q4-arena-normal-2026-10-23.json)
+includes the exact configuration, artifact SHA256 values and current-file hash verification.
+
+| Request | Sustained decode TPS | Draft acceptance |
+| --- | ---: | ---: |
+| Cold65,536-token prompt,128 outputs |12.1663|42.515%|
+| Cached continuation,64 outputs |16.7193|71.186%|
+
+Complete uncached prefill was512.3486TPS (127.9129s), clearing500TPS.
+Sustained decode excludes the first prefill-produced output. Both decode samples
+remain below17TPS, so `target_met=false`; the joint goal is still open.
+Continuation retained65,663 cached tokens and prefilled9 new tokens. Adaptive
+publication remained active:88 publications,85 hot versions,1,616,855,040 hot bytes,
+and zero load failures. Process swap waszero at readiness and completion.
+
+This uses fixedq4, strict ratio1.0 acceptance, exact indexer, direct paged scoring,
+HEAD1/split5 attention,1024 greedy draft candidates, reference linear arithmetic,
+inputRMS0, referenceQAT0 and the admitted arena enabled. Near-tie acceptance,
+acceptance audit and expert freezing remain disabled. All four recorded binary/
+library SHA256 values match the artifacts checked after completion. The run is
+headline-eligible, with a passing functionality gate and failing decode gate.
+Different acceptance streams and adaptive rosters prevent attributing a causal
+speedup or slowdown to the arena by comparison with the legacy-allocator run.

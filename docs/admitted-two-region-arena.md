@@ -83,8 +83,20 @@ final outputs with the arena disabled/enabled. The genuine Q8 MMVQ memo case
 still passes. The integrated native fixture passed in0.47s; root evidence is
 `~/.cache/ds41-runs/decode17-arena-unused-q8-native-tests.log`.
 
-The new normal width-4 run is active in
-`~/.cache/ds41-runs/decode17-normal-arena-no-unused-q8-q4/`.
-It retains strict target verification and the existing scratch cap. Neither
-failed warmup produced a throughput result, and no new serving speed gain is
-claimed until this run completes.
+The early normal width-4 attempt subsequently failed in grouped-MXFP8 nested
+scratch placement. Tail reclamation was corrected and validated with the actual
+grouped matrix, followed by a successful full kernel profile and normal HTTP run.
+
+## Completed normal qualification
+
+The unprofiled normal run `~/.cache/ds41-runs/decode17-normal-arena-fixed-q4-final/`
+completed with GDB exit0, no process swap, retained continuation KV and active
+adaptive publication. Complete65,536-token prefill was512.3486TPS; sustained cold
+decode was12.1663TPS and continuation16.7193TPS. Thus the arena configuration now
+passes functionality and the500TPS prefill gate, but fails the joint17TPS decode
+goal. It remains opt-in; no isolated arena speedup is claimed because proposal
+acceptance and adaptive rosters differ across runs. The campaign and
+[compact measurement](measurements/decode17-q4-arena-normal-2026-10-23.json)
+record strict configuration, artifact hashes and owner/KV evidence. The separate
+[kernel-profile audit](arena-successful-profile-audit.md) confirms one467173376-byte
+backing materialization reused through at least2432 qualified graphs.
