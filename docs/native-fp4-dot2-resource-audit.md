@@ -92,3 +92,44 @@ performed after this justified repair.
 Raw repaired output and resource summary:
 [expert-native-dot2-repaired-2026-10-23.csv](evidence/expert-native-dot2-repaired-2026-10-23.csv),
 [expert-native-dot2-repaired-resources-2026-10-23.json](evidence/expert-native-dot2-repaired-resources-2026-10-23.json).
+
+## Final bounded producer-predecode variant
+
+Experimental source commit `650fd7b` moves normalized FP8-to-F16 conversion
+out of every projection row into the existing activation quantization producer.
+The producer retains restored BF16 for exceptional scalar fallback and the
+per32 E8M0 scale. Each projection now loads normalized half2 directly. This
+removes a specific repeated conversion cost without expanding any weights.
+At q3 the extra normalized arrays total184320 input bytes plus82944 hidden
+bytes=267264bytes; replacing prior raw codes increases scratch by133632bytes.
+Both producer cost and scratch use are included in the whole-pipeline screen.
+
+Resource inspection again preceded GPU execution. Candidate gate/up now uses
+62VGPR/32SGPR and down40VGPR/25SGPR; both have0LDS,0private memory,0VGPR/SGPR
+spills and128-thread maximum workgroup. Thus both identified defects—hidden
+LDS and per-row normalized activation decoding—were addressed before the last
+comparison. The eight-case screen completed exit0 with empty error log.
+
+| q | Formats | Interleaved baseline ms | Predecoded candidate ms | Speedup |
+|---|---|---:|---:|---:|
+| 2 | Native | 1.400894 | 1.604868 | 0.873x |
+| 3 | Native | 2.046695 | 2.349442 | 0.871x |
+| 2 | One native/12routes | 0.812467 | 0.839760 | 0.967x |
+| 3 | One native/18routes | 1.156854 | 1.166147 | 0.992x |
+
+The native candidate is much faster than its defective first implementation,
+but still slower than its current interleaved baseline. The realistic mixed
+q3 case supplies no gain. Nonfinite category mismatches remain zero; normal
+baseline/candidate and F64 oracle errors are unchanged from the prior variant.
+The NaN-containing scale-extreme cases retain the limitation described above
+and are not finite-extreme quality qualification.
+
+This closes the bounded implementation path after testing both concrete
+repairs. There is no production integration or further parameter tuning.
+The evidence does not prove every possible normalized-dot algorithm inferior;
+it shows these progressively corrected full-pipeline implementations fail to
+improve the relevant workload.
+
+Raw final output and resources:
+[expert-native-dot2-predecoded-2026-10-23.csv](evidence/expert-native-dot2-predecoded-2026-10-23.csv),
+[expert-native-dot2-predecoded-resources-2026-10-23.json](evidence/expert-native-dot2-predecoded-resources-2026-10-23.json).
