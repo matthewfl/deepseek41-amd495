@@ -175,6 +175,16 @@ inline void add_deepseek4_step_telemetry(DeepSeek4StepTelemetry & dst, const Dee
     dst.cold_selected += src.cold_selected;
 }
 
+// Synchronous verify timing, merged exactly once on return or unwinding.
+struct DeepSeek4StepTelemetryInvocation {
+    DeepSeek4StepTelemetry *sink;
+    DeepSeek4StepTelemetry value{};
+    explicit DeepSeek4StepTelemetryInvocation(DeepSeek4StepTelemetry *destination) : sink(destination) {}
+    DeepSeek4StepTelemetryInvocation(const DeepSeek4StepTelemetryInvocation &) = delete;
+    DeepSeek4StepTelemetryInvocation &operator=(const DeepSeek4StepTelemetryInvocation &) = delete;
+    ~DeepSeek4StepTelemetryInvocation() { if (sink) add_deepseek4_step_telemetry(*sink, value); }
+};
+
 // ─── Per-layer tensor pointers ──────────────────────────────────────────
 
 struct DeepSeek4Layer {

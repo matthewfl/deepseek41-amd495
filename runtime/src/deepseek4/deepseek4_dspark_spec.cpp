@@ -1292,10 +1292,16 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
         save_width_costs();
         if (timing && initialized && request_state) {
             const auto &r = *request_state;
-            std::fprintf(stderr, "[ds4-spec-summary] request=%llu start_pos=%d steps=%ld generated=%d proposed=%ld accepted=%ld ok=%d stop_requested=%d cancellation=unknown begin_monotonic_ns=%lld end_monotonic_ns=%lld\n",
+            const DeepSeek4StepTelemetry empty{};
+            const auto &t = execution ? execution->telemetry : empty;
+            const auto per_round_ms = [&](uint64_t us) { return r.steps > 0 ? double(us)/(1000.0*double(r.steps)) : 0.0; };
+            std::fprintf(stderr, "[ds4-spec-summary] request=%llu start_pos=%d steps=%ld generated=%d proposed=%ld accepted=%ld ok=%d stop_requested=%d cancellation=unknown begin_monotonic_ns=%lld end_monotonic_ns=%lld engram_read_ms_per_round=%.6f engram_wait_ms_per_round=%.6f full_set_ms_per_round=%.6f full_set_ex_wait_ms_per_round=%.6f\n",
                 (unsigned long long)request_identity, committed, r.steps, r.generated,
                 r.offered, r.accepted, int(r.ok), int(r.stop_requested),
-                (long long)profile_begin_monotonic_ns, (long long)profile_monotonic_ns());
+                (long long)profile_begin_monotonic_ns, (long long)profile_monotonic_ns(),
+                per_round_ms(t.engram_read_us), per_round_ms(t.engram_wait_us),
+                per_round_ms(t.full_graph_set_us),
+                per_round_ms(t.full_graph_set_us>=t.engram_wait_us?t.full_graph_set_us-t.engram_wait_us:0));
         }
         // Paged HTTP sessions retire directly after their final round and do
         // not call the legacy finish() handoff. Report at the owning lifetime.

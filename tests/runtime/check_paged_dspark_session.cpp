@@ -17,6 +17,8 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <stdexcept>
+#include <unistd.h>
 using namespace luce::common;
 namespace {
 using SampleKey = std::tuple<uint64_t, uint64_t, int>;
@@ -127,6 +129,22 @@ struct Domain {
         request->target = std::make_shared<DeepSeek4PagedDSparkTarget>(backend, 0, weights,
             cache, *slots, request->slot, draft.capture_layer_ids, scratch, [this] { poisoned = true; });
         adaptive.registry->begin_sample_request(identity, 4);
+        {
+            // Exercise the production bridge's real pointer forwarding and
+            // reset before the session installs its request-owned accumulator.
+            DeepSeek4StepTelemetry measured{};
+            request->target->set_telemetry(&measured);
+            std::vector<int32_t> ids;std::vector<float> captured;
+            assert(request->target->verify({0},4,ids,nullptr,captured));
+            assert(measured.full_graph_compute_us>0);
+            request->target->cancel();
+            const auto compute=measured.full_graph_compute_us;
+            const auto wait=measured.engram_wait_us;
+            request->target->set_telemetry(nullptr);
+            assert(request->target->verify({0},4,ids,nullptr,captured));
+            request->target->cancel();
+            assert(measured.full_graph_compute_us==compute && measured.engram_wait_us==wait);
+        }
         DSparkHostScratch host_scratch;
         if (bounded_request_scratch) {
             const DSparkHostScratchGeometry geometry{size_t(weights.n_embd),size_t(draft.block_size),
@@ -278,6 +296,19 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & d
 }
 } // namespace
 int main() {
+    // Exercise the same RAII merge used by the production bridge on exception,
+    // then a fresh invocation. Previously the exception skipped this merge.
+    DeepSeek4StepTelemetry accumulated{};
+    try { DeepSeek4StepTelemetryInvocation invocation(&accumulated);
+        invocation.value.engram_read_us=7000;invocation.value.engram_wait_us=2000;
+        throw std::runtime_error("telemetry scope failure");
+    } catch (const std::runtime_error &) {}
+    assert(accumulated.engram_read_us==7000 && accumulated.engram_wait_us==2000);
+    { DeepSeek4StepTelemetryInvocation invocation(&accumulated);
+      assert(invocation.value.engram_read_us==0 && invocation.value.engram_wait_us==0);
+      invocation.value.engram_read_us=3000;invocation.value.engram_wait_us=1000; }
+    assert(accumulated.engram_read_us==10000 && accumulated.engram_wait_us==3000);
+    setenv("LUCE_DS4_TIMING", "1", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
@@ -299,6 +330,29 @@ int main() {
             adaptive.attach(draft);
             for (bool fallback : {false, true}) check(backend, weights, draft, adaptive, reject, fallback, false);
             check(backend, weights, draft, adaptive, reject, true, true);
+            if (!reject) {
+                // Normal HTTP retires without the legacy finish handoff.
+                // Capture the actual owner log and require one summary with
+                // the new dependency metrics, not merely a source pattern.
+                FILE *log=std::tmpfile();assert(log);
+                std::fflush(stderr);const int saved=dup(fileno(stderr));assert(saved>=0);
+                assert(dup2(fileno(log),fileno(stderr))>=0);
+                {
+                    Domain domain(backend,weights,draft,adaptive,true);
+                    auto &request=domain.add(403,0);domain.step(request,false,false);
+                    request.session.reset(); // deliberately no finish()
+                }
+                std::fflush(stderr);assert(dup2(saved,fileno(stderr))>=0);close(saved);
+                assert(std::fseek(log,0,SEEK_END)==0);const auto bytes=std::ftell(log);assert(bytes>0);
+                assert(std::fseek(log,0,SEEK_SET)==0);std::string text(size_t(bytes),'\0');
+                assert(std::fread(text.data(),1,text.size(),log)==text.size());std::fclose(log);
+                const auto summary=text.find("[ds4-spec-summary]");assert(summary!=std::string::npos);
+                assert(text.find("[ds4-spec-summary]",summary+1)==std::string::npos);
+                assert(text.find("engram_wait_ms_per_round=",summary)!=std::string::npos);
+                assert(text.find("full_set_ex_wait_ms_per_round=",summary)!=std::string::npos);
+                std::fputs(text.c_str(),stderr);
+                std::puts("PASS production bridge telemetry reset, exception merge and one no-finish retirement report");
+            }
             deepseek4_release_runtime_graphs(draft.core);
             free_deepseek4_dspark_drafter(draft);
         }
