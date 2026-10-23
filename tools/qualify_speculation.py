@@ -38,9 +38,15 @@ def main():
     parser.add_argument('--prompt-file', type=Path)
     parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
     parser.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
+    parser.add_argument('--capture-draft-count', type=int, default=1,
+                        help='capture 1..64 short continued requests with one model load')
     parser.add_argument('--capture-after-deltas', type=int, default=0,
                         help='delay diagnostic capture until this many streamed content deltas')
     args = parser.parse_args()
+    if not 1 <= args.capture_draft_count <= 64:
+        parser.error('capture-draft-count must be in 1..64')
+    if args.capture_draft_count > 1 and (not args.capture_draft or args.capture_after_deltas != 0):
+        parser.error('multiple draft captures require --capture-draft and --capture-after-deltas 0')
     if not 0 <= args.capture_after_deltas <= 128:
         parser.error('capture-after-deltas must be in 0..128')
     if not 512 <= args.candidates <= 16384:
@@ -201,20 +207,62 @@ def main():
                             'target_model': str(config.prepared_model),
                             'capture_after_content_deltas': args.capture_after_deltas,
                         }))
-                    if args.capture_after_deltas == 0:
-                        arm_draft()
                     draft_messages=continued+[
                         {'role':'assistant','content':continuation['generated_text']},
                         {'role':'user','content':'Give one further example.'}]
-                    diagnostic=run('draft_capture_diagnostic',draft_messages,
-                                   max(8, args.capture_after_deltas + 16),65536,True,
-                                   arm_draft if args.capture_after_deltas else None)
-                    diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
-                    if not (draft_capture/'metadata.json').exists():
-                        raise RuntimeError('draft diagnostic did not capture inputs')
-                    record['draft_capture_metadata']=json.loads((draft_capture/'metadata.json').read_text())
-                    record['draft_capture_dir']=str(draft_capture)
-                    save()
+                    if args.capture_draft_count == 1:
+                        if args.capture_after_deltas == 0:
+                            arm_draft()
+                        diagnostic=run('draft_capture_diagnostic',draft_messages,
+                                       max(8, args.capture_after_deltas + 16),65536,True,
+                                       arm_draft if args.capture_after_deltas else None)
+                        diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
+                        if not (draft_capture/'metadata.json').exists():
+                            raise RuntimeError('draft diagnostic did not capture inputs')
+                        record['draft_capture_metadata']=json.loads((draft_capture/'metadata.json').read_text())
+                        record['draft_capture_dir']=str(draft_capture)
+                        save()
+                    else:
+                        archive=draft_capture/'cases'
+                        archive.mkdir(exist_ok=False)
+                        manifest={'cases':[]}
+                        questions=('Give a concrete caching example.', 'Explain memory ownership briefly.',
+                                   'Describe a cancellation example.', 'Explain a queueing tradeoff.',
+                                   'Give a disk prefetch example.', 'Explain a numerical precision tradeoff.')
+                        for case in range(args.capture_draft_count):
+                            log_offset=len((out/'gdb.log').read_text(errors='replace'))
+                            arm_draft()
+                            diagnostic=run(f'draft_capture_{case:03d}',draft_messages,8,65536,True)
+                            diagnostic['scope']='instrumented diagnostic only; exclude from throughput comparisons'
+                            metadata=json.loads((draft_capture/'metadata.json').read_text())
+                            if not metadata.get('forward_success'):
+                                raise RuntimeError('captured draft forward did not succeed')
+                            position=int(metadata['position'])
+                            log_tail=(out/'gdb.log').read_text(errors='replace')[log_offset:]
+                            pattern=(rf'^.*\[ds4-spec-cmp\] step=0 pos={position} '
+                                     r'draft=\[(-?\d+)[^\]]*\] tgt=\[(-?\d+)[^\]]*\].*$')
+                            matches=list(re.finditer(pattern,log_tail,re.MULTILINE))
+                            if len(matches)!=1:
+                                raise RuntimeError(f'expected one step-0 target verification at position {position}')
+                            match=matches[0]
+                            proposal,target=int(match[1]),int(match[2])
+                            if proposal<0 or target<0:
+                                raise RuntimeError('capture has no valid first proposal/target token')
+                            destination=archive/f'{case:03d}'
+                            destination.mkdir()
+                            for source in list(draft_capture.iterdir()):
+                                if source.is_file():
+                                    source.rename(destination/source.name)
+                            manifest['cases'].append({'name':f'{case:03d}', 'capture':str(destination),
+                                'position':position, 'metadata':str(destination/'metadata.json'),
+                                'target_top1':target, 'native_proposal_top1':proposal,
+                                'verification_line':match[0]})
+                            (archive/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+                            record['draft_capture_manifest']=str(archive/'manifest.json')
+                            record['draft_capture_count']=len(manifest['cases']);save()
+                            draft_messages += [
+                                {'role':'assistant','content':diagnostic['generated_text']},
+                                {'role':'user','content':questions[case%len(questions)]}]
                 record['final_metrics']=get_json(url+'/metrics')
                 record['final_proc_status']=Path(f'/proc/{pid}/status').read_text()
                 record['final_proc_io']=Path(f'/proc/{pid}/io').read_text()
