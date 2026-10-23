@@ -23,6 +23,15 @@ from qualify_vocab import get_json, native_child, sha256
 from server import ROOT, ServerConfig
 
 
+def profile_settings(mode, sdk):
+    if mode not in ('system', 'kernels'):
+        raise ValueError('unknown profile mode')
+    if mode == 'kernels' and sdk is None:
+        raise ValueError('--profile-mode kernels requires --profile-sdk')
+    return {'roctx': sdk is not None and mode == 'system',
+            'trace_flag': '--kernel-trace' if mode == 'kernels' else '--sys-trace'}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=ROOT/'config/local.toml')
@@ -53,6 +62,8 @@ def main():
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
     parser.add_argument('--profile-sdk', type=Path, help='rocprof SDK root; diagnostic trace, not headline timing')
+    parser.add_argument('--profile-mode', choices=['system','kernels'], default='system',
+                        help='kernel-only tracing disables ROCTX and HIP API capture')
     parser.add_argument('--decode-target', type=float, default=15.0)
     parser.add_argument('--prefill-target', type=float, default=0.0)
     parser.add_argument('--capture-indexer', type=Path, help='opt-in post-benchmark diagnostic capture')
@@ -70,6 +81,10 @@ def main():
         parser.error('capture-ffn-routes-count must be in 1..16')
     if args.capture_ffn_routes_count != 1 and not args.capture_ffn_routes:
         parser.error('multiple route captures require --capture-ffn-routes')
+    try:
+        profiling = profile_settings(args.profile_mode, args.profile_sdk)
+    except ValueError as error:
+        parser.error(str(error))
     if not 1 <= args.capture_draft_count <= 64:
         parser.error('capture-draft-count must be in 1..64')
     if args.capture_draft_count > 1 and (not args.capture_draft or args.capture_after_deltas != 0):
@@ -98,7 +113,7 @@ def main():
             parser.error('benchmark port is occupied')
     if not 0 < args.minimum_probability_ratio <= 1:
         parser.error('minimum-probability-ratio must be in (0,1]')
-    env = config.environment(dict(os.environ), profile=args.profile_sdk is not None)
+    env = config.environment(dict(os.environ), profile=profiling['roctx'])
     if args.freeze_experts:
         env['LUCE_DS41_AUTOPROMOTE'] = '0'
     if args.acceptance_audit:
@@ -143,7 +158,7 @@ def main():
         if not (sdk/'bin/rocprofv3').is_file(): parser.error('missing profile-sdk/bin/rocprofv3')
         env['LD_LIBRARY_PATH'] = '/opt/rocm/lib'
         application = ['/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),
-            '--sys-trace','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'profile'),
+            profiling['trace_flag'],'--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'profile'),
             '--output-file','server','--'] + application
     command = ['gdb','--batch','--return-child-result',
                '-ex','set pagination off','-ex','set auto-solib-add off',
@@ -172,6 +187,7 @@ def main():
               'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
               'requests':[], 'cases':[], 'passed':False,
               'profile_sdk':str(args.profile_sdk) if args.profile_sdk else None,
+              'profile_mode':args.profile_mode if args.profile_sdk else None,
               'decode_target':args.decode_target, 'prefill_target':args.prefill_target}
     (out/'provenance.json').write_text(json.dumps(record,indent=2)+'\n')
     def save():

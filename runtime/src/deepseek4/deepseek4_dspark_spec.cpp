@@ -1,4 +1,5 @@
 #include "dspark_head_bindings.h"
+#include <ctime>
 #include "deepseek4_vocab.h"
 #include "common/dspark_draft_vocab_policy.h"
 // DeepSeek-V4-Flash DSpark speculative decode: DFlashTarget adapter + spec loop.
@@ -1245,6 +1246,12 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     bool cluster_spec=false, cluster_spec_head=false, draft_split=false, worker_skips_draft=false;
     uint64_t cluster_req=0;
     uint64_t request_identity=0;
+    int64_t profile_begin_monotonic_ns=0;
+    static int64_t profile_monotonic_ns() {
+        timespec value{};
+        return ::clock_gettime(CLOCK_MONOTONIC, &value) == 0
+            ? int64_t(value.tv_sec)*1000000000 + value.tv_nsec : 0;
+    }
     std::array<uint64_t, 2> observation_identity{};
     void bind_request();
     void flush_observations();
@@ -1283,6 +1290,13 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     explicit Impl(DSparkSessionBindings bindings) : DSparkSessionBindings(std::move(bindings)) {}
     ~Impl() {
         save_width_costs();
+        if (timing && initialized && request_state) {
+            const auto &r = *request_state;
+            std::fprintf(stderr, "[ds4-spec-summary] request=%llu start_pos=%d steps=%ld generated=%d proposed=%ld accepted=%ld ok=%d stop_requested=%d cancellation=unknown begin_monotonic_ns=%lld end_monotonic_ns=%lld\n",
+                (unsigned long long)request_identity, committed, r.steps, r.generated,
+                r.offered, r.accepted, int(r.ok), int(r.stop_requested),
+                (long long)profile_begin_monotonic_ns, (long long)profile_monotonic_ns());
+        }
         // Paged HTTP sessions retire directly after their final round and do
         // not call the legacy finish() handoff. Report at the owning lifetime.
         if (greedy_acceptance.approximate() || acceptance_audit) std::fprintf(stderr,
@@ -1612,6 +1626,7 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
         "[ds4-spec-near] enabled=%d minimum_ratio=%.8g greedy_only=1 full_logits=1\n",
         sampling ? 0 : 1, greedy_acceptance.minimum_ratio);
     run_t0 = SpecClock::now();
+    if (timing) profile_begin_monotonic_ns = profile_monotonic_ns();
 
     // LUCE_CLUSTER_DRAFT_VOCAB_SPLIT=1 (two ranks): the draft head reads the
     // target's whole lm_head every step on the head's dGPU while the worker's
