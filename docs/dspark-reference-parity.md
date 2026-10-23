@@ -2,43 +2,67 @@
 
 ## Current result and limits
 
-The speculation investigation is still active. The corrected draft reproduces
-all five greedy predictions of the official GPU reference on one captured
-64K-context block; the previous path missed the first prediction. The isolated
-RoPE correction matches all 163,840 tested query elements exactly. Neither
-result establishes general draft-quality parity: whole-draft hidden states
-still differ, and expert activation kernels retain additional Q8 arithmetic.
+The speculation investigation is complete. The corrected native drafter matched
+**325/325 official-reference greedy predictions across 65 captured windows**.
+On the 64 windows with actual target labels, both native and reference predicted
+the next target token correctly **62/64 times (96.875%)**. This supports reference
+parity on these observed streams, rather than a claim of universal equivalence.
 
-The completed wider-cap control measured 11.12 server-reported decode TPS for
-128 outputs after a 65,536-token prefill, and 12.77 TPS for a 64-output cached
-continuation. Excluding the first output supplied by prompt processing gives
-11.03 and 12.57 sustained decode TPS. This control used the previous draft
-numerics, exact indexer, binary target vocabulary and adaptive width capped at
-five. Its committed evidence is
-[the qualification record](measurements/speculation64k-q5-control-20261023.json).
+The best tested configuration uses corrected reference arithmetic and the
+existing fixed width of three (seed plus two candidates). It reached **10.96
+sustained decode TPS after a cold 64K prompt and 14.76 TPS on a cached
+continuation**. The 15 TPS objective was not reached. The investigation therefore
+fulfills the explicitly allowed reference-parity outcome, not the speed target.
 
-The matched adaptive-q5 trial of corrected reference arithmetic completed at
-**9.05 sustained TPS cold and 10.65 TPS on continuation** (server-reported
-9.12 and 10.82 TPS). Acceptance was 51.7% and 66.7%. It did not meet the 15 TPS
-objective. Generated continuations differ, so these rates alone do not establish
-a causal draft-quality regression; the next evidence is a shared-input
-reference screen and an existing fixed-width setting. See
-[the corrected-q5 record](measurements/speculation64k-reference-q5-20261023.json).
+| Configuration | Cold sustained decode TPS | Cached continuation TPS |
+|---|---:|---:|
+| Previous arithmetic, adaptive width capped at five | 11.03 | 12.57 |
+| Corrected reference arithmetic, adaptive cap five | 9.05 | 10.65 |
+| Corrected reference arithmetic, fixed width three | **10.96** | **14.76** |
 
-The corrected **fixed-q3** trial completed at **10.96 sustained TPS cold and
-14.76 TPS on continuation**. This is the best sustained continuation result
-in this investigation, but remains below 15 TPS. Its 64 post-timing captures
-contain actual target and native proposal labels; 62 of the 64 first proposals
-match the running target. Official-reference replay on these same inputs is
-pending, so this number alone does not prove reference parity. See
-[the fixed-q3 record](measurements/speculation64k-reference-fixed3-20261023.json).
+Cold prompts contain 65,536 tokens and produce 128 outputs; continuation requests
+reuse 65,663 cached tokens, add nine, and produce 64 outputs. Sustained rates
+exclude the first output supplied by prompt processing. The best continuation's
+server-reported rate is 14.9946 TPS (displayed as 15.0 by rounded native logging),
+which is also below 15. Cold prefill was 511.49 TPS. These are single-active-stream
+measurements with two configured slots and 32 CPU threads, not concurrency or
+all-prompt guarantees. Generated streams differ between trials, so these timings
+do not isolate the causal effect of individual numerical corrections.
 
-The qualification tool separates a valid completed experiment from meeting
-the speed objective. The latter requires at least 15 sustained TPS in both
-timed decode samples. Instrumented captures run after timed samples. Target
-weights, quantization, indexer, vocabulary lookup and prefill configuration
-are held constant across these trials; bitwise target output is not assumed.
+Committed timing evidence: [previous arithmetic](measurements/speculation64k-q5-control-20261023.json),
+[corrected adaptive](measurements/speculation64k-reference-q5-20261023.json), and
+[corrected fixed width](measurements/speculation64k-reference-fixed3-20261023.json).
+All three completed under GDB with clean exits; diagnostic captures followed,
+rather than overlapped, timed measurements.
 
+The [65-window reference screen](measurements/dspark-reference-screen65-20261023.json)
+uses official checkpoint DSpark Python methods, eager equation-compatible
+wrappers for TileLang operations, GPU-built RoPE frequencies, and original
+vocabulary/Markov heads. It does not run the original compiled production
+kernels or compare the full target against an unquantized DeepSeek model.
+Residual hidden-state differences and additional expert activation arithmetic
+remain; universal bitwise identity is not claimed.
+
+A [common-head comparison on the same 64 inputs](measurements/dspark-reference-control64-20261023.json)
+finds the corrected path matches 320/320 reference tokens, versus 318/320 for a
+rebuilt original-numerics control. Both controls match all first proposals and
+achieve the same 62/64 actual-target accuracy. The two old-control misses rank
+the reference token second. Thus the remaining throughput shortfall cannot be
+attributed to inferior first-proposal quality on this screen. This control uses
+rebuilt original arithmetic settings, not a byte-identical historical binary.
+
+The normal manual launcher now selects the qualified profile when MTP is enabled:
+`LUCE_DS4_SPEC_Q=3`, `LUCE_DS4_ADAPTIVE_WIDTH=0`,
+`LUCE_DS4_CONFIDENCE_WIDTH=0`, `LUCE_DS41_DSPARK_REFERENCE_LINEAR=1`,
+and `LUCE_DS41_DSPARK_INPUT_RMS=0`. Reference Linear implies the attention QAT
+and reference RoPE branches. Run `scripts/serve.sh` manually and stop with Ctrl-C;
+no automatic startup is installed. Raw native defaults remain available for
+controlled comparisons. No further performance implementation is part of this
+completed speculation-only investigation.
+
+The sections below retain the detailed numerical investigation, including
+historical ablations. Where early CPU-frequency reference numbers appear,
+the corrected GPU reference and final screen above supersede them.
 
 This work targets speculative decoding only. The main DeepSeek model, its
 expert quantization, learned indexer and ordinary attention kernels are

@@ -1,71 +1,50 @@
 # DS4.1 performance and a path to 750 / 20 TPS
 
-Updated 2026-10-22 from the latest completed 64K trials. **Overall rates and
-remaining target gaps below are current.** Whole-model component profiles later
-in this document are explicitly historical: no complete GPU trace was collected
-after binary vocabulary integration and the optional binary indexer. The newer
-indexer component replay/profile is reported separately below.
+Updated 2026-10-23 from the completed speculation qualification. Overall
+rates below are current. Component/kernel breakdowns later in this document
+remain historical; this speculation-only campaign did not collect a fresh
+whole-model GPU profile.
 
 ## Current assessment and measured server rates
 
-The default exact-indexer configuration now measures **490.83 TPS prefill**,
-**11.20 TPS cold decode** and **10.69 TPS continued decode**. The optional binary
-indexer measures **495.65 / 12.12 / 12.98 TPS** on the same benchmark structure.
-Both modes include binary vocabulary lookup, MTP, two configured serving slots
-and one active request. These are not per-stream guarantees for two busy streams.
+The measured profile uses exact indexing, binary vocabulary and corrected
+reference-numerics MTP with a fixed seed-inclusive width of three. It has two
+configured slots and one active request. Each cold request prefills 65,536
+tokens and emits 128 outputs; continuation reuses 65,663 cached tokens, prefills
+nine more and emits 64 outputs. CPU threads are 32; context capacity is 73,728.
 
-| Configuration | Complete cold 64K prefill | Reported cold decode | Reported continued decode | MTP acceptance, cold / continued |
+| Profile | Complete cold prefill | Reported cold decode | Reported continued decode | MTP acceptance, cold / continued |
 | --- | ---: | ---: | ---: | ---: |
-| **Default: exact indexer + binary vocabulary** | **490.83 TPS / 133.5207 s** | **11.20 TPS** | **10.69 TPS** | 0.670 / 0.622 |
-| Experimental: binary indexer, 16K rerank + binary vocabulary | 495.65 TPS / 132.2221 s | 12.12 TPS | 12.98 TPS | 0.775 / 0.864 |
+| Corrected MTP, fixed q3 | 511.49 TPS / 128.1266 s | 11.05 TPS | 14.99 TPS | 0.586 / 0.889 |
 
-Each cold request prefills **65,536 uncached tokens** and commits 128 outputs.
-Continuation reuses **65,663 cached tokens**, prefills nine more and commits
-64 outputs. Context capacity is 73,728; CPU threads are 32. Both runs completed
-and shut down cleanly; readiness/completion snapshots reported zero process swap.
-The exact control is commit `4f76c59`, the binary trial `a57de12`. Effective
-configuration, hashes and timings are retained in the
-[latest measurement record](measurements/indexer64k-20261022.json).
-
-**The higher experimental TPS is not evidence of a faster indexer kernel.**
-The token stream changed and speculative acceptance increased. The isolated
-binary indexer is slower than the original pipeline, and its real-input quality
-screen recovered 500/512 selections on only one query. Exact indexing remains
-the default. Single trials do not establish a repeatable speedup, 99% token
-agreement or broad task quality. See the [complete indexer report](binary-indexer-results.md).
+The conservative sustained rates exclude the first output supplied by prefill:
+**10.964 TPS cold / 14.760 TPS continued**. The 15 TPS speculation target
+remains unmet. A 65-window reference screen matched 325/325 draft predictions;
+that is not a broad model-quality or numerical-identity claim. See the
+[speculation report](dspark-reference-parity.md) and
+[measurement record](measurements/speculation64k-reference-fixed3-20261023.json).
+Older indexer experiments are retained in [their report](binary-indexer-results.md).
 
 ## Current gap to 750 prefill / 20 decode TPS
 
-For decode target comparisons, exclude the first output supplied by prefill:
-use **127 subsequent outputs** for cold decode and **63** for continuation.
-The reported server rates above count all 128/64 outputs. The following table
-uses full-precision timings from the retained receipts, not the rounded rates.
+| Phase | Measured rate | Target | Further throughput gain | Time reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Complete cold 64K prefill | 511.494 TPS | 750 TPS | 1.466× / +46.6% | 31.8% |
+| Post-prefill cold decode | 10.964 TPS | 20 TPS | 1.824× / +82.4% | 45.2% |
+| Post-prefill continued decode | 14.760 TPS | 20 TPS | 1.355× / +35.5% | 26.2% |
 
-| Configuration | Workload | Current rate | Target | Further throughput gain needed | Time reduction needed |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Default exact indexer | Complete cold 64K prefill | 490.83 TPS | 750 TPS | **1.528× / +52.8%** | **34.6%** |
-| Default exact indexer | Post-prefill cold decode | 11.110 TPS | 20 TPS | **1.800× / +80.0%** | **44.4%** |
-| Default exact indexer | Post-prefill continued decode | 10.527 TPS | 20 TPS | **1.900× / +90.0%** | **47.4%** |
-| Experimental binary indexer | Complete cold 64K prefill | 495.65 TPS | 750 TPS | **1.513× / +51.3%** | **33.9%** |
-| Experimental binary indexer | Post-prefill cold decode | 12.028 TPS | 20 TPS | **1.663× / +66.3%** | **39.9%** |
-| Experimental binary indexer | Post-prefill continued decode | 12.777 TPS | 20 TPS | **1.565× / +56.5%** | **36.1%** |
+| Phase | Measured time | Target time | Time to remove |
+| --- | ---: | ---: | ---: |
+| 65,536-token cold prefill | 128.1266 s | 87.3813 s | 40.7453 s |
+| 127 subsequent cold outputs | 11.5838 s | 6.3500 s | 5.2338 s |
+| 63 subsequent continuation outputs | 4.2682 s | 3.1500 s | 1.1182 s |
 
-The corresponding time budgets make the remaining work concrete:
-
-| Configuration | Phase | Measured time | Target time | Time to remove |
-| --- | --- | ---: | ---: | ---: |
-| Default exact indexer | 65,536-token cold prefill | 133.5207 s | 87.3813 s | **46.1394 s** |
-| Default exact indexer | 127 subsequent cold outputs | 11.4308 s | 6.3500 s | **5.0808 s** |
-| Default exact indexer | 63 subsequent continuation outputs | 5.9844 s | 3.1500 s | **2.8344 s** |
-| Experimental binary indexer | 65,536-token cold prefill | 132.2221 s | 87.3813 s | **44.8408 s** |
-| Experimental binary indexer | 127 subsequent cold outputs | 10.5589 s | 6.3500 s | **4.2089 s** |
-| Experimental binary indexer | 63 subsequent continuation outputs | 4.9307 s | 3.1500 s | **1.7807 s** |
-
-Default decode currently costs **90.01 ms per subsequent cold output** and
-**94.99 ms per subsequent continuation output**. Experimental binary indexing
-measures **83.14 / 78.27 ms**. The 20 TPS budget is **50 ms per output**.
-Neither configuration reaches 750/20; both complete-prefill rates also remain
-below the original strict 500 TPS floor.
+Current decode costs **91.21 ms per subsequent cold output** and
+**67.75 ms per subsequent continuation output**, versus a 50 ms budget
+for 20 TPS. The continuation needs 1.016× throughput to reach 15 TPS.
+These are single-stream observations, not guarantees for all prompts or
+concurrent streams. Different generated streams also prevent attributing the
+whole change to one kernel or numerical correction.
 
 ## Current component evidence and profile boundary
 
@@ -89,8 +68,8 @@ speedup ratios are historical measurements, not estimates of the current binary.
 In particular, the current linear bucket cannot be obtained by subtracting a
 vocabulary microbenchmark saving, and acceptance alone cannot reconstruct current
 outputs per round. A fresh whole-model trace would be required to update those
-buckets and round allocations. No additional inference or profiling was run for
-this documentation refresh.
+buckets and round allocations. The newer HTTP throughput and reference-replay measurements above do not
+replace those component profiles.
 
 ## Historical matrix-operation campaign, 2026-10-22
 

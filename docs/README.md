@@ -14,6 +14,7 @@ artifacts are machine-local data, not source dependencies.
 | [Binary indexer](binary-indexer.md) | Native shortlist/rerank implementation and manual selection. |
 | [Indexer 64K results](binary-indexer-results.md) | Full-server rates, real-input recall, kernel costs and interpretation. |
 | [Architecture](ARCHITECTURE.md) | Source map, preparation, memory and serving ownership. |
+| [Speculation reference and 64K results](dspark-reference-parity.md) | Reference fixes, 65-window quality screen, verified MTP settings and measured decode rates. |
 | [Concurrent serving and MTP](concurrent-mtp.md) | Current request isolation, speculation, configuration and functional checks. |
 | [Expert rollback API](expert-rollback-api.md) | Loopback administration, asynchronous rollback and diagnostics. |
 

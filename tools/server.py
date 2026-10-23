@@ -151,6 +151,12 @@ class ServerConfig:
             # legacy mirrored/swap path. Physical admission still applies.
             env["LUCE_DS41_MTP_HOST_MAPPED"] = "1"
             env["LUCE_DS4_DRAFT_SWAP"] = "0"
+            # Qualified greedy DSpark profile: fixed seed + two candidates,
+            # official activation/BF16/RoPE boundaries and raw target features.
+            env.update(LUCE_DS4_SPEC_Q="3", LUCE_DS4_ADAPTIVE_WIDTH="0",
+                       LUCE_DS4_CONFIDENCE_WIDTH="0",
+                       LUCE_DS41_DSPARK_REFERENCE_LINEAR="1",
+                       LUCE_DS41_DSPARK_INPUT_RMS="0")
         env["OMP_NUM_THREADS"] = str(self.threads)
         env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
         # Server-owned provenance for payload-free startup planning.

@@ -1,12 +1,19 @@
 # Current status
 
-Updated 2026-10-22. The standalone DS4.1 features are implemented. Development
-is consolidated on `master`; [the design](design.md) describes the intended
-behavior and [the architecture](ARCHITECTURE.md) maps it to the code. Earlier
-qualification reached the original performance goals; the latest runs below
-remain just under the strict 500 TPS complete-prefill floor.
+Updated 2026-10-23. The standalone DS4.1 features are implemented and work is
+consolidated on `master`. The latest speculation qualification measures
+**511.49 TPS prefill / 10.96 sustained cold decode / 14.76 sustained
+continued decode** at 64K, with exact indexing, binary vocabulary and fixed-q3
+MTP. The manual MTP launcher selects that measured reference-numerics profile.
 
-## Latest 64K indexer comparison
+The >=15 TPS decode goal was not reached. The allowed reference-parity screen
+passed on observed inputs: **325/325** draft predictions match official GPU
+reference execution; both drafts match **62/64** actual target first tokens.
+See the [speculation report](dspark-reference-parity.md) for fixes, settings,
+measurement provenance and limits. Earlier indexer results below use the older
+speculation profile and remain historical comparisons.
+
+## Earlier 64K indexer comparison
 
 Both modes include binary vocabulary lookup and MTP, with two configured slots
 and one active request. Each completed a cold 65,536-token prompt, 128 outputs,

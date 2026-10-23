@@ -5,12 +5,16 @@ HTTP serving, native execution, expert residency, quantization and idle refineme
 The native code incorporates the existing Lucebox/GGML work directly; building or
 launching does not use another checkout or a preserved experiment binary.
 
-The latest 64K control, with the original indexer and binary vocabulary lookup,
-measured **490.83 TPS complete cold prefill**, **11.20 TPS decode**, and
-**10.69 TPS continued decode**. These use MTP, two configured slots and one
-active request.
+The latest 64K qualification measured **511.49 TPS cold prefill**,
+**10.96 sustained TPS cold decode**, and **14.76 sustained TPS continued
+decode**. It uses exact indexing, binary vocabulary lookup and corrected MTP
+with fixed width three, two configured slots and one active request. Decode
+excludes the first output supplied by prefill. It remains below the 15 TPS goal.
+The corrected draft matched **325/325 reference predictions** on 65 captured
+windows; this is an observed-stream screen, not general numerical identity.
+See the [speculation report](docs/dspark-reference-parity.md).
 
-An optional binary indexer measured **495.65 / 12.12 / 12.98 TPS**, with higher
+An earlier optional binary-indexer trial measured **495.65 / 12.12 / 12.98 TPS**, with higher
 speculative acceptance and a changed token stream. Its isolated scoring pipeline
 is slower and broader quality is unqualified, so **exact indexer mode remains
 the default**. See the [indexer experiment](docs/binary-indexer-results.md) and

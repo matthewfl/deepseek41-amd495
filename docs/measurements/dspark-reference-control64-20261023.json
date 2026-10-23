@@ -1,0 +1,7155 @@
+{
+  "scope": "CPU common exact BF16 vocabulary and original Markov matrices, same recorded GPU reference history for every candidate",
+  "threads": 32,
+  "head_backend": "NumPy OpenBLAS F32 SGEMM",
+  "cpu_reference_gpu_token_mismatches": [],
+  "cpu_reference_gpu_token_mismatch_count": 0,
+  "results": {
+    "reference": {
+      "aggregate": {
+        "cases": 64,
+        "draft_slots": 320,
+        "gpu_reference_first_matches": 64,
+        "gpu_reference_same_history_matches": 320,
+        "target_cases": 64,
+        "target_first_matches": 62,
+        "mean_kl_cpu_reference_to_case": 0.0,
+        "max_reference_token_rank": 1
+      },
+      "cases": [
+        {
+          "name": "000",
+          "position": 65745,
+          "gpu_reference_tokens": [
+            6111,
+            15360,
+            2511,
+            14,
+            2511
+          ],
+          "cpu_common_head_tokens": [
+            6111,
+            15360,
+            2511,
+            14,
+            2511
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 16221,
+          "recorded_new_native_first": 6111,
+          "target_first_match": false,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "001",
+          "position": 65763,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            28,
+            280,
+            6265
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            28,
+            280,
+            6265
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "002",
+          "position": 65780,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            666,
+            2136,
+            19195
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            666,
+            2136,
+            19195
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "003",
+          "position": 65797,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            2511,
+            28,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            2511,
+            28,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 2919,
+          "target_first_match": false,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "004",
+          "position": 65816,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "005",
+          "position": 65835,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "006",
+          "position": 65854,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "007",
+          "position": 65872,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "008",
+          "position": 65889,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "009",
+          "position": 65906,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "010",
+          "position": 65925,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "011",
+          "position": 65944,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "012",
+          "position": 65963,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "013",
+          "position": 65981,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "014",
+          "position": 65998,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "015",
+          "position": 66015,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "016",
+          "position": 66034,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "017",
+          "position": 66053,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "018",
+          "position": 66072,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "019",
+          "position": 66090,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "020",
+          "position": 66107,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "021",
+          "position": 66124,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "022",
+          "position": 66143,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "023",
+          "position": 66162,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "024",
+          "position": 66181,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "025",
+          "position": 66199,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "026",
+          "position": 66216,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "027",
+          "position": 66233,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "028",
+          "position": 66252,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "029",
+          "position": 66271,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "030",
+          "position": 66290,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "031",
+          "position": 66308,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "032",
+          "position": 66325,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "033",
+          "position": 66342,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "034",
+          "position": 66361,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "035",
+          "position": 66380,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "036",
+          "position": 66399,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "037",
+          "position": 66417,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "038",
+          "position": 66434,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "039",
+          "position": 66451,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "040",
+          "position": 66470,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "041",
+          "position": 66489,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "042",
+          "position": 66508,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "043",
+          "position": 66526,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "044",
+          "position": 66543,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "045",
+          "position": 66560,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "046",
+          "position": 66579,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "047",
+          "position": 66598,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "048",
+          "position": 66617,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "049",
+          "position": 66635,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "050",
+          "position": 66652,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "051",
+          "position": 66669,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "052",
+          "position": 66688,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "053",
+          "position": 66707,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "054",
+          "position": 66726,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "055",
+          "position": 66744,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "056",
+          "position": 66761,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "057",
+          "position": 66778,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "058",
+          "position": 66797,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "059",
+          "position": 66816,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "060",
+          "position": 66835,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "061",
+          "position": 66853,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "062",
+          "position": 66870,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "063",
+          "position": 66887,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        }
+      ]
+    },
+    "new_native": {
+      "aggregate": {
+        "cases": 64,
+        "draft_slots": 320,
+        "gpu_reference_first_matches": 64,
+        "gpu_reference_same_history_matches": 320,
+        "target_cases": 64,
+        "target_first_matches": 62,
+        "mean_kl_cpu_reference_to_case": 0.0017675173003226519,
+        "max_reference_token_rank": 1
+      },
+      "cases": [
+        {
+          "name": "000",
+          "position": 65745,
+          "gpu_reference_tokens": [
+            6111,
+            15360,
+            2511,
+            14,
+            2511
+          ],
+          "cpu_common_head_tokens": [
+            6111,
+            15360,
+            2511,
+            14,
+            2511
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.004747563973069191,
+            0.004630709998309612,
+            6.857869448140264e-05,
+            0.0063545433804392815,
+            0.006479915697127581
+          ],
+          "target_top1": 16221,
+          "recorded_new_native_first": 6111,
+          "target_first_match": false,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "001",
+          "position": 65763,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            28,
+            280,
+            6265
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            28,
+            280,
+            6265
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.002450188621878624,
+            1.9800904738076497e-06,
+            0.009397204965353012,
+            0.00018226153042633086,
+            0.00047696108231320977
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "002",
+          "position": 65780,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            666,
+            2136,
+            19195
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            666,
+            2136,
+            19195
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0021692137233912945,
+            0.000906566099729389,
+            0.012167956680059433,
+            0.007785040885210037,
+            0.0072119636461138725
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "003",
+          "position": 65797,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            2511,
+            28,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            2511,
+            28,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.003263704478740692,
+            0.031129054725170135,
+            0.01920449733734131,
+            0.010654537007212639,
+            0.004079821519553661
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 2919,
+          "target_first_match": false,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "004",
+          "position": 65816,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.0662580179050565e-05,
+            0.00033516655093990266,
+            0.0004571550525724888,
+            5.925613777435501e-07,
+            0.00945797935128212
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "005",
+          "position": 65835,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            7.79692163632717e-06,
+            0.03011045604944229,
+            3.160428150295047e-07,
+            4.182421253062785e-05,
+            0.005008314270526171
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "006",
+          "position": 65854,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.393146420828998e-05,
+            4.38456254414632e-06,
+            0.03748999536037445,
+            2.441487822579802e-06,
+            0.03726111724972725
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "007",
+          "position": 65872,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.351799750817008e-05,
+            7.278492557816207e-05,
+            0.00024581729667261243,
+            0.00030079425778239965,
+            0.05615907534956932
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "008",
+          "position": 65889,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.77092635264853e-06,
+            5.270934252621373e-06,
+            7.625855505466461e-05,
+            0.004655038472265005,
+            9.059119474841282e-05
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "009",
+          "position": 65906,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.00022286316379904747,
+            8.222014002967626e-08,
+            0.0002096879470627755,
+            0.0013380097225308418,
+            0.00013573533215094358
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "010",
+          "position": 65925,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.848536339821294e-05,
+            1.4299213546564715e-07,
+            6.391904753400013e-05,
+            1.348648197563307e-07,
+            0.008906472474336624
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "011",
+          "position": 65944,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            6.71289672027342e-06,
+            1.4143976841296535e-05,
+            4.3779823499789927e-07,
+            1.2918124411953613e-05,
+            0.004980850964784622
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "012",
+          "position": 65963,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.9875765246979427e-06,
+            5.527947450900683e-07,
+            0.0010020412737503648,
+            6.590990778931882e-06,
+            1.7210574299042491e-07
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "013",
+          "position": 65981,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.1862316973274574e-05,
+            6.00747853241046e-07,
+            2.732037683017552e-05,
+            0.00027977582067251205,
+            0.000570216856431216
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "014",
+          "position": 65998,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.422135700428043e-07,
+            3.4285956189705757e-06,
+            8.69202267494984e-06,
+            0.0003872888919431716,
+            3.932973413611762e-05
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "015",
+          "position": 66015,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.957202807214344e-06,
+            9.95332483100242e-10,
+            7.58540554670617e-05,
+            0.08736760169267654,
+            0.002702050842344761
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "016",
+          "position": 66034,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.757903303063358e-06,
+            4.602610559345521e-08,
+            3.925179407815449e-05,
+            8.99694896361325e-08,
+            1.039091239363188e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "017",
+          "position": 66053,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.3888677585782716e-07,
+            8.057441505116003e-07,
+            3.143895241919381e-07,
+            6.831918653915636e-06,
+            0.00023818181944079697
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "018",
+          "position": 66072,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.579022399615496e-06,
+            1.1434226365736322e-07,
+            0.00016535402392037213,
+            6.089398812036961e-05,
+            2.7061321361543378e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "019",
+          "position": 66090,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.4841810702346265e-05,
+            1.2336026884440798e-06,
+            7.018262112978846e-05,
+            8.102256106212735e-05,
+            1.6165600754902698e-05
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "020",
+          "position": 66107,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.9574750897154445e-06,
+            1.0272108283970738e-06,
+            1.97354484043899e-06,
+            1.6743892047088593e-05,
+            1.4883005405863514e-06
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "021",
+          "position": 66124,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.807548859593226e-07,
+            5.984371886924578e-10,
+            0.0007129217265173793,
+            0.0014654523693025112,
+            6.056386155250948e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "022",
+          "position": 66143,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.9172578049619915e-06,
+            6.918204675798734e-09,
+            1.0139984851775807e-06,
+            -5.0701707721145794e-08,
+            3.4487914035707945e-06
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "023",
+          "position": 66162,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.0743862333129073e-07,
+            1.5629193228505756e-07,
+            2.8164919285700307e-08,
+            1.64687789947493e-05,
+            9.19716421776684e-06
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "024",
+          "position": 66181,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.1041761044671148e-07,
+            5.771607192173178e-09,
+            0.0035334061831235886,
+            0.0001410924014635384,
+            4.1098914493886696e-07
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "025",
+          "position": 66199,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.9201946745160967e-05,
+            1.133087721427728e-06,
+            1.6040594346122816e-06,
+            0.00042636843863874674,
+            3.429355956541258e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "026",
+          "position": 66216,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            9.051718308228374e-08,
+            6.945269888092298e-07,
+            6.605275302717928e-06,
+            4.2226431105518714e-05,
+            5.585435474131373e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "027",
+          "position": 66233,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.1696185942564625e-07,
+            1.703977098310716e-10,
+            8.158566197380424e-05,
+            0.00022791704395785928,
+            5.2732680160261225e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "028",
+          "position": 66252,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.7981096789299045e-07,
+            -5.392232882428516e-09,
+            7.196830438260804e-07,
+            5.148530135556939e-08,
+            3.641872297066584e-07
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "029",
+          "position": 66271,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.84791611907076e-08,
+            2.4858982783371175e-07,
+            4.2206465877825394e-08,
+            0.00038313964614644647,
+            0.010407354682683945
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "030",
+          "position": 66290,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -5.492648469385131e-08,
+            1.581795494587368e-08,
+            0.052734121680259705,
+            2.805978510878049e-05,
+            1.5362978444954933e-07
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "031",
+          "position": 66308,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.890006953748525e-07,
+            3.0485301749649807e-07,
+            5.964948650216684e-05,
+            0.00019667937885969877,
+            1.3490839592122938e-05
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "032",
+          "position": 66325,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            7.673143187503229e-08,
+            1.1121477427877835e-07,
+            3.862056132675207e-07,
+            4.8832498578121886e-05,
+            9.038111556947115e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "033",
+          "position": 66342,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            8.724718014718746e-08,
+            -4.840818301765637e-10,
+            6.28498091828078e-05,
+            0.0011977223912253976,
+            6.388730753315031e-07
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "034",
+          "position": 66361,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            8.336735390912509e-08,
+            -2.5669781855697238e-09,
+            6.499903406620433e-07,
+            3.865476116970967e-08,
+            9.946265890903305e-07
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "035",
+          "position": 66380,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.236522871929992e-08,
+            -9.745373574787664e-08,
+            3.095620826343293e-08,
+            5.068102473160252e-05,
+            4.151203938818071e-06
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "036",
+          "position": 66399,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.410922471720369e-08,
+            -1.0742568434807254e-07,
+            0.010529386810958385,
+            5.543753331949119e-07,
+            3.2398802431998774e-05
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "037",
+          "position": 66417,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.233826646464877e-07,
+            8.060680301014145e-08,
+            5.227866495260969e-07,
+            5.68749092053622e-05,
+            4.463337972993031e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "038",
+          "position": 66434,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -9.929048161438914e-08,
+            3.6989834484302264e-07,
+            4.844751515520329e-07,
+            1.286886526941089e-05,
+            1.911320168801467e-08
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "039",
+          "position": 66451,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -1.1770710273140139e-07,
+            3.9385353312049176e-10,
+            6.0887919971719384e-05,
+            0.00015307997819036245,
+            6.901155984451179e-07
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "040",
+          "position": 66470,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.56275081764079e-08,
+            2.8538331697802732e-09,
+            4.17851367728872e-07,
+            1.003897676099541e-08,
+            8.041770342970267e-07
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "041",
+          "position": 66489,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -9.286809188324696e-08,
+            5.557173565762241e-08,
+            6.165970489746542e-08,
+            1.5290688679669984e-06,
+            1.5278881619451568e-05
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "042",
+          "position": 66508,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.753162130555211e-08,
+            -1.765290313926471e-08,
+            0.006854311563074589,
+            0.00013405803474597633,
+            1.5406882312163361e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "043",
+          "position": 66526,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.0127906686393544e-07,
+            1.6848186987772351e-06,
+            9.059995136340149e-06,
+            0.00014936353545635939,
+            7.792210453771986e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "044",
+          "position": 66543,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            8.178368915423562e-08,
+            5.386439170251833e-07,
+            7.595294277962239e-07,
+            3.3462347346358e-05,
+            4.976389504918188e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "045",
+          "position": 66560,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -9.755988372717184e-08,
+            4.40516428890092e-10,
+            1.9528844859451056e-05,
+            7.085683591867564e-06,
+            2.7632893306872575e-07
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "046",
+          "position": 66579,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.165507595464078e-08,
+            -9.118755195380857e-10,
+            1.8391895650893275e-07,
+            2.6317243939644186e-09,
+            1.4562308933818713e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "047",
+          "position": 66598,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.028981788664396e-08,
+            -1.4268626102875714e-07,
+            4.105242723539959e-08,
+            1.6988901734293904e-06,
+            9.135053551290184e-05
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "048",
+          "position": 66617,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.153405631588612e-08,
+            1.2389359760334173e-08,
+            0.0026383688673377037,
+            4.763303991239809e-07,
+            3.2337869924958795e-05
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "049",
+          "position": 66635,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.7543402464070823e-07,
+            8.382997407352377e-08,
+            2.3293960538239844e-08,
+            0.0006478371797129512,
+            1.0507919796509668e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "050",
+          "position": 66652,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.5075298165356799e-07,
+            2.0800924005470733e-07,
+            6.616343739551667e-07,
+            1.4199347788235173e-05,
+            3.7743780012533534e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "051",
+          "position": 66669,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -4.583840151894947e-08,
+            -5.452065882094459e-11,
+            3.023305907845497e-05,
+            1.2110307579860091e-05,
+            2.6297784643247724e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "052",
+          "position": 66688,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -5.6318967267543485e-09,
+            1.5251528928672542e-09,
+            3.3000841881403176e-07,
+            6.565120713730721e-08,
+            1.0165687854168937e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "053",
+          "position": 66707,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -1.6220884191398e-08,
+            1.4081916788200033e-07,
+            3.6448409446165897e-07,
+            2.3690763555350713e-06,
+            5.632239208352985e-06
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "054",
+          "position": 66726,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.8091554920829367e-07,
+            2.1301152508534926e-10,
+            0.030016427859663963,
+            3.291875600552885e-06,
+            2.120513897807541e-07
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "055",
+          "position": 66744,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.411863195244223e-07,
+            9.603894568499527e-08,
+            7.541790182585828e-06,
+            7.75110675022006e-05,
+            7.552614533778979e-07
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "056",
+          "position": 66761,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -5.6982564444751915e-08,
+            7.072883363434812e-07,
+            9.03027483900587e-08,
+            8.309026452479884e-05,
+            1.062125107864631e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "057",
+          "position": 66778,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            9.516273280496534e-08,
+            -3.6586494944756964e-10,
+            2.5306835595984012e-05,
+            1.2523923032858875e-05,
+            6.123302682681242e-07
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "058",
+          "position": 66797,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            6.882967085175551e-08,
+            -1.0044747672521837e-10,
+            1.3834453511663014e-06,
+            -5.558484339474035e-09,
+            1.5292167518055066e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "059",
+          "position": 66816,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.8641552301801312e-08,
+            -3.661240555175027e-08,
+            6.771534799554502e-08,
+            2.1459658455569297e-05,
+            1.8920097772934241e-06
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "060",
+          "position": 66835,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.9909981097707714e-08,
+            -2.73123768046446e-09,
+            0.017155690118670464,
+            4.744171633319638e-07,
+            4.949659341946244e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "061",
+          "position": 66853,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.7931323738102947e-08,
+            1.0806887473790994e-07,
+            2.579965439508669e-06,
+            0.00010486523387953639,
+            2.340737637496204e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "062",
+          "position": 66870,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.2654971232327625e-08,
+            6.77290756811999e-07,
+            3.4465713838471856e-08,
+            4.23535930167418e-05,
+            2.854017111530993e-08
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "063",
+          "position": 66887,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -6.248594530688933e-08,
+            1.0812792328174226e-10,
+            3.682461101561785e-05,
+            7.990497863374912e-08,
+            4.526014890871011e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        }
+      ]
+    },
+    "old_control": {
+      "aggregate": {
+        "cases": 64,
+        "draft_slots": 320,
+        "gpu_reference_first_matches": 64,
+        "gpu_reference_same_history_matches": 318,
+        "target_cases": 64,
+        "target_first_matches": 62,
+        "mean_kl_cpu_reference_to_case": 0.0033564348705112934,
+        "max_reference_token_rank": 2
+      },
+      "cases": [
+        {
+          "name": "000",
+          "position": 65745,
+          "gpu_reference_tokens": [
+            6111,
+            15360,
+            2511,
+            14,
+            2511
+          ],
+          "cpu_common_head_tokens": [
+            6111,
+            15360,
+            2511,
+            14,
+            2511
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0027152709662914276,
+            0.0009877275442704558,
+            0.0001062116352841258,
+            0.012894717045128345,
+            0.019109463319182396
+          ],
+          "target_top1": 16221,
+          "recorded_new_native_first": 6111,
+          "target_first_match": false,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "001",
+          "position": 65763,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            28,
+            280,
+            6265
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            28,
+            280,
+            6265
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.0017074309289455414,
+            7.240080594783649e-05,
+            0.01357271708548069,
+            0.00021916202967986465,
+            0.0017554286168888211
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "002",
+          "position": 65780,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            666,
+            2136,
+            19195
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            666,
+            2136,
+            19195
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.7111323258141056e-05,
+            3.394326631678268e-05,
+            0.01742013916373253,
+            0.013284889049828053,
+            0.002228289842605591
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "003",
+          "position": 65797,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            2511,
+            28,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            45869,
+            2511,
+            28,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 4,
+          "kl_cpu_reference_to_case": [
+            0.036677390336990356,
+            0.008612822741270065,
+            0.012585408985614777,
+            0.058354124426841736,
+            0.007607443258166313
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 2919,
+          "target_first_match": false,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "004",
+          "position": 65816,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.00011672564141917974,
+            1.0148233741347212e-05,
+            0.001428545918315649,
+            1.0863406714634039e-05,
+            0.010010946542024612
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "005",
+          "position": 65835,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.376118598273024e-05,
+            0.017740711569786072,
+            2.8332569854683243e-06,
+            4.316564081818797e-05,
+            0.014172942377626896
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "006",
+          "position": 65854,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.2525197234936059e-05,
+            0.00031417066929861903,
+            0.10367094725370407,
+            1.2145693517595646e-07,
+            0.011473683640360832
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "007",
+          "position": 65872,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            0.00038200285052880645,
+            0.00010935393220279366,
+            0.00013371258683037013,
+            0.0012246361002326012,
+            0.15399186313152313
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "008",
+          "position": 65889,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            5.570874236582313e-06,
+            3.100510411968571e-06,
+            9.190075797960162e-05,
+            0.0004298674175515771,
+            0.0005999280256219208
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "009",
+          "position": 65906,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            260,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "same_history_matches": 4,
+          "kl_cpu_reference_to_case": [
+            0.002930387854576111,
+            -6.533067420377847e-08,
+            0.0006477712304331362,
+            0.18955008685588837,
+            0.00026676058769226074
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "010",
+          "position": 65925,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            6.879394277348183e-06,
+            8.581525889894692e-08,
+            0.00011764714145101607,
+            1.6279784631478833e-07,
+            0.006571108475327492
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "011",
+          "position": 65944,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.7713698475272395e-06,
+            4.424414896675444e-07,
+            1.1984604952886002e-07,
+            2.254389073641505e-06,
+            0.004183574113994837
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "012",
+          "position": 65963,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            7.90599369793199e-06,
+            9.393713895633482e-08,
+            0.0019041585037484765,
+            4.159542186243925e-06,
+            7.909028454378131e-07
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "013",
+          "position": 65981,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            6.209829734871164e-06,
+            3.653648832369072e-07,
+            4.5232780394144356e-05,
+            0.003991149365901947,
+            0.0008926719892770052
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "014",
+          "position": 65998,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.930611794407014e-07,
+            1.7704369383864105e-06,
+            2.681228579604067e-06,
+            8.128228364512324e-05,
+            1.1035289389837999e-05
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "015",
+          "position": 66015,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.757359783980064e-05,
+            1.8899447284947968e-10,
+            2.6683133910410106e-05,
+            0.12950611114501953,
+            0.0018583688652142882
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "016",
+          "position": 66034,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            7.617830988237984e-07,
+            -1.2799532100871147e-08,
+            1.3465825759340078e-05,
+            1.966644589401767e-07,
+            8.963810614659451e-06
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "017",
+          "position": 66053,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.4638418355825706e-08,
+            3.82541486487753e-07,
+            3.8380875366783584e-08,
+            1.6276944734272547e-06,
+            0.0004434953152667731
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "018",
+          "position": 66072,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.682091917449725e-07,
+            9.879609130791778e-09,
+            7.750558870611712e-05,
+            2.670800085979863e-06,
+            2.4768737603153568e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "019",
+          "position": 66090,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.9475675546564162e-05,
+            1.0208713092652033e-06,
+            5.8306221035309136e-05,
+            0.0010172753827646375,
+            0.00019539509958121926
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "020",
+          "position": 66107,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.4896870576849324e-07,
+            5.146762305230368e-07,
+            1.1517305438246694e-06,
+            0.0001174198550870642,
+            3.484028411548934e-06
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "021",
+          "position": 66124,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.1974666449532378e-06,
+            1.0471140621248765e-09,
+            0.0005223594489507377,
+            0.020749615505337715,
+            5.924207471252885e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "022",
+          "position": 66143,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.2986660635760927e-07,
+            7.469197704779162e-09,
+            1.2135614042563247e-06,
+            -4.184122559536263e-08,
+            1.4312359780888073e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "023",
+          "position": 66162,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.7994578627167357e-07,
+            4.0150300861796495e-08,
+            -3.7359754401222744e-08,
+            2.924364889622666e-05,
+            0.0035206915345042944
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "024",
+          "position": 66181,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.7799503616042784e-07,
+            -3.070251963777082e-08,
+            0.08160838484764099,
+            1.532708847662434e-05,
+            3.955964984925231e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "025",
+          "position": 66199,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.4760673113632947e-05,
+            1.4270325436882558e-06,
+            4.478672053664923e-06,
+            2.6047327992273495e-06,
+            3.69186182069825e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "026",
+          "position": 66216,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.358499611749721e-07,
+            1.398569111188408e-06,
+            2.6550694656179985e-06,
+            9.391272760694847e-05,
+            2.8636579827434616e-06
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "027",
+          "position": 66233,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.0877010342701396e-07,
+            -2.8024399467696526e-10,
+            3.1024625059217215e-05,
+            0.00021001114509999752,
+            5.5348796195175964e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "028",
+          "position": 66252,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.6112846878968412e-07,
+            -9.506515574742025e-09,
+            3.0936584494156705e-07,
+            3.1190374727430026e-08,
+            6.985379968682537e-06
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "029",
+          "position": 66271,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -3.3172312896567746e-08,
+            1.319901699048387e-08,
+            5.9316221268090885e-08,
+            0.0004266449832357466,
+            0.016319751739501953
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "030",
+          "position": 66290,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -1.558003059898283e-09,
+            8.726023459360022e-09,
+            0.0023325171787291765,
+            3.655390901258215e-05,
+            6.647779287050071e-07
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "031",
+          "position": 66308,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            8.597160103818169e-07,
+            1.278892369782625e-07,
+            6.369307811837643e-06,
+            1.9794009858742356e-05,
+            1.0411602488602512e-05
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "032",
+          "position": 66325,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.054860033240402e-07,
+            2.939724481620942e-07,
+            8.822237305139424e-07,
+            6.62681668472942e-06,
+            9.57544557422807e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "033",
+          "position": 66342,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.6535921076865634e-07,
+            -1.4549526028417858e-09,
+            1.473945303587243e-05,
+            0.002055736491456628,
+            8.515125955455005e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "034",
+          "position": 66361,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.525003199276398e-07,
+            -3.855667340957325e-09,
+            3.437019131524721e-07,
+            1.823918971410876e-08,
+            3.865280177706154e-06
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "035",
+          "position": 66380,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -3.288674932377944e-08,
+            -3.3807300070520796e-08,
+            8.33183833037765e-08,
+            4.577181243803352e-06,
+            6.879303691675887e-05
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "036",
+          "position": 66399,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.340012710850715e-08,
+            -9.281539092853563e-08,
+            0.00011603579332586378,
+            1.0833412034116918e-06,
+            6.510970706585795e-05
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "037",
+          "position": 66417,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.430888343951665e-07,
+            5.073945885669673e-08,
+            3.498821570246946e-07,
+            9.250015136785805e-05,
+            2.8302058581175515e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "038",
+          "position": 66434,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -7.73813901844278e-09,
+            6.292593184298312e-07,
+            3.3670460197754437e-07,
+            2.4733073587412946e-05,
+            4.6848157353451825e-08
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "039",
+          "position": 66451,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -4.437797329615023e-08,
+            2.6326132940290847e-10,
+            9.025221515912563e-06,
+            0.00012809518375433981,
+            1.7835095604823437e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "040",
+          "position": 66470,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -1.4906978762496692e-08,
+            7.021110914884332e-10,
+            8.848022616803064e-07,
+            9.310027748732352e-10,
+            7.312677325899131e-07
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "041",
+          "position": 66489,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -9.593341587788018e-08,
+            -9.208389428749797e-08,
+            1.1405177247070242e-07,
+            6.0656839195871726e-06,
+            1.2033764505758882e-05
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "042",
+          "position": 66508,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.849278502026209e-08,
+            -5.40155031814038e-09,
+            0.02954680845141411,
+            0.00021917106641922146,
+            1.6330154721799772e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "043",
+          "position": 66526,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.11469932764885e-06,
+            1.9480330593069084e-06,
+            1.4510951586999e-06,
+            5.9984449762851e-05,
+            1.3636387848237064e-05
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "044",
+          "position": 66543,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -3.06481418022031e-08,
+            8.995983762360993e-07,
+            1.4337289258037345e-06,
+            4.9374139052815735e-05,
+            6.165780632727547e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "045",
+          "position": 66560,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -2.5669402603512026e-08,
+            7.004044566549794e-10,
+            4.040327621623874e-05,
+            1.621717819944024e-05,
+            5.3538457223112346e-08
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "046",
+          "position": 66579,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            7.012713609810817e-08,
+            -5.365322630623837e-10,
+            3.005046380621934e-07,
+            1.5379794149339432e-07,
+            1.0879251931328326e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "047",
+          "position": 66598,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -2.2725904713638556e-08,
+            -9.919794052848374e-08,
+            8.750848223826324e-08,
+            4.109121164219687e-06,
+            0.0002903291897382587
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "048",
+          "position": 66617,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            8.34358928614165e-08,
+            1.0594377819472811e-08,
+            7.400357571896166e-05,
+            3.304405140625022e-07,
+            2.6833464289666153e-05
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "049",
+          "position": 66635,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.9310123156610643e-07,
+            3.7514269024541136e-07,
+            1.1236768841627054e-05,
+            0.0005275873700156808,
+            1.386236021971854e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "050",
+          "position": 66652,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -1.5969312983088457e-08,
+            4.1081926838160143e-07,
+            7.765700047457358e-07,
+            4.244718002155423e-05,
+            2.7189337288291426e-06
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "051",
+          "position": 66669,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -3.993795960610669e-09,
+            -2.3451157682430335e-11,
+            5.5090655223466456e-05,
+            1.310698007728206e-05,
+            4.365184395282995e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "052",
+          "position": 66688,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            1.8299367354757123e-08,
+            2.408531818431925e-09,
+            1.4247061699279584e-06,
+            7.937504165056453e-08,
+            1.577578586875461e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "053",
+          "position": 66707,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -9.560926272911274e-09,
+            1.4416281146623078e-07,
+            1.7659675677350606e-07,
+            6.8069803091930225e-06,
+            0.00014510368055198342
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "054",
+          "position": 66726,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            19521,
+            7629,
+            4676
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.0459444272091787e-07,
+            1.4252410363013723e-09,
+            0.003642405616119504,
+            9.105465892389475e-07,
+            2.5556485070410417e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "055",
+          "position": 66744,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.128161552012898e-08,
+            -2.0562177738270293e-08,
+            1.7819103959482163e-05,
+            7.237526006065309e-06,
+            2.9219916086731246e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "056",
+          "position": 66761,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -4.3501700019987766e-08,
+            7.596424325129192e-07,
+            1.0980880915667512e-07,
+            1.128543954109773e-05,
+            2.6014339482571813e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "057",
+          "position": 66778,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.1451718623666238e-08,
+            1.4350733101853308e-10,
+            4.689145953307161e-06,
+            1.5063593309605494e-05,
+            4.632869377019233e-07
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "058",
+          "position": 66797,
+          "gpu_reference_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            22178,
+            288,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -4.811847986729845e-08,
+            -3.450813801375574e-10,
+            1.961244379344862e-06,
+            -9.70186331272771e-09,
+            1.0760351869976148e-05
+          ],
+          "target_top1": 22178,
+          "recorded_new_native_first": 22178,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "059",
+          "position": 66816,
+          "gpu_reference_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            103734,
+            35204,
+            11093,
+            2511,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            4.67696317230093e-08,
+            -5.973132743974929e-08,
+            2.4258866915261024e-08,
+            1.5711875676061027e-06,
+            2.126595973095391e-06
+          ],
+          "target_top1": 103734,
+          "recorded_new_native_first": 103734,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "060",
+          "position": 66835,
+          "gpu_reference_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            55428,
+            595,
+            7629,
+            4676,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            2.18396500883955e-09,
+            -1.0500570191140923e-08,
+            0.03981635719537735,
+            7.101002665876877e-07,
+            8.38230516819749e-06
+          ],
+          "target_top1": 55428,
+          "recorded_new_native_first": 55428,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "061",
+          "position": 66853,
+          "gpu_reference_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "cpu_common_head_tokens": [
+            2919,
+            9857,
+            101232,
+            2511,
+            28
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            8.208812829479939e-08,
+            2.45958943878577e-07,
+            3.5839207157550845e-08,
+            8.66825575940311e-06,
+            3.650859525805572e-06
+          ],
+          "target_top1": 2919,
+          "recorded_new_native_first": 2919,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "062",
+          "position": 66870,
+          "gpu_reference_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "cpu_common_head_tokens": [
+            41940,
+            19195,
+            14,
+            24752,
+            11490
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            3.073247256679679e-08,
+            2.956203957182879e-07,
+            2.304597614966042e-07,
+            3.038887371076271e-06,
+            1.237937965470337e-07
+          ],
+          "target_top1": 41940,
+          "recorded_new_native_first": 41940,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        },
+        {
+          "name": "063",
+          "position": 66887,
+          "gpu_reference_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "cpu_common_head_tokens": [
+            122950,
+            29097,
+            2511,
+            11490,
+            260
+          ],
+          "reference_token_ranks": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "same_history_matches": 5,
+          "kl_cpu_reference_to_case": [
+            -6.327707779973935e-08,
+            1.6732408514297248e-10,
+            8.389568392885849e-06,
+            1.4955802498661797e-06,
+            2.7721594051399734e-06
+          ],
+          "target_top1": 122950,
+          "recorded_new_native_first": 122950,
+          "target_first_match": true,
+          "recorded_new_native_first_match": true
+        }
+      ]
+    }
+  }
+}
