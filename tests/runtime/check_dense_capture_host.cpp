@@ -39,5 +39,11 @@ int main(){
  a[0]=123456;ggml_cuda_ds41_dense_capture(ctx,&y);std::ifstream again(d/"input.f32",std::ios::binary);float first=-1;again.read((char*)&first,4);assert(first==0);
  std::strcpy(w.name,"blk.20.indexer.attn_q_b.weight");ggml_cuda_ds41_dense_capture(ctx,&y);assert(std::distance(std::filesystem::directory_iterator(root),std::filesystem::directory_iterator{})==2);
  std::strcpy(w.name,"blk.39.attn_q_b.weight");x.ne[1]=6;ggml_cuda_ds41_dense_capture(ctx,&y);assert(!std::filesystem::exists(root/"layer39_q_b_q6"));
+ ggml_tensor base=w,parent=w;std::strcpy(base.name,"blk.39.attn_q_b.weight");base.view_src=nullptr;
+ parent.view_src=&base;parent.view_offs=32;w.view_src=&parent;w.view_offs=16;x.ne[1]=2;
+ ggml_cuda_ds41_dense_capture(ctx,&y);std::ifstream meta(root/"layer39_q_b_q2"/"metadata.json");
+ std::string text((std::istreambuf_iterator<char>(meta)),{});assert(text.find("\"weight_view_offset\":48")!=std::string::npos);
+ // A cycle never resolves to a canonical checkpoint identity.
+ w.view_src=&w;w.view_offs=0;x.ne[1]=1;ggml_cuda_ds41_dense_capture(ctx,&y);assert(!std::filesystem::exists(root/"layer39_q_b_q1"));
  unsetenv("LUCE_DS41_DENSE_CAPTURE_DIR");std::filesystem::remove_all(root);std::puts("dense capture host PASS");
 }

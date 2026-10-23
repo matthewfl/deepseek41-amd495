@@ -27,7 +27,16 @@ static void ggml_cuda_ds41_dense_capture(ggml_backend_cuda_context &ctx, const g
         x->ne[1] < 1 || x->ne[1] > 5 || x->ne[3] != 1) return;
     // Match canonical checkpoint identity, excluding draft/indexer projections.
     const ggml_tensor *identity = w;
-    for (int depth=0; identity->view_src && depth<8; ++depth) identity=identity->view_src;
+    size_t canonical_offset = 0;
+    int depth = 0;
+    while (identity->view_src) {
+        if (++depth > 8 || identity->view_offs > SIZE_MAX - canonical_offset) return;
+        canonical_offset += identity->view_offs;
+        identity = identity->view_src;
+    }
+    // ggml_new_tensor_impl normally flattens to the base with an absolute
+    // offset. Summation also handles explicit non-flattened diagnostic views;
+    // reject chains that cannot resolve completely rather than misidentify them.
     int layer = -1, consumed = 0;
     if (std::sscanf(identity->name, "blk.%d.%n", &layer, &consumed) != 1 || consumed == 0 ||
         (layer != 0 && layer != 20 && layer != 39)) return;
@@ -89,7 +98,7 @@ static void ggml_cuda_ds41_dense_capture(ggml_backend_cuda_context &ctx, const g
             meta << "]";
         };
         shape("input",x); shape("output",node); shape("weight",w);
-        meta << ",\"weight_view_offset\":" << w->view_offs
+        meta << ",\"weight_view_offset\":" << canonical_offset
              << ",\"weight_payload_included\":false,\"timing_eligible\":false}\n";
         meta.close(); if(!meta) throw std::runtime_error("dense capture metadata write failed");
         std::filesystem::rename(directory/"metadata.json.tmp",directory/"metadata.json");
