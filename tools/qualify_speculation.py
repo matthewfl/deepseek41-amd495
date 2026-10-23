@@ -19,6 +19,7 @@ import time
 
 from benchmark import deadline, fit_prompt, post, read_stream, require_speculation, summarize
 from gpu_lock import exclusive_gpu
+from perf_cpu_profile import CpuPerfRecorder
 from qualify_vocab import get_json, native_child, sha256
 from server import ROOT, ServerConfig
 
@@ -86,6 +87,8 @@ def main():
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
     parser.add_argument('--profile-sdk', type=Path, help='rocprof SDK root; diagnostic trace, not headline timing')
+    parser.add_argument('--perf-cpu', action='store_true',
+                        help='diagnostic cpu-clock perf sampling; excludes headline qualification')
     parser.add_argument('--profile-mode', choices=['system','kernels'], default='system',
                         help='kernel-only tracing disables ROCTX and HIP API capture')
     parser.add_argument('--decode-target', type=float, default=15.0)
@@ -216,6 +219,8 @@ def main():
               'sha256':{str(p):sha256(p) for p in hashed},
               'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
               'requests':[], 'cases':[], 'passed':False,
+              'perf_cpu':{'enabled':args.perf_cpu},
+              'headline_eligible':not args.perf_cpu and not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit,
               'profile_sdk':str(args.profile_sdk) if args.profile_sdk else None,
               'profile_mode':args.profile_mode if args.profile_sdk else None,
               'decode_target':args.decode_target, 'prefill_target':args.prefill_target}
@@ -267,6 +272,7 @@ def main():
             record['requests'].append(result); save()
             return result
     process = None
+    cpu_perf = None
     pid = None
     error = None
     try:
@@ -295,6 +301,11 @@ def main():
                 record['ready_proc_status']=Path(f'/proc/{pid}/status').read_text()
                 record['ready_proc_io']=Path(f'/proc/{pid}/io').read_text()
                 save()
+                if args.perf_cpu:
+                    cpu_perf = CpuPerfRecorder(pid, out)
+                    record['perf_cpu'] = cpu_perf.status
+                    cpu_perf.start()
+                    save()
                 warmup=[{'role':'user','content':'Explain why inference servers reuse cached state.'}]
                 run('warmup',warmup,8,1)
                 corpus = args.prompt_file.read_text() if args.prompt_file else (
@@ -435,10 +446,20 @@ def main():
                 record['decode_target_met']=len(timed)==2 and all(
                     r['post_prefill_decode_tokens_per_s'] >= args.decode_target for r in timed)
                 record['prefill_target_met']=cold['prefill_tokens_per_s'] >= args.prefill_target
-                record['headline_eligible']=not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
+                record['headline_eligible']=not args.perf_cpu and not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
                 record['target_met']=record['headline_eligible'] and record['decode_target_met'] and record['prefill_target_met']
                 record['passed']=True
             finally:
+                # Flush the profiler while the target is still alive, including
+                # warmup/request/attachment exceptions. Always retire the server.
+                perf_error = None
+                if cpu_perf is not None:
+                    try:
+                        record['perf_cpu'] = cpu_perf.stop()
+                        if not record['perf_cpu']['clean_flush']:
+                            perf_error = RuntimeError('CPU perf did not flush cleanly; inspect cpu.perf.log')
+                    except Exception as exc:
+                        perf_error = exc
                 pid = pid or native_child(process.pid,binary)
                 if pid and process.poll() is None:
                     os.kill(pid,signal.SIGTERM)
@@ -456,6 +477,8 @@ def main():
                 record['replay_requested_but_not_executed']=bool(args.eager_replay and not record['executed_eager_replays_observed'])
                 if record['gdb_exit'] != 0 or record.get('forced_shutdown'):
                     raise RuntimeError('unclean server shutdown; inspect gdb.log')
+                if perf_error is not None:
+                    raise perf_error
     except Exception as exc:
         error=exc; record['error']=f'{type(exc).__name__}: {exc}';record['passed']=False
     finally:
