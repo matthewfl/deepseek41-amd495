@@ -13,12 +13,13 @@ using namespace luce::common;
 namespace {
 constexpr size_t MiB=1u<<20;
 struct Graph {
+ ggml_backend_t backend=nullptr;
  ggml_context *context=nullptr;
  ggml_backend_buffer_t buffer=nullptr;
  ggml_tensor *weight=nullptr,*input=nullptr,*output=nullptr;
  ggml_cgraph *graph=nullptr;
  int q;
- Graph(ggml_backend_t backend,int width):q(width) {
+ Graph(ggml_backend_t backend,int width):backend(backend),q(width) {
   context=ggml_init({1u<<20,nullptr,true});assert(context);
   weight=ggml_new_tensor_2d(context,GGML_TYPE_MXFP8,256,128);
   input=ggml_new_tensor_2d(context,GGML_TYPE_F32,256,q);
@@ -43,7 +44,7 @@ struct Graph {
   for(float v:values)assert(std::isfinite(v));return values;
  }
  void invalidate(ggml_backend_t backend){ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(context),ggml_get_mem_size(context));}
- ~Graph(){ggml_backend_buffer_free(buffer);ggml_free(context);}
+ ~Graph(){invalidate(backend);ggml_backend_buffer_free(buffer);ggml_free(context);}
 };
 }
 int main() {
@@ -51,8 +52,8 @@ int main() {
  setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
  auto backend=ggml_backend_cuda_init(0);assert(backend);
  auto metadata=PinnedOwnerPool::create();
- auto bank=MandatoryWorkspaceBank::create_pinned(metadata,64*MiB);
- auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,MiB,metadata);
+ auto bank=MandatoryWorkspaceBank::create_pinned(metadata,128*MiB);
+ auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,64*MiB,metadata);
  assert(ggml_backend_cuda_set_workspace_provider(backend,provider));
  auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,8*MiB);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));

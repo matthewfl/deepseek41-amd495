@@ -21,6 +21,10 @@ endfunction()
 ds41_gpu_fixture(ds41-gpu-admitted-arena tests/runtime/check_admitted_arena.cu)
 ds41_gpu_fixture(ds41-gpu-grouped-arena tests/runtime/check_grouped_arena.cu)
 ds41_gpu_fixture(ds41-gpu-eager-replay tests/runtime/check_eager_replay.cu)
+# common.cuh contains backend-private conditional class layouts. Match the
+# separately compiled backend rather than relying on public link definitions.
+target_compile_definitions(ds41-gpu-eager-replay PRIVATE
+    $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
 ds41_gpu_fixture(ds41-gpu-paged-gather-upload tests/runtime/check_paged_gather_upload_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-adaptive-ffn-batch tests/runtime/check_adaptive_ffn_batch.cpp)
