@@ -19,6 +19,7 @@ function(ds41_gpu_fixture name source)
     set_tests_properties(${name} PROPERTIES LABELS gpu TIMEOUT 600 SKIP_RETURN_CODE 77)
 endfunction()
 ds41_gpu_fixture(ds41-gpu-admitted-arena tests/runtime/check_admitted_arena.cu)
+ds41_gpu_fixture(ds41-gpu-grouped-arena tests/runtime/check_grouped_arena.cu)
 ds41_gpu_fixture(ds41-gpu-paged-gather-upload tests/runtime/check_paged_gather_upload_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-adaptive-ffn-batch tests/runtime/check_adaptive_ffn_batch.cpp)
@@ -60,7 +61,7 @@ foreach(test IN ITEMS pool_trim_retry eager_pool_budget pool_host_mapping weight
 endforeach()
 # This fixture inspects the backend's internal context/pool. Its layout must
 # match private HIP feature definitions (vision fields and graph cache fields).
-foreach(test IN ITEMS pool_trim_retry eager_pool_budget admitted-arena)
+foreach(test IN ITEMS pool_trim_retry eager_pool_budget admitted-arena grouped-arena)
     target_compile_definitions(ds41-gpu-${test} PRIVATE
         $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
 endforeach()
