@@ -73,7 +73,7 @@ void check_dynamic_roster(ggml_backend_t backend) {
  } payloads;
  auto stat=[&](){ggml_cuda_eager_replay_stats v{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&v));return v;};
  auto proof=std::make_shared<const int>(29);
- for(int q:{2,3,5}){
+ for(int q:{1,2,3,4,5}){
   auto c=ggml_init({1u<<20,nullptr,true});assert(c);
   auto x=ggml_new_tensor_2d(c,GGML_TYPE_F32,D,q),ids=ggml_new_tensor_2d(c,GGML_TYPE_I32,R,q);
   auto weights=ggml_new_tensor_2d(c,GGML_TYPE_F32,R,q),shared=ggml_new_tensor_2d(c,GGML_TYPE_F32,D,q);
@@ -136,7 +136,7 @@ int main() {
   if(requested)ggml_backend_cuda_eager_replay_end(backend);
   return active;
  };
- for(int q:{2,3,5}) {
+ for(int q:{1,2,3,4,5}) {
   Graph g(backend,q);std::vector<std::vector<float>> reference;
   setenv("GGML_CUDA_EAGER_REPLAY","0",1);
   for(int round=0;round<5;++round){g.upload(round);compute(g,false);reference.push_back(g.read(backend));}
