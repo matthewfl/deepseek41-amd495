@@ -161,8 +161,12 @@ static int ds41_binary_indexer_candidates() {
             std::fprintf(stderr,"[ds41-indexer] invalid candidates=%s; preserving exact scorer\n",raw);
             return 0;
         }
+        // Packing is constructed only in the eligible binary-candidate path
+        // below. Exact scoring reads canonical F16 keys directly; this is a
+        // policy diagnostic, never a claim that a pack kernel actually ran.
         std::fprintf(stderr,"[ds41-indexer] mode=%s candidates=%ld max_query_columns=5 "
-            "candidate_producer_exact=1 per_call_key_pack=1\n",parsed?"binary":"exact",parsed);
+            "candidate_producer_exact=1 binary_candidate_pack_enabled=%d\n",
+            parsed?"binary":"exact",parsed,parsed > 0);
         return int(parsed);
     }();
     return value;

@@ -59,3 +59,21 @@ prefix count. A new scratch address creates a different key; the same address
 cannot be recycled while an older graph retains its backing. Cache teardown
 fences/destroys graphs before resetting their wrappers. No lifetime hole was
 found in this source path.
+
+## Indexer packing and source reuse
+
+The former startup label `per_call_key_pack=1` was unconditional text and did
+not describe exact-mode execution. It is now a policy label,
+`binary_candidate_pack_enabled`, which is zero for exact mode. The pack graph
+operator is constructed only after binary-candidate eligibility succeeds. No
+pack kernel occurs in the verified exact-mode baseline trace. Its score kernel
+accounts for 14.56 ms/round across 23.73 launches/round, consistent with eight
+index sources times approximately three query rows; attention reader layers
+reuse each source's selection rather than rescoring all forty layers.
+
+Experimental binary packing stores four U32 sign words plus one F32 mean
+absolute scale per 128-element key: 20 bytes/row, not another F16 key matrix.
+It is an approximate candidate representation and is disabled in the qualified
+exact profile. Persisting it would save no work in that profile. Exact keys
+already live in canonical F16 compressed caches; source projection/score reuse
+must preserve their original row ordering and causal frontier.
