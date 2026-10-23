@@ -34,6 +34,8 @@ def main():
                         help='exact padded history maps for verifier topology reuse')
     parser.add_argument('--paged-attention-head-groups', type=int, choices=[0,1,2,4], default=0,
                         help='paged attention scheduling override; 0 inherits the global setting')
+    parser.add_argument('--paged-attention-splits', type=int, choices=[1,4,5], default=1,
+                        help='experimental paged WMMA key partitions; 1 keeps the reference path')
     parser.add_argument('--direct-paged-indexer', type=int, choices=[0,1], default=0,
                         help='exact direct F16 reads for certified canonical indexer pages')
     parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
@@ -109,6 +111,7 @@ def main():
                LUCE_DS4_CONFIDENCE_WIDTH=str(args.confidence_width),
                LUCE_DS41_PAGED_MAP_BUCKETS=str(args.map_buckets),
                LUCE_DS41_INDEXER_DIRECT_PAGED_B=str(args.direct_paged_indexer),
+               GGML_CUDA_MLA_STREAM_WMMA_SPLITS=str(args.paged_attention_splits),
                LUCE_DS41_DSPARK_REFERENCE_QAT=str(args.reference_qat),
                LUCE_DS41_DSPARK_REFERENCE_LINEAR=str(args.reference_linear),
                LUCE_DS41_DSPARK_INPUT_RMS=str(args.input_rms))
@@ -149,6 +152,7 @@ def main():
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
               'map_buckets':args.map_buckets,
               'paged_attention_head_groups':args.paged_attention_head_groups,
+              'paged_attention_splits':args.paged_attention_splits,
               'direct_paged_indexer':args.direct_paged_indexer,
               'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
               'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit, 'freeze_experts':args.freeze_experts,
