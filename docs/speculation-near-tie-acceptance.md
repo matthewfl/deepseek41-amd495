@@ -53,4 +53,47 @@ counted as independent usable proposals. Audit overhead is included when that
 flag is enabled. The runtime's extra-kept summary counts only retained alternate
 candidates after output-length/EOS handling.
 
-Measurements and conclusions will be added after the bounded 64K trials finish.
+## Exploratory full-logit trials: confounded
+
+The first completed control uses fixed width three (seed plus two candidates),
+corrected reference draft arithmetic, exact indexer, binary vocabulary enabled
+for eligible consumers, two configured slots and one active stream. Full-logit
+verification bypasses that vocabulary approximation for target verification.
+The prompt contains 65,536 tokens; outputs are 128 cold and 64 on continuation.
+Sustained rates exclude the first output supplied by prompt processing.
+
+This control achieved **11.29 TPS cold and 11.21 TPS on continuation**, with
+68.22% and 67.92% draft acceptance. It completed under GDB with exit status zero.
+All audit work is included in these timings.
+
+Across the two measured decode requests there were 35 reached mismatches:
+
+| Target rank of rejected proposal | Count |
+|---|---:|
+| 2 | 14 |
+| 3–5 | 12 |
+| 6–10 | 2 |
+| 11–100 | 6 |
+| >100 | 1 |
+
+None had at least 95% of the target winner's probability; one had at least 90%,
+three at least 80%, and five at least 50%. A token can rank second while having
+much lower probability than the winner. A 95% threshold would rescue none of
+these reached mismatches. These counts are diagnostics on the strict stream,
+not a forecast of another threshold's total accepted tokens or throughput:
+accepting an alternate changes subsequent history and can expose another draft
+row that strict acceptance never reaches.
+
+The exploratory 80% run measured 12.09 TPS cold and 12.91 TPS on continuation,
+retaining three alternate tokens cold and none on continuation. Its apparent
+7.1%/15.2% improvement is **not an isolated measurement of this policy**:
+its adaptive owner published 138 expert versions, versus zero in the strict
+control, and generated text already differs before the first near-tie decision.
+Do not attribute that difference to acceptance. A 50% run was stopped before
+measurement once this confound was identified; it supplies no performance data.
+
+The matched comparison uses `--freeze-experts`, which explicitly sets existing
+`LUCE_DS41_AUTOPROMOTE=0` and `LUCE_DS41_CAPTURE_SAMPLES=0` controls in the test
+process. The report analyzer verifies zero ordinary/compact expert publications.
+Normal serving remains adaptive; this test-only control isolates the acceptance
+policy rather than changing product defaults. Frozen results are pending.

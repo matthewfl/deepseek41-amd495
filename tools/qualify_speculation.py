@@ -33,6 +33,7 @@ def main():
     parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
     parser.add_argument('--minimum-probability-ratio', type=float, default=1.0)
+    parser.add_argument('--freeze-experts', action='store_true', help='disable expert promotion and calibration for matched policy comparisons')
     parser.add_argument('--acceptance-audit', action='store_true', help='full-logit mismatch ranks; includes readback overhead')
     parser.add_argument('--candidates', type=int, default=16384)
     parser.add_argument('--output', type=Path, required=True)
@@ -70,6 +71,8 @@ def main():
     if not 0 < args.minimum_probability_ratio <= 1:
         parser.error('minimum-probability-ratio must be in (0,1]')
     env = config.environment(dict(os.environ))
+    if args.freeze_experts:
+        env.update(LUCE_DS41_AUTOPROMOTE='0', LUCE_DS41_CAPTURE_SAMPLES='0')
     if args.acceptance_audit:
         env['LUCE_DS41_SPEC_ACCEPT_AUDIT'] = '1'
     if args.capture_draft:
@@ -103,7 +106,7 @@ def main():
               'spec_width_cap':args.spec_width, 'adaptive_width':args.adaptive_width,
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
               'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
-              'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit,
+              'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit, 'freeze_experts':args.freeze_experts,
               'candidates':args.candidates, 'command':command, 'concurrency':1,
               'configured_slots':2, 'context_capacity':73728,
               'git_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
