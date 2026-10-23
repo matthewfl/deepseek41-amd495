@@ -8,6 +8,7 @@
 #include <vector>
 #include <cstring>
 #include "ggml-cuda/pool-sizing.h"
+#include "ggml-cuda/unary.cuh"
 using namespace luce::common;
 int main() {
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);setenv("LUCE_Q8_MEMO","1",1);
@@ -29,6 +30,49 @@ int main() {
   ggml_cuda_graph_pool_estimate uncovered{};
   assert(!ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),g,&uncovered));
   assert(!uncovered.complete && uncovered.unsupported_nodes>0);ggml_free(c);}
+ // Exact warmup regression: SwiGLU hidden2304 pads to2560 q8 columns,
+ // giving the observed2880-byte unused memo before a native MXFP8 down.
+ for(int columns:{1,3,33}) {
+  const int nout=columns==1?5120:128; // exact failing down geometry for q1
+  auto gc=ggml_init({1u<<20,nullptr,true});assert(gc);
+  auto gate=ggml_new_tensor_2d(gc,GGML_TYPE_F32,2304,columns);
+  auto up=ggml_new_tensor_2d(gc,GGML_TYPE_F32,2304,columns);
+  auto glu=ggml_swiglu_ds4_split(gc,gate,up,7.f);
+  auto w=ggml_new_tensor_2d(gc,GGML_TYPE_MXFP8,2304,nout);
+  auto out=ggml_mul_mat(gc,w,glu);auto graph=ggml_new_graph(gc);ggml_build_forward_expand(graph,out);
+  ggml_cuda_graph_pool_estimate estimate{};
+  assert(ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),graph,&estimate));
+  assert(!estimate.retained_charge && estimate.total_charge<=cap);
+  auto buf=ggml_backend_alloc_ctx_tensors_from_buft(gc,ggml_backend_get_default_buffer_type(backend));assert(buf);
+  std::vector<float> g(2304*columns),u(g.size()),wf(2304*nout);
+  for(size_t i=0;i<g.size();i++){g[i]=float(int(i%97)-48)*.03125f;u[i]=float(int(i%53)-26)*.0625f;}
+  for(size_t i=0;i<wf.size();i++)wf[i]=float(int(i%11)-5)*.03125f;
+  std::vector<char> qw(ggml_nbytes(w));assert(ggml_quantize_chunk(GGML_TYPE_MXFP8,wf.data(),qw.data(),0,nout,2304,nullptr)==qw.size());
+  ggml_backend_tensor_set(gate,g.data(),0,g.size()*4);ggml_backend_tensor_set(up,u.data(),0,u.size()*4);ggml_backend_tensor_set(w,qw.data(),0,qw.size());
+  // Legacy write-along kernel is an independent arithmetic reference for
+  // the same float SwiGLU output; its q8 side output is deliberately unused.
+  setenv("GGML_CUDA_EAGER_POOL_ARENA","0",1);
+  {ggml_cuda_pool_alloc<char> q8(ctx.pool(),size_t(columns)*2880);
+   ggml_cuda_op_swiglu_ds4(ctx,glu,q8.get(),2560);ggml_backend_synchronize(backend);}
+  std::vector<float> reference_glu(g.size());ggml_backend_tensor_get(glu,reference_glu.data(),0,reference_glu.size()*4);
+  std::vector<float> reference_output;
+  const bool reproduce=std::getenv("DS41_UNUSED_Q8_REPRO")!=nullptr;
+  for(int mode:{0,1,1,0}) {
+   setenv("GGML_CUDA_EAGER_POOL_ARENA",mode?"1":"0",1);
+   bool failed=false;try{assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);}
+   catch(const std::bad_alloc&){failed=true;}
+   if(reproduce && mode==1){assert(failed && columns==1);puts("REPRODUCED unused MXFP8 producer memo request2880 with declared M0");return 0;}
+   assert(!failed);ggml_backend_synchronize(backend);
+   std::vector<float> actual_glu(g.size()),actual_out(nout*columns);
+   ggml_backend_tensor_get(glu,actual_glu.data(),0,actual_glu.size()*4);ggml_backend_tensor_get(out,actual_out.data(),0,actual_out.size()*4);
+   assert(actual_glu==reference_glu);for(float v:actual_out)assert(std::isfinite(v));
+   if(reference_output.empty())reference_output=actual_out;else assert(reference_output==actual_out);
+   if(reproduce){assert(ctx.luce_q8_memo.size()==1);assert(ctx.luce_q8_memo.back().buf->actual_size>=2880);}
+   else assert(ctx.luce_q8_memo.empty());
+  }
+  ggml_backend_cuda_trim_pool(backend);ggml_backend_buffer_free(buf);ggml_free(gc);
+  printf("PASS SwiGLU2304 to MXFP8 columns%d no unused memo, exact write-along float reference and arena OFF/ON\n",columns);
+ }
  for(auto type:{GGML_TYPE_Q8_0,GGML_TYPE_MXFP8}) {
   const int columns=type==GGML_TYPE_Q8_0?2:33;
   auto gc=ggml_init({1u<<20,nullptr,true});assert(gc);

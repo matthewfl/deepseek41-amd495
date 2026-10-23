@@ -6047,6 +6047,10 @@ static void ggml_cuda_q8_memo_for_producer(ggml_backend_cuda_context & ctx, cons
     if (j >= cgraph->n_nodes) return;
     const ggml_tensor * c = cgraph->nodes[j];
     if ((c->op != GGML_OP_MUL_MAT && c->op != GGML_OP_MUL_MAT_ID) || !ggml_is_quantized(c->src[0]->type)) return;
+    // MXFP8's native and BF16 fallback paths read the original F32 producer
+    // output, never MMVQ's q8 memo. Emitting one is both wasted work and an
+    // undeclared retained owner (the MXFP8 sizing branch correctly has M=0).
+    if (c->src[0]->type == GGML_TYPE_MXFP8) return;
     const ggml_tensor * src1 = c->src[1];
     while (src1 && src1->op == GGML_OP_RESHAPE && src1 != t) src1 = src1->src[0];
     if (src1 != t) return;

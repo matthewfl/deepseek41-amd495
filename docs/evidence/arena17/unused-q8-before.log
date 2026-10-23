@@ -1,0 +1,51 @@
+/opt/rocm/lib/llvm/bin/clang++ -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_CUDA_FA_ALL_QUANTS -DGGML_HIP_DS4V_VISION -DGGML_HIP_NO_VMM -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_HIP -DHIPBLASLT_USE_ROCROLLER -DUSE_PROF_API=1 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -D__HIP_PLATFORM_AMD__=1 -D__HIP_ROCclr__=1 -DcublasSgemmStridedBatched=hipblasSgemmStridedBatched -DcudaStreamCaptureStatus=hipStreamCaptureStatus -DcudaStreamCaptureStatusNone=hipStreamCaptureStatusNone -DcudaStreamIsCapturing=hipStreamIsCapturing -Dggml_hip_EXPORTS -I/home/llm-server/ds41-adaptive-runtime/runtime/src/hip_compat -I/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/.. -I/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=c++17 --offload-arch=gfx1151 -fPIC -UNDEBUG -I/home/llm-server/.cache/ds41-worktrees/arena17/runtime/src -I/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-cuda -x hip /home/llm-server/.cache/ds41-worktrees/arena17/build/arena17/native-overlay.cu -o /home/llm-server/.cache/ds41-worktrees/arena17/build/arena17/native-overlay -x none -L/opt/rocm/lib -lhipblas -lhipblaslt -Wl,-rpath,/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src:/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip /home/llm-server/ds41-adaptive-runtime/build/server/runtime/libluce_common.a /home/llm-server/ds41-adaptive-runtime/build/server/libds41_quantization.a /home/llm-server/ds41-adaptive-runtime/build/server/libds41_roctx.a /opt/rocm/lib/libamdhip64.so.7.2.53211 /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so.0.9.11 /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-cpu.so.0.9.11 /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11 /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11 /opt/rocm/lib/libamdhip64.so.7.2.53211 /usr/lib/libgomp.so /usr/lib/libpthread.a /usr/lib/liburing.so -ldl /home/llm-server/ds41-adaptive-runtime/build/server/libds41_checkpoint.a /usr/lib/libsqlite3.so /usr/lib/libcrypto.so /opt/rocm/lib/libamdhip64.so.7.2.53211 -lgcc -latomic_asneeded -lgcc
+In file included from /home/llm-server/.cache/ds41-worktrees/arena17/build/arena17/native-overlay.cu:1:
+/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/../ggml-cuda/ggml-cuda.cu:570:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  570 |     char archName[archLen + 1];
+      |                   ^~~~~~~~~~~
+/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/../ggml-cuda/ggml-cuda.cu:570:19: note: read of non-const variable 'archLen' is not allowed in a constant expression
+/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/../ggml-cuda/ggml-cuda.cu:569:9: note: declared here
+  569 |     int archLen = strlen(devName);
+      |         ^
+1 warning generated when compiling for gfx1151.
+In file included from /home/llm-server/.cache/ds41-worktrees/arena17/build/arena17/native-overlay.cu:1:
+/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/../ggml-cuda/ggml-cuda.cu:570:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  570 |     char archName[archLen + 1];
+      |                   ^~~~~~~~~~~
+/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/../ggml-cuda/ggml-cuda.cu:570:19: note: read of non-const variable 'archLen' is not allowed in a constant expression
+/home/llm-server/.cache/ds41-worktrees/arena17/runtime/deps/llama.cpp/ggml/src/ggml-hip/../ggml-cuda/ggml-cuda.cu:569:9: note: declared here
+  569 |     int archLen = strlen(devName);
+      |         ^
+1 warning generated when compiling for host.
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[cuda-admitted-arena] graphs=1 transient=0 retained=0 admitted_backing=8388608 physical=0
+[cuda-admitted-arena] materialized_backing=8388608 cap=8388608 graphs=1
+[cuda-admitted-arena] allocation failure request=2880 lifetime=retained T=0 M=0 t_bump=0 m_bump=0 owners=0 scope=1 graph=0x5645976aee90
+[cuda-admitted-arena] node=0 name=node_0 op=GLU type=f32 ne=[2304,1,1,1]
+[cuda-admitted-arena] node=1 name=node_1 op=MUL_MAT type=f32 ne=[128,1,1,1]
+⚠️ warning: The current terminal doesn't support styling.  Styled output might not appear as expected.
+[New LWP 1311568 (id 2)]
+[New LWP 1311567 (id 3)]
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Switching to thread 1 (Thread 0x7fbb4f5b3200 (LWP 1311565))]
+0x00007fbb4e8a08f2 in ?? () from /usr/lib/libc.so.6
+#0  0x00007fbb4e8a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fbb4e9054cb in wait4 () from /usr/lib/libc.so.6
+#2  0x00007fbb4f920e3b in ggml_print_backtrace () from /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0
+#3  0x0000564580dedfd1 in ggml_cuda_pool_leg::arena_allocate(unsigned long, unsigned long*, bool) ()
+#4  0x0000564580df36a7 in std::__detail::_MakeUniq<ggml_cuda_pool_alloc<char> >::__single_object std::make_unique<ggml_cuda_pool_alloc<char>, ggml_cuda_pool&, unsigned long, ggml_cuda_pool_alloc<char>::lifetime>(ggml_cuda_pool&, unsigned long&&, ggml_cuda_pool_alloc<char>::lifetime&&) ()
+#5  0x0000564580ddfc19 in ggml_cuda_q8_memo_for_producer(ggml_backend_cuda_context&, ggml_cgraph const*, int, void**, int*) ()
+#6  0x0000564580dd7a29 in ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context*, ggml_cgraph*, bool, bool, void const*) ()
+#7  0x0000564580dd406d in ggml_backend_cuda_graph_compute(ggml_backend*, ggml_cgraph*) ()
+#8  0x00007fbb4f94554e in ggml_backend_graph_compute () from /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0
+#9  0x0000564580dcaad4 in main ()
+[Inferior 1 (process 1311565) detached]
+REPRODUCED unused MXFP8 producer memo request2880 with declared M0
