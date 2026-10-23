@@ -27,12 +27,22 @@ component improvement of roughly 0.7–1.2 ms per forty-layer round. The qualifi
 now exposes `--fused-router 1`, default off. Its combined normal-serving impact
 has not yet been measured. It cannot close the gap by itself.
 
-The remaining parallel proposer experiment uses a separate diagnostic copy of
-the drafter with dense Q4_K weights, first testing captured inputs offline.
-The target checkpoint and strict target verification remain unchanged. This
-does not establish a speedup: drafter quantization can reduce proposal
-acceptance, and its measured benefit must exceed that loss before integration.
-No new full-target load is justified solely to retest a rejected component.
+The [dense-Q4_K proposer experiment](measurements/mtp-dense-q4k-2026-10-23/README.md)
+completed offline on 32 captured states. Warm forward median improved from
+14.60 to 11.01 ms, but proposals matching the observed native proposals fell
+from 64/64 to 62/64 and accepted-prefix sum fell from 60 to 58. All 54 untouched
+tensors were byte-identical. This is not a demonstrated full-serving gain;
+the variant has not been promoted. The target checkpoint and strict target
+verification remain unchanged.
+
+A new q3/native-drafter profile combines kernel-only SDK tracing with bounded
+user-CPU perf sampling and the existing fused router. Its initial attempt
+failed before weight loading because exact adjacent VMM reservation failed.
+That process exited; the single retry passed initial VA carving and is running
+at `~/.cache/ds41-runs/decode17-q3-replay-router-cpu-kernel-profile-v2/`.
+No performance conclusion is available until that run completes and its
+timestamps, CPU samples and actual replay counters are checked. Instrumented
+rates will remain diagnostic.
 The completion notification remains withheld until both throughput targets
 and the qualification requirements below actually pass.
 
