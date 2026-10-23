@@ -1112,24 +1112,6 @@ void * ggml_cuda_pool_alloc_retained(ggml_cuda_pool &pool,size_t bytes,size_t *a
     return pool.is_legacy() ? static_cast<ggml_cuda_pool_leg &>(pool).alloc_retained(bytes,actual)
                             : pool.alloc(bytes,actual);
 }
-// Conservative candidate-op bound for HC-boundary fusion's otherwise hidden
-// q8 memo. A collapse can belong to at most one boundary fusion. Its output
-// [n_embd,T] is exactly the fused q8 payload. Count candidates even when other
-// fusion conditions fail, and even if a downstream matrix's bound overlaps it.
-// This is an arena-only union: the already admitted budget never increases.
-size_t ggml_cuda_pool_arena_extra_retained(const ggml_cgraph *graph) {
-    size_t extra=0;
-    for(int i=0;i<graph->n_nodes;i++) {
-        const auto *n=graph->nodes[i];
-        if(n->op==GGML_OP_DS4_HC && ggml_get_op_params_i32(n,0)==6 &&
-           n->ne[0]%MATRIX_ROW_PADDING==0 && n->ne[1]<=64) {
-            const auto elements=ggml_cuda_pool_checked_mul(size_t(n->ne[0]),size_t(n->ne[1]));
-            const auto bytes=ggml_cuda_pool_checked_mul(elements/QK8_1,sizeof(block_q8_1));
-            extra=ggml_cuda_pool_checked_add(extra,ggml_cuda_pool_cold_charge(bytes));
-        }
-    }
-    return extra;
-}
 void ggml_cuda_pool_end_eager_graph(ggml_cuda_pool &pool) {
     if(pool.is_legacy())static_cast<ggml_cuda_pool_leg &>(pool).end_eager_graph();
 }
@@ -7947,10 +7929,6 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
         bool qualified=arena_requested && cuda_ctx->curr_stream_no==0 &&
             cuda_ctx->stream_context().concurrent_events.empty() &&
             ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),cgraph,&bound);
-        if(qualified)try {
-            bound.retained_charge=ggml_cuda_pool_checked_add(bound.retained_charge,
-                ggml_cuda_pool_arena_extra_retained(cgraph));
-        } catch(const std::bad_alloc &) { qualified=false; }
         ggml_cuda_pool_begin_eager_graph(*eager_pool,bound.transient_charge,bound.retained_charge,qualified);
         if(qualified && ggml_cuda_pool_eager_arena_active(*eager_pool)) {
             arena_scope.ctx=cuda_ctx;arena_scope.pool=eager_pool;

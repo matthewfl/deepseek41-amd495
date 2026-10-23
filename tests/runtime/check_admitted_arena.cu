@@ -9,8 +9,6 @@
 #include <cstring>
 #include "ggml-cuda/pool-sizing.h"
 using namespace luce::common;
-// Internal sizing diagnostic; no common.cuh/context ABI change.
-extern size_t ggml_cuda_pool_arena_extra_retained(const ggml_cgraph *);
 int main() {
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);setenv("LUCE_Q8_MEMO","1",1);
  constexpr size_t MiB=1u<<20,cap=8*MiB;
@@ -21,14 +19,16 @@ int main() {
  auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,cap);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
  auto &ctx=*static_cast<ggml_backend_cuda_context*>(backend->context);
- // HC-boundary fusion may create a q8 memo without any quantized consumer.
- // Its arena-only conservative union must price that hidden owner.
- {auto c=ggml_init({1u<<20,nullptr,true});auto h=ggml_new_tensor_2d(c,GGML_TYPE_F32,512,12);
-  h->op=GGML_OP_DS4_HC;int mode=6;std::memcpy(h->op_params,&mode,sizeof(mode));
-  auto g=ggml_new_graph(c);ggml_build_forward_expand(g,h);
-  assert(ggml_cuda_pool_arena_extra_retained(g)==ggml_cuda_pool_cold_charge(12*512/QK8_1*sizeof(block_q8_1)));
-  h->ne[1]=65;assert(!ggml_cuda_pool_arena_extra_retained(g));ggml_free(c);}
-
+ // HC-boundary fusion requires an F16 fn matrix. Such a graph is currently
+ // producer-incomplete, so its hidden memo cannot execute inside the arena.
+ // Keep this coverage boundary explicit instead of expanding F16 admission.
+ {auto c=ggml_init({1u<<20,nullptr,true});
+  auto fn=ggml_new_tensor_2d(c,GGML_TYPE_F16,5120*4,24);
+  auto state=ggml_new_tensor_2d(c,GGML_TYPE_F32,5120*4,3);
+  auto mix=ggml_mul_mat(c,fn,state);auto g=ggml_new_graph(c);ggml_build_forward_expand(g,mix);
+  ggml_cuda_graph_pool_estimate uncovered{};
+  assert(!ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),g,&uncovered));
+  assert(!uncovered.complete && uncovered.unsupported_nodes>0);ggml_free(c);}
  for(auto type:{GGML_TYPE_Q8_0,GGML_TYPE_MXFP8}) {
   const int columns=type==GGML_TYPE_Q8_0?2:33;
   auto gc=ggml_init({1u<<20,nullptr,true});assert(gc);
