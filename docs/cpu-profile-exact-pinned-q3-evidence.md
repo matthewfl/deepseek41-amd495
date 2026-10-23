@@ -1,0 +1,20 @@
+# Exact pinned q3 CPU/kernel diagnostic
+
+The completed run `~/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-profile-v1` passed functionality and clean GDB shutdown (exit0),2026-10-23T16:56:09.936518Z–17:06:17.880332Z. It is **not headline eligible**: kernel SDK tracing and CPU perf were active. Prefill446.531TPS, cold decode11.201TPS and continuation12.252TPS are instrumented observations, not normal performance or an isolated feature comparison. Strict exact indexer, fixedq3, ratio1, no acceptance audit/frozen experts, reference QAT0, reference linear1, input RMS0 match the authoritative cohort; fused router1 and process pinning are intentional changes.
+
+All four recorded binary/library SHA256 values were independently rehashed and matched. Ready, timed and final snapshots show process swap0; timed/final memory pressure was moderate reserve-only with severe=false and blocks_admitted_maintenance=false, not the earlier invalid swapped binary-indexer run. Owner publication remained active:0at ready→76published,71hot versions,1353646080hot bytes,0load failures at timed/final. These snapshots do not prove all intervening instants. Continuation retained65663cached tokens and prefilled9new tokens. Actual HIP replay evidence is6captures,85replays,24warmups/key misses,0fallbacks; no goal-completion claim.
+
+Perf attached after readiness before warmup,99Hz cpu-clock:u with4096-byte DWARF stacks and CLOCK_MONOTONIC. It stopped by requested SIGINT, rawexit-2, no forced kill;405635772-byte data read back successfully. Maintained analyzer decoded93170samples,70outside matched envelopes,0otherPIDs,43empty decoded stacks. Native spec-summary intervals and SDK kernel timestamps share verified CLOCK_MONOTONIC bracketing.
+
+| Native phase | Wall seconds | Rounds | Samples | SDK-visible | Application-visible | HSA/unresolved/other |
+|---|---:|---:|---:|---:|---:|---:|
+|Cold64K|11.340972|62|5797|4582(79.04%)|85(1.47%)|1130(19.49%)|
+|Continuation|5.148041|28|2646|2069(78.19%)|30(1.13%)|547(20.67%)|
+
+Four TIDs1427422–1427425 are almost exclusively SDK queue-interceptor stacks:3610cold samples and1640continuation samples are explicitly SDK-visible. TID1427401 has1122cold/509continuation samples with HSA-only/unresolved stacks. TID1427892 includes both application-visible work (85/29samples) and SDK-visible work (972/428samples), so SDK-visible cannot all be labeled background pollers: instrumentation also appears on the application thread. All these threads retain the generic process comm name; stacks, not names, establish visibility. Truncated4KiB stacks leave HSA-only samples unresolved.
+
+Application-visible samples identify gathered index filling/bucketing/preparation, backend tensor copies, replay signature/support walking and owner scheduling. They do not establish the full native CPU cost: SDK-containing stacks are separated, and some callchains truncate before native callers. Rough99Hz sampled CPU exposure is not wall time or a critical-path bound. In particular, the≈97%HSA leaf share is not evidence that97%of normal application CPU is polling.
+
+The separately verified kernel union occupies138.309ms/round cold and137.867ms/round continuation, versus wall182.919/183.859ms per round. The44.609/45.992ms uncovered wall is not automatically CPU computation or scheduling overhead; tracing, synchronization latency, transfer/driver work and incomplete attribution remain possible. Do not add sampled CPU periods to GPU times or extrapolate a normal-runtime optimization from SDK pollers.
+
+`cpu-analysis.json` in the run directory retains exact phase endpoints, leaf/inclusive chains and per-thread visibility; the checked-in compact measurement JSON records hashes, configuration, pressure/publication snapshots and phase totals. Reproduce after clean flush with `python tools/analyze_spec_cpu_perf.py <run>`. Parser regression `python tests/runtime/check_spec_cpu_analysis.py` passes, including exact-nanosecond boundaries, multiple TIDs, comm names and SDK visibility.

@@ -35,7 +35,7 @@ def samples(lines):
             if ids is None: ids = re.search(r'(\d+)\s+(\d+)\s*$',prefix)
             if ids is None: raise ValueError('cannot parse perf PID/TID: '+prefix)
             pending={'ns':ns(stamp),'pid':int(ids[1]),'tid':int(ids[2]),
-                     'period':int(period) if period else None,'frames':[]}
+                     'period':int(period) if period else None,'comm':prefix[:ids.start()].strip(),'frames':[]}
             if leaf.strip(): pending['frames'].append(symbol(leaf))
         elif pending is not None:
             if not line.strip():
@@ -70,7 +70,7 @@ def envelopes(record, log):
 def analyze(record,log,lines):
     phases=envelopes(record,log)
     counts=[{'samples':0,'leaf':Counter(),'inclusive':Counter(),'chain':Counter(),'tid':Counter(),
-             'period_sum':0,'period_count':0} for _ in phases]
+             'period_sum':0,'period_count':0,'categories':Counter(),'thread_info':{}} for _ in phases]
     total=outside=other=empty=0;pid=record['native_pid']
     for sample in samples(lines):
         total+=1
@@ -81,6 +81,12 @@ def analyze(record,log,lines):
         if sample['period'] is not None:c['period_sum']+=sample['period'];c['period_count']+=1
         frames=sample['frames']
         if not frames:empty+=1;frames=['[no decoded frame]']
+        sdk=any('librocprofiler-sdk' in f or 'rocprofiler::' in f for f in frames)
+        app=any('/ds41-server)' in f or '/libggml' in f for f in frames)
+        category='SDK-visible stack' if sdk else 'application-visible stack' if app else 'HSA/unresolved/other stack'
+        c['categories'][category]+=1
+        info=c['thread_info'].setdefault(sample['tid'],{'comm':Counter(),'categories':Counter(),'leaf':Counter()})
+        info['comm'][sample['comm']]+=1;info['categories'][category]+=1;info['leaf'][frames[0]]+=1
         c['leaf'][frames[0]]+=1
         for frame in set(frames):c['inclusive'][frame]+=1
         c['chain']['; '.join(frames[:40])]+=1
@@ -93,10 +99,16 @@ def analyze(record,log,lines):
         phase['top_inclusive_frames']=ranked(c['inclusive'],30,c['samples'])
         phase['top_callchains']=ranked(c['chain'],20,c['samples'])
         phase['threads']=ranked(c['tid'],20,c['samples'])
+        phase['stack_visibility_categories']=ranked(c['categories'],10,c['samples'])
+        phase['thread_details']=[{'tid':tid,'samples':count,'comm':ranked(c['thread_info'][tid]['comm'],5,count),
+            'stack_visibility_categories':ranked(c['thread_info'][tid]['categories'],5,count),
+            'top_leaf':ranked(c['thread_info'][tid]['leaf'],10,count)} for tid,count in c['tid'].most_common()]
+
         phase['sample_period_ns_sum']=c['period_sum'] if c['period_count']==c['samples'] else None
     return {'schema':'ds41-perf-cpu-join-v1','clock':'CLOCK_MONOTONIC (perf --clockid mono; native spec-summary)',
             'interpretation':'Statistical user-CPU samples across threads. Inclusive frames overlap; sample counts and periods do not establish wall critical path and must not be added to GPU durations.',
             'before_spec_scope':'Includes prefill, request setup and handoff; not an isolated prefill timing.',
+            'stack_visibility_scope':'SDK-visible includes instrumented application calls as well as profiler workers; application-visible excludes SDK-visible stacks; unresolved HSA stacks are not presumed to be either. Truncated stacks prevent complete attribution.',
             'native_pid':pid,'total_samples':total,'outside_envelopes':outside,'other_pids':other,
             'empty_stacks':empty,'phases':phases}
 
