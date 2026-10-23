@@ -56,7 +56,10 @@ int main(){
  assert(catalog->poll_status().missing_groups==0&&!first.expired()&&!second.expired());
  proof.reset();assert(first.use_count()==1&&second.use_count()==1);
  catalog->request_severe_reclaim(8192);assert(catalog->grant_reclaim_after_drain());
- await([&]{return catalog->poll_status().missing_groups==2;});
+ // Missing count is published before the worker drops its local Group
+ // owner (HIP unmap/free happens outside the mutex). Wait for retirement,
+ // rather than treating logical eviction as physical destruction completion.
+ await([&]{return catalog->poll_status().missing_groups==2 && first.expired() && second.expired();});
  assert(first.expired()&&second.expired()&&!catalog->try_resident_snapshot()&&loads==0);
  catalog->shutdown();assert(!catalog->try_resident_snapshot());
  // Missing startup coverage does not trigger a load or wait to obtain a proof.
