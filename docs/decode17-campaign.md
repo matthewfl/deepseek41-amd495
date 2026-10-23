@@ -212,3 +212,36 @@ is not a demonstrated speed fix, and native FP4 was slower than compact in the
 existing pipeline screen. Current larger candidate work targets exact indexer
 LDS occupancy. An independent audit is evaluating prompt-lookup speculation
 with unchanged exact target verification.
+
+## Normal HTTP qualification with direct paged scoring
+
+The normal adaptive q2 run completed under GDB with a clean exit and retained
+prefix continuation. It is eligible performance evidence, but **does not meet
+our targets**. Its exact settings use map buckets, direct paged indexer loads,
+scoped one-head paged attention, global two-head contiguous attention and strict
+greedy speculation. Expert promotion remains enabled.
+
+| Request | Cold prefill TPS | Sustained decode TPS | Decode speedup needed for 17 TPS |
+| --- | ---: | ---: | ---: |
+| Cold 65,536-token prompt, 128 outputs | 496.895 | 12.608 | 1.348x |
+| Cached continuation, 64 outputs | — | 11.290 | 1.506x |
+
+Sustained decode excludes the first output supplied by prefill. The cold prefill
+needs 1.0063x to reach 500 TPS. Acceptance was 76.39% and 63.16%, respectively.
+Normal adaptive ownership published 105 native expert versions, with no load
+failures and no process swap. This is a different configuration and stream from
+the frozen diagnostic grid; their differences cannot be attributed to a single
+kernel change. Evidence: `~/.cache/ds41-runs/decode17-normal-direct-q2/results.json`.
+
+The direct scorer separately passes 30 actual-GPU geometries (q1–q5,
+compression ratios 1/2/4, aligned and partial tails): score bits and top-512
+selection match the staging reference, with poisoned future-row isolation.
+Component speedups are roughly 5.85–7.73x; this is not a whole-engine speedup.
+The scoped one-head attention override also passes the 144-case numerical and
+causal-isolation fixture. Neither result establishes the requested throughput.
+
+A q3 normal HTTP run is collecting process-visible direct-scoring launch counts
+and eight explicit post-timing FFN routing windows. The timed requests precede
+all route readbacks. Routing evidence will determine whether conditional block
+scheduling can exploit cross-token expert reuse without slowing disjoint routes;
+unconditional scheduling was rejected by the existing microbenchmark screen.
