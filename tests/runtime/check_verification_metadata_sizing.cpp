@@ -13,12 +13,21 @@ int main() {
     // mode; absent these flags an unrelated serial path masks regressions.
     setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
     setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
+    setenv("LUCE_DS4_DIRECT_INDEXER_TOPK", "1", 1); // Synthetic ratio4 mapped selections.
     auto backend = ggml_backend_cpu_init();
     assert(backend);
     for (int profile : {0, 1})
-        for (int ratio : {1, 2, 128}) {
+        for (int ratio : {1, 2, 4, 128}) {
             DeepSeek4Weights w;
             ds41_fixture::initialize_random_target_metadata(w, ratio);
+            if (ratio == 4) {
+                // CSA has double-width overlapping pooling. The ordinary
+                // fixture initializes the single-width ratio1/2/128 geometry.
+                auto &layer = w.layers[0];
+                layer.attn_compressor_ape = ggml_new_tensor_2d(w.ctx, GGML_TYPE_F32, 1024, 4);
+                layer.attn_compressor_kv = ggml_new_tensor_2d(w.ctx, GGML_TYPE_Q8_0, 5120, 1024);
+                layer.attn_compressor_gate = ggml_new_tensor_2d(w.ctx, GGML_TYPE_Q8_0, 5120, 1024);
+            }
             w.layers[1] = w.layers[0];
             if (profile) {
                 auto &layer = w.layers[0];
@@ -70,7 +79,7 @@ int main() {
                     inputs.prefix_snapshots = &snapshots;
                 } else
                     inputs.prefix_snapshots = nullptr;
-                if (ratio <= 2) for (int start : {127, 128, 129, 130, 131, 253, 254, 255, 256, 257, 507}) {
+                if (ratio <= 4) for (int start : {127, 128, 129, 130, 131, 253, 254, 255, 256, 257, 507}) {
                     if (start + q > 512) continue;
                     std::vector<int64_t> at;
                     for (int t = 0; t < q; ++t) at.push_back(start + t);
@@ -107,7 +116,7 @@ int main() {
                     for (int n = 0; n < ggml_graph_n_nodes(padded->graph.sg.gf); ++n)
                         combined += std::strcmp(ggml_graph_node(padded->graph.sg.gf, n)->name,
                             "ds41_consecutive_mapped_attention") == 0;
-                    if (!post_emission_monotonic || !emitted_coordinates_match || q < 2 || q > 3)
+                    if (!post_emission_monotonic || !emitted_coordinates_match || q < 2 || q > 5)
                         assert(combined == 0);
                     else assert(combined == size_t(w.n_layer));
                     std::printf("padded-exact profile%d ratio%d q%d start%d monotonic%d coordinates%d combined%zu\n",
@@ -116,7 +125,7 @@ int main() {
                 // Explicit policy inputs must override the ambient option.
                 // Exercise raw/256-map boundaries and final-context cases on
                 // both independently built metadata topologies.
-                if (ratio <= 2) for (int start : {125, 126, 127, 128, 129, 253, 254, 255, 256, 257, 507}) {
+                if (ratio <= 4) for (int start : {125, 126, 127, 128, 129, 253, 254, 255, 256, 257, 507}) {
                     if (start + q > 512) continue;
                     std::vector<int64_t> at;
                     for (int t = 0; t < q; ++t) at.push_back(start + t);

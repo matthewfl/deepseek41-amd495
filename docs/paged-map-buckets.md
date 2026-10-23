@@ -70,4 +70,9 @@ checks both extent and emitted-row coordinate compatibility in addition to
 valid-history prefix compatibility. Unsupported combinations retain serial
 q1 attention operations. The CPU actual-graph fixture explicitly enables
 streaming WMMA and covers these padded exact geometries at both sides of raw,
-compressed-padding and final-context boundaries for q1..5 and ratios1/2.
+compressed-padding and final-context boundaries for q1..5 and ratios1/2/4.
+The ratio4 fixture uses the required double-width CSA pooling descriptors and
+includes q5 intervals with two compressor emissions. After enabling combined
+q4/q5 attention, the same test also checks combined-versus-serial topology at
+those widths: 330 padded exact families, 660 explicit policy families and 40
+CPU arena allocation oracles pass.
