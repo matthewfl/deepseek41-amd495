@@ -146,7 +146,8 @@ class MandatoryPrivatePhase final {
         return pinned_shared_owner<MandatoryPrivatePhase>(pool, bank, std::move(ticket));
     }
 };
-class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider {
+class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider,
+    public std::enable_shared_from_this<MandatoryWorkspaceCudaProvider> {
   public:
     using Bank = MandatoryWorkspaceBank;
     using Domain = Bank::Domain;
@@ -155,6 +156,13 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     std::shared_ptr<Bank> bank_;
     Bank::Ticket opaque_;
     std::shared_ptr<PinnedOwnerPool> metadata_pool_;
+    mutable std::mutex replay_mutex_;
+    bool replay_opaque_live_=false;
+    struct ReplayOpaquePermit {
+        std::shared_ptr<MandatoryWorkspaceCudaProvider> owner;
+        explicit ReplayOpaquePermit(std::shared_ptr<MandatoryWorkspaceCudaProvider> p):owner(std::move(p)){}
+        ~ReplayOpaquePermit(){std::lock_guard<std::mutex> lock(owner->replay_mutex_);owner->replay_opaque_live_=false;}
+    };
     struct Context {
         MandatoryWorkspaceCudaProvider *owner;
         Domain domain;
@@ -202,6 +210,20 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     std::shared_ptr<void> metadata_owner() const override { return metadata_pool_; }
     std::pmr::memory_resource *metadata_resource() const override {
         return metadata_pool_ ? metadata_pool_->resource() : nullptr;
+    }
+    bool eager_replay_opaque_live() const override {
+        std::lock_guard<std::mutex> lock(replay_mutex_);return replay_opaque_live_;
+    }
+    std::shared_ptr<const void> acquire_eager_replay_opaque(size_t bytes) override {
+        constexpr size_t cap=size_t(64)<<20;
+        std::lock_guard<std::mutex> lock(replay_mutex_);
+        if(!bytes || bytes>cap || !opaque_ || bytes>opaque_.bytes() || replay_opaque_live_ || bank_->snapshot().poisoned)
+            return {};
+        // Allocation is metadata-only. The permit subdivides opaque_, never
+        // invokes try_acquire and never raises the existing bank capacity.
+        auto permit=pinned_shared_owner<ReplayOpaquePermit>(metadata_pool_,shared_from_this());
+        replay_opaque_live_=true;
+        return permit;
     }
     class Scope {
         Context context_;
@@ -262,6 +284,8 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     }
     void context_destroyed() noexcept {
         try {
+            std::lock_guard<std::mutex> lock(replay_mutex_);
+            if(replay_opaque_live_) {bank_->poison();return;}
             if (opaque_)
                 bank_->retire_opaque_after_context_destroy(std::move(opaque_));
         } catch (...) {

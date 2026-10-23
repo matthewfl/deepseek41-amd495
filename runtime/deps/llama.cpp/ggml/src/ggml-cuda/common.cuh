@@ -1486,7 +1486,9 @@ struct ggml_cuda_stream_context {
     }
 };
 
+struct ggml_cuda_eager_replay_state;
 struct ggml_backend_cuda_context {
+    std::shared_ptr<ggml_cuda_eager_replay_state> eager_replay;
     int device;
     std::shared_ptr<ggml_cuda_expert_demand_provider> expert_demand;
     std::string name;

@@ -53,6 +53,11 @@ public:
     virtual ~ggml_cuda_workspace_provider() = default;
     virtual std::shared_ptr<void> metadata_owner()const{return {};}
     virtual std::pmr::memory_resource*metadata_resource()const{return nullptr;}
+    // Optional subdivision of an ALREADY reserved opaque runtime allowance.
+    // Not a physical-memory measurement or a new bank charge. One live permit
+    // owns the conservative GraphExec allowance through executable destruction.
+    virtual std::shared_ptr<const void> acquire_eager_replay_opaque(size_t) { return {}; }
+    virtual bool eager_replay_opaque_live() const { return false; }
     // nullptr or bad_alloc means admission failure BEFORE driver allocation.
     virtual std::unique_ptr<ggml_cuda_workspace_reservation> reserve(
         size_t bytes, ggml_cuda_workspace_kind kind) = 0;
