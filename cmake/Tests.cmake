@@ -284,3 +284,5 @@ ds41_cpu_test(ds41-cpu-roctx tests/runtime/check_cpu_roctx.cpp)
 
 ds41_cpu_test(ds41-output-view-lifetime tests/runtime/check_output_view_lifetime.cpp)
 target_link_libraries(ds41-output-view-lifetime PRIVATE ggml ggml-cpu)
+
+ds41_cpu_test(ds41-replay-draft-manifest tests/runtime/check_replay_draft_manifest.cpp)
