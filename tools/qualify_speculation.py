@@ -40,6 +40,8 @@ def main():
                         help='exact direct F16 reads for certified canonical indexer pages')
     parser.add_argument('--draft-vocab-candidates', type=int, choices=[0,1024,4096], default=0,
                         help='opt-in approximate draft shortlist; target verification stays strict')
+    parser.add_argument('--admitted-arena', type=int, choices=[0,1], default=0,
+                        help='experimental scratch arena within the existing admitted pool budget')
     parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
     parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
@@ -115,6 +117,7 @@ def main():
                LUCE_DS41_INDEXER_DIRECT_PAGED_B=str(args.direct_paged_indexer),
                GGML_CUDA_MLA_STREAM_WMMA_SPLITS=str(args.paged_attention_splits),
                LUCE_DS41_DRAFT_VOCAB_CANDIDATES=str(args.draft_vocab_candidates),
+               GGML_CUDA_EAGER_POOL_ARENA=str(args.admitted_arena),
                LUCE_DS41_DSPARK_REFERENCE_QAT=str(args.reference_qat),
                LUCE_DS41_DSPARK_REFERENCE_LINEAR=str(args.reference_linear),
                LUCE_DS41_DSPARK_INPUT_RMS=str(args.input_rms))
@@ -158,6 +161,7 @@ def main():
               'paged_attention_splits':args.paged_attention_splits,
               'direct_paged_indexer':args.direct_paged_indexer,
               'draft_vocab_candidates':args.draft_vocab_candidates,
+              'admitted_arena':args.admitted_arena,
               'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
               'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit, 'freeze_experts':args.freeze_experts,
               'candidates':args.candidates, 'command':command, 'concurrency':1,
