@@ -35,19 +35,33 @@ tensors were byte-identical. This is not a demonstrated full-serving gain;
 the variant has not been promoted. The target checkpoint and strict target
 verification remain unchanged.
 
-A new q3/native-drafter profile combined kernel-only SDK tracing with bounded
-user-CPU perf sampling and the existing fused router. Its first attempt failed
-before weight loading because exact adjacent VMM reservation failed. The retry
-completed, but **is excluded from baseline comparisons**: its launch mistakenly
-selected the binary indexer, and ordinary process memory swapped during startup
-(22.99 MB at readiness, 7.00 MB at the timed snapshot). The pressure guard
-correctly suspended promotions and replay; actual replay count was zero.
-The artifacts at `~/.cache/ds41-runs/decode17-q3-replay-router-cpu-kernel-profile-v2/`
-include an explicit `baseline-exclusion.json`. They can answer generic CPU-wait
-questions, not describe the current exact/replayed configuration. The next
-corrected profile requires exact indexer settings and swap-free runtime memory;
-pressure checks will not be weakened to obtain it. Instrumented rates remain
-diagnostic.
+The corrected exact-indexer profile has now completed at
+`~/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-profile-v1/`.
+It used on-fault process pinning, the fused router and kernel-only SDK tracing
+plus CPU sampling. GDB exited0, process swap was0 at readiness/timed/completion,
+and normal adaptive operation published76 versions by the timed snapshot.
+Actual HIP replay executed:6 captures,85 replays and0 fallbacks. This validates
+the pinning/replay combination, not throughput attainment: all instrumented
+rates remain diagnostic. The earlier binary-indexer/swap-affected profile remains
+excluded; its `baseline-exclusion.json` is retained.
+
+In the corrected profile, cold native decode used62 rounds averaging182.92ms
+wall and138.31ms kernel union. Named expert FFN kernels used47.09ms/round,
+including21.60ms compact gate/up and18.39ms compact down. Continued decode had
+a similar46.91ms named FFN budget. Native expert projections were only about
+3.3% of total GPU kernel time, so optimizing their empty-route overhead cannot
+close the remaining gap. These source-name sums do not establish critical path
+or separate target and draft ownership.
+
+The SDK/CPU profile also increases package CPU power: cold decode median CPU
+core power14.34W versus7.08W in the earlier normal q3 run; GPU clocks were1483
+versus1707MHz. Different output/roster trajectories prevent isolated causal TPS
+claims, but SDK HSA polling is a clear instrumentation caveat. A subsequent
+normal qualification will collect CPU-only samples **after** its timed requests,
+using the same loaded server, to distinguish application work from SDK overhead.
+[Replay-retirement audit](replay-retirement-q3-v2-audit.md) also corrects the
+interpretation of23 prior evictions: they count occupied signatures, including
+uncaptured warmups, rather than23 destroyed HIP executions.
 The completion notification remains withheld until both throughput targets
 and the qualification requirements below actually pass.
 
