@@ -3,11 +3,13 @@
 #include "common/mandatory_workspace_cuda_provider.h"
 #include "ggml-backend-impl.h"
 #include "ggml-cuda-eager-replay.h"
+#include "ggml-cuda/ds41-sample-layout.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <random>
 #include <vector>
 using namespace luce::common;
 namespace {
@@ -46,6 +48,70 @@ struct Graph {
  void invalidate(ggml_backend_t backend){ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(context),ggml_get_mem_size(context));}
  ~Graph(){invalidate(backend);ggml_backend_buffer_free(buffer);ggml_free(context);}
 };
+// Keep payload construction local and small; the maintained adaptive FFN
+// oracle uses the same official geometry and exact encoded block conventions.
+void check_dynamic_roster(ggml_backend_t backend) {
+ constexpr int D=5120,H=2304,E=6,R=6;
+ struct Payloads {
+  std::vector<void*> owned;std::vector<uint64_t> compact=std::vector<uint64_t>(6*E),native=compact;
+  Payloads(){
+   std::mt19937 rng(495);
+   auto upload=[&](std::vector<unsigned char> &v){void *p=nullptr;assert(hipMalloc(&p,v.size())==hipSuccess);assert(hipMemcpy(p,v.data(),v.size(),hipMemcpyHostToDevice)==hipSuccess);owned.push_back(p);return uint64_t(reinterpret_cast<uintptr_t>(p));};
+   for(int e=0;e<E;++e)for(int m=0;m<3;++m){
+    std::vector<unsigned char> bytes(size_t(D)*H/2),scales(size_t(D)*H/32,121);
+    for(auto &v:bytes)v=static_cast<unsigned char>(rng());
+    native[m*E+e]=upload(bytes);native[(m+3)*E+e]=upload(scales);
+    const auto type=m==2?GGML_TYPE_Q2_K:GGML_TYPE_IQ2_XXS;
+    bytes.resize(ggml_row_size(type,m==2?H:D)*(m==2?D:H));
+    for(auto &v:bytes)v=static_cast<unsigned char>(rng());
+    const auto scale=ggml_fp32_to_fp16(.002f);const size_t block=ggml_type_size(type);
+    for(size_t at=0;at<bytes.size();at+=block){std::memcpy(bytes.data()+at+(m==2?block-4:0),&scale,2);if(m==2)std::memcpy(bytes.data()+at+block-2,&scale,2);}
+    compact[m*E+e]=upload(bytes);
+   }
+  }
+  ~Payloads(){for(void *p:owned)assert(hipFree(p)==hipSuccess);}
+ } payloads;
+ auto stat=[&](){ggml_cuda_eager_replay_stats v{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&v));return v;};
+ auto proof=std::make_shared<const int>(29);
+ for(int q:{2,3,5}){
+  auto c=ggml_init({1u<<20,nullptr,true});assert(c);
+  auto x=ggml_new_tensor_2d(c,GGML_TYPE_F32,D,q),ids=ggml_new_tensor_2d(c,GGML_TYPE_I32,R,q);
+  auto weights=ggml_new_tensor_2d(c,GGML_TYPE_F32,R,q),shared=ggml_new_tensor_2d(c,GGML_TYPE_F32,D,q);
+  auto pointers=ggml_new_tensor_2d(c,GGML_TYPE_I64,E,6),formats=ggml_new_tensor_1d(c,GGML_TYPE_I8,E);
+  auto out=ggml_ds41_adaptive_ffn(c,x,ids,weights,pointers,formats,shared,H,10.f);
+  const size_t journal_words=2*E+sizeof(ds41_sample_tail)/8;
+  auto journal=ggml_new_tensor_1d(c,GGML_TYPE_I64,journal_words);ggml_ds41_adaptive_ffn_set_journal(out,journal);
+  auto g=ggml_new_graph(c);ggml_build_forward_expand(g,out);
+  auto buffer=ggml_backend_alloc_ctx_tensors_from_buft(c,ggml_backend_get_default_buffer_type(backend));assert(buffer);
+  std::vector<float> input(D*q),zero(input.size()),routes(R*q);std::vector<int32_t> selected(R*q);
+  for(size_t i=0;i<input.size();++i)input[i]=float(int(i%71)-35)*.001f;
+  for(int i=0;i<R*q;++i){selected[i]=i%E;routes[i]=(i%R+1)/21.f;}
+  ggml_backend_tensor_set(x,input.data(),0,input.size()*4);ggml_backend_tensor_set(shared,zero.data(),0,zero.size()*4);
+  ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);ggml_backend_tensor_set(weights,routes.data(),0,routes.size()*4);
+  auto state=[&](bool native){std::vector<uint8_t> format(E,native?4:16);const auto &p=native?payloads.native:payloads.compact;ggml_backend_tensor_set(pointers,p.data(),0,p.size()*8);ggml_backend_tensor_set(formats,format.data(),0,format.size());ggml_backend_tensor_memset(journal,0,0,journal_words*8);};
+  auto read=[&](){std::vector<float> v(input.size());ggml_backend_tensor_get(out,v.data(),0,v.size()*4);for(float f:v)assert(std::isfinite(f));return v;};
+  auto counts=[&](){std::vector<uint64_t> v(journal_words);ggml_backend_tensor_get(journal,v.data(),0,v.size()*8);return v;};
+  std::vector<std::vector<float>> reference;std::vector<std::vector<uint64_t>> reference_journal;
+  setenv("GGML_CUDA_EAGER_REPLAY","0",1);
+  for(bool native:{false,true}){state(native);assert(ggml_backend_graph_compute(backend,g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);reference.push_back(read());reference_journal.push_back(counts());}
+  assert(reference[0]!=reference[1]);setenv("GGML_CUDA_EAGER_REPLAY","1",1);
+  auto before=stat();
+  for(int round=0;round<7;++round){
+   // Warm/capture compact, then alternate promotion/demotion during actual
+   // replays. Addresses, tensor metadata and graph nodes remain unchanged.
+   bool native=round>=2 && round%2==0;state(native);
+   auto prior=stat();assert(ggml_backend_cuda_eager_replay_begin(backend,g,proof));
+   assert(ggml_backend_graph_compute(backend,g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);ggml_backend_cuda_eager_replay_end(backend);
+   auto actual=read();assert(!std::memcmp(actual.data(),reference[native].data(),actual.size()*4));assert(counts()==reference_journal[native]);
+   if(round>=2)assert(stat().replays>prior.replays);
+  }
+  auto after=stat();assert(after.captures>before.captures && after.replays>=before.replays+5);
+  ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(c),ggml_get_mem_size(c));
+  ggml_backend_buffer_free(buffer);ggml_free(c);
+  printf("PASS adaptive FFN replay q%d compact/native roster promotion/demotion bitexact output and journals, actual replay per transition\n",q);
+ }
+}
+
 }
 int main() {
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);
@@ -124,6 +190,7 @@ int main() {
   after=stats();assert(after.fallbacks>before.fallbacks && after.captures==before.captures);
   assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));g.invalidate(backend);
  }
+ check_dynamic_roster(backend);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));
  ggml_backend_free(backend);assert(ggml_backend_cuda_clear_workspace_provider(0,provider));
  provider->context_destroyed();assert(!bank->snapshot().used);
