@@ -78,3 +78,20 @@ The implementation passed a compile-command-matched host syntax check. It has
 not yet been linked or executed with a full model; prefix admission/capture,
 restoration, wide width admission and strict stream equivalence must be checked
 on the first real run. No full-model load was performed to develop the harness.
+
+Final reporting distinguishes a completed token/timing comparison from verified
+publication counters. `serving_metrics_json()` exposes the registry's cached
+owner snapshot only after the serialized owner publishes that snapshot (for
+example at an idle-maintenance boundary or a version publication). This native
+harness has no HTTP idle-owner loop, so a missing `owner` with
+`owner_snapshot_valid=false` can occur even with a correctly attached adaptive
+runtime. The benchmark does not trigger idle GPU work to manufacture telemetry.
+
+Completed cases and raw final backend metrics are saved before validation.
+Missing/malformed owner counters yield `publications_unchanged=null`, explicit
+`publication_verification=unavailable_owner_snapshot`, and exit 2. Token/timing
+validity is reported separately; full `valid_comparison` stays false until zero
+publications can actually be verified. Nonzero counters or a token mismatch
+exit 1; a completed matching comparison with observed zero counters exits 0.
+Every result remains `headline_eligible=false`: normal HTTP qualification with
+adaptive publication enabled is a separate measurement.

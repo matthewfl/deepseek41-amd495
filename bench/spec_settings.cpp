@@ -1,5 +1,6 @@
 // One loaded serving backend, one captured prefix, quiescent settings changes.
 #include "deepseek4/deepseek4_backend.h"
+#include "spec_settings_report.h"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <algorithm>
@@ -153,11 +154,12 @@ int main(int argc, char **argv) try {
         save();
     }
     report["final_backend"]=json::parse(backend.serving_metrics_json());
-    const auto &owner=report["final_backend"].at("owner");
-    report["publications_unchanged"]=owner.at("published")==0 && owner.at("compact_published")==0;
+    report["execution_completed"]=true;
     report["all_tokens_equal"]=token_equal;
-    report["valid_comparison"]=token_equal && report["publications_unchanged"].get<bool>();
+    save(); // Preserve completed cases and raw metrics before interpreting telemetry.
+    const int status=finalize_spec_settings_report(report,token_equal);
     engine->discard_prefix_store(checkpoint);
     save();
-    return report["valid_comparison"].get<bool>()?0:1;
+    if(status==2) std::cerr << "[settings-bench] timing comparison complete; owner publication counters unavailable\n";
+    return status;
 } catch (const std::exception &error) { std::cerr << "[settings-bench] " << error.what() << '\n'; return 1; }
