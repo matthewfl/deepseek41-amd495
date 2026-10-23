@@ -446,3 +446,42 @@ library SHA256 values match the artifacts checked after completion. The run is
 headline-eligible, with a passing functionality gate and failing decode gate.
 Different acceptance streams and adaptive rosters prevent attributing a causal
 speedup or slowdown to the arena by comparison with the legacy-allocator run.
+
+## Normal q3 replay attempt: eager fallback only
+
+The unprofiled normal HTTP run at
+`~/.cache/ds41-runs/decode17-normal-eager-replay-q3-v1/` completed all requests
+with GDB exit0 and functionality passed. It ran from clean source67db478,
+2026-10-23T15:32:23.596195Z through15:39:55.106425Z.
+[Compact evidence](measurements/decode17-q3-replay-fallback-normal-2026-10-23.json)
+records exact case clocks, configuration, artifact hashes and ownership evidence.
+
+| Request | Sustained decode TPS | Draft acceptance |
+| --- | ---: | ---: |
+| Cold65,536-token prompt,128 outputs |14.3263|61.947%|
+| Cached continuation,64 outputs |11.8208|45.455%|
+
+Complete uncached prefill was508.6015TPS, above500TPS. Both decode requests
+remain below17TPS, so the joint target is false. Continuation reused65,663
+cached tokens and prefilled9 new tokens. Normal adaptive publication remained
+active:97 publications,86 hot versions,1,616,855,040 hot bytes and zero load
+failures. Readiness/completion process swap waszero. All four recorded executable/
+library SHA256 values match the artifacts checked after completion.
+
+**No HIP replay executed in this run.** Although the optional flag was1,
+the terminal backend summary reports captures0, replays0, warmups26,
+key_misses115 and fallbacks89, with6936 graph nodes and last fallback
+`signature_admission`. Logs show pinned metadata allocation denials requesting
+4,879,424 or4,941,824 bytes while held metadata was about11,891,296 bytes
+against a16,773,120-byte capacity. The admitted metadata pool refused the large
+signature allocation; the optional mechanism preserved serving through eager
+fallback. These timings therefore do not demonstrate any replay speedup.
+
+The strict configuration was fixedq3, ratio1.0 acceptance, exact indexer,
+direct paged scoring, HEAD1/split5 attention,1024 greedy draft candidates,
+reference linear1, inputRMS0, referenceQAT0, map buckets1 and arena1.
+Acceptance audit, adaptive/confidence width and expert freezing wereoff.
+The run is unprofiled/headline-eligible but fails the decode gate. Different
+acceptance streams and adaptive rosters prevent attributing a causal gain to
+this configuration versus earlier runs. Signature footprint/cache corrections
+need separate tests and an actual capture/replay count before qualification.
