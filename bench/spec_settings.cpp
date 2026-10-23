@@ -1,0 +1,135 @@
+// One loaded serving backend, one captured prefix, quiescent settings changes.
+#include "deepseek4/deepseek4_backend.h"
+#include <nlohmann/json.hpp>
+#include <chrono>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+using namespace luce::common;
+using json = nlohmann::json;
+using Clock = std::chrono::steady_clock;
+static void require(bool value, const std::string &message) {
+    if (!value) throw std::runtime_error(message);
+}
+static void setting(const char *name, const char *value) {
+    require(setenv(name, value, 1) == 0, std::string("setenv ") + name);
+}
+struct Mode { const char *name, *width, *adaptive; };
+static json run(SeqEngine &engine, const std::vector<int32_t> &prompt,
+                PrefixStoreRef checkpoint, bool capture, int outputs, uint64_t request) {
+    SamplerCfg sampler; sampler.temp = 0; sampler.top_k = 0;
+    PrefixStorePlan prefix;
+    prefix.restore_points = {checkpoint.tokens};
+    if (capture) prefix.capture = {request, checkpoint};
+    else prefix.restore = checkpoint;
+    const auto begin = Clock::now();
+    const auto admitted = engine.admit_with_prefix(request, prompt, sampler, prefix);
+    require(admitted.status == SeqEngine::AdmitResult::Status::admitted, "admission: " + admitted.error);
+    const int slot = admitted.slot;
+    struct Retire { SeqEngine &engine; int slot; ~Retire() { engine.retire(slot); } } retire{engine,slot};
+    if (!capture) require(admitted.prefix_store.restored == checkpoint, "checkpoint not restored");
+    bool saved = false;
+    int32_t pending = -1;
+    for (;;) {
+        SeqEngine::StepPlan plan;
+        const auto limits = engine.step_plan_limits(0);
+        plan.prefills.push_back({slot, limits.max_prefill_tokens_per_sequence});
+        const auto result = engine.step(plan);
+        require(result.ok(), "prefill: " + result.error);
+        require(result.prefills.size() == 1, "prefill output count");
+        const auto &out = result.prefills[0];
+        require(out.status != SeqEngine::PrefillOutput::Status::failed, "prefill: " + out.error);
+        if (out.prefix_store.status == PrefixStoreEvent::Status::failed)
+            throw std::runtime_error("capture: " + out.prefix_store.error);
+        saved |= out.prefix_store.status == PrefixStoreEvent::Status::saved;
+        if (out.status == SeqEngine::PrefillOutput::Status::completed) { pending = out.token; break; }
+    }
+    require(!capture || saved, "checkpoint capture missing");
+    const auto decode_begin = Clock::now();
+    std::vector<int32_t> tokens{pending};
+    json rounds = json::array();
+    uint64_t accepted = 0, proposed = 0;
+    while (int(tokens.size()) < outputs) {
+        SeqEngine::StepPlan plan;
+        plan.decode.push_back({slot, pending, true, outputs - int(tokens.size())});
+        require(engine.reserve_decode(plan), "decode capacity");
+        const auto step_begin = Clock::now();
+        const auto result = engine.step(plan);
+        const double seconds = std::chrono::duration<double>(Clock::now()-step_begin).count();
+        require(result.ok(), "decode: " + result.error);
+        require(result.decode.size() == 1, "decode output count");
+        const auto &out = result.decode[0];
+        require(!out.failed, "decode: " + out.error);
+        tokens.insert(tokens.end(), out.committed_tokens.begin(), out.committed_tokens.end());
+        tokens.push_back(out.token); pending = out.token;
+        accepted += out.spec_accepted; proposed += out.spec_proposed;
+        rounds.push_back({{"seconds",seconds},{"outputs",out.committed_tokens.size()+1},
+                          {"accepted",out.spec_accepted},{"proposed",out.spec_proposed}});
+    }
+    const double decode_s = std::chrono::duration<double>(Clock::now()-decode_begin).count();
+    return {{"request",request},{"restored_prefix",admitted.prefix_store.restored.tokens},
+            {"prefill_s",std::chrono::duration<double>(decode_begin-begin).count()},
+            {"decode_s",decode_s},{"sustained_tps",outputs>1?(tokens.size()-1)/decode_s:0.0},
+            {"outputs_per_round",rounds.empty()?0.0:double(tokens.size()-1)/rounds.size()},
+            {"accepted",accepted},{"proposed",proposed},{"tokens",tokens},{"rounds",rounds}};
+}
+int main(int argc, char **argv) try {
+    if (argc != 5) {
+        std::cerr << "Usage: ds41-bench-spec-settings MODEL DRAFT INPUT.json OUTPUT.json\n"
+                     "Input: {tokens:[...], prefix_tokens:65536, outputs:128, repeats:2}.\n"
+                     "Supply normal serving executor environment; this tool freezes autopromotion.\n";
+        return 2;
+    }
+    json input; { std::ifstream file(argv[3]); require(bool(file),"input open"); file >> input; }
+    const auto prompt = input.at("tokens").get<std::vector<int32_t>>();
+    const int prefix_tokens = input.value("prefix_tokens",65536), outputs = input.value("outputs",128), repeats = input.value("repeats",2);
+    require(prefix_tokens > 0 && prefix_tokens < int(prompt.size()), "require a nonempty suffix after prefix");
+    require(outputs >= 2 && outputs <= 1024 && repeats >= 1 && repeats <= 10, "invalid bounded output/repeat count");
+    setting("LUCE_DS41_AUTOPROMOTE","0");
+    setting("LUCE_DS41_CAPTURE_SAMPLES","1");
+    setting("LUCE_DS41_SPEC_MIN_PROB_RATIO","1");
+    setting("LUCE_DS4_SPEC_Q","3"); setting("LUCE_DS4_ADAPTIVE_WIDTH","0"); setting("LUCE_DS4_CONFIDENCE_WIDTH","0");
+    DeepSeek4BackendConfig config;
+    config.model_path=argv[1]; config.draft_path=argv[2];
+    config.device.backend=PlacementBackend::Hip; config.device.gpu=0;
+    config.draft_device=config.device; config.max_ctx=73728; config.device.max_ctx=config.max_ctx;
+    config.chunk=8192; config.prefill_mode=PrefillAttentionMode::Dense;
+    config.fused_decode=true; config.paged_attention=true; config.max_concurrency=2;
+    DeepSeek4Backend backend(config);
+    require(backend.init(), "backend initialization");
+    auto *engine=backend.seq_engine();
+    require(engine && engine->supports_prefix_store(), "paged prefix engine required");
+    require(prompt.size()+outputs+8 < size_t(engine->max_context()), "context bound");
+    const PrefixStoreRef checkpoint{1,prefix_tokens};
+    json report={{"model",argv[1]},{"draft",argv[2]},{"input",argv[3]},
+                 {"comparison_only_frozen_publications",true},{"strict_greedy",true},
+                 {"cases",json::array()}};
+    report["capture"]=run(*engine,prompt,checkpoint,true,2,1000);
+    const Mode modes[]={{"fixed3","3","0"},{"fixed4","4","0"},{"fixed5","5","0"},{"adaptive5-no-confidence","5","1"}};
+    std::vector<int32_t> reference;
+    bool token_equal=true;
+    auto save=[&] { std::ofstream file(argv[4]); require(bool(file),"output open"); file << report.dump(2) << '\n'; };
+    for(int repeat=0;repeat<repeats;++repeat) for(int pos=0;pos<4;++pos) {
+        const auto &mode=modes[repeat%2?3-pos:pos];
+        setting("LUCE_DS4_SPEC_Q",mode.width); setting("LUCE_DS4_ADAPTIVE_WIDTH",mode.adaptive);
+        auto result=run(*engine,prompt,checkpoint,false,outputs,2000+repeat*4+pos);
+        result["mode"]=mode.name; result["repeat"]=repeat;
+        const auto tokens=result.at("tokens").get<std::vector<int32_t>>();
+        if(reference.empty()) reference=tokens;
+        const bool equal=tokens==reference; token_equal &= equal;
+        result["tokens_equal_first_fixed3"]=equal;
+        report["cases"].push_back(std::move(result));
+        std::cerr << "[settings-bench] " << mode.name << " repeat=" << repeat << " "
+                  << report["cases"].back().at("sustained_tps") << " TPS equal=" << equal << '\n';
+        save();
+    }
+    report["final_backend"]=json::parse(backend.serving_metrics_json());
+    const auto &owner=report["final_backend"].at("owner");
+    report["publications_unchanged"]=owner.at("published")==0 && owner.at("compact_published")==0;
+    report["all_tokens_equal"]=token_equal;
+    report["valid_comparison"]=token_equal && report["publications_unchanged"].get<bool>();
+    engine->discard_prefix_store(checkpoint);
+    save();
+    return report["valid_comparison"].get<bool>()?0:1;
+} catch (const std::exception &error) { std::cerr << "[settings-bench] " << error.what() << '\n'; return 1; }

@@ -1,0 +1,59 @@
+# One-load speculation settings comparison
+
+`ds41-bench-spec-settings` loads the real paged serving backend once and uses
+its public `SeqEngine` prefix-store and scheduler-step APIs. It is an offline
+comparison, not an HTTP throughput qualification or a new serving interface.
+
+Build the optional benchmark target in an isolated build, serializing with the
+shared GPU/package-power lock and limiting parallelism to 32. Execute under the
+same lock, with the normal serving executor environment (including prepared
+expert paths, binary vocabulary choice and corrected drafter arithmetic).
+The executable takes four positional arguments:
+
+```text
+ds41-bench-spec-settings MODEL.gguf DRAFT.gguf INPUT.json OUTPUT.json
+```
+
+Input uses exact tokenizer-produced IDs, avoiding chat-template differences:
+
+```json
+{"tokens":[1,2,3,4,5],"prefix_tokens":4,"outputs":128,"repeats":2}
+```
+
+For the intended comparison set `prefix_tokens` to 65536 and provide the full
+continuation prompt, including at least one token after that prefix. No EOS
+policy is applied: every case emits the requested bounded count. The configured
+context is 73728, internal prefill chunk 8192 and slots two, with one live case.
+The prefill mode is Dense, matching the existing HTTP qualification recipe.
+
+The capture request computes the full prompt and saves a checkpoint at the
+specified cut. It emits two warmup tokens and retires. Every measured case then
+restores the same independent checkpoint and computes the identical suffix.
+Target KV, recurrent state and feature tail are restored by the serving prefix
+protocol; retirement resets the slot's MTP session. Existing width environment
+variables change only between those quiescent requests. Measurements alternate
+fixed3/fixed4/fixed5/adaptive5-no-confidence, reversing order on odd repeats.
+The shared controller's context-banded measured cost memory remains alive as in
+serving; each request gets fresh acceptance state. Consequently the first
+adaptive case includes controller cost exploration, and repeated cases can use
+learned costs. Report both repeats rather than silently dropping the first.
+
+The tool forces existing `LUCE_DS41_AUTOPROMOTE=0` for comparison only, keeps
+sample collection enabled, and sets strict greedy acceptance ratio to 1. It
+retains normal routing/sample collection and does not disable adaptive expert
+ownership. Final owner `published` and `compact_published` counters must both
+remain zero. Ordinary HTTP qualification must separately run with normal
+publications enabled.
+
+Each round records elapsed seconds, returned outputs, accepted and proposed
+speculative positions. Sustained TPS excludes the first output from prefill;
+restore/suffix time is recorded separately. Full token IDs are compared against
+the first fixed3 case. Changed token streams or any published versions mark
+`valid_comparison=false` and exit nonzero. This detects a mismatch; it does not
+by itself prove broad model quality. Report is saved after each completed case,
+then finalized with backend metrics and validity. Runtime failures exit nonzero.
+
+The implementation passed a compile-command-matched host syntax check. It has
+not yet been linked or executed with a full model; prefix admission/capture,
+restoration, wide width admission and strict stream equivalence must be checked
+on the first real run. No full-model load was performed to develop the harness.
