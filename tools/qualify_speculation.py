@@ -30,6 +30,7 @@ def main():
     parser.add_argument('--adaptive-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
+    parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
     parser.add_argument('--candidates', type=int, default=16384)
     parser.add_argument('--output', type=Path, required=True)
@@ -70,6 +71,7 @@ def main():
                LUCE_DS4_ADAPTIVE_WIDTH=str(args.adaptive_width),
                LUCE_DS4_CONFIDENCE_WIDTH=str(args.confidence_width),
                LUCE_DS41_DSPARK_REFERENCE_QAT=str(args.reference_qat),
+               LUCE_DS41_DSPARK_REFERENCE_LINEAR=str(args.reference_linear),
                LUCE_DS41_DSPARK_INPUT_RMS=str(args.input_rms))
     if args.capture_indexer:
         capture = args.capture_indexer.expanduser().resolve()
@@ -88,7 +90,7 @@ def main():
     record = {'started_utc':datetime.now(timezone.utc).isoformat(), 'mode':args.mode,
               'spec_width_cap':args.spec_width, 'adaptive_width':args.adaptive_width,
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
-              'input_rms':args.input_rms,
+              'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
               'candidates':args.candidates, 'command':command, 'concurrency':1,
               'configured_slots':2, 'context_capacity':73728,
               'git_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
