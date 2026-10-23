@@ -26,6 +26,7 @@
 #include "deepseek4_dspark_target.h"
 #include "deepseek4_dspark_session.h"
 #include "dspark_request_progress.h"
+#include "dspark_reference_capture.h"
 #include "thinking_budget.h"
 #include "deepseek4_internal.h"
 #include "cluster/cluster_decision_hooks.h"
@@ -1741,13 +1742,21 @@ void DSparkSerialSession::Impl::numerical_round() {
                 break;
             }
 
+            ds41_draft_diagnostic::Capture diagnostic(
+                ctx_len > 0 ? feature_data() : nullptr, ctx_len,
+                drafter.n_target_layers, n_embd, noise_embed.data(),
+                noise_ids.data(), block, pos, drafter.capture_layer_ids,
+                ggml_type_name(drafter.main_proj->type));
             // Drafter forward -> block normed hidden states.
             const bool draft_ok = deepseek4_dspark_draft_forward(
                 drafter_backend,
                 drafter, noise_embed.data(),
                 ctx_len > 0 ? feature_data() : nullptr,
                 ctx_len, pos, local_hidden.span(),
-                use_confidence_width ? confidence_hidden.span() : DSparkSpan<float>{});
+                (use_confidence_width || diagnostic.active())
+                    ? confidence_hidden.span() : DSparkSpan<float>{});
+            diagnostic.finish(local_hidden.data(), confidence_hidden.data(),
+                              size_t(block) * n_embd, draft_ok);
             if (!draft_ok) {
                 std::fprintf(stderr, "[ds4-spec] drafter forward failed\n");
                 ok = false;
