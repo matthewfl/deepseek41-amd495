@@ -55,6 +55,7 @@
 #include "ggml-cuda/ds41-adaptive-ffn.cuh"
 #include "ggml-cuda/rocmfp3_mix.cuh"
 #include "ggml-cuda/mxfp8.cuh"
+#include "ggml-cuda/ds41-dense-capture.cuh"
 #include "ggml-cuda/rocmfp2_mix.cuh"
 #include "ggml-cuda/norm.cuh"
 #include "ggml-cuda/opt-step-adamw.cuh"
@@ -5285,6 +5286,7 @@ static bool ggml_cuda_cluster_capture_allowed() {
 }
 
 static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
+    if (ggml_cuda_ds41_dense_capture_enabled()) return false;
 
     bool use_cuda_graph = true;
     static const bool mmid_telemetry = []() {
@@ -7248,6 +7250,7 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                     GGML_LOG_ERROR("%s: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
                 }
                 GGML_ASSERT(ok);
+                ggml_cuda_ds41_dense_capture(*cuda_ctx, node);
 
                 if (!is_concurrent_event_active) {
                     try_launch_concurrent_event(node);
@@ -8133,7 +8136,7 @@ bool ggml_backend_cuda_eager_replay_begin(ggml_backend_t backend,ggml_cgraph *gr
         if(state.armed_graph || state.in_compute) {state.fallback("nested_scope");return false;}
         if(!resident_lease) {state.fallback("missing_resident_lease");return false;}
         const char *capture=std::getenv("LUCE_DS41_INDEXER_CAPTURE_DIR");
-        if((capture && *capture) || ggml_cuda_trace.installed.load(std::memory_order_acquire)) {
+        if((capture && *capture) || ggml_cuda_ds41_dense_capture_enabled() || ggml_cuda_trace.installed.load(std::memory_order_acquire)) {
             // Host arm files/readback and per-node observer callbacks must run
             // on every eager dispatch; executable replay cannot reproduce them.
             state.fallback("host_diagnostic_capture");return false;
