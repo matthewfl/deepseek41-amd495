@@ -60,10 +60,30 @@ not be described as HIP replay. This work is under investigation, not a proven
 speedup.
 
 The fresh baseline trace uses the current native binary with reference MTP q3,
-exact indexer, binary vocabulary and normal adaptive residency. It is running
-under GDB/rocprof with GPU, API and ROCTX tracing. Raw evidence is being written
-to `~/.cache/ds41-runs/decode17-baseline-profile/`. The headline threshold gate
+exact indexer, binary vocabulary and normal adaptive residency. It completed all three HTTP requests
+under GDB/rocprof with GPU, API and ROCTX tracing. The profiler wrapper chained
+SIGTERM after flushing, giving GDB exit255 rather than clean server shutdown;
+this is diagnostic evidence only, not a passing qualification. Process swap was
+zero. Raw evidence is under `~/.cache/ds41-runs/decode17-baseline-profile/`. The headline threshold gate
 explicitly rejects instrumented runs as proof of goal achievement.
+
+SDK timestamp bracketing independently verified `CLOCK_MONOTONIC`, not the
+also-recorded raw clock. The joined analysis uses that verified domain. Across
+60 cold speculative rounds the mean wall cost is233.3ms and GPU kernel union
+177.0ms; 31 continued rounds average227.6ms wall and174.8ms GPU. These instrumented
+figures include tracing overhead and cannot be converted into headline TPS with
+a uniform correction. Dominant cold GPU dispatch costs per round are53.5ms
+linear,52.6ms routed FFN,29.7ms attention and14.6ms indexer. CPU graph reuse and
+compact FFN are therefore primary integration candidates; WMMA attention is
+already active. The full joined JSON is
+`~/.cache/ds41-runs/decode17-baseline-profile/analysis.json`.
+
+The graph map bucket candidate passes143 bit-identical output comparisons,
+long64K q1..5 rollback/continuation and metadata topology/allocation checks. It
+remains opt-in until integrated performance/quality qualification. An exact
+nativeFP4 U32 extraction improvement is integrated; its measured native pipeline
+saving is only4–8%, and native work is a small share of this trace. Compact FFN
+down-projection is the more important ongoing kernel experiment.
 
 The goal remains active until both rates and quality/function requirements are
 verified. Send `~/notify-matthew.sh` only after completion; no automatic launch

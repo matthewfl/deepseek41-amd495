@@ -8,6 +8,7 @@ import argparse
 from dataclasses import replace
 from datetime import datetime, timezone
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -57,6 +58,10 @@ def main():
         parser.error('capture-after-deltas must be in 0..128')
     if not 512 <= args.candidates <= 16384:
         parser.error('candidates must be in 512..16384')
+    if not math.isfinite(args.decode_target) or args.decode_target <= 0:
+        parser.error('decode-target must be finite and positive')
+    if not math.isfinite(args.prefill_target) or args.prefill_target < 0:
+        parser.error('prefill-target must be finite and nonnegative')
     out = args.output.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out/'provenance.json').exists():
@@ -103,7 +108,7 @@ def main():
         if not (sdk/'bin/rocprofv3').is_file(): parser.error('missing profile-sdk/bin/rocprofv3')
         env['LD_LIBRARY_PATH'] = '/opt/rocm/lib'
         application = ['/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),
-            '--sys-trace','--output-format','csv','--output-directory',str(out/'profile'),
+            '--sys-trace','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'profile'),
             '--output-file','server','--'] + application
     command = ['gdb','--batch','--return-child-result',
                '-ex','set pagination off','-ex','set auto-solib-add off',
@@ -311,7 +316,7 @@ def main():
                 record['decode_target_met']=len(timed)==2 and all(
                     r['post_prefill_decode_tokens_per_s'] >= args.decode_target for r in timed)
                 record['prefill_target_met']=cold['prefill_tokens_per_s'] >= args.prefill_target
-                record['headline_eligible']=not args.profile_sdk and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
+                record['headline_eligible']=not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
                 record['target_met']=record['headline_eligible'] and record['decode_target_met'] and record['prefill_target_met']
                 record['passed']=True
             finally:
