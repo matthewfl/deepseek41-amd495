@@ -26,6 +26,7 @@
 #include "deepseek4_dspark_target.h"
 #include "deepseek4_dspark_session.h"
 #include "dspark_request_progress.h"
+#include "dspark_greedy_accept.h"
 #include "dspark_reference_capture.h"
 #include "thinking_budget.h"
 #include "deepseek4_internal.h"
@@ -1262,6 +1263,9 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     std::vector<int32_t> noise_ids, draft_tok, tgt_am, round_tokens;
     std::vector<float> draft_confidence, step_confidence;
     DSparkFloatBuffer spec_logits;
+    DSparkGreedyAcceptance greedy_acceptance;
+    bool acceptance_audit=false;
+    uint64_t near_examined=0, near_extra=0, near_rejected=0;
     std::vector<BoundedHostBuffer<std::pair<float,int>>> spec_rows;
     std::array<SamplerDistributionWorkspace,5> sampling_workspace;
     std::vector<BoundedHostBuffer<int32_t>> spec_hist;
@@ -1303,6 +1307,13 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
 bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, int win_len) {
     if (initialized) throw std::logic_error("DSpark session already initialized");
     n_embd = target_w.n_embd;
+    if (const char * value = std::getenv("LUCE_DS41_SPEC_MIN_PROB_RATIO")) {
+        char * end = nullptr;
+        const double ratio = std::strtod(value, &end);
+        if (!*value || !end || *end) throw std::invalid_argument("invalid speculation_min_probability_ratio");
+        greedy_acceptance = DSparkGreedyAcceptance(ratio);
+    }
+    acceptance_audit = spec_env_flag("LUCE_DS41_SPEC_ACCEPT_AUDIT");
     // Cluster lockstep. Only a real
     // head/worker hook changes behaviour.
     cluster_spec = cluster_hooks && cluster_hooks->is_cluster();
@@ -1584,7 +1595,12 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
             workspace.counts.bind(source.counts);
         }
     }
-    if (sampling) target.set_keep_logits(true);   // verify returns every row's logits
+    // Reuse the admitted, pinned full-logit path. Approximate acceptance is
+    // greedy-only; probabilistic sampling keeps its exact acceptance rule.
+    if (sampling || greedy_acceptance.approximate() || acceptance_audit) target.set_keep_logits(true);
+    if (greedy_acceptance.approximate()) std::fprintf(stderr,
+        "[ds4-spec-near] enabled=%d minimum_ratio=%.8g greedy_only=1 full_logits=1\n",
+        sampling ? 0 : 1, greedy_acceptance.minimum_ratio);
     run_t0 = SpecClock::now();
 
     // LUCE_CLUSTER_DRAFT_VOCAB_SPLIT=1 (two ranks): the draft head reads the
@@ -2132,9 +2148,34 @@ void DSparkSerialSession::Impl::numerical_round() {
             bonus = step.bonus;
             tm_sample += spec_ms_since(t0);
         } else {
+            const bool inspect_logits = greedy_acceptance.approximate() || acceptance_audit;
+            if (inspect_logits && !target.read_verify_logits_buffer(q, spec_logits)) {
+                undo_verify();
+                std::fprintf(stderr, "[ds4-spec] near-tie verify logits unavailable\n");
+                ok = false;
+                break;
+            }
             for (int i = 0; i < q - 1; i++) {
-                if (draft_tok[i + 1] == tgt_am[i]) accept++;
-                else break;
+                const int proposal = draft_tok[i + 1], top1 = tgt_am[i];
+                bool keep = proposal == top1;
+                if (inspect_logits && !keep) {
+                    if (proposal < 0 || proposal >= target_w.n_vocab || top1 < 0 || top1 >= target_w.n_vocab) {
+                        undo_verify();
+                        throw std::runtime_error("near-tie candidate outside vocabulary");
+                    }
+                    const float * row = spec_logits.data() + size_t(i) * target_w.n_vocab;
+                    keep = greedy_acceptance.accepts(proposal, top1, row[proposal], row[top1]);
+                    ++near_examined;
+                    if (acceptance_audit) {
+                        int rank = 1;
+                        for (int v = 0; v < target_w.n_vocab; ++v) if (row[v] > row[proposal]) ++rank;
+                        const double gap = double(row[top1]) - row[proposal];
+                        std::fprintf(stderr, "[ds4-spec-near-row] step=%ld pos=%d row=%d proposal=%d top1=%d rank=%d gap=%.9g ratio=%.9g kept=%d\n",
+                            steps, pos, i, proposal, top1, rank, gap, std::exp(-gap), int(keep));
+                    }
+                    if (!keep) ++near_rejected;
+                }
+                if (keep) accept++; else break;
             }
             bonus = tgt_am[accept - 1];                       // target's token at the accept point
         }
@@ -2210,6 +2251,9 @@ void DSparkSerialSession::Impl::numerical_round() {
             }
         }
         const bool close_bonus = !budget_was_forced && budget.forced_close();
+        // Count only candidates retained after output budget/EOS handling.
+        if (!forcing && !sampling && greedy_acceptance.approximate())
+            for (int i = 1; i < accept; ++i) if (draft_tok[i] != tgt_am[i-1]) ++near_extra;
         const int matched = accept - 1;                       // accepted candidates
         const int commit_pos = pos + accept;                  // seed + accepted candidates in KV
 
@@ -2496,6 +2540,10 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
                  steps ? (double) offered_sum / steps : 0.0, q_cap,
                  (int) full_snap, sampling ? 1 : 0,
                  steps ? tm_sample / steps : 0.0);
+    if (greedy_acceptance.approximate() || acceptance_audit) std::fprintf(stderr,
+        "[ds4-spec-near-summary] minimum_ratio=%.8g mismatches=%llu extra_kept=%llu rejected=%llu\n",
+        greedy_acceptance.minimum_ratio, (unsigned long long)near_examined,
+        (unsigned long long)near_extra, (unsigned long long)near_rejected);
     if (width_controller.enabled()) {
         std::fprintf(
             stderr,

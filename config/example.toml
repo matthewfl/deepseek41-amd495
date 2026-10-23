@@ -8,6 +8,11 @@ hot_index = ""
 # Optional DSpark speculation; qualified with up to two serving slots.
 # The server prepares the draft from the same official checkpoint.
 mtp = false
+# Experimental approximate greedy acceptance; 1.0 preserves exact greedy.
+# E.g. 0.95 accepts a draft with >=95% of the top token's probability.
+# Requires mtp=true; only applies to greedy requests, never sampled requests.
+# Uses full vocabulary logits; may cost more time than extra acceptance saves.
+speculation_min_probability_ratio = 1.0
 # Approximate binary shortlist + original BF16 rerank for eligible greedy verification.
 # Full-logit consumers remain exact. Set exact to disable the approximation.
 vocab_lookup = "binary"

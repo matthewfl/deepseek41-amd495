@@ -32,6 +32,8 @@ def main():
     parser.add_argument('--reference-qat', type=int, choices=[0,1], default=0)
     parser.add_argument('--reference-linear', type=int, choices=[0,1], default=0)
     parser.add_argument('--input-rms', type=int, choices=[0,1], default=1)
+    parser.add_argument('--minimum-probability-ratio', type=float, default=1.0)
+    parser.add_argument('--acceptance-audit', action='store_true', help='full-logit mismatch ranks; includes readback overhead')
     parser.add_argument('--candidates', type=int, default=16384)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--port', type=int, default=8146)
@@ -58,14 +60,18 @@ def main():
     binary = (ROOT/'build/server/ds41-server').resolve()
     config = replace(ServerConfig.read(args.config), host='127.0.0.1', port=args.port,
                      context=73728, chunk=8192, threads=32, concurrency=2,
-                     mtp=True, vocab_lookup='binary', indexer_lookup=args.mode,
+                     mtp=True, speculation_min_probability_ratio=args.minimum_probability_ratio, vocab_lookup='binary', indexer_lookup=args.mode,
                      indexer_candidates=args.candidates)
     config = config.prepared(binary.parent/'ds41-checkpoint-converter')
     config.check_inputs(binary)
     with socket.socket() as probe:
         if probe.connect_ex((config.host, config.port)) == 0:
             parser.error('benchmark port is occupied')
+    if not 0 < args.minimum_probability_ratio <= 1:
+        parser.error('minimum-probability-ratio must be in (0,1]')
     env = config.environment(dict(os.environ))
+    if args.acceptance_audit:
+        env['LUCE_DS41_SPEC_ACCEPT_AUDIT'] = '1'
     if args.capture_draft:
         draft_capture = args.capture_draft.expanduser().resolve()
         draft_capture.mkdir(parents=True, exist_ok=True)
@@ -97,6 +103,7 @@ def main():
               'spec_width_cap':args.spec_width, 'adaptive_width':args.adaptive_width,
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
               'input_rms':args.input_rms, 'reference_linear':args.reference_linear,
+              'minimum_probability_ratio':args.minimum_probability_ratio, 'acceptance_audit':args.acceptance_audit,
               'candidates':args.candidates, 'command':command, 'concurrency':1,
               'configured_slots':2, 'context_capacity':73728,
               'git_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),

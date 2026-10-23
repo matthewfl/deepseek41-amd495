@@ -85,6 +85,19 @@ class ServerConfigTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "indexer_candidates"):
                 self.load(base + f'indexer_candidates={value}\n')
 
+    def test_near_tie_acceptance_is_explicit_validated_and_greedy_only(self):
+        base = '[model]\ncheckpoint="weights"\n'
+        self.assertEqual(self.load(base).speculation_min_probability_ratio, 1.0)
+        for ratio in (1.0, .95, .8):
+            config = self.load(base + f'mtp=true\nspeculation_min_probability_ratio={ratio}\n')
+            self.assertEqual(float(config.environment({"LUCE_DS41_SPEC_MIN_PROB_RATIO":"0.1"})[
+                "LUCE_DS41_SPEC_MIN_PROB_RATIO"]), ratio)
+        for value in ('0', '-1', '1.01', 'nan', 'inf', 'true', '"0.95"'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.load(base + f'mtp=true\nspeculation_min_probability_ratio={value}\n')
+        with self.assertRaisesRegex(ValueError, "requires"):
+            self.load(base + 'speculation_min_probability_ratio=0.95\n')
+
     def test_checkpoint_catalog_is_derived_from_server_state(self):
         config = self.load('[model]\ncheckpoint="weights"\n[adaptive]\nstate="owned-state"\n')
         inherited = {"LUCE_DS41_CHECKPOINT_CATALOG": "/tmp/untrusted.sqlite"}

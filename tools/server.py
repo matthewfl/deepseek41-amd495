@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, replace
 import json
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -29,6 +30,7 @@ class ServerConfig:
     threads: int = 32
     concurrency: int = 1
     mtp: bool = False
+    speculation_min_probability_ratio: float = 1.0
     vocab_lookup: str = "binary"
     indexer_lookup: str = "exact"
     indexer_candidates: int = 16384
@@ -40,7 +42,7 @@ class ServerConfig:
         with path.open("rb") as stream:
             data = tomllib.load(stream)
         allowed = {
-            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
+            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "speculation_min_probability_ratio", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
         }
@@ -74,6 +76,12 @@ class ServerConfig:
         if type(mtp) is not bool:
             raise ValueError("model.mtp must be a boolean")
 
+        ratio = model.get("speculation_min_probability_ratio", 1.0)
+        if type(ratio) not in (int, float) or not math.isfinite(ratio) or not 0 < ratio <= 1:
+            raise ValueError("model.speculation_min_probability_ratio must be a number in (0,1]")
+        if ratio < 1 and not mtp:
+            raise ValueError("speculation_min_probability_ratio < 1 requires model.mtp=true")
+
         vocab_lookup = model.get("vocab_lookup", "binary")
         if vocab_lookup not in ("binary", "exact"):
             raise ValueError("model.vocab_lookup must be binary or exact")
@@ -84,6 +92,7 @@ class ServerConfig:
 
         config = cls(
             mtp=mtp,
+            speculation_min_probability_ratio=float(ratio),
             vocab_lookup=vocab_lookup,
             indexer_lookup=indexer_lookup,
             indexer_candidates=integer(model, "indexer_candidates", 16384, 512, 16384),
@@ -139,6 +148,7 @@ class ServerConfig:
                if not key.startswith(("LUCE_", "GGML_", "DS41_"))
                and key != "LD_LIBRARY_PATH"}
         env.update(EXECUTOR_DEFAULTS)
+        env["LUCE_DS41_SPEC_MIN_PROB_RATIO"] = str(self.speculation_min_probability_ratio)
         env["LUCE_DS41_VOCAB"] = self.vocab_lookup
         env["LUCE_DS41_INDEXER_BINARY_CANDIDATES"] = (
             str(self.indexer_candidates) if self.indexer_lookup == "binary" else "0")

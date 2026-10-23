@@ -286,3 +286,5 @@ ds41_cpu_test(ds41-output-view-lifetime tests/runtime/check_output_view_lifetime
 target_link_libraries(ds41-output-view-lifetime PRIVATE ggml ggml-cpu)
 
 ds41_cpu_test(ds41-replay-draft-manifest tests/runtime/check_replay_draft_manifest.cpp)
+
+ds41_cpu_test(ds41-dspark-greedy-accept tests/runtime/check_dspark_greedy_accept.cpp)
