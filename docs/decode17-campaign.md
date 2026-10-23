@@ -99,10 +99,19 @@ acceptance counts identical (61 accepted of 130 proposed). This is a diagnostic
 comparison, not normal-adaptive HTTP qualification or proof of the goal.
 Evidence: `~/.cache/ds41-runs/decode17-settings-grid/results.json`.
 
+The ten-minute process deadline stopped this grid after six cases; shutdown was
+therefore not clean and the complete repeated grid is not qualified. Completed
+fixed-q4 and fixed-q5 cases were slower (8.473 and 6.844 TPS); adaptive-no-confidence
+was 10.078 TPS initially and 11.493 on its repeat. All completed cases returned
+the same tokens. Their repeated 136-token suffix prefill is intentionally
+tokenwise in the serving engine, costing about 13.5 seconds per case. A future
+comparison can capture at prompt length minus one instead, preserving the same
+measured decode context while leaving only one suffix token to prefill.
+
 The integrated compact down-projection candidate reuses activation sums across
 four output rows and passes the agent's bit-exact component checks. The explicit
-union of exact/bucketed metadata envelopes is now in source, pending its new CPU
-fixture run after the current GPU job. Existing cached journal backing ownership
+union of exact/bucketed metadata envelopes is now built; both CPU map/mask
+fixtures pass (0.14 seconds total). Existing cached journal backing ownership
 was audited across request retirement and is retained by the graph cache.
 
 The synchronization audit found that most long HIP synchronization calls wait
