@@ -192,3 +192,40 @@ Machine-local sources/logs: `~/.cache/ds41-runs/ffn17/q2multi*.cu` / `.log`,
 `iq2shared.cu` / `.log`, `whole-q2multi.cu` / `.log`, and `check-q2down.log`.
 The maintained fixture can be built as `ds41-gpu-compact-q2-down` in the
 optional GPU-test configuration and executed through `tools/run_gpu_test.py`.
+
+
+## Rejected duplicate-expert IQ2 decode reuse
+
+A further prototype paired equal expert IDs across query rows. The leader
+loaded each canonical IQ2 gate/up code and decoded its grid/signs once, then
+computed two independent Q8 dots. It required no new scratch, sorting,
+persistent cache or version/pointer changes. Unpaired rows used the original
+arithmetic; all routes kept their own accumulation and SwiGLU result.
+
+The unified kernel passed all 26 current-fused-kernel hidden-output correctness
+cases (q1/2/3/5, no/full/partial overlap, odd duplicate counts, native masks,
+invalid IDs, independent expert allocations and smaller dimensions), but
+regressed disjoint projection timing about 13%. A split dispatch retained a
+separate original-arithmetic unpaired kernel and a paired-leader kernel, to
+reduce fallback register pressure. It passed all 24 complete routed pipeline
+comparisons bit for bit, yet compact disjoint q3/q5 still regressed about
+9%/12%. Even the favorable complete-overlap case supplied only 1.015× at q3
+and 1.120× at q5. Extra route scans/dispatch and paired kernel resource use
+prevented a generally useful improvement. Neither implementation is installed.
+Actual model route-overlap frequency was not measured or assumed.
+
+The decisive whole pipeline screen uses the same nine alternating samples,
+ten calls/sample and production shapes as the preceding screens. Evidence:
+[`expert-iq2-paired-rejected-2026-10-22.csv`](evidence/expert-iq2-paired-rejected-2026-10-22.csv).
+Its baseline includes both installed FP4 extraction and four-row Q2 down
+improvements. Machine-local sources/logs are
+`~/.cache/ds41-runs/ffn17/iq2-pair-prototype.cuh`,
+`check_compact_gate_up_pair.cu`, `check-iq2pair.log`, and
+`whole-iq2pair.cu` / `.log` with the `paired-*` / `baseline-*` snapshots.
+
+An earlier raw-projection-only screen (`iq2paired.cu` / `.log`) compared
+against a historical explicitly spelled XOR-reduction helper and had tiny
+NMSE around 1e-14. That screen is not evidence of bit identity. The current
+fused-kernel fixture and production-header complete pipeline comparisons above
+are the relevant exact checks; the raw discrepancy was not used to justify an
+integration. No full model was loaded for these screens.
