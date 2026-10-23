@@ -5,6 +5,8 @@
 #include "ggml-cuda-eager-replay.h"
 #include "ggml-cuda/ds41-sample-layout.h"
 #include <cassert>
+#include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -90,6 +92,36 @@ void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedO
  auto after=stats();assert(filled.captures==before.captures+2 && filled.warmups==before.warmups+2);
  assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
  assert(metadata->upstream_used()<=metadata->capacity());
+ // Optional diagnosis only, after all admission/numerical/lifetime assertions.
+ // The public graph_compute is synchronous; split its async submit and fence
+ // explicitly here while retaining the resident proof until that fence.
+ if(std::getenv("DS41_EAGER_REPLAY_TIMING")) {
+  using Clock=std::chrono::steady_clock;constexpr int iterations=8;
+  hipEvent_t start,stop;assert(hipEventCreate(&start)==hipSuccess);assert(hipEventCreate(&stop)==hipSuccess);
+  auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+  auto ms=[](Clock::time_point x,Clock::time_point y){return std::chrono::duration<double,std::milli>(y-x).count();};
+  for(bool replay:{false,true}) {
+   setenv("GGML_CUDA_EAGER_REPLAY",replay?"1":"0",1);
+   // Materialization/capture is excluded. Inputs and event objects are already
+   // allocated; this is a single steady graph, not model throughput prediction.
+   for(int warm=0;warm<3;++warm){if(replay)assert(ggml_backend_cuda_eager_replay_begin(backend,a.g,proof));assert(ggml_backend_graph_compute(backend,a.g)==GGML_STATUS_SUCCESS);if(replay)ggml_backend_cuda_eager_replay_end(backend);}
+   std::vector<double> full,submit,scope,gpu;for(auto *v:{&full,&submit,&scope,&gpu})v->reserve(iterations);
+   auto prior_stats=stats();
+   for(int i=0;i<iterations;++i){
+    const auto begin=Clock::now();if(replay)assert(ggml_backend_cuda_eager_replay_begin(backend,a.g,proof));const auto admitted=Clock::now();
+    assert(hipEventRecord(start,stream)==hipSuccess);
+    const auto submit_begin=Clock::now();assert(ggml_backend_graph_compute_async(backend,a.g)==GGML_STATUS_SUCCESS);const auto submitted=Clock::now();
+    assert(hipEventRecord(stop,stream)==hipSuccess);ggml_backend_synchronize(backend);
+    if(replay)ggml_backend_cuda_eager_replay_end(backend);const auto finished=Clock::now();
+    float elapsed=0;assert(hipEventElapsedTime(&elapsed,start,stop)==hipSuccess);
+    scope.push_back(ms(begin,admitted));submit.push_back(ms(submit_begin,submitted));full.push_back(ms(begin,finished));gpu.push_back(elapsed);
+   }
+   if(replay)assert(stats().replays==prior_stats.replays+iterations);
+   for(auto *v:{&full,&submit,&scope,&gpu})std::sort(v->begin(),v->end());
+   printf("DIAGNOSTIC synthetic7000 mode=%s iterations=%d median_scope_ms=%.6f median_host_submit_wall_ms=%.6f median_full_sync_wall_ms=%.6f median_stream_event_span_ms=%.6f\n",replay?"replay":"eager",iterations,scope[iterations/2],submit[iterations/2],full[iterations/2],gpu[iterations/2]);
+  }
+  assert(hipEventDestroy(start)==hipSuccess);assert(hipEventDestroy(stop)==hipSuccess);
+ }
  printf("PASS two production-scale graphs nodes=%d each held_metadata=%zu active_metadata=%zu capacity=%zu four exact replays without churn\n",nodes,held,metadata->upstream_used(),metadata->capacity());
 }
 
