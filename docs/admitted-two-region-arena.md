@@ -38,6 +38,19 @@ activation quantization rounding; the arena-versus-reference comparison still
 requires exact output equality.
 
 Root logs are in `~/.cache/ds41-runs/decode17-arena-native-reference-tests.log`
-and `decode17-arena-native-tests-oracle.log`. A normal64K q3 HTTP qualification
-is now running in `decode17-normal-arena-split5-draft1024-q3/`. No serving speed
-gain is established until that run completes.
+and `decode17-arena-native-tests-oracle.log`.
+
+The first normal64K q3 HTTP qualification in
+`decode17-normal-arena-split5-draft1024-q3/` failed during its12-token warmup,
+before any timed cases. The first arena graph reported transient4096B,
+retained0B and materialized backing467173376B; the request then returned
+`std::bad_alloc`. GDB recorded clean shutdown. This run establishes no serving
+performance improvement.
+
+Source review subsequently found a scope hole: arena allocation mode remains
+enabled after graph execution, so direct backend helpers can inherit a previous
+graph's small regions. A model-free graph-to-external-allocation reproducer and
+scoped fix are being prepared. Allocation-failure diagnostics must distinguish
+this case from an in-graph sizing omission before attributing the observed
+failure. The arena remains unpromoted and default off; the next full-model load
+waits for the focused regression test.
