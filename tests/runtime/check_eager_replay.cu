@@ -118,8 +118,8 @@ int main() {
  setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
  auto backend=ggml_backend_cuda_init(0);assert(backend);
  auto metadata=PinnedOwnerPool::create();
- auto bank=MandatoryWorkspaceBank::create_pinned(metadata,128*MiB);
- auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,64*MiB,metadata);
+ auto bank=MandatoryWorkspaceBank::create_pinned(metadata,256*MiB);
+ auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,128*MiB,metadata);
  assert(ggml_backend_cuda_set_workspace_provider(backend,provider));
  auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,8*MiB);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
@@ -168,7 +168,7 @@ int main() {
   next=stats();assert(next.key_misses>old.key_misses && next.warmups>old.warmups && next.captures>old.captures && next.replays>old.replays);
   ggml_backend_cuda_set_mmvq_max_ncols_override(original_mmvq);old=stats();
   for(int repeat=0;repeat<3;++repeat){assert(compute(g,true));auto out=g.read(backend);assert(!std::memcmp(out.data(),changed.data(),out.size()*sizeof(float)));}
-  next=stats();assert(next.key_misses>old.key_misses && next.warmups>old.warmups && next.captures>old.captures);
+  next=stats();assert(next.key_misses==old.key_misses && next.captures==old.captures && next.replays>=old.replays+3);
   old=stats();ggml_backend_cuda_graph_invalidate_range(backend,g.weight->data,ggml_nbytes(g.weight));
   assert(stats().evictions>old.evictions);
   for(int repeat=0;repeat<3;++repeat)assert(compute(g,true));
@@ -200,6 +200,30 @@ int main() {
   auto out=g.read(backend);assert(!std::memcmp(out.data(),expected.data(),out.size()*sizeof(float)));
   after=stats();assert(after.fallbacks>before.fallbacks && after.captures==before.captures);
   assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));g.invalidate(backend);
+ }
+ // Production verifier rotates two graph owners with identical dimensions.
+ // Distinct contexts/tensors must keep two resident executable/signature slots.
+ {
+  Graph a(backend,3),b(backend,3);Graph *graphs[]{&a,&b};
+  std::vector<std::vector<float>> oracle[2];
+  setenv("GGML_CUDA_EAGER_REPLAY","0",1);
+  for(int which=0;which<2;++which)for(int round=0;round<6;++round){
+   graphs[which]->upload(round+which*13);compute(*graphs[which],false);oracle[which].push_back(graphs[which]->read(backend));
+  }
+  assert(oracle[0][0]!=oracle[1][0]);setenv("GGML_CUDA_EAGER_REPLAY","1",1);
+  auto before=stats();
+  for(int round=0;round<2;++round)for(int which=0;which<2;++which){
+   auto &g=*graphs[which];g.upload(round+which*13);assert(compute(g,true));auto out=g.read(backend);
+   assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*sizeof(float)));
+  }
+  auto filled=stats();assert(filled.warmups==before.warmups+2 && filled.captures==before.captures+2);
+  for(int round=2;round<6;++round)for(int which=0;which<2;++which){
+   auto &g=*graphs[which];g.upload(round+which*13);auto prior=stats();assert(compute(g,true));auto out=g.read(backend);
+   assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*sizeof(float)));
+   assert(stats().replays==prior.replays+1);
+  }
+  auto after=stats();assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
+  puts("PASS two independent graph owners alternating inputs: two captures, eight exact replays, no cache churn");
  }
  check_dynamic_roster(backend);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));
