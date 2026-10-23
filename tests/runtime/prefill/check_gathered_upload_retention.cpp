@@ -144,6 +144,7 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
       std::array<int32_t,128>map{};std::iota(map.begin(),map.end(),round);assert(map[127]==round+127);
       assert(!std::memcmp(before,actual,sizeof(before)));
       assert(worker->finish(actual,5,&read_us,&wait_us,&error));
+      if (lanes == 3) assert(worker->completed_read_calls() == 6); // mixed-slot fallback
       assert(!std::memcmp(expected_async.data(),views.keys.data(),floats*sizeof(float)));
       assert(!std::memcmp(oracle,actual,sizeof(actual)));
     }
