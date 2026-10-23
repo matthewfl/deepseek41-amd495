@@ -16377,6 +16377,12 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
     ggml_tensor * confidence_out = final_2d;
     ggml_set_output(out);
     ggml_set_output(confidence_out);
+    // Output views do not retain their backing allocation in gallocr. The
+    // post-normalization consumers may otherwise recycle the raw confidence
+    // state before its readback, while the normalized hidden stays correct.
+    for (ggml_tensor *backing = confidence_out->view_src; backing; backing = backing->view_src) {
+        ggml_set_output(backing);
+    }
     ggml_build_forward_expand(gf, out);
     ggml_build_forward_expand(gf, confidence_out);
     C.out = out;
