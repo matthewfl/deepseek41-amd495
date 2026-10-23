@@ -338,8 +338,10 @@ gave no material benefit. Both were rejected. See
 [the controlled occupancy screen](paged-attention-folded-lds-screen.md).
 A native-expert dot2 prototype was initially much slower; binary inspection
 found an unintended49KiB shared-memory allocation from dynamically indexed
-thread-local arrays. That implementation result does not reject the underlying
-algorithm. A narrowly scoped scalarization repair is being tested; see
+thread-local arrays. Scalarization and producer-side activation decoding removed
+that defect, but the repaired q3 native path still measured2.349ms versus2.047ms
+for the reference. The mixed path was also slightly slower. This prototype is
+closed without integrating its kernels; see
 [the resource audit](native-fp4-dot2-resource-audit.md).
 
 ## Normal q3 with the optional draft shortlist
@@ -371,3 +373,21 @@ The32-capture batch oracle will compare the64 actually observed q3 proposals
 against the production full BF16-plus-Markov head, conditioned on recorded
 previous IDs. This measures draft recall and performance, not final-model
 quality: strict target verification remains responsible for emitted tokens.
+
+## Bounded arena and resident ownership prerequisites
+
+The next experiments target allocator churn and safe replay ownership rather
+than further small FFN tuning. A two-region scratch arena is being tested within
+the existing admitted pool budget. Transient scratch can be reused after its
+last owner retires; retained quantization memos occupy a separate region until
+the next graph boundary. It remains opt-in and has no measured serving gain yet.
+The qualifier now records an explicit `--admitted-arena` setting.
+
+Resident ownership acquisition is integrated as an unused, opt-in API. It
+retains the physically resident baseline groups and published expert versions
+without freezing adaptive publication. The independent root CPU test initially
+exposed a fixture race: logical missing-group publication precedes destruction
+of the worker's temporary owner outside the mutex. The fixture now waits for
+both events and passes; the agent also ran100 repetitions. No production
+lifetime semantics changed. GPU completion-event integration and graph capture
+remain unqualified, so this prerequisite is not credited with a speed gain.
