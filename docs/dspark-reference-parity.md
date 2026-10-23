@@ -1,0 +1,107 @@
+# DSpark reference parity audit and activation QAT ablation
+
+This work targets speculative decoding only. The main DeepSeek model, its
+expert quantization, learned indexer and ordinary attention kernels are
+unchanged. The local official checkpoint's `inference/model.py` and
+`inference/kernel.py` are the reference.
+
+The initial read-only audit found the following alignment to be intentional:
+
+- Official DSpark consumes the mean HC stream before target layers 37, 38 and
+  39. Prepared metadata maps these to native post-layer captures 36, 37 and 38.
+  This is equivalent for this checkpoint because Engram updates occur only at
+  layers 1 and 14, not between these captures and their readers.
+- The drafter input block is the pending seed followed by mask tokens. Its
+  hidden row `i` predicts candidate `i+1`, with the Markov bias conditioned on
+  the preceding proposed token. The native dummy row and row-skipping chain
+  preserve that indexing.
+- Greedy acceptance compares draft token `i+1` with target output row `i`.
+  Commit retains the seed and accepted draft prefix. The corrective or bonus
+  token is returned but remains pending until the next target round.
+- Only accepted target feature columns enter the next drafter context. The
+  native confidence head reads the HC-collapsed state before output RMSNorm;
+  the tied vocabulary head reads the normalized state.
+
+These are source-level findings, not proof of complete numerical equivalence.
+Target batch-versus-sequential parity and actual acceptance remain separate
+measurements.
+
+## Missing reference activation simulation
+
+Official DSpark attention calls `act_quant(..., block_size=32,
+scale_fmt="ue8m0", inplace=True)` on three values: the projected context KV,
+the draft block KV, and the attention result after inverse RoPE and before the
+first output projection. The native drafter previously omitted these calls.
+The cached context projector also omitted the context-KV simulation.
+
+The private benchmark switch `LUCE_DS41_DSPARK_REFERENCE_QAT=1` inserts that
+reference operation at all four native graph sites. It is disabled by default
+until whole-model acceptance and throughput are qualified. All source and
+result tensors remain F32 in GGML transport, but the operation reproduces the
+reference's BF16 input and BF16 dequantized output:
+
+1. Round input elements to BF16 and take each consecutive 32-element absolute
+   maximum, floored at `1e-4`.
+2. Multiply that maximum by the FP32 reciprocal of 448, then round the scale
+   upward to a power of two using the reference's IEEE exponent/mantissa
+   method.
+3. Divide by the scale, clamp to `[-448,448]`, and round to E4M3FN with ties to
+   even, including its subnormal grid.
+4. Multiply by the scale and round the dequantized value back to BF16.
+
+The implementation is a direct arithmetic port of the existing reference,
+not an additional quantization proposal. The native operator is
+`GGML_OP_DS41_DSPARK_FP8_QAT`; its source is
+`runtime/deps/llama.cpp/ggml/src/ggml-cuda/ds41-dspark-qat.cu`. The graph-owned
+output has the input's shape and needs no hidden workspace or disk access.
+The cached and uncached drafter paths use the same operation.
+
+Another existing numerical difference remains: native feature projection
+normalizes captured features before `main_proj` to avoid activation overflow
+in its existing quantized implementation. The official code normalizes only
+after projection. Positive scale invariance motivates the workaround, but
+finite precision and normalization epsilon mean complete reference identity
+must not be asserted from that argument alone. Private ablation
+`LUCE_DS41_DSPARK_INPUT_RMS=0` bypasses this extra input normalization in both
+cached and uncached context projection. It defaults to the existing enabled
+behavior. Disabling it may expose the numerical overflow the workaround was
+introduced to prevent; captured real feature comparisons must check finite
+values as well as errors before whole-model conclusions are drawn.
+
+## Independent small qualification
+
+`tests/runtime/dspark_fp8_reference.py` generates a CPU reference using NumPy
+FP32 arithmetic and `ml_dtypes`' independent BF16 and E4M3FN conversions. It
+covers random inputs over a broad exponent range, positive and negative FP8
+rounding midpoints, subnormal transitions, source-BF16 ties, zeros and scale
+boundaries. `bench/dspark_fp8_qat.cpp` evaluates the native operator against
+those stored outputs and changes input signs on stable graph storage to check
+replay input handling. Only finite test inputs are included.
+
+The host reference deliberately does not reuse the native FP8 rounding helper.
+Existing local PyTorch environments could not import because their old
+`libmpi_cxx.so.40` dependency is unavailable; repairing those unrelated
+installations is not required for this independent CPU dtype check.
+
+Reproduce with the existing CPU reference environment, then the native build:
+
+```sh
+~/llm-lab/envs/hnsw-vocab/bin/python tests/runtime/dspark_fp8_reference.py \
+  --output ~/.cache/ds41-runs/dspark-reference-qat
+cmake --build build/server --target ds41-bench-dspark-fp8-qat -j32
+flock ~/.cache/ds41-gpu.lock build/server/ds41-bench-dspark-fp8-qat \
+  ~/.cache/ds41-runs/dspark-reference-qat/input.f32 \
+  ~/.cache/ds41-runs/dspark-reference-qat/expected.f32
+```
+
+Micro-kernel equality validates this activation operation, not the entire
+DSpark network. Keep the existing numerical path available for matched
+width/context ablations and report acceptance alongside elapsed decode time.
+
+The independent native check passed 132,096 elements over three input-sign
+rounds (396,288 comparisons): **zero bit mismatches and zero absolute error**.
+Artifacts are retained under `~/.cache/ds41-runs/dspark-reference-qat/`, including
+input/reference hashes and native `gpu.json`/`gpu.log`. This equality covers the
+QAT primitive only. Existing expert activation arithmetic, weight quantization,
+intermediate rounding and other drafter operations remain separate potential
+sources of reference differences.

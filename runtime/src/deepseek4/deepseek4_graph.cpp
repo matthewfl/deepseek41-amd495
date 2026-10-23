@@ -15582,6 +15582,21 @@ namespace luce::common {
 
 namespace {
 
+// Benchmark-only ablation until reference parity and acceptance are qualified.
+// F32 graph transport contains the reference's BF16-rounded dequantized values.
+static ggml_tensor * dspark_reference_fp8_qat(ggml_context *ctx,ggml_tensor *value) {
+    static const bool enabled=ds4_env_flag("LUCE_DS41_DSPARK_REFERENCE_QAT");
+    return enabled ? ggml_ds41_dspark_fp8_qat(ctx,ggml_cont(ctx,value)) : value;
+}
+
+static ggml_tensor * dspark_main_projection_input(ggml_context *ctx,ggml_tensor *value,float eps) {
+    static const bool normalize=[] {
+        const char *raw=std::getenv("LUCE_DS41_DSPARK_INPUT_RMS");
+        return !raw || std::strcmp(raw,"0")!=0;
+    }();
+    return normalize ? ggml_rms_norm(ctx,value,eps) : value;
+}
+
 // Fresh MLA attention for the drafter: no KV cache, no compression. The 5
 // block queries attend over an explicit [ctx main-context KV ++ block KV]
 // tensor with full (bidirectional) visibility, plus the learned per-head sink.
@@ -15639,6 +15654,8 @@ static ggml_tensor * build_dspark_attention(
                               rope_freq, rope_scale, rope_ext, rope_attn,
                               w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
 
+    kv_b=dspark_reference_fp8_qat(ctx,kv_b);
+
     // ── KV: context positions (from shared main_x) ──────────────────
     ggml_tensor * kv_attn = kv_b;
     int n_attn = block;
@@ -15650,6 +15667,8 @@ static ggml_tensor * build_dspark_attention(
                                       rope_freq, rope_scale, rope_ext, rope_attn,
                                       w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
         }
+        // Cached context already went through the same reference QAT stage.
+        if(!cached_ctx_kv)kv_c=dspark_reference_fp8_qat(ctx,kv_c);
         kv_attn = ggml_concat(ctx, kv_c, kv_b, 1);               // [head_dim, ctx_len+block]
         n_attn = ctx_len + block;
     }
@@ -15713,6 +15732,7 @@ static ggml_tensor * build_dspark_attention(
     context = build_tail_rope_3d(ctx, context, neg_block, n_rot, head_dim, n_head, block,
                                  rope_freq, rope_scale, rope_ext, rope_attn,
                                  w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
+    context=dspark_reference_fp8_qat(ctx,context);
     ggml_tensor * attn_out = ggml_reshape_2d(ctx, context, head_dim * n_head, block);
     const int heads_per_group = n_head_all / n_out_group;
     const int group_dim = head_dim * heads_per_group;
@@ -15904,7 +15924,7 @@ static bool dspark_build_context_projection_graph(DsparkContextKvGraph &G,
     ggml_set_input(G.positions);
 
     ggml_tensor * feature_norm =
-        ggml_rms_norm(G.ctx, G.inp_features, w.rms_eps);
+        dspark_main_projection_input(G.ctx, G.inp_features, w.rms_eps);
     ggml_tensor * main_x = build_rms_norm(
         G.ctx, ggml_mul_mat(G.ctx, d.main_proj, feature_norm),
         d.main_norm, w.rms_eps);
@@ -15919,6 +15939,7 @@ static bool dspark_build_context_projection_graph(DsparkContextKvGraph &G,
             w.rope_freq_base, 1.0f, 0.0f, 1.0f,
             w.rope_yarn_beta_fast, w.rope_yarn_beta_slow,
             (int) w.rope_orig_ctx);
+        kv=dspark_reference_fp8_qat(G.ctx,kv);
         kv = ggml_reshape_3d(G.ctx, kv, head_dim, n_cols, 1);
         stacked = stacked ? ggml_concat(G.ctx, stacked, kv, 2) : kv;
     }
@@ -16234,7 +16255,7 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         // scale-invariant, pre-normalizing the features to unit RMS gives a
         // mathematically identical main_x while keeping the rocmfp4 activation
         // in a safe range: main_norm(main_proj(f/rms(f))) == main_norm(main_proj(f)).
-        ggml_tensor * fc_in_normed = ggml_rms_norm(ctx, C.inp_ctx, w.rms_eps);
+        ggml_tensor * fc_in_normed = dspark_main_projection_input(ctx, C.inp_ctx, w.rms_eps);
         ggml_tensor * fc_out = ggml_mul_mat(ctx, d.main_proj, fc_in_normed);   // [n_embd, ctx_len]
         dbg_tap("fc_out", fc_out);
         main_x = build_rms_norm(ctx, fc_out, d.main_norm, w.rms_eps);

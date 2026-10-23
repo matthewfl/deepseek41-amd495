@@ -1237,9 +1237,10 @@ static const char * GGML_OP_NAME[GGML_OP_COUNT] = {
     "DS41_VOCAB_TOP1",
     "DS41_INDEXER_PACK",
     "DS41_INDEXER_TOPK",
+    "DS41_DSPARK_FP8_QAT",
 };
 
-static_assert(GGML_OP_COUNT == 120, "GGML_OP_COUNT != 120");
+static_assert(GGML_OP_COUNT == 121, "GGML_OP_COUNT != 121");
 
 static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "none",
@@ -1380,9 +1381,10 @@ static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "ds41_vocab_top1(w,p,q)",
     "ds41_indexer_pack(keys)",
     "ds41_indexer_topk(q,w,keys,packed,mask,map,blocks)",
+    "ds41_dspark_fp8_qat(x)",
 };
 
-static_assert(GGML_OP_COUNT == 120, "GGML_OP_COUNT != 120");
+static_assert(GGML_OP_COUNT == 121, "GGML_OP_COUNT != 121");
 
 static_assert(GGML_OP_POOL_COUNT == 2, "GGML_OP_POOL_COUNT != 2");
 
@@ -10296,4 +10298,11 @@ struct ggml_tensor * ggml_ds41_indexer_topk(struct ggml_context *ctx,
     const int32_t params[]={kv_start,ratio,candidates,top_k,tokenwise?1:0,candidate_block_size};
     ggml_set_op_params(result,params,sizeof(params));
     return ggml_view_2d(ctx,result,top_k,q->ne[2],sizeof(int32_t)*(size_t)top_k,0);
+}
+
+struct ggml_tensor * ggml_ds41_dspark_fp8_qat(struct ggml_context *ctx, struct ggml_tensor *input) {
+    GGML_ASSERT(input->type==GGML_TYPE_F32 && input->ne[0]%32==0 && ggml_is_contiguous(input));
+    struct ggml_tensor *result=ggml_dup_tensor(ctx,input);
+    result->op=GGML_OP_DS41_DSPARK_FP8_QAT; result->src[0]=input;
+    return result;
 }

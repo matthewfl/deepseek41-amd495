@@ -645,6 +645,8 @@ extern "C" {
         GGML_OP_DS41_INDEXER_PACK, // Graph-owned binary sign/scale index-key copy
         GGML_OP_DS41_INDEXER_TOPK, // Approximate shortlist + original exact scorer
 
+        GGML_OP_DS41_DSPARK_FP8_QAT, // Official DSpark BF16->E4M3FN->BF16 simulation
+
         GGML_OP_COUNT,
     };
 
@@ -3552,6 +3554,11 @@ extern "C" {
             struct ggml_tensor * visibility_mask, struct ggml_tensor * row_map,
             struct ggml_tensor * candidate_blocks, int kv_start, int ratio,
             int candidates, int top_k, bool tokenwise, int candidate_block_size);
+
+    // Official DSpark activation QAT: 32-value groups, power-of-two scale,
+    // E4M3FN round-to-nearest-even, BF16 input/dequantization, F32 transport.
+    GGML_API struct ggml_tensor * ggml_ds41_dspark_fp8_qat(struct ggml_context * ctx,
+            struct ggml_tensor * input);
 
     // custom operators
 

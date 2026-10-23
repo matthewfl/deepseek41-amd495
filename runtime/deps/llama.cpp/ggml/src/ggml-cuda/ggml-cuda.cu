@@ -91,6 +91,7 @@
 #include "ggml-cuda/ds4-hc.cuh"
 #include "ggml-cuda/ds4-indexer.cuh"
 #include "ggml-cuda/ds41-vocab.cuh"
+#include "ggml-cuda/ds41-dspark-qat.cuh"
 #include "ggml-cuda/qsa-ids.cuh"
 #include "ggml.h"
 
@@ -4360,6 +4361,9 @@ static bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct gg
         case GGML_OP_DS4_INDEXER_QAT:
             ggml_cuda_op_ds4_indexer_qat(ctx, dst);
             break;
+        case GGML_OP_DS41_DSPARK_FP8_QAT:
+            ggml_cuda_op_ds41_dspark_fp8_qat(ctx,dst);
+            break;
         case GGML_OP_DS41_INDEXER_PACK:
             ggml_cuda_op_ds41_indexer_pack(ctx, dst);
             break;
@@ -7462,6 +7466,7 @@ static ggml_cuda_pool_fragment ggml_cuda_size_node_pool(const ggml_tensor *node,
         case GGML_OP_GET_ROWS_BACK: case GGML_OP_ADD_ID: case GGML_OP_ACC:
         case GGML_OP_SUM_ROWS: case GGML_OP_GATED_RMS_NORM_F16:
         case GGML_OP_SQRT: case GGML_OP_ARANGE: case GGML_OP_POOL_2D:
+        case GGML_OP_DS41_DSPARK_FP8_QAT:
         case GGML_OP_DS41_INDEXER_PACK: case GGML_OP_DS41_INDEXER_TOPK:
         case GGML_OP_DS41_VOCAB_PACK: case GGML_OP_DS41_VOCAB_TOP1:
         case GGML_OP_DS4_HC: case GGML_OP_DS4_INDEXER_QAT:
@@ -8622,6 +8627,8 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
             return op->src[0]->type == GGML_TYPE_F32 &&
                    op->src[0]->ne[0] == 128 &&
                    ggml_is_contiguous(op->src[0]);
+        case GGML_OP_DS41_DSPARK_FP8_QAT:
+            return op->src[0]->type==GGML_TYPE_F32 && op->src[0]->ne[0]%32==0 && ggml_is_contiguous(op->src[0]);
         case GGML_OP_DS41_INDEXER_PACK:
 #if defined(GGML_USE_HIP)
             return op->src[0]->type==GGML_TYPE_F16 && op->src[0]->ne[0]==128 && ggml_is_contiguous(op->src[0]);
