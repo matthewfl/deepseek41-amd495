@@ -17,11 +17,19 @@ numerics, exact indexer, binary target vocabulary and adaptive width capped at
 five. Its committed evidence is
 [the qualification record](measurements/speculation64k-q5-control-20261023.json).
 
-A matched 64K trial of the corrected reference arithmetic is running. The
-qualification tool records success of the experiment separately from meeting
-the 15 TPS objective; the latter requires at least 15 sustained TPS in both
-timed decode samples. Instrumented draft captures run after timed samples.
-The target model, its quantization and prefill configuration are held constant.
+The matched adaptive-q5 trial of corrected reference arithmetic completed at
+**9.05 sustained TPS cold and 10.65 TPS on continuation** (server-reported
+9.12 and 10.82 TPS). Acceptance was 51.7% and 66.7%. It did not meet the 15 TPS
+objective. Generated continuations differ, so these rates alone do not establish
+a causal draft-quality regression; the next evidence is a shared-input
+reference screen and an existing fixed-width setting. See
+[the corrected-q5 record](measurements/speculation64k-reference-q5-20261023.json).
+
+The qualification tool separates a valid completed experiment from meeting
+the speed objective. The latter requires at least 15 sustained TPS in both
+timed decode samples. Instrumented captures run after timed samples. Target
+weights, quantization, indexer, vocabulary lookup and prefill configuration
+are held constant across these trials; bitwise target output is not assumed.
 
 
 This work targets speculative decoding only. The main DeepSeek model, its
