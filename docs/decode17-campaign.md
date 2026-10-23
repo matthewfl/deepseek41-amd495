@@ -341,3 +341,33 @@ found an unintended49KiB shared-memory allocation from dynamically indexed
 thread-local arrays. That implementation result does not reject the underlying
 algorithm. A narrowly scoped scalarization repair is being tested; see
 [the resource audit](native-fp4-dot2-resource-audit.md).
+
+## Normal q3 with the optional draft shortlist
+
+The rebuilt production-head oracle passed distinct ordered IDs, cache reuse and
+mode changes, confidence/margin fallback, and actual captured q2/q3/q5 chains.
+The strict-only policy test covers all64 mode-exclusion combinations. The
+production component measured6.37ms for the full head versus2.10ms with1024
+candidates (4.27ms saved). Markov bias contributes before candidate selection
+and during BF16 reranking. A multi-depth scratch-view lifetime bug was fixed
+with independent4-byte token outputs before full-model qualification.
+
+The subsequent normal HTTP run completed cleanly with32 post-timing captures:
+`~/.cache/ds41-runs/decode17-normal-split5-draft1024-q3/`.
+
+| Request | Sustained decode TPS | Further gain needed for17TPS |
+| --- | ---: | ---: |
+| Cold65,536-token prompt,128 outputs | 13.752 | 23.6% |
+| Cached continuation,64 outputs | 14.169 | 20.0% |
+
+Cold prefill was495.212TPS (132.3392s); it still needs0.97% for500TPS. Strict
+acceptance was56.30% and61.82%. Executed-call diagnostics prove the1024-candidate
+head ran in serving; direct scoring also ran. Swap remainedzero and expert
+promotion remained active. Captures are excluded from timed rates. Different
+adaptive rosters and proposal streams prevent attributing the entire gain to
+one component. No completion notification has been sent.
+
+The32-capture batch oracle will compare the64 actually observed q3 proposals
+against the production full BF16-plus-Markov head, conditioned on recorded
+previous IDs. This measures draft recall and performance, not final-model
+quality: strict target verification remains responsible for emitted tokens.
