@@ -15582,11 +15582,37 @@ namespace luce::common {
 
 namespace {
 
-// Benchmark-only ablation until reference parity and acceptance are qualified.
+// Qualification-only direct reference arithmetic; production defaults stay unchanged.
+static bool dspark_reference_linears() {
+    static const bool enabled = ds4_env_flag("LUCE_DS41_DSPARK_REFERENCE_LINEAR");
+    return enabled;
+}
+
+static ggml_tensor * dspark_bf16_round(ggml_context *ctx, ggml_tensor *value) {
+    return dspark_reference_linears()
+        ? ggml_cast(ctx, ggml_cast(ctx, value, GGML_TYPE_BF16), GGML_TYPE_F32) : value;
+}
+
 // F32 graph transport contains the reference's BF16-rounded dequantized values.
-static ggml_tensor * dspark_reference_fp8_qat(ggml_context *ctx,ggml_tensor *value) {
-    static const bool enabled=ds4_env_flag("LUCE_DS41_DSPARK_REFERENCE_QAT");
-    return enabled ? ggml_ds41_dspark_fp8_qat(ctx,ggml_cont(ctx,value)) : value;
+static ggml_tensor * dspark_reference_fp8_qat(ggml_context *ctx, ggml_tensor *value) {
+    static const bool enabled = ds4_env_flag("LUCE_DS41_DSPARK_REFERENCE_QAT");
+    return (enabled || dspark_reference_linears())
+        ? ggml_ds41_dspark_fp8_qat(ctx, ggml_cont(ctx, value)) : value;
+}
+
+static ggml_tensor * dspark_linear_input(ggml_context *ctx, ggml_tensor *weight, ggml_tensor *input) {
+    if (!dspark_reference_linears()) return input;
+    input = dspark_bf16_round(ctx, input);
+    return weight->type == GGML_TYPE_MXFP8 || weight->type == GGML_TYPE_MXFP4
+        ? ggml_ds41_dspark_fp8_qat(ctx, ggml_cont(ctx, input)) : input;
+}
+
+static ggml_tensor * dspark_linear(ggml_context *ctx, ggml_tensor *weight, ggml_tensor *input) {
+    return dspark_bf16_round(ctx, ggml_mul_mat(ctx, weight, dspark_linear_input(ctx, weight, input)));
+}
+
+static ggml_tensor * dspark_norm(ggml_context *ctx, ggml_tensor *input, ggml_tensor *weight, float eps) {
+    return dspark_bf16_round(ctx, build_rms_norm(ctx, input, weight, eps));
 }
 
 static ggml_tensor * dspark_main_projection_input(ggml_context *ctx,ggml_tensor *value,float eps) {
@@ -15595,6 +15621,39 @@ static ggml_tensor * dspark_main_projection_input(ggml_context *ctx,ggml_tensor 
         return !raw || std::strcmp(raw,"0")!=0;
     }();
     return normalize ? ggml_rms_norm(ctx,value,eps) : value;
+}
+
+// Private reference port only. Keep the main model's FFN graph and kernels unchanged.
+static ggml_tensor * dspark_reference_ffn(ggml_context *ctx, ggml_tensor *cur,
+        const DeepSeek4Weights &w, const DeepSeek4Layer &L, int tokens) {
+    auto routing = build_moe_routing(ctx, cur, w, L, tokens, nullptr);
+    const int used = int(routing.selected->ne[0]);
+    auto *shared_input = dspark_linear_input(ctx, L.ffn_gate_shexp, cur);
+    auto *shared_gate = dspark_bf16_round(ctx, ggml_mul_mat(ctx, L.ffn_gate_shexp, shared_input));
+    auto *shared_up = dspark_bf16_round(ctx, ggml_mul_mat(ctx, L.ffn_up_shexp, shared_input));
+    auto *shared_mid = build_clamped_swiglu(ctx, shared_gate, shared_up, w.swiglu_clamp_exp);
+    auto *shared = dspark_linear(ctx, L.ffn_down_shexp, shared_mid);
+
+    auto *expert_input = dspark_linear_input(ctx, L.ffn_gate_exps, cur);
+    expert_input = ggml_reshape_3d(ctx, expert_input, w.n_embd, 1, tokens);
+    auto *gate = ggml_mul_mat_id(ctx, L.ffn_gate_exps, expert_input, routing.selected);
+    auto *up = ggml_mul_mat_id(ctx, L.ffn_up_exps, expert_input, routing.selected);
+    ggml_mul_mat_set_mixed_mmq(gate, w.mixed_mmq_policy);
+    ggml_mul_mat_set_mixed_mmq(up, w.mixed_mmq_policy);
+    gate = dspark_bf16_round(ctx, ggml_reshape_3d(ctx, gate, w.n_ff_exp, used, tokens));
+    up = dspark_bf16_round(ctx, ggml_reshape_3d(ctx, up, w.n_ff_exp, used, tokens));
+    auto *mid = build_clamped_swiglu(ctx, gate, up, w.swiglu_clamp_exp);
+    // Official Expert.forward weights the FP32 product before BF16 conversion
+    // and down-projection quantization, not the completed down result.
+    auto *weights = ggml_reshape_3d(ctx, routing.weights, 1, used, tokens);
+    mid = ggml_mul(ctx, mid, weights);
+    mid = dspark_linear_input(ctx, L.ffn_down_exps, mid);
+    auto *down = ggml_mul_mat_id(ctx, L.ffn_down_exps, mid, routing.selected);
+    ggml_mul_mat_set_mixed_mmq(down, w.mixed_mmq_policy);
+    down = dspark_bf16_round(ctx, ggml_reshape_3d(ctx, down, w.n_embd, used, tokens));
+    down = ggml_cont(ctx, ggml_permute(ctx, down, 1, 0, 2, 3));
+    auto *routed = ggml_reshape_2d(ctx, ggml_sum_rows(ctx, down), w.n_embd, tokens);
+    return dspark_bf16_round(ctx, ggml_add(ctx, routed, shared));
 }
 
 // Fresh MLA attention for the drafter: no KV cache, no compression. The 5
@@ -15631,7 +15690,7 @@ static ggml_tensor * build_dspark_attention(
     const int rope_orig = (int) w.rope_orig_ctx;
 
     // ── Q path (block queries) ──────────────────────────────────────
-    ggml_tensor * qr = build_rms_norm(ctx, ggml_mul_mat(ctx, L.attn_q_a, cur), L.attn_q_a_norm, eps);
+    ggml_tensor * qr = dspark_norm(ctx, dspark_linear(ctx, L.attn_q_a, cur), L.attn_q_a_norm, eps);
     ggml_tensor * q_b_w = head_split
         ? ggml_view_2d(ctx, L.attn_q_b, L.attn_q_b->ne[0], (int64_t) n_head * head_dim,
                        L.attn_q_b->nb[1], (size_t) head_begin * head_dim * L.attn_q_b->nb[1])
@@ -15639,7 +15698,7 @@ static ggml_tensor * build_dspark_attention(
     ggml_tensor * sinks = L.attn_sinks && head_split
         ? ggml_view_1d(ctx, L.attn_sinks, n_head, (size_t) head_begin * ggml_element_size(L.attn_sinks))
         : L.attn_sinks;
-    ggml_tensor * q = ggml_mul_mat(ctx, q_b_w, qr);               // [n_head*head_dim, block]
+    ggml_tensor * q = dspark_linear(ctx, q_b_w, qr);               // [n_head*head_dim, block]
     q = ggml_reshape_3d(ctx, q, head_dim, n_head, block);
     if (w.attn_q_head_norm) {
         q = ggml_rms_norm(ctx, q, eps);                           // per-head unweighted (V4)
@@ -15648,8 +15707,10 @@ static ggml_tensor * build_dspark_attention(
                            rope_freq, rope_scale, rope_ext, rope_attn,
                            w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
 
+    q = dspark_bf16_round(ctx, q);
+
     // ── KV: block positions ─────────────────────────────────────────
-    ggml_tensor * kv_b = build_rms_norm(ctx, ggml_mul_mat(ctx, L.attn_kv, cur), L.attn_kv_a_norm, eps);
+    ggml_tensor * kv_b = dspark_norm(ctx, dspark_linear(ctx, L.attn_kv, cur), L.attn_kv_a_norm, eps);
     kv_b = build_tail_rope_2d(ctx, kv_b, pos_block, n_rot, head_dim, block,
                               rope_freq, rope_scale, rope_ext, rope_attn,
                               w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
@@ -15662,7 +15723,7 @@ static ggml_tensor * build_dspark_attention(
     if (ctx_len > 0) {
         ggml_tensor * kv_c = cached_ctx_kv;
         if (!kv_c) {
-            kv_c = build_rms_norm(ctx, ggml_mul_mat(ctx, L.attn_kv, main_x), L.attn_kv_a_norm, eps);
+            kv_c = dspark_norm(ctx, dspark_linear(ctx, L.attn_kv, main_x), L.attn_kv_a_norm, eps);
             kv_c = build_tail_rope_2d(ctx, kv_c, pos_ctx, n_rot, head_dim, ctx_len,
                                       rope_freq, rope_scale, rope_ext, rope_attn,
                                       w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
@@ -15728,6 +15789,7 @@ static ggml_tensor * build_dspark_attention(
         ggml_tensor * kv_T = ggml_cont(ctx, ggml_transpose(ctx, kv_attn));  // [n_attn, head_dim]
         context = ggml_mul_mat(ctx, kv_T, probs);                           // [head_dim, n_head*block]
     }
+    context = dspark_bf16_round(ctx, context);
     context = ggml_reshape_3d(ctx, context, head_dim, n_head, block);
     context = build_tail_rope_3d(ctx, context, neg_block, n_rot, head_dim, n_head, block,
                                  rope_freq, rope_scale, rope_ext, rope_attn,
@@ -15746,7 +15808,7 @@ static ggml_tensor * build_dspark_attention(
                                 out_a_3d->nb[1], out_a_3d->nb[2],
                                 (size_t) group_first * out_a_3d->nb[2]);
     }
-    ggml_tensor * attn_low = ggml_mul_mat(ctx, out_a_3d, attn_out);      // [n_lora_o, block, n_groups]
+    ggml_tensor * attn_low = dspark_bf16_round(ctx, ggml_mul_mat(ctx, out_a_3d, attn_out));      // [n_lora_o, block, n_groups]
     attn_low = ggml_cont(ctx, ggml_permute(ctx, attn_low, 0, 2, 1, 3));  // [n_lora_o, n_groups, block]
     attn_low = ggml_reshape_2d(ctx, attn_low, n_lora_o * n_groups, block);
     ggml_tensor * out_b_w = head_split
@@ -15754,7 +15816,7 @@ static ggml_tensor * build_dspark_attention(
                        L.attn_output_b->ne[1], L.attn_output_b->nb[1],
                        ggml_row_size(L.attn_output_b->type, (int64_t) group_first * n_lora_o))
         : L.attn_output_b;
-    return ggml_mul_mat(ctx, out_b_w, attn_low);                         // [n_embd, block]
+    return dspark_linear(ctx, out_b_w, attn_low);                         // [n_embd, block]
 }
 
 // Cluster split MoE: the router and its top-k run on every rank; each rank
@@ -15925,14 +15987,14 @@ static bool dspark_build_context_projection_graph(DsparkContextKvGraph &G,
 
     ggml_tensor * feature_norm =
         dspark_main_projection_input(G.ctx, G.inp_features, w.rms_eps);
-    ggml_tensor * main_x = build_rms_norm(
-        G.ctx, ggml_mul_mat(G.ctx, d.main_proj, feature_norm),
+    ggml_tensor * main_x = dspark_norm(
+        G.ctx, dspark_linear(G.ctx, d.main_proj, feature_norm),
         d.main_norm, w.rms_eps);
     ggml_tensor * stacked = nullptr;
     for (int il = 0; il < w.n_layer; ++il) {
         const DeepSeek4Layer & L = w.layers[(size_t) il];
-        ggml_tensor * kv = build_rms_norm(
-            G.ctx, ggml_mul_mat(G.ctx, L.attn_kv, main_x),
+        ggml_tensor * kv = dspark_norm(
+            G.ctx, dspark_linear(G.ctx, L.attn_kv, main_x),
             L.attn_kv_a_norm, w.rms_eps);
         kv = build_tail_rope_2d(
             G.ctx, kv, G.positions, w.n_rot, head_dim, n_cols,
@@ -16255,9 +16317,9 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         // to that path. Reference uses raw features before main_proj; the
         // private INPUT_RMS=0 switch tests it without changing model weights.
         ggml_tensor * fc_in_normed = dspark_main_projection_input(ctx, C.inp_ctx, w.rms_eps);
-        ggml_tensor * fc_out = ggml_mul_mat(ctx, d.main_proj, fc_in_normed);   // [n_embd, ctx_len]
+        ggml_tensor * fc_out = dspark_linear(ctx, d.main_proj, fc_in_normed);   // [n_embd, ctx_len]
         dbg_tap("fc_out", fc_out);
-        main_x = build_rms_norm(ctx, fc_out, d.main_norm, w.rms_eps);
+        main_x = dspark_norm(ctx, fc_out, d.main_norm, w.rms_eps);
         dbg_tap("main_x", main_x);
     }
 
@@ -16294,13 +16356,13 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         if (staggered) {
             ggml_tensor * in = ds4_build_hc_collapse(ctx, hc_cur, prev_pre, n_embd, n_hc);
             prev_pre = ds4_hc_split_pre(ctx, *split_out, n_hc);
-            return in;
+            return dspark_bf16_round(ctx, in);
         }
-        return ggml_cont(ctx, ggml_view_2d(ctx, pre, n_embd, block, row, 0));
+        return dspark_bf16_round(ctx, ggml_cont(ctx, ggml_view_2d(ctx, pre, n_embd, block, row, 0)));
     };
     auto hc_post_block = [&](ggml_tensor * block_out, ggml_tensor * split) {
         ggml_tensor * hp = ggml_ds4_hc_post(ctx, hc_cur, block_out, split, n_hc);
-        return ggml_reshape_2d(ctx, hp, (int64_t) n_embd * n_hc, block);
+        return dspark_bf16_round(ctx, ggml_reshape_2d(ctx, hp, (int64_t) n_embd * n_hc, block));
     };
 
     for (int il = 0; il < w.n_layer; il++) {
@@ -16309,7 +16371,7 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         // ── HC pre (attention) ──────────────────────────────────────
         ggml_tensor * split_attn = nullptr;
         ggml_tensor * attn_in = hc_pre_block(L.hc_attn_fn, L.hc_attn_base, C.s_attn[il], &split_attn);
-        ggml_tensor * attn_normed = build_rms_norm(ctx, attn_in, L.attn_norm, w.rms_eps);
+        ggml_tensor * attn_normed = dspark_norm(ctx, attn_in, L.attn_norm, w.rms_eps);
         ggml_tensor * layer_ctx_kv = nullptr;
         if (context_kv_cache && graph_ctx_len > 0) {
             layer_ctx_kv = ggml_view_2d(
@@ -16337,7 +16399,7 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         // ── HC pre (FFN) ────────────────────────────────────────────
         ggml_tensor * split_ffn = nullptr;
         ggml_tensor * ffn_in = hc_pre_block(L.hc_ffn_fn, L.hc_ffn_base, C.s_ffn[il], &split_ffn);
-        ggml_tensor * ffn_normed = build_rms_norm(ctx, ffn_in, L.ffn_norm, w.rms_eps);
+        ggml_tensor * ffn_normed = dspark_norm(ctx, ffn_in, L.ffn_norm, w.rms_eps);
         ggml_tensor * ffn_out = nullptr;
         if (dspark_split) {
             const int shexp_ff = L.ffn_gate_shexp ? (int) L.ffn_gate_shexp->ne[1] : 0;
@@ -16349,7 +16411,9 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
                 ffn_out = ds4_cluster_allreduce_node(ctx, ffn_out, *split_rt, /*inplace=*/true);
             }
         } else {
-            ffn_out = build_moe_ffn(ctx, ffn_normed, w, L, il, block);
+            ffn_out = dspark_reference_linears()
+                ? dspark_reference_ffn(ctx, ffn_normed, w, L, block)
+                : build_moe_ffn(ctx, ffn_normed, w, L, il, block);
         }
         if (!ffn_out) { ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr; return false; }
         dbg_tap(std::string("ffn_L") + std::to_string(il), ffn_out);
@@ -16373,7 +16437,8 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
         ggml_tensor * final_embd = ggml_ds4_hc_out(ctx, omix, obase, hc_cur, n_hc, C.s_out);
         final_2d = ggml_reshape_2d(ctx, final_embd, n_embd, block);
     }
-    ggml_tensor * out = build_rms_norm(ctx, final_2d, w.out_norm, w.rms_eps);
+    final_2d = dspark_bf16_round(ctx, final_2d);
+    ggml_tensor * out = dspark_norm(ctx, final_2d, w.out_norm, w.rms_eps);
     ggml_tensor * confidence_out = final_2d;
     ggml_set_output(out);
     ggml_set_output(confidence_out);

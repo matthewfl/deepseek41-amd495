@@ -151,3 +151,56 @@ identical feature inputs. The attention-QAT toggle does not resolve all these
 Linear and intermediate-rounding differences. Compare the replay control
 against captured output before interpreting the ablations as complete
 reference equivalence.
+
+## Scoped reference-Linear qualification
+
+`LUCE_DS41_DSPARK_REFERENCE_LINEAR=1` is a private, disabled-by-default
+qualification mode for the single-device DSpark graph. It also enables the
+three explicit attention FP8 simulations, regardless of the separate
+`REFERENCE_QAT` setting. Set `LUCE_DS41_DSPARK_INPUT_RMS=0` to match the official
+feature-projection equation. These switches do not alter the target model.
+
+The mode applies existing FP8 simulation before quantized Linear operations
+and rounds their outputs to BF16 using existing GGML casts. It covers both
+cached and uncached main projections, query and KV projections, output
+projections, and shared and routed FFNs. It rounds the corresponding RMSNorm,
+RoPE, attention, HC collapse and HC residual boundaries where the official
+implementation stores BF16. HC coefficient and router calculations remain
+FP32. Grouped output-A already receives the explicit attention simulation;
+it receives BF16 output rounding rather than another input simulation.
+
+A DSpark-local FFN builder preserves the official placement of routed weights:
+FP32 SwiGLU output is multiplied by the route weight before BF16 conversion,
+FP8 input simulation and the expert down projection. The original main-model
+FFN builders are unchanged. Shared expert and routed down outputs are rounded
+to BF16 before FP32 accumulation, and the final combined FFN output is BF16.
+The existing MXFP4 backend still introduces its Q8_1 activation representation
+after simulation; this is a measured reference approximation, not a claim of
+bitwise equality of the full drafter. The qualification mode rejects cluster
+splitting, which has not been ported or qualified.
+
+## Raw-confidence lifetime correction
+
+The final raw confidence tensor is a reshape view. Marking only the view as a
+graph output did not keep its backing allocation alive in gallocr. A subsequent
+normalization temporary could overwrite its first row after the normalized
+hidden had already been calculated. The confidence view's backing ancestors
+are now also retained as outputs. A CPU allocator regression demonstrates the
+overwrite without retention and preserves all values with retention.
+
+The fixed control replay is bitwise equal to the captured normalized hidden
+**and raw confidence for all five rows**. The earlier control had a corrupt raw
+confidence first row despite identical normalized hidden. Preserved evidence:
+`~/llm-lab/cache/dspark-reference-20261022/native-fixed-confidence-qat0-rms1/`.
+This fix changes no mathematical operation and is enabled unconditionally.
+
+Four captured-input native replays completed normally and produced finite
+outputs. Against the official draft forward on the same inputs, normalized
+hidden relative L2 error was 13.508% for the original arithmetic with input
+RMS, 13.570% without input RMS alone, 15.246% with reference Linears and input
+RMS, and 7.750% with reference Linears without input RMS. The last combination
+reduced raw-confidence hidden error from 12.118% to 7.010%. These are one
+captured block, not acceptance or serving-throughput measurements; the remaining
+error prevents a claim of complete reference parity. All four replays and
+`linear-reference-comparison.json` are retained in
+`~/llm-lab/cache/dspark-reference-20261022/`.
