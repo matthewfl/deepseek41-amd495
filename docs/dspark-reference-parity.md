@@ -237,3 +237,20 @@ differs by 3.134%, and its output by 4.755%. The existing MXFP4 activation
 representation therefore cannot explain the entire residual. The normalized
 input taps are `attn_input_Li` and `ffn_input_Li`; evidence is retained in
 `native-linear1-rms0-subblock-taps/subblock-comparison.json`.
+
+Attention-only taps further localize the first difference. The first query-B
+projection differs from official by only 4.2e-8 relative L2; after RoPE the
+query differs by 0.1133%. Block/context KV after FP8 simulation differ by
+0.1237%/0.2546%. Raw attention error is 0.3756%, increasing to 1.1506% after
+inverse RoPE and FP8 simulation, 1.8140% after grouped output-A, and 3.1256%
+after output-B. Final hidden/confidence remain bitwise equal to no-tap replay.
+
+This identifies a concrete numerical boundary rather than attributing all
+remaining error to expert activation quantization. The native shared RoPE
+implementation derives frequencies from a FP32 root raised in FP64 and
+reduces angles modulo 2pi in FP64. The official implementation computes
+reciprocal powers and the position outer product in FP32 before complex
+rotation. At positions near 65K their finite-precision results differ; later
+quantization thresholds can amplify that difference. No RoPE arithmetic was
+changed by these diagnostics. Evidence:
+`native-linear1-rms0-attention-taps/primitive-comparison.json`.

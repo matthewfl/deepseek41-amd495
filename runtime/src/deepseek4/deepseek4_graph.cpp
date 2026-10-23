@@ -15676,7 +15676,8 @@ static ggml_tensor * build_dspark_attention(
         bool flash,                // D=512 flash kernel instead of BLAS products
         ggml_tensor ** flash_mask_cache = nullptr,  // the F16 flash mask, shared by the layers
         int head_begin = 0,        // cluster split: this rank's heads; the result is
-        int head_count = 0) {      // then a partial sum over its output groups
+        int head_count = 0,       // then a partial sum over its output groups
+        const std::function<void(const std::string &, ggml_tensor *)> &tap = {}) {
     const int head_dim  = w.head_dim;
     const int n_head_all = w.n_head;
     const bool head_split = head_count > 0 && head_count != n_head_all;
@@ -15691,8 +15692,11 @@ static ggml_tensor * build_dspark_attention(
     const float rope_scale = 1.0f, rope_ext = 0.0f, rope_attn = 1.0f;
     const int rope_orig = (int) w.rope_orig_ctx;
 
+    auto debug = [&](const char *name, ggml_tensor *value) { if (tap) tap(name, value); };
+
     // ── Q path (block queries) ──────────────────────────────────────
     ggml_tensor * qr = dspark_norm(ctx, dspark_linear(ctx, L.attn_q_a, cur), L.attn_q_a_norm, eps);
+    debug("qr", qr);
     ggml_tensor * q_b_w = head_split
         ? ggml_view_2d(ctx, L.attn_q_b, L.attn_q_b->ne[0], (int64_t) n_head * head_dim,
                        L.attn_q_b->nb[1], (size_t) head_begin * head_dim * L.attn_q_b->nb[1])
@@ -15702,6 +15706,7 @@ static ggml_tensor * build_dspark_attention(
         : L.attn_sinks;
     ggml_tensor * q = dspark_linear(ctx, q_b_w, qr);               // [n_head*head_dim, block]
     q = ggml_reshape_3d(ctx, q, head_dim, n_head, block);
+    debug("q_b", q);
     if (w.attn_q_head_norm) {
         q = ggml_rms_norm(ctx, q, eps);                           // per-head unweighted (V4)
     }
@@ -15710,6 +15715,7 @@ static ggml_tensor * build_dspark_attention(
                            w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
 
     q = dspark_bf16_round(ctx, q);
+    debug("q_rope", q);
 
     // ── KV: block positions ─────────────────────────────────────────
     ggml_tensor * kv_b = dspark_norm(ctx, dspark_linear(ctx, L.attn_kv, cur), L.attn_kv_a_norm, eps);
@@ -15718,6 +15724,7 @@ static ggml_tensor * build_dspark_attention(
                               w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
 
     kv_b=dspark_reference_fp8_qat(ctx,kv_b);
+    debug("kv_block", kv_b);
 
     // ── KV: context positions (from shared main_x) ──────────────────
     ggml_tensor * kv_attn = kv_b;
@@ -15732,6 +15739,7 @@ static ggml_tensor * build_dspark_attention(
         }
         // Cached context already went through the same reference QAT stage.
         if(!cached_ctx_kv)kv_c=dspark_reference_fp8_qat(ctx,kv_c);
+        debug("kv_context", kv_c);
         kv_attn = ggml_concat(ctx, kv_c, kv_b, 1);               // [head_dim, ctx_len+block]
         n_attn = ctx_len + block;
     }
@@ -15793,10 +15801,12 @@ static ggml_tensor * build_dspark_attention(
     }
     context = dspark_bf16_round(ctx, context);
     context = ggml_reshape_3d(ctx, context, head_dim, n_head, block);
+    debug("attention_raw", context);
     context = build_tail_rope_3d(ctx, context, neg_block, n_rot, head_dim, n_head, block,
                                  rope_freq, rope_scale, rope_ext, rope_attn,
                                  w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope_orig);
     context=dspark_reference_fp8_qat(ctx,context);
+    debug("attention_post_qat", context);
     ggml_tensor * attn_out = ggml_reshape_2d(ctx, context, head_dim * n_head, block);
     const int heads_per_group = n_head_all / n_out_group;
     const int group_dim = head_dim * heads_per_group;
@@ -15813,6 +15823,7 @@ static ggml_tensor * build_dspark_attention(
     ggml_tensor * attn_low = dspark_bf16_round(ctx, ggml_mul_mat(ctx, out_a_3d, attn_out));      // [n_lora_o, block, n_groups]
     attn_low = ggml_cont(ctx, ggml_permute(ctx, attn_low, 0, 2, 1, 3));  // [n_lora_o, n_groups, block]
     attn_low = ggml_reshape_2d(ctx, attn_low, n_lora_o * n_groups, block);
+    debug("wo_a", attn_low);
     ggml_tensor * out_b_w = head_split
         ? ggml_view_2d(ctx, L.attn_output_b, (int64_t) n_lora_o * n_groups,
                        L.attn_output_b->ne[1], L.attn_output_b->nb[1],
@@ -16395,7 +16406,10 @@ static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d
                                                         C.neg_block, C.pos_ctx,
                                                         C.attn_mask, d.flash_attention,
                                                         &flash_mask,
-                                                        d.split_rank * split_heads, split_heads);
+                                                        d.split_rank * split_heads, split_heads,
+                                                        [&](const std::string &name, ggml_tensor *value) {
+                                                            dbg_tap("attn_L" + std::to_string(il) + "_" + name, value);
+                                                        });
         if (dspark_split) {
             attn_out = ds4_cluster_allreduce_node(ctx, attn_out, *split_rt, /*inplace=*/true);
             if (!attn_out) { ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr; return false; }
