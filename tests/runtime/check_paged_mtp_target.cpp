@@ -213,8 +213,15 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     {
         DeepSeek4PagedTargetRound round(backend, 0, weights, cache, manager,
             admission.slot, {0, 1}, scratch, [&] { poisoned = true; });
-        const bool verified = round.verify(fed, verify_rows, reinterpret_cast<const uint64_t *>(rows));
+        DeepSeek4StepTelemetry invocation{};
+        const bool verified = round.verify(fed, verify_rows, reinterpret_cast<const uint64_t *>(rows), true, &invocation);
         assert(verified != invalid_rows);
+        if (verified) assert(invocation.full_graph_compute_us > 0);
+        const auto measured_set = invocation.full_graph_set_us;
+        const auto measured_read = invocation.engram_read_us;
+        const auto measured_wait = invocation.engram_wait_us;
+        // This round's counter sink is used only synchronously by verify.
+        // Cancel/retirement must not count an already completed read twice.
         assert(round.features().rows == 0); // no tentative tail publication
         if (invalid_rows) {
             assert(round.cancel() && !round.poisoned());
@@ -222,6 +229,8 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         assert(manager.slot(admission.slot).cur_pos == 4); // host commit deferred
         if (cancel || invalid_rows) {
             assert(round.cancel());
+            assert(invocation.full_graph_set_us == measured_set &&
+                   invocation.engram_read_us == measured_read && invocation.engram_wait_us == measured_wait);
             assert(round.features().rows == 0);
         } else {
             assert(round.commit(uint32_t(retained)));

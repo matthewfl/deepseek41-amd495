@@ -22,6 +22,7 @@ public:
         std::shared_ptr<PinnedGraphMetadata> admitted_scratch,
         std::function<void()> poison);
     ~DeepSeek4PagedDSparkTarget() override;
+    void set_telemetry(DeepSeek4StepTelemetry *value) override { telemetry_ = value; }
     bool verify(const std::vector<int32_t> & tokens, int position,
                 std::vector<int32_t> & argmax, std::vector<float> * logits,
                 std::vector<float> & features) override;
@@ -46,6 +47,7 @@ private:
     std::function<void()> poison_;
     std::unique_ptr<DeepSeek4PagedTargetRound> round_;
     bool poisoned_ = false;
+    DeepSeek4StepTelemetry *telemetry_ = nullptr; // request-owned, synchronous use only
     bool current_slot() const noexcept;
     void mark_poisoned() noexcept;
 };

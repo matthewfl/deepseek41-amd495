@@ -4,6 +4,7 @@
 #include <vector>
 
 namespace luce::common {
+struct DeepSeek4StepTelemetry;
 // Numerical ownership boundary for the existing DSpark proposal/accept loop.
 // verify owns one tentative target round until commit/cancel. Implementations
 // reserve their own private pages, rollback payload and observation journal;
@@ -11,6 +12,9 @@ namespace luce::common {
 class DSparkTargetOperations {
 public:
     virtual ~DSparkTargetOperations() = default;
+    // Optional request-owned accumulator. The caller clears it before its
+    // storage retires; numerical execution and commit policy are unchanged.
+    virtual void set_telemetry(DeepSeek4StepTelemetry *) {}
     virtual bool verify(const std::vector<int32_t> & tokens, int position,
                         std::vector<int32_t> & argmax, std::vector<float> * logits,
                         std::vector<float> & features) = 0;

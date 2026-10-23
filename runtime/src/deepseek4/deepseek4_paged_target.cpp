@@ -86,11 +86,11 @@ struct DeepSeek4PagedTargetRound::Impl {
         failed = true;
         try { poison(); } catch (...) {}
     }
-    bool run(uint32_t n, bool defer) {
+    bool run(uint32_t n, bool defer, DeepSeek4StepTelemetry *telemetry) {
         return deepseek4_paged_gathered_step(backend, device, weights, *cache,
             embeddings(), tokens.data(), positions.data(), lane_slots.data(), n, tables(),
             cache->plan.max_blocks_per_sequence, false, want.data(), unused_logits, argmax,
-            nullptr, nullptr, nullptr, weights.adaptive_runtime ? rows() : nullptr,
+            nullptr, nullptr, telemetry, weights.adaptive_runtime ? rows() : nullptr,
             logits(), size_t(max_rows) * weights.n_vocab, &capture, features(),
             size_t(max_rows) * capture.size() * weights.n_embd,
             defer ? &observations : nullptr,
@@ -134,7 +134,7 @@ DeepSeek4PagedTargetRound::DeepSeek4PagedTargetRound(
 DeepSeek4PagedTargetRound::~DeepSeek4PagedTargetRound() { if (impl_) impl_->cancel(); }
 DeepSeek4PagedTargetRound::DeepSeek4PagedTargetRound(DeepSeek4PagedTargetRound &&) noexcept = default;
 bool DeepSeek4PagedTargetRound::verify(
-        const int32_t * input, uint32_t count, const uint64_t * adaptive_rows, bool want_full_logits) {
+        const int32_t * input, uint32_t count, const uint64_t * adaptive_rows, bool want_full_logits, DeepSeek4StepTelemetry *telemetry) {
     auto & p = *impl_;
     if (p.reservation || p.complete || p.failed || !input || !count || count > max_rows ||
         (p.weights.adaptive_runtime && !adaptive_rows)) return false;
@@ -181,7 +181,7 @@ bool DeepSeek4PagedTargetRound::verify(
             std::memcpy(p.snapshots.data+size_t(t)*p.snapshots.stride,
                         &history,sizeof(history));
         }
-        if (!p.weights.embedder.embed(input, int(count), p.embeddings()) || !p.run(count, true)) {
+        if (!p.weights.embedder.embed(input, int(count), p.embeddings()) || !p.run(count, true, telemetry)) {
             p.cancel();
             return false;
         }

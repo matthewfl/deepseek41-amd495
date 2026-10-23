@@ -8,6 +8,7 @@
 struct ggml_backend;
 namespace luce::common {
 struct DeepSeek4Weights;
+struct DeepSeek4StepTelemetry;
 struct DeepSeek4PagedCache;
 class SeqSlotManager;
 class PinnedGraphMetadata;
@@ -31,7 +32,7 @@ public:
     // Greedy verification needs only IDs/features. Probability consumers must
     // explicitly retain full logits; default preserves other callers.
     bool verify(const int32_t * tokens, uint32_t count, const uint64_t * adaptive_rows,
-                bool want_full_logits = true);
+                bool want_full_logits = true, DeepSeek4StepTelemetry *telemetry = nullptr);
     bool commit(uint32_t retained_rows);
     bool cancel() noexcept;
     bool poisoned() const noexcept;

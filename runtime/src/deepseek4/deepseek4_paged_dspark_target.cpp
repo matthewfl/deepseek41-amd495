@@ -59,7 +59,11 @@ bool DeepSeek4PagedDSparkTarget::verify_bounded(
         if (weights_.adaptive_runtime)
             rows = reinterpret_cast<const uint64_t *>(
                 weights_.adaptive_runtime->verification_rows(expected_position, tokens.size()));
-        if (!round_->verify(tokens.data(), uint32_t(tokens.size()), rows, !logits.empty())) {
+        DeepSeek4StepTelemetry invocation{};
+        const bool verified = round_->verify(tokens.data(), uint32_t(tokens.size()), rows,
+            !logits.empty(), telemetry_ ? &invocation : nullptr);
+        if (telemetry_) add_deepseek4_step_telemetry(*telemetry_, invocation);
+        if (!verified) {
             cancel();
             return false;
         }

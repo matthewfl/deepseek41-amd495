@@ -758,47 +758,6 @@ static double gib(uint64_t bytes) {
     return (double) bytes / 1024.0 / 1024.0 / 1024.0;
 }
 
-static void add_step_tel(DeepSeek4StepTelemetry & dst, const DeepSeek4StepTelemetry & src) {
-    dst.total_us += src.total_us;
-    dst.embed_us += src.embed_us;
-    dst.hc_pre_attn_us += src.hc_pre_attn_us;
-    dst.hc_pre_build_us += src.hc_pre_build_us;
-    dst.hc_pre_input_us += src.hc_pre_input_us;
-    dst.hc_pre_compute_us += src.hc_pre_compute_us;
-    dst.attn_build_us += src.attn_build_us;
-    dst.attn_compute_us += src.attn_compute_us;
-    dst.attn_read_us += src.attn_read_us;
-    dst.full_graph_build_us += src.full_graph_build_us;
-    dst.full_graph_set_us += src.full_graph_set_us;
-    dst.full_graph_compute_us += src.full_graph_compute_us;
-    dst.full_graph_read_us += src.full_graph_read_us;
-    dst.engram_read_us += src.engram_read_us;
-    dst.engram_apply_us += src.engram_apply_us;
-    dst.hc_post_attn_us += src.hc_post_attn_us;
-    dst.hc_pre_ffn_us += src.hc_pre_ffn_us;
-    dst.ffn_build_us += src.ffn_build_us;
-    dst.ffn_compute_us += src.ffn_compute_us;
-    dst.ffn_read_us += src.ffn_read_us;
-    dst.route_build_us += src.route_build_us;
-    dst.route_compute_us += src.route_compute_us;
-    dst.route_read_us += src.route_read_us;
-    dst.route_select_us += src.route_select_us;
-    dst.ffn_eval_us += src.ffn_eval_us;
-    dst.ffn_hot_us += src.ffn_hot_us;
-    dst.ffn_cold_us += src.ffn_cold_us;
-    dst.ffn_combine_us += src.ffn_combine_us;
-    dst.ffn_partition_us += src.ffn_partition_us;
-    dst.ffn_hot_graph_builds += src.ffn_hot_graph_builds;
-    dst.ffn_hot_graph_hits += src.ffn_hot_graph_hits;
-    dst.ffn_cold_graph_builds += src.ffn_cold_graph_builds;
-    dst.ffn_cold_graph_hits += src.ffn_cold_graph_hits;
-    dst.hc_post_ffn_us += src.hc_post_ffn_us;
-    dst.output_us += src.output_us;
-    dst.sample_us += src.sample_us;
-    dst.emit_us += src.emit_us;
-    dst.hot_selected += src.hot_selected;
-    dst.cold_selected += src.cold_selected;
-}
 
 static double ms(uint64_t us) {
     return (double)us / 1000.0;
@@ -1176,7 +1135,7 @@ void log_deepseek4_step_telemetry(const char * phase,
         "ffn_hot_graph_build=%llu ffn_hot_graph_hit=%llu ffn_cold_graph_build=%llu ffn_cold_graph_hit=%llu "
         "hc_pre=%.1fms hc_pre_build=%.1fms hc_pre_input=%.1fms hc_pre_compute=%.1fms "
         "hc_post=%.1fms output=%.1fms sample=%.1fms emit=%.1fms "
-        "engram_read=%.1fms engram_apply=%.1fms hot_sel=%d cold_sel=%d\n",
+        "engram_read=%.1fms engram_apply=%.1fms engram_wait=%.1fms full_set_ex_wait=%.1fms hot_sel=%d cold_sel=%d\n",
         phase, tokens, steps, wall_s, tok_s,
         ms(t.total_us), ms(t.embed_us), ms(t.attn_build_us), ms(t.attn_compute_us), ms(t.attn_read_us),
         ms(t.full_graph_build_us), ms(t.full_graph_set_us),
@@ -1193,7 +1152,8 @@ void log_deepseek4_step_telemetry(const char * phase,
         ms(t.hc_pre_compute_us),
         ms(t.hc_post_attn_us + t.hc_post_ffn_us),
         ms(t.output_us), ms(t.sample_us), ms(t.emit_us),
-        ms(t.engram_read_us), ms(t.engram_apply_us),
+        ms(t.engram_read_us), ms(t.engram_apply_us), ms(t.engram_wait_us),
+        ms(t.full_graph_set_us >= t.engram_wait_us ? t.full_graph_set_us-t.engram_wait_us : 0),
         t.hot_selected, t.cold_selected);
 }
 
@@ -5026,7 +4986,7 @@ int DeepSeek4Backend::do_prefill(const std::vector<int32_t> & tokens,
         last_logits_pos_ = cache_.cur_pos;
         if (timing) {
             step_tel.embed_us += whole_embed_us;
-            add_step_tel(tel_acc, step_tel);
+            add_deepseek4_step_telemetry(tel_acc, step_tel);
             steps += (int)bands.size();
         }
         pos += n_total;
@@ -5086,7 +5046,7 @@ int DeepSeek4Backend::do_prefill(const std::vector<int32_t> & tokens,
                 std::fprintf(stderr, "[deepseek4] layer-major prefill: %d tokens in %zu bands at pos=%d\n",
                              span, bands.size(), pos);
                 if (timing) {
-                    add_step_tel(tel_acc, step_tel);
+                    add_deepseek4_step_telemetry(tel_acc, step_tel);
                     steps += (int) bands.size();
                 }
                 pos += span;
@@ -5272,7 +5232,7 @@ int DeepSeek4Backend::do_prefill(const std::vector<int32_t> & tokens,
             return -1;
         }
         if (timing) {
-            add_step_tel(tel_acc, step_tel);
+            add_deepseek4_step_telemetry(tel_acc, step_tel);
             steps++;
         }
         if (need_logits) {
@@ -5449,7 +5409,7 @@ bool DeepSeek4Backend::do_decode(int committed, int n_gen,
                 return false;
             }
             if (timing) {
-                add_step_tel(tel_acc, step_tel);
+                add_deepseek4_step_telemetry(tel_acc, step_tel);
                 steps++;
             }
         }

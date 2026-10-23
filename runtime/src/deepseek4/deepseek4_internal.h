@@ -131,6 +131,50 @@ struct DeepSeek4StepTelemetry {
     int cold_selected = 0;
 };
 
+// Merge fresh per-invocation counters once into the request accumulator.
+inline void add_deepseek4_step_telemetry(DeepSeek4StepTelemetry & dst, const DeepSeek4StepTelemetry & src) {
+    dst.total_us += src.total_us;
+    dst.embed_us += src.embed_us;
+    dst.hc_pre_attn_us += src.hc_pre_attn_us;
+    dst.hc_pre_build_us += src.hc_pre_build_us;
+    dst.hc_pre_input_us += src.hc_pre_input_us;
+    dst.hc_pre_compute_us += src.hc_pre_compute_us;
+    dst.attn_build_us += src.attn_build_us;
+    dst.attn_compute_us += src.attn_compute_us;
+    dst.attn_read_us += src.attn_read_us;
+    dst.full_graph_build_us += src.full_graph_build_us;
+    dst.full_graph_set_us += src.full_graph_set_us;
+    dst.full_graph_compute_us += src.full_graph_compute_us;
+    dst.full_graph_read_us += src.full_graph_read_us;
+    dst.engram_read_us += src.engram_read_us;
+    dst.engram_wait_us += src.engram_wait_us;
+    dst.engram_apply_us += src.engram_apply_us;
+    dst.hc_post_attn_us += src.hc_post_attn_us;
+    dst.hc_pre_ffn_us += src.hc_pre_ffn_us;
+    dst.ffn_build_us += src.ffn_build_us;
+    dst.ffn_compute_us += src.ffn_compute_us;
+    dst.ffn_read_us += src.ffn_read_us;
+    dst.route_build_us += src.route_build_us;
+    dst.route_compute_us += src.route_compute_us;
+    dst.route_read_us += src.route_read_us;
+    dst.route_select_us += src.route_select_us;
+    dst.ffn_eval_us += src.ffn_eval_us;
+    dst.ffn_hot_us += src.ffn_hot_us;
+    dst.ffn_cold_us += src.ffn_cold_us;
+    dst.ffn_combine_us += src.ffn_combine_us;
+    dst.ffn_partition_us += src.ffn_partition_us;
+    dst.ffn_hot_graph_builds += src.ffn_hot_graph_builds;
+    dst.ffn_hot_graph_hits += src.ffn_hot_graph_hits;
+    dst.ffn_cold_graph_builds += src.ffn_cold_graph_builds;
+    dst.ffn_cold_graph_hits += src.ffn_cold_graph_hits;
+    dst.hc_post_ffn_us += src.hc_post_ffn_us;
+    dst.output_us += src.output_us;
+    dst.sample_us += src.sample_us;
+    dst.emit_us += src.emit_us;
+    dst.hot_selected += src.hot_selected;
+    dst.cold_selected += src.cold_selected;
+}
+
 // ─── Per-layer tensor pointers ──────────────────────────────────────────
 
 struct DeepSeek4Layer {

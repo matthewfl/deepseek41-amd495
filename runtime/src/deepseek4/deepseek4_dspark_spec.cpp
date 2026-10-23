@@ -94,7 +94,7 @@ public:
         verify_features_.bind(scratch.verify_features);
         verify_logits_.bind(scratch.verify_logits);
     }
-    ~DeepSeek4DFlashTarget() override { if (operations_) operations_->cancel(); clear_snapshot(); }
+    ~DeepSeek4DFlashTarget() override { if (operations_) { operations_->set_telemetry(nullptr); operations_->cancel(); } clear_snapshot(); }
 
     bool verify_batch(const std::vector<int32_t> & tokens, int base_pos, int & last_tok,
                       std::vector<int32_t> * all_argmax = nullptr,
@@ -281,7 +281,7 @@ public:
     const std::vector<int> & capture_layer_ids() const override { return capture_ids_; }
 
     void set_keep_logits(bool b) { keep_logits_ = b; }
-    void set_telemetry(DeepSeek4StepTelemetry * t) { telemetry_ = t; }
+    void set_telemetry(DeepSeek4StepTelemetry * t) { telemetry_ = t; if (operations_) operations_->set_telemetry(t); }
     DSparkSpan<const float> last_features() const { return {verify_features_.data(), verify_features_.size()}; }
     int last_verify_n() const { return verify_n_; }
     bool restore_first_boundary_checkpoint() {
@@ -2622,7 +2622,7 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
             "[ds4-spec-t] verify tel/step: hc_pre_a=%.1f attn_b=%.1f attn_c=%.1f attn_r=%.1f "
             "hc_post_a=%.1f hc_pre_f=%.1f route(b/c/r/s)=%.1f/%.1f/%.1f/%.1f "
             "ffn(b/c/r)=%.1f/%.1f/%.1f eval=%.1f hot=%.1f cold=%.1f comb=%.1f part=%.1f "
-            "full(b/s/c/r)=%.1f/%.1f/%.1f/%.1f engram(read/apply)=%.1f/%.1f ghits=%llu gbuilds=%llu ms\n",
+            "full(b/s/c/r)=%.1f/%.1f/%.1f/%.1f engram(read/apply)=%.1f/%.1f engram_wait=%.1f full_set_ex_wait=%.1f ghits=%llu gbuilds=%llu ms\n",
             tel.hc_pre_attn_us / s, tel.attn_build_us / s, tel.attn_compute_us / s,
             tel.attn_read_us / s, tel.hc_post_attn_us / s, tel.hc_pre_ffn_us / s,
             tel.route_build_us / s, tel.route_compute_us / s, tel.route_read_us / s,
@@ -2633,6 +2633,8 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
             tel.full_graph_build_us / s, tel.full_graph_set_us / s,
             tel.full_graph_compute_us / s, tel.full_graph_read_us / s,
             tel.engram_read_us / s, tel.engram_apply_us / s,
+            tel.engram_wait_us / s,
+            (tel.full_graph_set_us >= tel.engram_wait_us ? tel.full_graph_set_us-tel.engram_wait_us : 0) / s,
             (unsigned long long) tel.ffn_hot_graph_hits,
             (unsigned long long) tel.ffn_hot_graph_builds);
     }
