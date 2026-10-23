@@ -485,3 +485,27 @@ The run is unprofiled/headline-eligible but fails the decode gate. Different
 acceptance streams and adaptive rosters prevent attributing a causal gain to
 this configuration versus earlier runs. Signature footprint/cache corrections
 need separate tests and an actual capture/replay count before qualification.
+
+## Normal q3 replay v2: actual replay executes, target remains unmet
+
+The compact exact signature and two-entry cache completed normal qualification
+at `~/.cache/ds41-runs/decode17-normal-eager-replay-q3-v2/`, from clean5595c7e,
+2026-10-23T15:50:15.114401Z–15:57:44.635399Z. Functionality passed, GDB exited0,
+and the unprofiled run is headline-eligible. [Compact evidence](measurements/decode17-q3-replay-v2-normal-2026-10-23.json)
+records exact clocks, strict configuration and verified artifact hashes.
+
+Complete uncached prefill was512.7387TPS; sustained decode was13.9167TPS cold
+and12.4819TPS continued. Both decode gates still fail17TPS. Unlike v1, actual
+HIP replay executed:6 captures,86 replays,23 warmups/key misses and0 fallbacks
+across115 eligible invocations. The last graph had6936 nodes. This validates
+execution of the optional path, not attainment of the campaign goal.
+
+Continuation reused65,663 cached tokens and prefilled9 new tokens. Normal
+adaptive publication remained active:94 publications,87 hot versions,
+1,635,655,680 hot bytes and0 load failures; process swap was0 at readiness and
+completion. Fixedq3, strict ratio1 acceptance, exact indexer/direct scoring,
+HEAD1/split5,1024 greedy draft candidates, reference linear1/RMS0/QAT0,
+map buckets1, arena1 and replay1 were retained. Cold/continued acceptance was
+59.483%/48.438%. Different proposal streams and adaptive rosters prevent
+attributing an isolated causal speed gain or regression to replay. The goal
+remains open; no completion notification is warranted.
