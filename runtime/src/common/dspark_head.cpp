@@ -645,8 +645,8 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
         }
         if (packed_vocab) {
             bool supported = true;
-            for (int node = 0; node < cache.graph.gf->n_nodes; ++node)
-                if (!ggml_backend_supports_op(backend, cache.graph.gf->nodes[node])) { supported = false; break; }
+            for (int node = 0; node < ggml_graph_n_nodes(cache.graph.gf); ++node)
+                if (!ggml_backend_supports_op(backend, ggml_graph_node(cache.graph.gf, node))) { supported = false; break; }
             if (!supported) {
                 cache.invalidate();
                 return dspark_markov_correct_greedy_chain_fused(dw, backend, lm_head,
