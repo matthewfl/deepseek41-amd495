@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cassert>
 #include <cstdio>
+#include <cmath>
 #include <mutex>
 #include <thread>
 #include <unistd.h>
@@ -11,7 +12,7 @@ using Registry=luce::deepseek4::AdaptiveMixedRegistry;
 using Storage=luce::common::PinnedExpertStorage;
 using Budget=luce::common::PinnedExpertBudget;
 static void ok(hipError_t e){if(e!=hipSuccess)throw std::runtime_error(hipGetErrorString(e));}
-static void scenario(int cancel_stage){
+static void scenario(int cancel_stage,bool normalized){
  constexpr int experts=2;
  const std::array<size_t,6> sizes{32768,32768,32768,2048,2048,2048};
  const size_t ceiling=Storage::charged_size(sizes);
@@ -43,9 +44,18 @@ static void scenario(int cancel_stage){
   luce::common::LinuxPressureDecision reserve;reserve.pause_promotions=true;reserve.reserve_only=true;reserve.reason=luce::common::PressureReason::moderate;reserve.optional_headroom=0;
   registry.notify_pressure(reserve,&sample);
   // Actual public journal evidence makes expert1 outrank the unused victim.
-  uint64_t counts[4]{0,1000,0,0};ok(hipMemcpy(journal,counts,sizeof(counts),hipMemcpyHostToDevice));
+  uint64_t counts[4]{250,750,0,0};ok(hipMemcpy(journal,counts,sizeof(counts),hipMemcpyHostToDevice));
   wait([&]{return registry.stats().native_replacement.demotions==1;});
+  // Read actual public policy evidence AFTER GPU journal consumption, not the
+  // standalone helper. Both layers of behavior use the same real registry path.
+  const auto frequency=[&](int e){return registry.expert_rollback_info(0,e).promotion_policy.frequency;};
+  assert(std::abs(frequency(0)-(normalized?.25:250.0))<1e-12);
+  assert(std::abs(frequency(1)-(normalized?.75:750.0))<1e-12);
   for(int i=0;i<32;++i)tick();
+  // Empty readbacks preserve the normalized cohort; the legacy path continues
+  // its existing .8 decay. This also proves the registry captured the knob.
+  if(normalized){assert(frequency(0)==.25&&frequency(1)==.75);}
+  else {assert(frequency(0)>0&&frequency(0)<250&&frequency(1)>0&&frequency(1)<750);}
   assert(format(0)==16&&format(1)==16&&loads==1);
   assert(registry.stats().native_replacement.refunds==0);
   assert(registry.incumbent_snapshot(0,0).version==victim_version); // no false version-based refund
@@ -65,8 +75,16 @@ static void scenario(int cancel_stage){
    for(int i=0;i<32;++i)tick();assert(loads==2);
    auto s=registry.stats().native_replacement;assert(s.intents==1&&s.demotions==1&&s.refunds==1&&s.loads==1&&s.publications==1);
   }
-  std::printf("PASS native replacement public registry cancel_stage=%d loads=%d ceiling=%zu\n",cancel_stage,loads.load(),ceiling);
+  std::printf("PASS native replacement public registry normalized=%d cancel_stage=%d loads=%d ceiling=%zu\n",int(normalized),cancel_stage,loads.load(),ceiling);
  }
  ok(hipFree(baseline));ok(hipFree(journal));ok(hipFree(table));ok(hipFree(formats));ok(hipStreamDestroy(stream));
 }
-int main(){alarm(30);setenv("LUCE_DS41_RESERVE_NATIVE_REPLACEMENT","1",1);for(int c=0;c<3;++c)scenario(c);}
+int main(){
+ alarm(30);setenv("LUCE_DS41_RESERVE_NATIVE_REPLACEMENT","1",1);
+ // Each mode owns separate complete registry lifetimes. Never mutate policy
+ // environment while a registry or its worker remains alive.
+ for(bool normalized:{false,true}){
+  setenv("LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY",normalized?"1":"0",1);
+  for(int c=0;c<3;++c)scenario(c,normalized);
+ }
+}
