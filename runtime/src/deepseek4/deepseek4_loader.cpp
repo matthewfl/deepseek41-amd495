@@ -2787,7 +2787,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
     // Exact immutable norm mirrors share ordinary weight buffers and admission.
     // Original tensors, type descriptors and checkpoint payloads remain intact.
     const char *norm_env=std::getenv("LUCE_DS41_STATIC_NORM_MIRRORS");
-    size_t norm_count=0,norm_staging_bytes=0;
+    size_t norm_count=0,norm_staging_bytes=0,norm_raw_payload_bytes=0;
     if(is_v41 && norm_env && !std::strcmp(norm_env,"1"))
         for(const auto &a:allocs)if(a.upload_to_backend && !a.dense_split &&
             ds41_static_norm_source(a.tensor)){++norm_count;norm_staging_bytes=std::max(norm_staging_bytes,size_t(a.tensor->ne[0])*sizeof(float));}
@@ -2810,9 +2810,12 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             total_buf_size=align_up_size(total_buf_size,alignment);
             a.buffer_offset=total_buf_size;
             total_buf_size+=ggml_backend_buft_get_alloc_size(buft,a.tensor);
+            norm_raw_payload_bytes+=ggml_nbytes(a.tensor);
             allocs.push_back(a);
         }
     }
+
+    const size_t norm_admitted_plan_delta_bytes=total_buf_size-norm_payload_start;
 
     if (!slice_error.empty()) {
         set_last_error("cluster slice of " + slice_error + " is not aligned to its quant blocks; " +
@@ -3449,7 +3452,10 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             return fail("general.source.identity must be a SHA-256 checkpoint identity");
     }
     out.static_norm_ctx=norm_context.release();
-    if(norm_count)std::fprintf(stderr,"[ds41-static-norm] mirrors=%zu payload_bytes=%zu metadata_charge=%zu original_payloads_retained=1\n",norm_count,norm_count?total_buf_size-norm_payload_start:0,norm_header_charge);
+    if(norm_count)std::fprintf(stderr,
+        "[ds41-static-norm] mirrors=%zu raw_payload_bytes=%zu admitted_plan_delta_bytes=%zu weight_plan_net_delta_bytes=%lld metadata_charge=%zu original_payloads_retained=1\n",
+        norm_count,norm_raw_payload_bytes,norm_admitted_plan_delta_bytes,
+        static_cast<long long>(total_buf_size)-static_cast<long long>(norm_payload_start),norm_header_charge);
     out.ctx = meta_ctx;
     out.buf = buf;
     out.dense_split_buf = split_buf;
