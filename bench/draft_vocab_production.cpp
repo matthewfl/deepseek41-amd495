@@ -27,10 +27,17 @@ static void load_tensor(const char*p,gguf_context*g,ggml_context*h,const char*na
  std::vector<char>bytes(ggml_nbytes(src));read(p,gguf_get_data_offset(g)+gguf_get_tensor_offset(g,gguf_find_tensor(g,name)),bytes.data(),bytes.size());ggml_backend_tensor_set(dst,bytes.data(),0,bytes.size());
 }
 int main(int argc,char**argv){try{
- const bool real=argc==5;
+ const bool real=argc==5||argc==6;
  const bool stream=real && std::strcmp(argv[3],"--stream-batch")==0;
  const bool batch=real && (stream || std::strcmp(argv[3],"--batch")==0);
- require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf {--batch|--stream-batch} MANIFEST.json");
+ require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf {--batch|--stream-batch} MANIFEST.json [0|1024|4096]");
+ int stream_candidates=1024;
+ if(argc==6){
+  require(stream,"candidate argument requires --stream-batch");char*end=nullptr;
+  const long value=std::strtol(argv[5],&end,10);
+  require(end!=argv[5]&&*end==0&&(value==0||value==1024||value==4096),"candidates must be 0, 1024 or 4096");
+  stream_candidates=int(value);
+ }
  auto*backend=ggml_backend_cuda_init(0);require(backend,"HIP backend unavailable");
  auto*ctx=ggml_init({size_t(2)<<20,nullptr,true});require(ctx,"weight metadata");
  const int dim=5120,vocab=real?129280:4096,rank=256;
@@ -104,13 +111,15 @@ int main(int argc,char**argv){try{
    for(float x:hidden)require(std::isfinite(x),"nonfinite stream hidden");
    for(float x:confidence)require(std::isfinite(x),"nonfinite stream confidence hidden");
    std::vector<int32_t>ids;std::vector<float>probabilities;
+   const auto begin=std::chrono::steady_clock::now();
    require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),3,seed,ids,
-      &probabilities,confidence.data(),nullptr,packed,1024),"stream fused head compute");
+      &probabilities,confidence.data(),nullptr,stream_candidates?packed:nullptr,stream_candidates),"stream fused head compute");
+   const double wall_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
    require(ids.size()==3&&ids[0]==seed&&probabilities.size()==2,"stream output geometry");
    for(float x:probabilities)require(std::isfinite(x)&&x>=0.f&&x<=1.f,"invalid stream confidence");
    json record={{"kind","stream_head_replay"},{"case",entry.at("name")},
       {"capture",directory.string()},{"position",metadata.at("position")},{"seed_token",seed},
-      {"block",shape[0]},{"candidates",1024},{"ids",ids},{"probabilities",probabilities},
+      {"block",shape[0]},{"candidates",stream_candidates},{"component_wall_ms",wall_ms},{"ids",ids},{"probabilities",probabilities},
       {"head",argv[1]},{"mtp",argv[2]},{"manifest",argv[4]},
       {"capture_case_id",entry.value("capture_case_id",std::string())},
       {"scope","reconstructed proposals; no target/gold labels"}};
