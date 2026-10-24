@@ -2,6 +2,22 @@
 
 ## Current decision (2026-10-24)
 
+The user clarified acceptance: pooled sustained decode across four distinct
+preselected 64K sequences must reach 17 TPS, with every full 64K prefill at least
+500 TPS. The fixed suite uses 256 outputs per sequence, excludes the first
+prefill-supplied output and pools 1020 outputs divided by summed decode seconds.
+The extra KV-reusing follow-up is excluded; arithmetic mean is reported separately.
+
+The first fixed-suite run completed all four cases with **16.839519 TPS pooled
+decode**, **506.069693 TPS pooled prefill** and **502.080767 TPS minimum prefill**.
+The clarified goal remains unmet by 0.953% decode throughput. Individual decode
+rates were 16.821690/18.596985/16.143736/16.032392 TPS. Functionality, strict target
+verification, zero swap, unchanged policy and GDB0 passed. No default is promoted
+and no completion notification has been sent. See [suite evidence](performance/diverse64k-normal-evidence.md).
+Further work requires a measured mechanism, not unchanged-run selection.
+
+### Previous two-case decision (superseded acceptance scope)
+
 The latest normal native B2/paired qcap3 profile with exact static norm mirrors
 and buffered replay signatures measured **517.262 prefill, 16.850 cold decode
 and 20.956 continued decode TPS**. It is the best observed joint candidate so

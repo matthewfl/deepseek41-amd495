@@ -4,7 +4,25 @@ Updated 2026-10-24 from the latest completed normal server run. Latest and best
 observed joint candidates are distinguished below. Historical component tables
 are unchanged and must not be scaled into a new kernel profile.
 
-## Current assessment and measured server rates
+## Current fixed-suite assessment
+
+The current acceptance scope is a fixed, preselected set of four distinct
+65,536-token sequences, 256 completed outputs each. Sustained decode pools
+1020 post-prefill outputs divided by 60.5718 native decode seconds:
+**16.839519 TPS**. The separately reported arithmetic mean is 16.898701 TPS.
+Full prefill pools 262144 tokens/517.9998 seconds = **506.069693 TPS**, and
+all individual prefills pass 500 (minimum **502.080767 TPS**).
+
+The 17/500 goal is not complete: pooled decode needs 0.953% more throughput.
+The 750/20 aspirational gaps for this same suite are 48.20% prefill throughput
+and 18.77% decode throughput; required times are 349.5253 seconds prefill and
+51 seconds decode, removing 168.4745 and 9.5718 seconds respectively.
+Individual decode rates are 16.821690/18.596985/16.143736/16.032392 TPS.
+No source weights or quality contract changed, no profile is promoted and no
+completion notification was sent. See [fixed-suite evidence](performance/diverse64k-normal-evidence.md).
+The following two-case comparisons are historical and do not replace this suite.
+
+## Historical two-case assessment and measured server rates
 
 The latest candidate is
 `decode17-b2-qcap3-norm-signature-normal-v1`, with native B2 proposals,
@@ -51,7 +69,7 @@ individual optimization. These are single-stream measurements on this workload,
 not a guarantee for every prompt or concurrent stream. See the
 [current campaign](decode17-campaign.md).
 
-## Latest gap to 750 prefill / 20 decode TPS
+## Historical two-case gap to 750 prefill / 20 decode TPS
 
 | Phase | Measured rate | Target | Further throughput gain | Time reduction |
 | --- | ---: | ---: | ---: | ---: |
