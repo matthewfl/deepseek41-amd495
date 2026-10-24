@@ -1,37 +1,43 @@
 # DS4.1 performance and a path to 750 / 20 TPS
 
-Updated 2026-10-24 from the latest completed normal server run. The overall
-rates below include the latest four-entry replay candidate; the component tables remain
-historical measurements and must not be scaled into a new kernel profile.
+Updated 2026-10-24 from the latest completed normal server run. Latest and best
+observed joint candidates are distinguished below. Historical component tables
+are unchanged and must not be scaled into a new kernel profile.
 
 ## Current assessment and measured server rates
 
-The latest candidate, `decode17-q3-seed-block2-confidence-replay4-normal-v1`, measured a complete
-uncached 65,536-token prefill, 128 cold outputs and a 64-output continuation.
-The continuation reused 65,663 cached tokens and prefilled nine new tokens.
-Two slots were configured, with one active stream, 32 CPU threads and a
-73,728-token context capacity. Decode rates below exclude the first output
-supplied by prefill.
+The latest candidate is
+`decode17-q3-seed-block2-confidence-engram-early-normal-v1`, with early exact-cohort
+Engram prefetch. It measured a complete uncached 65,536-token prefill, 128 cold
+outputs and a 64-output continuation. Continuation reused 65,663 cached tokens
+and prefilled nine new tokens. Two slots were configured, with one active stream,
+32 CPU threads and a 73,728-token context capacity. Decode rates below exclude
+the first output supplied by prefill.
 
 | Profile | Cold prefill | Sustained cold decode | Sustained continued decode |
 | --- | ---: | ---: | ---: |
 | Normal effective-block-2, fixed q3 | 518.618 TPS | 15.825 TPS | 19.012 TPS |
 | Paired confidence q2/q3, two-entry cache | 516.448 TPS | 15.805 TPS | 18.579 TPS |
-| Paired confidence q2/q3, four-entry cache, not promoted | 518.980 TPS | 16.755 TPS | 17.944 TPS |
+| Paired confidence q2/q3, four-entry cache: best observed joint candidate, not promoted | 518.980 TPS | 16.755 TPS | 17.944 TPS |
+| Latest: paired B2 / four-entry cache / early cohort prefetch, not promoted | 515.093 TPS | 16.209 TPS | 14.350 TPS |
 
-The four-entry candidate is the latest complete qualification. It improved cold
-decode, while continuation remains above 17 TPS. This is a whole-profile result,
-not an isolated cache speedup: acceptance and expert rosters differ across runs.
-The gap tables below use this latest single configuration. See the
-[four-entry audit](performance/replay4-normal-evidence.md).
+The prior four-entry candidate remains the best observed joint candidate: its
+minimum sustained decode rate across both cases is higher. It still fails cold
+decode, and is not promoted. The latest early-prefetch run passes prefill but
+fails both decode cases. These are whole-profile observations, not isolated
+cache or prefetch speedups: acceptance, selected widths and expert rosters differ.
+The gap tables below use the **latest** single configuration. See the
+[latest audit](performance/engram-early-normal-evidence.md) and
+[prior four-entry audit](performance/replay4-normal-evidence.md).
 
-The active 500-prefill / 17-decode goal remains unmet: prefill and continuation
-pass, while cold decode needs 1.46% more throughput. Both decode cases must pass
+The active 500-prefill / 17-decode goal remains unmet. Latest cold and continued
+decode require 4.88% and 18.47% more throughput, respectively. The best observed
+joint candidate needs 1.46% more cold throughput. Both decode cases must pass
 in the same configuration. The earlier normal block-3 run passed cold decode
-at 17.054 TPS but reached only 15.070 TPS on continuation; it cannot be combined
-with this run to claim completion.
+at 17.054 TPS but reached only 15.070 TPS on continuation; rates from separate
+configurations cannot be combined to claim completion.
 
-The target weights/codecs, exact indexer and strict greedy acceptance remain
+Target weights/codecs, exact indexer and strict greedy acceptance remain
 unchanged. The effective two-state block changes proposal generation only;
 immutable checkpoint geometry remains five, and the target verifies every
 accepted proposal. Shared maps, seed read-ahead, admitted replay, fused routing,
@@ -39,32 +45,34 @@ reference-linear arithmetic and the 1,024-candidate draft shortlist are enabled.
 Native replacement and route normalization remain disabled. The OS profile is
 balanced; no OS or chassis power setting was changed.
 
-The run passed functional checks, actual block-2 execution, replay, zero swap,
-normal expert publication and clean GDB shutdown, with no profiling or capture
-instrumentation. Cold decode emitted 127 subsequent outputs in 56 rounds;
-continuation emitted 63 in 25 rounds. Different acceptance yields and native
-expert rosters limit attribution to an individual optimization. These are
-single-stream measurements on this workload, not a guarantee for every prompt
-or concurrent stream. See the [normal-run audit](performance/replay4-normal-evidence.md)
-and [current campaign](decode17-campaign.md).
+The latest run passed functional checks, actual block-2 execution, replay, zero
+swap, normal expert publication and clean GDB shutdown, with no profiling or
+capture instrumentation. Cold decode emitted 127 subsequent outputs in 59 rounds;
+continuation emitted 63 in 33 rounds. Prior four-entry counts were 56 and 25.
+Different acceptance yields and native expert rosters limit attribution to an
+individual optimization. These are single-stream measurements on this workload,
+not a guarantee for every prompt or concurrent stream. See the
+[current campaign](decode17-campaign.md).
 
-## Current gap to 750 prefill / 20 decode TPS
+## Latest gap to 750 prefill / 20 decode TPS
 
 | Phase | Measured rate | Target | Further throughput gain | Time reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Complete cold 64K prefill | 518.980 TPS | 750 TPS | 1.445× / +44.5% | 30.8% |
-| Post-prefill cold decode | 16.755 TPS | 20 TPS | 1.194× / +19.4% | 16.2% |
-| Post-prefill continued decode | 17.944 TPS | 20 TPS | 1.115× / +11.5% | 10.3% |
+| Complete cold 64K prefill | 515.093 TPS | 750 TPS | 1.456× / +45.6% | 31.3% |
+| Post-prefill cold decode | 16.209 TPS | 20 TPS | 1.234× / +23.4% | 19.0% |
+| Post-prefill continued decode | 14.350 TPS | 20 TPS | 1.394× / +39.4% | 28.3% |
 
 | Phase | Measured time | Target time | Time to remove |
 | --- | ---: | ---: | ---: |
-| 65,536-token cold prefill | 126.2785 s | 87.3813 s | 38.8972 s |
-| 127 subsequent cold outputs | 7.5799 s | 6.3500 s | 1.2299 s |
-| 63 subsequent continuation outputs | 3.5109 s | 3.1500 s | 0.3609 s |
+| 65,536-token cold prefill | 127.2313 s | 87.3813 s | 39.8500 s |
+| 127 subsequent cold outputs | 7.8353 s | 6.3500 s | 1.4853 s |
+| 63 subsequent continuation outputs | 4.3903 s | 3.1500 s | 1.2403 s |
 
-Current decode costs **59.68 ms per subsequent cold output** and
-**55.73 ms per subsequent continuation output**, versus 50 ms for
-20 TPS. These end-to-end rates do not establish new per-component budgets.
+Latest decode costs **61.70 ms per subsequent cold output** and
+**69.69 ms per subsequent continuation output**, versus 50 ms for 20 TPS.
+Times and gaps are calculated from the latest original `results.json`, using
+127/63 post-prefill outputs. These end-to-end rates do not establish new
+per-component budgets. The historical component evidence below remains unchanged.
 
 ## Historical component evidence and profile boundary
 
@@ -217,8 +225,8 @@ memory allowance, host-reserve reduction or quantization change was used.
 Reported decode TPS includes the output supplied by prefill. The component
 round calculations exclude that output, leaving 127 cold and 63 continued
 outputs. The matrix-campaign untraced control is historical context; its traced timings
-supply the component tables below. The latest overall gaps use the newer
-indexer trials in the assessment above.
+supply the component tables below. The latest overall gaps use the early-cohort normal qualification in the
+assessment above; these historical component tables are unchanged.
 
 The matrix-campaign traced prefill is **12.5% slower** than its untraced prefill.
 Decode acceptance also changes: the traced continuation has much higher
