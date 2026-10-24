@@ -1,0 +1,2 @@
+q=2 bitexact=1 sequential_ms=1.149289 batched_ms=0.758381 saving_ms=0.390907
+q=3 bitexact=1 sequential_ms=1.650826 batched_ms=0.823516 saving_ms=0.827311
