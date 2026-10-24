@@ -49,3 +49,25 @@ both graph and loader TUs (only the existing unused lane_kv_start warning).
 Checks ran under the shared lock, linking existing libraries read-only; no
 shared native build or GPU execution occurred for this leaf. Raw output is in
 [evidence/mtp-origin-policy/cpu-syntax.log](evidence/mtp-origin-policy/cpu-syntax.log).
+
+## Integrated validation and measured outcome
+
+The coordinated 32-thread build passed for the server, replay/head tools,
+converter and selected fixtures. The converter/policy regression, replay
+manifest test, prepared descriptor test and paired-B2 paged-session GPU test
+all exited 0. Logs are in `~/.cache/ds41-runs/mtp-origin-integrated-build.log`,
+`mtp-origin-paged-fixture.log` and `mtp-dense-q8-marked-v1/`.
+
+A freshly generated Q8_0 artifact loaded all 25 origins. Independent validation
+confirmed all original metadata values/types, 79 tensor shapes/names and 54
+untouched tensor payload hashes; the new string-array field is intentional.
+Chronological replay then reproduced all 78 native hidden AND confidence
+captures byte-for-byte, including the earlier cold-042 discrepancy. Every
+whole-phase repeat matched exactly. This is stronger native-path evidence than
+independent full-context replay, which used a different projection history.
+
+Corrected marked Q8_0 still loses cold proposal yield and is slightly slower in
+incremental core execution. It is not promoted and does not justify a full-model
+qualification. See [the complete measured comparison](measurements/chronological-draft-replay-2026-10-24/results/README.md).
+The source-contract fix remains useful for making future encoding experiments
+numerically controlled; it is not a throughput improvement for the native server.
