@@ -41,6 +41,11 @@ def run(binary, root):
         if map_timing not in ("0", "1"):
             raise ValueError("DS41_SHARED_MAP_TIMING must be 0 or 1")
         env["LUCE_DS41_PAGED_MAP_TIMING"] = map_timing
+    seed = env.get("DS41_ENGRAM_SEED_VALIDATION")
+    if seed is not None:
+        if seed not in ("0", "1"):
+            raise ValueError("DS41_ENGRAM_SEED_VALIDATION must be 0 or 1")
+        env["LUCE_DS41_ENGRAM_SEED_READ_AHEAD"] = seed
     # Fixtures control their own synthetic data. Never load a model/server.
     return subprocess.run([str(binary)], env=env, cwd=root).returncode
 
