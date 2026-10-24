@@ -1,0 +1,70 @@
+{
+  "cold": {
+    "0": {
+      "cases": 52,
+      "full_chain_matches_1k": 52,
+      "component_ms_excluding_first": {
+        "median": 6.659824,
+        "mean": 6.611294431372549
+      }
+    },
+    "1024": {
+      "cases": 52,
+      "full_chain_matches_1k": 52,
+      "component_ms_excluding_first": {
+        "median": 2.134021,
+        "mean": 2.124515117647059
+      }
+    },
+    "4096": {
+      "cases": 52,
+      "full_chain_matches_1k": 52,
+      "component_ms_excluding_first": {
+        "median": 2.630902,
+        "mean": 2.6247038235294116
+      }
+    }
+  },
+  "continued": {
+    "0": {
+      "cases": 26,
+      "full_chain_matches_1k": 26,
+      "component_ms_excluding_first": {
+        "median": 6.513685,
+        "mean": 6.53116508
+      }
+    },
+    "1024": {
+      "cases": 26,
+      "full_chain_matches_1k": 26,
+      "component_ms_excluding_first": {
+        "median": 2.186832,
+        "mean": 2.1661778800000002
+      }
+    },
+    "4096": {
+      "cases": 26,
+      "full_chain_matches_1k": 26,
+      "component_ms_excluding_first": {
+        "median": 2.588982,
+        "mean": 2.5999038
+      }
+    }
+  },
+  "artifact_sha256": {
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/continued-4096.jsonl": "f2bc78fb79c38413540adc9f1e3095d99d78d6759f64e7cd5ce6c4597f812d30",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/cold-0.stderr": "7dca81ecfe97c274e088546358a1efd0c8d392c3bfdffb6a1869dbc19c66b3a2",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/continued-4096.stderr": "7bb4ee3c989e0bd4a857bccd33011a8e15cf5a607ea521d8bea4c54a749f6636",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/continued-1024.jsonl": "b5b5e57662834a4208514fa8248069566d1de19843a2ca226c734023c007e0ef",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/continued-0.jsonl": "5149291475906d9385cb424c7330500a9588405c5f744a86172f462b4fc77a74",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/continued-1024.stderr": "00ac9b1d0c4d440246d51cfc3eacfe061991a8ab85fb02dfa3b22a7c7ac5d32a",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/cold-4096.stderr": "7bb4ee3c989e0bd4a857bccd33011a8e15cf5a607ea521d8bea4c54a749f6636",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/cold-1024.stderr": "00ac9b1d0c4d440246d51cfc3eacfe061991a8ab85fb02dfa3b22a7c7ac5d32a",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/cold-4096.jsonl": "b735ac5326469ab26a2de3a8e8d5aa93001b820dab60d51c6ce68f5473c36dbc",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/cold-0.jsonl": "fcc3a924c2ea5ab562a3fe6199330582f5f431398f0afed004bb46d38e16f8a4",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/cold-1024.jsonl": "49162ec48f535b3adebab209a01118d3f99ec3bcd9f1e37a99be230951c27f2f",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/continued-0.stderr": "7dca81ecfe97c274e088546358a1efd0c8d392c3bfdffb6a1869dbc19c66b3a2",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/comparison.json": "4a8127d3cd6ebd8c35170dfe6fd8d2f0e12796cc57bf4310cf2dd5ff8a8eb6cc",
+    "/home/llm-server/.cache/ds41-runs/decode17-draft-head-hard-cohort/provenance.json": "cf64d12d00a55a470c7c6ac07000dab3bc8039376f2e8ee2add71f231af9686a"
+  }
+}
