@@ -1,5 +1,7 @@
 # Chronological serving-cache draft replay
 
+Completed results: [native exact reproduction; marked-Q8 rejected](results/README.md). The implementation/preflight notes below describe the earlier preparation stage.
+
 `ds41-replay-draft MANIFEST OUTPUT --chronological --passes 3 [--draft ALTERNATE]` is a diagnostic-only extension. The legacy independent-case path remains unchanged. Chronological mode requires the current128-row/B2 phase captures and enables the actual `LUCE_DS4_DRAFT_CONTEXT_KV_CACHE=1` path. Invoke cold and continued manifests separately; mixing phases is rejected as a position gap. Each whole-phase pass creates a fresh strong `DSparkContextKvState`, binds a fresh request identity, initializes the first128 rows, and then invokes the existing forward with monotonically advancing positions; the backend projects/appends exactly the new rows. There are no identical-position warm repeats.
 
 Before GPU initialization, every adjacent feature window must match **bytewise** after a position delta1..3. Larger gaps, reordered/repeated positions, and changed overlapping rows are rejected. Missing captured rounds cannot silently change incremental projection batch geometry. The same checks repeat during execution. An RAII guard resets graph/TLS references before each phase-state owner retires, including failure exits.

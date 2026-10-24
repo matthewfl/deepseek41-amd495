@@ -1,0 +1,62 @@
+{
+  "scope": "conditional same-state bounds; original target labels; no rollout TPS claim",
+  "require_recorded_1k": false,
+  "results": [
+    {
+      "phase": "cold",
+      "candidates": 1024,
+      "cases": 51,
+      "complete_chain_matches_recorded": 51,
+      "first_target_hits": 43,
+      "first_target_samples": 51,
+      "first_failures_corrected": 0,
+      "first_successes_lost": 0,
+      "accepted_proposals_lower": 75,
+      "accepted_proposals_upper": 75,
+      "recorded_accepted": 75,
+      "conditional_output_gain_bounds": [
+        0.0,
+        0.0
+      ],
+      "break_even_extra_round_ms_bounds": [
+        0.0,
+        0.0
+      ],
+      "baseline_round_ms_scenario": 144.0,
+      "extra_head_ms_scenario": 0.0,
+      "conditional_rate_gain_bounds": [
+        0.0,
+        0.0
+      ],
+      "cost_scenario_note": "supplied mechanical cost scenario; not measured online variant time"
+    },
+    {
+      "phase": "continued",
+      "candidates": 1024,
+      "cases": 25,
+      "complete_chain_matches_recorded": 25,
+      "first_target_hits": 20,
+      "first_target_samples": 25,
+      "first_failures_corrected": 0,
+      "first_successes_lost": 0,
+      "accepted_proposals_lower": 36,
+      "accepted_proposals_upper": 36,
+      "recorded_accepted": 36,
+      "conditional_output_gain_bounds": [
+        0.0,
+        0.0
+      ],
+      "break_even_extra_round_ms_bounds": [
+        0.0,
+        0.0
+      ],
+      "baseline_round_ms_scenario": 144.0,
+      "extra_head_ms_scenario": 0.0,
+      "conditional_rate_gain_bounds": [
+        0.0,
+        0.0
+      ],
+      "cost_scenario_note": "supplied mechanical cost scenario; not measured online variant time"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "reported_execution_source": "5a793f1",
+  "commands_reconstructed_from_completed_manifests": [
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-replay-draft",
+      "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-capture-v1/drafts/cold/manifest.json",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-cold",
+      "--chronological",
+      "--passes",
+      "3"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-bench-draft-vocab",
+      "/home/llm-server/llm-lab/cache/hnsw-vocab/capture-v1/head5120.bf16",
+      "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-mtp-native-v1/model.gguf",
+      "--stream-batch",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-cold/manifest.json",
+      "1024"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-replay-draft",
+      "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-capture-v1/drafts/continued/manifest.json",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-continued",
+      "--chronological",
+      "--passes",
+      "3"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-bench-draft-vocab",
+      "/home/llm-server/llm-lab/cache/hnsw-vocab/capture-v1/head5120.bf16",
+      "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-mtp-native-v1/model.gguf",
+      "--stream-batch",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-continued/manifest.json",
+      "1024"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-replay-draft",
+      "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-capture-v1/drafts/cold/manifest.json",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-cold",
+      "--chronological",
+      "--passes",
+      "3",
+      "--draft",
+      "/home/llm-server/.cache/ds41-runs/mtp-dense-q8-marked-v1/model.gguf"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-bench-draft-vocab",
+      "/home/llm-server/llm-lab/cache/hnsw-vocab/capture-v1/head5120.bf16",
+      "/home/llm-server/.cache/ds41-runs/mtp-dense-q8-marked-v1/model.gguf",
+      "--stream-batch",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-cold/manifest.json",
+      "1024"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-replay-draft",
+      "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-capture-v1/drafts/continued/manifest.json",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-continued",
+      "--chronological",
+      "--passes",
+      "3",
+      "--draft",
+      "/home/llm-server/.cache/ds41-runs/mtp-dense-q8-marked-v1/model.gguf"
+    ],
+    [
+      "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-bench-draft-vocab",
+      "/home/llm-server/llm-lab/cache/hnsw-vocab/capture-v1/head5120.bf16",
+      "/home/llm-server/.cache/ds41-runs/mtp-dense-q8-marked-v1/model.gguf",
+      "--stream-batch",
+      "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-continued/manifest.json",
+      "1024"
+    ]
+  ],
+  "command_note": "Argument/settings identities reconstructed from actual completed manifests and prescribed recipe; shell-level command audit was not recorded. Parent reports all8calls exit0.",
+  "effective_environment_from_output_metadata": {
+    "LUCE_DS41_DSPARK_REFERENCE_LINEAR": "1",
+    "LUCE_DS41_DSPARK_REFERENCE_QAT": "0",
+    "LUCE_DS41_DSPARK_INPUT_RMS": "0",
+    "LUCE_DS4_DRAFT_CONTEXT_KV_CACHE": "1"
+  },
+  "artifact_hash_note": "Hashes read after runs, not recorded at job launch. Model payloads not rehashed during CPU audit.",
+  "sha256_postrun": {
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-original-target-bounds.json": "799785d0994de43774f9811027a99242950bf13489a228dfe53941cb27757d45",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-cold-head.jsonl": "e77c1b7d7595db78e036fdb67606ff1721c4a402a7d03dee1d54a5d3c1fc5ee4",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-continued-head.jsonl": "aa07dd89c355797c17bdcd2497c36a0ce7ffd91868c01f1fd1a57043f3368f47",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-original-target-bounds.json": "19419bbb9f8dcd2f156a6366ad785ab695eac39c176374de436f33f0e117498e",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/post-run-provenance.json": "e8bcffe296abb7aee9306f94c99f9f741e1ae904e769b2b6a0d40724259ca768",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-continued-head.jsonl": "12aacaf85b7e851f604cb262c3787155a558981611d337e25348bde3d94fcaa3",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-cold-head.jsonl": "987bd07b9eb02ec41f3e3727fe2b79f659411b031876af2dd116b9a356895cd4",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-cold.stderr": "47babee34abb6781afc144f92cf1e32b0ffb445220068ba28b4374461aceca93",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-cold.stderr": "81a0b832390402a6cbd59d7b7186a826d48acf35a89df9e001f3b7141215497b",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-cold-head.stderr": "00ac9b1d0c4d440246d51cfc3eacfe061991a8ab85fb02dfa3b22a7c7ac5d32a",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-continued-head.stderr": "00ac9b1d0c4d440246d51cfc3eacfe061991a8ab85fb02dfa3b22a7c7ac5d32a",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-continued-head.stderr": "00ac9b1d0c4d440246d51cfc3eacfe061991a8ab85fb02dfa3b22a7c7ac5d32a",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-cold-head.stderr": "00ac9b1d0c4d440246d51cfc3eacfe061991a8ab85fb02dfa3b22a7c7ac5d32a",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-continued.stderr": "47babee34abb6781afc144f92cf1e32b0ffb445220068ba28b4374461aceca93",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-continued.stderr": "81a0b832390402a6cbd59d7b7186a826d48acf35a89df9e001f3b7141215497b",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-continued/manifest.json": "265e551783515f6de4c19544fd122a94694985d6a2ad9094506b48e6da3a5650",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-continued/manifest.json": "5a2f2ca0f5bc7358f491604830cd32af5a5aa133fa94ba18576191da23c83d35",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/native-cold/manifest.json": "31d21355e254feb703b4b24e0cd08c31d1d52feb784740f3247a10ea4ebcb4e5",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-native-q8-marked-v1/q8-cold/manifest.json": "2e4826ecf8d743350ccfb5f3161decd3eda5c8f4ac3fe2fd3607162936c8d6a2",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-replay-draft": "0ac707da4df433b3231169cfbd6636773a4815de2765d2d0575ca759e32baf93",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-bench-draft-vocab": "3f78e72496ebbb7636e3e1793f35eb390f0b35eca13473563a9673b4bcc32519"
+  }
+}
