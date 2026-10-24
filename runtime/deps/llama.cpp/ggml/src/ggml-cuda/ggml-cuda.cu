@@ -8009,6 +8009,7 @@ bool ggml_backend_cuda_preflight_eager_arena(ggml_backend_t backend,
 
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
 #include "eager-signature-buffer.h"
+#include "eager-signature-block.h"
 // Signature serialization is bounded and compared byte-for-byte, never by hash.
 // Only metadata/pointers are included: device input values intentionally vary.
 template<class Emit> static bool ggml_cuda_eager_signature(
@@ -8028,14 +8029,7 @@ template<class Emit> static bool ggml_cuda_eager_signature(
     // Mode0 records the complete nonzero prefix; mode1 records a 64-bit byte
     // bitmap plus all nonzero bytes. Neither format hashes or rounds values.
     auto block64=[&](const void *data) {
-        const auto *p=static_cast<const uint8_t *>(data);
-        size_t prefix=0,count=0;uint64_t mask=0;
-        for(size_t i=0;i<64;++i)if(p[i]){prefix=i+1;++count;mask|=uint64_t(1)<<i;}
-        const size_t prefix_bytes=(prefix==64?2:1)+prefix;
-        if(prefix_bytes<=9+count)return number(prefix*2)&&bytes(p,prefix);
-        if(!number(1)||!bytes(&mask,sizeof(mask)))return false;
-        for(size_t i=0;i<64;++i)if(p[i] && !bytes(p+i,1))return false;
-        return true;
+        return ggml_eager_signature_block64(data,number,bytes);
     };
     static_assert(GGML_MAX_OP_PARAMS==64 && GGML_MAX_NAME==64,"signature byte-block contract");
     // Borrow only the graph's READ-ONLY collision-resolved membership table.

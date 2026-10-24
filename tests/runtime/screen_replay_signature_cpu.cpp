@@ -1,4 +1,5 @@
 #include "eager-signature-buffer.h"
+#include "eager-signature-block.h"
 #include <array>
 #include <vector>
 #include <cstdint>
@@ -12,7 +13,7 @@ struct Node {
     std::array<uint64_t, 4> ne, nb;
     std::array<uint8_t, 64> params, name;
 };
-template <class Emit> bool serialize(const std::vector<Node> &nodes, Emit emit) {
+template <bool Fast = false, class Emit> bool serialize(const std::vector<Node> &nodes, Emit emit) {
     auto bytes = [&](const void *p, size_t n) { return emit(p, n); };
     auto number = [&](uint64_t v) {
         uint8_t encoded[10];
@@ -33,6 +34,7 @@ template <class Emit> bool serialize(const std::vector<Node> &nodes, Emit emit) 
     // Mode0 records the complete nonzero prefix; mode1 records a 64-bit byte
     // bitmap plus all nonzero bytes. Neither format hashes or rounds values.
     auto block64 = [&](const void *data) {
+        if constexpr(Fast)return ggml_eager_signature_block64(data,number,bytes);
         const auto *p = static_cast<const uint8_t *>(data);
         size_t prefix = 0, count = 0;
         uint64_t mask = 0;
@@ -110,6 +112,28 @@ struct Matcher {
     }
 };
 int main() {
+    // Full stream oracle, including unaligned block data, sparse tails,
+    // mode-choice boundaries, zero/dense/random bytes and embedded NUL names.
+    std::mt19937 block_rng(9127);
+    std::vector<Node> oracle_nodes(1);
+    for(int trial=0;trial<10000;++trial) {
+        for(auto *block:{&oracle_nodes[0].params,&oracle_nodes[0].name})
+            for(size_t i=0;i<64;++i)
+                (*block)[i]=trial<64?(i==size_t(trial)?1:0):
+                    trial<128?(i<size_t(trial-64)?uint8_t(i+1):0):
+                    uint8_t(block_rng()%((trial%3)?256:2));
+        std::vector<uint8_t> old_bytes,new_bytes;
+        assert(serialize(oracle_nodes,[&](const void*p,size_t n){
+            const auto*b=static_cast<const uint8_t*>(p);old_bytes.insert(old_bytes.end(),b,b+n);return true;}));
+        assert(serialize<true>(oracle_nodes,[&](const void*p,size_t n){
+            const auto*b=static_cast<const uint8_t*>(p);new_bytes.insert(new_bytes.end(),b,b+n);return true;}));
+        assert(old_bytes==new_bytes);
+    }
+    int failures=0;
+    assert(!ggml_eager_signature_block64(oracle_nodes[0].params.data(),
+        [&](uint64_t){++failures;return false;},[](const void*,size_t){assert(false);return true;}));
+    assert(failures==1);
+
     std::mt19937_64 rng(41);
     volatile uint64_t sink = 0;
     for (int count : {5000, 7000}) {
@@ -226,23 +250,9 @@ int main() {
                                b.flush());
                     }
                     if (mode == 3) {
-                        bool any = true;
-                        ggml_eager_signature_buffer b([&](const void *p, size_t n) {
-                            m.baseline(p, n);
-                            any = std::any_of(m.matches.begin(), m.matches.end(),
-                                              [](bool x) { return x; });
-                            return true;
-                        });
-                        assert(serialize(nodes,
-                                         [&](const void *p, size_t n) {
-                                             if (!any) {
-                                                 m.at += n;
-                                                 return true;
-                                             }
-                                             return b.write(p, n);
-                                         }) &&
-                               b.flush());
-                        assert(m.result() == (miss ? 0 : 16));
+                        ggml_eager_signature_buffer b([&](const void *p,size_t n){return m.baseline(p,n);});
+                        assert(serialize<true>(nodes,[&](const void *p,size_t n){return b.write(p,n);}) && b.flush());
+                        assert(m.result()==(miss?0:16));
                     }
                     auto end = std::chrono::steady_clock::now();
                     sink = sink + m.at;
