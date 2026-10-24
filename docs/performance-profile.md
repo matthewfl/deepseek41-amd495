@@ -1,9 +1,10 @@
 # DS4.1 performance profile and target budgets
 
-Status: profiling and component budgets completed on 2026-10-21. The final normal
-server run now exceeds both targets: 510.395 cold 64K prefill TPS and 11.444 decode
-TPS (14.316 on continuation). Earlier instrumented runs and failed controls below
-remain separate evidence; their bucket times are not final-build measurements.
+This document preserves the 2026-10-21 component profile and its historical
+500-prefill / 10-decode qualification. For current overall throughput and the
+remaining 750 / 20 TPS gaps, see [the updated performance analysis](performance-750-20-analysis.md).
+The active 500 / 17 TPS goal remains tracked in [the campaign](decode17-campaign.md).
+Historical kernel times below are not measurements of the current binary.
 
 ## What was measured
 

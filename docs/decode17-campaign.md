@@ -2,32 +2,33 @@
 
 ## Current decision (2026-10-24)
 
-The goal is **not met**. Latest completed normal qualification is
-[block3 evidence](performance/draft-block3-normal-evidence.md),
-`decode17-q3-seed-block3-normal-v1`:
-**524.342 TPS cold prefill,17.054 TPS cold decode and15.070 TPS continued decode**.
-Cold and prefill pass; continued requires12.8% higher throughput. Both decode
-cases must pass17TPS in the same configuration.
+The goal is **not met**. The latest completed normal qualification,
+[block-2 evidence](performance/draft-block2-normal-evidence.md), measured
+**518.618 TPS cold prefill, 15.825 TPS cold decode and 19.012 TPS continued decode**.
+Prefill and continuation pass; cold needs 7.42% more throughput. Both decode
+cases must pass 17 TPS in the same configuration. No completion notification
+has been sent and no serving defaults have been promoted.
 
-The actual checkpoint remains block5; four request summaries prove effective
-block3/q_cap3 with completed forwards. Native replacement and normalized ranking
-were OFF. Strict target verification, actual replay, retained KV, zero swap and
-clean shutdown passed independent audit. The measured cold draft-prefix timing
-fell from9.9 to7.5ms, consistent with the offline screen. Engram wait and roster
-also changed, so the full serving gain cannot be attributed solely to drafting.
-Cold accepted yield was127/53 and continued63/29, matching the seed-only baseline.
+Actual checkpoint geometry remains five. Three request summaries prove effective
+block two and qcap three with completed forwards. Strict target verification,
+actual replay, retained KV, zero swap, normal expert publication and clean shutdown
+passed independent audit. Native replacement and normalized ranking were off.
+The run used the unchanged balanced OS profile and unknown chassis setting.
 
-The preceding normalized replacement run measured522.743prefill/15.623cold/
-16.267continuedTPS and completed20 actual timed replacements. It does not prove
-quality nonregression or an isolated speed gain. Seed-only block5 measured
-523.503prefill/16.333cold/14.649continuedTPS. These results retain full scope;
-a passing cold request alone is not completion.
+Cold yielded 127 outputs in 56 rounds (71 accepted proposals), whereas continued
+yielded 63 in 23 rounds (40 accepted proposals). The earlier block-3 normal run
+measured 524.342 prefill / 17.054 cold / 15.070 continued TPS. Round time changed
+little; acceptance trajectories and expert rosters differ, so individual best
+cases cannot be combined into a qualification.
 
-Next work prepares representative cold/continued confidence captures and removes
-an unnecessary full-vocabulary-head fallback when confidence is requested with
-the existing draft shortlist. No new width policy is approved: existing easy
-continuation confidence samples showed no heldout benefit. Strict target
-verification and unchanged hardware/OS power settings remain requirements.
+The actual cold/continued capture run is [diagnostic only](performance/draft-block2-diagnostic-evidence.md).
+All 78 captured rounds passed identity/shape checks. Head-only replay recovered
+proposals and scalar confidence without loading the target; independent CPU and
+production confidence differed by less than 1e-7. The [causal controller analysis](measurements/confidence-controller-captured-2026-10-24/README.md)
+suggests about 3% conditional continued gain but cost-sensitive cold behavior.
+These fixed-state scenarios are not trajectory TPS. The next bounded check
+compares block sizes on actual captured states before another full target load.
+No new width controller or reduced target precision has been deployed.
 The detailed blocking-only baseline paragraph below is historical evidence.
 
 Both timed cases had no SDK or perf attached. Perf sampled only the subsequent

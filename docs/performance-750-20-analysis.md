@@ -1,52 +1,64 @@
 # DS4.1 performance and a path to 750 / 20 TPS
 
-Updated 2026-10-23 from the completed speculation qualification. Overall
-rates below are current. Component/kernel breakdowns later in this document
-remain historical; this speculation-only campaign did not collect a fresh
-whole-model GPU profile.
+Updated 2026-10-24 from the latest completed normal server run. The overall
+rates below are current; the component tables later in this document remain
+historical measurements and must not be scaled into a new kernel profile.
 
 ## Current assessment and measured server rates
 
-The measured profile uses exact indexing, binary vocabulary and corrected
-reference-numerics MTP with a fixed seed-inclusive width of three. It has two
-configured slots and one active request. Each cold request prefills 65,536
-tokens and emits 128 outputs; continuation reuses 65,663 cached tokens, prefills
-nine more and emits 64 outputs. CPU threads are 32; context capacity is 73,728.
+The latest normal run, `decode17-q3-seed-block2-normal-v1`, measured a complete
+uncached 65,536-token prefill, 128 cold outputs and a 64-output continuation.
+The continuation reused 65,663 cached tokens and prefilled nine new tokens.
+Two slots were configured, with one active stream, 32 CPU threads and a
+73,728-token context capacity. Decode rates below exclude the first output
+supplied by prefill.
 
-| Profile | Complete cold prefill | Reported cold decode | Reported continued decode | MTP acceptance, cold / continued |
-| --- | ---: | ---: | ---: | ---: |
-| Corrected MTP, fixed q3 | 511.49 TPS / 128.1266 s | 11.05 TPS | 14.99 TPS | 0.586 / 0.889 |
+| Profile | Cold prefill | Sustained cold decode | Sustained continued decode |
+| --- | ---: | ---: | ---: |
+| Normal effective-block-2, fixed q3 | 518.618 TPS | 15.825 TPS | 19.012 TPS |
 
-The conservative sustained rates exclude the first output supplied by prefill:
-**10.964 TPS cold / 14.760 TPS continued**. The 15 TPS speculation target
-remains unmet. A 65-window reference screen matched 325/325 draft predictions;
-that is not a broad model-quality or numerical-identity claim. See the
-[speculation report](dspark-reference-parity.md) and
-[measurement record](measurements/speculation64k-reference-fixed3-20261023.json).
-Older indexer experiments are retained in [their report](binary-indexer-results.md).
+The active 500-prefill / 17-decode goal remains unmet: prefill and continuation
+pass, while cold decode needs 7.42% more throughput. Both decode cases must pass
+in the same configuration. The earlier normal block-3 run passed cold decode
+at 17.054 TPS but reached only 15.070 TPS on continuation; it cannot be combined
+with this run to claim completion.
+
+The target weights/codecs, exact indexer and strict greedy acceptance remain
+unchanged. The effective two-state block changes proposal generation only;
+immutable checkpoint geometry remains five, and the target verifies every
+accepted proposal. Shared maps, seed read-ahead, admitted replay, fused routing,
+reference-linear arithmetic and the 1,024-candidate draft shortlist are enabled.
+Native replacement and route normalization remain disabled. The OS profile is
+balanced; no OS or chassis power setting was changed.
+
+The run passed functional checks, actual block-2 execution, replay, zero swap,
+normal expert publication and clean GDB shutdown, with no profiling or capture
+instrumentation. Cold decode emitted 127 subsequent outputs in 56 rounds;
+continuation emitted 63 in 23 rounds. Different acceptance yields and native
+expert rosters limit attribution to an individual optimization. These are
+single-stream measurements on this workload, not a guarantee for every prompt
+or concurrent stream. See the [normal-run audit](performance/draft-block2-normal-evidence.md)
+and [current campaign](decode17-campaign.md).
 
 ## Current gap to 750 prefill / 20 decode TPS
 
 | Phase | Measured rate | Target | Further throughput gain | Time reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Complete cold 64K prefill | 511.494 TPS | 750 TPS | 1.466× / +46.6% | 31.8% |
-| Post-prefill cold decode | 10.964 TPS | 20 TPS | 1.824× / +82.4% | 45.2% |
-| Post-prefill continued decode | 14.760 TPS | 20 TPS | 1.355× / +35.5% | 26.2% |
+| Complete cold 64K prefill | 518.618 TPS | 750 TPS | 1.446× / +44.6% | 30.9% |
+| Post-prefill cold decode | 15.825 TPS | 20 TPS | 1.264× / +26.4% | 20.9% |
+| Post-prefill continued decode | 19.012 TPS | 20 TPS | 1.052× / +5.2% | 4.9% |
 
 | Phase | Measured time | Target time | Time to remove |
 | --- | ---: | ---: | ---: |
-| 65,536-token cold prefill | 128.1266 s | 87.3813 s | 40.7453 s |
-| 127 subsequent cold outputs | 11.5838 s | 6.3500 s | 5.2338 s |
-| 63 subsequent continuation outputs | 4.2682 s | 3.1500 s | 1.1182 s |
+| 65,536-token cold prefill | 126.3667 s | 87.3813 s | 38.9854 s |
+| 127 subsequent cold outputs | 8.0252 s | 6.3500 s | 1.6752 s |
+| 63 subsequent continuation outputs | 3.3137 s | 3.1500 s | 0.1637 s |
 
-Current decode costs **91.21 ms per subsequent cold output** and
-**67.75 ms per subsequent continuation output**, versus a 50 ms budget
-for 20 TPS. The continuation needs 1.016× throughput to reach 15 TPS.
-These are single-stream observations, not guarantees for all prompts or
-concurrent streams. Different generated streams also prevent attributing the
-whole change to one kernel or numerical correction.
+Current decode costs **63.19 ms per subsequent cold output** and
+**52.60 ms per subsequent continuation output**, versus 50 ms for
+20 TPS. These end-to-end rates do not establish new per-component budgets.
 
-## Current component evidence and profile boundary
+## Historical component evidence and profile boundary
 
 | Measurement | Latest component result | What it establishes |
 | --- | --- | --- |
