@@ -3,34 +3,32 @@
 ## Current decision (2026-10-24)
 
 The goal is **not met**. Latest completed normal qualification is
-[normalized native replacement](performance/normalized-native-normal-evidence.md),
-`decode17-q3-seed-normalized-native-replacement-v1`:
-**522.743 TPS cold prefill,15.623 TPS cold decode and16.267 TPS continued decode**.
-Cold requires8.8% higher throughput and continued4.5%. Both decode cases must
-pass17TPS in one configuration, with full cold prefill>=500TPS.
+[block3 evidence](performance/draft-block3-normal-evidence.md),
+`decode17-q3-seed-block3-normal-v1`:
+**524.342 TPS cold prefill,17.054 TPS cold decode and15.070 TPS continued decode**.
+Cold and prefill pass; continued requires12.8% higher throughput. Both decode
+cases must pass17TPS in the same configuration.
 
-Actual timed owner counters recorded20 intents/demotions/refunds/loads/publications
-and0 cancellations. Optional physical storage was225,607,680 bytes; that is a
-snapshot, not a proof of the global high-water mark. Strict settings, actual
-replay, retained KV, zero swap and clean shutdown passed independent audit.
-The policy worked, but did not establish a throughput gain or quality nonregression.
-It remains an explicit experimental setting; higher acceptance alone is not
-quality evidence. See[quality-screen options](native-roster-quality-screen.md).
+The actual checkpoint remains block5; four request summaries prove effective
+block3/q_cap3 with completed forwards. Native replacement and normalized ranking
+were OFF. Strict target verification, actual replay, retained KV, zero swap and
+clean shutdown passed independent audit. The measured cold draft-prefix timing
+fell from9.9 to7.5ms, consistent with the offline screen. Engram wait and roster
+also changed, so the full serving gain cannot be attributed solely to drafting.
+Cold accepted yield was127/53 and continued63/29, matching the seed-only baseline.
 
-The prior seed-only normal result was523.503prefill/16.333cold/14.649continuedTPS.
-Its actual seed reuse was148/148 main-runtime jobs, no mismatches/failures/cancels,
-and exposed Engram wait3.585ms/round cold/3.442ms continued. That result remains
-the arithmetic-preserving seed-only baseline. Both variants miss the joint goal.
+The preceding normalized replacement run measured522.743prefill/15.623cold/
+16.267continuedTPS and completed20 actual timed replacements. It does not prove
+quality nonregression or an isolated speed gain. Seed-only block5 measured
+523.503prefill/16.333cold/14.649continuedTPS. These results retain full scope;
+a passing cold request alone is not completion.
 
-The preceding shared-map run measured509.047prefill/14.577cold/17.412continuedTPS.
-The earlier blocking-only run measured512.394prefill/15.140cold/16.861continuedTPS;
-the detailed baseline paragraph below describes that earlier run.
-
-Next, an offline investigation will check whether observable speculative
-confidence can select widths better than fixedq3 on heldout rounds. Previous
-q4/q5 and adaptive policies were slower, so no new full run is justified without
-new evidence. This changes work scheduling only; strict target verification
-must remain intact. Current hardware and OS power settings stay unchanged.
+Next work prepares representative cold/continued confidence captures and removes
+an unnecessary full-vocabulary-head fallback when confidence is requested with
+the existing draft shortlist. No new width policy is approved: existing easy
+continuation confidence samples showed no heldout benefit. Strict target
+verification and unchanged hardware/OS power settings remain requirements.
+The detailed blocking-only baseline paragraph below is historical evidence.
 
 Both timed cases had no SDK or perf attached. Perf sampled only the subsequent
 cached diagnostic; independent clock analysis found zero timed-case samples.
