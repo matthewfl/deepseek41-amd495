@@ -1,5 +1,15 @@
 # Diagnostic dense Q8_0 proposer artifact
 
+**Comparison limitation discovered afterward:** the converted integer storage
+also bypassed the native FP8 input-QAT predicate in `dspark_linear_input`.
+Reference-linear mode still performs BF16 boundaries and other reference QAT,
+but these converted dense inputs lacked their original FP8 stage. Thus this
+screen compares two weight *and activation* paths; it does not rule out a
+corrected Q4_K/Q8_0 recoding that preserves original input semantics. An explicit
+per-tensor source-precision policy is being implemented before retesting. Raw
+measurements below remain valid for the tested artifacts and code.
+
+
 The converter now accepts an optional destination type, `q4_k` or `q8_0`, preserving Q4_K as the default. Only dense MXFP8 tensors change; existing metadata values and all other tensor payloads remain untouched. It uses standard GGML quantization, 64-row streaming chunks, at most 32 CPU workers and atomic final rename after successful conversion. No target precision or serving default changes.
 
 ```

@@ -1,5 +1,15 @@
 # Dense Q4_K MTP on the hard B2 capture cohort
 
+**Comparison limitation discovered afterward:** the converted integer storage
+also bypassed the native FP8 input-QAT predicate in `dspark_linear_input`.
+Reference-linear mode still performs BF16 boundaries and other reference QAT,
+but these converted dense inputs lacked their original FP8 stage. Thus this
+screen compares two weight *and activation* paths; it does not rule out a
+corrected Q4_K/Q8_0 recoding that preserves original input semantics. An explicit
+per-tensor source-precision policy is being implemented before retesting. Raw
+measurements below remain valid for the tested artifacts and code.
+
+
 The existing dense-Q4_K artifact was screened against a fresh native control on
 all 78 captured states. No target weights were loaded or changed. Both runs
 completed with exit 0, using the same BF16 head and 1,024-candidate draft head,
