@@ -2,6 +2,33 @@
 
 ## Current decision (2026-10-24)
 
+The four-entry replay qualification at clean `5dfcf04` has now completed:
+**518.980 TPS cold prefill, 16.755 TPS cold decode and 17.944 TPS continued
+decode**. The joint goal remains unmet: cold needs another 1.46% throughput.
+Raw evidence is in
+`~/.cache/ds41-runs/decode17-q3-seed-block2-confidence-replay4-normal-v1/`.
+It used the paired B2 configuration below, with unchanged target arithmetic,
+expert codecs and power settings. GDB exited 0; readiness and final swap were 0.
+
+Request snapshots establish four captures, 47 replays and six warmups between
+warmup retirement and cold retirement, with zero executable evictions. That
+interval includes prefill, so these are not decode-only counters. Cold used
+18 q2 and 38 q3 rounds, producing 127 outputs in 56 rounds. Measured width
+costs were 119.422 and 139.921 ms. Continued used 25 rounds and passed despite
+six executable LRU evictions in its interval. The model reached four live
+executables and 18,281 HIP nodes, below the admitted four-entry bounds.
+All 15 missing-resident-lease fallbacks were already present after warmup;
+neither timed request increased that counter.
+
+Further cache growth does not address the observed cold bottleneck. Exposed
+cold Engram wait was 2.503 ms per round, versus 0.211 ms in the previous paired
+run. About 2 ms per round would close the current gap, but the variation is
+not proof of removable cost. The next investigation checks exact read overlap
+and IO behavior before another full-model qualification. No completion
+notification has been sent and no serving defaults have been promoted.
+
+### Earlier two-entry results
+
 The goal is **not met**. The latest completed normal qualification,
 [block-2 evidence](performance/draft-block2-normal-evidence.md), measured
 **518.618 TPS cold prefill, 15.825 TPS cold decode and 19.012 TPS continued decode**.
