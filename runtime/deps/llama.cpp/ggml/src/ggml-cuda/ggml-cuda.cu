@@ -881,7 +881,7 @@ struct ggml_cuda_eager_replay_state {
     std::array<Entry,cache_entries> entries;
     uint64_t counter=0;
     ggml_cuda_eager_replay_state(int device,std::shared_ptr<ggml_cuda_workspace_provider> p)
-        :provider(std::move(p)),entries{Entry(device),Entry(device)}{}
+        :provider(std::move(p)),entries{Entry(device),Entry(device),Entry(device),Entry(device)}{}
     void fallback(const char *reason) {++stats.fallbacks;stats.last_fallback=reason;}
     void release_unused_opaque() {
         for(const auto &entry:entries)if(entry.exec)return;
