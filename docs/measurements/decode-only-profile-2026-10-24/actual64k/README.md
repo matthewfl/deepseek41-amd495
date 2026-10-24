@@ -53,3 +53,44 @@ counts/hot roster are unavailable in this diagnostic; do not infer zero or inven
 totals. This limits comparison against prior normal runs. Original records remain
 untouched; adjacent `audit.json` preserves verdicts, coverage, hashes and bounded
 analysis. No performance or quality setting is promoted by this profile.
+
+
+## Component screening priorities
+
+The following durations divide summed kernel time by the actual native round
+count. They are diagnostic source-name families, not independent critical paths
+or a separation of target and MTP work.
+
+| Kernel family | Cold ms/round | Continued ms/round |
+| --- | ---: | ---: |
+| Dense/other linear | 44.631 | 46.312 |
+| Expert FFN | 36.324 | 41.434 |
+| Attention | 7.713 | 7.850 |
+| Routing/indexing | 6.953 | 7.643 |
+| Copies/fills | 5.263 | 5.861 |
+| Elementwise | 4.697 | 5.025 |
+| Quantization | 0.558 | 0.647 |
+| Unclassified kernels | 14.235 | 15.676 |
+
+The native MXFP8 matrix-vector kernels alone account for 39.481/40.959 ms per
+round. This supports screening the maintained BF16-weight/F32-activation vector
+path on the smaller matrices, with persistent decoded weights and realistic
+cache interference. It does not justify replacing every matrix: BF16 shadows
+increase packed weight traffic by approximately 1.94 times, and the large
+matrices already stream close to available bandwidth. Prior BF16 WMMA screens
+rounded activations and are a different experiment. Any candidate needs both
+numerical validation and a bandwidth-aware small test before integration.
+
+The production Engram prefix/wait/suffix experiment remains separately isolated
+until its actual transaction rollback and suffix replay fixture passes. It aims
+to overlap exposed I/O with existing GPU work; it cannot eliminate the roughly
+40 ms of dense work or 36–41 ms of expert work in this diagnostic. Earlier normal
+runs had only 1.60/2.96 ms exposed Engram wait per round, so a successful overlap
+is not by itself evidence of a large throughput increase.
+
+At the observed diagnostic yields, 17 TPS would permit 126.620 ms per cold round
+and 154.412 ms per continued round, versus measured 149.437/164.836 ms. Those
+22.817/10.424 ms differences include instrumentation effects and cannot be used
+as the required savings for normal serving. The authoritative uninstrumented
+same-profile gate remains the campaign table; neither this trace nor best rates
+from different profiles proves the goal.
