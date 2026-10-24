@@ -2,6 +2,27 @@
 
 ## Current decision (2026-10-24)
 
+The latest native B3 / paired qcap4 qualification at clean `c170232`
+measured **515.260 TPS cold prefill, 16.612 TPS cold decode and 21.638 TPS
+continued decode**. The joint goal remains unmet: cold needs 2.34% more
+throughput, equivalent to about 3.24 ms per observed round. Prefill and
+continuation pass in this same profile. See [the audited evidence](performance/b3-qcap4-normal-evidence.md).
+Strict verification, unchanged target precision, normal publication, zero swap,
+unchanged power policy and clean GDB shutdown passed. No default is promoted
+and no completion notification has been sent.
+
+Cold used 54 rounds (26 q2, five q3, 23 q4); continued used 19. The cold request
+snapshot adds seven captures, 35 replays, 13 warmups and three executable LRU
+evictions; these snapshots include intervening work and are not a per-kernel
+decode trace. Three widths can require six steady variants, while the current
+cache has four slots. A bounded six-slot experiment will retain the existing
+32,768 aggregate HIP-node, 8 MiB signature and dedicated opaque limits rather
+than assume unbounded cache growth. The sparse q3 cost estimate alone does not
+prove churn caused the cold gap. A small residency/invalidation test precedes
+any further full-model qualification.
+
+### Previous B2 prefix-overlap qualification
+
 The integrated prefix-overlap and F16-mask normal qualification at clean
 `1cc09fe` completed: **510.603 TPS full cold prefill, 17.075 TPS cold decode,
 and 16.093 TPS continued decode**. The joint goal remains unmet. The continued
