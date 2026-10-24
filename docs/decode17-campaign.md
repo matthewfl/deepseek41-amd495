@@ -2,7 +2,29 @@
 
 ## Current decision (2026-10-24)
 
-The latest native qualification, [early-cohort prefetch](performance/engram-early-normal-evidence.md),
+The integrated prefix-overlap and F16-mask normal qualification at clean
+`1cc09fe` completed: **510.603 TPS full cold prefill, 17.075 TPS cold decode,
+and 16.093 TPS continued decode**. The joint goal remains unmet. The continued
+case needs 5.64% more throughput; cold and prefill pass in this same configuration.
+Raw evidence: `~/.cache/ds41-runs/decode17-b2-cache4-prefix-f16mask-normal-v1/`.
+GDB exited 0, swap stayed zero, the continuation retained 65,663 KV tokens,
+strict verification and normal expert publication remained enabled. A timed
+q2 log proves actual prefix execution (109 prefix / 5,253 suffix nodes), not
+that every eligible round took the split path. No default is promoted and no
+completion notification has been sent.
+
+Cold produced 127 post-prefill outputs in 56 rounds; continued produced 63 in
+29. Accepted proposals were 71/99 and 34/53. Measured q3 costs were
+134.742/135.251 ms, while exposed Engram wait was 1.726/0.393 ms per round.
+The continued deficit is therefore not explained by a large remaining exposed
+Engram wait. Different trajectories and adaptive rosters still prevent isolated
+causal comparison with earlier runs. The next bounded investigation evaluates
+whether a third proposal under the existing confidence controller can improve
+yield enough to pay for a wider verification batch; it is not an assumed gain.
+
+### Previous early-cohort qualification
+
+The preceding native qualification, [early-cohort prefetch](performance/engram-early-normal-evidence.md),
 finished cleanly with **515.093 TPS prefill, 16.209 TPS cold decode and 14.350
 TPS continued decode**. It does not meet the joint goal. Cold used 59 rounds,
 continuation 33; the prior four-entry profile used 56 and 25. Observed cold round
