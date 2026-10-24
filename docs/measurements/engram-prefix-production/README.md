@@ -5,6 +5,11 @@ prefix, joins the existing two-table worker, uploads its completed keys, then
 executes the suffix. It does not split AR/prefill, add readers, or rerun target
 math. The dependency cut is cached in the original graph owner. Its analysis
 uses at most 65,544 bytes of stack scratch; no retained metadata owner is added.
+A separate owner preparation retires only the previous graph activation memos,
+and only after stream0 completion is proven by a successful nonblocking stream
+query outside capture/concurrent execution. This moves normal graph-entry
+LIFO memo cleanup earlier; it does not ignore arbitrary live scratch owners.
+It runs once before both read-only preflights, never between slices.
 Both complete scratch plans are checked before prefix mutation on the actual
 owner backend, including stream 0, no concurrent events/capture, matching
 admitted provider and arena mode. The fixed arena backing is allocated at the
@@ -30,7 +35,58 @@ success, cancellation and failure must all assert actual prefix submission,
 then run existing state, retained-logit/feature and accepted-journal checks.
 q1 must remain unsplit. The scaled mechanics fixture now uses the production dependency-cut helper.
 
-Validation status: initial host graph syntax passed before the backend
-preflight and real transaction fixture additions. These additions have not yet
-been compiled or executed; the root profile currently owns the GPU/build lock.
-No performance gain or real 64K prefix duration is claimed.
+Validation completed with assertions enabled and an isolated HIP backend
+plus fixture overlay linked against existing native objects. GDB
+`--return-child-result` exited 0; inferior PID1853018 exited normally.
+The committed raw log is `evidence/final-gdb.log`.
+
+| q | Original prefix nodes | Suffix nodes | Canceled-round captures / replays |
+|---|---:|---:|---:|
+| 2 | 183 | 220 | 1 / 1 |
+| 3 | 225 | 262 | 1 / 1 |
+| 4 | 299 | 336 | 1 / 1 |
+| 5 | 369 | 410 | 1 / 1 |
+
+Each width passed success, three canceled rounds and actual truncated-table
+failure after prefix submission (20 asserted prefix submissions in total).
+q1 asserted no prefix submission. Independent q1 retained logits/features were
+bit-exact. Cancellation/failure passed whole journal byte equality, including
+sample counters/records, prefix state (including Engram history), matching
+raw/compressed plane comparisons and manager position/staged-token checks.
+The fixture has real transaction ownership and original gallocr allocations;
+these results are stronger than merely accepting an eager fallback.
+
+The initial runs exposed three setup requirements without weakening guards:
+
+* Previous completed activation memos must retire before preflight. The explicit
+  completion-checked API now performs exactly the ordinary graph-entry cleanup.
+* Synthetic HC F16 [20480,24] matrices are outside the production dense arena
+  branch. Their exact values are expanded losslessly to F32 only in this fixture;
+  both full/q1 and split oracles use the same resulting weights.
+* The monitor-disabled registry intentionally defaults to unavailable pressure.
+  This admitted fixture explicitly supplies quiet with **zero optional headroom**.
+
+The strict journal comparison also identified expected first-admission cadence
+initialization: only the two tail+6 words changed 0→32 before transaction backup.
+An empty ordinary admission/discard now primes the baseline, asserting no other
+word changes, then full equality remains mandatory on all actual cancellations.
+A mismatched raw/compressed comparison-list edit was corrected before the final
+run. Temporary production and registry debug instrumentation was removed; the
+final executable uses the ordinary registry implementation.
+
+Reproduction, from this checkout (no model weights or shared build mutations):
+
+```sh
+flock /home/llm-server/.cache/ds41-gpu.lock python3 docs/measurements/engram-prefix-production/build_overlay.py
+flock /home/llm-server/.cache/ds41-gpu.lock timeout 120s python3 docs/measurements/engram-prefix-production/run_overlay.py
+```
+
+`DS41_NATIVE_ROOT` selects the read-only native build source (default
+`/home/llm-server/ds41-adaptive-runtime`). The build uses two compiler jobs and
+writes only this checkout's `build/prefix`. After native integration the maintained
+command is `ctest --test-dir build/server -R '^ds41-gpu-paged-engram-prefix$' --output-on-failure`;
+its runner owns the shared lock itself, so do not nest an external flock.
+
+This is a two-layer D5120/H2304 random target at short context, not a real 64K
+performance measurement. No latency or TPS gain is claimed. Both per-round sizing
+walk cost and the real prefix overlap duration remain to be measured.

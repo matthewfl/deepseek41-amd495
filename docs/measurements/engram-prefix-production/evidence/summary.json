@@ -1,0 +1,41 @@
+{
+  "source_leaf": "d5321d5",
+  "gdb_child_exit_code": 0,
+  "inferior_pid": 1853018,
+  "model_weights_loaded": false,
+  "actual_prefix_submissions_asserted": 20,
+  "q1_unsplit_asserted": true,
+  "widths": {
+    "2": {
+      "prefix_nodes": 183,
+      "suffix_nodes": 220,
+      "canceled_round_captures": 1,
+      "canceled_round_replays": 1,
+      "real_read_failure_passed": true
+    },
+    "3": {
+      "prefix_nodes": 225,
+      "suffix_nodes": 262,
+      "canceled_round_captures": 1,
+      "canceled_round_replays": 1,
+      "real_read_failure_passed": true
+    },
+    "4": {
+      "prefix_nodes": 299,
+      "suffix_nodes": 336,
+      "canceled_round_captures": 1,
+      "canceled_round_replays": 1,
+      "real_read_failure_passed": true
+    },
+    "5": {
+      "prefix_nodes": 369,
+      "suffix_nodes": 410,
+      "canceled_round_captures": 1,
+      "canceled_round_replays": 1,
+      "real_read_failure_passed": true
+    }
+  },
+  "retained_logit_feature_oracle": "independent q1 bit-exact",
+  "canceled_journal_check": "whole byte equality after cadence-only admission priming",
+  "performance_claim": null
+}

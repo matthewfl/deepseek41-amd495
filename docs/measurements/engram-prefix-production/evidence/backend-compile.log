@@ -1,0 +1,22 @@
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:572:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  572 |     char archName[archLen + 1];
+      |                   ^~~~~~~~~~~
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:572:19: note: read of non-const variable 'archLen' is not allowed in a constant expression
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:571:9: note: declared here
+  571 |     int archLen = strlen(devName);
+      |         ^
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:8238:64: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+ 8238 |         ~CaptureScope(){if(active){cudaGraph_t partial=nullptr;finish(&partial);if(partial)CUDA_CHECK(cudaGraphDestroy(partial));}}
+      |                                                                ^~~~~~~~~~~~~~~~
+2 warnings generated when compiling for gfx1151.
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:572:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  572 |     char archName[archLen + 1];
+      |                   ^~~~~~~~~~~
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:572:19: note: read of non-const variable 'archLen' is not allowed in a constant expression
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:571:9: note: declared here
+  571 |     int archLen = strlen(devName);
+      |         ^
+/home/llm-server/.cache/ds41-worktrees/ffn17-engram-prefix-production/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:8238:64: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+ 8238 |         ~CaptureScope(){if(active){cudaGraph_t partial=nullptr;finish(&partial);if(partial)CUDA_CHECK(cudaGraphDestroy(partial));}}
+      |                                                                ^~~~~~~~~~~~~~~~
+2 warnings generated when compiling for host.
