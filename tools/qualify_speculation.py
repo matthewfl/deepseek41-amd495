@@ -654,6 +654,8 @@ def main():
                     raise RuntimeError('unclean server shutdown; inspect gdb.log')
                 if perf_error is not None:
                     raise perf_error
+                if not record['request_replay_snapshots']['valid']:
+                    raise RuntimeError('invalid per-request replay counters; inspect gdb.log')
                 if record['draft_block_evidence']['requested_but_not_executed']:
                     raise RuntimeError('requested draft block never demonstrated matching execution')
     except Exception as exc:

@@ -53,3 +53,33 @@ eviction, all-four range invalidation, all-four arena retirement, and four7000-n
 graphs while11.9MiB metadata is already held. It asserts actual HIP-node counts,
 aggregate signature capacity and metadata capacity, retaining dynamic-codec
 roster checks and existing null-proof/denied-arena lifetime cases.
+
+## Integrated validation
+
+The coordinated 32-thread native build passed at `e1eb2c8`; the retained
+large-graph assertion was corrected for four entries at `5444b97`. The provider
+quota test, existing bank test and prepared startup descriptor test all passed.
+The maintained replay GPU fixture then passed four independent q2/q3 owners
+with changed inputs, a fifth-owner LRU replacement, range and arena invalidation
+of all four executables, and bitexact adaptive-codec outputs/journals.
+
+Four 7,000-node graphs held 28,000 actual HIP nodes and 1,996,684 signature bytes.
+Metadata use was 13,892,720 of 16,777,216 bytes while about 11.9 MB was already
+held. Current nodes/signatures returned to zero at teardown. The two expected
+fallbacks exercise deliberately missing/denied admission.
+
+The actual paged DSpark session also passed with B2 and paired confidence,
+including continuation, cancellation, isolated slots and once-only width/cost/
+replay snapshots. Source review found no additional regression after the entry
+constructor fix. The post-recording node-limit caveat above remains explicit;
+normal qualification must check measured resources, zero swap and host memory.
+
+Logs in `~/.cache/ds41-runs/`: `replay-four-priced-integrated-build-fixed.log`,
+`ds41-workspace_replay_opaque-replay-four.log`,
+`ds41-workspace_bank-replay-four.log`,
+`ds41-prepared-dspark-descriptors-replay-four.log`,
+`ds41-gpu-eager-replay-replay-four-fixed.log` and
+`ds41-gpu-paged-dspark-session-replay-four.log`.
+
+This validates correctness and admission, not throughput. A normal full-model
+comparison against the previous paired B2 profile is the next measurement.
