@@ -40,8 +40,8 @@ as evidence. First failed stderr remains in the isolated worktree build director
 Reproduce with the maintained target after integrating the source leaf:
 
 ```sh
-cmake --build build/server --target ds41-gpu-engram-graph-split -j32
-flock ~/.cache/ds41-gpu.lock python3 tools/run_gpu_test.py \
+flock ~/.cache/ds41-gpu.lock cmake --build build/server --target ds41-gpu-engram-graph-split -j32
+python3 tools/run_gpu_test.py \
   build/server/ds41-gpu-engram-graph-split
 ```
 
