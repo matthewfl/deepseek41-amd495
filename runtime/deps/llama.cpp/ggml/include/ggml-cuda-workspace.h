@@ -77,6 +77,11 @@ struct ggml_cuda_graph_pool_estimate {
 };
 GGML_BACKEND_API bool ggml_backend_cuda_size_graph_pool(
     ggml_backend_buffer_type_t, ggml_cgraph *, ggml_cuda_graph_pool_estimate *);
+// Owner-thread, read-only preflight for consecutive asynchronous graph views.
+// Proves both the backend stream/profile and fixed admitted arena backing path;
+// does not allocate, execute, publish, or authorize HIP capture.
+GGML_BACKEND_API bool ggml_backend_cuda_preflight_eager_arena(
+    ggml_backend_t, ggml_cgraph *, ggml_cuda_graph_pool_estimate *);
 // Internal production-plan capability, not a user-selected memory knob.
 // The owner is the already-bound bank provider; its startup plan must include
 // every backend ceiling plus graph/persistent/platform owners. Physical allocations

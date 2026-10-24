@@ -255,12 +255,36 @@ static std::vector<MoeStreamedMailbox::Job> ds4_fused_stream_jobs(
     return jobs;
 }
 
+// One invocation proof can span eager prefix, CPU I/O and captured suffix.
+// It owns no graph storage; the caller retains the original allocated graph.
+struct Ds4FusedResidentScope {
+#if defined(LUCE_BACKEND_HIP)
+    std::shared_ptr<const luce::deepseek4::AdaptiveMixedRegistry::ResidentGraphLease> lease;
+    ggml_backend_t backend=nullptr;
+    bool pending=false, eligible=false;
+    void acquire(const DeepSeek4Weights &w,const DeepSeek4FusedDecodeGraph &fg,
+                 ggml_backend_t b,const MoeHybridStorage *hybrid) {
+        const char *env=std::getenv("GGML_CUDA_EAGER_REPLAY");
+        if(!env||std::strcmp(env,"1")||fg.sched||hybrid||!fg.inp_embed||
+           fg.inp_embed->ne[1]<1||fg.inp_embed->ne[1]>5||!ggml_backend_is_cuda(b)||!w.adaptive_runtime)return;
+        eligible=true;
+        const auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(b));
+        lease=w.adaptive_runtime->try_resident_graph_lease(stream,[&]{
+            return w.adaptive_runtime->severe_request_cancel()||w.adaptive_runtime->inference_poisoned();});
+        if(lease)backend=b;
+    }
+    ~Ds4FusedResidentScope(){if(backend&&pending)ggml_backend_synchronize(backend);}
+#endif
+};
+
 // Runs a fused graph, answering its streamed layers from the cache's
 // mailbox while it runs. A layer that could not be answered exactly fails
 // the launch.
 static enum ggml_status ds4_fused_graph_compute(
         const DeepSeek4Weights & w, DeepSeek4FusedDecodeGraph & fg, ggml_backend_t backend,
-        MoeHybridStorage * hybrid, const char * who) {
+        MoeHybridStorage * hybrid, const char * who, ggml_cgraph *execution_graph=nullptr,
+        Ds4FusedResidentScope *invocation=nullptr) {
+    ggml_cgraph *graph=execution_graph?execution_graph:fg.sg.gf;
     MoeStreamedMailbox * mailbox =
         hybrid && hybrid->expert_cache ? hybrid->expert_cache->mailbox() : nullptr;
     const std::vector<MoeStreamedMailbox::Job> jobs =
@@ -271,7 +295,9 @@ static enum ggml_status ds4_fused_graph_compute(
     // uploads already happened outside this boundary. The public compute API
     // below synchronizes before returning, so both this typed owner and the
     // backend authorization survive the last GPU read without an event queue.
-    std::shared_ptr<const luce::deepseek4::AdaptiveMixedRegistry::ResidentGraphLease> resident_lease;
+    Ds4FusedResidentScope local_invocation;
+    auto &resident=invocation?*invocation:local_invocation;
+    if(!invocation)resident.acquire(w,fg,backend,hybrid);
     struct ReplayEnd {
         ggml_backend_t backend=nullptr;
         bool armed=false, completed=false;
@@ -283,26 +309,18 @@ static enum ggml_status ds4_fused_graph_compute(
             if(armed)ggml_backend_cuda_eager_replay_end(backend);
         }
     } replay_end;
-    const char *replay_env=std::getenv("GGML_CUDA_EAGER_REPLAY");
-    if(replay_env && std::strcmp(replay_env,"1")==0 && !fg.sched && !hybrid &&
-       fg.inp_embed && fg.inp_embed->ne[1]>=1 && fg.inp_embed->ne[1]<=5 &&
-       ggml_backend_is_cuda(backend) && w.adaptive_runtime) {
-        const auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
-        resident_lease=w.adaptive_runtime->try_resident_graph_lease(stream,[&] {
-            return w.adaptive_runtime->severe_request_cancel() ||
-                   w.adaptive_runtime->inference_poisoned();
-        });
-        // A null optional proof is passed too, so backend fallback telemetry
-        // distinguishes refused ownership from an unused feature flag.
-        if(resident_lease)replay_end.backend=backend;
-        replay_end.armed=ggml_backend_cuda_eager_replay_begin(backend,fg.sg.gf,resident_lease);
+    if(resident.lease)replay_end.backend=backend;
+    if(resident.eligible) {
+        replay_end.armed=ggml_backend_cuda_eager_replay_begin(backend,graph,resident.lease);
+        resident.pending=true;
     }
 #endif
     enum ggml_status status = fg.sched
-        ? ggml_backend_sched_graph_compute(fg.sched, fg.sg.gf)
-        : ggml_backend_graph_compute(backend, fg.sg.gf);
+        ? ggml_backend_sched_graph_compute(fg.sched, graph)
+        : ggml_backend_graph_compute(backend, graph);
 #if defined(LUCE_BACKEND_HIP)
     replay_end.completed=true;
+    resident.pending=false;
 #endif
     if (!jobs.empty()) {
         std::string error;

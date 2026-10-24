@@ -17,6 +17,7 @@
 #include "paged_gather_upload.h"
 #include "paged_shared_maps.h"
 #include "paged_engram_worker.h"
+#include "paged_engram_graph_split.h"
 #include "dspark_context_geometry.h"
 #include "deepseek4_paged_observation.h"
 #include "common/admitted_host_payload.h"
@@ -7553,6 +7554,7 @@ struct Ds4FusedVerifyCache {
         int64_t paged_i64_n = 0;
         int64_t paged_gather_n = 0;
         int q = 0;
+        int engram_prefix_nodes = -1; // dependency cut, cached per original graph
 
         void reset(bool keep_upload=false) {
             if(!keep_upload){*this=Extra{};return;}
@@ -11214,6 +11216,7 @@ bool deepseek4_validate_image_batch(
 }
 
 struct Ds4PagedGatheredRuntime {
+    uint64_t engram_prefix_submissions=0;
     DeepSeek4LayerRangeCache model;
     std::shared_ptr<PagedEngramWorker> engram_worker; // destroyed before graph/upload owners
     std::shared_ptr<PagedEngramSeedRead> engram_seed; // drains before worker/model retirement
@@ -11846,6 +11849,49 @@ bool deepseek4_paged_gathered_step(
             ds4_fv_set(ids, values.data(), values.size() * sizeof(int32_t));
         }
     }
+    // The owner supplied both the speculative transaction and its rollback
+    // snapshots. AR/prefill and unsupported providers wait before any mutation.
+    // Both views retain ORIGINAL tensor/allocation addresses; only headers live
+    // on this stack. A captured suffix never owns or refers to these headers.
+    ScopedCudaGraphOverrides monolithic_eager_scope(
+        !hybrid, 0, false,
+        !hybrid ? GGML_CUDA_DS4_MIX_MMV_PAGED_MAX_TOKENS : 0,
+        /*mmvq_batch_invariant=*/w.hc_staggered_pre);
+    ggml_cgraph engram_prefix{}, engram_suffix{};
+    Ds4FusedResidentScope engram_invocation;
+    bool split_engram=false;
+#if defined(LUCE_BACKEND_HIP)
+    if (engram_job && paged_engram_split_owned_round(bool(adaptive_transaction),
+            deferred_observations!=nullptr,prefix_snapshots!=nullptr,
+            prefix_snapshots && bool(prefix_snapshots->owner),
+            !hybrid && !bucket_history && !fg->sched,early_cohort!=nullptr,int(lanes)) &&
+            ggml_backend_is_cuda(backend)) {
+        if(ex->engram_prefix_nodes<0)
+            ex->engram_prefix_nodes=paged_engram_prefix_cut(fg->sg.gf,ex->engram_keys);
+        const int cut=ex->engram_prefix_nodes;
+        if(cut>0 && cut<fg->sg.gf->n_nodes) {
+            engram_prefix=ggml_graph_view(fg->sg.gf,0,cut);
+            engram_suffix=ggml_graph_view(fg->sg.gf,cut,fg->sg.gf->n_nodes);
+            ggml_cuda_graph_pool_estimate pre{},post{};
+            const bool admitted=ggml_backend_cuda_preflight_eager_arena(backend,&engram_prefix,&pre) &&
+                ggml_backend_cuda_preflight_eager_arena(backend,&engram_suffix,&post);
+            if(admitted) {
+                engram_invocation.acquire(w,*fg,backend,hybrid);
+                if(engram_invocation.lease) {
+                    // Qualified arena storage is the full fixed admitted cap;
+                    // changing region plans does not resize/discard its backing.
+                    // Same-stream scratch reuse is ordered after prefix reads.
+                    engram_invocation.pending=true;
+                    const auto prefix_status=ggml_backend_graph_compute_async(backend,&engram_prefix);
+                    if(prefix_status!=GGML_STATUS_SUCCESS)return false;
+                    split_engram=true;
+                    if(++rt->engram_prefix_submissions==1)
+                        std::fprintf(stderr,"[ds41-engram-prefix] q=%u prefix_nodes=%d suffix_nodes=%d original_allocations=1\n",lanes,cut,engram_suffix.n_nodes);
+                }
+            }
+        }
+    }
+#endif
     // Consumer boundary: all independent page-map/hash preparation is done.
     // Publish chronological slot histories only after a successful worker read.
     if(engram_job) {
@@ -11875,12 +11921,9 @@ bool deepseek4_paged_gathered_step(
     // which can change the next token for an identical prefix.
     // V4.1 gathers under batch-invariant products, so a sequence decodes
     // exactly as it does alone.
-    ScopedCudaGraphOverrides monolithic_eager_scope(
-        !hybrid, 0, false,
-        !hybrid ? GGML_CUDA_DS4_MIX_MMV_PAGED_MAX_TOKENS : 0,
-        /*mmvq_batch_invariant=*/w.hc_staggered_pre);
     const enum ggml_status status =
-        ds4_fused_graph_compute(w, *fg, backend, hybrid, "deepseek4-paged");
+        ds4_fused_graph_compute(w, *fg, backend, hybrid, "deepseek4-paged",
+            split_engram?&engram_suffix:nullptr,split_engram?&engram_invocation:nullptr);
     if (status != GGML_STATUS_SUCCESS) {
         std::fprintf(stderr,
             "[deepseek4-paged] gathered graph compute failed: status=%d\n",

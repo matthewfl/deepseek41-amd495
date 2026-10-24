@@ -7960,6 +7960,30 @@ bool ggml_backend_cuda_get_eager_pool_stats(ggml_backend_t backend,
     return true;
 }
 
+
+bool ggml_backend_cuda_preflight_eager_arena(ggml_backend_t backend,
+        ggml_cgraph *graph,ggml_cuda_graph_pool_estimate *bound) {
+#if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+    if(!backend || !graph || !bound || !ggml_backend_is_cuda(backend))return false;
+    const char *env=std::getenv("GGML_CUDA_EAGER_POOL_ARENA");
+    if(!env || std::strcmp(env,"1"))return false;
+    auto *ctx=static_cast<ggml_backend_cuda_context *>(backend->context);
+    if(ctx->curr_stream_no!=0 || !ctx->stream_context().concurrent_events.empty())return false;
+    auto *base=ctx->pools[ctx->device][0].get();
+    auto *pool=base && base->is_legacy()?static_cast<ggml_cuda_pool_leg *>(base):nullptr;
+    if(!pool || !pool->eager_budget || pool->eager_active ||
+       (pool->arena_plan && !pool->arena_plan->empty()))return false;
+    const auto provider=ggml_cuda_workspace_devices[ctx->device].provider_snapshot();
+    if(!provider || provider!=pool->eager_budget->provider())return false;
+    cudaStreamCaptureStatus status;
+    if(cudaStreamIsCapturing(ctx->stream(),&status)!=cudaSuccess || status!=cudaStreamCaptureStatusNone)return false;
+    return ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),graph,bound) &&
+        bound->complete && bound->total_charge<=pool->eager_budget->bytes();
+#else
+    GGML_UNUSED(backend);GGML_UNUSED(graph);GGML_UNUSED(bound);return false;
+#endif
+}
+
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
 // Signature serialization is bounded and compared byte-for-byte, never by hash.
 // Only metadata/pointers are included: device input values intentionally vary.

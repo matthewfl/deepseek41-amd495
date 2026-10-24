@@ -16,22 +16,9 @@
 #include <cstring>
 #include <future>
 #include <thread>
-#include <unordered_set>
+#include "deepseek4/paged_engram_graph_split.h"
 using namespace luce::common;
 namespace {
-// Fixture-local dependency analysis, performed once per allocated graph. A
-// production integration must store its result in the stable graph owner.
-int cut_before_keys(ggml_cgraph *g,const ggml_tensor *keys){
- std::unordered_set<const ggml_tensor*>dependent{keys};int cut=-1;
- for(int i=0;i<ggml_graph_n_nodes(g);++i){auto*n=ggml_graph_node(g,i);bool reads=dependent.count(n);
-  for(auto*s:n->src)if(s&&dependent.count(s))reads=true;
-  if(n->view_src&&dependent.count(n->view_src))reads=true;
-  if(!reads)continue;dependent.insert(n);
-  const bool metadata=n->op==GGML_OP_NONE||n->op==GGML_OP_VIEW||n->op==GGML_OP_RESHAPE||n->op==GGML_OP_PERMUTE||n->op==GGML_OP_TRANSPOSE;
-  if(!metadata&&cut<0)cut=i;
- }
- return cut;
-}
 struct Fixture {
  static constexpr int D=256,HC=4,K=256;
  ggml_backend_t b;int q;ggml_context *inputs,*ctx;ggml_backend_buffer_t buffer;ggml_gallocr_t allocator;
@@ -70,13 +57,26 @@ struct Fixture {
 };
 }
 int main(){
+ static_assert(paged_engram_split_owned_round(true,true,true,true,true,true,2));
+ static_assert(paged_engram_split_owned_round(true,true,true,true,true,true,5));
+ static_assert(!paged_engram_split_owned_round(false,true,true,true,true,true,3));
+ static_assert(!paged_engram_split_owned_round(true,false,true,true,true,true,3));
+ static_assert(!paged_engram_split_owned_round(true,true,false,true,true,true,3));
+ static_assert(!paged_engram_split_owned_round(true,true,true,false,true,true,3));
+ static_assert(!paged_engram_split_owned_round(true,true,true,true,false,true,3));
+ static_assert(!paged_engram_split_owned_round(true,true,true,true,true,false,3));
+ static_assert(!paged_engram_split_owned_round(true,true,true,true,true,true,1));
+ static_assert(!paged_engram_split_owned_round(true,true,true,true,true,true,6));
+
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
  auto b=ggml_backend_cuda_init(0);assert(b);auto metadata=PinnedOwnerPool::create();
  auto bank=MandatoryWorkspaceBank::create_pinned(metadata,size_t(512)<<20);
  auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,size_t(128)<<20,metadata,size_t(256)<<20);
  assert(ggml_backend_cuda_set_workspace_provider(b,provider));auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,size_t(8)<<20);assert(ggml_backend_cuda_set_eager_pool_budget(b,budget));
  for(int q:{1,2,3,4,5}){
-  Fixture f(b,q);const int cut=cut_before_keys(f.g,f.keys);assert(cut>0&&cut<ggml_graph_n_nodes(f.g));
+  Fixture f(b,q);const int cut=paged_engram_prefix_cut(f.g,f.keys);assert(cut>0&&cut<ggml_graph_n_nodes(f.g));
+  assert(paged_engram_prefix_cut(f.g,nullptr)==0);
+  assert(paged_engram_prefix_cut(f.g,f.output)==0);
   auto prefix=ggml_graph_view(f.g,0,cut),suffix=ggml_graph_view(f.g,cut,ggml_graph_n_nodes(f.g));
   assert(prefix.nodes==f.g->nodes&&suffix.nodes==f.g->nodes+cut);
   ggml_cuda_graph_pool_estimate pre{},post{};auto buft=ggml_backend_get_default_buffer_type(b);

@@ -10,6 +10,7 @@
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
+#include "prefill/paged_engram_split_fixture.h"
 namespace {
 void compare(const std::vector<float> & a, const std::vector<float> & b, const char * what, bool exact = true) {
     assert(a.size() == b.size());
@@ -159,7 +160,7 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, int accepted) {
     free_deepseek4_cache(dense);
 }
 void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
-                   ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel, bool invalid_rows = false, uint32_t verify_rows = 3) {
+                   ds41_fixture::AdaptiveFixture & adaptive, int retained, bool cancel, bool invalid_rows = false, uint32_t verify_rows = 3, PagedEngramSplitFixture *split=nullptr, bool io_fail=false) {
     DeepSeek4Cache dense;
     assert(create_deepseek4_cache(backend, weights, 256, dense));
     DeepSeek4PagedCache cache;
@@ -210,12 +211,25 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     for (uint32_t i = 0; i < verify_rows; ++i)
         rows[i] = {69, uint64_t(4 + i), manager.slot(admission.slot).handle.generation, 1};
     if (invalid_rows) rows[0].position = 500;
+    uint64_t submitted_before=0;
+    if(split){
+        assert(deepseek4_paged_engram_prefetch_seed(backend,weights,cache,fed[0],4,admission.slot));
+        auto *runtime=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);
+        assert(runtime->engram_worker->finish()); // seed succeeded before fault
+        if(io_fail)assert(ftruncate(split->fd,0)==0);
+        assert(deepseek4_paged_engram_prefetch_cohort(weights,cache,fed,verify_rows,4,admission.slot));
+        submitted_before=runtime->engram_prefix_submissions;
+    }
+
     {
         DeepSeek4PagedTargetRound round(backend, 0, weights, cache, manager,
             admission.slot, {0, 1}, scratch, [&] { poisoned = true; });
         DeepSeek4StepTelemetry invocation{};
         const bool verified = round.verify(fed, verify_rows, reinterpret_cast<const uint64_t *>(rows), true, &invocation);
-        assert(verified != invalid_rows);
+        assert(verified == (!invalid_rows&&!io_fail));
+        if(split){auto *runtime=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);
+            assert(runtime->engram_prefix_submissions==submitted_before+(verify_rows>=2?1:0));
+        }
         if (verified) assert(invocation.full_graph_compute_us > 0);
         const auto measured_set = invocation.full_graph_set_us;
         const auto measured_read = invocation.engram_read_us;
@@ -227,7 +241,7 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
             assert(round.cancel() && !round.poisoned());
         }
         assert(manager.slot(admission.slot).cur_pos == 4); // host commit deferred
-        if (cancel || invalid_rows) {
+        if (cancel || invalid_rows || io_fail) {
             assert(round.cancel());
             assert(invocation.full_graph_set_us == measured_set &&
                    invocation.engram_read_us == measured_read && invocation.engram_wait_us == measured_wait);
@@ -241,7 +255,7 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
             target_logits.assign(round.logits(), round.logits() + size_t(retained) * weights.n_vocab);
         }
     }
-    const int committed = cancel || invalid_rows ? 0 : retained;
+    const int committed = cancel || invalid_rows || io_fail ? 0 : retained;
     assert(!poisoned && manager.slot(admission.slot).cur_pos == 4 + committed);
     assert(manager.slot(admission.slot).staged_tokens.empty());
     std::vector<unsigned char> committed_state(deepseek4_paged_prefix_state_bytes(cache));
@@ -305,6 +319,7 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         }
     std::fprintf(stderr, "PASS admitted paged adapter retained%d cancel%d journal exact accepted routes\n",
                  retained, cancel || invalid_rows);
+    if(split&&io_fail)split->restore_file();
     scratch.reset();
     manager_owner.reset();
     free_deepseek4_paged_cache(cache);
@@ -332,8 +347,23 @@ int main() {
     weights.shared_hc_mirrors.reset();
     ds41_fixture::initialize_embeddings(weights);
     ggml_backend_cuda_trim_pool(backend);
+    std::unique_ptr<PagedEngramSplitFixture> split;
+    if(std::getenv("DS41_ENGRAM_PREFIX_TEST")){
+        setenv("LUCE_DS41_ENGRAM_SEED_READ_AHEAD","1",1);
+        setenv("GGML_CUDA_EAGER_REPLAY","1",1);setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
+        split=std::make_unique<PagedEngramSplitFixture>(weights,pointers);
+    }
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
+        if(split){
+            split->bind(adaptive);
+            check_adapter(backend,weights,adaptive,0,true,false,1,split.get()); // q1 stays unsplit
+            for(uint32_t q:{2U,3U,4U,5U}){
+                check_adapter(backend,weights,adaptive,int(q),false,false,q,split.get());
+                check_adapter(backend,weights,adaptive,0,true,false,q,split.get());
+                check_adapter(backend,weights,adaptive,0,false,false,q,split.get(),true);
+            }
+        } else
         if (long_position) {
             weights.compress_ratios = ds4_env_flag("DS41_PAGED_MAP_BUCKET_TEST")
                 ? std::vector<uint32_t>{1, 2} : std::vector<uint32_t>{2, 128};
@@ -355,6 +385,7 @@ int main() {
             check_adapter(backend, weights, adaptive, 0, false, true);
         }
     }
+    split.reset();
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
     ggml_backend_buffer_free(weights.buf);
