@@ -3,22 +3,30 @@
 ## Current decision (2026-10-24)
 
 The goal is **not met**. Latest completed normal qualification is
-`decode17-q3-exact-replay-router-pinned-blocking-sharedmaps-v1`:
-**509.047 TPS cold prefill, 14.577 TPS cold decode and 17.412 TPS continued decode**.
-Cold needs about16.6% greater throughput. Both decode cases must pass17TPS
-in the same configuration, with full cold prefill>=500TPS.
+[seed read-ahead evidence](performance/engram-seed-normal-evidence.md),
+`decode17-q3-blocking-sharedmaps-seed-v1`:
+**523.503 TPS cold prefill, 16.333 TPS cold decode and14.649 TPS continued decode**.
+Cold requires4.1% higher throughput and continued16.0%. Both decode cases must
+pass17TPS in the same configuration, with full cold prefill>=500TPS.
 
-Within-round map sharing passed integrated bitexact 64K tests. In the full run,
-full-set preparation excluding Engram wait fell from4.816 to0.698ms/round cold
-and4.937 to0.647ms continued. Cold exposed Engram wait increased from6.033 to
-10.960ms, while worker read time also increased; these are overlapping stages,
-so component savings cannot simply be added. Cold output yield fell from
-127/53 to127/56 tokens per round. The new run therefore proves removal of
-metadata work, but does not establish an isolated cold-throughput gain.
+Actual seed reuse was148/148 main-runtime jobs, with no mismatches, failures or
+cancellations; those totals include the post-timing diagnostic. Exposed Engram
+wait fell to3.585ms/round cold and3.442ms continued. READ now sums seed and late
+worker durations and overlaps drafting, so it is not additive critical-path time.
+Cold yield was127/53 outputs per round; continued yield was63/29. Strict exact
+verification, zero swap, normal expert publication and clean shutdown were
+independently verified. Native replacement remained OFF. Different publication
+and proposal trajectories prevent isolated attribution of the entire TPS gain.
 
-The prior blocking run remains **512.394 prefill /15.140 cold /16.861 continued
-TPS**; its evidence below describes that prior run rather than the new result.
-See [shared-map validation](performance/shared-paged-maps.md).
+The preceding shared-map run measured509.047prefill/14.577cold/17.412continuedTPS.
+The earlier blocking-only run measured512.394prefill/15.140cold/16.861continuedTPS;
+the detailed baseline paragraph below describes that earlier run.
+
+The next candidate combines seed overlap with same-cap native replacement and
+normalized observed route shares. CPU tests establish cohort-scale invariance
+and reset handling; the actual GPU registry wiring and full qualification are
+required before any performance claim. Default-off experiments remain explicit
+in qualification provenance. See[normalization](normalized-route-frequency.md).
 
 Both timed cases had no SDK or perf attached. Perf sampled only the subsequent
 cached diagnostic; independent clock analysis found zero timed-case samples.
