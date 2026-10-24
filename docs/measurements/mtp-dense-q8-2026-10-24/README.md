@@ -42,3 +42,13 @@ Q4_K, native, then Q8_0 with three warm repetitions per state; they are not an
 ABBA causal timing comparison. Raw paths and sums are in
 `hard-cohort-summary.json`. Final serving quality would remain protected by
 strict target verification; this screen measures useful proposal yield.
+
+Context-cache limitation: this screen resets the draft runtime cache for each
+case and projects all 128 captured context-feature rows. Normal serving enables
+`LUCE_DS4_DRAFT_CONTEXT_KV_CACHE` and usually projects only newly committed rows.
+The measured proposer differences above therefore cannot forecast steady-state
+serving savings, and the percentages against a serving round are illustrative
+comparisons, not predicted speedups. Enabling the cache while retaining per-case
+resets would not resolve this difference. The cold-042 replay mismatch remains
+unexplained; full-context versus incremental projection is a hypothesis, not a
+confirmed cause.

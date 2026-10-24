@@ -32,3 +32,13 @@ experiment evaluates proposal usefulness rather than final-answer quality.
 Raw records and artifact paths are linked by `summary.json`. The diagnostic now
 supports explicit `--draft`, separate output directories, and B2-only screening;
 the original capture files were not modified.
+
+Context-cache limitation: this screen resets the draft runtime cache for each
+case and projects all 128 captured context-feature rows. Normal serving enables
+`LUCE_DS4_DRAFT_CONTEXT_KV_CACHE` and usually projects only newly committed rows.
+The measured proposer differences above therefore cannot forecast steady-state
+serving savings, and the percentages against a serving round are illustrative
+comparisons, not predicted speedups. Enabling the cache while retaining per-case
+resets would not resolve this difference. The cold-042 replay mismatch remains
+unexplained; full-context versus incremental projection is a hypothesis, not a
+confirmed cause.
