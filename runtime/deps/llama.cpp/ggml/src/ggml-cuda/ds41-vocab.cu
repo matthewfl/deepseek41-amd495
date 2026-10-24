@@ -51,6 +51,27 @@ template<int WARPS,int ROWS> static __global__ void scan_dot(const unsigned* w,c
  #pragma unroll
  for(int r=0;r<ROWS;r++){int a=sums[r];for(int d=16;d;d/=2)a+=__shfl_down(a,d,32);if(lane==0&&first+r<vocab)out[first+r]=(float(a)*2.f-qs[1])*scales[first+r]*(*qs);}
 }
+template<int Q,int WARPS,int ROWS> static __global__ void scan_batch(const unsigned* w,const float* scales,
+ const unsigned* q,const float* qs,float* out, int vocab) {
+ int lane=threadIdx.x%32;int first=(blockIdx.x*WARPS+threadIdx.x/32)*ROWS;
+ int sums[Q][ROWS]={0};
+ #pragma unroll
+ for(int j=0;j<5;j++) {
+  int col=j*32+lane;
+  #pragma unroll
+  for(int r=0;r<ROWS;r++) {int row=first+r;if(row<vocab){unsigned v=w[row*160+col];for(int z=0;z<Q;++z){int acc=sums[z][r];
+   #pragma unroll
+   for(int k=0;k<8;k++) {
+    unsigned a=(v>>k)&0x01010101u;
+    acc=__builtin_amdgcn_sudot4(false,a,true,q[z*1280+k*160+col],acc,false);
+   }
+   sums[z][r]=acc;}
+  }}
+ }
+ #pragma unroll
+ for(int z=0;z<Q;++z) for(int r=0;r<ROWS;r++){int a=sums[z][r];for(int d=16;d;d/=2)a+=__shfl_down(a,d,32);if(lane==0&&first+r<vocab)out[z*vocab+first+r]=(float(a)*2.f-qs[z*2+1])*scales[first+r]*qs[z*2];}
+}
+
 static __global__ void add_vocab_bias(float * scores, const float * bias, const int * ids, int n) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) scores[i] += bias[ids ? ids[i] : i];
@@ -106,9 +127,11 @@ void ggml_cuda_op_ds41_vocab_top1(ggml_backend_cuda_context & ctx, ggml_tensor *
     const int k=ggml_get_op_params_i32(dst,0);
     auto * out=static_cast<int *>(dst->data);
     auto * query_words=reinterpret_cast<unsigned *>(out+lanes);
-    auto * qs=reinterpret_cast<float *>(query_words+1280);
-    auto * scores=qs+2;
-    auto * ids=reinterpret_cast<int *>(scores+vocab);
+    const bool batched=lanes==2 || lanes==3;
+    const int scan_lanes=batched?lanes:1;
+    auto * qs=reinterpret_cast<float *>(query_words+scan_lanes*1280);
+    auto * scores=qs+scan_lanes*2;
+    auto * ids=reinterpret_cast<int *>(scores+scan_lanes*vocab);
     auto * state=reinterpret_cast<unsigned *>(ids+k);
     auto * hist=state+4;
     auto * exact=reinterpret_cast<float *>(hist+256);
@@ -116,19 +139,28 @@ void ggml_cuda_op_ds41_vocab_top1(ggml_backend_cuda_context & ctx, ggml_tensor *
     const auto * scales=reinterpret_cast<const float *>(packed+size_t(vocab)*160);
     const auto * weights=static_cast<const uint16_t *>(dst->src[0]->data);
     auto stream=ctx.stream();
+    if(batched) {
+        for(int lane=0;lane<lanes;++lane)
+            quant_query<<<1,256,0,stream>>>(static_cast<const float *>(dst->src[2]->data)+size_t(lane)*5120,query_words+lane*1280,qs+lane*2);
+        if(lanes==2)scan_batch<2,4,4><<<(vocab+15)/16,128,0,stream>>>(packed,scales,query_words,qs,scores,vocab);
+        else scan_batch<3,4,4><<<(vocab+15)/16,128,0,stream>>>(packed,scales,query_words,qs,scores,vocab);
+    }
     for(int lane=0;lane<lanes;lane++) {
+        auto *lane_scores=scores+(batched?size_t(lane)*vocab:0);
         const auto * q=static_cast<const float *>(dst->src[2]->data)+size_t(lane)*5120;
-        quant_query<<<1,256,0,stream>>>(q,query_words,qs);
-        scan_dot<4,4><<<(vocab+15)/16,128,0,stream>>>(packed,scales,query_words,qs,scores,vocab);
+        if(!batched) {
+            quant_query<<<1,256,0,stream>>>(q,query_words,qs);
+            scan_dot<4,4><<<(vocab+15)/16,128,0,stream>>>(packed,scales,query_words,qs,lane_scores,vocab);
+        }
         const float * bias = dst->src[3]
             ? static_cast<const float *>(dst->src[3]->data) + size_t(lane)*vocab : nullptr;
-        if (bias) add_vocab_bias<<<(vocab+255)/256,256,0,stream>>>(scores,bias,nullptr,vocab);
+        if (bias) add_vocab_bias<<<(vocab+255)/256,256,0,stream>>>(lane_scores,bias,nullptr,vocab);
         init<<<1,256,0,stream>>>(state,hist,k);
         for(int shift=24;shift>=0;shift-=8) {
-            histogram<<<128,256,0,stream>>>(scores,state,hist,vocab,shift);
+            histogram<<<128,256,0,stream>>>(lane_scores,state,hist,vocab,shift);
             threshold<<<1,256,0,stream>>>(state,hist,shift);
         }
-        compact<<<(vocab+255)/256,256,0,stream>>>(scores,ids,state,vocab,k);
+        compact<<<(vocab+255)/256,256,0,stream>>>(lane_scores,ids,state,vocab,k);
         rerank<<<(k+7)/8,256,0,stream>>>(weights,q,ids,exact,k);
         if (bias) add_vocab_bias<<<(k+255)/256,256,0,stream>>>(exact,bias,ids,k);
         best_id<<<1,256,0,stream>>>(exact,ids,k,out+lane);

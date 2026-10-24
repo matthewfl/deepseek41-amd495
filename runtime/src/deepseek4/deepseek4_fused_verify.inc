@@ -2089,7 +2089,14 @@ static bool ds4_build_fused_verify_graph(
         // Requested full-logit lanes remain exact; other lanes return typed
         // IDs only. In particular this preserves prefix/snapshot seed logits.
         ex.exact_lane_logits.assign(size_t(q), nullptr);
-        for (int lane=0;lane<q;++lane) {
+        const char *batch_vocab=std::getenv("LUCE_DS41_BATCHED_VOCAB");
+        const bool batch_independent=(q==2 || q==3) && batch_vocab && !std::strcmp(batch_vocab,"1") &&
+            (!exact_logit_lanes || std::none_of(exact_logit_lanes,exact_logit_lanes+q,[](uint8_t x){return x!=0;}));
+        if(batch_independent) {
+            // Target columns are independent; Markov draft depths are not.
+            auto *queries=ggml_cont(ctx,out_normed);
+            ex.argmax=ggml_ds41_vocab_top1(ctx,w.output,deepseek4_binary_vocab_tensor(w),queries,DS41_BINARY_VOCAB_CANDIDATES);
+        } else for (int lane=0;lane<q;++lane) {
             auto * query = ggml_view_2d(ctx, out_normed, w.n_embd, 1,
                 out_normed->nb[1], size_t(lane)*out_normed->nb[1]);
             ggml_tensor * id;

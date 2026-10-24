@@ -10263,8 +10263,10 @@ struct ggml_tensor * ggml_ds41_vocab_top1_bias(struct ggml_context * ctx,
     GGML_ASSERT(!bias || (bias->type == GGML_TYPE_F32 && ggml_is_contiguous(bias) &&
         bias->ne[0] == weights->ne[1] && bias->ne[1] == queries->ne[1] && ggml_is_matrix(bias)));
     // All GPU scratch is graph-owned and therefore visible to gallocr sizing.
-    // One lane at a time reuses the same storage; IDs occupy the first words.
-    const int64_t scratch_words = 1280 + 2 + weights->ne[1] + candidates + 260 + candidates;
+    // Two/three independent queries share packed weight reads. Selection and
+    // exact reranking remain sequential and reuse their original workspace.
+    const int64_t scan_lanes = queries->ne[1] == 2 || queries->ne[1] == 3 ? queries->ne[1] : 1;
+    const int64_t scratch_words = scan_lanes*(1280 + 2 + weights->ne[1]) + candidates + 260 + candidates;
     struct ggml_tensor * result = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, queries->ne[1] + scratch_words);
     result->op = GGML_OP_DS41_VOCAB_TOP1;
     result->src[0] = weights; result->src[1] = packed; result->src[2] = queries; result->src[3] = bias;

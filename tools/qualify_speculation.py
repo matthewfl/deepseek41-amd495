@@ -158,6 +158,8 @@ def main():
                         help='experimental proposal block; 0 keeps checkpoint geometry')
     parser.add_argument('--adaptive-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)
+    parser.add_argument('--batched-vocab', type=int, choices=[0,1], default=0,
+                        help='exact shared packed-weight scans for independent target q2/q3 columns')
     parser.add_argument('--static-norm-mirrors', type=int, choices=[0,1], default=0,
                         help='exact immutable BF16 norm weight mirrors in admitted F32 storage')
     parser.add_argument('--shared-paged-maps', type=int, choices=[0,1], default=0,
@@ -291,6 +293,7 @@ def main():
                LUCE_DS41_PAGED_MAP_BUCKETS=str(args.map_buckets),
                LUCE_DS41_SHARE_PAGED_MAP_INPUTS=str(args.shared_paged_maps),
                LUCE_DS41_STATIC_NORM_MIRRORS=str(args.static_norm_mirrors),
+               LUCE_DS41_BATCHED_VOCAB=str(args.batched_vocab),
                LUCE_DS41_ENGRAM_SEED_READ_AHEAD=str(args.engram_seed_read_ahead),
                LUCE_DS41_RESERVE_NATIVE_REPLACEMENT=str(args.reserve_native_replacement),
                LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY=str(args.normalize_route_frequency),
@@ -346,6 +349,7 @@ def main():
               'map_buckets':args.map_buckets,
               'shared_paged_maps':args.shared_paged_maps,
               'static_norm_mirrors':args.static_norm_mirrors,
+              'batched_vocab':args.batched_vocab,
               'engram_seed_read_ahead':args.engram_seed_read_ahead,
               'reserve_native_replacement':args.reserve_native_replacement,
               'normalize_route_frequency':args.normalize_route_frequency,
