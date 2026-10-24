@@ -21,3 +21,9 @@ python3 tools/check_shared_paged_maps.py --build /path/to/existing/build/server 
 ```
 
 This helper holds the campaign GPU flock and writes only its output directory. For maintained native target coverage, build `ds41-gpu-paged-mtp-target`, then run through `tools/run_gpu_test.py` with `DS41_SHARED_MAP_VALIDATION=0` and `1`, `DS41_PAGED_TARGET_64K=1`, `DS41_PAGED_MAP_BUCKET_TEST=1`; serialize under the same flock. `DS41_SHARED_MAP_TIMING=1` enables per-step prepare/fill/upload component logs without a GPU-op callback.
+
+## Integrated master validation (2026-10-24)
+
+Master `2841091` was built with 32 build threads under the shared GPU lock. The integrated CPU range test, maintained 64K paged-target fixture with sharing OFF and ON, and the public DSpark serving-session fixture with sharing ON all passed. Long-position logit and feature comparisons reported NMSE=0 and maximum absolute difference=0, including rollback and reused buckets. Logs are under `/home/llm-server/.cache/ds41-runs/shared-maps-master-validation/` (`ranges.log`, `target64k-off.log`, `target64k-on.log`, `session-on.log`).
+
+The full normal qualification is running under `/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-blocking-sharedmaps-v1/`. It preserves the prior blocking-wait q3 configuration and adds only shared maps. Linux reports balanced mode; both OS policy and chassis mode are unchanged. Component gains remain unproven as serving throughput until that run completes.
