@@ -15,8 +15,22 @@ No default was promoted or completion notification sent.
 
 The next bounded experiment checks whether the key-independent GPU prefix can
 overlap the remaining read wait; see [the allocation and rollback plan](engram-prefix-split-feasibility.md).
-A separate CPU audit checks whether confidence-width cost learning has an actual
-policy/accounting defect. Neither investigation claims an unmeasured gain.
+The confidence-width accounting audit did not establish a policy bug. The
+corrected chronological MTP replay reproduced all 78 native hidden/confidence
+states byte-for-byte; marked Q8 dense draft weights were slower and did not
+improve cold accepted-prefix yield. That branch is closed rather than another
+full-model trial; see [the replay evidence](measurements/chronological-draft-replay-2026-10-24/results/README.md).
+
+The [fresh decode-only profile](measurements/decode-only-profile-2026-10-24/actual64k/README.md)
+now covers all 83 timed rounds, with no warmup/prefill kernels. Dense MXFP8
+kernels consume about 39–41 ms per round and expert FFN about 36–41 ms under
+instrumentation. These are diagnostic costs, not normal-serving rates. Current
+parallel work validates the production Engram split with an actual transaction
+rollback/replay oracle and screens persistent BF16 weights with F32 activations
+on the smaller dense matrices. The first split runtime test correctly failed
+because its expected prefix path did not execute; it remains isolated pending
+an explanation and successful execution proof. Neither experiment is promoted
+or credited with an unmeasured gain.
 
 ### Previous four-entry qualification
 
