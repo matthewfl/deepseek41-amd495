@@ -1,0 +1,761 @@
+{
+  "capture": "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-capture-v1/drafts/cold/042",
+  "comparisons": [
+    {
+      "chunk": 1,
+      "sampled_dot_reference": {
+        "L0_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 17,
+            "elements": 48,
+            "max_abs": 2.384185791015625e-07,
+            "nmse": 3.4296811486276936e-15,
+            "relative_l2": 5.856347964924637e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 17,
+            "elements": 48,
+            "max_abs": 2.384185791015625e-07,
+            "nmse": 3.4296811486276936e-15,
+            "relative_l2": 5.856347964924637e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.0037872791290283203,
+            "nmse": 1.586836626918602e-06,
+            "relative_l2": 0.0012596970377509833
+          }
+        },
+        "L1_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 24,
+            "elements": 48,
+            "max_abs": 1.1920928955078125e-07,
+            "nmse": 2.526620204013768e-15,
+            "relative_l2": 5.026549715275646e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 24,
+            "elements": 48,
+            "max_abs": 1.1920928955078125e-07,
+            "nmse": 2.526620204013768e-15,
+            "relative_l2": 5.026549715275646e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.003628253936767578,
+            "nmse": 3.2562997582581835e-06,
+            "relative_l2": 0.0018045220304164157
+          }
+        },
+        "L2_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 21,
+            "elements": 48,
+            "max_abs": 5.960464477539063e-08,
+            "nmse": 1.1092614685734905e-15,
+            "relative_l2": 3.330557713917431e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 21,
+            "elements": 48,
+            "max_abs": 5.960464477539063e-08,
+            "nmse": 1.1092614685734905e-15,
+            "relative_l2": 3.330557713917431e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.0026907920837402344,
+            "nmse": 1.4287830844838695e-06,
+            "relative_l2": 0.0011953171480757186
+          }
+        },
+        "fc": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 29,
+            "elements": 48,
+            "max_abs": 1.9073486328125e-06,
+            "nmse": 2.8333777601877346e-15,
+            "relative_l2": 5.322948205823287e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 29,
+            "elements": 48,
+            "max_abs": 1.9073486328125e-06,
+            "nmse": 2.8333777601877346e-15,
+            "relative_l2": 5.322948205823287e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.061168670654296875,
+            "nmse": 2.8555521987981903e-06,
+            "relative_l2": 0.0016898379208664335
+          }
+        }
+      },
+      "stages": {
+        "L0_kv_norm": {
+          "different": 645,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.3972979310796365e-07,
+          "relative_l2": 0.0003738044851362322
+        },
+        "L0_kv_qat": {
+          "different": 80,
+          "elements": 65536,
+          "max_abs": 0.125,
+          "nmse": 2.681931679437724e-06,
+          "relative_l2": 0.0016376604286108046
+        },
+        "L0_kv_raw": {
+          "different": 65532,
+          "elements": 65536,
+          "max_abs": 0.030645370483398438,
+          "nmse": 2.7618408211383854e-06,
+          "relative_l2": 0.0016618787022939989
+        },
+        "L0_kv_rope": {
+          "different": 701,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.3972988933502907e-07,
+          "relative_l2": 0.0003738046138493064
+        },
+        "L1_kv_norm": {
+          "different": 712,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.491199438759388e-07,
+          "relative_l2": 0.00038616051568737423
+        },
+        "L1_kv_qat": {
+          "different": 85,
+          "elements": 65536,
+          "max_abs": 0.0625,
+          "nmse": 1.6182158840619745e-06,
+          "relative_l2": 0.0012720911461298575
+        },
+        "L1_kv_raw": {
+          "different": 65530,
+          "elements": 65536,
+          "max_abs": 0.01449728012084961,
+          "nmse": 2.7735913778008307e-06,
+          "relative_l2": 0.0016654102731161564
+        },
+        "L1_kv_rope": {
+          "different": 766,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.4911993825285944e-07,
+          "relative_l2": 0.00038616050840662027
+        },
+        "L2_kv_norm": {
+          "different": 1000,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 2.5640597371643974e-07,
+          "relative_l2": 0.0005063654547028655
+        },
+        "L2_kv_qat": {
+          "different": 148,
+          "elements": 65536,
+          "max_abs": 0.0625,
+          "nmse": 2.325091165906744e-06,
+          "relative_l2": 0.00152482496238314
+        },
+        "L2_kv_raw": {
+          "different": 65535,
+          "elements": 65536,
+          "max_abs": 0.013613700866699219,
+          "nmse": 2.813657713182672e-06,
+          "relative_l2": 0.0016773961109954535
+        },
+        "L2_kv_rope": {
+          "different": 1084,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 2.56406017787385e-07,
+          "relative_l2": 0.0005063654982197987
+        },
+        "fc_bf16": {
+          "different": 255,
+          "elements": 655360,
+          "max_abs": 0.25,
+          "nmse": 4.6109368024539384e-09,
+          "relative_l2": 6.790387914143004e-05
+        },
+        "fc_input_qat": {
+          "different": 0,
+          "elements": 1966080,
+          "max_abs": 0.0,
+          "nmse": 0.0,
+          "relative_l2": 0.0
+        },
+        "fc_raw": {
+          "different": 655317,
+          "elements": 655360,
+          "max_abs": 0.2485198974609375,
+          "nmse": 2.755230058105526e-06,
+          "relative_l2": 0.001659888567978443
+        },
+        "kv_input_qat": {
+          "different": 16,
+          "elements": 655360,
+          "max_abs": 0.015625,
+          "nmse": 1.4160580103139644e-07,
+          "relative_l2": 0.00037630546239909466
+        },
+        "main_norm": {
+          "different": 309,
+          "elements": 655360,
+          "max_abs": 0.0009765625,
+          "nmse": 9.591439844274284e-09,
+          "relative_l2": 9.793589660729248e-05
+        }
+      }
+    },
+    {
+      "chunk": 2,
+      "sampled_dot_reference": {
+        "L0_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 17,
+            "elements": 48,
+            "max_abs": 2.384185791015625e-07,
+            "nmse": 3.4296811486276936e-15,
+            "relative_l2": 5.856347964924637e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 17,
+            "elements": 48,
+            "max_abs": 2.384185791015625e-07,
+            "nmse": 3.4296811486276936e-15,
+            "relative_l2": 5.856347964924637e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.0037872791290283203,
+            "nmse": 1.586836626918602e-06,
+            "relative_l2": 0.0012596970377509833
+          }
+        },
+        "L1_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 24,
+            "elements": 48,
+            "max_abs": 1.1920928955078125e-07,
+            "nmse": 2.526620204013768e-15,
+            "relative_l2": 5.026549715275646e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 24,
+            "elements": 48,
+            "max_abs": 1.1920928955078125e-07,
+            "nmse": 2.526620204013768e-15,
+            "relative_l2": 5.026549715275646e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.003628253936767578,
+            "nmse": 3.2562997582581835e-06,
+            "relative_l2": 0.0018045220304164157
+          }
+        },
+        "L2_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 21,
+            "elements": 48,
+            "max_abs": 5.960464477539063e-08,
+            "nmse": 1.1092614685734905e-15,
+            "relative_l2": 3.330557713917431e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 21,
+            "elements": 48,
+            "max_abs": 5.960464477539063e-08,
+            "nmse": 1.1092614685734905e-15,
+            "relative_l2": 3.330557713917431e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.0026907920837402344,
+            "nmse": 1.4287830844838695e-06,
+            "relative_l2": 0.0011953171480757186
+          }
+        },
+        "fc": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 29,
+            "elements": 48,
+            "max_abs": 1.9073486328125e-06,
+            "nmse": 2.8333777601877346e-15,
+            "relative_l2": 5.322948205823287e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 29,
+            "elements": 48,
+            "max_abs": 1.9073486328125e-06,
+            "nmse": 2.8333777601877346e-15,
+            "relative_l2": 5.322948205823287e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.061168670654296875,
+            "nmse": 2.8555521987981903e-06,
+            "relative_l2": 0.0016898379208664335
+          }
+        }
+      },
+      "stages": {
+        "L0_kv_norm": {
+          "different": 645,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.3972979310796365e-07,
+          "relative_l2": 0.0003738044851362322
+        },
+        "L0_kv_qat": {
+          "different": 80,
+          "elements": 65536,
+          "max_abs": 0.125,
+          "nmse": 2.681931679437724e-06,
+          "relative_l2": 0.0016376604286108046
+        },
+        "L0_kv_raw": {
+          "different": 65532,
+          "elements": 65536,
+          "max_abs": 0.030645370483398438,
+          "nmse": 2.7618408211383854e-06,
+          "relative_l2": 0.0016618787022939989
+        },
+        "L0_kv_rope": {
+          "different": 701,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.3972988933502907e-07,
+          "relative_l2": 0.0003738046138493064
+        },
+        "L1_kv_norm": {
+          "different": 712,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.491199438759388e-07,
+          "relative_l2": 0.00038616051568737423
+        },
+        "L1_kv_qat": {
+          "different": 85,
+          "elements": 65536,
+          "max_abs": 0.0625,
+          "nmse": 1.6182158840619745e-06,
+          "relative_l2": 0.0012720911461298575
+        },
+        "L1_kv_raw": {
+          "different": 65530,
+          "elements": 65536,
+          "max_abs": 0.01449728012084961,
+          "nmse": 2.7735913778008307e-06,
+          "relative_l2": 0.0016654102731161564
+        },
+        "L1_kv_rope": {
+          "different": 766,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.4911993825285944e-07,
+          "relative_l2": 0.00038616050840662027
+        },
+        "L2_kv_norm": {
+          "different": 1000,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 2.5640597371643974e-07,
+          "relative_l2": 0.0005063654547028655
+        },
+        "L2_kv_qat": {
+          "different": 148,
+          "elements": 65536,
+          "max_abs": 0.0625,
+          "nmse": 2.325091165906744e-06,
+          "relative_l2": 0.00152482496238314
+        },
+        "L2_kv_raw": {
+          "different": 65535,
+          "elements": 65536,
+          "max_abs": 0.013613700866699219,
+          "nmse": 2.813657713182672e-06,
+          "relative_l2": 0.0016773961109954535
+        },
+        "L2_kv_rope": {
+          "different": 1084,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 2.56406017787385e-07,
+          "relative_l2": 0.0005063654982197987
+        },
+        "fc_bf16": {
+          "different": 255,
+          "elements": 655360,
+          "max_abs": 0.25,
+          "nmse": 4.6109368024539384e-09,
+          "relative_l2": 6.790387914143004e-05
+        },
+        "fc_input_qat": {
+          "different": 0,
+          "elements": 1966080,
+          "max_abs": 0.0,
+          "nmse": 0.0,
+          "relative_l2": 0.0
+        },
+        "fc_raw": {
+          "different": 655317,
+          "elements": 655360,
+          "max_abs": 0.2485198974609375,
+          "nmse": 2.755230058105526e-06,
+          "relative_l2": 0.001659888567978443
+        },
+        "kv_input_qat": {
+          "different": 16,
+          "elements": 655360,
+          "max_abs": 0.015625,
+          "nmse": 1.4160580103139644e-07,
+          "relative_l2": 0.00037630546239909466
+        },
+        "main_norm": {
+          "different": 309,
+          "elements": 655360,
+          "max_abs": 0.0009765625,
+          "nmse": 9.591439844274284e-09,
+          "relative_l2": 9.793589660729248e-05
+        }
+      }
+    },
+    {
+      "chunk": 3,
+      "sampled_dot_reference": {
+        "L0_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 17,
+            "elements": 48,
+            "max_abs": 2.384185791015625e-07,
+            "nmse": 3.4296811486276936e-15,
+            "relative_l2": 5.856347964924637e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 17,
+            "elements": 48,
+            "max_abs": 2.384185791015625e-07,
+            "nmse": 3.4296811486276936e-15,
+            "relative_l2": 5.856347964924637e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.0037872791290283203,
+            "nmse": 1.586836626918602e-06,
+            "relative_l2": 0.0012596970377509833
+          }
+        },
+        "L1_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 24,
+            "elements": 48,
+            "max_abs": 1.1920928955078125e-07,
+            "nmse": 2.526620204013768e-15,
+            "relative_l2": 5.026549715275646e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 24,
+            "elements": 48,
+            "max_abs": 1.1920928955078125e-07,
+            "nmse": 2.526620204013768e-15,
+            "relative_l2": 5.026549715275646e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.003628253936767578,
+            "nmse": 3.2562997582581835e-06,
+            "relative_l2": 0.0018045220304164157
+          }
+        },
+        "L2_kv": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 21,
+            "elements": 48,
+            "max_abs": 5.960464477539063e-08,
+            "nmse": 1.1092614685734905e-15,
+            "relative_l2": 3.330557713917431e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 21,
+            "elements": 48,
+            "max_abs": 5.960464477539063e-08,
+            "nmse": 1.1092614685734905e-15,
+            "relative_l2": 3.330557713917431e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.0026907920837402344,
+            "nmse": 1.4287830844838695e-06,
+            "relative_l2": 0.0011953171480757186
+          }
+        },
+        "fc": {
+          "caveat": "For KV, chunk input can differ; comparison against full input includes upstream propagation; own-input reference isolates each dot product. Full raw GEMM output is already BF16, narrow raw GEMV output is F32.",
+          "chunk_vs_f64_full_input": {
+            "different": 29,
+            "elements": 48,
+            "max_abs": 1.9073486328125e-06,
+            "nmse": 2.8333777601877346e-15,
+            "relative_l2": 5.322948205823287e-08
+          },
+          "chunk_vs_f64_own_input": {
+            "different": 29,
+            "elements": 48,
+            "max_abs": 1.9073486328125e-06,
+            "nmse": 2.8333777601877346e-15,
+            "relative_l2": 5.322948205823287e-08
+          },
+          "full_vs_bf16_rounded_f64_full_input": {
+            "different": 0,
+            "elements": 48,
+            "max_abs": 0.0,
+            "nmse": 0.0,
+            "relative_l2": 0.0
+          },
+          "full_vs_f64_full_input": {
+            "different": 48,
+            "elements": 48,
+            "max_abs": 0.061168670654296875,
+            "nmse": 2.8555521987981903e-06,
+            "relative_l2": 0.0016898379208664335
+          }
+        }
+      },
+      "stages": {
+        "L0_kv_norm": {
+          "different": 645,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.3972979310796365e-07,
+          "relative_l2": 0.0003738044851362322
+        },
+        "L0_kv_qat": {
+          "different": 80,
+          "elements": 65536,
+          "max_abs": 0.125,
+          "nmse": 2.681931679437724e-06,
+          "relative_l2": 0.0016376604286108046
+        },
+        "L0_kv_raw": {
+          "different": 65532,
+          "elements": 65536,
+          "max_abs": 0.030645370483398438,
+          "nmse": 2.7618408211383854e-06,
+          "relative_l2": 0.0016618787022939989
+        },
+        "L0_kv_rope": {
+          "different": 701,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.3972988933502907e-07,
+          "relative_l2": 0.0003738046138493064
+        },
+        "L1_kv_norm": {
+          "different": 712,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.491199438759388e-07,
+          "relative_l2": 0.00038616051568737423
+        },
+        "L1_kv_qat": {
+          "different": 85,
+          "elements": 65536,
+          "max_abs": 0.0625,
+          "nmse": 1.6182158840619745e-06,
+          "relative_l2": 0.0012720911461298575
+        },
+        "L1_kv_raw": {
+          "different": 65530,
+          "elements": 65536,
+          "max_abs": 0.01449728012084961,
+          "nmse": 2.7735913778008307e-06,
+          "relative_l2": 0.0016654102731161564
+        },
+        "L1_kv_rope": {
+          "different": 766,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 1.4911993825285944e-07,
+          "relative_l2": 0.00038616050840662027
+        },
+        "L2_kv_norm": {
+          "different": 1000,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 2.5640597371643974e-07,
+          "relative_l2": 0.0005063654547028655
+        },
+        "L2_kv_qat": {
+          "different": 148,
+          "elements": 65536,
+          "max_abs": 0.0625,
+          "nmse": 2.325091165906744e-06,
+          "relative_l2": 0.00152482496238314
+        },
+        "L2_kv_raw": {
+          "different": 65535,
+          "elements": 65536,
+          "max_abs": 0.013613700866699219,
+          "nmse": 2.813657713182672e-06,
+          "relative_l2": 0.0016773961109954535
+        },
+        "L2_kv_rope": {
+          "different": 1084,
+          "elements": 65536,
+          "max_abs": 0.0078125,
+          "nmse": 2.56406017787385e-07,
+          "relative_l2": 0.0005063654982197987
+        },
+        "fc_bf16": {
+          "different": 255,
+          "elements": 655360,
+          "max_abs": 0.25,
+          "nmse": 4.6109368024539384e-09,
+          "relative_l2": 6.790387914143004e-05
+        },
+        "fc_input_qat": {
+          "different": 0,
+          "elements": 1966080,
+          "max_abs": 0.0,
+          "nmse": 0.0,
+          "relative_l2": 0.0
+        },
+        "fc_raw": {
+          "different": 655317,
+          "elements": 655360,
+          "max_abs": 0.2485198974609375,
+          "nmse": 2.755230058105526e-06,
+          "relative_l2": 0.001659888567978443
+        },
+        "kv_input_qat": {
+          "different": 16,
+          "elements": 655360,
+          "max_abs": 0.015625,
+          "nmse": 1.4160580103139644e-07,
+          "relative_l2": 0.00037630546239909466
+        },
+        "main_norm": {
+          "different": 309,
+          "elements": 655360,
+          "max_abs": 0.0009765625,
+          "nmse": 9.591439844274284e-09,
+          "relative_l2": 9.793589660729248e-05
+        }
+      }
+    }
+  ],
+  "context_cache": false,
+  "input_rms": 0,
+  "model": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-mtp-native-v1/model.gguf",
+  "position": 65642,
+  "reference_linear": 1,
+  "scope": "independent full128 versus fixed chunk projections; no serving history or throughput claim"
+}
