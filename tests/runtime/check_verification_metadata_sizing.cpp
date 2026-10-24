@@ -7,6 +7,49 @@
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
+static void check_binary_vocab_union(ggml_backend_t backend) {
+    DeepSeek4Weights w;
+    ds41_fixture::initialize_random_target_metadata(w,1);
+    w.layers[1]=w.layers[0];
+    w.n_vocab=129280;
+    w.output=ggml_new_tensor_2d(w.ctx,GGML_TYPE_BF16,5120,w.n_vocab);
+    DeepSeek4PagedCache cache;
+    assert(create_deepseek4_paged_cache(backend,w,2,512,8,cache));
+    DeepSeek4VerificationSizingInputs inputs;
+    inputs.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+    inputs.adaptive=true;inputs.bucket_history=false;
+    inputs.hash_routing_loaded={false,false};
+    int32_t blocks[20];for(int lane=0;lane<5;++lane)for(int page=0;page<4;++page)blocks[lane*4+page]=page;
+    for(int q:{2,3}) {
+        std::vector<int32_t> slots(q,0);std::vector<int64_t> positions(q);
+        for(int t=0;t<q;++t)positions[t]=127+t;
+        std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows(2);
+        for(int layer=0;layer<2;++layer)assert(prepare_deepseek4_gathered_lane_rows(slots.data(),positions.data(),q,blocks,4,8,1,rows[layer]));
+        setenv("LUCE_DS41_BATCHED_VOCAB","0",1);
+        auto baseline=ds4_build_metadata_verification(w,cache,rows,ggml_backend_cpu_buffer_type(),inputs);
+        setenv("LUCE_DS41_BATCHED_VOCAB","1",1);
+        auto candidate=ds4_build_metadata_verification(w,cache,rows,ggml_backend_cpu_buffer_type(),inputs);
+        ggml_tensor *producer=nullptr;size_t old_producers=0,new_producers=0;
+        for(int i=0;i<ggml_graph_n_nodes(baseline->graph.sg.gf);++i)old_producers+=ggml_graph_node(baseline->graph.sg.gf,i)->op==GGML_OP_DS41_VOCAB_TOP1;
+        for(int i=0;i<ggml_graph_n_nodes(candidate->graph.sg.gf);++i) {
+            auto *node=ggml_graph_node(candidate->graph.sg.gf,i);
+            if(node->op==GGML_OP_DS41_VOCAB_TOP1){producer=node;++new_producers;}
+        }
+        assert(old_producers==0 && new_producers==1 && producer);
+        const size_t words=q+q*(1280+2+w.n_vocab)+2*DS41_BINARY_VOCAB_CANDIDATES+260;
+        assert(ggml_nbytes(producer)==words*4);
+        auto *packed=producer->src[1];
+        assert(std::find(candidate->sizing.external.begin(),candidate->sizing.external.end(),packed)!=candidate->sizing.external.end());
+        assert(!packed->data && !packed->buffer && ggml_nelements(packed)==161*w.n_vocab);
+        const size_t alignment=ggml_backend_buft_get_alignment(ggml_backend_cpu_buffer_type());
+        const size_t owned=(ggml_backend_buft_get_alloc_size(ggml_backend_cpu_buffer_type(),producer)+alignment-1)/alignment*alignment;
+        assert(candidate->sizing.result.all_temporaries_bytes>=baseline->sizing.result.all_temporaries_bytes+owned);
+        assert(candidate->sizing.result.arena_bytes>=baseline->sizing.result.arena_bytes);
+        std::printf("PASS prepared binary vocabulary union q%d actual_producer_bytes%zu baseline_all%zu candidate_all%zu baseline_arena%zu candidate_arena%zu packed_external1\n",q,ggml_nbytes(producer),baseline->sizing.result.all_temporaries_bytes,candidate->sizing.result.all_temporaries_bytes,baseline->sizing.result.arena_bytes,candidate->sizing.result.arena_bytes);
+    }
+    unsetenv("LUCE_DS41_BATCHED_VOCAB");
+    free_deepseek4_paged_cache(cache);ggml_free(w.ctx);
+}
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     // Exercise the actual supported mapped-WMMA admission in CPU metadata
@@ -254,5 +297,6 @@ int main() {
             ggml_free(w.ctx);
             w.ctx = nullptr;
         }
+    check_binary_vocab_union(backend);
     ggml_backend_free(backend);
 }
