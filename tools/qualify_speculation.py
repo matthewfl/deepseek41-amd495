@@ -158,6 +158,8 @@ def main():
                         help='experimental proposal block; 0 keeps checkpoint geometry')
     parser.add_argument('--adaptive-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)
+    parser.add_argument('--static-norm-mirrors', type=int, choices=[0,1], default=0,
+                        help='exact immutable BF16 norm weight mirrors in admitted F32 storage')
     parser.add_argument('--shared-paged-maps', type=int, choices=[0,1], default=0,
                         help='within-round immutable map sharing for local speculative verification')
     parser.add_argument('--engram-seed-read-ahead', type=int, choices=[0,1], default=0,
@@ -288,6 +290,7 @@ def main():
                LUCE_DS4_CONFIDENCE_WIDTH=str(args.confidence_width),
                LUCE_DS41_PAGED_MAP_BUCKETS=str(args.map_buckets),
                LUCE_DS41_SHARE_PAGED_MAP_INPUTS=str(args.shared_paged_maps),
+               LUCE_DS41_STATIC_NORM_MIRRORS=str(args.static_norm_mirrors),
                LUCE_DS41_ENGRAM_SEED_READ_AHEAD=str(args.engram_seed_read_ahead),
                LUCE_DS41_RESERVE_NATIVE_REPLACEMENT=str(args.reserve_native_replacement),
                LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY=str(args.normalize_route_frequency),
@@ -342,6 +345,7 @@ def main():
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
               'map_buckets':args.map_buckets,
               'shared_paged_maps':args.shared_paged_maps,
+              'static_norm_mirrors':args.static_norm_mirrors,
               'engram_seed_read_ahead':args.engram_seed_read_ahead,
               'reserve_native_replacement':args.reserve_native_replacement,
               'normalize_route_frequency':args.normalize_route_frequency,
