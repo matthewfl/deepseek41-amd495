@@ -13,3 +13,32 @@ Independent validation compared all GGUF metadata fields and tensor names/shapes
 The maintained `ds41-requant-draft-test` now exercises both formats, independent MXFP8 decode plus standard destination dequantization, exact reported squared-error/energy agreement, untouched bytes, metadata, overwrite/already-converted refusal, invalid destination type and nonfinite-source failure cleanup. Both pass: synthetic NMSE Q4_K=0.0023635, Q8_0=0.0000543589. The nonfinite fixture uses an invalid scale that actually decodes to infinity, rather than assuming a reserved code is propagated as NaN by this decoder.
 
 The existing alternate-draft block screen can compare native and Q8_0 B2 on the same captured states with the unchanged tied BF16 head. All uncensored cases must be retained, with unknown conditional second labels reported as bounds. This converter evidence does not establish a performance gain or justify a full-model qualification by itself.
+
+## Hard captured B2 cohort
+
+The model-free screen completed all 78 states with the same BF16 vocabulary
+head, shortlist, features, noise, reference linear settings and effective B2.
+No target model was loaded. Both native and Q8 runs exited 0. Excluding censored
+terminal rounds gives:
+
+| Phase / variant | States | First proposal correct | Prefix lower–upper | Mean core + head |
+| --- | ---: | ---: | ---: | ---: |
+| Cold native | 51 | 43 | 75–75 | 13.204 ms |
+| Cold Q8_0 | 51 | 41 | 72–72 | 11.365 ms |
+| Continued native | 25 | 20 | 36–36 | 13.209 ms |
+| Continued Q8_0 | 25 | 21 | 37–38 | 11.283 ms |
+
+The cold fixed-state yield proxy falls from 126 to 123, or 2.38%, while the
+1.84 ms proposer saving is roughly 1.36% of the current 135 ms serving round.
+This does not support a cold-throughput improvement, so no full-model Q8 trial
+or serving promotion is justified yet. These are conditional teacher-forced
+proxies, not rollout TPS. A changed correct first proposal can leave the next
+target label unavailable; the continued upper bound explicitly retains that
+uncertainty. All uncensored states are included regardless of proposal changes.
+
+The fresh native control has the documented cold-042 second-proposal mismatch;
+both native alternatives are wrong, so its prefix remains one. Runs were
+Q4_K, native, then Q8_0 with three warm repetitions per state; they are not an
+ABBA causal timing comparison. Raw paths and sums are in
+`hard-cohort-summary.json`. Final serving quality would remain protected by
+strict target verification; this screen measures useful proposal yield.
