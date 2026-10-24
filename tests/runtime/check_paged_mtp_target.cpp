@@ -211,6 +211,10 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     for (uint32_t i = 0; i < verify_rows; ++i)
         rows[i] = {69, uint64_t(4 + i), manager.slot(admission.slot).handle.generation, 1};
     if (invalid_rows) rows[0].position = 500;
+    ggml_cuda_eager_replay_stats replay_before{};
+    if(split)assert(ggml_backend_cuda_eager_replay_get_stats(backend,&replay_before));
+    const int attempts=split&&cancel&&!io_fail&&verify_rows>=2?3:1;
+    for(int attempt=0;attempt<attempts;++attempt){
     uint64_t submitted_before=0;
     if(split){
         assert(deepseek4_paged_engram_prefetch_seed(backend,weights,cache,fed[0],4,admission.slot));
@@ -254,6 +258,11 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
             accepted_features.assign(features.data,features.data+features.rows*features.columns);
             target_logits.assign(round.logits(), round.logits() + size_t(retained) * weights.n_vocab);
         }
+    }
+    }
+    if(attempts==3){ggml_cuda_eager_replay_stats after{};
+        assert(ggml_backend_cuda_eager_replay_get_stats(backend,&after));
+        assert(after.captures>replay_before.captures&&after.replays>replay_before.replays);
     }
     const int committed = cancel || invalid_rows || io_fail ? 0 : retained;
     assert(!poisoned && manager.slot(admission.slot).cur_pos == 4 + committed);
@@ -354,7 +363,7 @@ int main() {
         split=std::make_unique<PagedEngramSplitFixture>(weights,pointers);
     }
     {
-        ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
+        ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30, split?size_t(256)<<20:0);
         if(split){
             split->bind(adaptive);
             check_adapter(backend,weights,adaptive,0,true,false,1,split.get()); // q1 stays unsplit
