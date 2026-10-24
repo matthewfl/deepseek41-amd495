@@ -1,24 +1,38 @@
 # 64K decode 17 TPS campaign
 
-## Current decision (2026-10-23)
+## Current decision (2026-10-24)
 
-The goal is **not met**. The latest complete normal HTTP qualification is
-[`decode17-q3-exact-replay-router-pinned-normal-v1`](measurements/decode17-q3-pinned-normal-2026-10-23.json):
-**506.261 TPS cold prefill, 13.483 TPS cold sustained decode and17.182 TPS
-continued sustained decode**. Cold decode still needs about26.1% higher
-throughput (9.420s down to7.471s for127 outputs). Continued decode and full
-cold prefill pass their individual gates in this configuration; both decode
-cases must pass together before completion.
+The goal is **not met**. Latest completed normal qualification:
+[blocking-wait q3 evidence](hip-blocking-q3-normal-evidence.md),
+`decode17-q3-exact-replay-router-pinned-blocking-v1`:
+**512.394 TPS cold prefill, 15.140 TPS cold decode and16.861 TPS continued
+decode**. Cold needs12.3% greater throughput; continued needs0.83%. Both decode
+cases must pass17TPS together, with full cold prefill>=500TPS.
 
-The run used on-fault pinning and the existing bitexact fused router. It ran
-normally through both timed requests, then attached CPU perf only for a separate
-cached128-output diagnostic. Independent clock joining found zero perf samples
-in warmup/cold/continued and first sampling234.8ms after continued timing ended.
-Normal measurements remain headline-eligible; the diagnostic is excluded.
-GDB exited0, swap remained0, and the timed owner had87 publications/79 hot
-versions/0 load failures. Terminal replay counters (12 captures/135 replays)
-include the extra diagnostic, so they are not assigned entirely to timed work.
-Different output/roster trajectories prevent isolated causal gain claims.
+Both timed cases had no SDK or perf attached. Perf sampled only the subsequent
+cached diagnostic; independent clock analysis found zero timed-case samples.
+GDB exited0, process swap stayed0, actual HIP wait flags4 were verified before
+serving, and strict acceptance/indexer/weights remained unchanged. The timed
+owner published56versions/49hot versions with0load failures. Terminal replay
+counts include the post-timing diagnostic and are not timed-only counters.
+Different rosters and proposal acceptance prevent attributing the entire
+throughput difference to wait policy.
+
+The user explicitly requires the **current chassis power mode and Linux CPU
+policy to remain fixed**. No BIOS, P-MODE, CPU governor, EPP or clock changes
+will be used to meet the goal. On2026-10-24 `powerprofilesctl` reports balanced,
+CpuDriver=amd_pstate, PlatformDriver=placeholder and CPU EPP=balance_performance.
+This does not identify the separate chassis-button mode; the user believes it
+is Silent. Software work must meet the original throughput targets under the
+unchanged settings. No hardware-mode change is pending.
+
+Prior pinned normal q3 measured506.261prefill/13.483cold/17.182continuedTPS.
+The blocking run reduced sampled application CPU from~.924 to~.165core, while
+background HSA use stayed~.20core. That is real software wait behavior evidence,
+not a claim that waiting CPU time equals removable GPU execution. Full-model
+Engram telemetry now distinguishes cold workerREAD9.424ms/round from exposed
+WAIT6.033ms; full-set excluding wait is4.816ms and includes uploads/bookkeeping.
+READ overlaps preparation and must not be added to WAIT.
 
 The earlier normal q3-v2 result remains recorded as512.739 prefill,13.917 cold
 decode and12.482 continued decode. Later component tests and instrumented rates
