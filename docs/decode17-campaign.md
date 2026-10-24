@@ -14,6 +14,11 @@ The clarified goal remains unmet by 0.953% decode throughput. Individual decode
 rates were 16.821690/18.596985/16.143736/16.032392 TPS. Functionality, strict target
 verification, zero swap, unchanged policy and GDB0 passed. No default is promoted
 and no completion notification has been sent. See [suite evidence](performance/diverse64k-normal-evidence.md).
+The subsequent native B3/paired qcap4 fixed-suite trial completed with
+**16.698645 TPS pooled decode**, **506.490922 TPS pooled prefill**, minimum
+**502.607136 TPS**. It is not a win over B2; the original B2 suite remains best
+at 16.839519. Strict checks, zero swap, normal publication and GDB0 passed.
+See [B3 suite evidence](performance/b3-diverse64k-normal-evidence.md).
 Further work requires a measured mechanism, not unchanged-run selection.
 
 ### Previous two-case decision (superseded acceptance scope)

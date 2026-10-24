@@ -20,6 +20,10 @@ and 18.77% decode throughput; required times are 349.5253 seconds prefill and
 Individual decode rates are 16.821690/18.596985/16.143736/16.032392 TPS.
 No source weights or quality contract changed, no profile is promoted and no
 completion notification was sent. See [fixed-suite evidence](performance/diverse64k-normal-evidence.md).
+The latest B3/paired qcap4 trial is slower at **16.698645 TPS pooled decode**,
+with prefill **506.490922 TPS** and minimum **502.607136 TPS**. B2 remains best,
+not promoted. B3 needs 1.805% more throughput for 17; its 750/20 throughput gaps
+are 48.08%/19.77%. See [B3 evidence](performance/b3-diverse64k-normal-evidence.md).
 The following two-case comparisons are historical and do not replace this suite.
 
 ## Historical two-case assessment and measured server rates
