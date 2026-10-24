@@ -74,3 +74,12 @@ Build and execution logs: `~/.cache/ds41-runs/native-replacement-build.log` and
 The fixture explicitly enables the candidate internally; normal serving remains
 default-off. HTTP owner metrics expose the six aggregate counters only when an
 owner snapshot is valid, so absence at readiness is not evidence of zero work.
+
+The immutable queued-receipt follow-up `c5a0932` closes a reviewed transition
+hole: a cancelled tagged request may never become an ordinary growth request
+when pressure returns to quiet. The production worker admission helper now
+rejects stale nonzero receipt IDs. After this fix, the full server build, CPU
+receipt test and all three actual registry GPU cases passed again. Logs:
+`native-replacement-tagged-build.log` and`native-replacement-tagged-registry.log`
+in the same run-artifact directory. Full-model replacement remains disabled for
+the next seed-only qualification.
