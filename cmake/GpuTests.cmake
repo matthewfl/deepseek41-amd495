@@ -22,6 +22,7 @@ ds41_gpu_fixture(ds41-gpu-native-replacement-registry tests/runtime/check_native
 ds41_gpu_fixture(ds41-gpu-admitted-arena tests/runtime/check_admitted_arena.cu)
 ds41_gpu_fixture(ds41-gpu-grouped-arena tests/runtime/check_grouped_arena.cu)
 ds41_gpu_fixture(ds41-gpu-eager-replay tests/runtime/check_eager_replay.cu)
+ds41_gpu_fixture(ds41-gpu-engram-graph-split tests/runtime/check_engram_graph_split.cu)
 # common.cuh contains backend-private conditional class layouts. Match the
 # separately compiled backend rather than relying on public link definitions.
 target_compile_definitions(ds41-gpu-eager-replay PRIVATE
