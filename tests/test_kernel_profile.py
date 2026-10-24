@@ -13,6 +13,9 @@ class KernelProfileTest(unittest.TestCase):
         self.assertEqual(profile_settings('kernels',Path('/sdk')),{'roctx':False,'trace_flag':'--kernel-trace'})
         self.assertTrue(profile_settings('system',Path('/sdk'))['roctx'])
         with self.assertRaises(ValueError): profile_settings('kernels',None)
+        with self.assertRaises(ValueError): profile_settings('kernels',None,True)
+        with self.assertRaises(ValueError): profile_settings('system',Path('/sdk'),True)
+        self.assertFalse(profile_settings('kernels',Path('/sdk'),True)['roctx'])
 
     def test_overlap_clipping_and_unknown_rounds(self):
         db=sqlite3.connect(':memory:')

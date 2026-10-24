@@ -136,11 +136,13 @@ def draft_block_evidence(log, requested):
             'executed':executed, 'requested_but_not_executed':bool(requested and not executed)}
 
 
-def profile_settings(mode, sdk):
+def profile_settings(mode, sdk, decode_only=False):
     if mode not in ('system', 'kernels'):
         raise ValueError('unknown profile mode')
     if mode == 'kernels' and sdk is None:
         raise ValueError('--profile-mode kernels requires --profile-sdk')
+    if decode_only and (sdk is None or mode != 'kernels'):
+        raise ValueError('--profile-decode-only requires --profile-sdk and --profile-mode kernels')
     return {'roctx': sdk is not None and mode == 'system',
             'trace_flag': '--kernel-trace' if mode == 'kernels' else '--sys-trace'}
 
@@ -191,6 +193,8 @@ def main():
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
     parser.add_argument('--profile-sdk', type=Path, help='rocprof SDK root; diagnostic trace, not headline timing')
+    parser.add_argument('--profile-decode-only', action='store_true',
+                        help='SDK kernel trace only inside 64K DSpark decode steps; excludes warmup/prefill')
     parser.add_argument('--perf-cpu', action='store_true',
                         help='diagnostic cpu-clock perf sampling; excludes headline qualification')
     parser.add_argument('--perf-cpu-after-timing', action='store_true',
@@ -218,7 +222,7 @@ def main():
     if args.capture_ffn_routes_count != 1 and not args.capture_ffn_routes:
         parser.error('multiple route captures require --capture-ffn-routes')
     try:
-        profiling = profile_settings(args.profile_mode, args.profile_sdk)
+        profiling = profile_settings(args.profile_mode, args.profile_sdk, args.profile_decode_only)
         cpu_policy = cpu_profile_policy(args.perf_cpu, args.perf_cpu_after_timing, args.profile_sdk)
     except ValueError as error:
         parser.error(str(error))
@@ -312,13 +316,15 @@ def main():
         if any(route_capture.iterdir()):
             parser.error('FFN route capture directory has already been used')
         env['LUCE_DS41_FFN_ROUTE_CAPTURE_DIR'] = str(route_capture)
+    if args.profile_decode_only:
+        env['LUCE_DS41_PROFILE_DECODE_ONLY'] = '1'
     application = config.command(binary)
     if args.profile_sdk:
         sdk = args.profile_sdk.expanduser().resolve()
         if not (sdk/'bin/rocprofv3').is_file(): parser.error('missing profile-sdk/bin/rocprofv3')
         env['LD_LIBRARY_PATH'] = '/opt/rocm/lib'
         application = ['/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),
-            profiling['trace_flag'],'--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'profile'),
+            profiling['trace_flag'],*(['--marker-trace','true','--selected-regions','true'] if args.profile_decode_only else []),'--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'profile'),
             '--output-file','server','--'] + application
     command = ['gdb','--batch','--return-child-result',
                '-ex','set pagination off','-ex','set auto-solib-add off',
@@ -362,6 +368,7 @@ def main():
               'headline_eligible':headline_eligible(args),
               'profile_sdk':str(args.profile_sdk) if args.profile_sdk else None,
               'profile_mode':args.profile_mode if args.profile_sdk else None,
+              'profile_decode_only':args.profile_decode_only,
               'decode_target':args.decode_target, 'prefill_target':args.prefill_target}
     (out/'provenance.json').write_text(json.dumps(record,indent=2)+'\n')
     def save():

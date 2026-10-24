@@ -2745,6 +2745,7 @@ DSparkRoundProgress DSparkSerialSession::step() {
         round_lease = std::unique_lock<std::mutex>(Impl::execution_domain(), std::try_to_lock);
         if (!round_lease.owns_lock()) throw std::logic_error("DSpark execution domain is busy");
     }
+    const DeepSeek4ProfilerRegion profile_decode(impl_->committed);
     DSparkRoundRollbackLease rollback{impl_->execution->rollback,
         !impl_->full_snap && !impl_->cluster_spec, impl_->backend};
     const DeepSeek4RoctxRange range("ds4.spec_decode.round",

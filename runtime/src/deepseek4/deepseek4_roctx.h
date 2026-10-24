@@ -63,6 +63,23 @@ InferencePhase deepseek4_roctx_layer_phase(
     bool verify, int n_tokens, InferencePhase prefill_phase);
 const char * deepseek4_roctx_phase_name(InferencePhase phase);
 
+// Diagnostic-only SDK selected-region control. Unlike marker ranges, missing
+// control symbols are fatal when explicitly requested by the qualifier.
+struct DeepSeek4ProfilerCallbacks {
+    int (*resume)(uint64_t) = nullptr;
+    int (*pause)(uint64_t) = nullptr;
+};
+class DeepSeek4ProfilerRegion {
+public:
+    explicit DeepSeek4ProfilerRegion(int initial_position);
+    DeepSeek4ProfilerRegion(bool enabled, DeepSeek4ProfilerCallbacks callbacks);
+    ~DeepSeek4ProfilerRegion();
+    DeepSeek4ProfilerRegion(const DeepSeek4ProfilerRegion &) = delete;
+    DeepSeek4ProfilerRegion & operator=(const DeepSeek4ProfilerRegion &) = delete;
+private:
+    int (*pause_)(uint64_t) = nullptr;
+};
+
 class DeepSeek4RoctxRange {
 public:
     DeepSeek4RoctxRange(const char * scope,

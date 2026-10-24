@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <utility>
+#include <stdexcept>
 
 #if defined(LUCE_BACKEND_HIP)
 #  include "ggml-cuda-trace.h"
@@ -128,6 +129,42 @@ bool deepseek4_roctx_env_enabled(const char * value) {
                      equals_ignore_case(value, "true") ||
                      equals_ignore_case(value, "yes") ||
                      equals_ignore_case(value, "on"));
+}
+
+namespace {
+DeepSeek4ProfilerCallbacks decode_profile_callbacks() {
+    static const DeepSeek4ProfilerCallbacks callbacks = [] {
+        if (!deepseek4_roctx_env_enabled(std::getenv("LUCE_DS41_PROFILE_DECODE_ONLY")))
+            return DeepSeek4ProfilerCallbacks{};
+#if defined(LUCE_BACKEND_HIP) && !defined(_WIN32)
+        auto resume = reinterpret_cast<int (*)(uint64_t)>(dlsym(RTLD_DEFAULT, "roctxProfilerResume"));
+        auto pause = reinterpret_cast<int (*)(uint64_t)>(dlsym(RTLD_DEFAULT, "roctxProfilerPause"));
+        if (!resume || !pause)
+            throw std::runtime_error("decode-only profile requires SDK ROCTX control preload");
+        std::fprintf(stderr, "[ds4-profile-decode] enabled=1 min_start_pos=65536 controls=resolved\n");
+        return DeepSeek4ProfilerCallbacks{resume, pause};
+#else
+        throw std::runtime_error("decode-only profile requires Linux HIP SDK controls");
+#endif
+    }();
+    return callbacks;
+}
+}
+DeepSeek4ProfilerRegion::DeepSeek4ProfilerRegion(int initial_position)
+    : DeepSeek4ProfilerRegion(initial_position >= 65536, decode_profile_callbacks()) {}
+DeepSeek4ProfilerRegion::DeepSeek4ProfilerRegion(bool enabled, DeepSeek4ProfilerCallbacks callbacks) {
+    if (!enabled) return;
+    // Empty callbacks are the normal disabled fast path.
+    if (!callbacks.resume && !callbacks.pause) return;
+    if (!callbacks.resume || !callbacks.pause || callbacks.resume(0) != 0)
+        throw std::runtime_error("SDK decode profile resume failed");
+    pause_ = callbacks.pause;
+}
+DeepSeek4ProfilerRegion::~DeepSeek4ProfilerRegion() {
+    if (pause_ && pause_(0) != 0) {
+        std::fprintf(stderr, "SDK decode profile pause failed; refusing incomplete trace\n");
+        std::abort();
+    }
 }
 
 DeepSeek4RoctxCallbacks deepseek4_roctx_load_callbacks(
