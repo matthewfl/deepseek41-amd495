@@ -1,0 +1,425 @@
+{
+  "scope": "8 untimed q3 target-verification windows, all40layers; includes tentative/rejected verifier lanes. Not committed-token-only or a representative independent workload.",
+  "native_expert_payload_bytes": 18800640,
+  "compact_expert_payload_bytes": 9953280,
+  "native_minus_compact_per_route_bytes": 8847360,
+  "windows": 8,
+  "total_route_slots": 5760,
+  "unique_layer_experts": 1338,
+  "observed_native_route_fraction": 0.06059027777777778,
+  "observed_native_weight_fraction": 0.06128345335081922,
+  "top_n": [
+    {
+      "resident_experts": 72,
+      "native_payload_bytes": 1353646080,
+      "in_sample_count_rank": {
+        "active_route_slots": 1157,
+        "route_fraction": 0.20086805555555556,
+        "absolute_route_weight_fraction": 0.22538285402829258,
+        "layers_represented": 32
+      },
+      "in_sample_weight_rank": {
+        "active_route_slots": 1064,
+        "route_fraction": 0.18472222222222223,
+        "absolute_route_weight_fraction": 0.24074505636921242
+      },
+      "first4_count_rank_last4_coverage": {
+        "active_route_slots": 521,
+        "route_fraction": 0.18090277777777777,
+        "absolute_route_weight_fraction": 0.20681771221852763
+      }
+    },
+    {
+      "resident_experts": 80,
+      "native_payload_bytes": 1504051200,
+      "in_sample_count_rank": {
+        "active_route_slots": 1253,
+        "route_fraction": 0.21753472222222223,
+        "absolute_route_weight_fraction": 0.244847715402479,
+        "layers_represented": 34
+      },
+      "in_sample_weight_rank": {
+        "active_route_slots": 1166,
+        "route_fraction": 0.20243055555555556,
+        "absolute_route_weight_fraction": 0.25952919977190425
+      },
+      "first4_count_rank_last4_coverage": {
+        "active_route_slots": 559,
+        "route_fraction": 0.19409722222222223,
+        "absolute_route_weight_fraction": 0.22345013314337608
+      }
+    },
+    {
+      "resident_experts": 128,
+      "native_payload_bytes": 2406481920,
+      "in_sample_count_rank": {
+        "active_route_slots": 1742,
+        "route_fraction": 0.30243055555555554,
+        "absolute_route_weight_fraction": 0.33097470775165255,
+        "layers_represented": 39
+      },
+      "in_sample_weight_rank": {
+        "active_route_slots": 1662,
+        "route_fraction": 0.28854166666666664,
+        "absolute_route_weight_fraction": 0.3599717395218406
+      },
+      "first4_count_rank_last4_coverage": {
+        "active_route_slots": 790,
+        "route_fraction": 0.2743055555555556,
+        "absolute_route_weight_fraction": 0.30329781494266284
+      }
+    },
+    {
+      "resident_experts": 256,
+      "native_payload_bytes": 4812963840,
+      "in_sample_count_rank": {
+        "active_route_slots": 2796,
+        "route_fraction": 0.48541666666666666,
+        "absolute_route_weight_fraction": 0.5294453777586247,
+        "layers_represented": 40
+      },
+      "in_sample_weight_rank": {
+        "active_route_slots": 2717,
+        "route_fraction": 0.4717013888888889,
+        "absolute_route_weight_fraction": 0.5558543106159076
+      },
+      "first4_count_rank_last4_coverage": {
+        "active_route_slots": 1242,
+        "route_fraction": 0.43125,
+        "absolute_route_weight_fraction": 0.4629513220485646
+      }
+    },
+    {
+      "resident_experts": 500,
+      "native_payload_bytes": 9400320000,
+      "in_sample_count_rank": {
+        "active_route_slots": 4227,
+        "route_fraction": 0.7338541666666667,
+        "absolute_route_weight_fraction": 0.7673178386388249,
+        "layers_represented": 40
+      },
+      "in_sample_weight_rank": {
+        "active_route_slots": 4194,
+        "route_fraction": 0.728125,
+        "absolute_route_weight_fraction": 0.7812368184612508
+      },
+      "first4_count_rank_last4_coverage": {
+        "active_route_slots": 1859,
+        "route_fraction": 0.6454861111111111,
+        "absolute_route_weight_fraction": 0.6837134922933817
+      }
+    },
+    {
+      "resident_experts": 580,
+      "native_payload_bytes": 10904371200,
+      "in_sample_count_rank": {
+        "active_route_slots": 4542,
+        "route_fraction": 0.7885416666666667,
+        "absolute_route_weight_fraction": 0.8213740578016774,
+        "layers_represented": 40
+      },
+      "in_sample_weight_rank": {
+        "active_route_slots": 4503,
+        "route_fraction": 0.7817708333333333,
+        "absolute_route_weight_fraction": 0.8271509902968144
+      },
+      "first4_count_rank_last4_coverage": {
+        "active_route_slots": 1973,
+        "route_fraction": 0.6850694444444444,
+        "absolute_route_weight_fraction": 0.7220441923552451
+      }
+    }
+  ],
+  "per_layer": [
+    {
+      "layer": 0,
+      "unique_experts": 28,
+      "slots": 144,
+      "top2_route_fraction": 0.1597222222222222,
+      "top12_route_fraction": 0.6944444444444444
+    },
+    {
+      "layer": 1,
+      "unique_experts": 27,
+      "slots": 144,
+      "top2_route_fraction": 0.1388888888888889,
+      "top12_route_fraction": 0.6875
+    },
+    {
+      "layer": 2,
+      "unique_experts": 22,
+      "slots": 144,
+      "top2_route_fraction": 0.2777777777777778,
+      "top12_route_fraction": 0.8819444444444444
+    },
+    {
+      "layer": 3,
+      "unique_experts": 26,
+      "slots": 144,
+      "top2_route_fraction": 0.20833333333333334,
+      "top12_route_fraction": 0.7291666666666666
+    },
+    {
+      "layer": 4,
+      "unique_experts": 21,
+      "slots": 144,
+      "top2_route_fraction": 0.2361111111111111,
+      "top12_route_fraction": 0.8680555555555556
+    },
+    {
+      "layer": 5,
+      "unique_experts": 29,
+      "slots": 144,
+      "top2_route_fraction": 0.2152777777777778,
+      "top12_route_fraction": 0.7638888888888888
+    },
+    {
+      "layer": 6,
+      "unique_experts": 30,
+      "slots": 144,
+      "top2_route_fraction": 0.24305555555555555,
+      "top12_route_fraction": 0.7916666666666666
+    },
+    {
+      "layer": 7,
+      "unique_experts": 30,
+      "slots": 144,
+      "top2_route_fraction": 0.19444444444444445,
+      "top12_route_fraction": 0.7361111111111112
+    },
+    {
+      "layer": 8,
+      "unique_experts": 34,
+      "slots": 144,
+      "top2_route_fraction": 0.1736111111111111,
+      "top12_route_fraction": 0.6875
+    },
+    {
+      "layer": 9,
+      "unique_experts": 31,
+      "slots": 144,
+      "top2_route_fraction": 0.2708333333333333,
+      "top12_route_fraction": 0.8125
+    },
+    {
+      "layer": 10,
+      "unique_experts": 33,
+      "slots": 144,
+      "top2_route_fraction": 0.2361111111111111,
+      "top12_route_fraction": 0.7569444444444444
+    },
+    {
+      "layer": 11,
+      "unique_experts": 39,
+      "slots": 144,
+      "top2_route_fraction": 0.1736111111111111,
+      "top12_route_fraction": 0.6736111111111112
+    },
+    {
+      "layer": 12,
+      "unique_experts": 34,
+      "slots": 144,
+      "top2_route_fraction": 0.19444444444444445,
+      "top12_route_fraction": 0.7361111111111112
+    },
+    {
+      "layer": 13,
+      "unique_experts": 37,
+      "slots": 144,
+      "top2_route_fraction": 0.2222222222222222,
+      "top12_route_fraction": 0.6597222222222222
+    },
+    {
+      "layer": 14,
+      "unique_experts": 34,
+      "slots": 144,
+      "top2_route_fraction": 0.2638888888888889,
+      "top12_route_fraction": 0.7847222222222222
+    },
+    {
+      "layer": 15,
+      "unique_experts": 36,
+      "slots": 144,
+      "top2_route_fraction": 0.1597222222222222,
+      "top12_route_fraction": 0.6458333333333334
+    },
+    {
+      "layer": 16,
+      "unique_experts": 42,
+      "slots": 144,
+      "top2_route_fraction": 0.19444444444444445,
+      "top12_route_fraction": 0.6111111111111112
+    },
+    {
+      "layer": 17,
+      "unique_experts": 40,
+      "slots": 144,
+      "top2_route_fraction": 0.2152777777777778,
+      "top12_route_fraction": 0.6666666666666666
+    },
+    {
+      "layer": 18,
+      "unique_experts": 39,
+      "slots": 144,
+      "top2_route_fraction": 0.19444444444444445,
+      "top12_route_fraction": 0.6875
+    },
+    {
+      "layer": 19,
+      "unique_experts": 44,
+      "slots": 144,
+      "top2_route_fraction": 0.14583333333333334,
+      "top12_route_fraction": 0.6458333333333334
+    },
+    {
+      "layer": 20,
+      "unique_experts": 28,
+      "slots": 144,
+      "top2_route_fraction": 0.25,
+      "top12_route_fraction": 0.8055555555555556
+    },
+    {
+      "layer": 21,
+      "unique_experts": 36,
+      "slots": 144,
+      "top2_route_fraction": 0.25,
+      "top12_route_fraction": 0.7083333333333334
+    },
+    {
+      "layer": 22,
+      "unique_experts": 33,
+      "slots": 144,
+      "top2_route_fraction": 0.25,
+      "top12_route_fraction": 0.6736111111111112
+    },
+    {
+      "layer": 23,
+      "unique_experts": 40,
+      "slots": 144,
+      "top2_route_fraction": 0.14583333333333334,
+      "top12_route_fraction": 0.5972222222222222
+    },
+    {
+      "layer": 24,
+      "unique_experts": 38,
+      "slots": 144,
+      "top2_route_fraction": 0.19444444444444445,
+      "top12_route_fraction": 0.6180555555555556
+    },
+    {
+      "layer": 25,
+      "unique_experts": 41,
+      "slots": 144,
+      "top2_route_fraction": 0.16666666666666666,
+      "top12_route_fraction": 0.6666666666666666
+    },
+    {
+      "layer": 26,
+      "unique_experts": 34,
+      "slots": 144,
+      "top2_route_fraction": 0.2152777777777778,
+      "top12_route_fraction": 0.6944444444444444
+    },
+    {
+      "layer": 27,
+      "unique_experts": 38,
+      "slots": 144,
+      "top2_route_fraction": 0.25,
+      "top12_route_fraction": 0.6597222222222222
+    },
+    {
+      "layer": 28,
+      "unique_experts": 34,
+      "slots": 144,
+      "top2_route_fraction": 0.14583333333333334,
+      "top12_route_fraction": 0.7152777777777778
+    },
+    {
+      "layer": 29,
+      "unique_experts": 33,
+      "slots": 144,
+      "top2_route_fraction": 0.22916666666666666,
+      "top12_route_fraction": 0.7916666666666666
+    },
+    {
+      "layer": 30,
+      "unique_experts": 35,
+      "slots": 144,
+      "top2_route_fraction": 0.1527777777777778,
+      "top12_route_fraction": 0.6805555555555556
+    },
+    {
+      "layer": 31,
+      "unique_experts": 32,
+      "slots": 144,
+      "top2_route_fraction": 0.16666666666666666,
+      "top12_route_fraction": 0.625
+    },
+    {
+      "layer": 32,
+      "unique_experts": 41,
+      "slots": 144,
+      "top2_route_fraction": 0.1111111111111111,
+      "top12_route_fraction": 0.5555555555555556
+    },
+    {
+      "layer": 33,
+      "unique_experts": 38,
+      "slots": 144,
+      "top2_route_fraction": 0.2361111111111111,
+      "top12_route_fraction": 0.7083333333333334
+    },
+    {
+      "layer": 34,
+      "unique_experts": 36,
+      "slots": 144,
+      "top2_route_fraction": 0.2152777777777778,
+      "top12_route_fraction": 0.7222222222222222
+    },
+    {
+      "layer": 35,
+      "unique_experts": 29,
+      "slots": 144,
+      "top2_route_fraction": 0.2847222222222222,
+      "top12_route_fraction": 0.7916666666666666
+    },
+    {
+      "layer": 36,
+      "unique_experts": 30,
+      "slots": 144,
+      "top2_route_fraction": 0.1597222222222222,
+      "top12_route_fraction": 0.7291666666666666
+    },
+    {
+      "layer": 37,
+      "unique_experts": 31,
+      "slots": 144,
+      "top2_route_fraction": 0.24305555555555555,
+      "top12_route_fraction": 0.7430555555555556
+    },
+    {
+      "layer": 38,
+      "unique_experts": 28,
+      "slots": 144,
+      "top2_route_fraction": 0.20833333333333334,
+      "top12_route_fraction": 0.7777777777777778
+    },
+    {
+      "layer": 39,
+      "unique_experts": 27,
+      "slots": 144,
+      "top2_route_fraction": 0.2152777777777778,
+      "top12_route_fraction": 0.7708333333333334
+    }
+  ],
+  "provenance_sha256": {
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/000/routes.json": "f9dfadc9321c50e8bc8db9cd49c9aff9cbbd5a4c0a081a6b78ae8c794a836b7c",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/001/routes.json": "446bc6dd8bcb3a0abafd0d9379d63277a21ea31440a7c2789bec34cb2f709cd6",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/002/routes.json": "0b3c61a2d9988097011b1b261978fb56d2091c7f3ccde0183d9962be4838ee53",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/003/routes.json": "00c770dc36f9b1dab7657ea00b60167202aca589dcd2a7e196766e289e9f5b52",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/004/routes.json": "66557b9db59c70c038e5f9a9c5c66cb1a531e8159d96826f0b325f215238f452",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/005/routes.json": "a775e66b7f62488b558212206e73e1319ca9256c99dccf10ef96155030612acb",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/006/routes.json": "be883d15537d620e43fb73a3ebb6af9946c6b457cf55a71247db8c1485c70bd8",
+    "/home/llm-server/.cache/ds41-runs/decode17-normal-direct-q3-routes/routes/archive/007/routes.json": "cf1ecd4f12cc2be9b892b74b3a03c279817c690fceefdb184468cdda704a88ce"
+  }
+}
