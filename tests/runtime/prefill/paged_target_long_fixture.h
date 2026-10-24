@@ -92,7 +92,7 @@ void check_long_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
                     ++combined;
                 }
             }
-            const bool enabled = width >= 2 && width <= 3 && ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
+            const bool enabled = width >= 2 && width <= 5 && ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
             assert(enabled ? combined > 0 : combined == 0);
         }

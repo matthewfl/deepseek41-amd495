@@ -301,6 +301,9 @@ ds41_cpu_test(ds41-dspark-greedy-accept tests/runtime/check_dspark_greedy_accept
 ds41_cpu_test(ds41-paged-map-buckets tests/runtime/check_paged_map_buckets.cpp)
 target_sources(ds41-paged-map-buckets PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
 target_compile_definitions(ds41-paged-map-buckets PRIVATE LUCE_DS4_PLAN_ONLY)
+ds41_cpu_test(ds41-shared-paged-map-ranges tests/runtime/check_shared_map_ranges.cpp)
+target_sources(ds41-shared-paged-map-ranges PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
+target_compile_definitions(ds41-shared-paged-map-ranges PRIVATE LUCE_DS4_PLAN_ONLY)
 ds41_cpu_test(ds41-paged-indexer-mask tests/runtime/check_paged_indexer_mask.cpp)
 target_link_libraries(ds41-paged-indexer-mask PRIVATE ggml-cpu)
 

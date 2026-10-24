@@ -513,11 +513,15 @@ static bool ds4_build_fused_verify_graph(
         Ds4VerificationSizingContext *sizing = nullptr,
         const uint8_t * exact_logit_lanes = nullptr,
         bool approximate_greedy = false,
-        bool capture_typed_routes = false) {
+        bool capture_typed_routes = false,
+        const std::vector<const std::vector<DeepSeek4GatheredLaneRows> *> * shared_paged_rows = nullptr) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
-    const bool paged_mode = paged_cache && paged_rows;
+    const bool paged_mode = paged_cache && (paged_rows || shared_paged_rows);
+    const auto layer_rows = [&](size_t layer) -> const std::vector<DeepSeek4GatheredLaneRows> & {
+        return shared_paged_rows ? *shared_paged_rows->at(layer) : paged_rows->at(layer);
+    };
     if (sizing && (!paged_mode || hybrid || q < 1 || q > 5)) return false;
     const bool adaptive_graph = sizing ? sizing->inputs.adaptive : bool(w.adaptive_runtime);
     const auto backend_capabilities = sizing ? *sizing->inputs.backend_capabilities :
@@ -541,11 +545,12 @@ static bool ds4_build_fused_verify_graph(
     if (!paged_mode && !cache) return false;
     if (paged_mode) {
         if (q < 1 || q > 16 ||
-            paged_rows->size() != (size_t) w.n_layer) {
+            (shared_paged_rows ? shared_paged_rows->size() : paged_rows->size()) != (size_t) w.n_layer) {
             return false;
         }
-        for (const auto & layer_rows : *paged_rows) {
-            if (layer_rows.size() != (size_t) q) return false;
+        for (size_t il=0;il<size_t(w.n_layer);++il) {
+            if (shared_paged_rows && !shared_paged_rows->at(il)) return false;
+            if (layer_rows(il).size() != (size_t) q) return false;
         }
     }
     // A step that packs chronological prompt rows keeps the established
@@ -560,7 +565,7 @@ static bool ds4_build_fused_verify_graph(
     if (paged_mode && !hybrid) {
         std::vector<int32_t> active_slots;
         int active_rows = 0;
-        for (const auto & row : (*paged_rows)[0]) {
+        for (const auto & row : layer_rows(0)) {
             if (row.slot < 0) continue;
             ++active_rows;
             if (std::find(active_slots.begin(), active_slots.end(), row.slot) == active_slots.end())
@@ -752,7 +757,7 @@ static bool ds4_build_fused_verify_graph(
         for (int il = 0; il < w.n_layer; ++il) {
             const int ratio = (int) w.compress_ratios[il];
             for (int t = 0; t < q; ++t) {
-                const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
+                const auto & rows = layer_rows(size_t(il))[(size_t) t];
                 const int emitted =
                     ratio > 0 && rows.compressed_emitted ? 1 : 0;
                 mask_total += (int64_t) rows.raw_history.size() + 1 +
@@ -789,11 +794,27 @@ static bool ds4_build_fused_verify_graph(
     // Back every gathered lane's scalar and index inputs with shared
     // tensors. Their sizes are fixed by the prepared history shape key.
     int64_t paged_gather_total = 0;
+    PagedGatherInputRanges shared_ranges;
+    std::vector<PagedGatherInputRange> shared_layouts(shared_paged_rows?size_t(w.n_layer):0);
     if (paged_mode) {
         for (int il = 0; il < w.n_layer; ++il) {
             const int layer_ratio = (int) w.compress_ratios[il];
+            if (shared_paged_rows) {
+                const auto &rows=layer_rows(size_t(il));
+                bool independent=true;
+                for(int t=0;t<q;++t)for(int prior=0;prior<t;++prior)
+                    if(rows[t].slot==rows[prior].slot)independent=false;
+                int64_t raw=0,comp=0;
+                for(const auto &row:rows) {
+                    raw+=independent ? row.raw_history.size()+1 : std::max<size_t>(row.raw_history.size(),1);
+                    if(layer_ratio>0)comp+=std::max<size_t>(row.compressed_history.size(),1);
+                }
+                shared_layouts[size_t(il)]=shared_ranges.add(shared_paged_rows->at(size_t(il)),raw,comp);
+                paged_gather_total=shared_ranges.total();
+                continue;
+            }
             for (int t = 0; t < q; ++t) {
-                const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
+                const auto & rows = layer_rows(size_t(il))[(size_t) t];
                 paged_gather_total +=
                     (int64_t) rows.raw_history.size() + 1;
                 if (layer_ratio > 0) {
@@ -1007,23 +1028,25 @@ static bool ds4_build_fused_verify_graph(
             bool independent = true;
             int64_t raw_count = 0, comp_count = 0;
             for (int t = 0; t < q; ++t) {
-                const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
+                const auto & rows = layer_rows(size_t(il))[(size_t) t];
                 for (int prior = 0; prior < t; ++prior) {
-                    if (rows.slot == (*paged_rows)[(size_t) il][(size_t) prior].slot)
+                    if (rows.slot == layer_rows(size_t(il))[(size_t) prior].slot)
                         independent = false;
                 }
             }
             for (int t = 0; t < q; ++t) {
-                const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
+                const auto & rows = layer_rows(size_t(il))[(size_t) t];
                 raw_count += independent ? rows.raw_history.size() + 1
                     : std::max<size_t>(rows.raw_history.size(), 1);
                 if (ratio > 0) comp_count += std::max<size_t>(rows.compressed_history.size(), 1);
             }
-            const int64_t raw_begin = paged_gather_off;
-            const int64_t comp_begin = raw_begin + raw_count;
+            const int64_t raw_begin = shared_paged_rows ? shared_layouts[size_t(il)].raw : paged_gather_off;
+            const int64_t comp_begin = shared_paged_rows ? shared_layouts[size_t(il)].comp : raw_begin + raw_count;
+            if(shared_paged_rows && (shared_layouts[size_t(il)].raw_count!=raw_count ||
+                shared_layouts[size_t(il)].comp_count!=comp_count))return false;
             int64_t raw_offset = raw_begin, comp_offset = comp_begin;
             for (int t = 0; t < q; ++t) {
-                const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
+                const auto & rows = layer_rows(size_t(il))[(size_t) t];
                 auto & px = ex.paged.emplace_back();
                 const int64_t lane_idx = (int64_t) il * q + t;
                 px.i32_base = lane_idx * 5;
@@ -1074,7 +1097,7 @@ static bool ds4_build_fused_verify_graph(
                     px.comp_pos = scalar_i32(4);
                 }
             }
-            paged_gather_off = comp_offset;
+            if(!shared_paged_rows)paged_gather_off = comp_offset;
             // Indexed paged decode reads canonical F16 history through a
             // logical-to-physical map. Only the small raw/current span is staged.
             const auto direct_paged_lane = [&](const auto & row) {
@@ -1087,20 +1110,20 @@ static bool ds4_build_fused_verify_graph(
             // short peer must not switch an older lane between scalar F32
             // and WMMA F16 attention, nor may a qN threshold crossing do so.
             const bool any_direct_paged = std::any_of(
-                paged_rows->at((size_t) il).begin(), paged_rows->at((size_t) il).end(),
+                layer_rows(size_t(il)).begin(), layer_rows(size_t(il)).end(),
                 direct_paged_lane);
             bool consecutive_mapped = !hybrid && q >= 2 && q <= 5 &&
                 w.n_head == 64 && w.n_swa == 128 &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
-            const auto &first_rows = (*paged_rows)[size_t(il)][0];
+            const auto &first_rows = layer_rows(size_t(il))[0];
             for (int t = 0; t < q && consecutive_mapped; ++t) {
-                const auto &rows = (*paged_rows)[size_t(il)][size_t(t)];
+                const auto &rows = layer_rows(size_t(il))[size_t(t)];
                 consecutive_mapped = rows.slot >= 0 && rows.slot == first_rows.slot &&
                     rows.position == first_rows.position + t && direct_paged_lane(rows) &&
                     rows.raw_history.size() == size_t(w.n_swa - 1);
                 // The latest map must extend each earlier chronological map.
-                const auto &last_rows = (*paged_rows)[size_t(il)][size_t(q - 1)];
+                const auto &last_rows = layer_rows(size_t(il))[size_t(q - 1)];
                 const auto &latest = last_rows.compressed_history;
                 // Combined attention binds last->src[9] as the common logical
                 // compressed-row map for every query. Its post-emission extent
@@ -1123,7 +1146,7 @@ static bool ds4_build_fused_verify_graph(
                         : last_rows.compressed_emitted && !last_rows.compressed_map_includes_current &&
                           last_rows.compressed_scatter == rows.compressed_scatter;
                 }
-                consecutive_mapped = consecutive_mapped && rows.compressed_history_valid <= (*paged_rows)[size_t(il)][size_t(q - 1)].compressed_history_valid &&
+                consecutive_mapped = consecutive_mapped && rows.compressed_history_valid <= layer_rows(size_t(il))[size_t(q - 1)].compressed_history_valid &&
                     std::equal(rows.compressed_history.begin(),
                         rows.compressed_history.begin() + rows.compressed_history_valid, latest.begin());
             }
@@ -1156,7 +1179,7 @@ static bool ds4_build_fused_verify_graph(
                 }
             }
             for (int t = 0; t < q; ++t) {
-                const auto & rows = (*paged_rows)[(size_t) il][(size_t) t];
+                const auto & rows = layer_rows(size_t(il))[(size_t) t];
                 auto & px = ex.paged[(size_t) il * q + t];
                 const bool direct_paged = direct_paged_lane(rows);
                 ggml_tensor * raw_history = rows.raw_history.empty() ? nullptr

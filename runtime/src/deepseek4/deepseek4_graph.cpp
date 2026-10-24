@@ -15,6 +15,7 @@
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
+#include "paged_shared_maps.h"
 #include "paged_engram_worker.h"
 #include "dspark_context_geometry.h"
 #include "deepseek4_paged_observation.h"
@@ -11396,7 +11397,19 @@ bool deepseek4_paged_gathered_step(
 
     luce::deepseek4::ffn_route_diagnostic::Capture ffn_route_capture(
         bool(w.adaptive_runtime) && !hybrid && prefix_snapshots, positions, slots, lanes);
+    const bool map_cost_timing=ds4_env_flag("LUCE_DS41_PAGED_MAP_TIMING");
+    const auto map_prepare_t0=map_cost_timing?Ds4TimingClock::now():Ds4TimingClock::time_point{};
     std::vector<std::vector<DeepSeek4GatheredLaneRows>> prepared((size_t) w.n_layer);
+    // Scope is local speculative verification, never bulk prefill. No identity
+    // survives this invocation: page COW, rollback and slot reuse revalidate.
+    const bool share_paged_maps=deferred_observations && lanes<=5 && !hybrid && !bucket_history &&
+        ds4_env_flag("LUCE_DS41_SHARE_PAGED_MAP_INPUTS");
+    struct SharedRowsOwner {uint32_t ratio,capacity;std::unique_ptr<std::vector<DeepSeek4GatheredLaneRows>> rows;};
+    std::vector<SharedRowsOwner> shared_owners;
+    std::vector<const std::vector<DeepSeek4GatheredLaneRows> *> prepared_views(size_t(w.n_layer),nullptr);
+    const auto prepared_layer=[&](size_t il)->const std::vector<DeepSeek4GatheredLaneRows>& {
+        return share_paged_maps ? *prepared_views[il] : prepared[il];
+    };
     std::vector<int64_t> key = {0x5041474544LL, (int64_t) lanes,
                                 token_ids ? 1 : 0, hybrid ? 1 : 0,
                                 bucket_history ? 1 : 0};
@@ -11404,6 +11417,7 @@ bool deepseek4_paged_gathered_step(
     const bool mapped_buckets = !bucket_history && w.shared_index_topk &&
         ds4_env_flag("LUCE_DS41_PAGED_MAP_BUCKETS");
     key.push_back(mapped_buckets);
+    key.push_back(share_paged_maps);
     key.push_back(binary_vocab);
     key.push_back(ffn_route_capture.active()); // Output lifetimes differ only for this armed graph.
     for (uint32_t lane = 0; lane < lanes; ++lane) {
@@ -11413,8 +11427,8 @@ bool deepseek4_paged_gathered_step(
     key.push_back(int64_t(capture_ids.size()));
     for (int layer : capture_ids) key.push_back(layer);
     // The gathered lane rows depend on the layer only through its compress
-    // ratio, so prepare each distinct ratio once per round and copy; the
-    // per-layer copies are still padded independently below.
+    // ratio, so prepare each distinct ratio once per round. The opt-in path
+    // pads one read-only owner per source geometry; legacy keeps layer copies.
     std::vector<std::pair<uint32_t, std::vector<DeepSeek4GatheredLaneRows>>> rows_by_ratio;
     for (int il = 0; il < w.n_layer; ++il) {
         const uint32_t ratio = cache.layers[(size_t) il].ratio;
@@ -11427,8 +11441,21 @@ bool deepseek4_paged_gathered_step(
                     slots, positions, lanes, block_tables, block_table_stride,
                     cache.plan.physical_blocks, ratio, rows_it->second)) return false;
         }
-        prepared[(size_t) il] = rows_it->second;
-        for (auto & row : prepared[(size_t) il]) {
+        std::vector<DeepSeek4GatheredLaneRows> *output_rows=nullptr;
+        bool new_owner=true;
+        if(share_paged_maps) {
+            // Padding is part of the immutable owner geometry, not a property
+            // inferred from a different layer's source tensor capacity.
+            const uint32_t capacity=ratio>0 ? uint32_t(ds4_comp_cache(cache,w,il).physical_rows) : 0;
+            auto found=std::find_if(shared_owners.begin(),shared_owners.end(),[&](const auto&o){return o.ratio==ratio&&o.capacity==capacity;});
+            if(found==shared_owners.end()) {
+                shared_owners.push_back({ratio,capacity,std::make_unique<std::vector<DeepSeek4GatheredLaneRows>>(rows_it->second)});
+                found=shared_owners.end()-1;
+            } else new_owner=false;
+            output_rows=found->rows.get();prepared_views[size_t(il)]=output_rows;
+            key.push_back(int64_t(found-shared_owners.begin()));
+        } else {prepared[size_t(il)]=rows_it->second;output_rows=&prepared[size_t(il)];}
+        if(new_owner)for (auto & row : *output_rows) {
             if (mapped_buckets && ratio > 0 && w.head_dim == 512 &&
                 w.n_rot == 64 && w.n_indexer_top_k > 0 && w.n_indexer_top_k <= 1024 &&
                 row.slot >= 0 && row.compressed_history.size() > size_t(w.n_indexer_top_k)) {
@@ -11449,6 +11476,8 @@ bool deepseek4_paged_gathered_step(
                         (int) ds4_comp_cache(cache, w, il).physical_rows),
                     0);
             }
+        }
+        for(const auto &row:prepared_layer(size_t(il))) {
             key.push_back(row.compressed_map_includes_current);
             key.push_back((int64_t) row.raw_history.size());
             key.push_back((int64_t) row.compressed_history.size());
@@ -11465,6 +11494,7 @@ bool deepseek4_paged_gathered_step(
         }
     }
 
+    const uint64_t map_prepare_us=map_cost_timing?ds4_elapsed_us(map_prepare_t0,Ds4TimingClock::now()):0;
     auto & vc = rt->model.fused_verify_graph_cache;
     auto & mc = rt->model.fused_decode_graph_cache;
     if (vc.owner_ctx != w.ctx || vc.backend != backend ||
@@ -11527,8 +11557,8 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hc_layer_weights, rt->model.hc_output_weights,
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
-                &cache, &prepared, bucket_history, admit_workspace, prefix_snapshots, nullptr,
-                logit_lanes, binary_vocab, ffn_route_capture.active())) {
+                &cache, share_paged_maps ? nullptr : &prepared, bucket_history, admit_workspace, prefix_snapshots, nullptr,
+                logit_lanes, binary_vocab, ffn_route_capture.active(), share_paged_maps ? &prepared_views : nullptr)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
@@ -11651,10 +11681,12 @@ bool deepseek4_paged_gathered_step(
         std::fill(mask_values.begin(), mask_values.end(), 0.0f);
     }
     size_t pi = 0;
+    const auto map_fill_t0=map_cost_timing?Ds4TimingClock::now():Ds4TimingClock::time_point{};
+    PagedGatherFilledSpans filled_maps;
     for (int il = 0; il < w.n_layer; ++il) {
         const int ratio = (int) cache.layers[(size_t) il].ratio;
         for (uint32_t lane = 0; lane < lanes; ++lane, ++pi) {
-            const auto & row = prepared[(size_t) il][lane];
+            const auto & row = prepared_layer(size_t(il))[lane];
             const auto & px = ex->paged[pi];
             if (px.i32_base < 0 || px.i64_base < 0) return false;
             const int32_t pos = (int32_t) row.position;
@@ -11663,7 +11695,7 @@ bool deepseek4_paged_gathered_step(
             if (px.raw_off < 0 ||
                 px.raw_off + px.raw_n > ex->paged_gather_n ||
                 (int64_t) row.raw_history.size() > px.raw_n) return false;
-            if (!fill_paged_gather_indices(
+            if ((!share_paged_maps || filled_maps.first(px.raw_off,px.raw_n)) && !fill_paged_gather_indices(
                     {bundle_gather.data() + px.raw_off, size_t(px.raw_n)}, row.raw_history)) return false;
             for (int i = 0; i < 4; ++i) bundle_i64[(size_t) px.i64_base + 3 + i] = i;
             bundle_i64[(size_t) (7 * w.n_layer * lanes + il * lanes + lane)] =
@@ -11675,14 +11707,14 @@ bool deepseek4_paged_gathered_step(
                     (int64_t) row.compressed_history.size() > px.comp_n) {
                     return false;
                 }
-                if (!fill_paged_gather_indices(
+                if ((!share_paged_maps || filled_maps.first(px.comp_off,px.comp_n)) && !fill_paged_gather_indices(
                         {bundle_gather.data() + px.comp_off, size_t(px.comp_n)},
                         row.compressed_history)) return false;
                 if (px.index_off >= 0) {
                     if (px.index_off + px.comp_n > ex->paged_gather_n ||
-                        !fill_paged_gather_indices(
+                        ((!share_paged_maps || filled_maps.first(px.index_off,px.comp_n)) && !fill_paged_gather_indices(
                             {bundle_gather.data() + px.index_off, size_t(px.comp_n)},
-                            row.compressed_history)) return false;
+                            row.compressed_history))) return false;
                 }
                 const int64_t cw = std::max<int64_t>(row.compressed_scatter, 0);
                 const int32_t ape = pos % ratio;
@@ -11711,12 +11743,17 @@ bool deepseek4_paged_gathered_step(
             }
         }
     }
+    const uint64_t map_fill_us=map_cost_timing?ds4_elapsed_us(map_fill_t0,Ds4TimingClock::now()):0;
+    const auto map_upload_t0=map_cost_timing?Ds4TimingClock::now():Ds4TimingClock::time_point{};
     ds4_fv_set(ex->paged_i32, bundle_i32.data(),
                bundle_i32.size() * sizeof(int32_t));
     ds4_fv_set(ex->paged_i64, bundle_i64.data(),
                bundle_i64.size() * sizeof(int64_t));
     ds4_fv_set(ex->paged_gather, bundle_gather.data(),
                bundle_gather.size() * sizeof(int32_t));
+    if(map_cost_timing)std::fprintf(stderr,"[ds41-paged-map-cost] shared=%d lanes=%u prepare_us=%llu fill_us=%llu upload_us=%llu gather_bytes=%zu\n",
+        int(share_paged_maps),lanes,(unsigned long long)map_prepare_us,(unsigned long long)map_fill_us,
+        (unsigned long long)ds4_elapsed_us(map_upload_t0,Ds4TimingClock::now()),bundle_gather.size()*sizeof(int32_t));
     if (bucket_history) {
         ds4_fv_set(fg->mask_bundle, mask_values.data(),
                    mask_values.size() * sizeof(float));

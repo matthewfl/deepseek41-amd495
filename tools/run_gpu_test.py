@@ -31,6 +31,16 @@ def run(binary, root):
         if arena not in ("0", "1"):
             raise ValueError("DS41_ARENA_VALIDATION must be 0 or 1")
         env["GGML_CUDA_EAGER_POOL_ARENA"] = arena
+    maps = env.get("DS41_SHARED_MAP_VALIDATION")
+    if maps is not None:
+        if maps not in ("0", "1"):
+            raise ValueError("DS41_SHARED_MAP_VALIDATION must be 0 or 1")
+        env["LUCE_DS41_SHARE_PAGED_MAP_INPUTS"] = maps
+    map_timing = env.get("DS41_SHARED_MAP_TIMING")
+    if map_timing is not None:
+        if map_timing not in ("0", "1"):
+            raise ValueError("DS41_SHARED_MAP_TIMING must be 0 or 1")
+        env["LUCE_DS41_PAGED_MAP_TIMING"] = map_timing
     # Fixtures control their own synthetic data. Never load a model/server.
     return subprocess.run([str(binary)], env=env, cwd=root).returncode
 
