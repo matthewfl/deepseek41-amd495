@@ -58,3 +58,16 @@ The offsets are specific to the campaign prepared
 `ds41-iq2-iq2-q2k-native-row264-v1/model.gguf`; do not apply them to a different
 layout. CSV evidence: [warm](evidence/engram-two-table/warm.csv),
 [targeted cold](evidence/engram-two-table/cold.csv).
+
+## Forced asynchronous submission follow-up
+
+A separate ABBA screen added `IOSQE_ASYNC` to both existing fixed-buffer read
+submission sites in a generated diagnostic source copy. Production transport
+remains unchanged. The same fixture and exact byte oracle passed all960
+measurements. Serial q3 targeted-cold medians were2.472/2.444ms for baseline
+and2.371/2.370ms forced asynchronous. Warm q3 rose from53.2/49.9us to190.2/195.4us.
+This does not justify a production patch or support the hypothesis that implicit
+submission blocking accounts for the full runtime wait. Raw artifacts remain in
+`~/.cache/ds41-runs/engram-forced-async-screen/`; per-width summaries and artifact
+hashes are in [the measurement record](measurements/engram-forced-async-2026-10-24.json).
+This screen changes no hardware settings and loaded no tensor weights.

@@ -1,0 +1,175 @@
+{
+  "scope": "Model-free registered-buffer I/O screen; not serving throughput",
+  "change": "Both read_fixed SQEs add IOSQE_ASYNC; production source unchanged",
+  "order": [
+    "baseline",
+    "async",
+    "async",
+    "baseline"
+  ],
+  "source_fixture": "tests/runtime/screen_engram_two_tables.cpp",
+  "rows": "Deterministic uniform table IDs with controlled duplicates, not captured request IDs",
+  "results": [
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/async-cold-0.csv",
+      "sha256": "e483850ba4b1c9ac9d7c2eac029d3c13248b30cd71df655c905134b0a9caf30f",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 1010.6705,
+        "2": 1704.1965,
+        "3": 2370.727,
+        "4": 3065.1369999999997,
+        "5": 3775.5025
+      },
+      "serial_kernel_read_bytes": {
+        "1": 2293760,
+        "2": 4608000,
+        "3": 6918144,
+        "4": 9150464,
+        "5": 11390976
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/async-cold-1.csv",
+      "sha256": "1d949de3967fcb6b48bd2b3b518bc001fdbdf60c4f8418d1f183aad1f3087c2f",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 1004.2455,
+        "2": 1718.4665,
+        "3": 2369.527,
+        "4": 3074.8775,
+        "5": 3790.2625
+      },
+      "serial_kernel_read_bytes": {
+        "1": 2293760,
+        "2": 4608000,
+        "3": 6918144,
+        "4": 9150464,
+        "5": 11390976
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/async-warm-0.csv",
+      "sha256": "34c4176cd2b3eb6b83c0227ad6e81cf6213a815dd7ed1596ba0dbf2dfa602dbe",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 90.16499999999999,
+        "2": 148.67000000000002,
+        "3": 190.175,
+        "4": 244.82,
+        "5": 249.7955
+      },
+      "serial_kernel_read_bytes": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/async-warm-1.csv",
+      "sha256": "bb1b3a4fe3e17ae8eb0b5aa52e159038971a7b4fad64dfc234a8fc5ac75a75a7",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 66.555,
+        "2": 135.52499999999998,
+        "3": 195.41500000000002,
+        "4": 235.985,
+        "5": 279.44
+      },
+      "serial_kernel_read_bytes": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/baseline-cold-0.csv",
+      "sha256": "7649b3f01db3cc33eb13b948c7aa5ec7682bfb7bf41df8925b933f228227859f",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 1087.795,
+        "2": 1753.4859999999999,
+        "3": 2471.897,
+        "4": 3119.5725,
+        "5": 3958.9375
+      },
+      "serial_kernel_read_bytes": {
+        "1": 2293760,
+        "2": 4608000,
+        "3": 6918144,
+        "4": 9150464,
+        "5": 11390976
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/baseline-cold-1.csv",
+      "sha256": "5721423360357f1717f806bad9719ad67d4ecd82accbb3077dbc1e7bf3d61191",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 1106.9054999999998,
+        "2": 1791.1365,
+        "3": 2443.9719999999998,
+        "4": 3164.8869999999997,
+        "5": 3935.2875
+      },
+      "serial_kernel_read_bytes": {
+        "1": 2293760,
+        "2": 4608000,
+        "3": 6918144,
+        "4": 9150464,
+        "5": 11390976
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/baseline-warm-0.csv",
+      "sha256": "b9815ee0dc0bbd6022f511f0efc2b1f7861ff4e9c4a771c115afc915573e6676",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 21.744999999999997,
+        "2": 45.41,
+        "3": 53.155,
+        "4": 74.715,
+        "5": 99.91
+      },
+      "serial_kernel_read_bytes": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
+    },
+    {
+      "file": "/home/llm-server/.cache/ds41-runs/engram-forced-async-screen/baseline-warm-1.csv",
+      "sha256": "2cde6a2560cbb612a7640d56f6bbf4efd8651e5395af4a30860fa67a170bf5f4",
+      "byte_identical": true,
+      "measurements": 120,
+      "serial_median_us": {
+        "1": 22.725,
+        "2": 43.885000000000005,
+        "3": 49.905,
+        "4": 75.855,
+        "5": 114.815
+      },
+      "serial_kernel_read_bytes": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
+    }
+  ],
+  "decision": "Reject production change: q3 cold saving only about0.1ms; warm regresses ~3.7x. All960 byte-oracle measurements pass."
+}
