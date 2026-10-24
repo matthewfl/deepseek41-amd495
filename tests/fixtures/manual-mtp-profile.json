@@ -1,6 +1,6 @@
 {
-  "source": "decode17-b2-qcap3-norm-signature-normal-v1/provenance.json (launch settings only; qualification pending; contingent preset)",
-  "git_head": "840206f03c095ce8b0b374db283cd2db2ad62239",
+  "source": "decode17-b2-qcap3-journal-vocab-normal-v1/provenance.json (launch settings only; qualification pending; contingent preset)",
+  "git_head": "7ab2655f8a713432a498e65651eabb05aa665d14",
   "environment": {
     "GGML_CUDA_DS4_HC_POST_VEC4": "1",
     "GGML_CUDA_F16_LT": "1",
@@ -80,6 +80,7 @@
     "LUCE_DS41_PAGED_MAP_BUCKETS": "1",
     "LUCE_DS41_SHARE_PAGED_MAP_INPUTS": "1",
     "LUCE_DS41_STATIC_NORM_MIRRORS": "1",
+    "LUCE_DS41_BATCHED_VOCAB": "1",
     "LUCE_DS41_ENGRAM_SEED_READ_AHEAD": "1",
     "LUCE_DS41_RESERVE_NATIVE_REPLACEMENT": "0",
     "LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY": "0",

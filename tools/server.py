@@ -186,7 +186,8 @@ class ServerConfig:
                 GGML_CUDA_EAGER_POOL_ARENA="1", GGML_CUDA_EAGER_REPLAY="1",
                 LUCE_DS4_FUSE_ROUTER="1", LUCE_DS41_HIP_BLOCKING_WAIT="1",
                 LUCE_DS41_DSPARK_REFERENCE_QAT="0",
-                LUCE_DS41_STATIC_NORM_MIRRORS="1")
+                LUCE_DS41_STATIC_NORM_MIRRORS="1",
+                LUCE_DS41_BATCHED_VOCAB="1")
         env["OMP_NUM_THREADS"] = str(self.threads)
         env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
         # Server-owned provenance for payload-free startup planning.

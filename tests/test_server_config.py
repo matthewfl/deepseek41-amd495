@@ -171,9 +171,11 @@ class ServerConfigTests(unittest.TestCase):
         self.assertNotIn('LD_LIBRARY_PATH', env)
         # The qualifier applies explicit controls after configuration; there
         # is no later preset mutation of the returned independent mapping.
-        env.update(LUCE_DS4_SPEC_Q='4', GGML_CUDA_EAGER_REPLAY='0')
+        env.update(LUCE_DS4_SPEC_Q='4', GGML_CUDA_EAGER_REPLAY='0', LUCE_DS41_BATCHED_VOCAB='0')
         self.assertEqual(env['LUCE_DS4_SPEC_Q'], '4')
         self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '0')
+        self.assertEqual(env['LUCE_DS41_BATCHED_VOCAB'], '0')
+        self.assertEqual(config.environment({})['LUCE_DS41_BATCHED_VOCAB'], '1')
         self.assertEqual(config.environment({})['LUCE_DS4_SPEC_Q'], '3')
 
     def test_paged_preset_preserves_other_serving_modes(self):
@@ -188,6 +190,7 @@ class ServerConfigTests(unittest.TestCase):
                 self.assertNotIn('GGML_CUDA_EAGER_REPLAY', env)
                 self.assertNotIn('LUCE_DS41_DRAFT_BLOCK_SIZE', env)
                 self.assertNotIn('LUCE_DS41_STATIC_NORM_MIRRORS', env)
+                self.assertNotIn('LUCE_DS41_BATCHED_VOCAB', env)
                 if changed.mtp:
                     self.assertEqual(env['LUCE_DS4_SPEC_Q'], '3')
                     self.assertEqual(env['LUCE_DS4_ADAPTIVE_WIDTH'], '0')
