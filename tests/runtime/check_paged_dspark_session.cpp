@@ -11,8 +11,8 @@
 #include "prefill/adaptive_target_fixture.h"
 #include "ggml-cuda.h"
 #include <cassert>
-#include <algorithm>
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 #include <map>
 #include <set>
@@ -326,6 +326,22 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & d
         a_actual.samples.size(), b_actual.samples.size());
 }
 } // namespace
+// Same immutable drafter identity across A/B/A cache shapes. Explicit output
+// lengths prove the effective graph executed, rather than checking a flag only.
+static void check_effective_block_cache(ggml_backend_t backend,DSparkDrafter &draft) {
+    const int checkpoint=draft.block_size,dim=draft.core.n_embd;
+    std::vector<float> noise(size_t(checkpoint)*dim,.01f);
+    std::vector<float> features(size_t(4)*draft.n_target_layers*dim,.02f),first;
+    for(int block:{3,4,5,3}) {
+        std::vector<float> hidden,confidence;
+        assert(deepseek4_dspark_draft_forward(backend,draft,noise.data(),features.data(),4,4,hidden,&confidence,block));
+        assert(hidden.size()==size_t(block)*dim&&confidence.size()==hidden.size());
+        assert(std::all_of(hidden.begin(),hidden.end(),[](float v){return std::isfinite(v);}));
+        if(block==3){if(first.empty())first=hidden;else assert(hidden==first);}
+        assert(draft.block_size==checkpoint);
+    }
+    reset_deepseek4_dspark_runtime_cache();
+}
 int main() {
     // Exercise the same RAII merge used by the production bridge on exception,
     // then a fresh invocation. Previously the exception skipped this merge.
@@ -345,6 +361,13 @@ int main() {
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
     setenv("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1", 1);
     setenv("LUCE_DS41_ENGRAM_SEED_READ_AHEAD", "1", 1);
+    const bool draft_block_test=std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")!=nullptr;
+    if(draft_block_test){
+        setenv("LUCE_DS4_SPEC_Q","3",1);
+        setenv("LUCE_DS41_DSPARK_REFERENCE_LINEAR","1",1);
+        setenv("LUCE_DS41_DSPARK_REFERENCE_QAT","0",1);
+        setenv("LUCE_DS41_DSPARK_INPUT_RMS","0",1);
+    }
     auto backend = ggml_backend_cuda_init(0);
     assert(backend);
     DeepSeek4Weights weights;
@@ -360,6 +383,7 @@ int main() {
             DSparkDrafter draft;
             ds41_fixture::initialize_random_drafter(draft, weights, backend, reject);
             adaptive.attach(draft);
+            if(draft_block_test)check_effective_block_cache(backend,draft);
             for (bool fallback : {false, true}) check(backend, weights, draft, adaptive, reject, fallback, false);
             check(backend, weights, draft, adaptive, reject, true, true);
             if (!reject) {

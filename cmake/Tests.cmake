@@ -237,6 +237,7 @@ target_compile_definitions(ds41-startup-workspace PRIVATE LUCE_DS4_PLAN_ONLY)
 ds41_cpu_test(ds41-expert-rollback tests/runtime/check_expert_rollback.cpp)
 ds41_cpu_test(ds41-expert-promotion-policy tests/runtime/check_expert_promotion_policy.cpp)
 ds41_cpu_test(ds41-expert-route-frequency tests/runtime/check_expert_route_frequency.cpp)
+ds41_cpu_test(ds41-draft-block-policy tests/runtime/check_draft_block_policy.cpp)
 
 ds41_cpu_test(ds41-paged-mtp-memory tests/runtime/check_paged_mtp_memory.cpp)
 target_sources(ds41-paged-mtp-memory PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)

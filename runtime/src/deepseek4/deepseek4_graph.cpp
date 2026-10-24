@@ -16501,9 +16501,9 @@ static size_t dspark_draft_transport_bytes(const DsparkDraftCache &C) {
 // checkpoint payload, allocates backend storage, uploads inputs or executes.
 static bool dspark_build_draft_graph(DsparkDraftCache &C, const DSparkDrafter &d,
         int graph_ctx_len, bool context_kv_cache, Ds4ClusterRuntime *split_rt,
-        bool dspark_split, bool DS4_DBG) {
+        bool dspark_split, bool DS4_DBG, int effective_block = 0) {
     const auto &w = d.core;
-    const int n_embd = w.n_embd, n_hc = w.n_hc, block = d.block_size;
+    const int n_embd = w.n_embd, n_hc = w.n_hc, block = effective_block ? effective_block : d.block_size;
     const int fc_in = d.n_target_layers * n_embd;
     const int mix_dim = 2 * n_hc + n_hc * n_hc;
     const float hc_eps = w.hc_eps;
@@ -16844,10 +16844,11 @@ static bool deepseek4_dspark_draft_forward_impl(
                                     int committed,
                                     DSparkFloatOutput * out_hidden,
                                     DSparkFloatOutput * confidence_hidden,
-                                    bool upload_context) {
+                                    bool upload_context, int effective_block = 0) {
     const DeepSeek4Weights & w = d.core;
     const int n_embd  = w.n_embd;
-    const int block   = d.block_size;
+    const int block   = effective_block ? effective_block : d.block_size;
+    if(block<2 || block>d.block_size)throw std::invalid_argument("unsupported effective draft block");
     const size_t output_values = size_t(n_embd) * size_t(block);
     if ((out_hidden && output_values > out_hidden->capacity()) ||
         (confidence_hidden && output_values > confidence_hidden->capacity()))
@@ -16917,7 +16918,7 @@ static bool deepseek4_dspark_draft_forward_impl(
         }
         if (C.ctx) { ggml_free(C.ctx); C.ctx = nullptr; }
         if (!dspark_build_draft_graph(C, d, graph_ctx_len, context_kv_cache,
-                                      split_rt, dspark_split, DS4_DBG)) return false;
+                                      split_rt, dspark_split, DS4_DBG, block)) return false;
         if (!C.alloc) C.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
         if (!C.alloc || !ggml_gallocr_alloc_graph(C.alloc, C.gf)) {
             ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr;
@@ -17124,21 +17125,21 @@ bool deepseek4_dspark_draft_forward(ggml_backend_t backend,
                                     int ctx_len,
                                     int committed,
                                     std::vector<float> & out_hidden,
-                                    std::vector<float> * confidence_hidden) {
+                                    std::vector<float> * confidence_hidden, int effective_block) {
     DSparkFloatOutput output(out_hidden);
     std::vector<float> unused;
     DSparkFloatOutput confidence(confidence_hidden ? *confidence_hidden : unused);
     return deepseek4_dspark_draft_forward_impl(
         backend, d, noise_embed, ctx_features, ctx_len, committed,
-        &output, confidence_hidden ? &confidence : nullptr, true);
+        &output, confidence_hidden ? &confidence : nullptr, true, effective_block);
 }
 
 bool deepseek4_dspark_draft_forward(ggml_backend_t backend, const DSparkDrafter &d,
         const float *noise, const float *features, int context, int committed,
-        DSparkSpan<float> hidden, DSparkSpan<float> confidence) {
+        DSparkSpan<float> hidden, DSparkSpan<float> confidence, int effective_block) {
     DSparkFloatOutput output(hidden), confidence_output(confidence);
     return deepseek4_dspark_draft_forward_impl(backend, d, noise, features, context, committed,
-        &output, confidence.empty() ? nullptr : &confidence_output, true);
+        &output, confidence.empty() ? nullptr : &confidence_output, true, effective_block);
 }
 
 bool deepseek4_dspark_draft_forward_async(ggml_backend_t backend,

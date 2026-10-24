@@ -168,6 +168,8 @@ const char * deepseek4_dspark_last_error();
 //                      out_norm; never use it for the tied lm_head
 //
 // Defined in deepseek4_graph.cpp (needs the static DS4 sub-builders).
+// effective_block=0 preserves checkpoint width. A smaller explicit value changes
+// only this invocation's proposal graph/output extent; d remains immutable.
 bool deepseek4_dspark_draft_forward(ggml_backend_t backend,
                                     const DSparkDrafter & d,
                                     const float * noise_embed,
@@ -175,12 +177,12 @@ bool deepseek4_dspark_draft_forward(ggml_backend_t backend,
                                     int ctx_len,
                                     int committed,
                                     std::vector<float> & out_hidden,
-                                    std::vector<float> * confidence_hidden = nullptr);
+                                    std::vector<float> * confidence_hidden = nullptr, int effective_block = 0);
 
 // Bounded admitted output overload; no pageable output allocation.
 bool deepseek4_dspark_draft_forward(ggml_backend_t backend, const DSparkDrafter &d,
     const float *noise, const float *features, int context, int committed,
-    DSparkSpan<float> hidden, DSparkSpan<float> confidence = {});
+    DSparkSpan<float> hidden, DSparkSpan<float> confidence = {}, int effective_block = 0);
 
 // Submit the same cached drafter graph without synchronizing the backend.
 // The caller must use a backend/stream that is independent from target

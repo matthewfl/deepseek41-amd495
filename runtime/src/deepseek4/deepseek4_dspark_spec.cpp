@@ -1,4 +1,5 @@
 #include "dspark_head_bindings.h"
+#include "draft_block_policy.h"
 #include <ctime>
 #include "deepseek4_vocab.h"
 #include "common/dspark_draft_vocab_policy.h"
@@ -1243,6 +1244,8 @@ public:
 
 struct DSparkSerialSession::Impl : DSparkSessionBindings {
     int n_embd=0, n_tgt=0, block=0, n_swa=0, feat_row=0, q_cap=0;
+    bool draft_block_requested=false;
+    uint64_t draft_block_forwards=0;
     bool cluster_spec=false, cluster_spec_head=false, draft_split=false, worker_skips_draft=false;
     uint64_t cluster_req=0;
     uint64_t request_identity=0;
@@ -1303,6 +1306,9 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
                 per_round_ms(t.full_graph_set_us),
                 per_round_ms(t.full_graph_set_us>=t.engram_wait_us?t.full_graph_set_us-t.engram_wait_us:0));
         }
+        if(draft_block_requested && initialized)std::fprintf(stderr,
+            "[ds4-draft-block-summary] checkpoint=%d effective=%d q_cap=%d forwards=%llu\n",
+            drafter.block_size,block,q_cap,(unsigned long long)draft_block_forwards);
         // Paged HTTP sessions retire directly after their final round and do
         // not call the legacy finish() handoff. Report at the owning lifetime.
         if (greedy_acceptance.approximate() || acceptance_audit) std::fprintf(stderr,
@@ -1484,6 +1490,27 @@ bool DSparkSerialSession::Impl::initialize(const float * prompt_feature_window, 
                      DS4_CONSERVATIVE_VERIFY_MAX_TOKENS, q_cap,
                      DS4_CONSERVATIVE_VERIFY_MAX_TOKENS);
         q_cap = DS4_CONSERVATIVE_VERIFY_MAX_TOKENS;
+    }
+    // Proposal-only approximation: all target verify/commit widths are already
+    // selected above and remain unchanged. Model metadata stays immutable.
+    if(const char *raw=std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")) {
+        char *end=nullptr;const long parsed=std::strtol(raw,&end,10);
+        const int requested=end && *end==0 && end!=raw && parsed>=0 && parsed<=5?int(parsed):-1;
+        draft_block_requested=requested!=0;
+        DSparkDraftBlockProfile profile;
+        profile.checkpoint=drafter.block_size;profile.q_cap=q_cap;
+        profile.paged=target_operations!=nullptr;profile.adaptive=adaptive_width;
+        profile.confidence=use_confidence_width;profile.sampling=sampling!=nullptr;
+        profile.approximate=greedy_acceptance.approximate();profile.cluster=cluster_spec||draft_split;
+        profile.full_snapshot=full_snap;profile.sequential=seq_verify_mode;
+        profile.overlap=draft_overlap_probe||draft_overlap_reuse_context;
+        profile.reference_linear=spec_env_flag("LUCE_DS41_DSPARK_REFERENCE_LINEAR");
+        profile.reference_qat=spec_env_flag("LUCE_DS41_DSPARK_REFERENCE_QAT");
+        profile.input_rms=spec_env_flag("LUCE_DS41_DSPARK_INPUT_RMS");
+        block=dspark_effective_draft_block(requested,profile);
+        if(draft_block_requested)std::fprintf(stderr,
+            "[ds4-draft-block] requested=%d checkpoint=%d effective=%d q_cap=%d qualified=%d immutable_weights=1\n",
+            requested,drafter.block_size,block,q_cap,int(block==requested));
     }
     // See kDs4AdaptiveMinWidth / kDs4VerifyWidthCostMs for the policy.
     request_state = std::make_unique<DSparkRequestProgress>(committed, last_tok, n_gen, q_cap,
@@ -1806,7 +1833,8 @@ void DSparkSerialSession::Impl::numerical_round() {
                 ctx_len > 0 ? feature_data() : nullptr,
                 ctx_len, pos, local_hidden.span(),
                 (use_confidence_width || diagnostic.active())
-                    ? confidence_hidden.span() : DSparkSpan<float>{});
+                    ? confidence_hidden.span() : DSparkSpan<float>{},block);
+            if(draft_ok)++draft_block_forwards;
             diagnostic.finish(local_hidden.data(), confidence_hidden.data(),
                               size_t(block) * n_embd, draft_ok);
             if (!draft_ok) {
