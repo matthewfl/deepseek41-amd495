@@ -51,6 +51,11 @@ def run(binary, root):
         if replacement not in ("0", "1"):
             raise ValueError("DS41_NATIVE_REPLACEMENT_VALIDATION must be 0 or 1")
         env["LUCE_DS41_RESERVE_NATIVE_REPLACEMENT"] = replacement
+    frequency = env.get("DS41_NORMALIZE_ROUTE_FREQUENCY_VALIDATION")
+    if frequency is not None:
+        if frequency not in ("0", "1"):
+            raise ValueError("DS41_NORMALIZE_ROUTE_FREQUENCY_VALIDATION must be 0 or 1")
+        env["LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY"] = frequency
     # Fixtures control their own synthetic data. Never load a model/server.
     return subprocess.run([str(binary)], env=env, cwd=root).returncode
 
