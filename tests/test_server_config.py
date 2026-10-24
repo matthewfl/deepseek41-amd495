@@ -155,6 +155,49 @@ class ServerConfigTests(unittest.TestCase):
             self.assertEqual(command[command.index('--prefix-cache-slots')+1],
                              '1' if concurrency == 1 else '4')
 
+    def test_paged_strict_mtp_matches_candidate_launch_environment(self):
+        import json
+        fixture = json.loads((ROOT / 'tests/fixtures/manual-mtp-profile.json').read_text())
+        config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n[server]\nconcurrency=2\n')
+        expected = fixture['environment']
+        hostile = {key: 'hostile' for key in expected}
+        hostile.update(PATH='/usr/bin', LUCE_DS41_DRAFT_CAPTURE_DIR='/untrusted',
+                       GGML_FAKE_FLAG='1', LD_LIBRARY_PATH='/old')
+        env = config.environment(hostile)
+        actual = {k:v for k,v in env.items() if k.startswith(('LUCE_', 'GGML_', 'DS41_'))
+                  and k not in ('LUCE_DS41_EXPERT_SIDECARS', 'LUCE_DS41_CHECKPOINT_CATALOG')}
+        self.assertEqual(actual, expected)
+        self.assertEqual(env['PATH'], '/usr/bin')
+        self.assertNotIn('LD_LIBRARY_PATH', env)
+        # The qualifier applies explicit controls after configuration; there
+        # is no later preset mutation of the returned independent mapping.
+        env.update(LUCE_DS4_SPEC_Q='4', GGML_CUDA_EAGER_REPLAY='0')
+        self.assertEqual(env['LUCE_DS4_SPEC_Q'], '4')
+        self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '0')
+        self.assertEqual(config.environment({})['LUCE_DS4_SPEC_Q'], '3')
+
+    def test_paged_preset_preserves_other_serving_modes(self):
+        config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n[server]\nconcurrency=2\n')
+        for changed in (replace(config, mtp=False), replace(config, concurrency=1),
+                        replace(config, concurrency=3), replace(config, concurrency=4),
+                        replace(config, speculation_min_probability_ratio=.95),
+                        replace(config, indexer_lookup='binary')):
+            with self.subTest(config=changed):
+                env = changed.environment({'GGML_CUDA_EAGER_REPLAY':'1',
+                    'LUCE_DS41_DRAFT_BLOCK_SIZE':'3', 'LUCE_DS4_SPEC_Q':'4'})
+                self.assertNotIn('GGML_CUDA_EAGER_REPLAY', env)
+                self.assertNotIn('LUCE_DS41_DRAFT_BLOCK_SIZE', env)
+                self.assertNotIn('LUCE_DS41_STATIC_NORM_MIRRORS', env)
+                if changed.mtp:
+                    self.assertEqual(env['LUCE_DS4_SPEC_Q'], '3')
+                    self.assertEqual(env['LUCE_DS4_ADAPTIVE_WIDTH'], '0')
+                    self.assertEqual(env['LUCE_DS4_CONFIDENCE_WIDTH'], '0')
+                else:
+                    self.assertNotIn('LUCE_DS4_SPEC_Q', env)
+        exact_vocab = replace(config, vocab_lookup='exact').environment({})
+        self.assertEqual(exact_vocab['LUCE_DS41_VOCAB'], 'exact')
+        self.assertEqual(exact_vocab['LUCE_DS4_SPEC_Q'], '3')
+
     def test_mtp_prepares_official_draft_even_with_main_import(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')
         converter=Path('/converter'); draft=Path('/prepared/mtp.gguf')
