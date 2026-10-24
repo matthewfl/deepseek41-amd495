@@ -1,0 +1,379 @@
+{
+  "run": "/home/llm-server/.cache/ds41-runs/decode17-b3-qcap4-confidence-prefix-normal-v1",
+  "source": "c17023248adb77794dc553404e417552c69e1060",
+  "passed": true,
+  "target_met": false,
+  "headline_eligible": true,
+  "gdb_exit": 0,
+  "started_utc": "2026-10-24T19:39:16.726817+00:00",
+  "finished_utc": "2026-10-24T19:46:47.042755+00:00",
+  "requests": [
+    {
+      "label": "warmup",
+      "prefill_s": 1.1707,
+      "prefill_tokens_per_s": 10.250277611685316,
+      "decode_s": 0.4593,
+      "post_prefill_decode_tokens_per_s": 15.2405834966253,
+      "cached_prefix_tokens": 0,
+      "prefilled_tokens": 12
+    },
+    {
+      "label": "cold64k",
+      "prefill_s": 127.19019999999999,
+      "prefill_tokens_per_s": 515.2598234769661,
+      "decode_s": 7.6453,
+      "post_prefill_decode_tokens_per_s": 16.61151295567211,
+      "cached_prefix_tokens": 0,
+      "prefilled_tokens": 65536
+    },
+    {
+      "label": "continued64k",
+      "prefill_s": 0.8118,
+      "prefill_tokens_per_s": 11.086474501108649,
+      "decode_s": 2.9115,
+      "post_prefill_decode_tokens_per_s": 21.638330757341574,
+      "cached_prefix_tokens": 65663,
+      "prefilled_tokens": 9
+    }
+  ],
+  "sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "ea0cd67bdb4c0d20f40806f2dd5a3cf7f84cdca9dca36d42187ed468f366e1ae",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "e329a05761f5805813aac2eea2b58c984434e110c5752fd555f4c73b0827d307",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "da3af6897b182229f5f5e4d2f39e4a462af903ea037f0f8fc8de9c419e29d6b8"
+  },
+  "current_hashes_match": true,
+  "draft_block_evidence": {
+    "config": [
+      {
+        "requested": 3,
+        "checkpoint": 5,
+        "effective": 3,
+        "q_cap": 4,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 3,
+        "checkpoint": 5,
+        "effective": 3,
+        "q_cap": 4,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 3,
+        "checkpoint": 5,
+        "effective": 3,
+        "q_cap": 4,
+        "qualified": 1,
+        "immutable_weights": 1
+      }
+    ],
+    "summary": [
+      {
+        "checkpoint": 5,
+        "effective": 3,
+        "q_cap": 4,
+        "forwards": 3
+      },
+      {
+        "checkpoint": 5,
+        "effective": 3,
+        "q_cap": 4,
+        "forwards": 54
+      },
+      {
+        "checkpoint": 5,
+        "effective": 3,
+        "q_cap": 4,
+        "forwards": 19
+      }
+    ],
+    "configured": true,
+    "executed": true,
+    "requested_but_not_executed": false
+  },
+  "request_replay_snapshots": {
+    "scope": "cumulative backend snapshots; deltas include intervening work, no inferred phase",
+    "valid": true,
+    "errors": [],
+    "snapshots": [
+      {
+        "request": 1,
+        "available": true,
+        "native_summary": {
+          "request": "1",
+          "start_pos": "12",
+          "steps": "3",
+          "generated": "7",
+          "proposed": "4",
+          "accepted": "4",
+          "ok": "1",
+          "stop_requested": "0",
+          "cancellation": "unknown",
+          "begin_monotonic_ns": "435280268165169",
+          "end_monotonic_ns": "435280727485625",
+          "engram_read_ms_per_round": "0.441000",
+          "engram_wait_ms_per_round": "0.001000",
+          "full_set_ms_per_round": "2.129000",
+          "full_set_ex_wait_ms_per_round": "2.128000"
+        },
+        "delta_from_previous_snapshot": null,
+        "captures": 0,
+        "replays": 0,
+        "warmups": 15,
+        "evictions": 11,
+        "key_misses": 15,
+        "fallbacks": 0,
+        "scope_eligible": 15,
+        "graph_nodes": 3788,
+        "hip_nodes_current": 0,
+        "live_execs_current": 0,
+        "signature_bytes_current": 1754135,
+        "signature_capacity_current": 1754135,
+        "evicted_signatures_lru": 11,
+        "evicted_execs_lru": 0,
+        "evicted_signatures_range": 0,
+        "evicted_execs_range": 0,
+        "evicted_signatures_arena": 0,
+        "evicted_execs_arena": 0,
+        "evicted_signatures_provider": 0,
+        "evicted_execs_provider": 0,
+        "evicted_signatures_other": 0,
+        "evicted_execs_other": 0,
+        "last_fallback": "none",
+        "last_eviction": "signature_or_generation"
+      },
+      {
+        "request": 2,
+        "available": true,
+        "native_summary": {
+          "request": "2",
+          "start_pos": "65536",
+          "steps": "54",
+          "generated": "127",
+          "proposed": "105",
+          "accepted": "73",
+          "ok": "1",
+          "stop_requested": "0",
+          "cancellation": "unknown",
+          "begin_monotonic_ns": "435408274430913",
+          "end_monotonic_ns": "435415922744748",
+          "engram_read_ms_per_round": "4.386204",
+          "engram_wait_ms_per_round": "1.771907",
+          "full_set_ms_per_round": "3.562148",
+          "full_set_ex_wait_ms_per_round": "1.790241"
+        },
+        "delta_from_previous_snapshot": {
+          "captures": 7,
+          "replays": 35,
+          "warmups": 13,
+          "evictions": 13,
+          "key_misses": 13,
+          "fallbacks": 0,
+          "scope_eligible": 55,
+          "evicted_signatures_lru": 9,
+          "evicted_execs_lru": 3,
+          "evicted_signatures_range": 4,
+          "evicted_execs_range": 0,
+          "evicted_signatures_arena": 0,
+          "evicted_execs_arena": 0,
+          "evicted_signatures_provider": 0,
+          "evicted_execs_provider": 0,
+          "evicted_signatures_other": 0,
+          "evicted_execs_other": 0
+        },
+        "captures": 7,
+        "replays": 35,
+        "warmups": 28,
+        "evictions": 24,
+        "key_misses": 28,
+        "fallbacks": 0,
+        "scope_eligible": 70,
+        "graph_nodes": 5217,
+        "hip_nodes_current": 19414,
+        "live_execs_current": 4,
+        "signature_bytes_current": 2245003,
+        "signature_capacity_current": 2245003,
+        "evicted_signatures_lru": 20,
+        "evicted_execs_lru": 3,
+        "evicted_signatures_range": 4,
+        "evicted_execs_range": 0,
+        "evicted_signatures_arena": 0,
+        "evicted_execs_arena": 0,
+        "evicted_signatures_provider": 0,
+        "evicted_execs_provider": 0,
+        "evicted_signatures_other": 0,
+        "evicted_execs_other": 0,
+        "last_fallback": "none",
+        "last_eviction": "signature_or_generation",
+        "previous_request": 1
+      },
+      {
+        "request": 3,
+        "available": true,
+        "native_summary": {
+          "request": "3",
+          "start_pos": "65672",
+          "steps": "19",
+          "generated": "63",
+          "proposed": "46",
+          "accepted": "44",
+          "ok": "1",
+          "stop_requested": "0",
+          "cancellation": "unknown",
+          "begin_monotonic_ns": "435416754017148",
+          "end_monotonic_ns": "435419668741125",
+          "engram_read_ms_per_round": "0.957737",
+          "engram_wait_ms_per_round": "0.000211",
+          "full_set_ms_per_round": "1.959737",
+          "full_set_ex_wait_ms_per_round": "1.959526"
+        },
+        "delta_from_previous_snapshot": {
+          "captures": 4,
+          "replays": 18,
+          "warmups": 6,
+          "evictions": 6,
+          "key_misses": 6,
+          "fallbacks": 0,
+          "scope_eligible": 28,
+          "evicted_signatures_lru": 6,
+          "evicted_execs_lru": 6,
+          "evicted_signatures_range": 0,
+          "evicted_execs_range": 0,
+          "evicted_signatures_arena": 0,
+          "evicted_execs_arena": 0,
+          "evicted_signatures_provider": 0,
+          "evicted_execs_provider": 0,
+          "evicted_signatures_other": 0,
+          "evicted_execs_other": 0
+        },
+        "captures": 11,
+        "replays": 53,
+        "warmups": 34,
+        "evictions": 30,
+        "key_misses": 34,
+        "fallbacks": 0,
+        "scope_eligible": 98,
+        "graph_nodes": 3837,
+        "hip_nodes_current": 9707,
+        "live_execs_current": 2,
+        "signature_bytes_current": 2136818,
+        "signature_capacity_current": 2136818,
+        "evicted_signatures_lru": 26,
+        "evicted_execs_lru": 9,
+        "evicted_signatures_range": 4,
+        "evicted_execs_range": 0,
+        "evicted_signatures_arena": 0,
+        "evicted_execs_arena": 0,
+        "evicted_signatures_provider": 0,
+        "evicted_execs_provider": 0,
+        "evicted_signatures_other": 0,
+        "evicted_execs_other": 0,
+        "last_fallback": "none",
+        "last_eviction": "signature_or_generation",
+        "previous_request": 2
+      }
+    ]
+  },
+  "power_policy": {
+    "scope": "Read-only observations during startup and after terminal; not launch-time proof",
+    "observations": [
+      {
+        "phase": "startup_observation",
+        "utc": "2026-10-24T19:39:27.551448+00:00",
+        "monotonic_ns": 434981559682157,
+        "chassis_mode": "unknown; unchanged by this audit",
+        "observations": {
+          "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+          "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+          "powerprofilesctl get": {
+            "exit": 0,
+            "stdout": "balanced",
+            "stderr": ""
+          }
+        }
+      },
+      {
+        "phase": "final_observation",
+        "utc": "2026-10-24T19:47:31.300181+00:00",
+        "monotonic_ns": 435465308421547,
+        "chassis_mode": "unknown; unchanged by this audit",
+        "observations": {
+          "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+          "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+          "powerprofilesctl get": {
+            "exit": 0,
+            "stdout": "balanced",
+            "stderr": ""
+          }
+        }
+      }
+    ]
+  },
+  "logs": [
+    "[ds41-engram-prefix] q=3 prefix_nodes=130 suffix_nodes=5881 original_allocations=1",
+    "[ds4-spec-summary] request=1 start_pos=12 steps=3 generated=7 proposed=4 accepted=4 ok=1 stop_requested=0 cancellation=unknown begin_monotonic_ns=435280268165169 end_monotonic_ns=435280727485625 engram_read_ms_per_round=0.441000 engram_wait_ms_per_round=0.001000 full_set_ms_per_round=2.129000 full_set_ex_wait_ms_per_round=2.128000",
+    "[ds4-spec-widths] request=1 q1=1 q2=0 q3=2 q4=0 q5=0",
+    "[ds4-spec-width-costs] request=1 q1_ms=unknown q2_ms=unknown q3_ms=unknown q4_ms=unknown q5_ms=unknown",
+    "[ds4-spec-summary] request=2 start_pos=65536 steps=54 generated=127 proposed=105 accepted=73 ok=1 stop_requested=0 cancellation=unknown begin_monotonic_ns=435408274430913 end_monotonic_ns=435415922744748 engram_read_ms_per_round=4.386204 engram_wait_ms_per_round=1.771907 full_set_ms_per_round=3.562148 full_set_ex_wait_ms_per_round=1.790241",
+    "[ds4-spec-widths] request=2 q1=0 q2=26 q3=5 q4=23 q5=0",
+    "[ds4-spec-width-costs] request=2 q1_ms=unknown q2_ms=115.925285 q3_ms=158.136993 q4_ms=164.962997 q5_ms=unknown",
+    "[ds4-spec-summary] request=3 start_pos=65672 steps=19 generated=63 proposed=46 accepted=44 ok=1 stop_requested=0 cancellation=unknown begin_monotonic_ns=435416754017148 end_monotonic_ns=435419668741125 engram_read_ms_per_round=0.957737 engram_wait_ms_per_round=0.000211 full_set_ms_per_round=1.959737 full_set_ex_wait_ms_per_round=1.959526",
+    "[ds4-spec-widths] request=3 q1=1 q2=4 q3=0 q4=14 q5=0",
+    "[ds4-spec-width-costs] request=3 q1_ms=unknown q2_ms=117.192352 q3_ms=158.136993 q4_ms=164.225342 q5_ms=unknown",
+    "[cuda-eager-replay-summary] device=0 captures=11 replays=53 warmups=34 evictions=34 key_misses=34 fallbacks=0 scope_eligible=98 graph_nodes=3837 last_fallback=none last_eviction=arena_retired hip_nodes_last=5763 hip_nodes_max=5763 hip_nodes_current=0 hip_nodes_peak=20295 live_execs_current=0 live_execs_peak=4 signature_bytes_current=0 signature_bytes_peak=2337689 signature_capacity_current=0 signature_capacity_peak=2337689 evicted_signatures_lru=26 evicted_execs_lru=9 evicted_signatures_range=8 evicted_execs_range=2 evicted_signatures_arena=0 evicted_execs_arena=0 evicted_signatures_provider=0 evicted_execs_provider=0 evicted_signatures_other=0 evicted_execs_other=0"
+  ],
+  "owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 16,
+    "compact_published": 0,
+    "hot_bytes": 1278443520,
+    "hot_versions": 68,
+    "load_failures": 0,
+    "native_replacement": {
+      "cancellations": 0,
+      "demotions": 0,
+      "intents": 0,
+      "loads": 0,
+      "publications": 0,
+      "refunds": 0
+    },
+    "optional_physical_bytes": 1278443520,
+    "published": 75,
+    "steps": 28691
+  },
+  "memory": {
+    "available_bytes": 17645760512,
+    "blocks_admitted_maintenance": false,
+    "cgroup_headroom_bytes": 18446744073709551615,
+    "effective_headroom_bytes": 17645760512,
+    "full_avg10": 0.0,
+    "future_mtp_reserved_bytes": 0,
+    "host_reserved_bytes": 8589934592,
+    "maintenance_paused": false,
+    "optional_headroom_bytes": 0,
+    "pause_promotions": true,
+    "process_swap_bytes": 0,
+    "reason": "moderate",
+    "reclaim_bytes": 0,
+    "required_unallocated_bytes": 17688489984,
+    "reserve_only": true,
+    "sample_additional_reserve_bytes": 9170456576,
+    "sample_age_ms": 799,
+    "sample_valid": true,
+    "severe": false,
+    "some_avg10": 0.0,
+    "workspace_bound": true,
+    "workspace_capacity_bytes": 12799954944,
+    "workspace_physical_bytes": 3701399552,
+    "workspace_unallocated_bytes": 9098555392
+  }
+}
