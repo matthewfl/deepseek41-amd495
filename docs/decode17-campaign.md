@@ -2,6 +2,24 @@
 
 ## Current decision (2026-10-24)
 
+The latest native qualification, [early-cohort prefetch](performance/engram-early-normal-evidence.md),
+finished cleanly with **515.093 TPS prefill, 16.209 TPS cold decode and 14.350
+TPS continued decode**. It does not meet the joint goal. Cold used 59 rounds,
+continuation 33; the prior four-entry profile used 56 and 25. Observed cold round
+wall time fell from about 135.4 to 132.9 ms and exposed wait from 2.503 to 1.599
+ms, but lower accepted-token yield outweighed that saving. Expert rosters and
+output trajectories differ, so this is not isolated causal timing evidence.
+Actual early cohorts were reused 92/92 with no mismatch, read failure or cancel;
+strict target settings, zero swap, normal publication and GDB exit 0 passed.
+No default was promoted or completion notification sent.
+
+The next bounded experiment checks whether the key-independent GPU prefix can
+overlap the remaining read wait; see [the allocation and rollback plan](engram-prefix-split-feasibility.md).
+A separate CPU audit checks whether confidence-width cost learning has an actual
+policy/accounting defect. Neither investigation claims an unmeasured gain.
+
+### Previous four-entry qualification
+
 The four-entry replay qualification at clean `5dfcf04` has now completed:
 **518.980 TPS cold prefill, 16.755 TPS cold decode and 17.944 TPS continued
 decode**. The joint goal remains unmet: cold needs another 1.46% throughput.
