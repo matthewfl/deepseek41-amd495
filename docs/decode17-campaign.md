@@ -28,9 +28,11 @@ instrumentation. These are diagnostic costs, not normal-serving rates. Current
 parallel work validates the production Engram split with an actual transaction
 rollback/replay oracle. The [persistent BF16/F32 vector screen](measurements/dense-static-shadow-2026-10-24/README.md)
 passed its numerical checks but regressed every one of 40 paired conditions;
-that alternative is rejected. The corrected marked Q4_K draft-only candidate
-will be screened against chronological native captures before any full-model
-trial. The first split runtime test correctly failed
+that alternative is rejected. The [corrected marked Q4_K draft-only screen](measurements/chronological-draft-replay-2026-10-24/q4-marked/README.md)
+also failed: incremental core latency increased by about 0.17 ms and cold
+accepted proposals fell from 75 to 70 on the known conditional branches. No
+full-model trial is justified for either dense proposer conversion. The first
+split runtime test correctly failed
 because its expected prefix path did not execute; it remains isolated pending
 an explanation and successful execution proof. Neither experiment is promoted
 or credited with an unmeasured gain.
