@@ -2,6 +2,25 @@
 
 ## Current decision (2026-10-24)
 
+**The clarified fixed-suite performance gates passed.** The preselected four
+independent 64K contexts each completed 256 outputs: pooled sustained decode
+**17.024515302 TPS** (1020/59.9136 seconds), pooled prefill **506.338307016 TPS**,
+minimum individual prefill **503.014896413 TPS**. Functionality, strict target
+settings, normal expert publication, zero process swap, matching payload hashes
+and clean GDB0 passed. See [independent audit](performance/blockwalk-diverse64k-qualified-evidence.md).
+
+This is a modest 0.1442% decode margin on one fixed diverse suite, not a universal
+prompt/concurrency guarantee. Individual decode rates are 16.678767/19.174807/
+16.101331/16.463509 TPS; the user-approved gate is pooled throughput, not every
+individual decode exceeding 17. The additional cached follow-up is excluded.
+Source weights and power policy remain unchanged. Default/preset delivery is a
+separate reviewed step; this audit does not itself change serving defaults.
+
+### Previous fixed-suite attempts
+
+The decisions below are historical snapshots superseded by the qualified result
+above; their former unmet/no-promotion statements describe those trials only.
+
 The user clarified acceptance: pooled sustained decode across four distinct
 preselected 64K sequences must reach 17 TPS, with every full 64K prefill at least
 500 TPS. The fixed suite uses 256 outputs per sequence, excludes the first

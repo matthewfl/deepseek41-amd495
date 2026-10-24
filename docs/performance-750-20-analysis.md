@@ -4,7 +4,30 @@ Updated 2026-10-24 from the latest completed normal server run. Latest and best
 observed joint candidates are distinguished below. Historical component tables
 are unchanged and must not be scaled into a new kernel profile.
 
-## Current fixed-suite assessment
+## Qualified fixed-suite assessment
+
+The current fixed four-sequence suite passes the clarified 17/500 gates:
+**17.024515302 TPS** pooled sustained decode (1020/59.9136 seconds),
+**506.338307016 TPS** pooled full 64K prefill and **503.014896413 TPS** minimum
+individual prefill. All four cases completed 65536 freshly prefilled tokens
+and 256 outputs; the cached follow-up is excluded. Arithmetic mean decode
+17.104603417 TPS is separate from the authoritative pooled formula.
+
+The margin is only 0.1442%; individual decode rates are 16.678767/19.174807/
+16.101331/16.463509 TPS. This is one fixed workload suite, not a guarantee for
+all prompts or concurrent traffic. Strict target settings, source weights,
+normal publication and power policy remain unchanged; zero swap, matching four
+payload hashes and GDB0 passed. See [qualified evidence](performance/blockwalk-diverse64k-qualified-evidence.md).
+
+The aspirational 750/20 target remains unmet: pooled prefill needs 48.12% more
+throughput, decode 17.48%. Required times are 349.5253 seconds for 262144 prefill
+tokens and 51 seconds for 1020 decode outputs, removing 168.1997 and 8.9136 seconds
+from 517.7250/59.9136. Historical component tables below are unchanged and cannot
+be scaled into a fresh component profile.
+
+## Previous fixed-suite assessments
+
+These are superseded historical decisions, not the current qualification status.
 
 The current acceptance scope is a fixed, preselected set of four distinct
 65,536-token sequences, 256 completed outputs each. Sustained decode pools
@@ -27,6 +50,10 @@ are 48.08%/19.77%. See [B3 evidence](performance/b3-diverse64k-normal-evidence.m
 The following two-case comparisons are historical and do not replace this suite.
 
 ## Historical two-case assessment and measured server rates
+
+The former requirement that both individual decode cases pass was superseded by
+the user-approved pooled diverse-suite gate. Unmet/no-promotion and latest/best
+labels below refer only to that historical comparison.
 
 The latest candidate is
 `decode17-b2-qcap3-norm-signature-normal-v1`, with native B2 proposals,
