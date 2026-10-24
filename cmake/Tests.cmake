@@ -45,6 +45,7 @@ ds41_cpu_test(ds41-indexer-row-map tests/runtime/check_indexer_row_map.cpp)
 
 ds41_cpu_test(ds41-canonical-expert-file tests/runtime/check_canonical_expert_file.cpp)
 ds41_cpu_test(ds41-reserve-only-replacement tests/runtime/check_reserve_only_replacement.cpp)
+ds41_cpu_test(ds41-native-replacement-receipt tests/runtime/check_native_replacement_receipt.cpp)
 ds41_cpu_test(ds41-baseline-startup-admission tests/runtime/check_baseline_startup_admission.cpp)
 ds41_cpu_test(ds41-bulk-ffn tests/runtime/check_bulk_ffn.cpp)
 ds41_cpu_test(ds41-binary-vocab tests/runtime/check_binary_vocab.cpp)

@@ -70,7 +70,19 @@ bool AdaptiveMixedRegistry::layer_has_owned_version(const Key &key) const {
 }
 
 bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demotion,
-                                    bool preferred_restore) {
+                                    bool preferred_restore, uint64_t native_replacement) {
+    // Replacement publication linearizes with pressure/cancellation. Only this
+    // rare path holds the policy lock across the existing small descriptor copies.
+    std::unique_lock<std::mutex> replacement_lock(mutex_,std::defer_lock);
+    if(native_replacement) {
+        const auto sample=common::LinuxPressureProbe{}.sample();
+        replacement_lock.lock();
+        if(version.format!=4 || !native_replacement_valid_locked(key,native_replacement,true) ||
+           !pressure_sample_valid_ || !common::native_replacement_sample_allowed(sample,pressure_sample_,host_reserve)) {
+            if(native_replacement==native_replacement_.id())native_replacement_.cancel();
+            return false;
+        }
+    }
     common::DeepSeek4CpuRoctxRange range("ds4.expert.publication_attempt",
         common::deepseek4_cpu_roctx_metadata(key.layer, key.expert,
             version.storage ? int64_t(version.storage->charged_bytes()) : -1));
@@ -178,7 +190,8 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         (void)hipEventDestroy(done);
         throw;
     }
-    std::lock_guard<std::mutex> commit_lock(mutex_);
+    std::unique_lock<std::mutex> commit_lock(mutex_,std::defer_lock);
+    if(!replacement_lock.owns_lock())commit_lock.lock();
     auto &active = layer.active[key.expert];
     auto &preferred = layer.preferred[key.expert];
     auto charge = [](const Version &v) {
@@ -232,7 +245,16 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
     ++layer.epoch;
     if (preferred_change && layer.prefill_publish)
         ++layer.prefill_epoch;
+    // Native demotion leaves preferred version unchanged, so bind its actual
+    // original Storage identity rather than interpreting preferred epoch alone.
+    if(demotion && native_replacement_.id() && key==native_victim_) {
+        if(previous==native_victim_storage_.lock() && active.format!=4 &&
+           layer.versions[key.expert]==native_victim_version_)
+            native_victim_demoted_=native_replacement_.demoted(native_replacement_.id(),true,true);
+        else native_replacement_.cancel();
+    }
     retired_.push_back({std::move(previous), done});
+    if(native_replacement)(void)native_replacement_.published(native_replacement);
     if (preferred_restore) {
         // Rollback is a version transition, not a newly learned publication.
     } else if (demotion)
@@ -277,7 +299,7 @@ void AdaptiveMixedRegistry::publish_ready_versions() {
                 const bool compact_quality_blocked = global_quality_enabled_ &&
                     (!global_quality_baseline_ready_ || global_quality_pending_);
                 auto selected = std::find_if(ready_.begin(), ready_.end(), [&](const Ready &r) {
-                    return common::ready_publication_allowed(
+                    return r.native_replacement || common::ready_publication_allowed(
                         r.version.format, paused_, compact_allowed, compact_quality_blocked);
                 });
                 if (selected != ready_.end()) {
@@ -303,7 +325,7 @@ void AdaptiveMixedRegistry::publish_ready_versions() {
             outstanding_.erase(item.key);
             continue;
         }
-        if (install(item.key, item.version, false, item.rollback_operation != 0)) {
+        if (install(item.key, item.version, false, item.rollback_operation != 0, item.native_replacement)) {
             std::lock_guard<std::mutex> lock(mutex_);
             outstanding_.erase(item.key);
             if (item.rollback_operation) {
@@ -319,6 +341,13 @@ void AdaptiveMixedRegistry::publish_ready_versions() {
             ++published;
         } else {
             std::lock_guard<std::mutex> lock(mutex_);
+            if(item.native_replacement && !native_replacement_valid_locked(item.key,item.native_replacement,true)) {
+                outstanding_.erase(item.key);
+                releases_.push_back(std::move(item.version.storage));
+                if(item.native_replacement==native_replacement_.id())native_replacement_.cancel();
+                wake_.notify_one();
+                continue;
+            }
             ready_.push_front(std::move(item));
             break;
         }

@@ -91,6 +91,7 @@ class PinnedExpertStorage {
     std::vector<size_t> offsets_, sizes_;
     std::mutex event_mutex_;
     std::vector<hipEvent_t> uses_;
+    std::shared_ptr<std::atomic<bool>> retirement_fence_;
     static void check(hipError_t error) {
         if (error != hipSuccess)
             throw std::runtime_error(hipGetErrorString(error));
@@ -122,7 +123,16 @@ class PinnedExpertStorage {
         if (budget_ && physically_retired) {
             std::lock_guard<std::mutex> lock(budget_->mutex);
             budget_->retired(bytes_, physical_charged_);
+            if (retirement_fence_) retirement_fence_->store(true, std::memory_order_release);
         }
+    }
+    // Caller retains a strong storage owner while attaching. The observer owns
+    // no storage and cannot shorten event/lease lifetime or authorize growth.
+    std::shared_ptr<const std::atomic<bool>> observe_physical_retirement(std::shared_ptr<std::atomic<bool>> fence) {
+        if (!fence) throw std::invalid_argument("missing retirement fence");
+        std::lock_guard<std::mutex> lock(event_mutex_);
+        if (!retirement_fence_) retirement_fence_ = std::move(fence);
+        return retirement_fence_;
     }
     template <size_t N> static size_t charged_size(const std::array<size_t, N> &sizes) {
         static_assert(N >= 1 && N <= 16, "bounded expert storage components");

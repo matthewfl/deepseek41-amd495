@@ -108,7 +108,64 @@ void AdaptiveMixedRegistry::schedule_compact_capacity() {
         pending_demotions_.insert(weakest);
 }
 
+// Serialized opt-in replacement, never growth. All physical retirement and
+// credit checks precede queueing. Ordinary pressure pause remains in force.
+void AdaptiveMixedRegistry::schedule_native_replacement() {
+    const char *enabled=std::getenv("LUCE_DS41_RESERVE_NATIVE_REPLACEMENT");
+    if(!enabled || std::strcmp(enabled,"1"))return;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(native_replacement_.id()) {
+        if(!native_replacement_valid_locked(native_candidate_,native_replacement_.id())) {
+            native_replacement_.cancel();cancel_pending_upgrades_locked(true);return;
+        }
+        if(native_replacement_.stage()!=common::NativeReplacementReceipt::Stage::waiting)return;
+        auto &victim=*layers_.at(native_victim_.layer);
+        if(!native_victim_demoted_ || victim.versions[native_victim_.expert]!=native_victim_version_ || victim.active[native_victim_.expert].format==4)return;
+        if(!outstanding_.empty()||pending_reserved_||!pending_demotions_.empty())return;
+        if(!native_replacement_.claim(reserve_only_replacement_.generation(),budget_.stats()[0],0,version_bytes_,true,true,compact_capacity_.bytes!=0))return;
+        try {
+            outstanding_.insert(native_candidate_);
+            requests_.push_back(native_candidate_);
+            pending_reserved_+=version_bytes_;
+        } catch(...) {outstanding_.erase(native_candidate_);native_replacement_.cancel();throw;}
+        wanted_.erase(native_candidate_);wake_.notify_one();return;
+    }
+    if(!paused_||!reserve_only_replacement_.active()||!compact_replacement_allowed_locked()||
+       compact_capacity_.bytes||!outstanding_.empty()||pending_reserved_||!pending_demotions_.empty())return;
+    Key candidate{-1,-1},victim{-1,-1};double best=0,worst=0;
+    for(const auto &entry:wanted_) {
+        const auto &layer=*layers_.at(entry.first.layer);
+        if(layer.active[entry.first.expert].format==4)continue;
+        const auto retry=retry_until_.find(entry.first);
+        if(retry!=retry_until_.end() && std::chrono::steady_clock::now()<retry->second)continue;
+        const double score=promotion_score_locked(entry.first);
+        if(score>best){best=score;candidate=entry.first;}
+    }
+    for(const auto &key:active_hot_keys_) {
+        const auto &layer=*layers_.at(key.layer);
+        if(layer.active[key.expert].format!=4||!layer.active[key.expert].storage)continue;
+        const double score=promotion_score_locked(key);
+        if(victim.layer<0||score<worst||(score==worst&&key<victim)){victim=key;worst=score;}
+    }
+    if(candidate.layer<0||victim.layer<0||best<=worst*1.2)return;
+    auto &source=*layers_.at(victim.layer);
+    auto fence=common::pinned_shared_owner<std::atomic<bool>>(owner_pool_,false);
+    auto retired=source.active[victim.expert].storage->observe_physical_retirement(std::move(fence));
+    if(!native_replacement_.begin(reserve_only_replacement_.generation(),reserve_only_replacement_.ceiling(),
+          source.active[victim.expert].storage->charged_bytes(),std::move(retired)))return;
+    native_candidate_=candidate;native_victim_=victim;
+    native_candidate_version_=layers_.at(candidate.layer)->versions[candidate.expert];
+    native_victim_version_=source.versions[victim.expert];
+    native_victim_storage_=source.active[victim.expert].storage;
+    native_victim_demoted_=false;
+    native_replacement_until_=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+    pending_demotions_.insert(victim);
+}
+
 void AdaptiveMixedRegistry::schedule_wanted() {
+    { std::lock_guard<std::mutex> lock(mutex_);
+      if(native_replacement_.id() && !native_replacement_valid_locked(native_candidate_,native_replacement_.id())) {native_replacement_.cancel();cancel_pending_upgrades_locked(true);}
+    }
     std::pmr::set<Key> retry(owner_pool_->resource());
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -119,6 +176,8 @@ void AdaptiveMixedRegistry::schedule_wanted() {
     refresh_pending_priorities(wanted_, [&](const Key &key) {
         return promotion_score(key);
     });
+    bool paused;{std::lock_guard<std::mutex> lock(mutex_);paused=paused_;}
+    if(paused) {schedule_native_replacement();return;}
     const auto now = std::chrono::steady_clock::now();
     std::pmr::set<Key> blocked(owner_pool_->resource());
     {

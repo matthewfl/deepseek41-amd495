@@ -16,6 +16,7 @@
 #include "adaptive_hot_policy.h"
 #include "expert_promotion_policy.h"
 #include "../common/reserve_only_replacement.h"
+#include "../common/native_replacement_receipt.h"
 #include "mtp_memory_admission.h"
 #include "ggml-cuda.h"
 #include "sequence_evidence_identity.h"
@@ -81,6 +82,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         // Materialized optional payload only; hot_bytes also includes booked admission.
         size_t optional_physical_bytes = 0;
         BaselineReclaimEvidence baseline_reclaim;
+        common::NativeReplacementReceipt::Stats native_replacement{};
     };
 
     struct PendingGlobalQuality {
@@ -237,6 +239,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         Version version;
         uint64_t expected_version = UINT64_MAX;
         uint64_t rollback_operation = 0;
+        uint64_t native_replacement = 0;
     };
     struct Retired {
         std::shared_ptr<Storage> storage;
@@ -309,6 +312,30 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::unique_ptr<common::LinuxPressureMonitor> monitor_;
     bool stopping_ = false, paused_ = false;
     common::ReserveOnlyReplacement reserve_only_replacement_;
+    common::NativeReplacementReceipt native_replacement_;
+    Key native_candidate_{-1,-1}, native_victim_{-1,-1};
+    uint64_t native_candidate_version_=0, native_victim_version_=0;
+    std::weak_ptr<Storage> native_victim_storage_;
+    bool native_victim_demoted_=false;
+    std::chrono::steady_clock::time_point native_replacement_until_{};
+    bool native_replacement_valid_locked(const Key &key,uint64_t id,bool ready=false) const {
+        const auto target=layers_.find(key.layer);
+        const bool current=target!=layers_.end() && key==native_candidate_ &&
+            target->second->versions[key.expert]==native_candidate_version_ &&
+            target->second->active[key.expert].format!=4;
+        const auto victim=layers_.find(native_victim_.layer);
+        const bool victim_current=victim!=layers_.end() &&
+            victim->second->versions[native_victim_.expert]==native_victim_version_ &&
+            (native_victim_demoted_ ? victim->second->active[native_victim_.expert].format!=4
+                : victim->second->active[native_victim_.expert].format==4 &&
+                  victim->second->active[native_victim_.expert].storage==native_victim_storage_.lock());
+        const bool healthy=victim_current && reserve_only_replacement_.active() && compact_replacement_allowed_locked() && pressure_sample_valid_ &&
+            std::chrono::steady_clock::now()-pressure_sample_at_<std::chrono::seconds(2) &&
+            std::chrono::steady_clock::now()<native_replacement_until_;
+        return ready ? native_replacement_.ready(id,reserve_only_replacement_.generation(),budget_.stats()[0],healthy,current,compact_capacity_.bytes!=0)
+            : native_replacement_.valid(id,reserve_only_replacement_.generation(),budget_.stats()[0],healthy,current,compact_capacity_.bytes!=0);
+    }
+    void schedule_native_replacement();
     bool compact_replacement_allowed_locked() const {
         return reserve_only_replacement_.permits(budget_.stats()[0]) &&
                common::compact_replacement_allowed(
@@ -354,7 +381,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     void cancel_pending_upgrades_locked(bool preserve_compact = false);
     void work();
     bool layer_has_owned_version(const Key &key) const;
-    bool install(const Key &key, Version version, bool demotion, bool preferred_restore = false);
+    bool install(const Key &key, Version version, bool demotion, bool preferred_restore = false, uint64_t native_replacement = 0);
     void collect();
     void consume_journal();
     // Owner boundary only. A compact intent may displace a native overlay,

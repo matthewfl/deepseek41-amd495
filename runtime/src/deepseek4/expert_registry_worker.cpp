@@ -21,15 +21,16 @@ void AdaptiveMixedRegistry::release_on_worker(std::shared_ptr<Storage> value) {
 // A popped/in-flight load is deliberately absent from requests_: its worker
 // keeps its reservation and retires the payload itself if pressure remains.
 void AdaptiveMixedRegistry::cancel_pending_upgrades_locked(bool preserve_compact) {
-    while (!requests_.empty()) {
-        const auto key = requests_.front();
-        retry_pending_.insert(key); // Allocate retry metadata before mutation.
-        requests_.pop_front();
-        pending_reserved_ -= version_bytes_;
-        outstanding_.erase(key);
+    for(auto it=requests_.begin();it!=requests_.end();) {
+        const auto key=*it;
+        if(preserve_compact && native_replacement_valid_locked(key,native_replacement_.id())) {++it;continue;}
+        retry_pending_.insert(key);
+        it=requests_.erase(it);
+        pending_reserved_-=version_bytes_;outstanding_.erase(key);
     }
     for (auto it = ready_.begin(); it != ready_.end();) {
-        if (preserve_compact && it->version.format == 16) {
+        if (preserve_compact && (it->version.format == 16 ||
+            native_replacement_valid_locked(it->key,it->native_replacement,true))) {
             ++it;
             continue;
         }
@@ -68,18 +69,20 @@ void AdaptiveMixedRegistry::work() {
         Key key{};
         std::shared_ptr<Storage> release;
         bool do_load = false;
+        uint64_t replacement_id=0;
         {
             std::unique_lock<std::mutex> lock(mutex_);
             wake_.wait_for(lock, std::chrono::milliseconds(100), [&] {
-                return stopping_ || !releases_.empty() || (!paused_ && !requests_.empty());
+                return stopping_ || !releases_.empty() || (!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front(),native_replacement_.id())));
             });
             if (!releases_.empty()) {
                 release = std::move(releases_.front());
                 releases_.pop_front();
             } else if (stopping_)
                 return;
-            else if(!paused_ && !requests_.empty()) {
+            else if(!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front(),native_replacement_.id()))) {
                 key = requests_.front();
+                if(native_replacement_valid_locked(key,native_replacement_.id()))replacement_id=native_replacement_.id();
                 requests_.pop_front();
                 do_load = true;
                 promotion_loading_.store(true);
@@ -117,8 +120,13 @@ void AdaptiveMixedRegistry::work() {
                 // Sampling can be slow; never restore an old limit after a
                 // newer decision has installed its physical-only ceiling.
                 std::lock_guard<std::mutex> lock(mutex_);
-                const auto limit = common::native_payload_limit(
-                    paused_, stopping_, hot_cap_.load(), budget_.stats()[0], room);
+                const bool replacement=replacement_id && native_replacement_valid_locked(key,replacement_id) &&
+                    pressure_sample_valid_ && common::native_replacement_sample_allowed(sample,pressure_sample_,host_reserve);
+                // The freed victim pays this allocation. Never subtract the
+                // mandatory reserve or treat sampled spare limits as credit.
+                const auto limit = replacement
+                    ? std::optional<uint64_t>(std::min<uint64_t>(hot_cap_.load(),native_replacement_.ceiling()))
+                    : common::native_payload_limit(paused_ || replacement_id!=0, stopping_, hot_cap_.load(), budget_.stats()[0], room);
                 if (!limit)
                     throw CapacityDeferred("native admission paused after physical sample");
                 budget_.set_limit(size_t(*limit));
@@ -152,19 +160,25 @@ void AdaptiveMixedRegistry::work() {
             promotion_references_.observe_load(load_ns);
             retry_attempts_.erase(key);
             retry_until_.erase(key);
-            if (!stopping_ && !paused_ && ready_.size() < 8) {
+            const bool replacement_ready=replacement_id &&
+                native_replacement_valid_locked(key,replacement_id) &&
+                native_replacement_.loaded(replacement_id,reserve_only_replacement_.generation(),budget_.stats()[0],true,true,compact_capacity_.bytes!=0);
+            if (!stopping_ && (replacement_id ? replacement_ready : !paused_) && ready_.size() < 8) {
                 // Allocate before moving ownership: exhaustion must not destroy a
                 // pinned storage temporary while the registry mutex is held.
                 ready_.emplace_back();
                 ready_.back().key = key;
+                ready_.back().native_replacement=replacement_id;
                 ready_.back().version = std::move(version);
             } else {
+                if(replacement_id==native_replacement_.id())native_replacement_.cancel();
                 outstanding_.erase(key);
                 releases_.push_back(std::move(version.storage));
             }
         } catch (const std::bad_alloc &) {
             // Never retry through more metadata allocations after pool exhaustion.
             std::lock_guard<std::mutex> lock(mutex_);
+            if(replacement_id==native_replacement_.id())native_replacement_.cancel();
             if (reservation_held)
                 pending_reserved_ -= version_bytes_;
             outstanding_.erase(key);
@@ -184,6 +198,7 @@ void AdaptiveMixedRegistry::work() {
                              "baseline: %s\n",
                              key.layer, key.expert, error.what());
             std::lock_guard<std::mutex> lock(mutex_);
+            if(replacement_id==native_replacement_.id())native_replacement_.cancel();
             if (reservation_held)
                 pending_reserved_ -= version_bytes_;
             if (capacity)

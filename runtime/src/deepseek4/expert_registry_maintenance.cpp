@@ -296,6 +296,7 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked()
                  sampler ? sampler->failed() : false, 0, {}};
     result.optional_physical_bytes = budget_.physical_bytes();
     result.baseline_reclaim = baseline_reclaim_evidence_;
+    result.native_replacement = native_replacement_.stats();
     {
         std::lock_guard<std::mutex> publish(metrics_mutex_);
         metrics_.owner = result;
