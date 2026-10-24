@@ -1,0 +1,6041 @@
+[
+  {
+    "block": 2,
+    "case": "cold-000",
+    "core_ms": 10.514768,
+    "forward_plus_q3_head_ms": 12.492669,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65536,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2337,
+      344,
+      260
+    ],
+    "recorded": [
+      344,
+      260
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      344,
+      260
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-000",
+    "core_ms": 11.108228,
+    "forward_plus_q3_head_ms": 13.146659,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65536,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2337,
+      344,
+      260
+    ],
+    "recorded": [
+      344,
+      260
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      344,
+      260
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-000",
+    "core_ms": 13.72381,
+    "forward_plus_q3_head_ms": 15.818911,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65536,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2337,
+      344,
+      260
+    ],
+    "recorded": [
+      344,
+      260
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      344,
+      260
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-001",
+    "core_ms": 11.324648,
+    "forward_plus_q3_head_ms": 13.37458,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65539,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      3977,
+      11868,
+      38237
+    ],
+    "recorded": [
+      11868,
+      38237
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11868,
+      38237
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-001",
+    "core_ms": 13.774829,
+    "forward_plus_q3_head_ms": 15.864091,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65539,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      3977,
+      11868,
+      38237
+    ],
+    "recorded": [
+      11868,
+      38237
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11868,
+      38237
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-001",
+    "core_ms": 10.896688,
+    "forward_plus_q3_head_ms": 12.993349,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65539,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      3977,
+      11868,
+      38237
+    ],
+    "recorded": [
+      11868,
+      38237
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11868,
+      38237
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-002",
+    "core_ms": 14.24605,
+    "forward_plus_q3_head_ms": 16.427491,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65542,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      16,
+      27873,
+      19195
+    ],
+    "recorded": [
+      27873,
+      19195
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      27873,
+      19195
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-002",
+    "core_ms": 10.943967,
+    "forward_plus_q3_head_ms": 13.055009,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65542,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      16,
+      27873,
+      19195
+    ],
+    "recorded": [
+      27873,
+      19195
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      27873,
+      19195
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-002",
+    "core_ms": 11.818708,
+    "forward_plus_q3_head_ms": 13.94979,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65542,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      16,
+      27873,
+      19195
+    ],
+    "recorded": [
+      27873,
+      19195
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      27873,
+      19195
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-003",
+    "core_ms": 10.950537,
+    "forward_plus_q3_head_ms": 13.038379,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65545,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      14,
+      72177,
+      18585
+    ],
+    "recorded": [
+      72177,
+      18585
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      72177,
+      18585
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-003",
+    "core_ms": 11.758139,
+    "forward_plus_q3_head_ms": 13.9194,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65545,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      14,
+      72177,
+      18585
+    ],
+    "recorded": [
+      72177,
+      18585
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      72177,
+      18585
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-003",
+    "core_ms": 14.09815,
+    "forward_plus_q3_head_ms": 16.288332,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65545,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      14,
+      72177,
+      18585
+    ],
+    "recorded": [
+      72177,
+      18585
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      72177,
+      18585
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-004",
+    "core_ms": 12.068348,
+    "forward_plus_q3_head_ms": 14.19321,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65548,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23332,
+      14,
+      5671
+    ],
+    "recorded": [
+      14,
+      5671
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      5671
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-004",
+    "core_ms": 14.22523,
+    "forward_plus_q3_head_ms": 16.393391,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65548,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23332,
+      14,
+      5671
+    ],
+    "recorded": [
+      14,
+      5671
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      5671
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-004",
+    "core_ms": 11.117668,
+    "forward_plus_q3_head_ms": 13.212469,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65548,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23332,
+      14,
+      5671
+    ],
+    "recorded": [
+      14,
+      5671
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      5671
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-005",
+    "core_ms": 14.46435,
+    "forward_plus_q3_head_ms": 16.612722,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65551,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2501,
+      14,
+      19026
+    ],
+    "recorded": [
+      14,
+      19026
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      19026
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-005",
+    "core_ms": 11.214618,
+    "forward_plus_q3_head_ms": 13.30531,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65551,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2501,
+      14,
+      19026
+    ],
+    "recorded": [
+      14,
+      19026
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      19026
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-005",
+    "core_ms": 12.026989,
+    "forward_plus_q3_head_ms": 14.1848,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65551,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2501,
+      14,
+      19026
+    ],
+    "recorded": [
+      14,
+      19026
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      19026
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-006",
+    "core_ms": 11.094818,
+    "forward_plus_q3_head_ms": 13.162719,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65554,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      19521,
+      305,
+      5118
+    ],
+    "recorded": [
+      305,
+      5118
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      5118
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-006",
+    "core_ms": 11.764769,
+    "forward_plus_q3_head_ms": 13.90217,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65554,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      19521,
+      305,
+      5118
+    ],
+    "recorded": [
+      305,
+      5118
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      5118
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-006",
+    "core_ms": 14.45985,
+    "forward_plus_q3_head_ms": 16.667781,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65554,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      19521,
+      305,
+      5118
+    ],
+    "recorded": [
+      305,
+      5118
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      5118
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-007",
+    "core_ms": 11.884828,
+    "forward_plus_q3_head_ms": 14.04183,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65557,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      35721,
+      12982,
+      2184
+    ],
+    "recorded": [
+      12982,
+      2184
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12982,
+      2184
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-007",
+    "core_ms": 14.41587,
+    "forward_plus_q3_head_ms": 16.565552,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65557,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      35721,
+      12982,
+      2184
+    ],
+    "recorded": [
+      12982,
+      2184
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12982,
+      2184
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-007",
+    "core_ms": 11.067408,
+    "forward_plus_q3_head_ms": 13.165909,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65557,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      35721,
+      12982,
+      2184
+    ],
+    "recorded": [
+      12982,
+      2184
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12982,
+      2184
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-008",
+    "core_ms": 14.36967,
+    "forward_plus_q3_head_ms": 16.640692,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65560,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      34788,
+      16,
+      36745
+    ],
+    "recorded": [
+      16,
+      36745
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      16,
+      36745
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-008",
+    "core_ms": 10.917938,
+    "forward_plus_q3_head_ms": 13.036489,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65560,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      34788,
+      16,
+      36745
+    ],
+    "recorded": [
+      16,
+      36745
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      16,
+      36745
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-008",
+    "core_ms": 11.852128,
+    "forward_plus_q3_head_ms": 13.974929,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65560,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      34788,
+      16,
+      36745
+    ],
+    "recorded": [
+      16,
+      36745
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      16,
+      36745
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-009",
+    "core_ms": 11.277697999999999,
+    "forward_plus_q3_head_ms": 13.358789,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65563,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      270,
+      7629,
+      32931
+    ],
+    "recorded": [
+      7629,
+      32931
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7629,
+      32931
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-009",
+    "core_ms": 12.085859,
+    "forward_plus_q3_head_ms": 14.24342,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65563,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      270,
+      7629,
+      32931
+    ],
+    "recorded": [
+      7629,
+      32931
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7629,
+      32931
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-009",
+    "core_ms": 14.77725,
+    "forward_plus_q3_head_ms": 16.946952,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65563,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      270,
+      7629,
+      32931
+    ],
+    "recorded": [
+      7629,
+      32931
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7629,
+      32931
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-010",
+    "core_ms": 11.883718,
+    "forward_plus_q3_head_ms": 14.00405,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65566,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      13254,
+      305,
+      9734
+    ],
+    "recorded": [
+      305,
+      9734
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      9734
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-010",
+    "core_ms": 14.41587,
+    "forward_plus_q3_head_ms": 16.573472,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65566,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      13254,
+      305,
+      9734
+    ],
+    "recorded": [
+      305,
+      9734
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      9734
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-010",
+    "core_ms": 11.147487,
+    "forward_plus_q3_head_ms": 13.248049,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65566,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      13254,
+      305,
+      9734
+    ],
+    "recorded": [
+      305,
+      9734
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      9734
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-011",
+    "core_ms": 14.643211,
+    "forward_plus_q3_head_ms": 16.787562,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65569,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      10200,
+      4689,
+      304
+    ],
+    "recorded": [
+      4689,
+      304
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      4689,
+      304
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-011",
+    "core_ms": 11.113248,
+    "forward_plus_q3_head_ms": 13.246889,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65569,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      10200,
+      4689,
+      304
+    ],
+    "recorded": [
+      4689,
+      304
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      4689,
+      304
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-011",
+    "core_ms": 11.971819,
+    "forward_plus_q3_head_ms": 14.14565,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65569,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      10200,
+      4689,
+      304
+    ],
+    "recorded": [
+      4689,
+      304
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      4689,
+      304
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-012",
+    "core_ms": 11.114928,
+    "forward_plus_q3_head_ms": 13.226839,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65572,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      4472,
+      1066,
+      339
+    ],
+    "recorded": [
+      1066,
+      339
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1066,
+      339
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-012",
+    "core_ms": 12.229069,
+    "forward_plus_q3_head_ms": 14.32004,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65572,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      4472,
+      1066,
+      339
+    ],
+    "recorded": [
+      1066,
+      339
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1066,
+      339
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-012",
+    "core_ms": 14.67979,
+    "forward_plus_q3_head_ms": 16.847012,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65572,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      4472,
+      1066,
+      339
+    ],
+    "recorded": [
+      1066,
+      339
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1066,
+      339
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-013",
+    "core_ms": 11.782788,
+    "forward_plus_q3_head_ms": 13.93765,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65575,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      36954,
+      372,
+      223
+    ],
+    "recorded": [
+      372,
+      27873
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      372,
+      223
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-013",
+    "core_ms": 14.03424,
+    "forward_plus_q3_head_ms": 16.191572,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65575,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      36954,
+      372,
+      223
+    ],
+    "recorded": [
+      372,
+      27873
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      372,
+      223
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-013",
+    "core_ms": 10.956398,
+    "forward_plus_q3_head_ms": 13.03236,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65575,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      36954,
+      372,
+      27873
+    ],
+    "recorded": [
+      372,
+      27873
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      372,
+      223
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-014",
+    "core_ms": 14.30485,
+    "forward_plus_q3_head_ms": 16.441752,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65577,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      223,
+      19,
+      16
+    ],
+    "recorded": [
+      19,
+      16
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19,
+      16
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-014",
+    "core_ms": 10.904928,
+    "forward_plus_q3_head_ms": 12.983559,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65577,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      223,
+      19,
+      16
+    ],
+    "recorded": [
+      19,
+      16
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19,
+      16
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-014",
+    "core_ms": 11.937628,
+    "forward_plus_q3_head_ms": 14.07489,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65577,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      223,
+      19,
+      16
+    ],
+    "recorded": [
+      19,
+      16
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19,
+      16
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-015",
+    "core_ms": 10.857557,
+    "forward_plus_q3_head_ms": 13.003599,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65580,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      455,
+      3818,
+      117676
+    ],
+    "recorded": [
+      3818,
+      117676
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3818,
+      115704
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-015",
+    "core_ms": 11.764658,
+    "forward_plus_q3_head_ms": 13.90103,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65580,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      455,
+      3818,
+      117676
+    ],
+    "recorded": [
+      3818,
+      117676
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3818,
+      115704
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-015",
+    "core_ms": 14.54811,
+    "forward_plus_q3_head_ms": 16.675612,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65580,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      455,
+      3818,
+      25845
+    ],
+    "recorded": [
+      3818,
+      117676
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3818,
+      115704
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-016",
+    "core_ms": 11.955458,
+    "forward_plus_q3_head_ms": 14.07729,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65582,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      115704,
+      305,
+      786
+    ],
+    "recorded": [
+      305,
+      786
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      1205
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-016",
+    "core_ms": 14.34727,
+    "forward_plus_q3_head_ms": 16.530542,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65582,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      115704,
+      305,
+      786
+    ],
+    "recorded": [
+      305,
+      786
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      1205
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-016",
+    "core_ms": 11.066768,
+    "forward_plus_q3_head_ms": 13.170239,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65582,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      115704,
+      305,
+      786
+    ],
+    "recorded": [
+      305,
+      786
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      305,
+      1205
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-017",
+    "core_ms": 14.32899,
+    "forward_plus_q3_head_ms": 16.497671,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65584,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      1205,
+      1660,
+      834
+    ],
+    "recorded": [
+      851,
+      5300
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      851,
+      5300
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-017",
+    "core_ms": 10.948858,
+    "forward_plus_q3_head_ms": 13.009329,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65584,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1205,
+      851,
+      5300
+    ],
+    "recorded": [
+      851,
+      5300
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      851,
+      5300
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-017",
+    "core_ms": 11.457508,
+    "forward_plus_q3_head_ms": 13.62704,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65584,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      1205,
+      1660,
+      834
+    ],
+    "recorded": [
+      851,
+      5300
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      851,
+      5300
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-018",
+    "core_ms": 10.997088,
+    "forward_plus_q3_head_ms": 13.11899,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65587,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2703,
+      271,
+      94
+    ],
+    "recorded": [
+      271,
+      94
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      271,
+      94
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-018",
+    "core_ms": 11.722369,
+    "forward_plus_q3_head_ms": 13.86919,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65587,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2703,
+      271,
+      94
+    ],
+    "recorded": [
+      271,
+      94
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      271,
+      94
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-018",
+    "core_ms": 14.27933,
+    "forward_plus_q3_head_ms": 16.452621,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65587,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      2703,
+      271,
+      666
+    ],
+    "recorded": [
+      271,
+      94
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      271,
+      94
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-019",
+    "core_ms": 12.053479,
+    "forward_plus_q3_head_ms": 14.15887,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65590,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      5320,
+      27824,
+      369
+    ],
+    "recorded": [
+      27824,
+      369
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      27824,
+      369
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-019",
+    "core_ms": 14.391531,
+    "forward_plus_q3_head_ms": 16.555152,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65590,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      5320,
+      27824,
+      369
+    ],
+    "recorded": [
+      27824,
+      369
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      27824,
+      369
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-019",
+    "core_ms": 11.227568,
+    "forward_plus_q3_head_ms": 13.310329,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65590,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      5320,
+      27824,
+      369
+    ],
+    "recorded": [
+      27824,
+      369
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      27824,
+      369
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-020",
+    "core_ms": 14.29611,
+    "forward_plus_q3_head_ms": 16.465302,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65593,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1999,
+      436,
+      41471
+    ],
+    "recorded": [
+      436,
+      41471
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      436,
+      41471
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-020",
+    "core_ms": 10.834708,
+    "forward_plus_q3_head_ms": 12.987119,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65593,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1999,
+      436,
+      41471
+    ],
+    "recorded": [
+      436,
+      41471
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      436,
+      41471
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-020",
+    "core_ms": 11.566318,
+    "forward_plus_q3_head_ms": 13.685989,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65593,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1999,
+      436,
+      41471
+    ],
+    "recorded": [
+      436,
+      41471
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      436,
+      41471
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-021",
+    "core_ms": 10.983088,
+    "forward_plus_q3_head_ms": 13.06423,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65596,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      369,
+      22374,
+      14284
+    ],
+    "recorded": [
+      22374,
+      14284
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22374,
+      8977
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-021",
+    "core_ms": 11.820768,
+    "forward_plus_q3_head_ms": 13.95522,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65596,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      369,
+      22374,
+      14284
+    ],
+    "recorded": [
+      22374,
+      14284
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22374,
+      8977
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-021",
+    "core_ms": 13.92391,
+    "forward_plus_q3_head_ms": 16.122422,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65596,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      22374,
+      8977
+    ],
+    "recorded": [
+      22374,
+      14284
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22374,
+      8977
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-022",
+    "core_ms": 11.711238,
+    "forward_plus_q3_head_ms": 13.83181,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65598,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      8977,
+      8883,
+      7640
+    ],
+    "recorded": [
+      8883,
+      436
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      8883,
+      855
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-022",
+    "core_ms": 14.01988,
+    "forward_plus_q3_head_ms": 16.166671,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65598,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      8977,
+      8883,
+      7640
+    ],
+    "recorded": [
+      8883,
+      436
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      8883,
+      855
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-022",
+    "core_ms": 11.023288,
+    "forward_plus_q3_head_ms": 13.12687,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65598,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      8977,
+      8883,
+      436
+    ],
+    "recorded": [
+      8883,
+      436
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      8883,
+      855
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-023",
+    "core_ms": 14.42433,
+    "forward_plus_q3_head_ms": 16.556402,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65600,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      855,
+      7139,
+      7640
+    ],
+    "recorded": [
+      7139,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      6521
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-023",
+    "core_ms": 10.949458,
+    "forward_plus_q3_head_ms": 13.05626,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65600,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      855,
+      7139,
+      14
+    ],
+    "recorded": [
+      7139,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      6521
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-023",
+    "core_ms": 11.678999,
+    "forward_plus_q3_head_ms": 13.823039,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65600,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      855,
+      7139,
+      7640
+    ],
+    "recorded": [
+      7139,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      6521
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-024",
+    "core_ms": 11.249328,
+    "forward_plus_q3_head_ms": 13.35441,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65601,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6521,
+      91360,
+      70
+    ],
+    "recorded": [
+      91360,
+      70
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      91360,
+      70
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-024",
+    "core_ms": 12.100409,
+    "forward_plus_q3_head_ms": 14.227,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65601,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6521,
+      91360,
+      70
+    ],
+    "recorded": [
+      91360,
+      70
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      91360,
+      70
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-024",
+    "core_ms": 14.755281,
+    "forward_plus_q3_head_ms": 16.942712,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65601,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6521,
+      91360,
+      70
+    ],
+    "recorded": [
+      91360,
+      70
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      91360,
+      70
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-025",
+    "core_ms": 11.936699,
+    "forward_plus_q3_head_ms": 14.07537,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65604,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      7640,
+      12588,
+      8061
+    ],
+    "recorded": [
+      12588,
+      8061
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12588,
+      8061
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-025",
+    "core_ms": 14.500571,
+    "forward_plus_q3_head_ms": 16.672322,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65604,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      7640,
+      12588,
+      8061
+    ],
+    "recorded": [
+      12588,
+      8061
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12588,
+      8061
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-025",
+    "core_ms": 11.158928,
+    "forward_plus_q3_head_ms": 13.263169,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65604,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      7640,
+      12588,
+      8061
+    ],
+    "recorded": [
+      12588,
+      8061
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12588,
+      8061
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-026",
+    "core_ms": 14.28442,
+    "forward_plus_q3_head_ms": 16.443142,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65607,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22301,
+      94,
+      2619
+    ],
+    "recorded": [
+      94,
+      2619
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      94,
+      2619
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-026",
+    "core_ms": 10.859488,
+    "forward_plus_q3_head_ms": 12.960359,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65607,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22301,
+      94,
+      2619
+    ],
+    "recorded": [
+      94,
+      2619
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      94,
+      2619
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-026",
+    "core_ms": 11.792408,
+    "forward_plus_q3_head_ms": 13.94709,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65607,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22301,
+      94,
+      2619
+    ],
+    "recorded": [
+      94,
+      2619
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      94,
+      2619
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-027",
+    "core_ms": 10.984418,
+    "forward_plus_q3_head_ms": 13.07014,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65610,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41940,
+      19195,
+      666
+    ],
+    "recorded": [
+      19195,
+      666
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19195,
+      666
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-027",
+    "core_ms": 11.881188999999999,
+    "forward_plus_q3_head_ms": 14.04119,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65610,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41940,
+      19195,
+      666
+    ],
+    "recorded": [
+      19195,
+      666
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19195,
+      666
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-027",
+    "core_ms": 14.634331,
+    "forward_plus_q3_head_ms": 16.798342,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65610,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41940,
+      19195,
+      666
+    ],
+    "recorded": [
+      19195,
+      666
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19195,
+      666
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-028",
+    "core_ms": 11.889468,
+    "forward_plus_q3_head_ms": 13.99505,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65613,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      369,
+      11780,
+      84152
+    ],
+    "recorded": [
+      11780,
+      16423
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11780,
+      16423
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-028",
+    "core_ms": 14.28698,
+    "forward_plus_q3_head_ms": 16.448621,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65613,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      369,
+      11780,
+      41471
+    ],
+    "recorded": [
+      11780,
+      16423
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11780,
+      16423
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-028",
+    "core_ms": 11.064388,
+    "forward_plus_q3_head_ms": 13.109779,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65613,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      11780,
+      16423
+    ],
+    "recorded": [
+      11780,
+      16423
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11780,
+      16423
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-029",
+    "core_ms": 14.22404,
+    "forward_plus_q3_head_ms": 16.398962,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65616,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1074,
+      11686,
+      7465
+    ],
+    "recorded": [
+      11686,
+      7465
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11686,
+      7465
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-029",
+    "core_ms": 10.966948,
+    "forward_plus_q3_head_ms": 13.078989,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65616,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1074,
+      11686,
+      7465
+    ],
+    "recorded": [
+      11686,
+      7465
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11686,
+      7465
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-029",
+    "core_ms": 11.755979,
+    "forward_plus_q3_head_ms": 13.88831,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65616,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1074,
+      11686,
+      7465
+    ],
+    "recorded": [
+      11686,
+      7465
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11686,
+      7465
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-030",
+    "core_ms": 11.007968,
+    "forward_plus_q3_head_ms": 13.08001,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65619,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      126664,
+      23809,
+      14
+    ],
+    "recorded": [
+      23809,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14889
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-030",
+    "core_ms": 11.573218,
+    "forward_plus_q3_head_ms": 13.687479,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65619,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      126664,
+      23809,
+      14
+    ],
+    "recorded": [
+      23809,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14889
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-030",
+    "core_ms": 14.00379,
+    "forward_plus_q3_head_ms": 16.138852,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65619,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      126664,
+      23809,
+      14
+    ],
+    "recorded": [
+      23809,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14889
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-031",
+    "core_ms": 11.918169,
+    "forward_plus_q3_head_ms": 14.0631,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65620,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      14889,
+      14,
+      2207
+    ],
+    "recorded": [
+      14,
+      2207
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      23997
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-031",
+    "core_ms": 13.93208,
+    "forward_plus_q3_head_ms": 16.105502,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65620,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      14889,
+      14,
+      2207
+    ],
+    "recorded": [
+      14,
+      2207
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      23997
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-031",
+    "core_ms": 11.169278,
+    "forward_plus_q3_head_ms": 13.261959,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65620,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      14889,
+      14,
+      2207
+    ],
+    "recorded": [
+      14,
+      2207
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      23997
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-032",
+    "core_ms": 14.184201,
+    "forward_plus_q3_head_ms": 16.401512,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65622,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23997,
+      14,
+      2207
+    ],
+    "recorded": [
+      14,
+      2207
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      2207
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-032",
+    "core_ms": 10.984008,
+    "forward_plus_q3_head_ms": 13.06647,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65622,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23997,
+      14,
+      2207
+    ],
+    "recorded": [
+      14,
+      2207
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      2207
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-032",
+    "core_ms": 11.789559,
+    "forward_plus_q3_head_ms": 13.98225,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65622,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23997,
+      14,
+      2207
+    ],
+    "recorded": [
+      14,
+      2207
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      2207
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-033",
+    "core_ms": 11.100038,
+    "forward_plus_q3_head_ms": 13.217769,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65625,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      706,
+      14,
+      305
+    ],
+    "recorded": [
+      14,
+      305
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      29
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-033",
+    "core_ms": 11.917368,
+    "forward_plus_q3_head_ms": 14.05655,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65625,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      706,
+      14,
+      305
+    ],
+    "recorded": [
+      14,
+      305
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      29
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-033",
+    "core_ms": 14.13071,
+    "forward_plus_q3_head_ms": 16.295901,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65625,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      706,
+      14,
+      37154
+    ],
+    "recorded": [
+      14,
+      305
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      29
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-034",
+    "core_ms": 11.815778,
+    "forward_plus_q3_head_ms": 13.96839,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65626,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      29,
+      3920,
+      270
+    ],
+    "recorded": [
+      3920,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      52137
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-034",
+    "core_ms": 14.14548,
+    "forward_plus_q3_head_ms": 16.333961,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65626,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      29,
+      3920,
+      260
+    ],
+    "recorded": [
+      3920,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      52137
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-034",
+    "core_ms": 11.115058,
+    "forward_plus_q3_head_ms": 13.220089,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65626,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      29,
+      3920,
+      270
+    ],
+    "recorded": [
+      3920,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      52137
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-035",
+    "core_ms": 14.585211,
+    "forward_plus_q3_head_ms": 16.711992,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65627,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      52137,
+      3752,
+      1469
+    ],
+    "recorded": [
+      3752,
+      1469
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3752,
+      305
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-035",
+    "core_ms": 11.128688,
+    "forward_plus_q3_head_ms": 13.27428,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65627,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      52137,
+      3752,
+      1469
+    ],
+    "recorded": [
+      3752,
+      1469
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3752,
+      305
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-035",
+    "core_ms": 11.936758,
+    "forward_plus_q3_head_ms": 14.06964,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65627,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      52137,
+      3752,
+      5242
+    ],
+    "recorded": [
+      3752,
+      1469
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3752,
+      305
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-036",
+    "core_ms": 11.031818,
+    "forward_plus_q3_head_ms": 13.130229,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65629,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      305,
+      22665,
+      7027
+    ],
+    "recorded": [
+      22665,
+      7027
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22665,
+      7027
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-036",
+    "core_ms": 11.785938,
+    "forward_plus_q3_head_ms": 13.95826,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65629,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      305,
+      22665,
+      7027
+    ],
+    "recorded": [
+      22665,
+      7027
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22665,
+      7027
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-036",
+    "core_ms": 14.303751,
+    "forward_plus_q3_head_ms": 16.555942,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65629,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      305,
+      22665,
+      369
+    ],
+    "recorded": [
+      22665,
+      7027
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22665,
+      7027
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-037",
+    "core_ms": 11.716628,
+    "forward_plus_q3_head_ms": 13.81914,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65632,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      369,
+      70409,
+      6464
+    ],
+    "recorded": [
+      70409,
+      6464
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      6948
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-037",
+    "core_ms": 13.99236,
+    "forward_plus_q3_head_ms": 16.168011,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65632,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      369,
+      70409,
+      19195
+    ],
+    "recorded": [
+      70409,
+      6464
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      6948
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-037",
+    "core_ms": 11.175908,
+    "forward_plus_q3_head_ms": 13.313839,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65632,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      369,
+      70409,
+      6464
+    ],
+    "recorded": [
+      70409,
+      6464
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      6948
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-038",
+    "core_ms": 14.6476,
+    "forward_plus_q3_head_ms": 16.837652,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65633,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6948,
+      75240,
+      13697
+    ],
+    "recorded": [
+      75240,
+      13697
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      75240,
+      13697
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-038",
+    "core_ms": 11.170818,
+    "forward_plus_q3_head_ms": 13.262549,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65633,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6948,
+      75240,
+      13697
+    ],
+    "recorded": [
+      75240,
+      13697
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      75240,
+      13697
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-038",
+    "core_ms": 12.057839,
+    "forward_plus_q3_head_ms": 14.196,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65633,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6948,
+      75240,
+      13697
+    ],
+    "recorded": [
+      75240,
+      13697
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      75240,
+      13697
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-039",
+    "core_ms": 11.192588,
+    "forward_plus_q3_head_ms": 13.295909,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65636,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      14,
+      6042,
+      13697
+    ],
+    "recorded": [
+      6042,
+      13697
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22466
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-039",
+    "core_ms": 11.835428,
+    "forward_plus_q3_head_ms": 13.97249,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65636,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      14,
+      6042,
+      13697
+    ],
+    "recorded": [
+      6042,
+      13697
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22466
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-039",
+    "core_ms": 14.14462,
+    "forward_plus_q3_head_ms": 16.286372,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65636,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      14,
+      6042,
+      13697
+    ],
+    "recorded": [
+      6042,
+      13697
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22466
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-040",
+    "core_ms": 11.899338,
+    "forward_plus_q3_head_ms": 14.0312,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65637,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      22466,
+      56360,
+      14
+    ],
+    "recorded": [
+      28394,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      28394,
+      14
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-040",
+    "core_ms": 14.13616,
+    "forward_plus_q3_head_ms": 16.341842,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65637,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      22466,
+      56360,
+      14
+    ],
+    "recorded": [
+      28394,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      28394,
+      14
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-040",
+    "core_ms": 10.982738,
+    "forward_plus_q3_head_ms": 13.103879,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65637,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22466,
+      28394,
+      14
+    ],
+    "recorded": [
+      28394,
+      14
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      28394,
+      14
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-041",
+    "core_ms": 14.48148,
+    "forward_plus_q3_head_ms": 16.615972,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65640,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      60001,
+      14,
+      541
+    ],
+    "recorded": [
+      14,
+      469
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      541
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-041",
+    "core_ms": 11.108128,
+    "forward_plus_q3_head_ms": 13.243999,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65640,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      60001,
+      14,
+      469
+    ],
+    "recorded": [
+      14,
+      469
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      541
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-041",
+    "core_ms": 12.004898,
+    "forward_plus_q3_head_ms": 14.14574,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65640,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      60001,
+      14,
+      40040
+    ],
+    "recorded": [
+      14,
+      469
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      14,
+      541
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-042",
+    "core_ms": 10.967718,
+    "forward_plus_q3_head_ms": 13.076049,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65642,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      541,
+      7239,
+      3851
+    ],
+    "recorded": [
+      7239,
+      509
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7239,
+      1202
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-042",
+    "core_ms": 12.082138,
+    "forward_plus_q3_head_ms": 14.23205,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65642,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      541,
+      7239,
+      377
+    ],
+    "recorded": [
+      7239,
+      509
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7239,
+      1202
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-042",
+    "core_ms": 14.703251,
+    "forward_plus_q3_head_ms": 16.869142,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65642,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      541,
+      7239,
+      7640
+    ],
+    "recorded": [
+      7239,
+      509
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7239,
+      1202
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-043",
+    "core_ms": 12.051668,
+    "forward_plus_q3_head_ms": 14.18085,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65644,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      1202,
+      4935,
+      7640
+    ],
+    "recorded": [
+      5709,
+      4935
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22243
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-043",
+    "core_ms": 14.63913,
+    "forward_plus_q3_head_ms": 16.841212,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65644,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      1202,
+      5709,
+      7640
+    ],
+    "recorded": [
+      5709,
+      4935
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22243
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-043",
+    "core_ms": 11.162488,
+    "forward_plus_q3_head_ms": 13.25091,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65644,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      1202,
+      5709,
+      4935
+    ],
+    "recorded": [
+      5709,
+      4935
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      22243
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-044",
+    "core_ms": 14.40271,
+    "forward_plus_q3_head_ms": 16.592032,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65645,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22243,
+      7640,
+      94
+    ],
+    "recorded": [
+      7640,
+      94
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7640,
+      94
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-044",
+    "core_ms": 11.079958,
+    "forward_plus_q3_head_ms": 13.17015,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65645,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22243,
+      7640,
+      94
+    ],
+    "recorded": [
+      7640,
+      94
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7640,
+      94
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-044",
+    "core_ms": 11.741399,
+    "forward_plus_q3_head_ms": 13.94512,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65645,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22243,
+      7640,
+      94
+    ],
+    "recorded": [
+      7640,
+      94
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      7640,
+      94
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-045",
+    "core_ms": 11.061618,
+    "forward_plus_q3_head_ms": 13.164799,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65648,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2619,
+      2991,
+      49402
+    ],
+    "recorded": [
+      2991,
+      49402
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      23489
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-045",
+    "core_ms": 11.939179,
+    "forward_plus_q3_head_ms": 14.09044,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65648,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2619,
+      2991,
+      49402
+    ],
+    "recorded": [
+      2991,
+      49402
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      23489
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-045",
+    "core_ms": 14.29637,
+    "forward_plus_q3_head_ms": 16.471932,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65648,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2619,
+      2991,
+      49402
+    ],
+    "recorded": [
+      2991,
+      49402
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      23489
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-046",
+    "core_ms": 11.543628,
+    "forward_plus_q3_head_ms": 13.628509,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65649,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23489,
+      18585,
+      23332
+    ],
+    "recorded": [
+      18585,
+      23332
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      18585,
+      23332
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-046",
+    "core_ms": 14.48381,
+    "forward_plus_q3_head_ms": 16.649032,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65649,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23489,
+      18585,
+      23332
+    ],
+    "recorded": [
+      18585,
+      23332
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      18585,
+      23332
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-046",
+    "core_ms": 10.967387,
+    "forward_plus_q3_head_ms": 13.067799,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65649,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      23489,
+      18585,
+      23332
+    ],
+    "recorded": [
+      18585,
+      23332
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      18585,
+      23332
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-047",
+    "core_ms": 14.451581,
+    "forward_plus_q3_head_ms": 16.660202,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65652,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      666,
+      369,
+      14650
+    ],
+    "recorded": [
+      369,
+      11152
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      369,
+      4701
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-047",
+    "core_ms": 11.130058,
+    "forward_plus_q3_head_ms": 13.23382,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65652,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      666,
+      369,
+      11152
+    ],
+    "recorded": [
+      369,
+      11152
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      369,
+      4701
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-047",
+    "core_ms": 12.121778,
+    "forward_plus_q3_head_ms": 14.22837,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65652,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      666,
+      369,
+      14650
+    ],
+    "recorded": [
+      369,
+      11152
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      369,
+      4701
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-048",
+    "core_ms": 11.042158,
+    "forward_plus_q3_head_ms": 13.145259,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65654,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      4701,
+      70698,
+      288
+    ],
+    "recorded": [
+      70698,
+      288
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      70698,
+      294
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-048",
+    "core_ms": 11.960928,
+    "forward_plus_q3_head_ms": 14.07894,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65654,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      4701,
+      70698,
+      288
+    ],
+    "recorded": [
+      70698,
+      288
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      70698,
+      294
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-048",
+    "core_ms": 14.5476,
+    "forward_plus_q3_head_ms": 16.725732,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65654,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      4701,
+      70698,
+      288
+    ],
+    "recorded": [
+      70698,
+      288
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      70698,
+      294
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-049",
+    "core_ms": 11.992189,
+    "forward_plus_q3_head_ms": 14.17237,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65656,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      294,
+      23997,
+      17
+    ],
+    "recorded": [
+      23997,
+      17
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      23997,
+      17
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-049",
+    "core_ms": 14.11721,
+    "forward_plus_q3_head_ms": 16.279081,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "cold",
+    "position": 65656,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      294,
+      23997,
+      14
+    ],
+    "recorded": [
+      23997,
+      17
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      23997,
+      17
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-049",
+    "core_ms": 11.132518,
+    "forward_plus_q3_head_ms": 13.219099,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65656,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      294,
+      23997,
+      17
+    ],
+    "recorded": [
+      23997,
+      17
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      23997,
+      17
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-050",
+    "core_ms": 14.5139,
+    "forward_plus_q3_head_ms": 16.699441,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65659,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      3365,
+      42576,
+      1045
+    ],
+    "recorded": [
+      42576,
+      1045
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      42576,
+      1045
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-050",
+    "core_ms": 11.201658,
+    "forward_plus_q3_head_ms": 13.28286,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65659,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      3365,
+      42576,
+      1045
+    ],
+    "recorded": [
+      42576,
+      1045
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      42576,
+      1045
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-050",
+    "core_ms": 12.059759,
+    "forward_plus_q3_head_ms": 14.15007,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65659,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      3365,
+      42576,
+      1045
+    ],
+    "recorded": [
+      42576,
+      1045
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      42576,
+      1045
+    ]
+  },
+  {
+    "block": 2,
+    "case": "cold-051",
+    "core_ms": 11.225688,
+    "forward_plus_q3_head_ms": 13.296079,
+    "labels_censored": true,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65662,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      36056,
+      56,
+      14889
+    ],
+    "recorded": [
+      56,
+      14889
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      56
+    ]
+  },
+  {
+    "block": 3,
+    "case": "cold-051",
+    "core_ms": 12.130428,
+    "forward_plus_q3_head_ms": 14.27686,
+    "labels_censored": true,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65662,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      36056,
+      56,
+      14889
+    ],
+    "recorded": [
+      56,
+      14889
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      56
+    ]
+  },
+  {
+    "block": 5,
+    "case": "cold-051",
+    "core_ms": 14.731601,
+    "forward_plus_q3_head_ms": 16.869742,
+    "labels_censored": true,
+    "matches_recorded_proposals": true,
+    "phase": "cold",
+    "position": 65662,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      36056,
+      56,
+      14889
+    ],
+    "recorded": [
+      56,
+      14889
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      56
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-000",
+    "core_ms": 11.872529,
+    "forward_plus_q3_head_ms": 14.02927,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65672,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      35789,
+      11506,
+      270
+    ],
+    "recorded": [
+      11506,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11506,
+      538
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-000",
+    "core_ms": 14.19974,
+    "forward_plus_q3_head_ms": 16.344151,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65672,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      35789,
+      11506,
+      270
+    ],
+    "recorded": [
+      11506,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11506,
+      538
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-000",
+    "core_ms": 11.052938,
+    "forward_plus_q3_head_ms": 13.17693,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65672,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      35789,
+      11506,
+      270
+    ],
+    "recorded": [
+      11506,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11506,
+      538
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-001",
+    "core_ms": 14.581051,
+    "forward_plus_q3_head_ms": 16.836602,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65674,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      538,
+      270,
+      4412
+    ],
+    "recorded": [
+      270,
+      4412
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      270,
+      4184
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-001",
+    "core_ms": 11.094237,
+    "forward_plus_q3_head_ms": 13.213179,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65674,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      538,
+      270,
+      4412
+    ],
+    "recorded": [
+      270,
+      4412
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      270,
+      4184
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-001",
+    "core_ms": 11.796709,
+    "forward_plus_q3_head_ms": 13.95725,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65674,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      538,
+      270,
+      4412
+    ],
+    "recorded": [
+      270,
+      4412
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      270,
+      4184
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-002",
+    "core_ms": 11.030738,
+    "forward_plus_q3_head_ms": 13.186429,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65676,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      4184,
+      3554,
+      16
+    ],
+    "recorded": [
+      3554,
+      16
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      2136
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-002",
+    "core_ms": 11.864439,
+    "forward_plus_q3_head_ms": 13.98186,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "continued",
+    "position": 65676,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      4184,
+      2136,
+      270
+    ],
+    "recorded": [
+      3554,
+      16
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      2136
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-002",
+    "core_ms": 14.496051,
+    "forward_plus_q3_head_ms": 16.692062,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "continued",
+    "position": 65676,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      4184,
+      2136,
+      270
+    ],
+    "recorded": [
+      3554,
+      16
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      2136
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-003",
+    "core_ms": 11.803368,
+    "forward_plus_q3_head_ms": 13.95041,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "continued",
+    "position": 65677,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      2136,
+      2155,
+      734
+    ],
+    "recorded": [
+      2513,
+      678
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      2155
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-003",
+    "core_ms": 14.52203,
+    "forward_plus_q3_head_ms": 16.685042,
+    "labels_censored": false,
+    "matches_recorded_proposals": false,
+    "phase": "continued",
+    "position": 65677,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      2136,
+      2155,
+      734
+    ],
+    "recorded": [
+      2513,
+      678
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      2155
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-003",
+    "core_ms": 11.169308,
+    "forward_plus_q3_head_ms": 13.298019,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65677,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2136,
+      2513,
+      678
+    ],
+    "recorded": [
+      2513,
+      678
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      2155
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-004",
+    "core_ms": 14.47293,
+    "forward_plus_q3_head_ms": 16.667282,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65678,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2155,
+      734,
+      270
+    ],
+    "recorded": [
+      734,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      344
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-004",
+    "core_ms": 11.083877,
+    "forward_plus_q3_head_ms": 13.202069,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65678,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2155,
+      734,
+      270
+    ],
+    "recorded": [
+      734,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      344
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-004",
+    "core_ms": 11.841648,
+    "forward_plus_q3_head_ms": 13.97978,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65678,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      2155,
+      734,
+      270
+    ],
+    "recorded": [
+      734,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      344
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-005",
+    "core_ms": 11.028368,
+    "forward_plus_q3_head_ms": 13.13712,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65679,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      344,
+      270,
+      3530
+    ],
+    "recorded": [
+      270,
+      3530
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      270,
+      2591
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-005",
+    "core_ms": 11.779699,
+    "forward_plus_q3_head_ms": 13.91058,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65679,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      344,
+      270,
+      3530
+    ],
+    "recorded": [
+      270,
+      3530
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      270,
+      2591
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-005",
+    "core_ms": 14.37118,
+    "forward_plus_q3_head_ms": 16.558792,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65679,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      344,
+      270,
+      3530
+    ],
+    "recorded": [
+      270,
+      3530
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      270,
+      2591
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-006",
+    "core_ms": 11.825059,
+    "forward_plus_q3_head_ms": 13.94754,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65681,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2591,
+      294,
+      270
+    ],
+    "recorded": [
+      294,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      294,
+      270
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-006",
+    "core_ms": 14.405501,
+    "forward_plus_q3_head_ms": 16.586042,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65681,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2591,
+      294,
+      270
+    ],
+    "recorded": [
+      294,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      294,
+      270
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-006",
+    "core_ms": 10.996768,
+    "forward_plus_q3_head_ms": 13.08753,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65681,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      2591,
+      294,
+      270
+    ],
+    "recorded": [
+      294,
+      270
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      294,
+      270
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-007",
+    "core_ms": 14.34577,
+    "forward_plus_q3_head_ms": 16.525402,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65684,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      38237,
+      14,
+      15378
+    ],
+    "recorded": [
+      14,
+      15378
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      10451
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-007",
+    "core_ms": 11.280438,
+    "forward_plus_q3_head_ms": 13.44459,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65684,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      38237,
+      14,
+      15378
+    ],
+    "recorded": [
+      14,
+      15378
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      10451
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-007",
+    "core_ms": 12.164218,
+    "forward_plus_q3_head_ms": 14.35629,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65684,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      38237,
+      14,
+      15378
+    ],
+    "recorded": [
+      14,
+      15378
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      10451
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-008",
+    "core_ms": 11.084528,
+    "forward_plus_q3_head_ms": 13.187159,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65685,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      10451,
+      339,
+      372
+    ],
+    "recorded": [
+      339,
+      372
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      339,
+      36954
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-008",
+    "core_ms": 11.997038,
+    "forward_plus_q3_head_ms": 14.10738,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65685,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      10451,
+      339,
+      372
+    ],
+    "recorded": [
+      339,
+      372
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      339,
+      36954
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-008",
+    "core_ms": 14.37184,
+    "forward_plus_q3_head_ms": 16.473131,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65685,
+    "prefix_lower": 1,
+    "prefix_upper": 1,
+    "proposal": [
+      10451,
+      339,
+      372
+    ],
+    "recorded": [
+      339,
+      372
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      339,
+      36954
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-009",
+    "core_ms": 11.667888,
+    "forward_plus_q3_head_ms": 13.81762,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65687,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      36954,
+      372,
+      223
+    ],
+    "recorded": [
+      372,
+      223
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      372,
+      223
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-009",
+    "core_ms": 14.39191,
+    "forward_plus_q3_head_ms": 16.586131,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65687,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      36954,
+      372,
+      223
+    ],
+    "recorded": [
+      372,
+      223
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      372,
+      223
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-009",
+    "core_ms": 10.875798,
+    "forward_plus_q3_head_ms": 12.979119,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65687,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      36954,
+      372,
+      223
+    ],
+    "recorded": [
+      372,
+      223
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      372,
+      223
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-010",
+    "core_ms": 13.99117,
+    "forward_plus_q3_head_ms": 16.142731,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65690,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      19,
+      16,
+      455
+    ],
+    "recorded": [
+      16,
+      455
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      343
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-010",
+    "core_ms": 11.045798,
+    "forward_plus_q3_head_ms": 13.164869,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65690,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      19,
+      16,
+      455
+    ],
+    "recorded": [
+      16,
+      455
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      343
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-010",
+    "core_ms": 11.906848,
+    "forward_plus_q3_head_ms": 14.038579,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65690,
+    "prefix_lower": 0,
+    "prefix_upper": 0,
+    "proposal": [
+      19,
+      16,
+      455
+    ],
+    "recorded": [
+      16,
+      455
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      343
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-011",
+    "core_ms": 11.197948,
+    "forward_plus_q3_head_ms": 13.295569,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65691,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      343,
+      47626,
+      797
+    ],
+    "recorded": [
+      47626,
+      797
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      47626,
+      797
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-011",
+    "core_ms": 12.041348,
+    "forward_plus_q3_head_ms": 14.19414,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65691,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      343,
+      47626,
+      797
+    ],
+    "recorded": [
+      47626,
+      797
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      47626,
+      797
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-011",
+    "core_ms": 14.50938,
+    "forward_plus_q3_head_ms": 16.694582,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65691,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      343,
+      47626,
+      797
+    ],
+    "recorded": [
+      47626,
+      797
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      47626,
+      797
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-012",
+    "core_ms": 12.001178,
+    "forward_plus_q3_head_ms": 14.12654,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65694,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      455,
+      3818,
+      115704
+    ],
+    "recorded": [
+      3818,
+      115704
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3818,
+      115704
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-012",
+    "core_ms": 14.48149,
+    "forward_plus_q3_head_ms": 16.675382,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65694,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      455,
+      3818,
+      115704
+    ],
+    "recorded": [
+      3818,
+      115704
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3818,
+      115704
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-012",
+    "core_ms": 11.078438,
+    "forward_plus_q3_head_ms": 13.164339,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65694,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      455,
+      3818,
+      115704
+    ],
+    "recorded": [
+      3818,
+      115704
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      3818,
+      115704
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-013",
+    "core_ms": 14.6042,
+    "forward_plus_q3_head_ms": 16.783222,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65697,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      305,
+      1205,
+      851
+    ],
+    "recorded": [
+      1205,
+      851
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1205,
+      851
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-013",
+    "core_ms": 11.020198,
+    "forward_plus_q3_head_ms": 13.131059,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65697,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      305,
+      1205,
+      851
+    ],
+    "recorded": [
+      1205,
+      851
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1205,
+      851
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-013",
+    "core_ms": 11.800288,
+    "forward_plus_q3_head_ms": 14.02653,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65697,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      305,
+      1205,
+      851
+    ],
+    "recorded": [
+      1205,
+      851
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1205,
+      851
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-014",
+    "core_ms": 11.135698,
+    "forward_plus_q3_head_ms": 13.194739,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65700,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      5300,
+      2703,
+      271
+    ],
+    "recorded": [
+      2703,
+      271
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      2703,
+      271
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-014",
+    "core_ms": 12.055539,
+    "forward_plus_q3_head_ms": 14.16652,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65700,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      5300,
+      2703,
+      271
+    ],
+    "recorded": [
+      2703,
+      271
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      2703,
+      271
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-014",
+    "core_ms": 14.823581,
+    "forward_plus_q3_head_ms": 16.956952,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65700,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      5300,
+      2703,
+      271
+    ],
+    "recorded": [
+      2703,
+      271
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      2703,
+      271
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-015",
+    "core_ms": 11.685438,
+    "forward_plus_q3_head_ms": 13.82021,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65703,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      94,
+      5320,
+      27824
+    ],
+    "recorded": [
+      5320,
+      27824
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      5320,
+      27824
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-015",
+    "core_ms": 14.20115,
+    "forward_plus_q3_head_ms": 16.344921,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65703,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      94,
+      5320,
+      27824
+    ],
+    "recorded": [
+      5320,
+      27824
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      5320,
+      27824
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-015",
+    "core_ms": 11.093418,
+    "forward_plus_q3_head_ms": 13.176809,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65703,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      94,
+      5320,
+      27824
+    ],
+    "recorded": [
+      5320,
+      27824
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      5320,
+      27824
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-016",
+    "core_ms": 14.08359,
+    "forward_plus_q3_head_ms": 16.217091,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65706,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      1999,
+      436
+    ],
+    "recorded": [
+      1999,
+      436
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1999,
+      436
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-016",
+    "core_ms": 11.080327,
+    "forward_plus_q3_head_ms": 13.178449,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65706,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      1999,
+      436
+    ],
+    "recorded": [
+      1999,
+      436
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1999,
+      436
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-016",
+    "core_ms": 11.725118,
+    "forward_plus_q3_head_ms": 13.95177,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65706,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      1999,
+      436
+    ],
+    "recorded": [
+      1999,
+      436
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      1999,
+      436
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-017",
+    "core_ms": 10.912228,
+    "forward_plus_q3_head_ms": 12.9835,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65709,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41471,
+      369,
+      22374
+    ],
+    "recorded": [
+      369,
+      22374
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      369,
+      22374
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-017",
+    "core_ms": 11.981388,
+    "forward_plus_q3_head_ms": 14.11562,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65709,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41471,
+      369,
+      22374
+    ],
+    "recorded": [
+      369,
+      22374
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      369,
+      22374
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-017",
+    "core_ms": 14.406881,
+    "forward_plus_q3_head_ms": 16.572232,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65709,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41471,
+      369,
+      22374
+    ],
+    "recorded": [
+      369,
+      22374
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      369,
+      22374
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-018",
+    "core_ms": 11.996669,
+    "forward_plus_q3_head_ms": 14.12468,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65712,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      8977,
+      8883,
+      855
+    ],
+    "recorded": [
+      8883,
+      855
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      8883,
+      855
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-018",
+    "core_ms": 14.55128,
+    "forward_plus_q3_head_ms": 16.705871,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65712,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      8977,
+      8883,
+      855
+    ],
+    "recorded": [
+      8883,
+      855
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      8883,
+      855
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-018",
+    "core_ms": 11.218308,
+    "forward_plus_q3_head_ms": 13.32216,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65712,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      8977,
+      8883,
+      855
+    ],
+    "recorded": [
+      8883,
+      855
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      8883,
+      855
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-019",
+    "core_ms": 15.115421,
+    "forward_plus_q3_head_ms": 17.257442,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65715,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6521,
+      91360,
+      70
+    ],
+    "recorded": [
+      91360,
+      70
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      91360,
+      70
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-019",
+    "core_ms": 11.158568,
+    "forward_plus_q3_head_ms": 13.233159,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65715,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6521,
+      91360,
+      70
+    ],
+    "recorded": [
+      91360,
+      70
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      91360,
+      70
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-019",
+    "core_ms": 12.397669,
+    "forward_plus_q3_head_ms": 14.49754,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65715,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      6521,
+      91360,
+      70
+    ],
+    "recorded": [
+      91360,
+      70
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      91360,
+      70
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-020",
+    "core_ms": 11.120678,
+    "forward_plus_q3_head_ms": 13.18897,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65718,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      7640,
+      12588,
+      8061
+    ],
+    "recorded": [
+      12588,
+      8061
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12588,
+      8061
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-020",
+    "core_ms": 11.843828,
+    "forward_plus_q3_head_ms": 13.97593,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65718,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      7640,
+      12588,
+      8061
+    ],
+    "recorded": [
+      12588,
+      8061
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12588,
+      8061
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-020",
+    "core_ms": 14.14926,
+    "forward_plus_q3_head_ms": 16.312771,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65718,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      7640,
+      12588,
+      8061
+    ],
+    "recorded": [
+      12588,
+      8061
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      12588,
+      8061
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-021",
+    "core_ms": 11.642078,
+    "forward_plus_q3_head_ms": 13.75235,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65721,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22301,
+      94,
+      2619
+    ],
+    "recorded": [
+      94,
+      2619
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      94,
+      2619
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-021",
+    "core_ms": 14.18651,
+    "forward_plus_q3_head_ms": 16.344831,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65721,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22301,
+      94,
+      2619
+    ],
+    "recorded": [
+      94,
+      2619
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      94,
+      2619
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-021",
+    "core_ms": 10.874648,
+    "forward_plus_q3_head_ms": 13.00122,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65721,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      22301,
+      94,
+      2619
+    ],
+    "recorded": [
+      94,
+      2619
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      94,
+      2619
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-022",
+    "core_ms": 14.29113,
+    "forward_plus_q3_head_ms": 16.463881,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65724,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41940,
+      19195,
+      666
+    ],
+    "recorded": [
+      19195,
+      666
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19195,
+      666
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-022",
+    "core_ms": 10.826358,
+    "forward_plus_q3_head_ms": 12.918069,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65724,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41940,
+      19195,
+      666
+    ],
+    "recorded": [
+      19195,
+      666
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19195,
+      666
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-022",
+    "core_ms": 11.819479,
+    "forward_plus_q3_head_ms": 13.93289,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65724,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      41940,
+      19195,
+      666
+    ],
+    "recorded": [
+      19195,
+      666
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      19195,
+      666
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-023",
+    "core_ms": 11.034288,
+    "forward_plus_q3_head_ms": 13.142879,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65727,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      11780,
+      16423
+    ],
+    "recorded": [
+      11780,
+      16423
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11780,
+      16423
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-023",
+    "core_ms": 12.018299,
+    "forward_plus_q3_head_ms": 14.17954,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65727,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      11780,
+      16423
+    ],
+    "recorded": [
+      11780,
+      16423
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11780,
+      16423
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-023",
+    "core_ms": 14.14767,
+    "forward_plus_q3_head_ms": 16.310382,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65727,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      369,
+      11780,
+      16423
+    ],
+    "recorded": [
+      11780,
+      16423
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11780,
+      16423
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-024",
+    "core_ms": 11.998049,
+    "forward_plus_q3_head_ms": 14.12597,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65730,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1074,
+      11686,
+      7465
+    ],
+    "recorded": [
+      11686,
+      7465
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11686,
+      7465
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-024",
+    "core_ms": 14.51873,
+    "forward_plus_q3_head_ms": 16.679462,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65730,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1074,
+      11686,
+      7465
+    ],
+    "recorded": [
+      11686,
+      7465
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11686,
+      7465
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-024",
+    "core_ms": 11.051708,
+    "forward_plus_q3_head_ms": 13.132049,
+    "labels_censored": false,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65730,
+    "prefix_lower": 2,
+    "prefix_upper": 2,
+    "proposal": [
+      1074,
+      11686,
+      7465
+    ],
+    "recorded": [
+      11686,
+      7465
+    ],
+    "second_label_unknown": false,
+    "target_old_branch": [
+      11686,
+      7465
+    ]
+  },
+  {
+    "block": 5,
+    "case": "continued-025",
+    "core_ms": 14.13814,
+    "forward_plus_q3_head_ms": 16.328441,
+    "labels_censored": true,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65733,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      126664,
+      14889,
+      14
+    ],
+    "recorded": [
+      14889,
+      14
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      14889
+    ]
+  },
+  {
+    "block": 2,
+    "case": "continued-025",
+    "core_ms": 11.117898,
+    "forward_plus_q3_head_ms": 13.240919,
+    "labels_censored": true,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65733,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      126664,
+      14889,
+      14
+    ],
+    "recorded": [
+      14889,
+      14
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      14889
+    ]
+  },
+  {
+    "block": 3,
+    "case": "continued-025",
+    "core_ms": 12.163609,
+    "forward_plus_q3_head_ms": 14.30148,
+    "labels_censored": true,
+    "matches_recorded_proposals": true,
+    "phase": "continued",
+    "position": 65733,
+    "prefix_lower": 1,
+    "prefix_upper": 2,
+    "proposal": [
+      126664,
+      14889,
+      14
+    ],
+    "recorded": [
+      14889,
+      14
+    ],
+    "second_label_unknown": true,
+    "target_old_branch": [
+      14889
+    ]
+  }
+]
