@@ -8,7 +8,9 @@ struct DSparkDraftBlockProfile {
 };
 inline int dspark_effective_draft_block(int requested,const DSparkDraftBlockProfile&p) {
  if(requested==0||requested==p.checkpoint)return p.checkpoint;
- const bool qualified=p.checkpoint==5&&p.q_cap==3&&p.paged&&!p.adaptive&&!p.confidence&&
+ // Permit the existing paired confidence controller (minimum width two),
+ // or fixed width. A learned-only controller remains unqualified.
+ const bool qualified=p.checkpoint==5&&p.q_cap==3&&p.paged&&(p.adaptive==p.confidence)&&
      !p.sampling&&!p.approximate&&!p.cluster&&!p.full_snapshot&&!p.sequential&&!p.overlap&&
      p.reference_linear&&!p.reference_qat&&!p.input_rms;
  // Head padding reserves row0; q_cap-1 proposals consume core rows0..q_cap-2.

@@ -14,6 +14,7 @@
 #include <cmath>
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <tuple>
@@ -358,7 +359,12 @@ int main() {
     setenv("LUCE_DS4_TIMING", "1", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
-    setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
+    const bool paired_confidence = std::getenv("LUCE_DS4_ADAPTIVE_WIDTH") &&
+        std::string(std::getenv("LUCE_DS4_ADAPTIVE_WIDTH")) == "1" &&
+        std::getenv("LUCE_DS4_CONFIDENCE_WIDTH") &&
+        std::string(std::getenv("LUCE_DS4_CONFIDENCE_WIDTH")) == "1";
+    setenv("LUCE_DS4_ADAPTIVE_WIDTH", paired_confidence ? "1" : "0", 1);
+    setenv("LUCE_DS4_CONFIDENCE_WIDTH", paired_confidence ? "1" : "0", 1);
     setenv("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1", 1);
     setenv("LUCE_DS41_ENGRAM_SEED_READ_AHEAD", "1", 1);
     const bool draft_block_test=std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")!=nullptr;
@@ -406,6 +412,13 @@ int main() {
                 assert(text.find("[ds4-spec-summary]",summary+1)==std::string::npos);
                 assert(text.find("engram_wait_ms_per_round=",summary)!=std::string::npos);
                 assert(text.find("full_set_ex_wait_ms_per_round=",summary)!=std::string::npos);
+                if (draft_block_test && paired_confidence) {
+                    const std::string proof = "checkpoint=5 effective=" +
+                        std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")) + " q_cap=3 forwards=";
+                    const auto at=text.find(proof);assert(at!=std::string::npos);
+                    assert(std::strtoull(text.c_str()+at+proof.size(),nullptr,10)>0);
+                    assert(text.find("confidence (acceptance fallback)")!=std::string::npos);
+                }
                 std::fputs(text.c_str(),stderr);
                 std::puts("PASS production bridge telemetry reset, exception merge and one no-finish retirement report");
             }
