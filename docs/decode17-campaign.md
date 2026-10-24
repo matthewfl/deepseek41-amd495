@@ -26,8 +26,11 @@ now covers all 83 timed rounds, with no warmup/prefill kernels. Dense MXFP8
 kernels consume about 39–41 ms per round and expert FFN about 36–41 ms under
 instrumentation. These are diagnostic costs, not normal-serving rates. Current
 parallel work validates the production Engram split with an actual transaction
-rollback/replay oracle and screens persistent BF16 weights with F32 activations
-on the smaller dense matrices. The first split runtime test correctly failed
+rollback/replay oracle. The [persistent BF16/F32 vector screen](measurements/dense-static-shadow-2026-10-24/README.md)
+passed its numerical checks but regressed every one of 40 paired conditions;
+that alternative is rejected. The corrected marked Q4_K draft-only candidate
+will be screened against chronological native captures before any full-model
+trial. The first split runtime test correctly failed
 because its expected prefix path did not execute; it remains isolated pending
 an explanation and successful execution proof. Neither experiment is promoted
 or credited with an unmeasured gain.
