@@ -45,6 +45,7 @@ struct SeedHookTarget final:DSparkTargetOperations {
         assert(!active&&p==target->position());active=true;seed=token;seed_position=p;++starts;
         target->prefetch_seed(token,p);
     }
+    void prefetch_cohort(const int32_t *tokens,size_t count,int p)override {target->prefetch_cohort(tokens,count,p);}
     void cancel_seed()noexcept override {if(active){++drains;active=false;}target->cancel_seed();}
     bool verify(const std::vector<int32_t>&tokens,int p,std::vector<int32_t>&ids,std::vector<float>*logits,std::vector<float>&features)override {
         if(active){assert(!tokens.empty()&&tokens[0]==seed&&p==seed_position);++used;}

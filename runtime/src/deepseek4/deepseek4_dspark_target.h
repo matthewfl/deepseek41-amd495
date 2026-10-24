@@ -16,6 +16,7 @@ public:
     // storage retires; numerical execution and commit policy are unchanged.
     // Optional exact known-seed I/O only; no target/KV/history publication.
     virtual void prefetch_seed(int32_t, int) {}
+    virtual void prefetch_cohort(const int32_t *, size_t, int) {}
     virtual void cancel_seed() noexcept {}
     virtual void set_telemetry(DeepSeek4StepTelemetry *) {}
     virtual bool verify(const std::vector<int32_t> & tokens, int position,

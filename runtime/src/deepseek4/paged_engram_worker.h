@@ -237,7 +237,11 @@ class PagedEngramSeedRead {
     float *keys_;
     int32_t token_ = -1;
     int position_ = -1, slot_ = -1;
-    bool active_ = false;
+    bool active_ = false, cohort_ = false;
+    std::array<int32_t,5> cohort_tokens_{};
+    size_t cohort_count_=0;
+    uint64_t pending_read_us_=0,pending_wait_us_=0;
+    uint64_t cohort_started_=0,cohort_reused_=0,seed_join_wait_us_=0;
     uint64_t started_=0,reused_=0,mismatches_=0,failed_=0,cancelled_=0;
 public:
     PagedEngramSeedRead(std::shared_ptr<PagedEngramWorker> worker,
@@ -245,9 +249,10 @@ public:
         std::shared_ptr<DeepSeek4EngramReadScratch> reader,float *keys)
         :worker_(std::move(worker)),owner_(std::move(owner)),reader_(std::move(reader)),keys_(keys){}
     ~PagedEngramSeedRead(){cancel();if(started_)std::fprintf(stderr,
-        "[ds41-engram-seed-summary] started=%llu reused=%llu mismatches=%llu failed=%llu cancelled=%llu\n",
+        "[ds41-engram-seed-summary] started=%llu reused=%llu mismatches=%llu failed=%llu cancelled=%llu cohort_started=%llu cohort_reused=%llu cohort_seed_join_wait_us=%llu\n",
         (unsigned long long)started_,(unsigned long long)reused_,(unsigned long long)mismatches_,
-        (unsigned long long)failed_,(unsigned long long)cancelled_);}
+        (unsigned long long)failed_,(unsigned long long)cancelled_,
+        (unsigned long long)cohort_started_,(unsigned long long)cohort_reused_,(unsigned long long)seed_join_wait_us_);}
     uint64_t reused()const{return reused_;}
     bool start(std::shared_ptr<const DeepSeek4EngramRuntime> runtime,
         const DeepSeek4EngramTokens &before,int32_t token,int position,int slot) {
@@ -265,6 +270,7 @@ public:
     const float *take(const DeepSeek4EngramRuntime *runtime,
         const DeepSeek4EngramTokens &before,int32_t token,int position,int slot,
         uint64_t *read_us=nullptr,uint64_t *wait_us=nullptr) {
+        if(cohort_){cancel();return nullptr;}
         if(!active_)return nullptr;
         const bool same=runtime_.get()==runtime&&token_==token&&position_==position&&slot_==slot&&
             std::memcmp(&before_,&before,sizeof(before))==0;
@@ -273,9 +279,50 @@ public:
         if(!ok)++failed_;else if(!same)++mismatches_;else ++reused_;
         return same&&ok?keys_:nullptr;
     }
+    bool matches_cohort(const DeepSeek4EngramRuntime *runtime,
+        const DeepSeek4EngramTokens &before,const int32_t *tokens,size_t count,int position,int slot) const {
+        return active_&&cohort_&&runtime_.get()==runtime&&position_==position&&slot_==slot&&
+            count==cohort_count_&&tokens&&std::equal(tokens,tokens+count,cohort_tokens_.begin())&&
+            std::memcmp(&before_,&before,sizeof(before))==0;
+    }
+    bool start_cohort(std::shared_ptr<const DeepSeek4EngramRuntime> runtime,
+        const DeepSeek4EngramTokens &before,const int32_t *tokens,size_t count,int position,int slot) {
+        if(!runtime||!tokens||!count||count>5||reader_->max_tokens<count||slot<0||position<0||
+           position>INT_MAX-int(count-1))return false;
+        uint64_t seed_read=0,seed_wait=0;
+        const float *first=take(runtime.get(),before,tokens[0],position,slot,&seed_read,&seed_wait);
+        pending_read_us_=seed_read;pending_wait_us_=0;
+        // This wait occurs before full_set. Keep its own aggregate so the
+        // existing full_set-minus-consumer-wait timing remains meaningful.
+        seed_join_wait_us_+=seed_wait;
+        before_=before;runtime_=std::move(runtime);position_=position;slot_=slot;
+        std::copy_n(tokens,count,cohort_tokens_.begin());cohort_count_=count;
+        std::array<int64_t,5>positions{};std::array<int32_t,5>slots{};
+        for(size_t i=0;i<count;++i)positions[i]=position+int(i);
+        // First span retains the completed seed; initialization cannot overwrite it.
+        float *payload=keys_+size_t(runtime_->n_layers())*runtime_->key_floats();
+        active_=worker_->start(runtime_,owner_,reader_,payload,
+            size_t(runtime_->n_layers())*count*runtime_->key_floats(),&before_,1,
+            cohort_tokens_.data(),positions.data(),slots.data(),count,first);
+        cohort_=active_;if(active_)++cohort_started_;else runtime_.reset();
+        return active_;
+    }
+    bool finish_cohort(DeepSeek4EngramTokens &history,float *destination,size_t floats,
+        uint64_t *read_us=nullptr,uint64_t *wait_us=nullptr,std::string *error=nullptr) {
+        if(!active_||!cohort_||!destination||
+           floats!=size_t(runtime_->n_layers())*cohort_count_*runtime_->key_floats())return false;
+        DeepSeek4EngramTokens after;
+        const bool ok=worker_->finish(&after,1,&pending_read_us_,&pending_wait_us_,error);
+        if(read_us)*read_us+=pending_read_us_;
+        if(wait_us)*wait_us+=pending_wait_us_;
+        if(ok){std::copy_n(keys_+size_t(runtime_->n_layers())*runtime_->key_floats(),floats,destination);
+            history=after;++cohort_reused_;}
+        active_=cohort_=false;runtime_.reset();pending_read_us_=pending_wait_us_=0;
+        return ok;
+    }
     void cancel() noexcept {
         if(active_){++cancelled_;try{worker_->finish();}catch(...){std::terminate();}}
-        active_=false;runtime_.reset();
+        active_=cohort_=false;runtime_.reset();pending_read_us_=pending_wait_us_=0;
     }
 };
 } // namespace luce::common

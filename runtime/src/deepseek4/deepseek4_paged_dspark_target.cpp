@@ -98,6 +98,10 @@ void DeepSeek4PagedDSparkTarget::prefetch_seed(int32_t token,int expected_positi
     if(!round_ && !poisoned_ && current_slot() && expected_position==position())
         (void)deepseek4_paged_engram_prefetch_seed(backend_,weights_,cache_,token,expected_position,slot_);
 }
+void DeepSeek4PagedDSparkTarget::prefetch_cohort(const int32_t *tokens,size_t count,int expected_position) {
+    if(!round_ && !poisoned_ && current_slot() && expected_position==position())
+        (void)deepseek4_paged_engram_prefetch_cohort(weights_,cache_,tokens,count,expected_position,slot_);
+}
 void DeepSeek4PagedDSparkTarget::cancel_seed() noexcept {
     deepseek4_paged_engram_cancel_seed(cache_);
 }

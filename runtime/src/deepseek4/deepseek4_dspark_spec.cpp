@@ -2111,6 +2111,10 @@ void DSparkSerialSession::Impl::numerical_round() {
                 break;
             }
         }
+        // All proposal IDs and the final width are now known. Overlap exact
+        // Engram reads with target checkpoint/embedding/graph preparation.
+        if(target_operations && !forcing && spec_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD"))
+            target_operations->prefetch_cohort(draft_tok.data(),draft_tok.size(),pos);
         const int q = (int) draft_tok.size();   // seed + candidates
         if (q >= 0 && q <= q_cap) width_steps[(size_t) q]++;
         tm_head += spec_ms_since(t0);

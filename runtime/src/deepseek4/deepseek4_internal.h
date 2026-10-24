@@ -900,6 +900,8 @@ class DeepSeek4PagedObservationTransaction;
 // Optional CPU-only seed read into one admitted per-runtime payload.
 bool deepseek4_paged_engram_prefetch_seed(ggml_backend_t,const DeepSeek4Weights&,
     DeepSeek4PagedCache&,int32_t token,int position,int slot);
+bool deepseek4_paged_engram_prefetch_cohort(const DeepSeek4Weights &,
+    DeepSeek4PagedCache &,const int32_t *,size_t,int,int);
 void deepseek4_paged_engram_cancel_seed(DeepSeek4PagedCache&) noexcept;
 
 bool deepseek4_paged_gathered_step(

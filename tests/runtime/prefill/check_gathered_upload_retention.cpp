@@ -90,12 +90,12 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
     auto worker=pinned_shared_owner<PagedEngramWorker>(pool);
     {
     NumericUploadLayout seed_layout;
-    seed_layout.keys=2*runtime.key_floats();
-    seed_layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);
+    seed_layout.keys=12*runtime.key_floats();
+    seed_layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(5,2,24);
     auto seed_ticket=binding.reserve(ggml_cuda_workspace_page_charge(seed_layout.bytes()),ggml_cuda_workspace_kind::HostGraphBuffer);
     auto seed_owner=PinnedGraphMetadata::create(pool,seed_layout.bytes(),std::move(seed_ticket));
     NumericUploadLayout::Views seed_views;seed_layout.bind(seed_owner->data(),&seed_views);
-    auto seed_reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,seed_owner,seed_views.reader,seed_layout.reader_bytes,1,2,24);
+    auto seed_reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,seed_owner,seed_views.reader,seed_layout.reader_bytes,5,2,24);
     PagedEngramSeedRead seed(worker,seed_owner,seed_reader,seed_views.keys.data());
     // Independent serial oracle across wraparound. The known seed is read
     // first without publishing history, then the SAME worker merges the
@@ -154,6 +154,70 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
     assert(worker->finish(&mismatch,1));assert(!std::memcmp(full.data(),views.keys.data(),full.size()*sizeof(float)));
     assert(!std::memcmp(&mismatch,&oracle,sizeof(oracle)));
     assert(seed.reused()==97);
+    // Early exact cohorts retain private history until the old consumer point.
+    for(int position:{3,63})for(int q:{1,2,3,4,5}) {
+      DeepSeek4EngramTokens history,oracle;
+      for(int i=0;i<3;++i){history.put(position-3+i,10+i);oracle.put(position-3+i,10+i);}
+      const auto before=history;int32_t tokens[5]{7,8,9,10,11};
+      std::vector<float>expected(size_t(2*q)*runtime.key_floats()),output(expected.size());
+      assert(runtime.prepare(oracle,tokens,position,q,expected.data(),&error));
+      assert(seed.start(runtime_owner,history,tokens[0],position,1));
+      assert(seed.start_cohort(runtime_owner,history,tokens,q,position,1));
+      assert(seed.matches_cohort(&runtime,history,tokens,q,position,1));
+      assert(!seed.matches_cohort(&runtime,history,tokens,q,position,0));
+      assert(!seed.matches_cohort(&runtime,history,tokens,q,position+1,1));
+      auto changed=history;changed.put(position-1,88);
+      assert(!seed.matches_cohort(&runtime,changed,tokens,q,position,1));
+      auto different=std::array<int32_t,5>{7,8,9,10,11};different[q-1]++;
+      assert(!seed.matches_cohort(&runtime,history,different.data(),q,position,1));
+      assert(!std::memcmp(&history,&before,sizeof(history)));
+      assert(seed.finish_cohort(history,output.data(),output.size()));
+      assert(output==expected && !std::memcmp(&history,&oracle,sizeof(history)));
+      assert(worker->completed_read_calls()==size_t(q==1?0:2));
+      assert(seed.start(runtime_owner,before,tokens[0],position,1));
+      assert(seed.start_cohort(runtime_owner,before,tokens,q,position,1));seed.cancel();seed.cancel();
+      assert(!seed.matches_cohort(&runtime,before,tokens,q,position,1));
+    }
+    // A mismatched early cohort drains and the ordinary late path stays exact.
+    {
+      DeepSeek4EngramTokens history,oracle;int32_t tokens[3]{7,8,9};
+      int64_t pp[3]{0,1,2};int32_t slots[3]{};
+      std::vector<float>expected(6*runtime.key_floats());
+      assert(runtime.prepare(oracle,tokens,0,3,expected.data(),&error));
+      assert(seed.start(runtime_owner,history,tokens[0],0,0));
+      assert(seed.start_cohort(runtime_owner,history,tokens,3,0,0));
+      assert(!seed.take(&runtime,history,99,0,0));
+      assert(worker->start(runtime_owner,owner,reader,views.keys.data(),expected.size(),&history,1,tokens,pp,slots,3));
+      assert(worker->finish(&history,1));
+      assert(!std::memcmp(expected.data(),views.keys.data(),expected.size()*4));
+      assert(!std::memcmp(&history,&oracle,sizeof(history)));
+    }
+    // Failure of an early cohort cannot publish its history or output payload.
+    {
+      DeepSeek4EngramTokens history;const auto before=history;int32_t tokens[3]{7,8,9};
+      std::vector<float>output(6*runtime.key_floats(),-123.f);const auto unchanged=output;
+      for(int row=0;row<264;++row)assert(pwrite(corrupt_fd,&bad,1,off_t(row)*264)==1);
+      assert(seed.start(runtime_owner,history,tokens[0],0,0));
+      assert(seed.start_cohort(runtime_owner,history,tokens,3,0,0));
+      assert(!seed.finish_cohort(history,output.data(),output.size()));
+      assert(output==unchanged && !std::memcmp(&history,&before,sizeof(history)));
+      for(int row=0;row<264;++row){uint8_t code=uint8_t(row%120);assert(pwrite(corrupt_fd,&code,1,off_t(row)*264)==1);}
+    }
+    // Compare the same real reader with a synthetic independent setup interval.
+    // This demonstrates overlap mechanics, not a production I/O forecast.
+    for(bool early:{false,true}) {
+      DeepSeek4EngramTokens history;int32_t tokens[3]{7,8,9};
+      std::vector<float>output(6*runtime.key_floats());
+      assert(seed.start(runtime_owner,history,tokens[0],0,0));
+      if(early)assert(seed.start_cohort(runtime_owner,history,tokens,3,0,0));
+      std::this_thread::sleep_for(std::chrono::milliseconds(3));
+      if(!early)assert(seed.start_cohort(runtime_owner,history,tokens,3,0,0));
+      uint64_t read_us=0,wait_us=0;
+      assert(seed.finish_cohort(history,output.data(),output.size(),&read_us,&wait_us));
+      std::printf("DIAGNOSTIC cohort setup_us=3000 early=%d read_us=%llu exposed_wait_us=%llu\n",
+          int(early),(unsigned long long)read_us,(unsigned long long)wait_us);
+    }
+
     }
     // Independent serial prepare oracle: batching must preserve numerical
     // bytes and ring history across wraparound, not just return success.

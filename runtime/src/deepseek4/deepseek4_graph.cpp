@@ -8897,11 +8897,12 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         uploads.gather = add(uploads.gather, 262143) / 262144 * 262144;
         uploads.reader_bytes = uploads.keys ? DeepSeek4EngramReadScratch::required_bytes(5, 2, 24) : 0;
         result.upload = page(uploads.bytes());
-        // One optional seed payload/reader per serialized runtime, not per
-        // graph. Retained through the MTP/verify interval inside this budget.
+        // One optional seed+early-cohort payload/reader per serialized runtime,
+        // not per graph. Disjoint key spans retain one seed plus five rows;
+        // the same max-five reader/worker serves both jobs.
         if(uploads.keys && ds4_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD")) {
-            NumericUploadLayout seed;seed.keys=2*24*256;
-            seed.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);
+            NumericUploadLayout seed;seed.keys=2*6*24*256;
+            seed.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(5,2,24);
             result.mandatory_bytes=add(result.mandatory_bytes,page(seed.bytes()));
         }
         result.upload_replacement_overlap = result.upload;
@@ -11238,14 +11239,14 @@ bool deepseek4_paged_engram_prefetch_seed(ggml_backend_t backend,const DeepSeek4
         auto pool=w.adaptive_runtime->owner_metadata_pool();
         if(!rt->engram_worker)rt->engram_worker=pinned_shared_owner<PagedEngramWorker>(pool);
         if(!rt->engram_seed){
-            NumericUploadLayout layout;layout.keys=2*24*256;
-            layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);
+            NumericUploadLayout layout;layout.keys=2*6*24*256;
+            layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(5,2,24);
             const size_t bytes=layout.bytes();
             auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
             if(!ticket)return false;
             auto owner=PinnedGraphMetadata::create(pool,bytes,std::move(ticket));
             NumericUploadLayout::Views views;layout.bind(owner->data(),&views);
-            auto reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,owner,views.reader,layout.reader_bytes,1,2,24);
+            auto reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,owner,views.reader,layout.reader_bytes,5,2,24);
             rt->engram_seed=pinned_shared_owner<PagedEngramSeedRead>(pool,rt->engram_worker,owner,reader,views.keys.data());
         }
         return rt->engram_seed->start(w.engram_runtime,cache.engram_tokens[size_t(slot)],token,position,slot);
@@ -11257,6 +11258,18 @@ bool deepseek4_paged_engram_prefetch_seed(ggml_backend_t backend,const DeepSeek4
     (void)backend;(void)w;(void)cache;(void)token;(void)position;(void)slot;
 #endif
     return false;
+}
+
+bool deepseek4_paged_engram_prefetch_cohort(const DeepSeek4Weights &w,
+    DeepSeek4PagedCache &cache,const int32_t *tokens,size_t count,int position,int slot) {
+    auto *rt=static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
+    if(!rt||!rt->engram_seed||!tokens||count<1||count>5||slot<0||
+       size_t(slot)>=cache.engram_tokens.size())return false;
+    for(size_t i=0;i<count;++i)if(tokens[i]<0||tokens[i]>=w.n_vocab)return false;
+    try{return rt->engram_seed->start_cohort(w.engram_runtime,cache.engram_tokens[size_t(slot)],
+        tokens,count,position,slot);}
+    catch(const std::exception &error){rt->engram_seed->cancel();
+        std::fprintf(stderr,"[ds41-engram-cohort] unavailable: %s; using late cohort read\n",error.what());return false;}
 }
 
 void deepseek4_release_paged_gathered_runtime(DeepSeek4PagedCache & cache) {
@@ -11669,6 +11682,7 @@ bool deepseek4_paged_gathered_step(
     // snapshots and admitted payload leases; early returns drain without
     // publishing histories or allowing upload scratch to be recycled.
     PagedEngramWorker *engram_job=nullptr;
+    PagedEngramSeedRead *early_cohort=nullptr;
     if(ex->engram_keys&&pinned_upload) {
         if(cache.engram_tokens.size()!=cache.plan.slots)return false;
         try {
@@ -11678,13 +11692,16 @@ bool deepseek4_paged_gathered_step(
             bool consecutive=slots[0]>=0;
             for(uint32_t lane=1;lane<lanes;++lane)
                 consecutive=consecutive&&slots[lane]==slots[0]&&positions[lane]==positions[0]+lane;
-            if(rt->engram_seed) {
+            if(consecutive && rt->engram_seed && rt->engram_seed->matches_cohort(w.engram_runtime.get(),
+                cache.engram_tokens[size_t(slots[0])],token_ids,lanes,int(positions[0]),slots[0]))
+                early_cohort=rt->engram_seed.get();
+            if(rt->engram_seed && !early_cohort) {
                 if(consecutive)seed_keys=rt->engram_seed->take(w.engram_runtime.get(),
                     cache.engram_tokens[size_t(slots[0])],token_ids[0],int(positions[0]),slots[0],
                     telemetry?&telemetry->engram_read_us:nullptr,telemetry?&telemetry->engram_wait_us:nullptr);
                 else rt->engram_seed->cancel();
             }
-            if(!engram_job->start(w.engram_runtime,ex->pinned_upload_owner,ex->pinned_upload_reader,
+            if(!early_cohort && !engram_job->start(w.engram_runtime,ex->pinned_upload_owner,ex->pinned_upload_reader,
                 ex->pinned_upload.keys.data(),ex->pinned_upload.keys.size(),cache.engram_tokens.data(),cache.engram_tokens.size(),
                 token_ids,positions,slots,lanes,seed_keys))return false;
         }catch(const std::exception&error){std::fprintf(stderr,"[ds41-paged-engram] worker admission failed: %s\n",error.what());return false;}
@@ -11833,8 +11850,13 @@ bool deepseek4_paged_gathered_step(
     // Publish chronological slot histories only after a successful worker read.
     if(engram_job) {
         std::string error;
-        if(!engram_job->finish(cache.engram_tokens.data(),cache.engram_tokens.size(),
-            telemetry?&telemetry->engram_read_us:nullptr,telemetry?&telemetry->engram_wait_us:nullptr,&error)) {
+        const bool read_ok=early_cohort
+            ? early_cohort->finish_cohort(cache.engram_tokens[size_t(slots[0])],ex->pinned_upload.keys.data(),
+                ex->pinned_upload.keys.size(),telemetry?&telemetry->engram_read_us:nullptr,
+                telemetry?&telemetry->engram_wait_us:nullptr,&error)
+            : engram_job->finish(cache.engram_tokens.data(),cache.engram_tokens.size(),
+                telemetry?&telemetry->engram_read_us:nullptr,telemetry?&telemetry->engram_wait_us:nullptr,&error);
+        if(!read_ok) {
             std::fprintf(stderr,"[ds41-paged-engram] read failed: %s\n",error.c_str());return false;
         }
         ds4_fv_set(ex->engram_keys,ex->pinned_upload.keys.data(),sizeof(float)*ex->pinned_upload.keys.size());
