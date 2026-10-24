@@ -1,0 +1,15 @@
+correct cohort=0 q=1 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+timing q=1 pressure=0 samples=31 dot_median_ms=0.515200973 pop_median_ms=0.521844983 saving_ms=-0.006644011 includes_quantization=1
+timing q=1 pressure=1 samples=31 dot_median_ms=0.658360004 pop_median_ms=0.663240016 saving_ms=-0.004880011 includes_quantization=1
+correct cohort=0 q=2 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+timing q=2 pressure=0 samples=31 dot_median_ms=0.683719993 pop_median_ms=0.725800991 saving_ms=-0.042080998 includes_quantization=1
+timing q=2 pressure=1 samples=31 dot_median_ms=0.735279977 pop_median_ms=0.756841004 saving_ms=-0.021561027 includes_quantization=1
+correct cohort=0 q=3 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+timing q=3 pressure=0 samples=31 dot_median_ms=0.878440976 pop_median_ms=0.935640991 saving_ms=-0.057200015 includes_quantization=1
+timing q=3 pressure=1 samples=31 dot_median_ms=0.868040979 pop_median_ms=0.910281003 saving_ms=-0.042240024 includes_quantization=1
+correct cohort=1 q=1 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+correct cohort=1 q=2 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+correct cohort=1 q=3 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+correct cohort=2 q=1 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+correct cohort=2 q=2 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
+correct cohort=2 q=3 full_scores_bitexact=1 quant_bytes_bitexact=1 scale_sum_bitexact=1
