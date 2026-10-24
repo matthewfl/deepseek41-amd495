@@ -52,8 +52,8 @@ leaf. The offline screen is documented separately in
 The full native server build and integrated CPU policy test passed at`0026d5c`.
 The actual paged serving-session fixture passed with requested block0,3,4 and5
 in four separate processes. Smaller-block logs confirm checkpoint5/effective3
-(or4), q_cap3, qualified1 and nonzero completed forward counts. The A/B/A graph
-shape test verifies2→3→4→5→2 output extents, finite values, repeat determinism and
+(or4), q_cap3, qualified1 and nonzero completed forward counts. The original A/B/A graph
+shape test verified3→4→5→3 output extents, finite values, repeat determinism and
 unchanged checkpoint metadata. Existing acceptance/rejection, q1 fallback,
 continuation, cancellation and interleaved-slot checks also passed.
 
@@ -66,3 +66,20 @@ native replacement and route normalization remain off.
 The minimum q3 block is2: the head skips its padded dummy row, then consumes
 core rows0and1 for two proposals. This changes only the existing strict-q3
 guard bound from block>=qcap to block>=qcap-1; no additional mode qualifies.
+
+## Integrated two-state validation (2026-10-24)
+
+At aab06a2 the coordinated server build, CPU guard test, and actual HIP paged
+session with requested2 passed. The maintained fixture checks cache transitions
+2→3→4→5→2, repeated2 determinism and unchanged checkpoint5 metadata.
+Session logs contain qualified checkpoint5/effective2/qcap3 configuration and
+nonzero actual forward summaries, including normal lifecycle and fallback tests.
+Logs: `~/.cache/ds41-runs/block2-integrated-session.log` and
+`block2-head-integrated-build.log`. The integrated shortlist-confidence GPU
+fixture also passed (`head-confidence-integrated.log`); this does not enable
+adaptive/confidence width in the smaller-block guard.
+
+The next full-model run captures actual cold/continued draft states and token
+traces. It is diagnostic-only, excluded from headline throughput qualification.
+OS power profile is user-confirmed balanced; chassis P-MODE is unknown and
+unchanged. Both settings must remain unchanged for comparisons.
