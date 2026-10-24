@@ -93,9 +93,10 @@ MtpGraphWorkingSet size_mtp_graph_working_set(const PreparedDSparkDescriptors &p
             retain_scratch(result, result.greedy_head, greedy.kernel_scratch, "greedy head");
             ++result.head_shapes;
         }
-        if (packed) for (int shortlist : {1024, 4096}) {
+        if (packed) for (int confidence = 0; confidence <= int(have_confidence); ++confidence)
+          for (int shortlist : {1024, 4096}) {
             const auto estimate = dspark_size_head_graph(shim, target_output, count,
-                DSparkHeadGraphMode::greedy_chain, false, false, buffer_type, packed, shortlist);
+                DSparkHeadGraphMode::greedy_chain, confidence != 0, false, buffer_type, packed, shortlist);
             retain(result.greedy_head, estimate.arena_bytes, estimate.metadata_bytes, estimate.pinned_stage_bytes);
             retain_scratch(result, result.greedy_head, estimate.kernel_scratch, "greedy shortlist head");
             ++result.head_shapes;

@@ -1,5 +1,7 @@
 # Production MTP biased-shortlist qualification
 
+Later scalar-confidence compatibility is documented in [the confidence follow-up](../shortlist-confidence-2026-10-24/README.md); the exclusions and fallback measurements below describe the original qualification.
+
 Opt-in `LUCE_DS41_DRAFT_VOCAB_CANDIDATES=1024` or4096; default0. It shares the
 target's existing immutable packed vocabulary and original BF16 head. No new
 checkpoint, weight owner, target arithmetic, verifier acceptance threshold or

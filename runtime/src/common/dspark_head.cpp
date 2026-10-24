@@ -410,7 +410,7 @@ bool build_markov_chain_graph(const DraftWeights & dw,
     ggml_set_input(out.inp_seed);
 
     const bool shortlist = packed_vocab && vocab_candidates > 0 && !first_corrected &&
-        !corrected_are_outputs && !confidence_are_outputs && !logit_margin_are_outputs;
+        !corrected_are_outputs && !logit_margin_are_outputs;
     out.base = shortlist ? nullptr : ggml_mul_mat(out.ctx, lm_head, out.inp_hidden);
     if (first_corrected > 0) {
         // The uncorrected rows are read back by the caller.
@@ -615,9 +615,9 @@ bool dspark_markov_correct_greedy_chain_fused(const DraftWeights & dw,
     const int hdim   = dw.n_embd;
     const int n_cand = q_len - 1;
 
-    // Only ID-only greedy proposals may use a shortlist. Unsupported modes
-    // retain the full vocabulary path and its original outputs.
-    if (confidence_out || logit_margin_out || !packed_vocab ||
+    // Greedy ID proposals may also emit scalar confidence from hidden/Markov
+    // features. Margins/full logits still require the original full head.
+    if (logit_margin_out || !packed_vocab ||
         (vocab_candidates != 1024 && vocab_candidates != 4096) ||
         lm_head->type != GGML_TYPE_BF16 || lm_head->ne[0] != 5120 ||
         !ggml_is_contiguous(lm_head) || vocab_candidates > lm_head->ne[1] ||

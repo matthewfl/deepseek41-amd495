@@ -74,7 +74,7 @@ int main(int argc,char**argv){try{
    std::fprintf(stderr,"synthetic mismatch q=%d candidates=%d output_mode=%d depth=%zu expected=%d got=%d\n",q,k,output_mode,i,int(i%2?vocab-1:17),ids[i]);
    require(false,"biased selection/rerank and ordered IDs");
   }
-  if(output_mode==2){require(c.size()==size_t(q-1),"confidence fallback outputs");for(float x:c)require(x==0.5f,"confidence value");}
+  if(output_mode==2){require(c.size()==size_t(q-1),"confidence outputs");for(float x:c)require(x==0.5f,"confidence value");}
  };
  if(batch) {
   using json=nlohmann::json;
@@ -180,7 +180,7 @@ int main(int argc,char**argv){try{
    for(int i=0;i<q;++i)std::printf("%s%d",i?",":"",gold[i]);std::printf("],\"proposal\":[");for(int i=0;i<q;++i)std::printf("%s%d",i?",":"",ids[i]);std::puts("]}");
    // Output requirements force the original full-head path.
    std::vector<int32_t>margin_ids;run(q,k,margin_ids,1);require(margin_ids==gold,"margin fallback");
-   std::vector<int32_t>confidence_ids;run(q,k,confidence_ids,2);require(confidence_ids==gold,"confidence fallback");
+   std::vector<int32_t>confidence_ids;run(q,k,confidence_ids,2);require(confidence_ids==gold,"confidence chain");
   }
   std::vector<int32_t>off_again;run(q,0,off_again);require(off_again==gold,"1024/4096/OFF cache toggle");
  }

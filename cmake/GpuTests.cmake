@@ -41,6 +41,7 @@ ds41_gpu_fixture(ds41-gpu-q1-attention-precision tests/runtime/check_q1_attentio
 target_compile_definitions(ds41-gpu-paged-indexer PRIVATE
     $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
 ds41_gpu_fixture(ds41-gpu-dspark-session tests/runtime/check_dspark_session.cpp)
+ds41_gpu_fixture(ds41-gpu-draft-shortlist-confidence tests/runtime/check_draft_shortlist_confidence.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-dspark-session tests/runtime/check_paged_dspark_session.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-mtp-engine tests/runtime/check_paged_mtp_engine.cpp)
 foreach(profile bulk lru lifecycle transition wide wmma completion)
