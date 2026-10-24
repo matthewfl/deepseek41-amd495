@@ -1,0 +1,9 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds4-dspark] SINGLE pinned hostmapped native weight copy: payload=7.404GiB owner=4096B tensors=79 device_carve_weights=0 future_workspace_reserve=8.0GiB host_reserve=8GiB
+[ds4-dspark] loaded /home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-mtp-native-v1/model.gguf: arch=deepseek41-dflash-draft n_layer=3 n_embd=5120 vocab=129280 block_size=5 experts=3/128 n_target_layers=3 markov_rank=256 confidence_dim=5376 mask_tok=128799 dspark=1 head_hc=0
+load_s=6.73917 one_draft_load=1 target_loads=0
+[ds41-draft-vocab] executed_calls=1 candidates=1024 proposal_columns=2 greedy_proposals_only=1
+[ds41-draft-vocab] executed_calls=128 candidates=1024 proposal_columns=2 greedy_proposals_only=1
+[ds41-draft-vocab] executed_calls=256 candidates=1024 proposal_columns=2 greedy_proposals_only=1
+[ds41-draft-vocab] executed_calls=384 candidates=1024 proposal_columns=2 greedy_proposals_only=1
