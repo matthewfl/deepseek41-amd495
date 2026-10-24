@@ -18,6 +18,7 @@ import subprocess
 import time
 
 from draft_capture_stream import DraftCaptureStream
+from qualification_suite import DIVERSE_64K, SUITE_OUTPUT_TOKENS, SUITE_LABELS, fit_exact_suite_prompt, aggregate_suite, suite_definition, suite_target_flags
 from benchmark import deadline, fit_prompt, post, read_stream, require_speculation, summarize
 from gpu_lock import exclusive_gpu
 from perf_cpu_profile import CpuPerfRecorder, cpu_profile_policy, profile_cached_request
@@ -198,6 +199,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--port', type=int, default=8146)
     parser.add_argument('--prompt-file', type=Path)
+    parser.add_argument('--suite', choices=['diverse64k'], help='four fixed distinct exact64K contexts,256 outputs each; aggregate decode gate')
     parser.add_argument('--profile-sdk', type=Path, help='rocprof SDK root; diagnostic trace, not headline timing')
     parser.add_argument('--profile-decode-only', action='store_true',
                         help='SDK kernel trace only inside 64K DSpark decode steps; excludes warmup/prefill')
@@ -250,6 +252,11 @@ def main():
             args.spec_width, args.adaptive_width, args.confidence_width,
             args.minimum_probability_ratio, args.draft_block_size):
         parser.error('--draft-block-size requires strict ratio1 and width3 with paired adaptive/confidence, or block3/width4 with adaptive/confidence both off or both on')
+    if args.suite and args.prompt_file:
+        parser.error('--suite uses fixed documented corpora; --prompt-file is incompatible')
+    if args.suite and (args.profile_sdk or args.perf_cpu or args.perf_cpu_after_timing
+            or args.capture_decode_drafts or args.capture_draft or args.capture_ffn_routes or args.capture_indexer):
+        parser.error('--suite is a bounded uninstrumented workload; profiling/capture options are incompatible')
     out = args.output.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out/'provenance.json').exists():
@@ -369,7 +376,7 @@ def main():
               'git_status':subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True),
               'sha256':{str(p):sha256(p) for p in hashed},
               'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
-              'requests':[], 'cases':[], 'passed':False, 'target_met':False,
+              'suite':args.suite, 'suite_definition':suite_definition() if args.suite else None, 'requests':[], 'cases':[], 'passed':False, 'target_met':False,
               'decode_draft_capture': ({'scope':'instrumented diagnostic only; exclude from headline throughput',
                   'live':str(decode_capture/'live'), 'label_log':str(out/'gdb.log'),
                   'manifests':{phase:str(decode_capture/phase/'manifest.json') for phase in ('cold','continued')}}
@@ -494,13 +501,26 @@ def main():
                     'attention state, numerical precision and request scheduling interact during inference. '
                     'Compare the tradeoffs carefully and describe practical ways to measure them.\n')
                 with deadline(600):
-                    text,count = fit_prompt(url,65536,corpus,600)
+                    if args.suite:
+                        text,count=fit_exact_suite_prompt(url,DIVERSE_64K[0][1],DIVERSE_64K[0][2])
+                    else:
+                        text,count = fit_prompt(url,65536,corpus,600)
                 record['counted_cold_prompt_tokens']=count; save()
                 cold_messages=[{'role':'user','content':text}]
-                cold=run_decode_phase('cold64k','cold',cold_messages,128)
+                cold=run_decode_phase('cold64k','cold',cold_messages,SUITE_OUTPUT_TOKENS if args.suite else 128)
                 continued=cold_messages+[{'role':'assistant','content':cold['generated_text']},
                                         {'role':'user','content':'Continue your explanation.'}]
                 continuation=run_decode_phase('continued64k','continued',continued,64,True)
+                if args.suite:
+                    if cold['actual_prompt_tokens']!=65536:
+                        raise RuntimeError('suite systems prompt was not exactly65536 actual tokens')
+                    for (category,corpus,task),label in zip(DIVERSE_64K[1:],SUITE_LABELS[1:]):
+                        with deadline(600):
+                            suite_text,suite_count=fit_exact_suite_prompt(url,corpus,task)
+                        sample=run(label,[{'role':'user','content':suite_text}],SUITE_OUTPUT_TOKENS,65536)
+                        if sample['actual_prompt_tokens']!=suite_count or suite_count!=65536:
+                            raise RuntimeError('suite tokenizer/count mismatch')
+                    record['suite_summary']=aggregate_suite(record['requests']);save()
                 record['timed_metrics']=get_json(url+'/metrics')
                 save()  # Capture mode is explicitly diagnostic; other trials remain uninstrumented.
                 if args.perf_cpu_after_timing:
@@ -631,9 +651,14 @@ def main():
                     raise RuntimeError('binary trial never demonstrated binary indexer execution')
                 record['decode_target_tps']=args.decode_target
                 timed=[r for r in record['requests'] if r['label'] in ('cold64k','continued64k')]
-                record['decode_target_met']=len(timed)==2 and all(
-                    r['post_prefill_decode_tokens_per_s'] >= args.decode_target for r in timed)
-                record['prefill_target_met']=cold['prefill_tokens_per_s'] >= args.prefill_target
+                if args.suite:
+                    record['suite_summary']=aggregate_suite(record['requests'])
+                    record['decode_target_met'],record['prefill_target_met']=suite_target_flags(
+                        record['suite_summary'],args.decode_target,args.prefill_target)
+                else:
+                    record['decode_target_met']=len(timed)==2 and all(
+                        r['post_prefill_decode_tokens_per_s'] >= args.decode_target for r in timed)
+                    record['prefill_target_met']=cold['prefill_tokens_per_s'] >= args.prefill_target
                 record['headline_eligible']=headline_eligible(args)
                 record['target_met']=qualification_target_met(args,record['decode_target_met'],record['prefill_target_met'])
                 record['passed']=True
