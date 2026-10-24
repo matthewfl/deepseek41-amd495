@@ -1,0 +1,998 @@
+{
+  "run": "/home/llm-server/.cache/ds41-runs/decode17-b2-cache4-early-decode-profile-v1",
+  "started_utc": "2026-10-24T18:37:33.022585+00:00",
+  "finished_utc": "2026-10-24T18:45:07.469279+00:00",
+  "source": "1f7746102b21b62873ac1f80d5d0c9b38ca90a78",
+  "passed": true,
+  "gdb_exit": 0,
+  "headline_eligible": false,
+  "target_met": false,
+  "profile_decode_only": true,
+  "coverage": [
+    {
+      "request": "1",
+      "native_rounds": 3,
+      "selected_regions": 0,
+      "kernel_records": 0
+    },
+    {
+      "request": "2",
+      "native_rounds": 59,
+      "selected_regions": 59,
+      "kernel_records": 304624
+    },
+    {
+      "request": "3",
+      "native_rounds": 24,
+      "selected_regions": 24,
+      "kernel_records": 131314
+    }
+  ],
+  "total_kernel_records": 435938,
+  "outside_selected_regions": 0,
+  "hashes": [
+    {
+      "path": "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server",
+      "recorded": "a7116cc5c7dd2b9170b98c3f5c8374cebb09576ea95eb2a24479368a729c4f0b",
+      "current": "a7116cc5c7dd2b9170b98c3f5c8374cebb09576ea95eb2a24479368a729c4f0b"
+    },
+    {
+      "path": "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so",
+      "recorded": "6f65881aa7002c3a2da2d04501ca7ee9613adcb45735f15528dd372ab898771d",
+      "current": "6f65881aa7002c3a2da2d04501ca7ee9613adcb45735f15528dd372ab898771d"
+    },
+    {
+      "path": "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so",
+      "recorded": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "current": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba"
+    },
+    {
+      "path": "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so",
+      "recorded": "539d981cf0f51307c980c8de3692b103e18c5b63359d87de8a5fb22bc0146147",
+      "current": "539d981cf0f51307c980c8de3692b103e18c5b63359d87de8a5fb22bc0146147"
+    }
+  ],
+  "perf_cpu": {
+    "enabled": true,
+    "native_pid": 1759444,
+    "command": [
+      "perf",
+      "record",
+      "-e",
+      "cpu-clock:u",
+      "-F",
+      "99",
+      "--call-graph",
+      "dwarf,4096",
+      "--clockid",
+      "mono",
+      "-p",
+      "1759444",
+      "-o",
+      "/home/llm-server/.cache/ds41-runs/decode17-b2-cache4-early-decode-profile-v1/cpu.perf.data"
+    ],
+    "started_utc": "2026-10-24T18:42:39.340894+00:00",
+    "exit": -2,
+    "forced_kill": false,
+    "interrupt_requested": true,
+    "scope": "entire_run",
+    "timed_requests_instrumented": true,
+    "finished_utc": "2026-10-24T18:45:05.684327+00:00",
+    "data_bytes": 145346100,
+    "data_readable": true,
+    "clean_flush": true
+  },
+  "swap_kb": {
+    "ready_proc_status": 0,
+    "final_proc_status": 0
+  },
+  "owner_snapshot_valid": {
+    "ready_metrics": false,
+    "timed_metrics": false,
+    "final_metrics": false
+  },
+  "rates_instrumented": [
+    {
+      "label": "warmup",
+      "prefill_tps": 9.754511461550967,
+      "post_prefill_decode_tps": 12.955765315565426
+    },
+    {
+      "label": "cold64k",
+      "prefill_tps": 505.0115087080117,
+      "post_prefill_decode_tps": 14.41052989901282
+    },
+    {
+      "label": "continued64k",
+      "prefill_tps": 10.644589000591365,
+      "post_prefill_decode_tps": 15.9400855198239
+    }
+  ],
+  "limitations": [
+    "Kernel region completeness is coverage by native round, not an independent expected launch-count oracle.",
+    "Owner snapshots unavailable; no measured publication/roster totals.",
+    "SDK-visible CPU stacks include application calls into instrumented libraries; unresolved stacks cannot be assigned wholly to SDK.",
+    "HTTP window untraced prefill is intentionally absent; use native decode envelope for GPU-uncovered time.",
+    "Diagnostic rates cannot qualify headline target."
+  ],
+  "record_sha256": {
+    "results.json": "892c496eabdd6dfc2baf57aad2f1771879224e7d6b027041fd97db2c532980b2",
+    "provenance.json": "82d9e964c126b6e09a834bd6197a7a159a7f0bf3d2beb12276b614b5b5cd61f1",
+    "gdb.log": "889465086a0fff2a3d7b601087d344c4d9db61b29c60625dbcb105a3b80c2e54",
+    "clock-probe.json": "a149b2eac90d3d21f61e79fe85cd04405b1f4e3ba9250cfe896cdd9226ddeaae",
+    "selected-coverage-independent.json": "0b6ad952f52239f23eb59ddb0415b1f65dc4fc12dc54a0b14d6f4a47941ebdea",
+    "kernel-analysis-independent.json": "c0ad1aeebad82de8559cdba2aa41ea4cd3cdef30244010673a8d1dc25b6c84d2",
+    "cpu-analysis-independent.json": "cfeb3d77bc86a0812da3d964e1df703386afb5d95a4785471d4236c41ef5f2d0"
+  },
+  "kernel_analysis": {
+    "clock": "monotonic_ns",
+    "clock_status": "verified_sdk_bracketing",
+    "clock_probe": "/home/llm-server/.cache/ds41-runs/decode17-b2-cache4-early-decode-profile-v1/clock-probe.json",
+    "limitations": [
+      "Kernel union measures occupied wall, not utilization or critical path.",
+      "Source-name families cannot separate draft/target roles.",
+      "Native session envelope includes initialization and retirement; HTTP case includes prefill and transport.",
+      "Probe evidence applies to its recorded SDK/platform; this is not fresh per-run clock calibration."
+    ],
+    "cases": [
+      {
+        "name": "warmup",
+        "http_case": {
+          "begin_ns": 431573550288363,
+          "end_ns": 431575328805285,
+          "wall_ns": 1778516922,
+          "kernel_count": 0,
+          "kernel_summed_ns": 0,
+          "kernel_union_ns": 0,
+          "gpu_uncovered_wall_ns": 1778516922,
+          "families": {},
+          "top_kernels": []
+        },
+        "request": {
+          "actual_prompt_tokens": 12,
+          "committed_output_tokens": 8,
+          "decode_s": 0.5403,
+          "prefill_s": 1.2302
+        },
+        "spec_summary": {
+          "request": 1,
+          "start_pos": 12,
+          "steps": 3,
+          "generated": 7,
+          "proposed": 4,
+          "accepted": 4,
+          "ok": 1,
+          "stop_requested": 0,
+          "cancellation": "unknown",
+          "begin_monotonic_ns": 431574783717428,
+          "end_monotonic_ns": 431575324164722,
+          "engram_read_ms_per_round": "0.420333",
+          "engram_wait_ms_per_round": "0.000000",
+          "full_set_ms_per_round": "1.136667",
+          "full_set_ex_wait_ms_per_round": "1.136667"
+        },
+        "round_count_status": "exact_native_terminal",
+        "native_session": {
+          "begin_ns": 431574783717428,
+          "end_ns": 431575324164722,
+          "wall_ns": 540447294,
+          "kernel_count": 0,
+          "kernel_summed_ns": 0,
+          "kernel_union_ns": 0,
+          "gpu_uncovered_wall_ns": 540447294,
+          "families": {},
+          "top_kernels": [],
+          "kernel_union_ns_per_round": 0.0
+        }
+      },
+      {
+        "name": "cold64k",
+        "http_case": {
+          "begin_ns": 431575689655151,
+          "end_ns": 431714293878292,
+          "wall_ns": 138604223141,
+          "kernel_count": 304624,
+          "kernel_summed_ns": 7102062310,
+          "kernel_union_ns": 7102062310,
+          "gpu_uncovered_wall_ns": 131502160831,
+          "families": {
+            "copy_fill": {
+              "count": 92000,
+              "summed_ns": 310540958,
+              "union_ns": 310540958
+            },
+            "unknown": {
+              "count": 109069,
+              "summed_ns": 839875901,
+              "union_ns": 839875901
+            },
+            "quantization": {
+              "count": 7438,
+              "summed_ns": 32906904,
+              "union_ns": 32906904
+            },
+            "elementwise": {
+              "count": 40903,
+              "summed_ns": 277098552,
+              "union_ns": 277098552
+            },
+            "other_linear": {
+              "count": 32321,
+              "summed_ns": 2633239622,
+              "union_ns": 2633239622
+            },
+            "attention": {
+              "count": 4661,
+              "summed_ns": 455075990,
+              "union_ns": 455075990
+            },
+            "routing_indexing": {
+              "count": 12981,
+              "summed_ns": 410205724,
+              "union_ns": 410205724
+            },
+            "moe_ffn": {
+              "count": 5251,
+              "summed_ns": 2143118659,
+              "union_ns": 2143118659
+            }
+          },
+          "top_kernels": [
+            {
+              "name": "void mul_mat_vec_mxfp8<3, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 10392,
+              "summed_ns": 1240307312
+            },
+            {
+              "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+              "count": 2360,
+              "summed_ns": 1115684371
+            },
+            {
+              "name": "void mul_mat_vec_mxfp8<2, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 10202,
+              "summed_ns": 1089039744
+            },
+            {
+              "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+              "count": 2360,
+              "summed_ns": 951366954
+            },
+            {
+              "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<1, false, true, 16, 5>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int)",
+              "count": 2242,
+              "summed_ns": 416941044
+            },
+            {
+              "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+              "count": 12980,
+              "summed_ns": 164907197
+            },
+            {
+              "name": "__amd_rocclr_copyBuffer",
+              "count": 44721,
+              "summed_ns": 141956430
+            },
+            {
+              "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+              "count": 268,
+              "summed_ns": 137771927
+            },
+            {
+              "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, false, true>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+              "count": 2242,
+              "summed_ns": 121498615
+            },
+            {
+              "name": "void ds4_indexer_score_decode_wmma_kernel<false, true>(float*, float const*, float const*, __half const*, float const*, int, int, int, int, int const*, int, unsigned int const*, unsigned char const*)",
+              "count": 1200,
+              "summed_ns": 99741580
+            },
+            {
+              "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+              "count": 2360,
+              "summed_ns": 90786532
+            },
+            {
+              "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+              "count": 2694,
+              "summed_ns": 84591940
+            },
+            {
+              "name": "void mul_mat_vec_q_moe<(ggml_type)39, 2, 1, false, false, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, bool, bool)",
+              "count": 531,
+              "summed_ns": 76067334
+            },
+            {
+              "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+              "count": 2360,
+              "summed_ns": 68687201
+            },
+            {
+              "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+              "count": 9744,
+              "summed_ns": 65393081
+            },
+            {
+              "name": "void cpy_scalar_contiguous<__hip_bfloat16, float>(char const*, char*, long)",
+              "count": 17630,
+              "summed_ns": 63943370
+            },
+            {
+              "name": "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+              "count": 5074,
+              "summed_ns": 63287247
+            },
+            {
+              "name": "void mul_mat_vec_f<float, float, 3, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 2560,
+              "summed_ns": 57685407
+            },
+            {
+              "name": "void mul_mat_vec_f<float, float, 2, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 2514,
+              "summed_ns": 53675767
+            },
+            {
+              "name": "void ds4_router_select_kernel<512, true>(float const*, unsigned long, float const*, float const*, int const*, int, int, int*, float, float, float*)",
+              "count": 2360,
+              "summed_ns": 47137948
+            }
+          ]
+        },
+        "request": {
+          "actual_prompt_tokens": 65536,
+          "committed_output_tokens": 128,
+          "decode_s": 8.813,
+          "prefill_s": 129.7713
+        },
+        "spec_summary": {
+          "request": 2,
+          "start_pos": 65536,
+          "steps": 59,
+          "generated": 127,
+          "proposed": 91,
+          "accepted": 68,
+          "ok": 1,
+          "stop_requested": 0,
+          "cancellation": "unknown",
+          "begin_monotonic_ns": 431705476246328,
+          "end_monotonic_ns": 431714293011921,
+          "engram_read_ms_per_round": "2.150949",
+          "engram_wait_ms_per_round": "1.135966",
+          "full_set_ms_per_round": "1.774424",
+          "full_set_ex_wait_ms_per_round": "0.638458"
+        },
+        "round_count_status": "exact_native_terminal",
+        "native_session": {
+          "begin_ns": 431705476246328,
+          "end_ns": 431714293011921,
+          "wall_ns": 8816765593,
+          "kernel_count": 304624,
+          "kernel_summed_ns": 7102062310,
+          "kernel_union_ns": 7102062310,
+          "gpu_uncovered_wall_ns": 1714703283,
+          "families": {
+            "copy_fill": {
+              "count": 92000,
+              "summed_ns": 310540958,
+              "union_ns": 310540958
+            },
+            "unknown": {
+              "count": 109069,
+              "summed_ns": 839875901,
+              "union_ns": 839875901
+            },
+            "quantization": {
+              "count": 7438,
+              "summed_ns": 32906904,
+              "union_ns": 32906904
+            },
+            "elementwise": {
+              "count": 40903,
+              "summed_ns": 277098552,
+              "union_ns": 277098552
+            },
+            "other_linear": {
+              "count": 32321,
+              "summed_ns": 2633239622,
+              "union_ns": 2633239622
+            },
+            "attention": {
+              "count": 4661,
+              "summed_ns": 455075990,
+              "union_ns": 455075990
+            },
+            "routing_indexing": {
+              "count": 12981,
+              "summed_ns": 410205724,
+              "union_ns": 410205724
+            },
+            "moe_ffn": {
+              "count": 5251,
+              "summed_ns": 2143118659,
+              "union_ns": 2143118659
+            }
+          },
+          "top_kernels": [
+            {
+              "name": "void mul_mat_vec_mxfp8<3, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 10392,
+              "summed_ns": 1240307312
+            },
+            {
+              "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+              "count": 2360,
+              "summed_ns": 1115684371
+            },
+            {
+              "name": "void mul_mat_vec_mxfp8<2, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 10202,
+              "summed_ns": 1089039744
+            },
+            {
+              "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+              "count": 2360,
+              "summed_ns": 951366954
+            },
+            {
+              "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<1, false, true, 16, 5>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int)",
+              "count": 2242,
+              "summed_ns": 416941044
+            },
+            {
+              "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+              "count": 12980,
+              "summed_ns": 164907197
+            },
+            {
+              "name": "__amd_rocclr_copyBuffer",
+              "count": 44721,
+              "summed_ns": 141956430
+            },
+            {
+              "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+              "count": 268,
+              "summed_ns": 137771927
+            },
+            {
+              "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, false, true>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+              "count": 2242,
+              "summed_ns": 121498615
+            },
+            {
+              "name": "void ds4_indexer_score_decode_wmma_kernel<false, true>(float*, float const*, float const*, __half const*, float const*, int, int, int, int, int const*, int, unsigned int const*, unsigned char const*)",
+              "count": 1200,
+              "summed_ns": 99741580
+            },
+            {
+              "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+              "count": 2360,
+              "summed_ns": 90786532
+            },
+            {
+              "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+              "count": 2694,
+              "summed_ns": 84591940
+            },
+            {
+              "name": "void mul_mat_vec_q_moe<(ggml_type)39, 2, 1, false, false, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, bool, bool)",
+              "count": 531,
+              "summed_ns": 76067334
+            },
+            {
+              "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+              "count": 2360,
+              "summed_ns": 68687201
+            },
+            {
+              "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+              "count": 9744,
+              "summed_ns": 65393081
+            },
+            {
+              "name": "void cpy_scalar_contiguous<__hip_bfloat16, float>(char const*, char*, long)",
+              "count": 17630,
+              "summed_ns": 63943370
+            },
+            {
+              "name": "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+              "count": 5074,
+              "summed_ns": 63287247
+            },
+            {
+              "name": "void mul_mat_vec_f<float, float, 3, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 2560,
+              "summed_ns": 57685407
+            },
+            {
+              "name": "void mul_mat_vec_f<float, float, 2, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 2514,
+              "summed_ns": 53675767
+            },
+            {
+              "name": "void ds4_router_select_kernel<512, true>(float const*, unsigned long, float const*, float const*, int const*, int, int, int*, float, float, float*)",
+              "count": 2360,
+              "summed_ns": 47137948
+            }
+          ],
+          "kernel_union_ns_per_round": 120373937.45762712
+        }
+      },
+      {
+        "name": "continued64k",
+        "http_case": {
+          "begin_ns": 431714295870693,
+          "end_ns": 431719116223043,
+          "wall_ns": 4820352350,
+          "kernel_count": 131314,
+          "kernel_summed_ns": 3130749004,
+          "kernel_union_ns": 3130749004,
+          "gpu_uncovered_wall_ns": 1689603346,
+          "families": {
+            "copy_fill": {
+              "count": 39982,
+              "summed_ns": 140663017,
+              "union_ns": 140663017
+            },
+            "unknown": {
+              "count": 47844,
+              "summed_ns": 376223197,
+              "union_ns": 376223197
+            },
+            "quantization": {
+              "count": 3028,
+              "summed_ns": 15528253,
+              "union_ns": 15528253
+            },
+            "elementwise": {
+              "count": 17382,
+              "summed_ns": 120593013,
+              "union_ns": 120593013
+            },
+            "other_linear": {
+              "count": 13343,
+              "summed_ns": 1111499913,
+              "union_ns": 1111499913
+            },
+            "attention": {
+              "count": 1896,
+              "summed_ns": 188395362,
+              "union_ns": 188395362
+            },
+            "routing_indexing": {
+              "count": 5703,
+              "summed_ns": 183442235,
+              "union_ns": 183442235
+            },
+            "moe_ffn": {
+              "count": 2136,
+              "summed_ns": 994404014,
+              "union_ns": 994404014
+            }
+          },
+          "top_kernels": [
+            {
+              "name": "void mul_mat_vec_mxfp8<3, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 6826,
+              "summed_ns": 818183441
+            },
+            {
+              "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+              "count": 960,
+              "summed_ns": 519381774
+            },
+            {
+              "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+              "count": 960,
+              "summed_ns": 443956420
+            },
+            {
+              "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<1, false, true, 16, 5>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int)",
+              "count": 912,
+              "summed_ns": 172111474
+            },
+            {
+              "name": "void mul_mat_vec_mxfp8<2, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 1562,
+              "summed_ns": 164831191
+            },
+            {
+              "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+              "count": 5280,
+              "summed_ns": 69515741
+            },
+            {
+              "name": "__amd_rocclr_copyBuffer",
+              "count": 19902,
+              "summed_ns": 65276051
+            },
+            {
+              "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+              "count": 117,
+              "summed_ns": 60792482
+            },
+            {
+              "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, false, true>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+              "count": 912,
+              "summed_ns": 50756868
+            },
+            {
+              "name": "void ds4_indexer_score_decode_wmma_kernel<false, true>(float*, float const*, float const*, __half const*, float const*, int, int, int, int, int const*, int, unsigned int const*, unsigned char const*)",
+              "count": 552,
+              "summed_ns": 46225434
+            },
+            {
+              "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+              "count": 960,
+              "summed_ns": 39848578
+            },
+            {
+              "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+              "count": 1242,
+              "summed_ns": 39700545
+            },
+            {
+              "name": "void mul_mat_vec_f<float, float, 3, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 1680,
+              "summed_ns": 37959303
+            },
+            {
+              "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+              "count": 960,
+              "summed_ns": 32430786
+            },
+            {
+              "name": "void mul_mat_vec_q_moe<(ggml_type)39, 2, 1, false, false, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, bool, bool)",
+              "count": 216,
+              "summed_ns": 31065820
+            },
+            {
+              "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+              "count": 4056,
+              "summed_ns": 29698857
+            },
+            {
+              "name": "void cpy_scalar_contiguous<__hip_bfloat16, float>(char const*, char*, long)",
+              "count": 7200,
+              "summed_ns": 27836177
+            },
+            {
+              "name": "void mul_mat_vec_f<__hip_bfloat16, float, 3, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 840,
+              "summed_ns": 27809823
+            },
+            {
+              "name": "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+              "count": 2064,
+              "summed_ns": 27287217
+            },
+            {
+              "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+              "count": 621,
+              "summed_ns": 21029372
+            }
+          ]
+        },
+        "request": {
+          "actual_prompt_tokens": 65672,
+          "committed_output_tokens": 64,
+          "decode_s": 3.9523,
+          "prefill_s": 0.8455
+        },
+        "spec_summary": {
+          "request": 3,
+          "start_pos": 65672,
+          "steps": 24,
+          "generated": 63,
+          "proposed": 45,
+          "accepted": 39,
+          "ok": 1,
+          "stop_requested": 0,
+          "cancellation": "unknown",
+          "begin_monotonic_ns": 431715159420126,
+          "end_monotonic_ns": 431719115485292,
+          "engram_read_ms_per_round": "5.476875",
+          "engram_wait_ms_per_round": "0.531250",
+          "full_set_ms_per_round": "1.284792",
+          "full_set_ex_wait_ms_per_round": "0.753542"
+        },
+        "round_count_status": "exact_native_terminal",
+        "native_session": {
+          "begin_ns": 431715159420126,
+          "end_ns": 431719115485292,
+          "wall_ns": 3956065166,
+          "kernel_count": 131314,
+          "kernel_summed_ns": 3130749004,
+          "kernel_union_ns": 3130749004,
+          "gpu_uncovered_wall_ns": 825316162,
+          "families": {
+            "copy_fill": {
+              "count": 39982,
+              "summed_ns": 140663017,
+              "union_ns": 140663017
+            },
+            "unknown": {
+              "count": 47844,
+              "summed_ns": 376223197,
+              "union_ns": 376223197
+            },
+            "quantization": {
+              "count": 3028,
+              "summed_ns": 15528253,
+              "union_ns": 15528253
+            },
+            "elementwise": {
+              "count": 17382,
+              "summed_ns": 120593013,
+              "union_ns": 120593013
+            },
+            "other_linear": {
+              "count": 13343,
+              "summed_ns": 1111499913,
+              "union_ns": 1111499913
+            },
+            "attention": {
+              "count": 1896,
+              "summed_ns": 188395362,
+              "union_ns": 188395362
+            },
+            "routing_indexing": {
+              "count": 5703,
+              "summed_ns": 183442235,
+              "union_ns": 183442235
+            },
+            "moe_ffn": {
+              "count": 2136,
+              "summed_ns": 994404014,
+              "union_ns": 994404014
+            }
+          },
+          "top_kernels": [
+            {
+              "name": "void mul_mat_vec_mxfp8<3, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 6826,
+              "summed_ns": 818183441
+            },
+            {
+              "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+              "count": 960,
+              "summed_ns": 519381774
+            },
+            {
+              "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+              "count": 960,
+              "summed_ns": 443956420
+            },
+            {
+              "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<1, false, true, 16, 5>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int)",
+              "count": 912,
+              "summed_ns": 172111474
+            },
+            {
+              "name": "void mul_mat_vec_mxfp8<2, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+              "count": 1562,
+              "summed_ns": 164831191
+            },
+            {
+              "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+              "count": 5280,
+              "summed_ns": 69515741
+            },
+            {
+              "name": "__amd_rocclr_copyBuffer",
+              "count": 19902,
+              "summed_ns": 65276051
+            },
+            {
+              "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+              "count": 117,
+              "summed_ns": 60792482
+            },
+            {
+              "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, false, true>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+              "count": 912,
+              "summed_ns": 50756868
+            },
+            {
+              "name": "void ds4_indexer_score_decode_wmma_kernel<false, true>(float*, float const*, float const*, __half const*, float const*, int, int, int, int, int const*, int, unsigned int const*, unsigned char const*)",
+              "count": 552,
+              "summed_ns": 46225434
+            },
+            {
+              "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+              "count": 960,
+              "summed_ns": 39848578
+            },
+            {
+              "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+              "count": 1242,
+              "summed_ns": 39700545
+            },
+            {
+              "name": "void mul_mat_vec_f<float, float, 3, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 1680,
+              "summed_ns": 37959303
+            },
+            {
+              "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+              "count": 960,
+              "summed_ns": 32430786
+            },
+            {
+              "name": "void mul_mat_vec_q_moe<(ggml_type)39, 2, 1, false, false, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, bool, bool)",
+              "count": 216,
+              "summed_ns": 31065820
+            },
+            {
+              "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+              "count": 4056,
+              "summed_ns": 29698857
+            },
+            {
+              "name": "void cpy_scalar_contiguous<__hip_bfloat16, float>(char const*, char*, long)",
+              "count": 7200,
+              "summed_ns": 27836177
+            },
+            {
+              "name": "void mul_mat_vec_f<__hip_bfloat16, float, 3, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+              "count": 840,
+              "summed_ns": 27809823
+            },
+            {
+              "name": "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+              "count": 2064,
+              "summed_ns": 27287217
+            },
+            {
+              "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+              "count": 621,
+              "summed_ns": 21029372
+            }
+          ],
+          "kernel_union_ns_per_round": 130447875.16666667
+        }
+      }
+    ]
+  },
+  "cpu_phase_counts": [
+    {
+      "label": "warmup_native_spec",
+      "wall_seconds": 0.540447294,
+      "samples": 101,
+      "sample_period_ns_sum": 1020202010,
+      "stack_visibility_categories": [
+        {
+          "name": "HSA/unresolved/other stack",
+          "samples": 63,
+          "sample_fraction": 0.6237623762376238
+        },
+        {
+          "name": "SDK-visible stack",
+          "samples": 35,
+          "sample_fraction": 0.3465346534653465
+        },
+        {
+          "name": "application-visible stack",
+          "samples": 3,
+          "sample_fraction": 0.0297029702970297
+        }
+      ]
+    },
+    {
+      "label": "warmup_before_native_spec",
+      "wall_seconds": 1.233429065,
+      "samples": 219,
+      "sample_period_ns_sum": 2212121190,
+      "stack_visibility_categories": [
+        {
+          "name": "HSA/unresolved/other stack",
+          "samples": 135,
+          "sample_fraction": 0.6164383561643836
+        },
+        {
+          "name": "SDK-visible stack",
+          "samples": 77,
+          "sample_fraction": 0.3515981735159817
+        },
+        {
+          "name": "application-visible stack",
+          "samples": 7,
+          "sample_fraction": 0.0319634703196347
+        }
+      ]
+    },
+    {
+      "label": "cold64k_native_spec",
+      "wall_seconds": 8.816765593,
+      "samples": 4699,
+      "sample_period_ns_sum": 47464645990,
+      "stack_visibility_categories": [
+        {
+          "name": "SDK-visible stack",
+          "samples": 3767,
+          "sample_fraction": 0.8016599276441796
+        },
+        {
+          "name": "HSA/unresolved/other stack",
+          "samples": 891,
+          "sample_fraction": 0.18961481166205577
+        },
+        {
+          "name": "application-visible stack",
+          "samples": 41,
+          "sample_fraction": 0.008725260693764631
+        }
+      ]
+    },
+    {
+      "label": "cold64k_before_native_spec",
+      "wall_seconds": 129.786591177,
+      "samples": 25639,
+      "sample_period_ns_sum": 258979795390,
+      "stack_visibility_categories": [
+        {
+          "name": "HSA/unresolved/other stack",
+          "samples": 13171,
+          "sample_fraction": 0.5137095830570615
+        },
+        {
+          "name": "SDK-visible stack",
+          "samples": 12312,
+          "sample_fraction": 0.48020593626896524
+        },
+        {
+          "name": "application-visible stack",
+          "samples": 156,
+          "sample_fraction": 0.006084480673973244
+        }
+      ]
+    },
+    {
+      "label": "continued64k_native_spec",
+      "wall_seconds": 3.956065166,
+      "samples": 2123,
+      "sample_period_ns_sum": 21444444230,
+      "stack_visibility_categories": [
+        {
+          "name": "HSA/unresolved/other stack",
+          "samples": 1998,
+          "sample_fraction": 0.9411210551106924
+        },
+        {
+          "name": "SDK-visible stack",
+          "samples": 105,
+          "sample_fraction": 0.04945831370701837
+        },
+        {
+          "name": "application-visible stack",
+          "samples": 20,
+          "sample_fraction": 0.009420631182289214
+        }
+      ]
+    },
+    {
+      "label": "continued64k_before_native_spec",
+      "wall_seconds": 0.863549433,
+      "samples": 165,
+      "sample_period_ns_sum": 1666666650,
+      "stack_visibility_categories": [
+        {
+          "name": "HSA/unresolved/other stack",
+          "samples": 91,
+          "sample_fraction": 0.5515151515151515
+        },
+        {
+          "name": "SDK-visible stack",
+          "samples": 66,
+          "sample_fraction": 0.4
+        },
+        {
+          "name": "application-visible stack",
+          "samples": 8,
+          "sample_fraction": 0.048484848484848485
+        }
+      ]
+    }
+  ]
+}
