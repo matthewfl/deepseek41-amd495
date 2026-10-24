@@ -61,6 +61,12 @@ def run(binary, root):
         if block not in ("0", "2", "3", "4", "5"):
             raise ValueError("DS41_DRAFT_BLOCK_VALIDATION must be 0, 2, 3, 4 or 5")
         env["LUCE_DS41_DRAFT_BLOCK_SIZE"] = block
+    paired = env.get("DS41_DRAFT_CONFIDENCE_VALIDATION")
+    if paired is not None:
+        if paired not in ("0", "1"):
+            raise ValueError("DS41_DRAFT_CONFIDENCE_VALIDATION must be 0 or 1")
+        env["LUCE_DS4_ADAPTIVE_WIDTH"] = paired
+        env["LUCE_DS4_CONFIDENCE_WIDTH"] = paired
     # Fixtures control their own synthetic data. Never load a model/server.
     return subprocess.run([str(binary)], env=env, cwd=root).returncode
 

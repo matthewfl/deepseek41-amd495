@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from qualify_speculation import draft_block_evidence
+from qualify_speculation import draft_block_evidence, draft_block_profile_supported
 
 class DraftBlockReporting(unittest.TestCase):
     def log(self, block=3, forwards=7):
@@ -11,6 +11,14 @@ class DraftBlockReporting(unittest.TestCase):
     def test_actual_execution(self):
         for block in (2,3,4,5):
             self.assertTrue(draft_block_evidence(self.log(block),block)['executed'])
+    def test_supported_fixed_or_paired_profiles(self):
+        for adaptive in (0,1):
+            for confidence in (0,1):
+                self.assertEqual(draft_block_profile_supported(3,adaptive,confidence,1.0),
+                                 adaptive == confidence)
+        for width in (2,4,5):
+            self.assertFalse(draft_block_profile_supported(width,1,1,1.0))
+        self.assertFalse(draft_block_profile_supported(3,1,1,0.99))
     def test_no_flag_is_not_execution(self):
         self.assertFalse(draft_block_evidence('',0)['requested_but_not_executed'])
         self.assertFalse(draft_block_evidence(self.log(),0)['executed'])

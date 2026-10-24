@@ -14,7 +14,7 @@ or changing target verification, commit, rollback, or retained feature rules.
 
 Pending coordinated validation: build/run `ds41-check-draft-block-policy` and
 `ds41-gpu-paged-dspark-session`, with block selectors2/3/4 and both
-`LUCE_DS4_ADAPTIVE_WIDTH=1 LUCE_DS4_CONFIDENCE_WIDTH=1`. The session fixture
+`DS41_DRAFT_CONFIDENCE_VALIDATION=1`. The session fixture
 retains existing acceptance/rejection, cancellation, capped-step continuation,
 rollback and journal comparisons. Its retirement-log check additionally
 requires confidence-controller activation and a positive actual forward count

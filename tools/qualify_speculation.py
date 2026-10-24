@@ -65,6 +65,10 @@ def eager_replay_summaries(log):
 
 
 
+def draft_block_profile_supported(spec_width, adaptive_width, confidence_width, ratio):
+    return spec_width == 3 and adaptive_width == confidence_width and ratio == 1.0
+
+
 def draft_block_evidence(log, requested):
     """Parse complete config/terminal rows; a flag alone is not execution."""
     rows = {}
@@ -188,9 +192,10 @@ def main():
         parser.error('prefill-target must be finite and nonnegative')
     if args.eager_replay and not args.admitted_arena:
         parser.error('--eager-replay requires --admitted-arena 1')
-    if args.draft_block_size and (args.spec_width != 3 or args.adaptive_width or
-                                  args.confidence_width or args.minimum_probability_ratio != 1.0):
-        parser.error('--draft-block-size requires fixed width3, adaptive/confidence widths off, and strict ratio1')
+    if args.draft_block_size and not draft_block_profile_supported(
+            args.spec_width, args.adaptive_width, args.confidence_width,
+            args.minimum_probability_ratio):
+        parser.error('--draft-block-size requires width3, adaptive/confidence both off or both on, and strict ratio1')
     out = args.output.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out/'provenance.json').exists():
