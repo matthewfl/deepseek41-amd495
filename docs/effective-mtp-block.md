@@ -1,9 +1,11 @@
 # Guarded effective MTP proposal block
 
 `LUCE_DS41_DRAFT_BLOCK_SIZE=0` (default) preserves checkpoint block5. Explicit
-2/3/4 may shorten only a local paged, strict greedy, fixed-q3 reference drafter
-session: adaptive/confidence width, sampling, approximate acceptance, cluster,
-full snapshots, sequential verification and draft overlap/reuse are excluded.
+2/3/4 may shorten only a local paged, strict greedy reference drafter with qcap3.
+The width policy may be fixed q3 or the existing paired adaptive+confidence
+controller, which selects q2/q3. Learned-only adaptive width, sampling,
+approximate acceptance, cluster, full snapshots, sequential verification and
+draft overlap/reuse are excluded.
 Reference-linear must be enabled; reference-QAT and input-RMS must be disabled.
 Unsupported combinations retain checkpoint width with a session diagnostic.
 Explicit5 also preserves checkpoint behavior.
@@ -83,3 +85,23 @@ The next full-model run captures actual cold/continued draft states and token
 traces. It is diagnostic-only, excluded from headline throughput qualification.
 OS power profile is user-confirmed balanced; chassis P-MODE is unknown and
 unchanged. Both settings must remain unchanged for comparisons.
+
+## Integrated paired-controller validation (2026-10-24)
+
+The normal fixed-B2 run passed prefill and continuation but failed cold decode;
+see the [normal evidence](performance/draft-block2-normal-evidence.md). No
+serving default was promoted. The existing paired confidence controller is
+therefore being evaluated as a separate candidate, without a new controller,
+q1 policy or target precision change.
+
+At6e11d99, the native build and CPU policy test passed. The maintained actual
+HIP session passed with `DS41_DRAFT_BLOCK_VALIDATION=2` and
+`DS41_DRAFT_CONFIDENCE_VALIDATION=1`; its logs show the confidence controller,
+both q2 and q3 rounds, effectiveB2/qcap3 and positive forward counts. Existing
+state, acceptance/rejection, cancellation, continuation, journal and slot
+isolation checks remained active. The separate real-vocabulary head replay
+already checks shortlist+confidence against independent CPU arithmetic.
+
+Evidence: `~/.cache/ds41-runs/block2-confidence-integrated-build.log` and
+`block2-confidence-integrated-session.log`. These are correctness evidence,
+not whole-server throughput qualification.

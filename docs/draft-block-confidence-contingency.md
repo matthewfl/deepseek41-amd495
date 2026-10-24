@@ -12,7 +12,7 @@ row, and the head uploads from the next row. Narrowing verification therefore
 uses a prefix of the same proposal chain, without shortening the draft graph
 or changing target verification, commit, rollback, or retained feature rules.
 
-Pending coordinated validation: build/run `ds41-check-draft-block-policy` and
+Pending coordinated validation: build/run `ds41-draft-block-policy` and
 `ds41-gpu-paged-dspark-session`, with block selectors2/3/4 and both
 `DS41_DRAFT_CONFIDENCE_VALIDATION=1`. The session fixture
 retains existing acceptance/rejection, cancellation, capped-step continuation,
@@ -20,3 +20,7 @@ rollback and journal comparisons. Its retirement-log check additionally
 requires confidence-controller activation and a positive actual forward count
 for the requested effective block. Repeat fixed-mode controls. No GPU or build
 was performed for this leaf while the normal qualification was active.
+
+Integrated native build, CPU guard test and actual paired B2 GPU session now
+pass; see [the integrated block validation](effective-mtp-block.md). No normal
+paired-controller full-model qualification has completed yet.
