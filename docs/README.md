@@ -21,8 +21,10 @@ artifacts are machine-local data, not source dependencies.
 
 ## Performance and memory
 
+- [Qualified four-sequence 64K results](performance/blockwalk-diverse64k-qualified-evidence.md):
+  17.0245 TPS pooled decode, 506.34 TPS prefill, complete audit and workload limits.
 - [Current profile and 750/20 TPS analysis](performance-750-20-analysis.md): measured
-  component/kernel costs and proposed budgets; no optimization implementation.
+  current serving rates, historical component/kernel costs and proposed budgets.
 - [Original full profile and 500/10 target qualification](performance-profile.md):
   earlier trace, subsequent improvements and the completed performance goal.
 - [Expert matmul experiments](expert-matmul-microbenchmarks.md): compact gate/up

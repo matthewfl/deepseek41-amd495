@@ -5,14 +5,20 @@ HTTP serving, native execution, expert residency, quantization and idle refineme
 The native code incorporates the existing Lucebox/GGML work directly; building or
 launching does not use another checkout or a preserved experiment binary.
 
-The latest 64K qualification measured **511.49 TPS cold prefill**,
-**10.96 sustained TPS cold decode**, and **14.76 sustained TPS continued
-decode**. It uses exact indexing, binary vocabulary lookup and corrected MTP
-with fixed width three, two configured slots and one active request. Decode
-excludes the first output supplied by prefill. It remains below the 15 TPS goal.
-The corrected draft matched **325/325 reference predictions** on 65 captured
-windows; this is an observed-stream screen, not general numerical identity.
-See the [speculation report](docs/dspark-reference-parity.md).
+The qualified four-sequence 64K suite measured **17.0245 TPS pooled decode**
+and **506.34 TPS pooled prefill**, with every individual prefill above
+**503.01 TPS**. This meets the 17/500 target. The manual strict MTP profile now
+selects the measured adaptive two-token proposal configuration, exact indexing,
+binary vocabulary lookup and admitted HIP replay. Target precision, acceptance
+and power settings were preserved.
+
+The suite uses four preselected repeated-corpus contexts, each exactly 65,536
+fresh tokens and 256 outputs. Decode excludes each prefill-supplied first token;
+the separate continuation check is excluded. Two slots were configured, with
+one active request. The 0.14% decode margin is narrow and does not guarantee the
+same rate on other prompts or concurrent streams. See the
+[qualified results and audit](docs/performance/blockwalk-diverse64k-qualified-evidence.md)
+and [750/20 analysis](docs/performance-750-20-analysis.md).
 
 An earlier optional binary-indexer trial measured **495.65 / 12.12 / 12.98 TPS**, with higher
 speculative acceptance and a changed token stream. Its isolated scoring pipeline

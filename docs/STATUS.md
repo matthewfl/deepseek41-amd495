@@ -1,17 +1,28 @@
 # Current status
 
-Updated 2026-10-23. The standalone DS4.1 features are implemented and work is
-consolidated on `master`. The latest speculation qualification measures
-**511.49 TPS prefill / 10.96 sustained cold decode / 14.76 sustained
-continued decode** at 64K, with exact indexing, binary vocabulary and fixed-q3
-MTP. The manual MTP launcher selects that measured reference-numerics profile.
+Updated 2026-10-24. The standalone DS4.1 features and qualified performance
+profile are consolidated on `master`. The fixed four-sequence 64K suite reached
+**17.0245 TPS pooled sustained decode / 506.34 TPS pooled prefill**, with every
+individual prefill above **503.01 TPS**. The 17/500 goal is met on this suite.
+The manual strict MTP launcher selects the measured adaptive B2/qcap3 profile;
+launch with `scripts/serve.sh` and stop with Ctrl-C. No autostart is installed.
 
-The >=15 TPS decode goal was not reached. The allowed reference-parity screen
-passed on observed inputs: **325/325** draft predictions match official GPU
-reference execution; both drafts match **62/64** actual target first tokens.
-See the [speculation report](dspark-reference-parity.md) for fixes, settings,
-measurement provenance and limits. Earlier indexer results below use the older
-speculation profile and remain historical comparisons.
+All four preselected repeated-corpus contexts had exactly 65,536 fresh tokens
+and 256 outputs. Decode pools 1020 post-prefill outputs over 59.9136 seconds;
+the extra KV-reusing follow-up is separate. Individual decode rates span
+16.10–19.17 TPS, and the pooled margin is only 0.14%. Two configured slots with
+one active request do not establish concurrent throughput or a universal prompt
+rate. Strict verification, exact indexing, normal expert publication, zero swap,
+resource bounds, payload hashes and clean shutdown passed the independent
+[completion audit](performance/blockwalk-diverse64k-qualified-evidence.md).
+
+The final change builds exact chronological page maps by validated page ranges,
+removing repeated integer divisions without caching across COW/rollback. The
+previous constructor matches all fields in 3,000 randomized comparisons; CPU
+and synthetic 64K GPU fixtures pass. No target/draft weight encoding or quality
+policy changed. The earlier **325/325** observed draft-reference screen remains
+in the [speculation report](dspark-reference-parity.md); it is not a new broad
+quality claim. Results below are historical comparisons for their named builds.
 
 ## Optional near-tie speculative acceptance
 
@@ -59,7 +70,7 @@ existing adaptive API rejection for sampling/penalties is unchanged. These
 results do not requalify 64K throughput or establish universal shortlist recall.
 See [implementation and evidence](vocab-lookup.md).
 
-## Latest matrix-operation follow-up
+## Earlier matrix-operation follow-up
 
 The current source includes compact expert gate/up fusion, five-column MXFP8
 projection scheduling and BF16 vocabulary-head occupancy changes. Component A/B

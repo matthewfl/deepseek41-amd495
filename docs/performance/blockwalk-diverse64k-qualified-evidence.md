@@ -16,3 +16,13 @@ Run decode17-b2-blockwalk-diverse64k-v1, source b10fc57, completed functionality
 Actual replay 22 captures/488 replays/50 warmups/zero fallbacks. Peak 6 live executables, 21302 aggregate HIP nodes, largest 4529 and 2788865 signature bytes remain below 6/32768/8192/8MiB limits. Dedicated replay 256MiB and ordinary 1GiB startup quotas are unchanged; metadata 16MiB ceiling remains maintained-test qualified, not inferred from signature bytes. Normal timed publication 81, 65 hot versions, 1222041600 optional physical snapshot bytes, load_failures 0. Snapshot bytes do not prove a global high-water. All 7680 baseline groups resident with no demand wait/reclaim/reload. Timed/ready/final process swap 0, final native VmSwap 0; reserve-only moderate pressure, severe=false, no guard bypass.
 
 Actual during-live and final read-only observations show OS balanced, governor powersave and EPP balance_performance; chassis mode unknown and untouched. Observations are timestamped, not retroactive prelaunch proof. Different passage acceptance, width mixes and expert rosters prevent attributing pooled improvement solely to block walking. Independent audit does not itself promote defaults; parent must review exact manual preset parity before delivery.
+
+After that audit, the parent promoted the manual strict-MTP/two-slot preset.
+All 92 policy settings independently match this run's actual environment. A
+final check also matches the three prepared model/state paths: all 95 recorded
+environment values and all four current native payload hashes match. The 24
+configuration tests and schema-only `scripts/serve.sh --check` pass. Native
+payloads are unchanged by the launcher promotion. Start manually with
+`scripts/serve.sh`; no service or autostart is installed. Pending HC and MTP
+replay prototypes were not merged into this qualified build.
+See the [delivery audit](blockwalk-delivery-audit.json).

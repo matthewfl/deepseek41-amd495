@@ -1,6 +1,6 @@
 # Explicit diverse 64K qualification suite
 
-`tools/qualify_speculation.py --suite diverse64k` selects four fixed fresh contexts in one loaded server process. Without `--suite`, the existing cold 128/continued 64 workload and its gates remain unchanged. This extension is source/CPU-tested only; it is not qualification evidence.
+`tools/qualify_speculation.py --suite diverse64k` selects four fixed fresh contexts in one loaded server process. Without `--suite`, the existing cold 128/continued 64 workload and its gates remain unchanged. The [completed qualification audit](performance/blockwalk-diverse64k-qualified-evidence.md) records the measured 17/500 result; this document defines the workload and gates.
 
 The preselected categories are systems engineering (the original notebook corpus), code/documentation contract analysis, scientific explanation of lake ecosystems, and practical library planning. Exact corpus and final-task text are fixed in `tools/qualification_suite.py` and persisted in `suite_definition` before any measured request. The corpus is repeated as needed to reach the requested context, not presented as four naturally occurring long documents. Deterministic ` x` padding precedes each meaningful final task.
 

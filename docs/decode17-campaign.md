@@ -13,8 +13,13 @@ This is a modest 0.1442% decode margin on one fixed diverse suite, not a univers
 prompt/concurrency guarantee. Individual decode rates are 16.678767/19.174807/
 16.101331/16.463509 TPS; the user-approved gate is pooled throughput, not every
 individual decode exceeding 17. The additional cached follow-up is excluded.
-Source weights and power policy remain unchanged. Default/preset delivery is a
-separate reviewed step; this audit does not itself change serving defaults.
+Source weights and power policy remain unchanged. The audited B2 manual preset
+is now enabled for strict MTP with two configured slots. All 92 policy settings
+match the qualified environment; 24 configuration tests and the schema-only
+`scripts/serve.sh --check` pass. Other serving modes retain their policy and
+explicit qualifier overrides still apply. Launch manually with `scripts/serve.sh`;
+no service or autostart was installed. Unmeasured HC/MTP replay prototypes remain
+isolated and are not part of this delivered profile.
 
 ### Previous fixed-suite attempts
 

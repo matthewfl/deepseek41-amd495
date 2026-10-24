@@ -25,6 +25,22 @@ tokens and 51 seconds for 1020 decode outputs, removing 168.1997 and 8.9136 seco
 from 517.7250/59.9136. Historical component tables below are unchanged and cannot
 be scaled into a fresh component profile.
 
+| Work in the fixed suite | Current rate | Target rate | Current total time | Required total time | More throughput needed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 262,144 prefill tokens | 506.34 TPS | 750 TPS | 517.7250 s | 349.5253 s | 48.12% |
+| 1,020 post-prefill outputs | 17.0245 TPS | 20 TPS | 59.9136 s | 51.0000 s | 17.48% |
+
+Across 502 decode rounds the committed yield is 2.0319 outputs/round. Keeping
+that yield fixed, 20 TPS requires the average round to fall from **119.35 ms to
+101.59 ms**, saving **17.76 ms**. This is an overall budget, not evidence that a
+particular component can provide that saving. Acceptance and width mix may
+change with future optimizations, so the yield assumption must remain explicit.
+
+The qualified manual B2 profile is now delivered through `scripts/serve.sh` for
+strict MTP with two configured slots. All 92 runtime policy settings match the
+passing run; configuration tests and the schema-only launch check pass. The
+server is stopped and no autostart was installed.
+
 ## Previous fixed-suite assessments
 
 These are superseded historical decisions, not the current qualification status.
