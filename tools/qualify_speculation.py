@@ -44,6 +44,30 @@ def eager_replay_summaries(log):
     return summaries
 
 
+
+def draft_block_evidence(log, requested):
+    """Parse complete config/terminal rows; a flag alone is not execution."""
+    rows = {}
+    for tag, fields in [('config', ('requested','checkpoint','effective','q_cap','qualified','immutable_weights')),
+                        ('summary', ('checkpoint','effective','q_cap','forwards'))]:
+        prefix = '[ds4-draft-block' + ('] ' if tag == 'config' else '-summary] ')
+        rows[tag] = []
+        for line in log.splitlines():
+            if not line.startswith(prefix):
+                continue
+            values = dict(re.findall(r'(\w+)=([^\s]+)', line))
+            if all(values.get(k, '').isdigit() for k in fields):
+                rows[tag].append({k:int(values[k]) for k in fields})
+    configured = bool(requested and rows['config']) and all(
+        r['requested']==requested and r['checkpoint']==5 and r['effective']==requested and
+        r['q_cap']==3 and r['qualified']==1 and r['immutable_weights']==1 for r in rows['config'])
+    executed = bool(configured and rows['summary']) and all(
+        r['checkpoint']==5 and r['effective']==requested and r['q_cap']==3 for r in rows['summary']) and any(
+        r['forwards']>0 for r in rows['summary'])
+    return {'config':rows['config'], 'summary':rows['summary'], 'configured':configured,
+            'executed':executed, 'requested_but_not_executed':bool(requested and not executed)}
+
+
 def profile_settings(mode, sdk):
     if mode not in ('system', 'kernels'):
         raise ValueError('unknown profile mode')
@@ -346,6 +370,9 @@ def main():
                     save()
                 warmup=[{'role':'user','content':'Explain why inference servers reuse cached state.'}]
                 run('warmup',warmup,8,1)
+                if args.draft_block_size and not draft_block_evidence(
+                        (out/'gdb.log').read_text(errors='replace'),args.draft_block_size)['configured']:
+                    raise RuntimeError('requested draft block was not configured during warmup')
                 corpus = args.prompt_file.read_text() if args.prompt_file else (
                     'This is a systems engineering notebook. Memory ownership, asynchronous disk reads, '
                     'attention state, numerical precision and request scheduling interact during inference. '
@@ -520,10 +547,15 @@ def main():
                 record['eager_replay_summaries']=replay_rows
                 record['executed_eager_replays_observed']=sum(row['replays'] for row in replay_rows)
                 record['replay_requested_but_not_executed']=bool(args.eager_replay and not record['executed_eager_replays_observed'])
+                record['draft_block_evidence']=draft_block_evidence(
+                    (out/'gdb.log').read_text(errors='replace'),args.draft_block_size)
+                record['draft_block_requested_but_not_executed']=record['draft_block_evidence']['requested_but_not_executed']
                 if record['gdb_exit'] != 0 or record.get('forced_shutdown'):
                     raise RuntimeError('unclean server shutdown; inspect gdb.log')
                 if perf_error is not None:
                     raise perf_error
+                if record['draft_block_evidence']['requested_but_not_executed']:
+                    raise RuntimeError('requested draft block never demonstrated matching execution')
     except Exception as exc:
         error=exc; record['error']=f'{type(exc).__name__}: {exc}';record['passed']=False
     finally:
