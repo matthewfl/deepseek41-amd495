@@ -1,12 +1,12 @@
 # DS4.1 performance and a path to 750 / 20 TPS
 
 Updated 2026-10-24 from the latest completed normal server run. The overall
-rates below are current; the component tables later in this document remain
+rates below include the latest paired-controller candidate; the component tables remain
 historical measurements and must not be scaled into a new kernel profile.
 
 ## Current assessment and measured server rates
 
-The latest normal run, `decode17-q3-seed-block2-normal-v1`, measured a complete
+The current fixed-width baseline, `decode17-q3-seed-block2-normal-v1`, measured a complete
 uncached 65,536-token prefill, 128 cold outputs and a 64-output continuation.
 The continuation reused 65,663 cached tokens and prefilled nine new tokens.
 Two slots were configured, with one active stream, 32 CPU threads and a
@@ -16,6 +16,12 @@ supplied by prefill.
 | Profile | Cold prefill | Sustained cold decode | Sustained continued decode |
 | --- | ---: | ---: | ---: |
 | Normal effective-block-2, fixed q3 | 518.618 TPS | 15.825 TPS | 19.012 TPS |
+| Paired confidence q2/q3 candidate, not promoted | 516.448 TPS | 15.805 TPS | 18.579 TPS |
+
+The paired-controller candidate completed afterward and did not improve the
+result. Its faster rounds lost enough accepted-token yield to cancel the gain.
+The gap tables below use the fixed-width baseline; the candidate is shown
+separately and has not been promoted. See the [paired audit](performance/draft-block2-paired-confidence-evidence.md).
 
 The active 500-prefill / 17-decode goal remains unmet: prefill and continuation
 pass, while cold decode needs 7.42% more throughput. Both decode cases must pass

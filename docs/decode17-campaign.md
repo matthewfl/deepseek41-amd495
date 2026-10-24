@@ -28,6 +28,22 @@ production confidence differed by less than 1e-7. The [causal controller analysi
 suggests about 3% conditional continued gain but cost-sensitive cold behavior.
 These fixed-state scenarios are not trajectory TPS. The next bounded check
 compares block sizes on actual captured states before another full target load.
+The existing paired confidence controller has since completed normal
+qualification: **516.448 prefill / 15.805 cold / 18.579 continued TPS**.
+It did not improve the joint result. Cold rounds were about 5% faster but
+accepted-token yield fell by about 5%, cancelling the benefit. No default was
+promoted; see the [paired-run audit](performance/draft-block2-paired-confidence-evidence.md).
+
+The [hard-cohort head comparison](measurements/draft-head-hard-cohort-2026-10-24/README.md)
+also rules out increasing draft shortlist size here: full BF16, 1K and 4K
+produced identical two-proposal chains on all 78 captured states. Larger heads
+add cost without recovering these rejected proposals.
+
+The next investigation measures replay reuse. Paired widths recorded 18
+captures / 38 replays / 52 eager warmups, versus fixed widths' 6 / 73 / 25.
+These whole-run counters are not a cold-only cost estimate. A bounded synthetic
+screen confirms capture cost can be material; memory pricing, actual variants
+and invalidation causes must be established before enlarging the cache.
 No new width controller or reduced target precision has been deployed.
 The detailed blocking-only baseline paragraph below is historical evidence.
 
