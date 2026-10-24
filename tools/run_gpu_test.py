@@ -56,6 +56,11 @@ def run(binary, root):
         if frequency not in ("0", "1"):
             raise ValueError("DS41_NORMALIZE_ROUTE_FREQUENCY_VALIDATION must be 0 or 1")
         env["LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY"] = frequency
+    block = env.get("DS41_DRAFT_BLOCK_VALIDATION")
+    if block is not None:
+        if block not in ("0", "3", "4", "5"):
+            raise ValueError("DS41_DRAFT_BLOCK_VALIDATION must be 0, 3, 4 or 5")
+        env["LUCE_DS41_DRAFT_BLOCK_SIZE"] = block
     # Fixtures control their own synthetic data. Never load a model/server.
     return subprocess.run([str(binary)], env=env, cwd=root).returncode
 

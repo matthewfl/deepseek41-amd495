@@ -58,6 +58,8 @@ def main():
     parser.add_argument('--config', type=Path, default=ROOT/'config/local.toml')
     parser.add_argument('--mode', choices=['exact','binary'], default='exact')
     parser.add_argument('--spec-width', type=int, choices=[2,3,4,5], required=True)
+    parser.add_argument('--draft-block-size', type=int, choices=[0,3,4,5], default=0,
+                        help='experimental proposal block; 0 keeps checkpoint geometry')
     parser.add_argument('--adaptive-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--shared-paged-maps', type=int, choices=[0,1], default=0,
@@ -139,6 +141,9 @@ def main():
         parser.error('prefill-target must be finite and nonnegative')
     if args.eager_replay and not args.admitted_arena:
         parser.error('--eager-replay requires --admitted-arena 1')
+    if args.draft_block_size and (args.spec_width != 3 or args.adaptive_width or
+                                  args.confidence_width or args.minimum_probability_ratio != 1.0):
+        parser.error('--draft-block-size requires fixed width3, adaptive/confidence widths off, and strict ratio1')
     out = args.output.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out/'provenance.json').exists():
@@ -175,6 +180,7 @@ def main():
                LUCE_DS41_ENGRAM_SEED_READ_AHEAD=str(args.engram_seed_read_ahead),
                LUCE_DS41_RESERVE_NATIVE_REPLACEMENT=str(args.reserve_native_replacement),
                LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY=str(args.normalize_route_frequency),
+               LUCE_DS41_DRAFT_BLOCK_SIZE=str(args.draft_block_size),
                LUCE_DS41_INDEXER_DIRECT_PAGED_B=str(args.direct_paged_indexer),
                GGML_CUDA_MLA_STREAM_WMMA_SPLITS=str(args.paged_attention_splits),
                LUCE_DS41_DRAFT_VOCAB_CANDIDATES=str(args.draft_vocab_candidates),
@@ -219,6 +225,7 @@ def main():
     hashed = [binary, libs/'libggml-base.so', libs/'libggml.so', libs/'ggml-hip/libggml-hip.so']
     record = {'started_utc':datetime.now(timezone.utc).isoformat(), 'mode':args.mode,
               'spec_width_cap':args.spec_width, 'adaptive_width':args.adaptive_width,
+              'draft_block_size':args.draft_block_size,
               'confidence_width':args.confidence_width, 'reference_qat':args.reference_qat,
               'map_buckets':args.map_buckets,
               'shared_paged_maps':args.shared_paged_maps,
