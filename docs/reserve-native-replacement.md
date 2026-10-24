@@ -55,3 +55,22 @@ online policy's achieved coverage or acceptance benefit. More native routes also
 increase weight traffic (roughly3.6ms/round extra payload time under the previous
 bandwidth assumptions). This is a bounded quality/acceptance experiment, not a
 claim that native formats improve raw FFN decode speed or meet17TPS.
+
+## Integrated validation
+
+Root integrated the change as `82397a2`, with owner metrics in `d907e3c` and
+public-registry tests in `9efe25b`. The full native server build and integrated
+CPU receipt test passed. The actual GPU public-registry fixture passed all three
+cases: normal replacement, severe pressure before victim refund, and severe
+pressure while the candidate loader already holds a new allocation. A held
+external storage lease prevents refund and a second load; after release the
+normal case publishes exactly one replacement. Observed physical ceiling is
+106,496 bytes in the small fixture and is never exceeded. This is lifecycle
+validation, not serving throughput or an acceptance-quality result.
+
+Build and execution logs: `~/.cache/ds41-runs/native-replacement-build.log` and
+`~/.cache/ds41-runs/native-replacement-registry.log`. Reproduce with
+`python3 tools/run_gpu_test.py build/server/ds41-gpu-native-replacement-registry`.
+The fixture explicitly enables the candidate internally; normal serving remains
+default-off. HTTP owner metrics expose the six aggregate counters only when an
+owner snapshot is valid, so absence at readiness is not evidence of zero work.
