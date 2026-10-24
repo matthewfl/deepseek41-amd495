@@ -1,0 +1,17 @@
+nodes=5000 bytes=378943 miss=0 mode=0 median_ms=0.904601 calls=135000
+nodes=5000 bytes=378943 miss=0 mode=1 median_ms=1.057991 calls=135000
+nodes=5000 bytes=378943 miss=0 mode=2 median_ms=0.550241 calls=186
+nodes=5000 bytes=378943 miss=0 mode=3 median_ms=0.599070 calls=186
+nodes=5000 bytes=378943 miss=1 mode=0 median_ms=0.466060 calls=135000
+nodes=5000 bytes=378943 miss=1 mode=1 median_ms=0.502640 calls=135000
+nodes=5000 bytes=378943 miss=1 mode=2 median_ms=0.550350 calls=186
+nodes=5000 bytes=378943 miss=1 mode=3 median_ms=0.320630 calls=1
+nodes=7000 bytes=531113 miss=0 mode=0 median_ms=1.274841 calls=189000
+nodes=7000 bytes=531113 miss=0 mode=1 median_ms=1.482851 calls=189000
+nodes=7000 bytes=531113 miss=0 mode=2 median_ms=0.784230 calls=260
+nodes=7000 bytes=531113 miss=0 mode=3 median_ms=0.844891 calls=260
+nodes=7000 bytes=531113 miss=1 mode=0 median_ms=0.667520 calls=189000
+nodes=7000 bytes=531113 miss=1 mode=1 median_ms=0.704171 calls=189000
+nodes=7000 bytes=531113 miss=1 mode=2 median_ms=0.766201 calls=260
+nodes=7000 bytes=531113 miss=1 mode=3 median_ms=0.447170 calls=1
+PASS exact stream/matching oracle and sticky failure

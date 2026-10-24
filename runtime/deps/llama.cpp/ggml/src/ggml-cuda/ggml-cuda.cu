@@ -8008,6 +8008,7 @@ bool ggml_backend_cuda_preflight_eager_arena(ggml_backend_t backend,
 }
 
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+#include "eager-signature-buffer.h"
 // Signature serialization is bounded and compared byte-for-byte, never by hash.
 // Only metadata/pointers are included: device input values intentionally vary.
 template<class Emit> static bool ggml_cuda_eager_signature(
@@ -8135,14 +8136,26 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     for(size_t i=0;i<matches.size();++i)
         matches[i]=state.entries[i].generation==pool->arena_generation && !state.entries[i].signature.empty();
     bool bounded=false;
-    try {bounded=ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
-        for(size_t i=0;i<matches.size();++i)if(matches[i]) {
-            const auto &signature=state.entries[i].signature;
-            if(required>signature.size() || n>signature.size()-required ||
-               std::memcmp(signature.data()+required,p,n)!=0)matches[i]=false;
-        }
-        required+=n;return true;
-    });} catch(...) {state.fallback("signature_index_admission");return false;}
+    bool any_match=std::any_of(matches.begin(),matches.end(),[](bool value){return value;});
+    // Buffer only while an exact match remains possible. On a complete miss,
+    // continue validating/serializing every field but count without copying.
+    // The final partial block is mandatory before accepting a match.
+    try {
+        ggml_eager_signature_buffer buffered([&](const void *p,size_t n){
+            any_match=false;
+            for(size_t i=0;i<matches.size();++i)if(matches[i]) {
+                const auto &signature=state.entries[i].signature;
+                if(required>signature.size() || n>signature.size()-required ||
+                   std::memcmp(signature.data()+required,p,n)!=0)matches[i]=false;
+                any_match=any_match||matches[i];
+            }
+            required+=n;return true;
+        });
+        bounded=ggml_cuda_eager_signature(ctx,graph,[&](const void *p,size_t n){
+            if(!any_match){required+=n;return true;}
+            return buffered.write(p,n);
+        }) && buffered.flush();
+    } catch(...) {state.fallback("signature_index_admission");return false;}
     if(!bounded) {state.fallback("signature_limit");return false;}
     ggml_cuda_eager_replay_state::Entry *selected=nullptr;
     for(size_t i=0;i<matches.size();++i)
