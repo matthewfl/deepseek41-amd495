@@ -373,7 +373,7 @@ int main() {
     const bool draft_block_test=std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")!=nullptr;
     if(draft_block_test){
         setenv("LUCE_DS4_SPEC_Q",q4_fixture()?"4":"3",1);
-        if(q4_fixture())assert(paired_confidence&&std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE"))=="3");
+        if(q4_fixture())assert(std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE"))=="3");
         setenv("LUCE_DS41_DSPARK_REFERENCE_LINEAR","1",1);
         setenv("LUCE_DS41_DSPARK_REFERENCE_QAT","0",1);
         setenv("LUCE_DS41_DSPARK_INPUT_RMS","0",1);
@@ -430,17 +430,17 @@ int main() {
                 assert(text.find(q4_fixture()?"q1=5 q2=0 q3=5 q4=5 q5=0":"q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);
                 const auto costs=text.find("[ds4-spec-width-costs]",widths);assert(costs!=std::string::npos);
                 assert(text.find("[ds4-spec-width-costs]",costs+1)==std::string::npos);
-                if(q4_fixture()){assert(text.find("q4_ms=unknown",costs)==std::string::npos);assert(text.find("q5_ms=unknown",costs)!=std::string::npos);}
+                if(q4_fixture()&&paired_confidence){assert(text.find("q4_ms=unknown",costs)==std::string::npos);assert(text.find("q5_ms=unknown",costs)!=std::string::npos);}
                 else assert(text.find("q4_ms=unknown q5_ms=unknown",costs)!=std::string::npos);
                 assert(text.find("adaptive widths")==std::string::npos); // retired finish-only report
                 assert(text.find("engram_wait_ms_per_round=",summary)!=std::string::npos);
                 assert(text.find("full_set_ex_wait_ms_per_round=",summary)!=std::string::npos);
-                if (draft_block_test && paired_confidence) {
+                if (draft_block_test) {
                     const std::string proof = "checkpoint=5 effective=" +
                         std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")) + " q_cap="+(q4_fixture()?"4":"3")+" forwards=";
                     const auto at=text.find(proof);assert(at!=std::string::npos);
                     assert(std::strtoull(text.c_str()+at+proof.size(),nullptr,10)>0);
-                    assert(text.find("confidence (acceptance fallback)")!=std::string::npos);
+                    if(paired_confidence)assert(text.find("confidence (acceptance fallback)")!=std::string::npos);
                 }
                 std::fputs(text.c_str(),stderr);
                 std::puts("PASS production bridge telemetry and once-only width/cost retirement report (HTTP/legacy)");
