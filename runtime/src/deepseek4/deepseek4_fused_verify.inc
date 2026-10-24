@@ -2190,7 +2190,9 @@ static bool ds4_build_fused_verify_graph(
         // its no-payload descriptor is external, never executed here.
         const char *batch_vocab=std::getenv("LUCE_DS41_BATCHED_VOCAB");
         if((q==2 || q==3) && batch_vocab && !std::strcmp(batch_vocab,"1") &&
-           w.output && w.output->type==GGML_TYPE_BF16 && w.output->ne[0]==5120) {
+           w.output && w.output->type==GGML_TYPE_BF16 && w.output->ne[0]==5120 &&
+           w.output->ne[1]>=DS41_BINARY_VOCAB_CANDIDATES &&
+           ggml_is_matrix(w.output) && ggml_is_contiguous(w.output)) {
             auto *packed=ggml_new_tensor_1d(ctx,GGML_TYPE_I32,161*w.output->ne[1]);
             sizing->external.push_back(packed);
             auto *ids=ggml_ds41_vocab_top1(ctx,w.output,packed,ggml_cont(ctx,out_normed),DS41_BINARY_VOCAB_CANDIDATES);
