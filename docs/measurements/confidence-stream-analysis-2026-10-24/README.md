@@ -21,3 +21,22 @@ OPENBLAS_NUM_THREADS=1 /home/llm-server/llm-lab/envs/hnsw-vocab/bin/python \
 Analyze cold and continued requests separately; do not pool them and inadvertently train on easier continuation states before scoring cold. Costs should include the policy's chosen availability boundary; selecting width after a complete draft/head cannot claim skipped drafting work. The new shortlist-plus-confidence fixture measured ~0.073 ms additional scalar-classifier pipeline cost, but this is a component measurement, not an online policy cost proof.
 
 Validation: three CPU tests cover explicit request separation, exact positions/seed/terminal censoring, rejection of inconsistent/truncated traces, and unchanged fitted thresholds when held-out labels change. No model payload load or GPU execution was used to prepare this tool. Actual captured-cohort results are pending.
+
+## Head-only reconstruction
+
+The existing `ds41-bench-draft-vocab` adds a diagnostic mode:
+
+```sh
+build/server/ds41-bench-draft-vocab \
+  /home/llm-server/llm-lab/cache/hnsw-vocab/capture-v1/head5120.bf16 \
+  /path/to/native-mtp/model.gguf --stream-batch /path/to/manifest.json \
+  > /path/to/head-replay.jsonl
+```
+
+Run GPU work under the shared flock after capture completes. This loads only the tied BF16 head, its shared packed transform, complete Markov W1/W2 and classifier coefficients; it never loads the model body/target. Blocks 2–5 are supported, with two proposal positions reconstructed recursively from the actual shortlist previous ID. JSONL emits `kind=stream_head_replay`, case/capture/case-ID, seed/position/block, paths, IDs (including seed), and actual production confidence. It supplies **no target labels**. Keep model/head SHA256 and the binary/source revision alongside the artifact externally.
+
+Pass `--head-replay /path/to/head-replay.jsonl` to the CPU tool. It crosschecks capture provenance and all observed proposal IDs (early comparison lines and accepted prefixes), fills otherwise unknown first proposals, and independently computes the classifier on those reconstructed previous IDs. Its output reports CPU/production probability differences. Policy fitting uses the independent CPU formula consistently; production probabilities remain separately labelled for numerical validation.
+
+Until head reconstruction supplies all missing previous IDs, `policy_evidence_complete=false`: the fallback is **label-dependent missingness**, so this is only an incomplete-data scenario, not deployable policy evidence. The conditional oracle is an exact aggregate ratio optimum via finite Dinkelbach iterations, not a sum of per-state best ratios. A counterexample test with acceptance `[1,2]` and costs `[1,1.9,2]` verifies oracle widths `[1,3]` achieve `4/3`, exceeding the local-ratio heuristic's `5/3.9`.
+
+Source validation now comprises five CPU tests. Bench compilation and actual stream reconstruction remain pending root's serialized build/GPU slot. The legacy nonbatch confidence assertion now compares shortlist+confidence IDs with shortlist IDs, while margin/full-logit fallback still compares full-head IDs.

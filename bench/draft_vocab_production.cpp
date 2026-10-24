@@ -28,8 +28,9 @@ static void load_tensor(const char*p,gguf_context*g,ggml_context*h,const char*na
 }
 int main(int argc,char**argv){try{
  const bool real=argc==5;
- const bool batch=real && std::strcmp(argv[3],"--batch")==0;
- require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf --batch MANIFEST.json");
+ const bool stream=real && std::strcmp(argv[3],"--stream-batch")==0;
+ const bool batch=real && (stream || std::strcmp(argv[3],"--batch")==0);
+ require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf {--batch|--stream-batch} MANIFEST.json");
  auto*backend=ggml_backend_cuda_init(0);require(backend,"HIP backend unavailable");
  auto*ctx=ggml_init({size_t(2)<<20,nullptr,true});require(ctx,"weight metadata");
  const int dim=5120,vocab=real?129280:4096,rank=256;
@@ -37,13 +38,13 @@ int main(int argc,char**argv){try{
  auto*head=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,dim,vocab);
  dw.dspark.markov_w1=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,rank,vocab);
  dw.dspark.markov_w2=ggml_new_tensor_2d(ctx,GGML_TYPE_BF16,rank,vocab);
- dw.dspark.confidence_dim=dim;
- dw.dspark.confidence_w=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,dim,1);
+ dw.dspark.confidence_dim=stream?dim+rank:dim;
+ dw.dspark.confidence_w=ggml_new_tensor_2d(ctx,stream?GGML_TYPE_BF16:GGML_TYPE_F32,dw.dspark.confidence_dim,1);
  dw.dspark.confidence_b=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,1);
  auto*packed=ggml_ds41_vocab_pack(ctx,head);auto*pg=ggml_new_graph_custom(ctx,16,false);ggml_build_forward_expand(pg,packed);
  auto*buf=ggml_backend_alloc_ctx_tensors(ctx,backend);require(buf,"single weights owner allocation");
- std::vector<float>zero_conf(dim,0.f);
- ggml_backend_tensor_set(dw.dspark.confidence_w,zero_conf.data(),0,dim*sizeof(float));
+ std::vector<float>zero_conf(dw.dspark.confidence_dim,0.f);
+ if(!stream)ggml_backend_tensor_set(dw.dspark.confidence_w,zero_conf.data(),0,dim*sizeof(float));
  ggml_backend_tensor_set(dw.dspark.confidence_b,zero_conf.data(),0,sizeof(float));
  std::vector<float>hidden(size_t(6)*dim,0.f);int seed=real&&!batch?std::atoi(argv[4]):3;
  if(real){
@@ -51,7 +52,12 @@ int main(int argc,char**argv){try{
   if(!batch)read(argv[2],0,hidden.data()+dim,5*dim*sizeof(float));
   ggml_context*headers=nullptr;gguf_init_params ip{};ip.no_alloc=true;ip.ctx=&headers;auto*g=gguf_init_from_file(batch?argv[2]:argv[3],ip);require(g,"MTP metadata");
   load_tensor(batch?argv[2]:argv[3],g,headers,"dflash.dspark.markov.w1",dw.dspark.markov_w1);
-  load_tensor(batch?argv[2]:argv[3],g,headers,"dflash.dspark.markov.w2",dw.dspark.markov_w2);gguf_free(g);ggml_free(headers);
+  load_tensor(batch?argv[2]:argv[3],g,headers,"dflash.dspark.markov.w2",dw.dspark.markov_w2);
+  if(stream){
+   load_tensor(argv[2],g,headers,"dflash.dspark.confidence.weight",dw.dspark.confidence_w);
+   load_tensor(argv[2],g,headers,"dflash.dspark.confidence.bias",dw.dspark.confidence_b);
+  }
+  gguf_free(g);ggml_free(headers);
  }else{
   std::vector<ggml_bf16_t>base(size_t(dim)*vocab,ggml_fp32_to_bf16(1.f));
   std::fill(base.end()-dim,base.end(),ggml_fp32_to_bf16(-1.f));
@@ -76,7 +82,41 @@ int main(int argc,char**argv){try{
   }
   if(output_mode==2){require(c.size()==size_t(q-1),"confidence outputs");for(float x:c)require(x==0.5f,"confidence value");}
  };
- if(batch) {
+ if(stream) {
+  using json=nlohmann::json;
+  std::ifstream mf(argv[4]);json manifest;mf>>manifest;
+  require(manifest.contains("cases")&&manifest["cases"].is_array()&&!manifest["cases"].empty(),"empty stream manifest");
+  for(const auto&entry:manifest["cases"]) {
+   const auto directory=std::filesystem::path(entry.at("capture").get<std::string>());
+   std::ifstream md(directory/"metadata.json");json metadata;md>>metadata;
+   const auto shape=metadata.at("hidden_shape").get<std::vector<int>>();
+   require(metadata.value("forward_success",false)&&metadata.at("embedding_dim")==dim&&
+      shape.size()==2&&shape[0]>=2&&shape[0]<=5&&shape[1]==dim,"stream capture geometry/success");
+   require(metadata.at("position")==entry.at("position"),"stream position mismatch");
+   seed=metadata.at("seed_token").get<int>();require(seed>=0&&seed<vocab,"stream seed bounds");
+   int32_t noise_seed=-1;auto np=(directory/"noise_ids.i32").string();read(np.c_str(),0,&noise_seed,4);
+   require(noise_seed==seed,"stream noise seed mismatch");
+   std::fill(hidden.begin(),hidden.end(),0.f);
+   std::vector<float>confidence(hidden.size(),0.f);
+   auto hp=(directory/"hidden.f32").string(),cp=(directory/"confidence_hidden.f32").string();
+   read(hp.c_str(),0,hidden.data()+dim,size_t(shape[0])*dim*4);
+   read(cp.c_str(),0,confidence.data()+dim,size_t(shape[0])*dim*4);
+   for(float x:hidden)require(std::isfinite(x),"nonfinite stream hidden");
+   for(float x:confidence)require(std::isfinite(x),"nonfinite stream confidence hidden");
+   std::vector<int32_t>ids;std::vector<float>probabilities;
+   require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),3,seed,ids,
+      &probabilities,confidence.data(),nullptr,packed,1024),"stream fused head compute");
+   require(ids.size()==3&&ids[0]==seed&&probabilities.size()==2,"stream output geometry");
+   for(float x:probabilities)require(std::isfinite(x)&&x>=0.f&&x<=1.f,"invalid stream confidence");
+   json record={{"kind","stream_head_replay"},{"case",entry.at("name")},
+      {"capture",directory.string()},{"position",metadata.at("position")},{"seed_token",seed},
+      {"block",shape[0]},{"candidates",1024},{"ids",ids},{"probabilities",probabilities},
+      {"head",argv[1]},{"mtp",argv[2]},{"manifest",argv[4]},
+      {"capture_case_id",entry.value("capture_case_id",std::string())},
+      {"scope","reconstructed proposals; no target/gold labels"}};
+   std::puts(record.dump().c_str());
+  }
+ } else if(batch) {
   using json=nlohmann::json;
   std::ifstream mf(argv[4]);json manifest;mf>>manifest;
   require(manifest.contains("cases")&&manifest["cases"].is_array()&&!manifest["cases"].empty(),"empty capture manifest");
@@ -180,12 +220,12 @@ int main(int argc,char**argv){try{
    for(int i=0;i<q;++i)std::printf("%s%d",i?",":"",gold[i]);std::printf("],\"proposal\":[");for(int i=0;i<q;++i)std::printf("%s%d",i?",":"",ids[i]);std::puts("]}");
    // Output requirements force the original full-head path.
    std::vector<int32_t>margin_ids;run(q,k,margin_ids,1);require(margin_ids==gold,"margin fallback");
-   std::vector<int32_t>confidence_ids;run(q,k,confidence_ids,2);require(confidence_ids==gold,"confidence chain");
+   std::vector<int32_t>confidence_ids;run(q,k,confidence_ids,2);require(confidence_ids==ids,"shortlist confidence chain");
   }
   std::vector<int32_t>off_again;run(q,0,off_again);require(off_again==gold,"1024/4096/OFF cache toggle");
  }
  }
- for(int k:{0,1024,4096}){
+ if(!stream)for(int k:{0,1024,4096}){
   std::vector<int32_t>ids;run(3,k,ids);auto begin=std::chrono::steady_clock::now();const int n=20;for(int i=0;i<n;++i)run(3,k,ids);
   double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()/n;
   std::printf("{\"q\":3,\"candidates\":%d,\"production_fused_component_wall_ms\":%.6f,\"repetitions\":%d}\n",k,ms,n);

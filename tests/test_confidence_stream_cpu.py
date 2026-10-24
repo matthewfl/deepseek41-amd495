@@ -2,7 +2,9 @@ import sys
 from pathlib import Path
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'bench'))
-from confidence_stream_cpu import request_rounds, evaluate
+from confidence_stream_cpu import request_rounds, evaluate, apply_replay, replay_records
+import tempfile
+import json
 
 class TraceTests(unittest.TestCase):
     def trace(self,request=7):
@@ -26,6 +28,27 @@ class TraceTests(unittest.TestCase):
                      self.trace().replace('step=0 pos=100','step=0 pos=101'),
                      self.trace().replace('ok=1','ok=0')):
             with self.assertRaises(ValueError):request_rounds(text,7)
+    def test_replay_crosschecks_and_missing_previous(self):
+        r=dict(position=100,proposal1=None,observed_proposals=[])
+        metadata=dict(seed_token=3); case=dict(name='a',capture_case_id='id')
+        item=dict(kind='stream_head_replay',position=100,seed_token=3,case='a',capture_case_id='id',
+                  candidates=1024,ids=[3,17,29],capture='/tmp/a',probabilities=[.2,.3])
+        apply_replay(r,metadata,case,item)
+        self.assertEqual(r['proposal1'],17)
+        r['observed_proposals']=[17,28]
+        with self.assertRaises(ValueError):apply_replay(r,metadata,case,item)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'replay.jsonl';p.write_text('native diagnostic\n'+json.dumps(item)+'\n')
+            self.assertEqual(len(replay_records(p)),1)
+            p.write_text(json.dumps(item)+'\n'+json.dumps(item)+'\n')
+            with self.assertRaises(ValueError):replay_records(p)
+
+    def test_fractional_oracle_not_local_ratio(self):
+        rows=[dict(probabilities=[.1,.2],accepted=a) for a in [1,2,1,2]]
+        result=evaluate(rows,{1:1.,2:1.9,3:2.},(1,2,3))
+        self.assertAlmostEqual(result['oracle_ceiling']['rate'],4/3)
+        self.assertEqual(result['oracle_ceiling']['widths'],{1:1,3:1})
+
     def test_heldout_labels_never_fit_threshold(self):
         rows=[dict(probabilities=[.1,.2],accepted=0),dict(probabilities=[.9,.9],accepted=2)]*2
         first=evaluate(rows,{1:1.,2:1.,3:1.2},(1,2,3))
