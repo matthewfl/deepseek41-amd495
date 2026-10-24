@@ -332,12 +332,12 @@ static void check_effective_block_cache(ggml_backend_t backend,DSparkDrafter &dr
     const int checkpoint=draft.block_size,dim=draft.core.n_embd;
     std::vector<float> noise(size_t(checkpoint)*dim,.01f);
     std::vector<float> features(size_t(4)*draft.n_target_layers*dim,.02f),first;
-    for(int block:{3,4,5,3}) {
+    for(int block:{2,3,4,5,2}) {
         std::vector<float> hidden,confidence;
         assert(deepseek4_dspark_draft_forward(backend,draft,noise.data(),features.data(),4,4,hidden,&confidence,block));
         assert(hidden.size()==size_t(block)*dim&&confidence.size()==hidden.size());
         assert(std::all_of(hidden.begin(),hidden.end(),[](float v){return std::isfinite(v);}));
-        if(block==3){if(first.empty())first=hidden;else assert(hidden==first);}
+        if(block==2){if(first.empty())first=hidden;else assert(hidden==first);}
         assert(draft.block_size==checkpoint);
     }
     reset_deepseek4_dspark_runtime_cache();

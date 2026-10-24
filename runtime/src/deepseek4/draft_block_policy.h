@@ -11,6 +11,7 @@ inline int dspark_effective_draft_block(int requested,const DSparkDraftBlockProf
  const bool qualified=p.checkpoint==5&&p.q_cap==3&&p.paged&&!p.adaptive&&!p.confidence&&
      !p.sampling&&!p.approximate&&!p.cluster&&!p.full_snapshot&&!p.sequential&&!p.overlap&&
      p.reference_linear&&!p.reference_qat&&!p.input_rms;
- return qualified&&(requested==3||requested==4)&&requested>=p.q_cap?requested:p.checkpoint;
+ // Head padding reserves row0; q_cap-1 proposals consume core rows0..q_cap-2.
+ return qualified&&(requested==2||requested==3||requested==4)&&requested>=p.q_cap-1?requested:p.checkpoint;
 }
 }
