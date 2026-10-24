@@ -2,7 +2,24 @@
 
 ## Current decision (2026-10-24)
 
-The latest native B3 / paired qcap4 qualification at clean `c170232`
+The six-slot replay qualification measured **514.010 TPS prefill, 16.182 TPS
+cold decode and 16.451 TPS continued decode**. The joint goal remains unmet;
+see [the audit](performance/replay6-normal-evidence.md). Six live executables
+and 29,121 accepted HIP nodes were observed within unchanged limits. The cold
+snapshot had zero executable LRU evictions versus three in the four-slot B3 run,
+but yields and width choices changed; this does not establish an isolated TPS
+benefit. Cold used 60 rounds and continuation 26. No default is promoted and no
+completion notification has been sent.
+
+The next candidate keeps native B3/qcap4 and six slots, but disables both width
+controllers. Its guard and qualifier preserve strict target verification and
+all existing unsupported-mode exclusions. A named actual-session fixture must
+pass before its full-model qualification. The conditional captured-state yield
+motivates this test; it is not a serving-rate forecast.
+
+### Previous paired B3 / four-entry qualification
+
+The preceding native B3 / paired qcap4 qualification at clean `c170232`
 measured **515.260 TPS cold prefill, 16.612 TPS cold decode and 21.638 TPS
 continued decode**. The joint goal remains unmet: cold needs 2.34% more
 throughput, equivalent to about 3.24 ms per observed round. Prefill and
