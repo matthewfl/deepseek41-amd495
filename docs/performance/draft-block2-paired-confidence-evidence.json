@@ -1,0 +1,350 @@
+{
+  "git_head": "cdef8cfab575753192a171f788192c6629ac2dc2",
+  "git_status": "",
+  "started_utc": "2026-10-24T16:55:40.162338+00:00",
+  "finished_utc": "2026-10-24T17:03:06.924625+00:00",
+  "passed": true,
+  "gdb_exit": 0,
+  "headline_eligible": true,
+  "target_met": false,
+  "cases": [
+    {
+      "name": "warmup",
+      "begin": {
+        "monotonic_ns": 425458507587356,
+        "monotonic_raw_ns": 425458216650444,
+        "unix_ns": 1792861244499369941
+      },
+      "end": {
+        "monotonic_ns": 425460108048821,
+        "monotonic_raw_ns": 425459817112729,
+        "unix_ns": 1792861246099832026
+      },
+      "exit": 0
+    },
+    {
+      "name": "cold64k",
+      "begin": {
+        "monotonic_ns": 425460480827545,
+        "monotonic_raw_ns": 425460189890213,
+        "unix_ns": 1792861246472609630
+      },
+      "end": {
+        "monotonic_ns": 425595437367939,
+        "monotonic_raw_ns": 425595146431207,
+        "unix_ns": 1792861381429150784
+      },
+      "exit": 0
+    },
+    {
+      "name": "continued64k",
+      "begin": {
+        "monotonic_ns": 425595439346861,
+        "monotonic_raw_ns": 425595148408549,
+        "unix_ns": 1792861381431126996
+      },
+      "end": {
+        "monotonic_ns": 425599653689650,
+        "monotonic_raw_ns": 425599362753368,
+        "unix_ns": 1792861385645473235
+      },
+      "exit": 0
+    }
+  ],
+  "perf_cpu": {
+    "enabled": false,
+    "scope": null,
+    "timed_requests_instrumented": false
+  },
+  "profile_sdk": null,
+  "decode_draft_capture": null,
+  "draft_block_evidence": {
+    "config": [
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      }
+    ],
+    "summary": [
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 3
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 59
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 24
+      }
+    ],
+    "configured": true,
+    "executed": true,
+    "requested_but_not_executed": false
+  },
+  "hip_wait_policy_startup": [
+    {
+      "device": 0,
+      "previous": 1,
+      "requested": 4,
+      "actual": 4
+    }
+  ],
+  "directory": "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-normal-v1",
+  "configuration": {
+    "mode": "exact",
+    "spec_width_cap": 3,
+    "adaptive_width": 1,
+    "confidence_width": 1,
+    "draft_block_size": 2,
+    "reference_qat": 0,
+    "reference_linear": 1,
+    "input_rms": 0,
+    "minimum_probability_ratio": 1.0,
+    "acceptance_audit": false,
+    "freeze_experts": false,
+    "shared_paged_maps": 1,
+    "map_buckets": 1,
+    "engram_seed_read_ahead": 1,
+    "reserve_native_replacement": 0,
+    "normalize_route_frequency": 0,
+    "paged_attention_head_groups": 1,
+    "paged_attention_splits": 5,
+    "direct_paged_indexer": 1,
+    "draft_vocab_candidates": 1024,
+    "admitted_arena": 1,
+    "eager_replay": 1,
+    "fused_router": 1,
+    "hip_wait_mode": "blocking"
+  },
+  "provenance_matches": true,
+  "artifact_hashes": {
+    "results.json": "40aeb83536aef6f24bb43f0d3d69a46ba67cb52c6739e64def24e8a7fe67748d",
+    "provenance.json": "b3916509486c0859240a54c64c94987bf8c715bdb1eccfda8c8baa7750821fec",
+    "gdb.log": "df22cd3fa39359335c260220e819ad203cb6d05759a69843e687c9abe4162288",
+    "power-policy.json": "6d1bc2af9f3b09080d3bf37f93a0b906d5d43fd91cfbed3626c861b52eb2491b"
+  },
+  "sha256_recorded": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "a45ebabc3cf1461890224685f6261f2694ece3cdaf7ee665fd643926d529fc0b",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "a4f71ef333ec6c5a5c61e32a038d307b8f7f5b4e8ac657cfdd128f5ed4179cc1",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "985ed2d448301fbab971720f148b57e53cd71a5473d9a5234bc3d856d8f0661d"
+  },
+  "current_hash_matches": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": true
+  },
+  "swap_kb": {
+    "ready_proc_status": 0,
+    "final_proc_status": 0
+  },
+  "requests": [
+    {
+      "label": "warmup",
+      "actual_prompt_tokens": 12,
+      "prefilled_tokens": 12,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 8,
+      "prefill_tokens_per_s": 10.501443948542924,
+      "post_prefill_decode_tokens_per_s": 15.500442869796279,
+      "speculation_accept_rate": 1.0
+    },
+    {
+      "label": "cold64k",
+      "actual_prompt_tokens": 65536,
+      "prefilled_tokens": 65536,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 128,
+      "prefill_tokens_per_s": 516.4483145846057,
+      "post_prefill_decode_tokens_per_s": 15.80486590753531,
+      "speculation_accept_rate": 0.723404255319149
+    },
+    {
+      "label": "continued64k",
+      "actual_prompt_tokens": 65672,
+      "prefilled_tokens": 9,
+      "cached_prefix_tokens": 65663,
+      "committed_output_tokens": 64,
+      "prefill_tokens_per_s": 11.227544910179642,
+      "post_prefill_decode_tokens_per_s": 18.57913828187207,
+      "speculation_accept_rate": 0.8863636363636364
+    }
+  ],
+  "timed_owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 12,
+    "compact_published": 0,
+    "hot_bytes": 883630080,
+    "hot_versions": 46,
+    "load_failures": 0,
+    "native_replacement": {
+      "cancellations": 0,
+      "demotions": 0,
+      "intents": 0,
+      "loads": 0,
+      "publications": 0,
+      "refunds": 0
+    },
+    "optional_physical_bytes": 883630080,
+    "published": 52,
+    "steps": 57363
+  },
+  "ready_owner_snapshot_valid": false,
+  "timed_owner_snapshot_valid": true,
+  "terminal_replay": [
+    {
+      "captures": 18,
+      "replays": 38,
+      "warmups": 52,
+      "evictions": 52,
+      "key_misses": 52,
+      "fallbacks": 0,
+      "scope_eligible": 108,
+      "graph_nodes": 3837,
+      "last_fallback": "none",
+      "last_eviction": "arena_retired"
+    }
+  ],
+  "native_summaries": [
+    {
+      "request": "1",
+      "start_pos": "12",
+      "steps": "3",
+      "generated": "7",
+      "proposed": "4",
+      "accepted": "4",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "425459653273108",
+      "end_monotonic_ns": "425460105082299",
+      "engram_read_ms_per_round": "0.316333",
+      "engram_wait_ms_per_round": "0.055333",
+      "full_set_ms_per_round": "1.205000",
+      "full_set_ex_wait_ms_per_round": "1.149667"
+    },
+    {
+      "request": "2",
+      "start_pos": "65536",
+      "steps": "59",
+      "generated": "127",
+      "proposed": "94",
+      "accepted": "68",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "425587397445726",
+      "end_monotonic_ns": "425595436620809",
+      "engram_read_ms_per_round": "0.755186",
+      "engram_wait_ms_per_round": "0.211305",
+      "full_set_ms_per_round": "0.718441",
+      "full_set_ex_wait_ms_per_round": "0.507136"
+    },
+    {
+      "request": "3",
+      "start_pos": "65672",
+      "steps": "24",
+      "generated": "63",
+      "proposed": "44",
+      "accepted": "39",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "425596259003282",
+      "end_monotonic_ns": "425599653096379",
+      "engram_read_ms_per_round": "1.223958",
+      "engram_wait_ms_per_round": "0.142875",
+      "full_set_ms_per_round": "0.792208",
+      "full_set_ex_wait_ms_per_round": "0.649333"
+    }
+  ],
+  "selected_width_bounds_assuming_only_terminal_q1": {
+    "2": [
+      {
+        "q1": 0,
+        "q2": 24,
+        "q3": 35
+      },
+      {
+        "q1": 1,
+        "q2": 22,
+        "q3": 36
+      }
+    ],
+    "3": [
+      {
+        "q1": 0,
+        "q2": 4,
+        "q3": 20
+      },
+      {
+        "q1": 1,
+        "q2": 2,
+        "q3": 21
+      }
+    ]
+  },
+  "seed_summaries": [
+    {
+      "started": "3",
+      "reused": "3",
+      "mismatches": "0",
+      "failed": "0",
+      "cancelled": "0"
+    },
+    {
+      "started": "83",
+      "reused": "83",
+      "mismatches": "0",
+      "failed": "0",
+      "cancelled": "0"
+    }
+  ],
+  "power_policy": {
+    "monotonic_ns": 425151031997655,
+    "command": [
+      "powerprofilesctl",
+      "get"
+    ],
+    "exit": 0,
+    "stdout": "balanced\n",
+    "stderr": "",
+    "chassis_p_mode": "unknown; user requested unchanged",
+    "policy_changes_performed": false
+  }
+}
