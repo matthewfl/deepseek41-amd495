@@ -129,16 +129,19 @@ bool prepare_deepseek4_gathered_lane_rows(
         // chronological row.  Looking up each logical page (rather than
         // assuming contiguous physical pages) is the reference behaviour.
         const uint64_t completed = pos / ratio;
-        rows.compressed_history.reserve(static_cast<size_t>(completed));
-        for (uint64_t group = 0; group < completed; ++group) {
-            const uint64_t end_token = group * ratio + ratio - 1;
-            const uint64_t logical_block = end_token / DS4_PAGE_TOKENS;
-            const int32_t physical = lane_table[logical_block];
-            uint64_t row = 0; bool emitted = false;
-            if (!ds4_compressed_page_row(end_token, uint32_t(physical), ratio,
-                                         row, emitted) || !emitted ||
-                row > uint64_t(INT64_MAX)) return false;
-            rows.compressed_history.push_back(static_cast<int64_t>(row));
+        rows.compressed_history.resize(static_cast<size_t>(completed));
+        // Supported compression groups tile each page exactly. All active
+        // physical IDs were validated above, including the partial last page.
+        // Walk those pages afresh on every invocation (including COW/rollback),
+        // but fill their contiguous row ranges without dividing each row.
+        const uint64_t rows_per_block = DS4_PAGE_TOKENS / ratio;
+        for (uint64_t group = 0, block = 0; group < completed; ++block) {
+            const uint64_t count = std::min(rows_per_block, completed - group);
+            const uint64_t base = uint64_t(uint32_t(lane_table[block])) * rows_per_block;
+            if (base > uint64_t(INT64_MAX) - (count - 1)) return false;
+            for (uint64_t i = 0; i < count; ++i)
+                rows.compressed_history[size_t(group + i)] = int64_t(base + i);
+            group += count;
         }
         rows.compressed_history_valid =
             static_cast<uint32_t>(rows.compressed_history.size());
