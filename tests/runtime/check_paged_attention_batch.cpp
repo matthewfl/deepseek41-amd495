@@ -1,3 +1,4 @@
+#include "deepseek4/paged_attention_mask.h"
 // Existing mapped WMMA: consecutive query batching, without model weights.
 // Each control contains all q attention nodes in one backend graph compute.
 // Event timings are warm ten-iteration means, including staged raw-row assembly;
@@ -134,7 +135,8 @@ struct Pipeline {
     ggml_gallocr_t allocator;
     std::vector<ggml_tensor *> outputs;
     int assembly_end;
-    Pipeline(ggml_backend_t backend, Inputs &in, bool batch, bool cropped, bool rope = true) {
+    ggml_tensor *assembled_mask=nullptr,*reference_mask=nullptr;
+    Pipeline(ggml_backend_t backend, Inputs &in, bool batch, bool cropped, bool rope = true, bool legacy_mask = false) {
         auto *ctx = context.ctx;
         graph = ggml_new_graph_custom(ctx, 1024, false);
         std::vector<ggml_tensor *> raw;
@@ -149,13 +151,38 @@ struct Pipeline {
             raw.push_back(staged); ggml_build_forward_expand(graph, staged);
         }
         assembly_end = ggml_graph_n_nodes(graph);
+        if(batch) {
+            auto *scalar=ggml_cont(ctx,ggml_view_1d(ctx,in.query,1,0));
+            scalar=ggml_scale_bias(ctx,scalar,0.f,-INFINITY);
+            assembled_mask=luce::common::paged_attention_consecutive_mask(ctx,in.cropped_masks,window,in.logical,scalar);
+            if(legacy_mask) {
+                ggml_tensor *joined=nullptr;
+                const auto hidden=[&](int64_t rows) {
+                    return ggml_repeat(ctx,scalar,ggml_new_tensor_2d(ctx,GGML_TYPE_F32,rows,1));
+                };
+                for(int t=0;t<in.q;++t) {
+                    auto *mask=ggml_cast(ctx,in.cropped_masks[size_t(t)],GGML_TYPE_F32);
+                    auto *raw=ggml_view_2d(ctx,mask,window,1,mask->nb[1],0);
+                    if(t)raw=ggml_concat(ctx,hidden(t),raw,0);
+                    if(t+1<in.q)raw=ggml_concat(ctx,raw,hidden(in.q-t-1),0);
+                    const int64_t present=mask->ne[0]-window;
+                    auto *comp=ggml_view_2d(ctx,mask,present,1,mask->nb[1],window*sizeof(float));
+                    if(present<in.logical)comp=ggml_concat(ctx,comp,hidden(in.logical-present),0);
+                    mask=ggml_concat(ctx,raw,comp,0);
+                    joined=joined?ggml_concat(ctx,joined,mask,1):mask;
+                }
+                assembled_mask=ggml_cast(ctx,joined,GGML_TYPE_F16);
+            }
+            reference_mask=in.mask;
+            ggml_set_output(assembled_mask);
+        }
         for (int t = 0; t < (batch ? 1 : in.q); ++t) {
             const int count = batch ? in.q : 1;
             auto *q = batch ? in.query : ggml_view_3d(ctx, in.query, dim, 1, heads,
                 in.query->nb[1], in.query->nb[2], size_t(t) * in.query->nb[1]);
             auto *kv = cropped ? raw[size_t(t)] : raw[0];
             auto *map = cropped ? ggml_view_1d(ctx, in.map, (in.position + t + 1) / in.ratio, 0) : in.map;
-            auto *mask = cropped ? in.cropped_masks[size_t(t)] : batch ? in.mask
+            auto *mask = cropped ? in.cropped_masks[size_t(t)] : batch ? assembled_mask
                 : ggml_view_2d(ctx, in.mask, in.union_rows + in.logical, 1, in.mask->nb[1], size_t(t) * in.mask->nb[1]);
             auto *topk = batch ? in.selected : ggml_view_2d(ctx, in.selected, keep, 1,
                 in.selected->nb[1], size_t(t) * in.selected->nb[1]);
@@ -178,6 +205,12 @@ struct Pipeline {
         const auto before = ggml_backend_cuda_get_mla_stream_topk_launch_count();
         assert(ggml_backend_graph_compute(backend, graph) == GGML_STATUS_SUCCESS);
         assert(ggml_backend_cuda_get_mla_stream_topk_launch_count() == before + outputs.size());
+        if(assembled_mask) {
+            std::vector<ggml_fp16_t> actual(ggml_nelements(assembled_mask)),gold(actual.size());
+            ggml_backend_tensor_get(assembled_mask,actual.data(),0,ggml_nbytes(assembled_mask));
+            ggml_backend_tensor_get(reference_mask,gold.data(),0,ggml_nbytes(reference_mask));
+            assert(actual==gold);
+        }
         std::vector<float> result;
         for (auto *out : outputs) {
             const size_t offset = result.size(); result.resize(offset + ggml_nelements(out));
@@ -372,6 +405,18 @@ int main() {
     assert(paged_groups != 0);
     setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS", "2", 1);
     auto *backend = ggml_backend_cuda_init(0); assert(backend);
+    if(std::getenv("DS41_F16_MASK_SCREEN")) {
+        for(int q:{2,3})for(int ratio:{1,2}) {
+            Inputs in(backend,q,65536,ratio,50,0,1.f);
+            Pipeline old(backend,in,true,false,true,true),current(backend,in,true,false);
+            const auto a=old.compute(backend),b=current.compute(backend);
+            assert(a==b);
+            for(int i=0;i<3;++i){old.compute(backend);current.compute(backend);}
+            const auto x=old.scheduling_time(backend,100),y=current.scheduling_time(backend,100);
+            std::printf("mask-screen q=%d ratio=%d old_event_ms=%.6f new_event_ms=%.6f old_wall_ms=%.6f new_wall_ms=%.6f exact=1\n",q,ratio,x.event_ms,y.event_ms,x.wall_ms,y.wall_ms);
+        }
+        ggml_backend_free(backend);return 0;
+    }
     const bool sweep = std::getenv("DS41_ATTENTION_SCHEDULING_SWEEP") != nullptr;
     if (sweep) scheduling_sweep(backend, std::getenv("DS41_ATTENTION_WAVES8_SWEEP") != nullptr);
     else for (int tokens : {32768, 65536}) for (int q : {2, 3, 4, 5}) for (int ratio : {1, 2, 4})

@@ -1,3 +1,4 @@
+#include "paged_attention_mask.h"
 #include "paged_indexer_mask.h"
 #include "ffn_route_capture.h"
 #include "deepseek4_indexer_policy.h"
@@ -4117,34 +4118,26 @@ static ggml_tensor * build_mla_paged_consecutive_attention(
     }
     auto *last = lanes.back();
     const int64_t compressed_rows = last->src[9]->ne[0];
-    ggml_tensor *queries = nullptr, *selection = nullptr, *masks = nullptr;
+    ggml_tensor *queries = nullptr, *selection = nullptr;
+    std::vector<ggml_tensor *> lane_masks;
     // A finite query element supplies a graph-owned negative-infinity scalar;
     // no extra host upload or pageable mask owner is introduced.
     auto *scalar = ggml_cont(ctx, ggml_view_1d(ctx, lanes[0]->src[0], 1, 0));
     scalar = ggml_scale_bias(ctx, scalar, 0.0f, -INFINITY);
-    const auto hidden = [&](int64_t rows) {
-        return ggml_repeat(ctx, scalar, ggml_new_tensor_2d(ctx, GGML_TYPE_F32, rows, 1));
-    };
     for (int t = 0; t < count; ++t) {
         auto *op = lanes[size_t(t)];
         GGML_ASSERT(op && op->src[3] && op->src[5] && op->src[9]);
-        auto *mask = ds4_cast_if_needed(ctx, op->src[3], GGML_TYPE_F32);
-        auto *raw = ggml_view_2d(ctx, mask, w.n_swa, 1, mask->nb[1], 0);
-        if (t) raw = ggml_concat(ctx, hidden(t), raw, 0);
-        if (t + 1 < count) raw = ggml_concat(ctx, raw, hidden(count - t - 1), 0);
-        const int64_t present = op->src[9]->ne[0];
-        GGML_ASSERT(present <= compressed_rows);
-        auto *comp = ggml_view_2d(ctx, mask, present, 1, mask->nb[1], w.n_swa * sizeof(float));
-        if (present < compressed_rows)
-            comp = ggml_concat(ctx, comp, hidden(compressed_rows - present), 0);
-        mask = ggml_concat(ctx, raw, comp, 0);
-        masks = masks ? ggml_concat(ctx, masks, mask, 1) : mask;
+        // The mapped extent, not a possibly padded mask allocation, defines
+        // the original lane's compressed prefix.
+        lane_masks.push_back(ggml_view_2d(ctx,op->src[3],w.n_swa+op->src[9]->ne[0],
+            1,op->src[3]->nb[1],0));
         queries = queries ? ggml_concat(ctx, queries, op->src[0], 1) : op->src[0];
         selection = selection ? ggml_concat(ctx, selection, op->src[5], 1) : op->src[5];
     }
+    auto *masks = paged_attention_consecutive_mask(ctx,lane_masks,w.n_swa,compressed_rows,scalar);
     auto *kv = ggml_reshape_3d(ctx, raw_union, w.head_dim, raw_union->ne[1], 1);
     auto *out = ggml_flash_attn_ext(ctx, queries, kv, kv,
-        ggml_cast(ctx, masks, GGML_TYPE_F16), 1.0f / std::sqrt(float(w.head_dim)), 0, 0);
+        masks, 1.0f / std::sqrt(float(w.head_dim)), 0, 0);
     ggml_set_name(out, "ds41_consecutive_mapped_attention");
     std::memcpy(out->op_params, lanes[0]->op_params, sizeof(out->op_params));
     if (lanes[0]->src[4]) ggml_flash_attn_ext_add_sinks(out, lanes[0]->src[4]);
