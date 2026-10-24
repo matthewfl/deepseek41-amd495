@@ -1,0 +1,329 @@
+{
+  "git_head": "acbdc87062836db7b2ae6f5cdab507105ef52c66",
+  "git_status": "",
+  "started_utc": "2026-10-24T16:30:11.422904+00:00",
+  "finished_utc": "2026-10-24T16:37:42.506102+00:00",
+  "passed": true,
+  "gdb_exit": 0,
+  "headline_eligible": false,
+  "target_met": false,
+  "cases": [
+    {
+      "name": "warmup",
+      "begin": {
+        "monotonic_ns": 423933771847808,
+        "monotonic_raw_ns": 423933480911107,
+        "unix_ns": 1792859719763630643
+      },
+      "end": {
+        "monotonic_ns": 423935374845375,
+        "monotonic_raw_ns": 423935083909294,
+        "unix_ns": 1792859721366629140
+      },
+      "exit": 0
+    },
+    {
+      "name": "cold64k",
+      "begin": {
+        "monotonic_ns": 423935733099320,
+        "monotonic_raw_ns": 423935442161438,
+        "unix_ns": 1792859721724880595
+      },
+      "end": {
+        "monotonic_ns": 424070640618719,
+        "monotonic_raw_ns": 424070349681617,
+        "unix_ns": 1792859856632401324
+      },
+      "exit": 0
+    },
+    {
+      "name": "continued64k",
+      "begin": {
+        "monotonic_ns": 424070645835062,
+        "monotonic_raw_ns": 424070354896671,
+        "unix_ns": 1792859856637615157
+      },
+      "end": {
+        "monotonic_ns": 424075231583745,
+        "monotonic_raw_ns": 424074940646753,
+        "unix_ns": 1792859861223366610
+      },
+      "exit": 0
+    }
+  ],
+  "perf_cpu": {
+    "enabled": false,
+    "scope": null,
+    "timed_requests_instrumented": false
+  },
+  "profile_sdk": null,
+  "draft_block_evidence": {
+    "config": [
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      }
+    ],
+    "summary": [
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 3
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 52
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 26
+      }
+    ],
+    "configured": true,
+    "executed": true,
+    "requested_but_not_executed": false
+  },
+  "hip_wait_policy_startup": [
+    {
+      "device": 0,
+      "previous": 1,
+      "requested": 4,
+      "actual": 4
+    }
+  ],
+  "directory": "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-capture-v1",
+  "configuration": {
+    "mode": "exact",
+    "spec_width_cap": 3,
+    "adaptive_width": 0,
+    "confidence_width": 0,
+    "draft_block_size": 2,
+    "reference_qat": 0,
+    "reference_linear": 1,
+    "input_rms": 0,
+    "minimum_probability_ratio": 1.0,
+    "acceptance_audit": false,
+    "freeze_experts": false,
+    "shared_paged_maps": 1,
+    "map_buckets": 1,
+    "engram_seed_read_ahead": 1,
+    "reserve_native_replacement": 0,
+    "normalize_route_frequency": 0,
+    "paged_attention_head_groups": 1,
+    "paged_attention_splits": 5,
+    "direct_paged_indexer": 1,
+    "draft_vocab_candidates": 1024,
+    "admitted_arena": 1,
+    "eager_replay": 1,
+    "fused_router": 1,
+    "hip_wait_mode": "blocking"
+  },
+  "artifact_hashes": {
+    "results.json": "cbca14add6d09f64fad6893623ebe7047207d0ca2ef7193dadff895dab05e619",
+    "provenance.json": "ffb8278934d0c042ef58a0b89d09b15d96a5290cf25120c07145074303867db8",
+    "gdb.log": "6da1294eedd495856e47094eaa82e7cbb02e34327fa091bc94227fa6d58c27d8"
+  },
+  "sha256_recorded": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "21ecc65c98d68634f4ed5fcb1e584a2d0b1ef8a3a5e5abc46e1c7b41dcae6f1a",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "a4f71ef333ec6c5a5c61e32a038d307b8f7f5b4e8ac657cfdd128f5ed4179cc1",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "985ed2d448301fbab971720f148b57e53cd71a5473d9a5234bc3d856d8f0661d"
+  },
+  "current_hash_matches": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": true
+  },
+  "swap_kb": {
+    "ready_proc_status": 0,
+    "final_proc_status": 0
+  },
+  "requests": [
+    {
+      "label": "warmup",
+      "actual_prompt_tokens": 12,
+      "prefilled_tokens": 12,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 8,
+      "prefill_tokens_per_s": 10.46937707206421,
+      "post_prefill_decode_tokens_per_s": 15.534842432312471,
+      "speculation_accept_rate": 1.0
+    },
+    {
+      "label": "cold64k",
+      "actual_prompt_tokens": 65536,
+      "prefilled_tokens": 65536,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 128,
+      "prefill_tokens_per_s": 514.3265238853878,
+      "post_prefill_decode_tokens_per_s": 17.00725821571096,
+      "speculation_accept_rate": 0.7352941176470589
+    },
+    {
+      "label": "continued64k",
+      "actual_prompt_tokens": 65672,
+      "prefilled_tokens": 9,
+      "cached_prefix_tokens": 65663,
+      "committed_output_tokens": 64,
+      "prefill_tokens_per_s": 11.299435028248588,
+      "post_prefill_decode_tokens_per_s": 16.722851909855866,
+      "speculation_accept_rate": 0.7254901960784313
+    }
+  ],
+  "timed_owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 1,
+    "compact_published": 0,
+    "hot_bytes": 921231360,
+    "hot_versions": 49,
+    "load_failures": 0,
+    "native_replacement": {
+      "cancellations": 0,
+      "demotions": 0,
+      "intents": 0,
+      "loads": 0,
+      "publications": 0,
+      "refunds": 0
+    },
+    "optional_physical_bytes": 921231360,
+    "published": 51,
+    "steps": 20499
+  },
+  "ready_owner_snapshot_valid": true,
+  "timed_owner_snapshot_valid": true,
+  "terminal_replay": [
+    {
+      "captures": 6,
+      "replays": 72,
+      "warmups": 25,
+      "evictions": 25,
+      "key_misses": 25,
+      "fallbacks": 0,
+      "scope_eligible": 103,
+      "graph_nodes": 5326,
+      "last_fallback": "none",
+      "last_eviction": "arena_retired"
+    }
+  ],
+  "native_summaries": [
+    {
+      "request": "1",
+      "start_pos": "12",
+      "steps": "3",
+      "generated": "7",
+      "proposed": "4",
+      "accepted": "4",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "423934921363854",
+      "end_monotonic_ns": "423935371487183",
+      "engram_read_ms_per_round": "0.323000",
+      "engram_wait_ms_per_round": "0.053667",
+      "full_set_ms_per_round": "1.125000",
+      "full_set_ex_wait_ms_per_round": "1.071333"
+    },
+    {
+      "request": "2",
+      "start_pos": "65536",
+      "steps": "52",
+      "generated": "127",
+      "proposed": "102",
+      "accepted": "75",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "424063169965930",
+      "end_monotonic_ns": "424070640042518",
+      "engram_read_ms_per_round": "5.071788",
+      "engram_wait_ms_per_round": "1.686077",
+      "full_set_ms_per_round": "2.297288",
+      "full_set_ex_wait_ms_per_round": "0.611212"
+    },
+    {
+      "request": "3",
+      "start_pos": "65672",
+      "steps": "26",
+      "generated": "63",
+      "proposed": "51",
+      "accepted": "37",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "424071460246880",
+      "end_monotonic_ns": "424075231062885",
+      "engram_read_ms_per_round": "2.947154",
+      "engram_wait_ms_per_round": "0.933000",
+      "full_set_ms_per_round": "1.574269",
+      "full_set_ex_wait_ms_per_round": "0.641269"
+    }
+  ],
+  "seed_summaries": [
+    {
+      "started": "3",
+      "reused": "3",
+      "mismatches": "0",
+      "failed": "0",
+      "cancelled": "0"
+    },
+    {
+      "started": "78",
+      "reused": "78",
+      "mismatches": "0",
+      "failed": "0",
+      "cancelled": "0"
+    }
+  ],
+  "capture_audit": {
+    "cold": {
+      "session_id": "08fca460900a4fc9a6297d850baa4da0",
+      "captures": 52,
+      "gaps": [],
+      "errors": [],
+      "pending_on_stop": null,
+      "nonterminal_rounds_after_censoring": 51,
+      "all_metadata_identity_phase_shape_seed_checks_passed": true
+    },
+    "continued": {
+      "session_id": "513f460b8b244078b940047a3f45e136",
+      "captures": 26,
+      "gaps": [],
+      "errors": [],
+      "pending_on_stop": null,
+      "nonterminal_rounds_after_censoring": 25,
+      "all_metadata_identity_phase_shape_seed_checks_passed": true
+    }
+  }
+}
