@@ -1,0 +1,3326 @@
+{
+  "scope": "captured B2 trajectory; native B3 draft approximation; no target cost measurement or serving forecast",
+  "B2_control_all78_exact": true,
+  "chronological_passes": 2,
+  "phases": {
+    "cold": {
+      "2": {
+        "states": 51,
+        "prefix_lower": 75,
+        "prefix_upper": 75,
+        "unknown_cases": [],
+        "known_third_reached": 32,
+        "known_third_correct": 0,
+        "mean_core_pass1_ms": 6.9356541568627454,
+        "mean_head_ms": 2.8614542549019606,
+        "rows": [
+          {
+            "case": "cold-000",
+            "proposal": [
+              344,
+              260
+            ],
+            "known_gold": [
+              344,
+              260,
+              3977
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.7021702527999878,
+              0.6224175095558167
+            ],
+            "core_ms": 19.015594,
+            "head_ms": 37.109677
+          },
+          {
+            "case": "cold-001",
+            "proposal": [
+              11868,
+              38237
+            ],
+            "known_gold": [
+              11868,
+              38237,
+              16
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.996547520160675,
+              0.9137405753135681
+            ],
+            "core_ms": 6.189385,
+            "head_ms": 2.001351
+          },
+          {
+            "case": "cold-002",
+            "proposal": [
+              27873,
+              19195
+            ],
+            "known_gold": [
+              27873,
+              19195,
+              14
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5410884022712708,
+              0.4803360402584076
+            ],
+            "core_ms": 6.400665,
+            "head_ms": 1.998932
+          },
+          {
+            "case": "cold-003",
+            "proposal": [
+              72177,
+              18585
+            ],
+            "known_gold": [
+              72177,
+              18585,
+              23332
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9968775510787964,
+              0.9931179285049438
+            ],
+            "core_ms": 6.667974,
+            "head_ms": 2.237971
+          },
+          {
+            "case": "cold-004",
+            "proposal": [
+              14,
+              5671
+            ],
+            "known_gold": [
+              14,
+              5671,
+              2501
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9999027252197266,
+              0.9957808256149292
+            ],
+            "core_ms": 6.829865,
+            "head_ms": 2.229852
+          },
+          {
+            "case": "cold-005",
+            "proposal": [
+              14,
+              19026
+            ],
+            "known_gold": [
+              14,
+              19026,
+              19521
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9950095415115356,
+              0.7719897627830505
+            ],
+            "core_ms": 6.943535,
+            "head_ms": 2.072442
+          },
+          {
+            "case": "cold-006",
+            "proposal": [
+              305,
+              5118
+            ],
+            "known_gold": [
+              305,
+              5118,
+              35721
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.8592724800109863,
+              0.9489021301269531
+            ],
+            "core_ms": 6.783235,
+            "head_ms": 2.119611
+          },
+          {
+            "case": "cold-007",
+            "proposal": [
+              12982,
+              2184
+            ],
+            "known_gold": [
+              12982,
+              2184,
+              34788
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9448875784873962,
+              0.9734976887702942
+            ],
+            "core_ms": 6.687014,
+            "head_ms": 2.092072
+          },
+          {
+            "case": "cold-008",
+            "proposal": [
+              16,
+              36745
+            ],
+            "known_gold": [
+              16,
+              36745,
+              270
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.8861955404281616,
+              0.739130437374115
+            ],
+            "core_ms": 6.611105,
+            "head_ms": 2.162121
+          },
+          {
+            "case": "cold-009",
+            "proposal": [
+              7629,
+              32931
+            ],
+            "known_gold": [
+              7629,
+              32931,
+              13254
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9999934434890747,
+              0.9999972581863403
+            ],
+            "core_ms": 6.922695,
+            "head_ms": 2.070132
+          },
+          {
+            "case": "cold-010",
+            "proposal": [
+              305,
+              9734
+            ],
+            "known_gold": [
+              305,
+              9734,
+              10200
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9488600492477417,
+              0.8611658811569214
+            ],
+            "core_ms": 6.817325,
+            "head_ms": 2.129022
+          },
+          {
+            "case": "cold-011",
+            "proposal": [
+              4689,
+              304
+            ],
+            "known_gold": [
+              4689,
+              304,
+              4472
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9998346567153931,
+              0.9996808767318726
+            ],
+            "core_ms": 6.762494,
+            "head_ms": 2.121621
+          },
+          {
+            "case": "cold-012",
+            "proposal": [
+              1066,
+              339
+            ],
+            "known_gold": [
+              1066,
+              339,
+              36954
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9993299245834351,
+              0.9834902286529541
+            ],
+            "core_ms": 6.774305,
+            "head_ms": 2.138882
+          },
+          {
+            "case": "cold-013",
+            "proposal": [
+              372,
+              27873
+            ],
+            "known_gold": [
+              372,
+              223
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.5841435194015503,
+              0.4554016590118408
+            ],
+            "core_ms": 6.615395,
+            "head_ms": 2.240901
+          },
+          {
+            "case": "cold-014",
+            "proposal": [
+              19,
+              16
+            ],
+            "known_gold": [
+              19,
+              16,
+              455
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.8435628414154053,
+              0.9169230461120605
+            ],
+            "core_ms": 6.579375,
+            "head_ms": 2.116752
+          },
+          {
+            "case": "cold-015",
+            "proposal": [
+              3818,
+              117676
+            ],
+            "known_gold": [
+              3818,
+              115704
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.44956713914871216,
+              0.2591099441051483
+            ],
+            "core_ms": 6.603554,
+            "head_ms": 2.130052
+          },
+          {
+            "case": "cold-016",
+            "proposal": [
+              305,
+              786
+            ],
+            "known_gold": [
+              305,
+              1205
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.5811344385147095,
+              0.502009391784668
+            ],
+            "core_ms": 6.588924,
+            "head_ms": 2.129031
+          },
+          {
+            "case": "cold-017",
+            "proposal": [
+              851,
+              5300
+            ],
+            "known_gold": [
+              851,
+              5300,
+              2703
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.6562620401382446,
+              0.2858072519302368
+            ],
+            "core_ms": 6.495945,
+            "head_ms": 2.252962
+          },
+          {
+            "case": "cold-018",
+            "proposal": [
+              271,
+              94
+            ],
+            "known_gold": [
+              271,
+              94,
+              5320
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9922673106193542,
+              0.9181154370307922
+            ],
+            "core_ms": 6.759265,
+            "head_ms": 2.089201
+          },
+          {
+            "case": "cold-019",
+            "proposal": [
+              27824,
+              369
+            ],
+            "known_gold": [
+              27824,
+              369,
+              1999
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9928036332130432,
+              0.9716216325759888
+            ],
+            "core_ms": 6.948445,
+            "head_ms": 2.134232
+          },
+          {
+            "case": "cold-020",
+            "proposal": [
+              436,
+              41471
+            ],
+            "known_gold": [
+              436,
+              41471,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.8002509474754333,
+              0.4577379524707794
+            ],
+            "core_ms": 6.678354,
+            "head_ms": 2.104652
+          },
+          {
+            "case": "cold-021",
+            "proposal": [
+              22374,
+              14284
+            ],
+            "known_gold": [
+              22374,
+              8977
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.2968170940876007,
+              0.22854577004909515
+            ],
+            "core_ms": 6.830285,
+            "head_ms": 2.076111
+          },
+          {
+            "case": "cold-022",
+            "proposal": [
+              8883,
+              436
+            ],
+            "known_gold": [
+              8883,
+              855
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.5076901912689209,
+              0.3116060793399811
+            ],
+            "core_ms": 6.624345,
+            "head_ms": 2.091632
+          },
+          {
+            "case": "cold-023",
+            "proposal": [
+              7139,
+              14
+            ],
+            "known_gold": [
+              6521
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.2777836322784424,
+              0.46394652128219604
+            ],
+            "core_ms": 6.509905,
+            "head_ms": 2.141211
+          },
+          {
+            "case": "cold-024",
+            "proposal": [
+              91360,
+              70
+            ],
+            "known_gold": [
+              91360,
+              70,
+              7640
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.43439584970474243,
+              0.9260013103485107
+            ],
+            "core_ms": 6.671255,
+            "head_ms": 2.143602
+          },
+          {
+            "case": "cold-025",
+            "proposal": [
+              12588,
+              8061
+            ],
+            "known_gold": [
+              12588,
+              8061,
+              22301
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9992159605026245,
+              0.9986697435379028
+            ],
+            "core_ms": 6.716724,
+            "head_ms": 2.326052
+          },
+          {
+            "case": "cold-026",
+            "proposal": [
+              94,
+              2619
+            ],
+            "known_gold": [
+              94,
+              2619,
+              41940
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9999884366989136,
+              0.9407126903533936
+            ],
+            "core_ms": 6.473684,
+            "head_ms": 2.129001
+          },
+          {
+            "case": "cold-027",
+            "proposal": [
+              19195,
+              666
+            ],
+            "known_gold": [
+              19195,
+              666,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.998584508895874,
+              0.9603420495986938
+            ],
+            "core_ms": 6.759105,
+            "head_ms": 2.175382
+          },
+          {
+            "case": "cold-028",
+            "proposal": [
+              11780,
+              16423
+            ],
+            "known_gold": [
+              11780,
+              16423,
+              1074
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.19865620136260986,
+              0.15434576570987701
+            ],
+            "core_ms": 6.706405,
+            "head_ms": 2.336692
+          },
+          {
+            "case": "cold-029",
+            "proposal": [
+              11686,
+              7465
+            ],
+            "known_gold": [
+              11686,
+              7465,
+              126664
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5679487586021423,
+              0.7712470293045044
+            ],
+            "core_ms": 6.698925,
+            "head_ms": 2.185331
+          },
+          {
+            "case": "cold-030",
+            "proposal": [
+              23809,
+              14
+            ],
+            "known_gold": [
+              14889
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.4417972266674042,
+              0.6673920750617981
+            ],
+            "core_ms": 6.685114,
+            "head_ms": 2.141922
+          },
+          {
+            "case": "cold-031",
+            "proposal": [
+              14,
+              2207
+            ],
+            "known_gold": [
+              14,
+              23997
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9990776777267456,
+              0.36791422963142395
+            ],
+            "core_ms": 6.668545,
+            "head_ms": 2.326332
+          },
+          {
+            "case": "cold-032",
+            "proposal": [
+              14,
+              2207
+            ],
+            "known_gold": [
+              14,
+              2207,
+              706
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9672948122024536,
+              0.36850279569625854
+            ],
+            "core_ms": 6.772785,
+            "head_ms": 2.198411
+          },
+          {
+            "case": "cold-033",
+            "proposal": [
+              14,
+              305
+            ],
+            "known_gold": [
+              29
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.8540984988212585,
+              0.3915576934814453
+            ],
+            "core_ms": 6.980095,
+            "head_ms": 2.207962
+          },
+          {
+            "case": "cold-034",
+            "proposal": [
+              3920,
+              270
+            ],
+            "known_gold": [
+              52137
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.3284200429916382,
+              0.32673215866088867
+            ],
+            "core_ms": 6.700225,
+            "head_ms": 2.229502
+          },
+          {
+            "case": "cold-035",
+            "proposal": [
+              3752,
+              1469
+            ],
+            "known_gold": [
+              3752,
+              305
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9603133797645569,
+              0.33589068055152893
+            ],
+            "core_ms": 6.669655,
+            "head_ms": 2.216431
+          },
+          {
+            "case": "cold-036",
+            "proposal": [
+              22665,
+              7027
+            ],
+            "known_gold": [
+              22665,
+              7027,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.28121763467788696,
+              0.36478251218795776
+            ],
+            "core_ms": 6.619475,
+            "head_ms": 2.253582
+          },
+          {
+            "case": "cold-037",
+            "proposal": [
+              70409,
+              6464
+            ],
+            "known_gold": [
+              6948
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.08636636286973953,
+              0.11818062514066696
+            ],
+            "core_ms": 6.796415,
+            "head_ms": 2.197661
+          },
+          {
+            "case": "cold-038",
+            "proposal": [
+              75240,
+              13697
+            ],
+            "known_gold": [
+              75240,
+              13697,
+              14
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9058244824409485,
+              0.7753282785415649
+            ],
+            "core_ms": 6.642324,
+            "head_ms": 2.242201
+          },
+          {
+            "case": "cold-039",
+            "proposal": [
+              6042,
+              13697
+            ],
+            "known_gold": [
+              22466
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.46778860688209534,
+              0.5125724673271179
+            ],
+            "core_ms": 6.903555,
+            "head_ms": 2.224852
+          },
+          {
+            "case": "cold-040",
+            "proposal": [
+              28394,
+              14
+            ],
+            "known_gold": [
+              28394,
+              14,
+              60001
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5751280188560486,
+              0.6912091970443726
+            ],
+            "core_ms": 6.535295,
+            "head_ms": 2.185751
+          },
+          {
+            "case": "cold-041",
+            "proposal": [
+              14,
+              469
+            ],
+            "known_gold": [
+              14,
+              541
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.5649323463439941,
+              0.3921497166156769
+            ],
+            "core_ms": 6.995225,
+            "head_ms": 2.248062
+          },
+          {
+            "case": "cold-042",
+            "proposal": [
+              7239,
+              509
+            ],
+            "known_gold": [
+              7239,
+              1202
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9852720499038696,
+              0.39595240354537964
+            ],
+            "core_ms": 6.672765,
+            "head_ms": 2.250412
+          },
+          {
+            "case": "cold-043",
+            "proposal": [
+              5709,
+              4935
+            ],
+            "known_gold": [
+              22243
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.27367398142814636,
+              0.44854825735092163
+            ],
+            "core_ms": 6.678265,
+            "head_ms": 2.195391
+          },
+          {
+            "case": "cold-044",
+            "proposal": [
+              7640,
+              94
+            ],
+            "known_gold": [
+              7640,
+              94,
+              2619
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.6524025201797485,
+              0.9651660919189453
+            ],
+            "core_ms": 6.609885,
+            "head_ms": 2.189262
+          },
+          {
+            "case": "cold-045",
+            "proposal": [
+              2991,
+              49402
+            ],
+            "known_gold": [
+              23489
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.8936595320701599,
+              0.9404534697532654
+            ],
+            "core_ms": 6.634795,
+            "head_ms": 2.245502
+          },
+          {
+            "case": "cold-046",
+            "proposal": [
+              18585,
+              23332
+            ],
+            "known_gold": [
+              18585,
+              23332,
+              666
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9958100318908691,
+              0.9944414496421814
+            ],
+            "core_ms": 6.360844,
+            "head_ms": 2.196901
+          },
+          {
+            "case": "cold-047",
+            "proposal": [
+              369,
+              11152
+            ],
+            "known_gold": [
+              369,
+              4701
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9985881447792053,
+              0.400945782661438
+            ],
+            "core_ms": 6.860254,
+            "head_ms": 2.247892
+          },
+          {
+            "case": "cold-048",
+            "proposal": [
+              70698,
+              288
+            ],
+            "known_gold": [
+              70698,
+              294
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.7403352856636047,
+              0.3058042526245117
+            ],
+            "core_ms": 6.743415,
+            "head_ms": 2.238112
+          },
+          {
+            "case": "cold-049",
+            "proposal": [
+              23997,
+              17
+            ],
+            "known_gold": [
+              23997,
+              17,
+              3365
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5706459283828735,
+              0.5185575485229492
+            ],
+            "core_ms": 6.723655,
+            "head_ms": 2.179571
+          },
+          {
+            "case": "cold-050",
+            "proposal": [
+              42576,
+              1045
+            ],
+            "known_gold": [
+              42576,
+              1045,
+              36056
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9698156714439392,
+              0.9136379361152649
+            ],
+            "core_ms": 6.800695,
+            "head_ms": 2.231972
+          }
+        ]
+      },
+      "3": {
+        "states": 51,
+        "prefix_lower": 94,
+        "prefix_upper": 95,
+        "unknown_cases": [
+          "cold-013"
+        ],
+        "known_third_reached": 30,
+        "known_third_correct": 21,
+        "mean_core_pass1_ms": 7.580769921568628,
+        "mean_head_ms": 3.331120392156863,
+        "rows": [
+          {
+            "case": "cold-000",
+            "proposal": [
+              344,
+              260,
+              1606
+            ],
+            "known_gold": [
+              344,
+              260,
+              3977
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.7124720215797424,
+              0.7268785834312439,
+              0.25126683712005615
+            ],
+            "core_ms": 19.005123,
+            "head_ms": 3.338543
+          },
+          {
+            "case": "cold-001",
+            "proposal": [
+              11868,
+              38237,
+              14
+            ],
+            "known_gold": [
+              11868,
+              38237,
+              16
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.995975911617279,
+              0.9251636862754822,
+              0.4208073616027832
+            ],
+            "core_ms": 7.062625,
+            "head_ms": 3.311032
+          },
+          {
+            "case": "cold-002",
+            "proposal": [
+              27873,
+              19195,
+              14
+            ],
+            "known_gold": [
+              27873,
+              19195,
+              14
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.5637526512145996,
+              0.5277255773544312,
+              0.34709787368774414
+            ],
+            "core_ms": 7.362675,
+            "head_ms": 3.384103
+          },
+          {
+            "case": "cold-003",
+            "proposal": [
+              72177,
+              18585,
+              23332
+            ],
+            "known_gold": [
+              72177,
+              18585,
+              23332
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9967215657234192,
+              0.9938068389892578,
+              0.9949797987937927
+            ],
+            "core_ms": 7.321356,
+            "head_ms": 3.341342
+          },
+          {
+            "case": "cold-004",
+            "proposal": [
+              14,
+              5671,
+              2501
+            ],
+            "known_gold": [
+              14,
+              5671,
+              2501
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999537467956543,
+              0.9950892329216003,
+              0.9719738960266113
+            ],
+            "core_ms": 7.641725,
+            "head_ms": 3.347263
+          },
+          {
+            "case": "cold-005",
+            "proposal": [
+              14,
+              19026,
+              19521
+            ],
+            "known_gold": [
+              14,
+              19026,
+              19521
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9972780346870422,
+              0.766026496887207,
+              0.7863552570343018
+            ],
+            "core_ms": 7.594135,
+            "head_ms": 3.268672
+          },
+          {
+            "case": "cold-006",
+            "proposal": [
+              305,
+              5118,
+              35721
+            ],
+            "known_gold": [
+              305,
+              5118,
+              35721
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.8737186789512634,
+              0.9660804867744446,
+              0.7623063921928406
+            ],
+            "core_ms": 7.562025,
+            "head_ms": 3.350132
+          },
+          {
+            "case": "cold-007",
+            "proposal": [
+              12982,
+              2184,
+              34788
+            ],
+            "known_gold": [
+              12982,
+              2184,
+              34788
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9119133353233337,
+              0.9355417490005493,
+              0.7138254046440125
+            ],
+            "core_ms": 7.545635,
+            "head_ms": 3.340082
+          },
+          {
+            "case": "cold-008",
+            "proposal": [
+              16,
+              36745,
+              270
+            ],
+            "known_gold": [
+              16,
+              36745,
+              270
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.8503293395042419,
+              0.7187449336051941,
+              0.5610992908477783
+            ],
+            "core_ms": 7.449926,
+            "head_ms": 3.313772
+          },
+          {
+            "case": "cold-009",
+            "proposal": [
+              7629,
+              32931,
+              13254
+            ],
+            "known_gold": [
+              7629,
+              32931,
+              13254
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999831914901733,
+              0.9999951124191284,
+              0.9996355772018433
+            ],
+            "core_ms": 7.685516,
+            "head_ms": 3.381683
+          },
+          {
+            "case": "cold-010",
+            "proposal": [
+              305,
+              9734,
+              10200
+            ],
+            "known_gold": [
+              305,
+              9734,
+              10200
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9623521566390991,
+              0.8127924203872681,
+              0.7590802311897278
+            ],
+            "core_ms": 7.332395,
+            "head_ms": 3.322052
+          },
+          {
+            "case": "cold-011",
+            "proposal": [
+              4689,
+              304,
+              4472
+            ],
+            "known_gold": [
+              4689,
+              304,
+              4472
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9998772144317627,
+              0.999686598777771,
+              0.9903374910354614
+            ],
+            "core_ms": 7.595545,
+            "head_ms": 3.270693
+          },
+          {
+            "case": "cold-012",
+            "proposal": [
+              1066,
+              339,
+              36954
+            ],
+            "known_gold": [
+              1066,
+              339,
+              36954
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9996166229248047,
+              0.971071720123291,
+              0.4897731840610504
+            ],
+            "core_ms": 7.752785,
+            "head_ms": 3.217722
+          },
+          {
+            "case": "cold-013",
+            "proposal": [
+              372,
+              223,
+              19
+            ],
+            "known_gold": [
+              372,
+              223
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 3,
+            "unknown": true,
+            "confidence": [
+              0.6144713163375854,
+              0.4793510138988495,
+              0.47704198956489563
+            ],
+            "core_ms": 7.301756,
+            "head_ms": 3.360633
+          },
+          {
+            "case": "cold-014",
+            "proposal": [
+              19,
+              16,
+              455
+            ],
+            "known_gold": [
+              19,
+              16,
+              455
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.8761257529258728,
+              0.9614359140396118,
+              0.39759930968284607
+            ],
+            "core_ms": 7.311455,
+            "head_ms": 3.306462
+          },
+          {
+            "case": "cold-015",
+            "proposal": [
+              3818,
+              117676,
+              271
+            ],
+            "known_gold": [
+              3818,
+              115704
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.4513951241970062,
+              0.22192639112472534,
+              0.34730926156044006
+            ],
+            "core_ms": 7.312455,
+            "head_ms": 3.346272
+          },
+          {
+            "case": "cold-016",
+            "proposal": [
+              305,
+              786,
+              10436
+            ],
+            "known_gold": [
+              305,
+              1205
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.5642979741096497,
+              0.42659324407577515,
+              0.30268990993499756
+            ],
+            "core_ms": 7.271385,
+            "head_ms": 3.306193
+          },
+          {
+            "case": "cold-017",
+            "proposal": [
+              1660,
+              834,
+              344
+            ],
+            "known_gold": [
+              851,
+              5300,
+              2703
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.665117084980011,
+              0.26467540860176086,
+              0.1981882005929947
+            ],
+            "core_ms": 6.781555,
+            "head_ms": 3.275792
+          },
+          {
+            "case": "cold-018",
+            "proposal": [
+              271,
+              94,
+              2619
+            ],
+            "known_gold": [
+              271,
+              94,
+              5320
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9927512407302856,
+              0.38452789187431335,
+              0.28731459379196167
+            ],
+            "core_ms": 7.263675,
+            "head_ms": 3.331773
+          },
+          {
+            "case": "cold-019",
+            "proposal": [
+              27824,
+              369,
+              17635
+            ],
+            "known_gold": [
+              27824,
+              369,
+              1999
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9942599534988403,
+              0.9820832014083862,
+              0.32776954770088196
+            ],
+            "core_ms": 7.603126,
+            "head_ms": 3.512462
+          },
+          {
+            "case": "cold-020",
+            "proposal": [
+              436,
+              41471,
+              28
+            ],
+            "known_gold": [
+              436,
+              41471,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.8103376626968384,
+              0.458577424287796,
+              0.48332372307777405
+            ],
+            "core_ms": 7.022685,
+            "head_ms": 3.307893
+          },
+          {
+            "case": "cold-021",
+            "proposal": [
+              22374,
+              14284,
+              369
+            ],
+            "known_gold": [
+              22374,
+              8977
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.30372685194015503,
+              0.22535085678100586,
+              0.27288246154785156
+            ],
+            "core_ms": 7.336375,
+            "head_ms": 3.359142
+          },
+          {
+            "case": "cold-022",
+            "proposal": [
+              8883,
+              7640,
+              12588
+            ],
+            "known_gold": [
+              8883,
+              855
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.5532949566841125,
+              0.32870104908943176,
+              0.8749666213989258
+            ],
+            "core_ms": 7.084035,
+            "head_ms": 3.313693
+          },
+          {
+            "case": "cold-023",
+            "proposal": [
+              7139,
+              7640,
+              12588
+            ],
+            "known_gold": [
+              6521
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.2819971740245819,
+              0.5213850140571594,
+              0.9597170948982239
+            ],
+            "core_ms": 7.044555,
+            "head_ms": 3.286472
+          },
+          {
+            "case": "cold-024",
+            "proposal": [
+              91360,
+              70,
+              7640
+            ],
+            "known_gold": [
+              91360,
+              70,
+              7640
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.4297269880771637,
+              0.9456204771995544,
+              0.9469115734100342
+            ],
+            "core_ms": 7.584056,
+            "head_ms": 3.341012
+          },
+          {
+            "case": "cold-025",
+            "proposal": [
+              12588,
+              8061,
+              22301
+            ],
+            "known_gold": [
+              12588,
+              8061,
+              22301
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9992623925209045,
+              0.9987755417823792,
+              0.9991983771324158
+            ],
+            "core_ms": 7.443975,
+            "head_ms": 3.329962
+          },
+          {
+            "case": "cold-026",
+            "proposal": [
+              94,
+              2619,
+              41940
+            ],
+            "known_gold": [
+              94,
+              2619,
+              41940
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999951124191284,
+              0.9325757026672363,
+              0.9368302822113037
+            ],
+            "core_ms": 7.238465,
+            "head_ms": 3.374052
+          },
+          {
+            "case": "cold-027",
+            "proposal": [
+              19195,
+              666,
+              369
+            ],
+            "known_gold": [
+              19195,
+              666,
+              369
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9992625117301941,
+              0.9675707221031189,
+              0.8664869070053101
+            ],
+            "core_ms": 7.542796,
+            "head_ms": 3.354603
+          },
+          {
+            "case": "cold-028",
+            "proposal": [
+              11780,
+              84152,
+              14
+            ],
+            "known_gold": [
+              11780,
+              16423,
+              1074
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.22047708928585052,
+              0.17894220352172852,
+              0.2273729294538498
+            ],
+            "core_ms": 7.237095,
+            "head_ms": 3.303312
+          },
+          {
+            "case": "cold-029",
+            "proposal": [
+              11686,
+              7465,
+              14
+            ],
+            "known_gold": [
+              11686,
+              7465,
+              126664
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5400533080101013,
+              0.7326963543891907,
+              0.4308795630931854
+            ],
+            "core_ms": 7.289585,
+            "head_ms": 3.320433
+          },
+          {
+            "case": "cold-030",
+            "proposal": [
+              23809,
+              14,
+              2207
+            ],
+            "known_gold": [
+              14889
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.4920492470264435,
+              0.758698582649231,
+              0.35329729318618774
+            ],
+            "core_ms": 7.228175,
+            "head_ms": 3.259872
+          },
+          {
+            "case": "cold-031",
+            "proposal": [
+              14,
+              2207,
+              706
+            ],
+            "known_gold": [
+              14,
+              23997
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9993053674697876,
+              0.38980185985565186,
+              0.9117578268051147
+            ],
+            "core_ms": 7.229185,
+            "head_ms": 3.377483
+          },
+          {
+            "case": "cold-032",
+            "proposal": [
+              14,
+              2207,
+              706
+            ],
+            "known_gold": [
+              14,
+              2207,
+              706
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9788256287574768,
+              0.35854804515838623,
+              0.9196838140487671
+            ],
+            "core_ms": 7.302506,
+            "head_ms": 3.350402
+          },
+          {
+            "case": "cold-033",
+            "proposal": [
+              14,
+              305,
+              3920
+            ],
+            "known_gold": [
+              29
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.8091763257980347,
+              0.3401542603969574,
+              0.24464143812656403
+            ],
+            "core_ms": 7.483435,
+            "head_ms": 3.357572
+          },
+          {
+            "case": "cold-034",
+            "proposal": [
+              3920,
+              270,
+              5908
+            ],
+            "known_gold": [
+              52137
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.33061838150024414,
+              0.3249102830886841,
+              0.17722079157829285
+            ],
+            "core_ms": 7.143885,
+            "head_ms": 3.420432
+          },
+          {
+            "case": "cold-035",
+            "proposal": [
+              3752,
+              5242,
+              343
+            ],
+            "known_gold": [
+              3752,
+              305
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9795811772346497,
+              0.27924296259880066,
+              0.2613540589809418
+            ],
+            "core_ms": 7.282885,
+            "head_ms": 3.334712
+          },
+          {
+            "case": "cold-036",
+            "proposal": [
+              22665,
+              7027,
+              29
+            ],
+            "known_gold": [
+              22665,
+              7027,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.2803017497062683,
+              0.34983640909194946,
+              0.5889390707015991
+            ],
+            "core_ms": 7.192545,
+            "head_ms": 3.433732
+          },
+          {
+            "case": "cold-037",
+            "proposal": [
+              70409,
+              6464,
+              28394
+            ],
+            "known_gold": [
+              6948
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.09025374054908752,
+              0.11890795081853867,
+              0.14501769840717316
+            ],
+            "core_ms": 7.332065,
+            "head_ms": 3.315082
+          },
+          {
+            "case": "cold-038",
+            "proposal": [
+              75240,
+              13697,
+              14
+            ],
+            "known_gold": [
+              75240,
+              13697,
+              14
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9954847097396851,
+              0.9530141949653625,
+              0.5299057960510254
+            ],
+            "core_ms": 7.335036,
+            "head_ms": 3.286373
+          },
+          {
+            "case": "cold-039",
+            "proposal": [
+              6042,
+              13697,
+              14
+            ],
+            "known_gold": [
+              22466
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.4593919813632965,
+              0.4967745244503021,
+              0.5023678541183472
+            ],
+            "core_ms": 7.323965,
+            "head_ms": 3.340442
+          },
+          {
+            "case": "cold-040",
+            "proposal": [
+              28394,
+              14,
+              6042
+            ],
+            "known_gold": [
+              28394,
+              14,
+              60001
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5669072270393372,
+              0.6898090243339539,
+              0.49077045917510986
+            ],
+            "core_ms": 7.259665,
+            "head_ms": 3.354523
+          },
+          {
+            "case": "cold-041",
+            "proposal": [
+              14,
+              40040,
+              16503
+            ],
+            "known_gold": [
+              14,
+              541
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.6546646356582642,
+              0.323200523853302,
+              0.8938319087028503
+            ],
+            "core_ms": 7.557256,
+            "head_ms": 3.310422
+          },
+          {
+            "case": "cold-042",
+            "proposal": [
+              7239,
+              14,
+              469
+            ],
+            "known_gold": [
+              7239,
+              1202
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9897462129592896,
+              0.38577330112457275,
+              0.45578354597091675
+            ],
+            "core_ms": 7.396135,
+            "head_ms": 3.324923
+          },
+          {
+            "case": "cold-043",
+            "proposal": [
+              4935,
+              7640,
+              94
+            ],
+            "known_gold": [
+              22243
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.2974964380264282,
+              0.5548389554023743,
+              0.9487691521644592
+            ],
+            "core_ms": 7.369785,
+            "head_ms": 3.312412
+          },
+          {
+            "case": "cold-044",
+            "proposal": [
+              7640,
+              94,
+              2619
+            ],
+            "known_gold": [
+              7640,
+              94,
+              2619
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.6528462767601013,
+              0.9585485458374023,
+              0.3510122299194336
+            ],
+            "core_ms": 7.264176,
+            "head_ms": 3.318112
+          },
+          {
+            "case": "cold-045",
+            "proposal": [
+              2991,
+              49402,
+              18585
+            ],
+            "known_gold": [
+              23489
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.8976971507072449,
+              0.9287028908729553,
+              0.8693881630897522
+            ],
+            "core_ms": 7.303435,
+            "head_ms": 3.363902
+          },
+          {
+            "case": "cold-046",
+            "proposal": [
+              18585,
+              23332,
+              666
+            ],
+            "known_gold": [
+              18585,
+              23332,
+              666
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9954491257667542,
+              0.991001546382904,
+              0.8842248916625977
+            ],
+            "core_ms": 7.073775,
+            "head_ms": 3.264112
+          },
+          {
+            "case": "cold-047",
+            "proposal": [
+              369,
+              24860,
+              85
+            ],
+            "known_gold": [
+              369,
+              4701
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9986673593521118,
+              0.33009806275367737,
+              0.1901586800813675
+            ],
+            "core_ms": 7.677426,
+            "head_ms": 3.353293
+          },
+          {
+            "case": "cold-048",
+            "proposal": [
+              70698,
+              288,
+              23997
+            ],
+            "known_gold": [
+              70698,
+              294
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.7781097292900085,
+              0.2980600893497467,
+              0.19553209841251373
+            ],
+            "core_ms": 7.362225,
+            "head_ms": 3.259332
+          },
+          {
+            "case": "cold-049",
+            "proposal": [
+              23997,
+              17,
+              40300
+            ],
+            "known_gold": [
+              23997,
+              17,
+              3365
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.5944899320602417,
+              0.4627680778503418,
+              0.22673283517360687
+            ],
+            "core_ms": 7.345635,
+            "head_ms": 3.331663
+          },
+          {
+            "case": "cold-050",
+            "proposal": [
+              42576,
+              1045,
+              36056
+            ],
+            "known_gold": [
+              42576,
+              1045,
+              36056
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9667960405349731,
+              0.882610023021698,
+              0.481880247592926
+            ],
+            "core_ms": 7.575576,
+            "head_ms": 3.301092
+          }
+        ]
+      }
+    },
+    "continued": {
+      "2": {
+        "states": 25,
+        "prefix_lower": 36,
+        "prefix_upper": 36,
+        "unknown_cases": [],
+        "known_third_reached": 16,
+        "known_third_correct": 0,
+        "mean_core_pass1_ms": 7.02231972,
+        "mean_head_ms": 2.23795,
+        "rows": [
+          {
+            "case": "continued-000",
+            "proposal": [
+              11506,
+              270
+            ],
+            "known_gold": [
+              11506,
+              538
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9927888512611389,
+              0.5363091826438904
+            ],
+            "core_ms": 20.025974,
+            "head_ms": 2.166581
+          },
+          {
+            "case": "continued-001",
+            "proposal": [
+              270,
+              4412
+            ],
+            "known_gold": [
+              270,
+              4184
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.6417844295501709,
+              0.2583118975162506
+            ],
+            "core_ms": 6.387625,
+            "head_ms": 2.251232
+          },
+          {
+            "case": "continued-002",
+            "proposal": [
+              3554,
+              16
+            ],
+            "known_gold": [
+              2136
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.4684488773345947,
+              0.46374544501304626
+            ],
+            "core_ms": 6.406875,
+            "head_ms": 2.204872
+          },
+          {
+            "case": "continued-003",
+            "proposal": [
+              2513,
+              678
+            ],
+            "known_gold": [
+              2155
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.5279462337493896,
+              0.807807207107544
+            ],
+            "core_ms": 6.356934,
+            "head_ms": 2.223361
+          },
+          {
+            "case": "continued-004",
+            "proposal": [
+              734,
+              270
+            ],
+            "known_gold": [
+              344
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.6838016510009766,
+              0.765439510345459
+            ],
+            "core_ms": 6.409274,
+            "head_ms": 2.214932
+          },
+          {
+            "case": "continued-005",
+            "proposal": [
+              270,
+              3530
+            ],
+            "known_gold": [
+              270,
+              2591
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.8327631950378418,
+              0.44585660099983215
+            ],
+            "core_ms": 6.360924,
+            "head_ms": 2.222302
+          },
+          {
+            "case": "continued-006",
+            "proposal": [
+              294,
+              270
+            ],
+            "known_gold": [
+              294,
+              270,
+              38237
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9858618974685669,
+              0.8580277562141418
+            ],
+            "core_ms": 6.463104,
+            "head_ms": 2.419921
+          },
+          {
+            "case": "continued-007",
+            "proposal": [
+              14,
+              15378
+            ],
+            "known_gold": [
+              10451
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.628277063369751,
+              0.35454049706459045
+            ],
+            "core_ms": 6.447214,
+            "head_ms": 2.167662
+          },
+          {
+            "case": "continued-008",
+            "proposal": [
+              339,
+              372
+            ],
+            "known_gold": [
+              339,
+              36954
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.7846357226371765,
+              0.6996124982833862
+            ],
+            "core_ms": 6.255324,
+            "head_ms": 2.234972
+          },
+          {
+            "case": "continued-009",
+            "proposal": [
+              372,
+              223
+            ],
+            "known_gold": [
+              372,
+              223,
+              19
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9477989077568054,
+              0.9243474006652832
+            ],
+            "core_ms": 6.217964,
+            "head_ms": 2.209571
+          },
+          {
+            "case": "continued-010",
+            "proposal": [
+              16,
+              455
+            ],
+            "known_gold": [
+              343
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.6827235817909241,
+              0.6188485026359558
+            ],
+            "core_ms": 6.445825,
+            "head_ms": 2.174682
+          },
+          {
+            "case": "continued-011",
+            "proposal": [
+              47626,
+              797
+            ],
+            "known_gold": [
+              47626,
+              797,
+              455
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.8701971173286438,
+              0.751094400882721
+            ],
+            "core_ms": 6.501345,
+            "head_ms": 2.234451
+          },
+          {
+            "case": "continued-012",
+            "proposal": [
+              3818,
+              115704
+            ],
+            "known_gold": [
+              3818,
+              115704,
+              305
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9676080346107483,
+              0.9747858047485352
+            ],
+            "core_ms": 6.404795,
+            "head_ms": 2.283741
+          },
+          {
+            "case": "continued-013",
+            "proposal": [
+              1205,
+              851
+            ],
+            "known_gold": [
+              1205,
+              851,
+              5300
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9731447696685791,
+              0.936114490032196
+            ],
+            "core_ms": 6.389865,
+            "head_ms": 2.315802
+          },
+          {
+            "case": "continued-014",
+            "proposal": [
+              2703,
+              271
+            ],
+            "known_gold": [
+              2703,
+              271,
+              94
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9971835017204285,
+              0.9761046171188354
+            ],
+            "core_ms": 6.581325,
+            "head_ms": 2.207482
+          },
+          {
+            "case": "continued-015",
+            "proposal": [
+              5320,
+              27824
+            ],
+            "known_gold": [
+              5320,
+              27824,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9950540065765381,
+              0.9985211491584778
+            ],
+            "core_ms": 6.560184,
+            "head_ms": 2.226321
+          },
+          {
+            "case": "continued-016",
+            "proposal": [
+              1999,
+              436
+            ],
+            "known_gold": [
+              1999,
+              436,
+              41471
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9460606575012207,
+              0.9928232431411743
+            ],
+            "core_ms": 6.434114,
+            "head_ms": 2.257092
+          },
+          {
+            "case": "continued-017",
+            "proposal": [
+              369,
+              22374
+            ],
+            "known_gold": [
+              369,
+              22374,
+              8977
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9777337908744812,
+              0.9543761014938354
+            ],
+            "core_ms": 6.432934,
+            "head_ms": 2.223022
+          },
+          {
+            "case": "continued-018",
+            "proposal": [
+              8883,
+              855
+            ],
+            "known_gold": [
+              8883,
+              855,
+              6521
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9999399185180664,
+              0.971889078617096
+            ],
+            "core_ms": 6.533795,
+            "head_ms": 2.279311
+          },
+          {
+            "case": "continued-019",
+            "proposal": [
+              91360,
+              70
+            ],
+            "known_gold": [
+              91360,
+              70,
+              7640
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9999815225601196,
+              0.9999902248382568
+            ],
+            "core_ms": 6.710105,
+            "head_ms": 2.179242
+          },
+          {
+            "case": "continued-020",
+            "proposal": [
+              12588,
+              8061
+            ],
+            "known_gold": [
+              12588,
+              8061,
+              22301
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9991999268531799,
+              0.993316650390625
+            ],
+            "core_ms": 6.698105,
+            "head_ms": 2.250862
+          },
+          {
+            "case": "continued-021",
+            "proposal": [
+              94,
+              2619
+            ],
+            "known_gold": [
+              94,
+              2619,
+              41940
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9999984502792358,
+              0.998637855052948
+            ],
+            "core_ms": 6.403765,
+            "head_ms": 2.227361
+          },
+          {
+            "case": "continued-022",
+            "proposal": [
+              19195,
+              666
+            ],
+            "known_gold": [
+              19195,
+              666,
+              369
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.999840497970581,
+              0.9932176470756531
+            ],
+            "core_ms": 6.548355,
+            "head_ms": 2.243842
+          },
+          {
+            "case": "continued-023",
+            "proposal": [
+              11780,
+              16423
+            ],
+            "known_gold": [
+              11780,
+              16423,
+              1074
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9181381464004517,
+              0.905977725982666
+            ],
+            "core_ms": 6.752984,
+            "head_ms": 2.331212
+          },
+          {
+            "case": "continued-024",
+            "proposal": [
+              11686,
+              7465
+            ],
+            "known_gold": [
+              11686,
+              7465,
+              126664
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9913482069969177,
+              0.9893938899040222
+            ],
+            "core_ms": 6.829285,
+            "head_ms": 2.198921
+          }
+        ]
+      },
+      "3": {
+        "states": 25,
+        "prefix_lower": 53,
+        "prefix_upper": 57,
+        "unknown_cases": [
+          "continued-002",
+          "continued-003"
+        ],
+        "known_third_reached": 16,
+        "known_third_correct": 15,
+        "mean_core_pass1_ms": 7.88490572,
+        "mean_head_ms": 4.2109134,
+        "rows": [
+          {
+            "case": "continued-000",
+            "proposal": [
+              11506,
+              270,
+              11394
+            ],
+            "known_gold": [
+              11506,
+              538
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.9944933652877808,
+              0.6065942645072937,
+              0.33681872487068176
+            ],
+            "core_ms": 21.136735,
+            "head_ms": 28.423801
+          },
+          {
+            "case": "continued-001",
+            "proposal": [
+              270,
+              4412,
+              9162
+            ],
+            "known_gold": [
+              270,
+              4184
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.63981693983078,
+              0.2859831154346466,
+              0.16582679748535156
+            ],
+            "core_ms": 7.689796,
+            "head_ms": 3.026332
+          },
+          {
+            "case": "continued-002",
+            "proposal": [
+              2136,
+              270,
+              3818
+            ],
+            "known_gold": [
+              2136
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 3,
+            "unknown": true,
+            "confidence": [
+              0.45387908816337585,
+              0.3988192677497864,
+              0.2706306278705597
+            ],
+            "core_ms": 7.142795,
+            "head_ms": 3.042732
+          },
+          {
+            "case": "continued-003",
+            "proposal": [
+              2155,
+              734,
+              270
+            ],
+            "known_gold": [
+              2155
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 3,
+            "unknown": true,
+            "confidence": [
+              0.5117611289024353,
+              0.5731194019317627,
+              0.34189626574516296
+            ],
+            "core_ms": 7.309365,
+            "head_ms": 3.122982
+          },
+          {
+            "case": "continued-004",
+            "proposal": [
+              734,
+              270,
+              3530
+            ],
+            "known_gold": [
+              344
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.701967716217041,
+              0.7437784671783447,
+              0.34925156831741333
+            ],
+            "core_ms": 7.240535,
+            "head_ms": 3.200963
+          },
+          {
+            "case": "continued-005",
+            "proposal": [
+              270,
+              3530,
+              27703
+            ],
+            "known_gold": [
+              270,
+              2591
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.8247266411781311,
+              0.46747902035713196,
+              0.24690891802310944
+            ],
+            "core_ms": 7.314275,
+            "head_ms": 3.202312
+          },
+          {
+            "case": "continued-006",
+            "proposal": [
+              294,
+              270,
+              38237
+            ],
+            "known_gold": [
+              294,
+              270,
+              38237
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9845373630523682,
+              0.9439427852630615,
+              0.2752920091152191
+            ],
+            "core_ms": 7.235686,
+            "head_ms": 3.292432
+          },
+          {
+            "case": "continued-007",
+            "proposal": [
+              14,
+              15378,
+              1055
+            ],
+            "known_gold": [
+              10451
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.6587781310081482,
+              0.3964192867279053,
+              0.4811972677707672
+            ],
+            "core_ms": 7.219135,
+            "head_ms": 3.238952
+          },
+          {
+            "case": "continued-008",
+            "proposal": [
+              339,
+              372,
+              223
+            ],
+            "known_gold": [
+              339,
+              36954
+            ],
+            "prefix_lower": 1,
+            "prefix_upper": 1,
+            "unknown": false,
+            "confidence": [
+              0.7779620289802551,
+              0.6848395466804504,
+              0.7105522751808167
+            ],
+            "core_ms": 7.153515,
+            "head_ms": 3.155202
+          },
+          {
+            "case": "continued-009",
+            "proposal": [
+              372,
+              223,
+              20
+            ],
+            "known_gold": [
+              372,
+              223,
+              19
+            ],
+            "prefix_lower": 2,
+            "prefix_upper": 2,
+            "unknown": false,
+            "confidence": [
+              0.9624031186103821,
+              0.9301953911781311,
+              0.6832675337791443
+            ],
+            "core_ms": 7.138825,
+            "head_ms": 3.209023
+          },
+          {
+            "case": "continued-010",
+            "proposal": [
+              16,
+              455,
+              3818
+            ],
+            "known_gold": [
+              343
+            ],
+            "prefix_lower": 0,
+            "prefix_upper": 0,
+            "unknown": false,
+            "confidence": [
+              0.6537381410598755,
+              0.6256594657897949,
+              0.31673893332481384
+            ],
+            "core_ms": 7.430095,
+            "head_ms": 3.205292
+          },
+          {
+            "case": "continued-011",
+            "proposal": [
+              47626,
+              797,
+              455
+            ],
+            "known_gold": [
+              47626,
+              797,
+              455
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.8705483078956604,
+              0.6775143146514893,
+              0.5568028688430786
+            ],
+            "core_ms": 7.358806,
+            "head_ms": 3.215092
+          },
+          {
+            "case": "continued-012",
+            "proposal": [
+              3818,
+              115704,
+              305
+            ],
+            "known_gold": [
+              3818,
+              115704,
+              305
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9729225039482117,
+              0.9757227897644043,
+              0.8583232164382935
+            ],
+            "core_ms": 7.478356,
+            "head_ms": 3.217243
+          },
+          {
+            "case": "continued-013",
+            "proposal": [
+              1205,
+              851,
+              5300
+            ],
+            "known_gold": [
+              1205,
+              851,
+              5300
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9787342548370361,
+              0.9441521763801575,
+              0.9617528915405273
+            ],
+            "core_ms": 7.274165,
+            "head_ms": 3.184802
+          },
+          {
+            "case": "continued-014",
+            "proposal": [
+              2703,
+              271,
+              94
+            ],
+            "known_gold": [
+              2703,
+              271,
+              94
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9966458678245544,
+              0.9970200657844543,
+              0.672226071357727
+            ],
+            "core_ms": 7.399155,
+            "head_ms": 3.204222
+          },
+          {
+            "case": "continued-015",
+            "proposal": [
+              5320,
+              27824,
+              369
+            ],
+            "known_gold": [
+              5320,
+              27824,
+              369
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9958782196044922,
+              0.9986432194709778,
+              0.9862385988235474
+            ],
+            "core_ms": 7.320955,
+            "head_ms": 3.204593
+          },
+          {
+            "case": "continued-016",
+            "proposal": [
+              1999,
+              436,
+              41471
+            ],
+            "known_gold": [
+              1999,
+              436,
+              41471
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9497581720352173,
+              0.9939627051353455,
+              0.8760495185852051
+            ],
+            "core_ms": 7.120525,
+            "head_ms": 3.273882
+          },
+          {
+            "case": "continued-017",
+            "proposal": [
+              369,
+              22374,
+              8977
+            ],
+            "known_gold": [
+              369,
+              22374,
+              8977
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9994826316833496,
+              0.9755802750587463,
+              0.9939760565757751
+            ],
+            "core_ms": 7.495746,
+            "head_ms": 3.215982
+          },
+          {
+            "case": "continued-018",
+            "proposal": [
+              8883,
+              855,
+              6521
+            ],
+            "known_gold": [
+              8883,
+              855,
+              6521
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999477863311768,
+              0.9871023297309875,
+              0.9828743934631348
+            ],
+            "core_ms": 7.486796,
+            "head_ms": 3.225093
+          },
+          {
+            "case": "continued-019",
+            "proposal": [
+              91360,
+              70,
+              7640
+            ],
+            "known_gold": [
+              91360,
+              70,
+              7640
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999842643737793,
+              0.9999911785125732,
+              0.9999849796295166
+            ],
+            "core_ms": 7.698946,
+            "head_ms": 3.194502
+          },
+          {
+            "case": "continued-020",
+            "proposal": [
+              12588,
+              8061,
+              22301
+            ],
+            "known_gold": [
+              12588,
+              8061,
+              22301
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.999006450176239,
+              0.9962502121925354,
+              0.999799907207489
+            ],
+            "core_ms": 7.270496,
+            "head_ms": 3.232412
+          },
+          {
+            "case": "continued-021",
+            "proposal": [
+              94,
+              2619,
+              41940
+            ],
+            "known_gold": [
+              94,
+              2619,
+              41940
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999985694885254,
+              0.9990204572677612,
+              0.884842038154602
+            ],
+            "core_ms": 7.107445,
+            "head_ms": 3.225513
+          },
+          {
+            "case": "continued-022",
+            "proposal": [
+              19195,
+              666,
+              369
+            ],
+            "known_gold": [
+              19195,
+              666,
+              369
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9999260902404785,
+              0.9978658556938171,
+              0.8951500058174133
+            ],
+            "core_ms": 7.305395,
+            "head_ms": 3.213302
+          },
+          {
+            "case": "continued-023",
+            "proposal": [
+              11780,
+              16423,
+              1074
+            ],
+            "known_gold": [
+              11780,
+              16423,
+              1074
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9492207169532776,
+              0.9305123686790466,
+              0.9834644794464111
+            ],
+            "core_ms": 7.522925,
+            "head_ms": 3.258052
+          },
+          {
+            "case": "continued-024",
+            "proposal": [
+              11686,
+              7465,
+              126664
+            ],
+            "known_gold": [
+              11686,
+              7465,
+              126664
+            ],
+            "prefix_lower": 3,
+            "prefix_upper": 3,
+            "unknown": false,
+            "confidence": [
+              0.9893733859062195,
+              0.9893869161605835,
+              0.903806746006012
+            ],
+            "core_ms": 7.272175,
+            "head_ms": 3.288122
+          }
+        ]
+      }
+    }
+  }
+}
