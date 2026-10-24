@@ -1,0 +1,55 @@
+{
+  "scope": "teacher-forced B2 fixed-q3 captured states; final rounds censored; full observed prefix labels; no current-four-suite rollout forecast",
+  "cost_policy": "fixed mechanical scenario from four-suite terminal per-case width estimates; existing runner CostSeed estimate, not evolving real latencies",
+  "rows": [
+    {
+      "phase": "cold",
+      "states": 51,
+      "heldout_begin": 25,
+      "before": {
+        "outputs": 56,
+        "cost_ms": 3199.968624,
+        "conditional_outputs_per_second": 17.500171589182433
+      },
+      "after": {
+        "outputs": 56,
+        "cost_ms": 3175.584408,
+        "conditional_outputs_per_second": 17.63454936323645
+      },
+      "decision_changes": [
+        {
+          "index": 17,
+          "accepted": 2,
+          "before": 3,
+          "after": 2,
+          "outputs_before": 3,
+          "outputs_after": 2
+        },
+        {
+          "index": 34,
+          "accepted": 0,
+          "before": 3,
+          "after": 2,
+          "outputs_before": 1,
+          "outputs_after": 1
+        }
+      ]
+    },
+    {
+      "phase": "continued",
+      "states": 25,
+      "heldout_begin": 0,
+      "before": {
+        "outputs": 61,
+        "cost_ms": 3231.054697,
+        "conditional_outputs_per_second": 18.87928423391837
+      },
+      "after": {
+        "outputs": 61,
+        "cost_ms": 3231.054697,
+        "conditional_outputs_per_second": 18.87928423391837
+      },
+      "decision_changes": []
+    }
+  ]
+}
