@@ -50,7 +50,7 @@ Serial syntax checks passed for graph, speculation, paged bridge, public session
 fixture and gathered-upload-retention fixture using native compiler definitions.
 No GPU run or shared native build was performed for this source leaf.
 
-Pending coordinated maintained tests: `ds41-gpu-gathered-upload-retention` and
+Pending coordinated maintained tests: `ds41-gpu-gathered_upload_retention` and
 `ds41-gpu-paged-dspark-session`. The real tiny-file worker fixture adds q1–5
 byte-identical cohort/history comparisons at positions3 and63 (ring wrap),
 token/history/position/slot mismatch
@@ -59,3 +59,18 @@ checks, and a diagnostic
 comparison using a synthetic independent3ms setup interval. Existing seed and
 suffix failure tests, output lifetime and public target rollback/journal checks
 remain. The setup timing is a mechanics check, not a production forecast.
+
+## Integrated validation
+
+The native server and three maintained fixtures built with 32 threads at
+`231ee85`. The gathered upload fixture passed exact q1–5 cohort bytes and
+history at normal and wrapped positions, mismatch-to-late fallback, cancellation,
+and failed-read no-publication checks. Its synthetic 3 ms setup case reduced
+exposed wait from 150 us to 0 us; that is an overlap mechanics check on tiny files,
+not a measured full-model gain. The paired B2 paged DSpark GPU fixture and
+prepared descriptor fixture also exited 0, including continuation, cancellation,
+rollback and once-only request telemetry.
+
+Logs: `~/.cache/ds41-runs/engram-early-integrated-build.log`,
+`engram-early-gathered-fixture.log`, `engram-early-paged-session-fixture.log`,
+and `engram-early-descriptors-fixture.log`. Full 64K qualification remains required.
