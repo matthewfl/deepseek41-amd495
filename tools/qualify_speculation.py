@@ -17,12 +17,32 @@ import socket
 import subprocess
 import time
 
+from draft_capture_stream import DraftCaptureStream
 from benchmark import deadline, fit_prompt, post, read_stream, require_speculation, summarize
 from gpu_lock import exclusive_gpu
 from perf_cpu_profile import CpuPerfRecorder, cpu_profile_policy, profile_cached_request
 from qualify_vocab import get_json, native_child, sha256
 from server import ROOT, ServerConfig
 
+
+
+def headline_eligible(args):
+    return (not args.perf_cpu and not args.profile_sdk and not args.freeze_experts
+            and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
+            and not args.capture_decode_drafts)
+
+
+def qualification_target_met(args, decode_met, prefill_met):
+    return headline_eligible(args) and decode_met and prefill_met
+
+
+def decode_draft_stream(root, phase, provenance):
+    if phase not in ('cold', 'continued'):
+        raise ValueError('invalid decode capture phase')
+    return DraftCaptureStream(root/'live', root/phase, provenance={**provenance,
+        'request_phase': phase, 'request_label': phase+'64k',
+        'scope': 'instrumented diagnostic only', 'headline_eligible': False},
+        max_step_tokens=5, parent_pid=os.getpid())
 
 
 def eager_replay_summaries(log):
@@ -136,7 +156,10 @@ def main():
                         help='one untimed post-benchmark capture of typed expert routes')
     parser.add_argument('--capture-ffn-routes-count', type=int, default=1,
                         help='1..16 untimed route captures using the same loaded server')
-    parser.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
+    capture_modes=parser.add_mutually_exclusive_group()
+    capture_modes.add_argument('--capture-draft', type=Path, help='arm one real-input draft capture after timed requests')
+    capture_modes.add_argument('--capture-decode-drafts', type=Path,
+                               help='diagnostic-only actual cold/continued round captures; disables headline qualification')
     parser.add_argument('--capture-draft-count', type=int, default=1,
                         help='capture 1..64 short continued requests with one model load')
     parser.add_argument('--capture-after-deltas', type=int, default=0,
@@ -195,6 +218,15 @@ def main():
         if any((draft_capture / name).exists() for name in ('arm', 'claimed', 'metadata.json')):
             parser.error('draft capture directory has already been used')
         env['LUCE_DS41_DRAFT_CAPTURE_DIR'] = str(draft_capture)
+    decode_capture = args.capture_decode_drafts.expanduser().resolve() if args.capture_decode_drafts else None
+    if decode_capture:
+        for phase in ('live', 'cold', 'continued'):
+            directory=decode_capture/phase
+            directory.mkdir(parents=True, exist_ok=True)
+            if any(directory.iterdir()):
+                parser.error('decode draft capture directories must be empty')
+        env['LUCE_DS41_DRAFT_CAPTURE_DIR']=str(decode_capture/'live')
+        env['LUCE_DS4_TOKEN_TRACE']='1'
     # Apply private qualification flags after production environment sanitization.
     env.update(LUCE_DS4_SPEC_Q=str(args.spec_width),
                LUCE_DS4_ADAPTIVE_WIDTH=str(args.adaptive_width),
@@ -272,9 +304,13 @@ def main():
               'git_status':subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True),
               'sha256':{str(p):sha256(p) for p in hashed},
               'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_'))},
-              'requests':[], 'cases':[], 'passed':False,
+              'requests':[], 'cases':[], 'passed':False, 'target_met':False,
+              'decode_draft_capture': ({'scope':'instrumented diagnostic only; exclude from headline throughput',
+                  'live':str(decode_capture/'live'), 'label_log':str(out/'gdb.log'),
+                  'manifests':{phase:str(decode_capture/phase/'manifest.json') for phase in ('cold','continued')}}
+                  if decode_capture else None),
               'perf_cpu':cpu_policy,
-              'headline_eligible':not args.perf_cpu and not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit,
+              'headline_eligible':headline_eligible(args),
               'profile_sdk':str(args.profile_sdk) if args.profile_sdk else None,
               'profile_mode':args.profile_mode if args.profile_sdk else None,
               'decode_target':args.decode_target, 'prefill_target':args.prefill_target}
@@ -325,6 +361,20 @@ def main():
             record['cases'].append({'name':label,'begin':begin_stamp,'end':end_stamp,'exit':0})
             record['requests'].append(result); save()
             return result
+    def run_decode_phase(label, phase, messages, tokens, continued=False):
+        if not decode_capture:
+            return run(label,messages,tokens,65536,continued)
+        watcher=decode_draft_stream(decode_capture,phase,{
+            'draft_model':str(config.draft_model), 'checkpoint':str(config.checkpoint),
+            'target_model':str(config.prepared_model)})
+        try:
+            with watcher:
+                result=run(label,messages,tokens,65536,continued)
+            result['scope']='instrumented diagnostic only; exclude from headline throughput'
+            return result
+        finally:
+            record['decode_draft_capture'].setdefault('phases',{})[phase]=watcher.snapshot()
+            save()  # Watcher errors propagate through the server's existing drain.
     process = None
     cpu_perf = None
     pid = None
@@ -381,12 +431,12 @@ def main():
                     text,count = fit_prompt(url,65536,corpus,600)
                 record['counted_cold_prompt_tokens']=count; save()
                 cold_messages=[{'role':'user','content':text}]
-                cold=run('cold64k',cold_messages,128,65536)
+                cold=run_decode_phase('cold64k','cold',cold_messages,128)
                 continued=cold_messages+[{'role':'assistant','content':cold['generated_text']},
                                         {'role':'user','content':'Continue your explanation.'}]
-                continuation=run('continued64k',continued,64,65536,True)
+                continuation=run_decode_phase('continued64k','continued',continued,64,True)
                 record['timed_metrics']=get_json(url+'/metrics')
-                save()  # Persist the uninstrumented snapshot before optional attachment.
+                save()  # Capture mode is explicitly diagnostic; other trials remain uninstrumented.
                 if args.perf_cpu_after_timing:
                     diagnostic_messages=continued+[
                         {'role':'assistant','content':continuation['generated_text']},
@@ -518,8 +568,8 @@ def main():
                 record['decode_target_met']=len(timed)==2 and all(
                     r['post_prefill_decode_tokens_per_s'] >= args.decode_target for r in timed)
                 record['prefill_target_met']=cold['prefill_tokens_per_s'] >= args.prefill_target
-                record['headline_eligible']=not args.perf_cpu and not args.profile_sdk and not args.freeze_experts and args.minimum_probability_ratio == 1.0 and not args.acceptance_audit
-                record['target_met']=record['headline_eligible'] and record['decode_target_met'] and record['prefill_target_met']
+                record['headline_eligible']=headline_eligible(args)
+                record['target_met']=qualification_target_met(args,record['decode_target_met'],record['prefill_target_met'])
                 record['passed']=True
             finally:
                 # Flush the profiler while the target is still alive, including
