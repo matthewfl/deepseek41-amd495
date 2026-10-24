@@ -16,6 +16,21 @@
 using namespace luce::common;
 namespace {
 constexpr size_t MiB=1u<<20;
+// Samples are taken after synchronous calls, not inside transient HIP capture.
+struct ReplayMemory {size_t rss=0,free=0,total=0;};
+ReplayMemory replay_memory(){
+ ReplayMemory r;FILE *f=std::fopen("/proc/self/status","r");assert(f);char line[256];
+ while(std::fgets(line,sizeof(line),f)){size_t kb=0;if(std::sscanf(line,"VmRSS: %zu kB",&kb)==1)r.rss=kb*1024;}
+ std::fclose(f);assert(hipMemGetInfo(&r.free,&r.total)==hipSuccess);return r;
+}
+void replay_memory_peak(ReplayMemory &peak){auto now=replay_memory();peak.rss=std::max(peak.rss,now.rss);peak.free=std::min(peak.free,now.free);}
+void report_replay_memory(const char *label,const ReplayMemory &before,const ReplayMemory &peak){
+ const auto rss_delta=peak.rss>before.rss?peak.rss-before.rss:0;
+ const auto free_delta=before.free>peak.free?before.free-peak.free:0;
+ assert(rss_delta<=256*MiB);
+ printf("MEMORY replay %s rss_before=%zu rss_postcall_max=%zu rss_growth=%zu hip_free_before=%zu hip_free_postcall_min=%zu hip_free_drop=%zu reserved_opaque=%zu\n",label,before.rss,peak.rss,rss_delta,before.free,peak.free,free_delta,256*MiB);
+}
+
 struct Graph {
  ggml_backend_t backend=nullptr;
  ggml_context *context=nullptr;
@@ -53,48 +68,51 @@ struct Graph {
 // Match the failed normal graph's node count and occupied metadata budget,
 // without model payloads. The old ~4.9MB duplicate signature cannot fit here.
 void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedOwnerPool> &metadata) {
- constexpr int nodes=7000,width=256;
+ constexpr int nodes=5000,width=256,variants=6;
  constexpr size_t target_held=11895392; // actual failed normal-run held bytes
  const size_t prior=metadata->upstream_used();assert(prior<target_held);
  const size_t hold_bytes=target_held-prior;
  struct Hold {
   std::pmr::memory_resource *resource;size_t bytes;void *p;
   Hold(std::pmr::memory_resource *r,size_t n):resource(r),bytes(n),p(r->allocate(n,16)){}
-  ~Hold(){resource->deallocate(p,bytes,16);}
+  void release(){if(p){resource->deallocate(p,bytes,16);p=nullptr;}}
+  ~Hold(){release();}
  } hold(metadata->resource(),hold_bytes);
  const size_t held=metadata->upstream_used();assert(held>=target_held && held<target_held+4096);
  struct Large {
   ggml_backend_t backend;ggml_context *c;ggml_cgraph *g;ggml_tensor *x,*out;ggml_backend_buffer_t buffer;
-  explicit Large(ggml_backend_t b):backend(b){
-   const size_t bytes=(nodes+8)*ggml_tensor_overhead()+ggml_graph_overhead_custom(8192,false)+(1u<<20);
+  explicit Large(ggml_backend_t b,int count=nodes):backend(b){
+   const size_t bytes=(count+8)*ggml_tensor_overhead()+ggml_graph_overhead_custom(8192,false)+(1u<<20);
    c=ggml_init({bytes,nullptr,true});assert(c);g=ggml_new_graph_custom(c,8192,false);
    x=ggml_new_tensor_1d(c,GGML_TYPE_F32,width);out=x;ggml_set_name(x,"production_shape_input");
-   for(int i=0;i<nodes;++i){out=ggml_scale(c,out,i%2?1.f:1.000001f);ggml_format_name(out,"layer_scale_%04d",i);}
-   ggml_set_output(out);ggml_build_forward_expand(g,out);assert(ggml_graph_n_nodes(g)==nodes);
+   for(int i=0;i<count;++i){out=ggml_scale(c,out,i%2?1.f:1.000001f);ggml_format_name(out,"layer_scale_%04d",i);}
+   ggml_set_output(out);ggml_build_forward_expand(g,out);assert(ggml_graph_n_nodes(g)==count);
    buffer=ggml_backend_alloc_ctx_tensors_from_buft(c,ggml_backend_get_default_buffer_type(b));assert(buffer);
   }
   void upload(int seed){std::vector<float> v(width);for(int i=0;i<width;++i)v[i]=float((i*13+seed*17)%127-63)*.015625f;ggml_backend_tensor_set(x,v.data(),0,v.size()*4);}
   std::vector<float> read(){std::vector<float> v(width);ggml_backend_tensor_get(out,v.data(),0,v.size()*4);for(float f:v)assert(std::isfinite(f));return v;}
   ~Large(){ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(c),ggml_get_mem_size(c));ggml_backend_buffer_free(buffer);ggml_free(c);}
- } a(backend),b(backend),c(backend),d(backend);
- Large *graphs[]{&a,&b,&c,&d};auto proof=std::make_shared<const int>(31);
+ } a(backend),b(backend),c(backend),d(backend),e(backend),f(backend);
+ Large *graphs[]{&a,&b,&c,&d,&e,&f};auto proof=std::make_shared<const int>(31);
  auto stats=[&](){ggml_cuda_eager_replay_stats v{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&v));return v;};
- std::vector<std::vector<float>> oracle[4];setenv("GGML_CUDA_EAGER_REPLAY","0",1);
- for(int which=0;which<4;++which)for(int round=0;round<4;++round){auto &g=*graphs[which];g.upload(round+11*which);assert(ggml_backend_graph_compute(backend,g.g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);oracle[which].push_back(g.read());}
- assert(oracle[0][0]!=oracle[0][1]);setenv("GGML_CUDA_EAGER_REPLAY","1",1);auto before=stats();ggml_cuda_eager_replay_stats filled{};
- for(int round=0;round<4;++round)for(int which=0;which<4;++which){
+ std::vector<std::vector<float>> oracle[variants];setenv("GGML_CUDA_EAGER_REPLAY","0",1);
+ for(int which=0;which<variants;++which)for(int round=0;round<4;++round){auto &g=*graphs[which];g.upload(round+11*which);assert(ggml_backend_graph_compute(backend,g.g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);oracle[which].push_back(g.read());}
+ assert(oracle[0][0]!=oracle[0][1]);const auto memory_before=replay_memory();auto memory_peak=memory_before;
+ setenv("GGML_CUDA_EAGER_REPLAY","1",1);auto before=stats();ggml_cuda_eager_replay_stats filled{};
+ for(int round=0;round<4;++round)for(int which=0;which<variants;++which){
   auto &g=*graphs[which];g.upload(round+11*which);auto prior_stats=stats();
   assert(ggml_backend_cuda_eager_replay_begin(backend,g.g,proof));assert(ggml_backend_graph_compute(backend,g.g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);ggml_backend_cuda_eager_replay_end(backend);
-  auto out=g.read();assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*4));
+  auto out=g.read();assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*4));replay_memory_peak(memory_peak);
   if(round>=2)assert(stats().replays==prior_stats.replays+1);
-  if(round==1 && which==3)filled=stats();
+  if(round==1 && which==variants-1)filled=stats();
  }
- auto after=stats();assert(filled.captures==before.captures+4 && filled.warmups==before.warmups+4);
+ auto after=stats();assert(filled.captures==before.captures+variants && filled.warmups==before.warmups+variants);
  assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
  assert(metadata->upstream_used()<=metadata->capacity());
- assert(after.live_execs_current==4 && after.hip_nodes_current<=32768);
+ assert(after.live_execs_current==variants && after.hip_nodes_current<=32768);
  assert(after.signature_capacity_current<=(size_t(8)<<20));
- printf("PASS four large replay resources HIP_nodes_current=%llu per_graph_max=%llu signature_capacity=%llu metadata_used=%zu\n",
+ report_replay_memory("six5000",memory_before,memory_peak);
+ printf("PASS six large replay resources HIP_nodes_current=%llu per_graph_max=%llu signature_capacity=%llu metadata_used=%zu\n",
      (unsigned long long)after.hip_nodes_current,(unsigned long long)after.hip_nodes_max,
      (unsigned long long)after.signature_capacity_current,metadata->upstream_used());
  // Optional diagnosis only, after all admission/numerical/lifetime assertions.
@@ -123,17 +141,49 @@ void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedO
    }
    if(replay)assert(stats().replays==prior_stats.replays+iterations);
    for(auto *v:{&full,&submit,&scope,&gpu})std::sort(v->begin(),v->end());
-   printf("DIAGNOSTIC synthetic7000 mode=%s iterations=%d median_scope_ms=%.6f median_host_submit_wall_ms=%.6f median_full_sync_wall_ms=%.6f median_stream_event_span_ms=%.6f\n",replay?"replay":"eager",iterations,scope[iterations/2],submit[iterations/2],full[iterations/2],gpu[iterations/2]);
+   printf("DIAGNOSTIC synthetic5000 mode=%s iterations=%d median_scope_ms=%.6f median_host_submit_wall_ms=%.6f median_full_sync_wall_ms=%.6f median_stream_event_span_ms=%.6f\n",replay?"replay":"eager",iterations,scope[iterations/2],submit[iterations/2],full[iterations/2],gpu[iterations/2]);
   }
   assert(hipEventDestroy(start)==hipSuccess);assert(hipEventDestroy(stop)==hipSuccess);
  }
  auto resource_stats=stats();
- assert(resource_stats.live_execs_current==4 && resource_stats.hip_nodes_current<=32768);
+ assert(resource_stats.live_execs_current==variants && resource_stats.hip_nodes_current<=32768);
  printf("RESOURCE replay HIP_nodes_last=%llu current=%llu peak=%llu live_execs=%llu signature_bytes=%llu signature_capacity=%llu\n",
    (unsigned long long)resource_stats.hip_nodes_last,(unsigned long long)resource_stats.hip_nodes_current,
    (unsigned long long)resource_stats.hip_nodes_peak,(unsigned long long)resource_stats.live_execs_current,
    (unsigned long long)resource_stats.signature_bytes_current,(unsigned long long)resource_stats.signature_capacity_current);
- printf("PASS four production-scale graphs nodes=%d each held_metadata=%zu active_metadata=%zu capacity=%zu eight exact replays without churn\n",nodes,held,metadata->upstream_used(),metadata->capacity());
+ printf("PASS six production-scale graphs nodes=%d each held_metadata=%zu active_metadata=%zu capacity=%zu twelve exact replays without churn\n",nodes,held,metadata->upstream_used(),metadata->capacity());
+ // Independent worst-ish post-record admission case. All prior executables
+ // retire first; retain five*6500=32500 accepted nodes and an empty sixth slot.
+ // The next candidate records 8192 more (40692 temporary graph nodes) before
+ // rejecting it, without instantiating a sixth executable or losing the five.
+ hold.release();ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(a.c),ggml_get_mem_size(a.c));Large v0(backend,6500),v1(backend,6500),v2(backend,6500),v3(backend,6500),v4(backend,6500),over(backend,8192);
+ Large *worst[]{&v0,&v1,&v2,&v3,&v4};std::vector<std::vector<float>> expected;
+ setenv("GGML_CUDA_EAGER_REPLAY","0",1);
+ for(int i=0;i<5;++i){worst[i]->upload(19+i);assert(ggml_backend_graph_compute(backend,worst[i]->g)==GGML_STATUS_SUCCESS);expected.push_back(worst[i]->read());}
+ over.upload(29);assert(ggml_backend_graph_compute(backend,over.g)==GGML_STATUS_SUCCESS);const auto reference=over.read();
+ const auto worst_before=replay_memory();auto worst_peak=worst_before;
+ setenv("GGML_CUDA_EAGER_REPLAY","1",1);
+ for(int repeat=0;repeat<2;++repeat)for(int i=0;i<5;++i){
+  assert(ggml_backend_cuda_eager_replay_begin(backend,worst[i]->g,proof));
+  assert(ggml_backend_graph_compute(backend,worst[i]->g)==GGML_STATUS_SUCCESS);
+  ggml_backend_synchronize(backend);ggml_backend_cuda_eager_replay_end(backend);
+  assert(worst[i]->read()==expected[i]);replay_memory_peak(worst_peak);
+ }
+ const auto before_limit=stats();assert(before_limit.live_execs_current==5 && before_limit.hip_nodes_current==32500);
+ for(int repeat=0;repeat<2;++repeat){
+  assert(ggml_backend_cuda_eager_replay_begin(backend,over.g,proof));
+  assert(ggml_backend_graph_compute(backend,over.g)==GGML_STATUS_SUCCESS);
+  ggml_backend_synchronize(backend);ggml_backend_cuda_eager_replay_end(backend);
+  assert(over.read()==reference);replay_memory_peak(worst_peak);
+ }
+ const auto denied=stats();assert(denied.fallbacks==before_limit.fallbacks+1);
+ assert(std::strcmp(denied.last_fallback,"captured_node_limit")==0);
+ assert(denied.captures==before_limit.captures && denied.live_execs_current==5);
+ assert(denied.hip_nodes_current==32500 && denied.hip_nodes_peak<=32768);
+ assert(denied.signature_capacity_current<=(size_t(8)<<20));
+ report_replay_memory("five6500_plus_record8192",worst_before,worst_peak);
+ puts("PASS aggregate HIP node limit: 40692 recorded rejected before instantiate, five accepted executables and exact eager fallback preserved");
+
 }
 
 // Keep payload construction local and small; the maintained adaptive FFN
@@ -289,53 +339,54 @@ int main() {
   after=stats();assert(after.fallbacks>before.fallbacks && after.captures==before.captures);
   assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));g.invalidate(backend);
  }
- // Mixed q2/q3 verification rotates four independent graph owners.
- // Distinct contexts/tensors must keep four resident executable/signature slots.
+ // Mixed q2/q3/q4 verification rotates six independent graph owners.
+ // Distinct contexts/tensors must keep six resident executable/signature slots.
  {
-  Graph a(backend,2),b(backend,3),c(backend,2),d(backend,3);Graph *graphs[]{&a,&b,&c,&d};
-  std::vector<std::vector<float>> oracle[4];
+  Graph a(backend,2),b(backend,3),c(backend,4),d(backend,2),e(backend,3),f(backend,4);Graph *graphs[]{&a,&b,&c,&d,&e,&f};
+  std::vector<std::vector<float>> oracle[6];
   setenv("GGML_CUDA_EAGER_REPLAY","0",1);
-  for(int which=0;which<4;++which)for(int round=0;round<6;++round){
+  for(int which=0;which<6;++which)for(int round=0;round<6;++round){
    graphs[which]->upload(round+which*13);compute(*graphs[which],false);oracle[which].push_back(graphs[which]->read(backend));
   }
   assert(oracle[0][0]!=oracle[1][0]);setenv("GGML_CUDA_EAGER_REPLAY","1",1);
   auto before=stats();
-  for(int round=0;round<2;++round)for(int which=0;which<4;++which){
+  for(int round=0;round<2;++round)for(int which=0;which<6;++which){
    auto &g=*graphs[which];g.upload(round+which*13);assert(compute(g,true));auto out=g.read(backend);
    assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*sizeof(float)));
   }
-  auto filled=stats();assert(filled.warmups==before.warmups+4 && filled.captures==before.captures+4);
-  for(int round=2;round<6;++round)for(int which=0;which<4;++which){
+  auto filled=stats();assert(filled.warmups==before.warmups+6 && filled.captures==before.captures+6);
+  for(int round=2;round<6;++round)for(int which=0;which<6;++which){
    auto &g=*graphs[which];g.upload(round+which*13);auto prior=stats();assert(compute(g,true));auto out=g.read(backend);
    assert(!std::memcmp(out.data(),oracle[which][round].data(),out.size()*sizeof(float)));
    assert(stats().replays==prior.replays+1);
   }
   auto after=stats();assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
-  puts("PASS four independent graph owners alternating inputs: four captures, sixteen exact replays, no cache churn");
-  assert(after.live_execs_current==4 && after.live_execs_peak==4);
+  puts("PASS six independent graph owners alternating inputs: six captures, twenty-four exact replays, no cache churn");
+  assert(after.live_execs_current==6 && after.live_execs_peak==6);
   assert(after.hip_nodes_current>0 && after.hip_nodes_current<=32768);
   assert(after.hip_nodes_peak>=after.hip_nodes_current && after.hip_nodes_last>0);
   assert(after.signature_bytes_current>0 && after.signature_bytes_current<=after.signature_capacity_current);
   assert(after.signature_capacity_peak<=(size_t(8)<<20));
-  Graph fifth(backend,3);fifth.upload(17);
-  auto prior=stats();assert(compute(fifth,true));auto warmed=stats();
+  Graph seventh(backend,3);seventh.upload(17);
+  assert(compute(seventh,false)==false);const auto seventh_reference=seventh.read(backend);
+  auto prior=stats();assert(compute(seventh,true));assert(seventh.read(backend)==seventh_reference);auto warmed=stats();
   assert(warmed.evicted_signatures_lru==prior.evicted_signatures_lru+1);
   assert(warmed.evicted_execs_lru==prior.evicted_execs_lru+1);
-  assert(compute(fifth,true));fifth.read(backend);auto captured=stats();
-  assert(captured.live_execs_current==4 && captured.hip_nodes_current>0);
+  assert(compute(seventh,true));assert(seventh.read(backend)==seventh_reference);auto captured=stats();
+  assert(captured.live_execs_current==6 && captured.hip_nodes_current>0);
   assert(captured.signature_bytes_peak>=captured.signature_bytes_current);
   a.invalidate(backend);auto cleared=stats();
-  assert(cleared.evicted_signatures_range==captured.evicted_signatures_range+4);
-  assert(cleared.evicted_execs_range==captured.evicted_execs_range+4);
+  assert(cleared.evicted_signatures_range==captured.evicted_signatures_range+6);
+  assert(cleared.evicted_execs_range==captured.evicted_execs_range+6);
   assert(cleared.live_execs_current==0 && cleared.hip_nodes_current==0);
   assert(cleared.signature_bytes_current==0 && cleared.signature_capacity_current==0);
   assert(cleared.hip_nodes_peak==captured.hip_nodes_peak);
-  // Arena retirement must evict all four executable owners before backing free.
+  // Arena retirement must evict all six executable owners before backing free.
   for(int repeat=0;repeat<2;++repeat)for(auto *g:graphs){g->upload(3);assert(compute(*g,true));}
-  const auto resident=stats();assert(resident.live_execs_current==4);
+  const auto resident=stats();assert(resident.live_execs_current==6);
   assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));
   const auto retired=stats();assert(retired.live_execs_current==0 && retired.hip_nodes_current==0);
-  assert(retired.evicted_execs_arena==resident.evicted_execs_arena+4);
+  assert(retired.evicted_execs_arena==resident.evicted_execs_arena+6);
   assert(retired.signature_capacity_current==0);
   assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
   printf("PASS replay allocation stats HIP_nodes_last=%llu peak=%llu signature_bytes_peak=%llu signature_capacity_peak=%llu LRU/range distinguish signatures and execs\n",

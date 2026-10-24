@@ -814,7 +814,7 @@ static void ggml_cuda_pool_release_physical(ggml_cuda_workspace_records &records
 struct ggml_cuda_eager_replay_state {
     static constexpr size_t max_nodes=8192, max_signature=size_t(8)<<20;
     static constexpr size_t opaque_admission=size_t(256)<<20;
-    static constexpr size_t cache_entries=4, max_total_nodes=32768;
+    static constexpr size_t cache_entries=6, max_total_nodes=32768;
     struct AtomicStats {
         std::atomic<uint64_t> captures{0},replays{0},warmups{0},evictions{0},key_misses{0},fallbacks{0},scope_eligible{0},graph_nodes{0};
         std::atomic<uint64_t> hip_nodes_last{0};
@@ -881,7 +881,7 @@ struct ggml_cuda_eager_replay_state {
     std::array<Entry,cache_entries> entries;
     uint64_t counter=0;
     ggml_cuda_eager_replay_state(int device,std::shared_ptr<ggml_cuda_workspace_provider> p)
-        :provider(std::move(p)),entries{Entry(device),Entry(device),Entry(device),Entry(device)}{}
+        :provider(std::move(p)),entries{Entry(device),Entry(device),Entry(device),Entry(device),Entry(device),Entry(device)}{}
     void fallback(const char *reason) {++stats.fallbacks;stats.last_fallback=reason;}
     void release_unused_opaque() {
         for(const auto &entry:entries)if(entry.exec)return;
