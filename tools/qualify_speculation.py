@@ -69,6 +69,46 @@ def eager_replay_summaries(log):
 
 
 
+def request_replay_snapshots(log):
+    """Cumulative owner snapshots, with validated adjacent deltas, never phase guesses."""
+    counters = ('captures','replays','warmups','evictions','key_misses','fallbacks','scope_eligible',
+        'evicted_signatures_lru','evicted_execs_lru','evicted_signatures_range','evicted_execs_range',
+        'evicted_signatures_arena','evicted_execs_arena','evicted_signatures_provider',
+        'evicted_execs_provider','evicted_signatures_other','evicted_execs_other')
+    summaries = {}; rows = []; errors = []; previous = None; seen = set()
+    for line in log.splitlines():
+        if line.startswith('[ds4-spec-summary] '):
+            fields = dict(re.findall(r'(\w+)=([^\s]+)',line))
+            request = fields.get('request')
+            if request in summaries: errors.append('duplicate native summary request '+str(request))
+            summaries[request] = fields
+        if not line.startswith('[ds4-spec-replay] '): continue
+        fields = dict(re.findall(r'(\w+)=([^\s]+)',line)); request = fields.get('request')
+        if not request or not request.isdigit() or fields.get('available') not in ('0','1'):
+            errors.append('malformed replay snapshot'); continue
+        if request in seen: errors.append('duplicate replay snapshot request '+request)
+        seen.add(request)
+        if request not in summaries: errors.append('snapshot without preceding exact native request '+request)
+        row = {'request':int(request),'available':fields['available']=='1',
+               'native_summary':summaries.get(request), 'delta_from_previous_snapshot':None}
+        if row['available']:
+            if not all(fields.get(k,'').isdigit() for k in counters):
+                errors.append('incomplete replay counters request '+request);rows.append(row);previous=None;continue
+            row.update({k:int(v) for k,v in fields.items() if v.isdigit() and k not in ('request','available')})
+            row.update({k:fields[k][:128] for k in ('last_fallback','last_eviction') if k in fields})
+            if previous is not None:
+                if any(row[k]<previous[k] for k in counters):
+                    errors.append('nonmonotonic counters/backend restart before request '+request)
+                else:
+                    row['delta_from_previous_snapshot']={k:row[k]-previous[k] for k in counters}
+                    row['previous_request']=previous['request']
+            previous=row
+        else: previous=None
+        rows.append(row)
+    return {'scope':'cumulative backend snapshots; deltas include intervening work, no inferred phase',
+            'valid':not errors,'errors':errors,'snapshots':rows}
+
+
 def draft_block_profile_supported(spec_width, adaptive_width, confidence_width, ratio):
     return spec_width == 3 and adaptive_width == confidence_width and ratio == 1.0
 
@@ -604,6 +644,7 @@ def main():
                     process.kill();record['gdb_exit']=process.wait(timeout=30)
                 replay_rows=eager_replay_summaries((out/'gdb.log').read_text(errors='replace'))
                 record['eager_replay_summaries']=replay_rows
+                record['request_replay_snapshots']=request_replay_snapshots((out/'gdb.log').read_text(errors='replace'))
                 record['executed_eager_replays_observed']=sum(row['replays'] for row in replay_rows)
                 record['replay_requested_but_not_executed']=bool(args.eager_replay and not record['executed_eager_replays_observed'])
                 record['draft_block_evidence']=draft_block_evidence(

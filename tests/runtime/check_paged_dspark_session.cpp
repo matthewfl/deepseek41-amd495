@@ -417,6 +417,9 @@ int main() {
                 assert(std::fread(text.data(),1,text.size(),log)==text.size());std::fclose(log);
                 const auto summary=text.find("[ds4-spec-summary]");assert(summary!=std::string::npos);
                 assert(text.find("[ds4-spec-summary]",summary+1)==std::string::npos);
+                const auto replay=text.find("[ds4-spec-replay]");assert(replay>summary&&replay!=std::string::npos);
+                assert(text.find("[ds4-spec-replay]",replay+1)==std::string::npos);
+                assert(text.find("available=",replay)!=std::string::npos);
                 const auto widths=text.find("[ds4-spec-widths]");assert(widths>summary&&widths!=std::string::npos);
                 assert(text.find("[ds4-spec-widths]",widths+1)==std::string::npos);
                 assert(text.find("q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);

@@ -54,6 +54,7 @@
 #include "ggml.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
+#include "ggml-cuda-eager-replay.h"
 #include "ggml-cpu.h"
 
 #include <algorithm>
@@ -1306,6 +1307,43 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
                 per_round_ms(t.full_graph_set_us),
                 per_round_ms(t.full_graph_set_us>=t.engram_wait_us?t.full_graph_set_us-t.engram_wait_us:0));
         }
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+        // Owner lifetime is still valid; getter only reads atomic counters.
+        // Cumulative backend snapshots are differenced externally, not labelled
+        // as this request's exclusive work. No synchronization or per-step work.
+        if(timing && initialized && request_state) {
+            ggml_cuda_eager_replay_stats stats;
+            const bool available=ggml_backend_cuda_eager_replay_get_stats(backend,&stats);
+            std::fprintf(stderr,"[ds4-spec-replay] request=%llu available=%d",
+                (unsigned long long)request_identity,int(available));
+            if(available) {
+                std::fprintf(stderr," captures=%llu",(unsigned long long)stats.captures);
+                std::fprintf(stderr," replays=%llu",(unsigned long long)stats.replays);
+                std::fprintf(stderr," warmups=%llu",(unsigned long long)stats.warmups);
+                std::fprintf(stderr," evictions=%llu",(unsigned long long)stats.evictions);
+                std::fprintf(stderr," key_misses=%llu",(unsigned long long)stats.key_misses);
+                std::fprintf(stderr," fallbacks=%llu",(unsigned long long)stats.fallbacks);
+                std::fprintf(stderr," scope_eligible=%llu",(unsigned long long)stats.scope_eligible);
+                std::fprintf(stderr," graph_nodes=%llu",(unsigned long long)stats.graph_nodes);
+                std::fprintf(stderr," hip_nodes_current=%llu",(unsigned long long)stats.hip_nodes_current);
+                std::fprintf(stderr," live_execs_current=%llu",(unsigned long long)stats.live_execs_current);
+                std::fprintf(stderr," signature_bytes_current=%llu",(unsigned long long)stats.signature_bytes_current);
+                std::fprintf(stderr," signature_capacity_current=%llu",(unsigned long long)stats.signature_capacity_current);
+                std::fprintf(stderr," evicted_signatures_lru=%llu",(unsigned long long)stats.evicted_signatures_lru);
+                std::fprintf(stderr," evicted_execs_lru=%llu",(unsigned long long)stats.evicted_execs_lru);
+                std::fprintf(stderr," evicted_signatures_range=%llu",(unsigned long long)stats.evicted_signatures_range);
+                std::fprintf(stderr," evicted_execs_range=%llu",(unsigned long long)stats.evicted_execs_range);
+                std::fprintf(stderr," evicted_signatures_arena=%llu",(unsigned long long)stats.evicted_signatures_arena);
+                std::fprintf(stderr," evicted_execs_arena=%llu",(unsigned long long)stats.evicted_execs_arena);
+                std::fprintf(stderr," evicted_signatures_provider=%llu",(unsigned long long)stats.evicted_signatures_provider);
+                std::fprintf(stderr," evicted_execs_provider=%llu",(unsigned long long)stats.evicted_execs_provider);
+                std::fprintf(stderr," evicted_signatures_other=%llu",(unsigned long long)stats.evicted_signatures_other);
+                std::fprintf(stderr," evicted_execs_other=%llu",(unsigned long long)stats.evicted_execs_other);
+                std::fprintf(stderr," last_fallback=%s last_eviction=%s",stats.last_fallback,stats.last_eviction);
+            }
+            std::fputc('\n',stderr);
+        }
+#endif
         // Owner-only, after the native summary timestamp. No allocating strings.
         if (timing && initialized && request_state) {
             const auto &r=*request_state;
