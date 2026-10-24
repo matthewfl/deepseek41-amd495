@@ -102,7 +102,7 @@ def main():
     parser.add_argument('--config', type=Path, default=ROOT/'config/local.toml')
     parser.add_argument('--mode', choices=['exact','binary'], default='exact')
     parser.add_argument('--spec-width', type=int, choices=[2,3,4,5], required=True)
-    parser.add_argument('--draft-block-size', type=int, choices=[0,3,4,5], default=0,
+    parser.add_argument('--draft-block-size', type=int, choices=[0,2,3,4,5], default=0,
                         help='experimental proposal block; 0 keeps checkpoint geometry')
     parser.add_argument('--adaptive-width', type=int, choices=[0,1], default=1)
     parser.add_argument('--confidence-width', type=int, choices=[0,1], default=1)

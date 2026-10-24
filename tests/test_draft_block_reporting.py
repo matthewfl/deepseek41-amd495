@@ -9,7 +9,7 @@ class DraftBlockReporting(unittest.TestCase):
         return (f'[ds4-draft-block] requested={block} checkpoint=5 effective={block} q_cap=3 qualified=1 immutable_weights=1\n'
                 f'[ds4-draft-block-summary] checkpoint=5 effective={block} q_cap=3 forwards={forwards}\n')
     def test_actual_execution(self):
-        for block in (3,4,5):
+        for block in (2,3,4,5):
             self.assertTrue(draft_block_evidence(self.log(block),block)['executed'])
     def test_no_flag_is_not_execution(self):
         self.assertFalse(draft_block_evidence('',0)['requested_but_not_executed'])
