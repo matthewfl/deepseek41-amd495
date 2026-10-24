@@ -46,3 +46,19 @@ Validation prepared:
 No shared drafter mutation or target-model load occurred while implementing this
 leaf. The offline screen is documented separately in
 `docs/mtp-truncated-block-screen.md`.
+
+## Integrated validation
+
+The full native server build and integrated CPU policy test passed at`0026d5c`.
+The actual paged serving-session fixture passed with requested block0,3,4 and5
+in four separate processes. Smaller-block logs confirm checkpoint5/effective3
+(or4), q_cap3, qualified1 and nonzero completed forward counts. The A/B/A graph
+shape test verifies3→4→5→3 output extents, finite values, repeat determinism and
+unchanged checkpoint metadata. Existing acceptance/rejection, q1 fallback,
+continuation, cancellation and interleaved-slot checks also passed.
+
+Logs are in`~/.cache/ds41-runs/draft-block-integrated/session-{0,3,4,5}.log` and
+`draft-block-integrated-build.log`. These are correctness/lifecycle evidence;
+the smaller block still needs normal full-model throughput qualification.
+The next qualification uses block3 with seed read-ahead and shared maps, while
+native replacement and route normalization remain off.
