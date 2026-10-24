@@ -1,12 +1,12 @@
 # DS4.1 performance and a path to 750 / 20 TPS
 
 Updated 2026-10-24 from the latest completed normal server run. The overall
-rates below include the latest paired-controller candidate; the component tables remain
+rates below include the latest four-entry replay candidate; the component tables remain
 historical measurements and must not be scaled into a new kernel profile.
 
 ## Current assessment and measured server rates
 
-The current fixed-width baseline, `decode17-q3-seed-block2-normal-v1`, measured a complete
+The latest candidate, `decode17-q3-seed-block2-confidence-replay4-normal-v1`, measured a complete
 uncached 65,536-token prefill, 128 cold outputs and a 64-output continuation.
 The continuation reused 65,663 cached tokens and prefilled nine new tokens.
 Two slots were configured, with one active stream, 32 CPU threads and a
@@ -16,15 +16,17 @@ supplied by prefill.
 | Profile | Cold prefill | Sustained cold decode | Sustained continued decode |
 | --- | ---: | ---: | ---: |
 | Normal effective-block-2, fixed q3 | 518.618 TPS | 15.825 TPS | 19.012 TPS |
-| Paired confidence q2/q3 candidate, not promoted | 516.448 TPS | 15.805 TPS | 18.579 TPS |
+| Paired confidence q2/q3, two-entry cache | 516.448 TPS | 15.805 TPS | 18.579 TPS |
+| Paired confidence q2/q3, four-entry cache, not promoted | 518.980 TPS | 16.755 TPS | 17.944 TPS |
 
-The paired-controller candidate completed afterward and did not improve the
-result. Its faster rounds lost enough accepted-token yield to cancel the gain.
-The gap tables below use the fixed-width baseline; the candidate is shown
-separately and has not been promoted. See the [paired audit](performance/draft-block2-paired-confidence-evidence.md).
+The four-entry candidate is the latest complete qualification. It improved cold
+decode, while continuation remains above 17 TPS. This is a whole-profile result,
+not an isolated cache speedup: acceptance and expert rosters differ across runs.
+The gap tables below use this latest single configuration. See the
+[four-entry audit](performance/replay4-normal-evidence.md).
 
 The active 500-prefill / 17-decode goal remains unmet: prefill and continuation
-pass, while cold decode needs 7.42% more throughput. Both decode cases must pass
+pass, while cold decode needs 1.46% more throughput. Both decode cases must pass
 in the same configuration. The earlier normal block-3 run passed cold decode
 at 17.054 TPS but reached only 15.070 TPS on continuation; it cannot be combined
 with this run to claim completion.
@@ -40,28 +42,28 @@ balanced; no OS or chassis power setting was changed.
 The run passed functional checks, actual block-2 execution, replay, zero swap,
 normal expert publication and clean GDB shutdown, with no profiling or capture
 instrumentation. Cold decode emitted 127 subsequent outputs in 56 rounds;
-continuation emitted 63 in 23 rounds. Different acceptance yields and native
+continuation emitted 63 in 25 rounds. Different acceptance yields and native
 expert rosters limit attribution to an individual optimization. These are
 single-stream measurements on this workload, not a guarantee for every prompt
-or concurrent stream. See the [normal-run audit](performance/draft-block2-normal-evidence.md)
+or concurrent stream. See the [normal-run audit](performance/replay4-normal-evidence.md)
 and [current campaign](decode17-campaign.md).
 
 ## Current gap to 750 prefill / 20 decode TPS
 
 | Phase | Measured rate | Target | Further throughput gain | Time reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Complete cold 64K prefill | 518.618 TPS | 750 TPS | 1.446× / +44.6% | 30.9% |
-| Post-prefill cold decode | 15.825 TPS | 20 TPS | 1.264× / +26.4% | 20.9% |
-| Post-prefill continued decode | 19.012 TPS | 20 TPS | 1.052× / +5.2% | 4.9% |
+| Complete cold 64K prefill | 518.980 TPS | 750 TPS | 1.445× / +44.5% | 30.8% |
+| Post-prefill cold decode | 16.755 TPS | 20 TPS | 1.194× / +19.4% | 16.2% |
+| Post-prefill continued decode | 17.944 TPS | 20 TPS | 1.115× / +11.5% | 10.3% |
 
 | Phase | Measured time | Target time | Time to remove |
 | --- | ---: | ---: | ---: |
-| 65,536-token cold prefill | 126.3667 s | 87.3813 s | 38.9854 s |
-| 127 subsequent cold outputs | 8.0252 s | 6.3500 s | 1.6752 s |
-| 63 subsequent continuation outputs | 3.3137 s | 3.1500 s | 0.1637 s |
+| 65,536-token cold prefill | 126.2785 s | 87.3813 s | 38.8972 s |
+| 127 subsequent cold outputs | 7.5799 s | 6.3500 s | 1.2299 s |
+| 63 subsequent continuation outputs | 3.5109 s | 3.1500 s | 0.3609 s |
 
-Current decode costs **63.19 ms per subsequent cold output** and
-**52.60 ms per subsequent continuation output**, versus 50 ms for
+Current decode costs **59.68 ms per subsequent cold output** and
+**55.73 ms per subsequent continuation output**, versus 50 ms for
 20 TPS. These end-to-end rates do not establish new per-component budgets.
 
 ## Historical component evidence and profile boundary
