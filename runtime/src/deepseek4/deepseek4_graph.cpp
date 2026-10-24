@@ -11873,7 +11873,10 @@ bool deepseek4_paged_gathered_step(
             engram_prefix=ggml_graph_view(fg->sg.gf,0,cut);
             engram_suffix=ggml_graph_view(fg->sg.gf,cut,fg->sg.gf->n_nodes);
             ggml_cuda_graph_pool_estimate pre{},post{};
-            const bool admitted=ggml_backend_cuda_preflight_eager_arena(backend,&engram_prefix,&pre) &&
+            // Do this once, before either read-only preflight and before any
+            // prefix submission. Never retire scratch between live slices.
+            const bool admitted=ggml_backend_cuda_retire_completed_graph_memos(backend) &&
+                ggml_backend_cuda_preflight_eager_arena(backend,&engram_prefix,&pre) &&
                 ggml_backend_cuda_preflight_eager_arena(backend,&engram_suffix,&post);
             if(admitted) {
                 engram_invocation.acquire(w,*fg,backend,hybrid);

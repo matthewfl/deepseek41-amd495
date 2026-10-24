@@ -77,6 +77,10 @@ struct ggml_cuda_graph_pool_estimate {
 };
 GGML_BACKEND_API bool ggml_backend_cuda_size_graph_pool(
     ggml_backend_buffer_type_t, ggml_cgraph *, ggml_cuda_graph_pool_estimate *);
+// Owner-thread preparation before ANY prefix submission. Returns false unless
+// stream0 is complete, outside capture/concurrent execution. Only the previous
+// graph's activation memo owners retire; arbitrary pool owners are untouched.
+GGML_BACKEND_API bool ggml_backend_cuda_retire_completed_graph_memos(ggml_backend_t);
 // Owner-thread, read-only preflight for consecutive asynchronous graph views.
 // Proves both the backend stream/profile and fixed admitted arena backing path;
 // does not allocate, execute, publish, or authorize HIP capture.

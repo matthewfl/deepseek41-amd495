@@ -192,6 +192,21 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
         ggml_backend_tensor_get(adaptive.journal, result.data(), 0, result.size() * 8);
         return result;
     };
+    if(split){
+        const auto before_initialization=journal();
+        // First paged admission initializes cadence controls BEFORE its undo
+        // snapshot. Establish that ordinary boundary before the strict byte
+        // baseline, rather than excluding any journal field from comparison.
+        const ds41_sample_row initial_row{69,4,manager.slot(admission.slot).handle.generation,1};
+        auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+        auto initialize=adaptive.registry->begin_paged_batch(stream,&initial_row,1);
+        initialize.reset();assert(hipStreamSynchronize(stream)==hipSuccess);
+        const auto initialized=journal();
+        for(size_t i=0;i<initialized.size();++i){
+            if(i%adaptive.stride==18){assert(initialized[i]==32);assert(before_initialization[i]==0||before_initialization[i]==32);}
+            else assert(initialized[i]==before_initialization[i]);
+        }
+    }
     const auto before = journal();
     const auto rollback_bytes = deepseek4_paged_mtp_rollback_bytes(cache, 5);
     std::vector<unsigned char> saved(rollback_bytes);
@@ -263,6 +278,9 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     if(attempts==3){ggml_cuda_eager_replay_stats after{};
         assert(ggml_backend_cuda_eager_replay_get_stats(backend,&after));
         assert(after.captures>replay_before.captures&&after.replays>replay_before.replays);
+        std::fprintf(stderr,"PASS actual Engram suffix q=%u captures=%llu replays=%llu canceled_rounds=%d\n",verify_rows,
+            (unsigned long long)(after.captures-replay_before.captures),
+            (unsigned long long)(after.replays-replay_before.replays),attempts);
     }
     const int committed = cancel || invalid_rows || io_fail ? 0 : retained;
     assert(!poisoned && manager.slot(admission.slot).cur_pos == 4 + committed);
@@ -271,11 +289,16 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     deepseek4_paged_prefix_save(cache,admission.slot,committed_state.data(),committed_state.size());
     std::vector<std::vector<unsigned char>> committed_planes;
     for (auto &layer:cache.layers)
-        for (auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+        for (auto *plane:{layer.raw_kv,layer.comp_kv,layer.index_comp_kv}) {
             committed_planes.emplace_back(plane?ggml_nbytes(plane):0);
             if(plane) ggml_backend_tensor_get(plane,committed_planes.back().data(),0,committed_planes.back().size());
         }
     const auto after = journal();
+    if(split&&committed==0){
+        if(after!=before)for(size_t i=0;i<after.size();++i)if(after[i]!=before[i])
+            std::fprintf(stderr,"JOURNAL DIFF q=%u word=%zu before=%llu after=%llu\n",verify_rows,i,(unsigned long long)before[i],(unsigned long long)after[i]);
+        assert(after==before); // includes sample counter and every record byte
+    }
     for (int layer = 0; layer < 2; ++layer) {
         uint64_t added = 0;
         for (int expert = 0; expert < 6; ++expert)
@@ -321,7 +344,7 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
     assert(reference_state==committed_state);
     size_t plane_index=0;
     for(auto &layer:cache.layers)
-        for(auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+        for(auto *plane:{layer.raw_kv,layer.comp_kv,layer.index_comp_kv}) {
             std::vector<unsigned char> reference(plane?ggml_nbytes(plane):0);
             if(plane) ggml_backend_tensor_get(plane,reference.data(),0,reference.size());
             assert(reference==committed_planes[plane_index++]);
