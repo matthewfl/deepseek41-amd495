@@ -14,7 +14,9 @@ class KernelProfileTest(unittest.TestCase):
         self.assertTrue(profile_settings('system',Path('/sdk'))['roctx'])
         with self.assertRaises(ValueError): profile_settings('kernels',None)
         with self.assertRaises(ValueError): profile_settings('kernels',None,True)
-        with self.assertRaises(ValueError): profile_settings('system',Path('/sdk'),True)
+        self.assertEqual(profile_settings('system',Path('/sdk'),True),
+                         {'roctx':True,'trace_flag':'--sys-trace'})
+        with self.assertRaises(ValueError): profile_settings('system',None,True)
         self.assertFalse(profile_settings('kernels',Path('/sdk'),True)['roctx'])
 
     def test_overlap_clipping_and_unknown_rounds(self):

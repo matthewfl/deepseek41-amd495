@@ -144,8 +144,8 @@ def profile_settings(mode, sdk, decode_only=False):
         raise ValueError('unknown profile mode')
     if mode == 'kernels' and sdk is None:
         raise ValueError('--profile-mode kernels requires --profile-sdk')
-    if decode_only and (sdk is None or mode != 'kernels'):
-        raise ValueError('--profile-decode-only requires --profile-sdk and --profile-mode kernels')
+    if decode_only and sdk is None:
+        raise ValueError('--profile-decode-only requires --profile-sdk')
     return {'roctx': sdk is not None and mode == 'system',
             'trace_flag': '--kernel-trace' if mode == 'kernels' else '--sys-trace'}
 
