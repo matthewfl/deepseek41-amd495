@@ -3,6 +3,7 @@
 #include "ggml-cuda.h"
 #include "replay_draft_manifest.h"
 #include "replay_draft_chronology.h"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <nlohmann/json.hpp>
@@ -53,15 +54,19 @@ struct NativeDraft {
 
 int main(int argc, char **argv) {
     bool chronological = false;
-    int passes = 1;
+    int passes = 1, requested_block = 0;
     std::string alternate;
     if (argc < 3) {
-        std::cerr << "Usage: ds41-replay-draft INPUT OUTPUT [--draft MODEL] [--chronological] [--passes N]\n";
+        std::cerr << "Usage: ds41-replay-draft INPUT OUTPUT [--draft MODEL] [--chronological] [--passes N] [--effective-block 2|3]\n";
         return 2;
     }
     for (int i=3; i<argc; ++i) {
         const std::string flag=argv[i];
         if (flag=="--chronological") chronological=true;
+        else if (flag=="--effective-block" && i+1<argc) {
+            const std::string value=argv[++i];if(value!="2"&&value!="3")return 2;
+            requested_block=value=="2"?2:3;
+        }
         else if (flag=="--draft" && i+1<argc) alternate=argv[++i];
         else if (flag=="--passes" && i+1<argc) {
             char *end=nullptr;const long n=std::strtol(argv[++i],&end,10);
@@ -69,15 +74,16 @@ int main(int argc, char **argv) {
             passes=int(n);
         } else return 2;
     }
-    if(!chronological && passes!=1) return 2;
+    if(!chronological && (passes!=1 || requested_block)) return 2;
     try {
         const fs::path output(argv[2]);
         auto input = ds41_replay::load(argv[1], output);
         const auto &first = input.cases.front().metadata;
         const int context = first.at("context_tokens"), layers = first.at("target_layers"),
-                  width = first.at("embedding_dim"), block = first.at("block_size");
+                  width = first.at("embedding_dim"), saved_block = first.at("block_size");
+        const int block=requested_block?requested_block:saved_block;
         if(chronological) {
-            if(!input.batch || context!=128 || block!=2)
+            if(!input.batch || context!=128 || saved_block!=2)
                 throw std::runtime_error("chronological screen requires a phase manifest with context128/block2");
             std::vector<float> previous;
             int previous_position=-1;
@@ -107,6 +113,7 @@ int main(int argc, char **argv) {
         if ((chronological ? block>draft.block_size : draft.block_size != block) || draft.n_target_layers != layers ||
             draft.core.n_embd != width)
             throw std::runtime_error("artifact dimensions differ from capture");
+        const int checkpoint_block=draft.block_size;
         draft.flash_attention = true; // Match serving's post-loader HIP policy.
         if(chronological) {
             nlohmann::json results=nlohmann::json::array(),timings=nlohmann::json::array();
@@ -122,7 +129,19 @@ int main(int argc, char **argv) {
                 int previous_position=-1;
                 for(const auto &item:input.cases) {
                     auto features=read(item.capture/"features.f32",size_t(context)*layers*width);
-                    auto noise=read(item.capture/"noise.f32",size_t(block)*width);
+                    auto noise=read(item.capture/"noise.f32",size_t(saved_block)*width);
+                    std::vector<int32_t> noise_ids(size_t(block),0);
+                    {std::ifstream ids(item.capture/"noise_ids.i32",std::ios::binary);
+                     if(!ids.read(reinterpret_cast<char*>(noise_ids.data()),saved_block*4))throw std::runtime_error("noise IDs");}
+                    if(block>saved_block){
+                        std::ifstream config_file(fs::path(item.metadata.at("provenance").at("checkpoint").get<std::string>())/"config.json");
+                        nlohmann::json config;config_file>>config;
+                        const auto &text=config.contains("text_config")?config["text_config"]:config;
+                        const int mask=text.at("dspark_noise_token_id");
+                        if(noise_ids[0]!=item.metadata.at("seed_token") || noise_ids[1]!=mask)throw std::runtime_error("official saved mask contract");
+                        noise.resize(size_t(block)*width);
+                        for(int row=saved_block;row<block;++row){std::copy_n(noise.data()+width,width,noise.data()+size_t(row)*width);noise_ids[row]=mask;}
+                    }
                     const int position=item.metadata.at("position");
                     const int appended=previous.empty()?context:ds41_replay::validate_append(previous,
                         previous_position,features,position,context,layers*width);
@@ -132,10 +151,11 @@ int main(int argc, char **argv) {
                     if(!deepseek4_dspark_draft_forward(owner.backend,draft,noise.data(),features.data(),
                         context,position,hidden,&confidence,block))
                         throw std::runtime_error("chronological forward failed: "+item.name);
+                    if(draft.block_size!=checkpoint_block)throw std::runtime_error("immutable checkpoint block changed");
                     const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
-                    const auto reference=read(item.capture/"hidden.f32",size_t(block)*width);
+                    const auto reference=read(item.capture/"hidden.f32",size_t(saved_block)*width);
                     double squared=0.,norm=0.;
-                    for(size_t j=0;j<hidden.size();++j) {
+                    for(size_t j=0;j<reference.size();++j) {
                         const double delta=double(hidden[j])-reference[j];
                         squared+=delta*delta;norm+=double(reference[j])*reference[j];
                     }
@@ -153,12 +173,16 @@ int main(int argc, char **argv) {
                     if(pass==0) {
                         fs::create_directories(item.output);
                         write(item.output/"hidden.f32",hidden);write(item.output/"confidence_hidden.f32",confidence);
-                        fs::copy_file(item.capture/"noise_ids.i32",item.output/"noise_ids.i32");
+                        {std::ofstream ids(item.output/"noise_ids.i32",std::ios::binary);
+                         ids.write(reinterpret_cast<const char*>(noise_ids.data()),noise_ids.size()*4);if(!ids)throw std::runtime_error("noise ID write");}
+                        write(item.output/"noise.f32",noise);
                         auto metadata=item.metadata;
                         metadata["provenance"]["draft_model"]=artifact;
+                        metadata["block_size"]=block;metadata["hidden_shape"]={block,width};metadata["noise_shape"]={block,width};
                         metadata["replay"]={{"capture_directory",item.capture.string()},
                             {"effective_draft_model",artifact},{"recorded_draft_model",recorded_artifact},{"chronological",true},
                             {"first_window_initialization",context},{"projected_rows",appended},
+                            {"captured_block",saved_block},{"effective_block",block},{"captured_reference_columns",saved_block},
                             {"context_cache",true},{"reference_linear",environment("LUCE_DS41_DSPARK_REFERENCE_LINEAR")},
                             {"reference_qat",environment("LUCE_DS41_DSPARK_REFERENCE_QAT")},
                             {"input_rms",environment("LUCE_DS41_DSPARK_INPUT_RMS")}};

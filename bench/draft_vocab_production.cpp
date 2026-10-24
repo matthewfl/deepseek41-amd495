@@ -27,17 +27,20 @@ static void load_tensor(const char*p,gguf_context*g,ggml_context*h,const char*na
  std::vector<char>bytes(ggml_nbytes(src));read(p,gguf_get_data_offset(g)+gguf_get_tensor_offset(g,gguf_find_tensor(g,name)),bytes.data(),bytes.size());ggml_backend_tensor_set(dst,bytes.data(),0,bytes.size());
 }
 int main(int argc,char**argv){try{
- const bool real=argc==5||argc==6;
+ const bool real=argc==5||argc==6||argc==7;
  const bool stream=real && std::strcmp(argv[3],"--stream-batch")==0;
  const bool batch=real && (stream || std::strcmp(argv[3],"--batch")==0);
- require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf {--batch|--stream-batch} MANIFEST.json [0|1024|4096]");
+ require(argc==1||real,"usage: draft-vocab-production [HEAD.bf16 HIDDEN.f32 MTP.gguf SEED] or HEAD.bf16 MTP.gguf {--batch|--stream-batch} MANIFEST.json [0|1024|4096] [stream-width3|4]");
  int stream_candidates=1024;
- if(argc==6){
+ if(argc>=6){
   require(stream,"candidate argument requires --stream-batch");char*end=nullptr;
   const long value=std::strtol(argv[5],&end,10);
   require(end!=argv[5]&&*end==0&&(value==0||value==1024||value==4096),"candidates must be 0, 1024 or 4096");
   stream_candidates=int(value);
  }
+ int stream_width=3;
+ if(argc==7){require(stream,"width argument requires --stream-batch");
+  require(std::strcmp(argv[6],"3")==0||std::strcmp(argv[6],"4")==0,"stream width must be3 or4");stream_width=std::atoi(argv[6]);}
  auto*backend=ggml_backend_cuda_init(0);require(backend,"HIP backend unavailable");
  auto*ctx=ggml_init({size_t(2)<<20,nullptr,true});require(ctx,"weight metadata");
  const int dim=5120,vocab=real?129280:4096,rank=256;
@@ -101,7 +104,7 @@ int main(int argc,char**argv){try{
       "chronological hidden requires matching effective MTP Markov/classifier artifact");
    const auto shape=metadata.at("hidden_shape").get<std::vector<int>>();
    require(metadata.value("forward_success",false)&&metadata.at("embedding_dim")==dim&&
-      shape.size()==2&&shape[0]>=2&&shape[0]<=5&&shape[1]==dim,"stream capture geometry/success");
+      shape.size()==2&&shape[0]>=stream_width-1&&shape[0]<=5&&shape[1]==dim,"stream capture geometry/success");
    require(metadata.at("position")==entry.at("position"),"stream position mismatch");
    seed=metadata.at("seed_token").get<int>();require(seed>=0&&seed<vocab,"stream seed bounds");
    int32_t noise_seed=-1;auto np=(directory/"noise_ids.i32").string();read(np.c_str(),0,&noise_seed,4);
@@ -115,12 +118,12 @@ int main(int argc,char**argv){try{
    for(float x:confidence)require(std::isfinite(x),"nonfinite stream confidence hidden");
    std::vector<int32_t>ids;std::vector<float>probabilities;
    const auto begin=std::chrono::steady_clock::now();
-   require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),3,seed,ids,
+   require(dspark_markov_correct_greedy_chain_fused(dw,backend,head,hidden.data(),stream_width,seed,ids,
       &probabilities,confidence.data(),nullptr,stream_candidates?packed:nullptr,stream_candidates),"stream fused head compute");
    const double wall_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
-   require(ids.size()==3&&ids[0]==seed&&probabilities.size()==2,"stream output geometry");
+   require(ids.size()==size_t(stream_width)&&ids[0]==seed&&probabilities.size()==size_t(stream_width-1),"stream output geometry");
    for(float x:probabilities)require(std::isfinite(x)&&x>=0.f&&x<=1.f,"invalid stream confidence");
-   json record={{"kind","stream_head_replay"},{"case",entry.at("name")},
+   json record={{"kind","stream_head_replay"},{"width",stream_width},{"case",entry.at("name")},
       {"capture",entry.value("source_capture",directory.string())},{"input_hidden_capture",directory.string()},{"position",metadata.at("position")},{"seed_token",seed},
       {"block",shape[0]},{"candidates",stream_candidates},{"component_wall_ms",wall_ms},{"ids",ids},{"probabilities",probabilities},
       {"head",argv[1]},{"mtp",argv[2]},{"manifest",argv[4]},

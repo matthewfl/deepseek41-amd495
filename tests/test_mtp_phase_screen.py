@@ -32,7 +32,7 @@ class PhaseLabels(unittest.TestCase):
                           f'[ds4-spec-summary] start_pos={start} generated=4 steps=2']
             (root/'gdb.log').write_text('\n'.join(trace))
             cases=adapter.prepare(root)['cases'];self.assertEqual(len(cases),4)
-            self.assertEqual(cases[0]['target_known'],[11,12]);self.assertFalse(cases[0]['labels_censored'])
+            self.assertEqual(cases[0]['target_known'],[11,12,13]);self.assertFalse(cases[0]['labels_censored'])
             self.assertEqual(cases[1]['target_known'],[14]);self.assertTrue(cases[1]['labels_censored'])
             # Missing bonus means the observed prefix is not a complete ordinary round.
             (root/'gdb.log').write_text('\n'.join(trace).replace('token=13 bonus','token=13'))

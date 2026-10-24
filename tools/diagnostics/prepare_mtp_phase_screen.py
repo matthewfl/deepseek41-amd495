@@ -54,6 +54,10 @@ def prepare(run):
             known = [group[0][3]]
             if not censored and accepted >= 1 and len(group) >= 2:
                 known.append(group[1][3])
+            if not censored and accepted >= 2 and len(group) >= 3:
+                # The bonus is a third conditional target only on the recorded
+                # accepted-two branch. New branches remain unknown.
+                known.append(group[2][3])
             cases.append(dict(name=phase+'-'+entry['name'], capture=str(capture),
                               position=entry['position'], phase=phase, recorded=observed,
                               target_known=known, labels_censored=censored,
