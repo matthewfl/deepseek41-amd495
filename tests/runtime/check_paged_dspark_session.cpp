@@ -67,6 +67,7 @@ struct Request {
     int slot;
     bool cancelled = false;
     size_t rounds = 0;
+    int output_budget = 8;
     ThinkingBudget budget;
     DeepSeek4PagedTargetFeatureWindow window;
     std::shared_ptr<DeepSeek4PagedDSparkTarget> target;
@@ -119,9 +120,9 @@ struct Domain {
         }
         return result;
     }
-    Request & add(uint64_t identity, int prefix_offset) {
+    Request & add(uint64_t identity, int prefix_offset, int outputs=8) {
         auto request = std::make_unique<Request>();
-        request->identity = identity;
+        request->identity = identity;request->output_budget=outputs;
         const std::vector<int32_t> prompt{prefix_offset, prefix_offset + 1,
                                           prefix_offset + 2, prefix_offset + 3};
         SamplerCfg sampler;
@@ -185,7 +186,7 @@ struct Domain {
         request->seed_hooks=std::make_shared<SeedHookTarget>(request->target);
         Request * stable = request.get();
         request->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
-            backend, 0, weights, draft, request->seed_hooks, 4, 0, 8, request->budget,
+            backend, 0, weights, draft, request->seed_hooks, 4, 0, outputs, request->budget,
             request->window, nullptr, [stable] { return stable->cancelled; }, std::move(host_scratch)});
         const DeepSeek4PagedTargetFeatures prefix{0, 4, request->window.columns,
                                                   request->window.data, request->window.owner};
@@ -213,7 +214,7 @@ struct Domain {
                 journal.data() + size_t(layer) * adaptive.stride + 12);
             for (const auto & record : tail->records) {
                 if (record.sequence <= before[layer] || record.sequence > tail->counter) continue;
-                assert(record.request_hash == request.identity && record.position >= 4 && record.position < 16);
+                assert(record.request_hash == request.identity && record.position >= 4 && record.position < uint64_t(5+request.output_budget));
                 std::vector<unsigned char> bytes;
                 auto append = [&](const auto & values) {
                     const auto * first = reinterpret_cast<const unsigned char *>(&values);
@@ -226,7 +227,7 @@ struct Domain {
     }
     void step(Request & request, bool fallback, bool cancel_first) {
         if (cancel_first && request.rounds == 1) request.cancelled = true;
-        const int cap = std::min(8 - int(request.result.tokens.size()),
+        const int cap = std::min(request.output_budget - int(request.result.tokens.size()),
                                  (q4_fixture()?std::array<int, 3>{4,1,3}:std::array<int, 3>{2,1,3})[request.rounds % 3]);
         assert(cap > 0);
         const bool allow = !fallback || request.rounds % 3 != 1;
@@ -267,7 +268,7 @@ struct Domain {
             request.result.features.assign(state.feature_view.data,
                 state.feature_view.data + state.feature_view.rows * state.feature_view.columns);
         request.result.cache = snapshot(request.slot);
-        assert(request.cancelled || (request.result.tokens.size() == 8 && request.result.ready));
+        assert(request.cancelled || (request.result.tokens.size() == size_t(request.output_budget) && request.result.ready));
         assert(!request.seed_hooks->active && request.seed_hooks->starts==request.seed_hooks->drains);
         if(!request.seed_hooks->starts && !request.cancelled)assert(request.result.proposed==0);
         assert(request.seed_hooks->used<=request.seed_hooks->starts);
@@ -404,10 +405,11 @@ int main() {
                 assert(dup2(fileno(log),fileno(stderr))>=0);
                 {
                     Domain domain(backend,weights,draft,adaptive,true);
-                    auto &request=domain.add(legacy_finish?404:403,0);
-                    domain.step(request,false,false); // q4 or q2; next step exercises append4/append2
-                    domain.step(request,false,false); // q1
-                    domain.step(request,false,false); // q3
+                    auto &request=domain.add(legacy_finish?404:403,0,q4_fixture()?40:8);
+                    // Five actual q4 observations pass the controller's four
+                    // cold samples, without changing its learning thresholds.
+                    for(int step=0;step<(q4_fixture()?15:3);++step)
+                        domain.step(request,false,false);
                     if(legacy_finish) {
                         float rate=0.f;DSparkEndState state;
                         assert(request.session->finish(&rate,&state));
@@ -425,7 +427,7 @@ int main() {
                 assert(text.find("available=",replay)!=std::string::npos);
                 const auto widths=text.find("[ds4-spec-widths]");assert(widths>summary&&widths!=std::string::npos);
                 assert(text.find("[ds4-spec-widths]",widths+1)==std::string::npos);
-                assert(text.find(q4_fixture()?"q1=1 q2=0 q3=1 q4=1 q5=0":"q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);
+                assert(text.find(q4_fixture()?"q1=5 q2=0 q3=5 q4=5 q5=0":"q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);
                 const auto costs=text.find("[ds4-spec-width-costs]",widths);assert(costs!=std::string::npos);
                 assert(text.find("[ds4-spec-width-costs]",costs+1)==std::string::npos);
                 if(q4_fixture()){assert(text.find("q4_ms=unknown",costs)==std::string::npos);assert(text.find("q5_ms=unknown",costs)!=std::string::npos);}
