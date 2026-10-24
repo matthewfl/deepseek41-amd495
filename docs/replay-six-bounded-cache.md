@@ -23,3 +23,15 @@ The scripts are archived in `docs/evidence/replay-six/`; their paths name the te
 The node cap applies to accepted/cached graphs, not every transient captured graph before its node count can be queried. With six slots, transient recorded nodes can exceed 32,768 before rejection; no universal pre-query allocation ceiling is claimed. HIP fixed per-executable overhead is covered conservatively by the existing explicit replay reservation, rather than proven proportional to nodes.
 
 Samples occur after synchronous calls, after a rejected graph has already been destroyed. They are post-call observations, **not transient driver allocation peaks**. Six 5,000-node captures increased sampled RSS by 59,322,368 bytes and reduced sampled HIP free memory by 25,346,048. The overaggregate case increased sampled RSS by 35,434,496 and reduced sampled HIP free memory by 17,981,440. These counters overlap and must not be summed. Each sampled RSS growth was below the existing 268,435,456-byte replay reservation. This does not prove a hard allocator-enforced physical ceiling. Full serving still requires ordinary residual/headroom, zero-swap and process-memory checks; actual six target variants may be rejected if their aggregate exceeds the unchanged caps.
+
+
+## Integrated native validation
+
+The main native server and maintained replay fixture built successfully from
+`5eaae0e` with 32 build threads. The real GPU CTest
+`ds41-gpu-eager-replay` passed in 1.67 seconds without skipping. The fixture
+keeps the exact-output, six-owner, seventh LRU, aggregate rejection and adaptive
+q1–q5 journal assertions enabled. Build and test output are retained at
+`~/.cache/ds41-runs/replay6-integrated-build.log` and
+`~/.cache/ds41-runs/replay6-integrated-test.log`. This correctness result does
+not establish a whole-model throughput gain.
