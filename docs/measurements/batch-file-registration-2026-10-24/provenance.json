@@ -1,0 +1,19 @@
+{
+  "source_run": "/home/llm-server/.cache/ds41-runs/io-fixed-file-screen",
+  "source_head": "2b77769",
+  "sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/runtime/src/common/platform_io_uring.cpp": "7ce09f060cd8e2ad28470418c33627f9466af7bbd79439aed0fe5bc9eba2e354",
+    "/home/llm-server/ds41-adaptive-runtime/bench/batch_read_registration.cpp": "eaef5127054d4c7de74f36f4ba944c2490b5345fcdcaba069d0be522bd0008a5",
+    "/home/llm-server/.cache/ds41-runs/io-fixed-file-screen/platform_io_uring_unregistered.cpp": "8886b7318e8d6eb4ba7bc31f6a7b16b558e57d15cfc5534f264c6c1e39ce500d",
+    "/home/llm-server/.cache/ds41-runs/io-fixed-file-screen/registered": "bb13c081f681843386aad62646e196651f8c54107e76a9a0e33216ab89ac3285",
+    "/home/llm-server/.cache/ds41-runs/io-fixed-file-screen/unregistered": "78605789fcf1903fee4031104d3782858b07a5da41d5cd7566506a775f978d9d"
+  },
+  "scope": "Warm-page-cache immutable file reads; 72 requests x264 bytes, registered buffers/ring retained. Independent pread warmed and verified all payloads. No real Engram cold-I/O or inference TPS claim.",
+  "order": [
+    "registered",
+    "unregistered",
+    "unregistered",
+    "registered"
+  ],
+  "production_modified": false
+}
