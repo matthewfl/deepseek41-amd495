@@ -1,4 +1,5 @@
 #include "../../tools/replay_draft_manifest.h"
+#include "../../tools/replay_draft_chronology.h"
 #include <cassert>
 #include <chrono>
 #include <iostream>
@@ -12,6 +13,29 @@ static void zero_file(const fs::path &path, size_t count) {
     f.write((const char *)data.data(), count * sizeof(float));
 }
 int main() {
+    {
+        const std::vector<float> previous{0,1,2,3,4,5,6,7};
+        const std::vector<float> next{2,3,4,5,6,7,8,9};
+        assert(validate_append(previous,100,next,101,4,2)==1);
+        for(int position:{100,99,104}) {
+            bool rejected=false;
+            try {validate_append(previous,100,next,position,4,2);}
+            catch(const std::runtime_error &) {rejected=true;}
+            assert(rejected);
+        }
+        auto changed=next;changed[0]=-0.f;
+        bool rejected=false;
+        try {validate_append(previous,100,changed,101,4,2);}
+        catch(const std::runtime_error &) {rejected=true;}
+        assert(rejected);
+        // Numeric equality is insufficient: signed-zero differences still
+        // indicate that the exact captured overlap contract was broken.
+        auto zeros=previous;zeros[2]=0.f;auto signed_zero=next;signed_zero[0]=-0.f;
+        rejected=false;
+        try {validate_append(zeros,100,signed_zero,101,4,2);}
+        catch(const std::runtime_error &) {rejected=true;}
+        assert(rejected);
+    }
     const auto root = fs::temp_directory_path() /
                       ("ds41-replay-manifest-" +
                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));

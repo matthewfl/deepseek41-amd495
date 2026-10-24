@@ -96,6 +96,9 @@ int main(int argc,char**argv){try{
   for(const auto&entry:manifest["cases"]) {
    const auto directory=std::filesystem::path(entry.at("capture").get<std::string>());
    std::ifstream md(directory/"metadata.json");json metadata;md>>metadata;
+   if(metadata.contains("replay")&&metadata["replay"].value("chronological",false))
+    require(std::filesystem::equivalent(metadata["replay"].at("effective_draft_model").get<std::string>(),argv[2]),
+      "chronological hidden requires matching effective MTP Markov/classifier artifact");
    const auto shape=metadata.at("hidden_shape").get<std::vector<int>>();
    require(metadata.value("forward_success",false)&&metadata.at("embedding_dim")==dim&&
       shape.size()==2&&shape[0]>=2&&shape[0]<=5&&shape[1]==dim,"stream capture geometry/success");
@@ -118,7 +121,7 @@ int main(int argc,char**argv){try{
    require(ids.size()==3&&ids[0]==seed&&probabilities.size()==2,"stream output geometry");
    for(float x:probabilities)require(std::isfinite(x)&&x>=0.f&&x<=1.f,"invalid stream confidence");
    json record={{"kind","stream_head_replay"},{"case",entry.at("name")},
-      {"capture",directory.string()},{"position",metadata.at("position")},{"seed_token",seed},
+      {"capture",entry.value("source_capture",directory.string())},{"input_hidden_capture",directory.string()},{"position",metadata.at("position")},{"seed_token",seed},
       {"block",shape[0]},{"candidates",stream_candidates},{"component_wall_ms",wall_ms},{"ids",ids},{"probabilities",probabilities},
       {"head",argv[1]},{"mtp",argv[2]},{"manifest",argv[4]},
       {"capture_case_id",entry.value("capture_case_id",std::string())},
