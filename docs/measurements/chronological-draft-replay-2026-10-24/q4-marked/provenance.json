@@ -1,0 +1,10 @@
+{
+  "scope": "post-run hashes, not launch-time hashes",
+  "root_head": "b57aee3e9edd83db95c9524f835a739946d8e20b",
+  "sha256": {
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-q4-marked-v1/q4-cold/manifest.json": "bcdc61b0d7a2bfda02dca34f79816a2e83e5abf9c0b52fc2767339ae6bb46450",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-q4-marked-v1/q4-continued/manifest.json": "c121d0d25235491893364818aa86555fe791e245e750597d1dd977bc39345299",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-q4-marked-v1/q4-cold-head.jsonl": "8761f103e72557031b3b7522f7efabc9a0954fee8e62f8547fc4f0c2e0bc851e",
+    "/home/llm-server/.cache/ds41-runs/mtp-chronological-q4-marked-v1/q4-continued-head.jsonl": "301538f25808f1a9fc5533f7af3b7a99381cf5698bd596fa8f8f93e2718f51d0"
+  }
+}
