@@ -48,7 +48,7 @@ static void scenario(int cancel_stage,bool normalized){
   wait([&]{return registry.stats().native_replacement.demotions==1;});
   // Read actual public policy evidence AFTER GPU journal consumption, not the
   // standalone helper. Both layers of behavior use the same real registry path.
-  const auto frequency=[&](int e){return registry.expert_rollback_info(0,e).promotion_policy.frequency;};
+  const auto frequency=[&](int e){const auto policy=registry.expert_rollback_info(0,e).promotion_policy;assert(policy);return policy->frequency;};
   assert(std::abs(frequency(0)-(normalized?.25:250.0))<1e-12);
   assert(std::abs(frequency(1)-(normalized?.75:750.0))<1e-12);
   for(int i=0;i<32;++i)tick();
