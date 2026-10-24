@@ -48,6 +48,12 @@ add_test(NAME ds41-gpu-paged-dspark-q4-block3 COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-dspark-session>")
 set_tests_properties(ds41-gpu-paged-dspark-q4-block3 PROPERTIES LABELS gpu TIMEOUT 600
     ENVIRONMENT "DS41_DRAFT_BLOCK_VALIDATION=3;DS41_DRAFT_CONFIDENCE_VALIDATION=1;DS41_DRAFT_QCAP_VALIDATION=4")
+# Keep fixed and paired B3/qcap4 serving profiles independently runnable.
+add_test(NAME ds41-gpu-paged-dspark-q4-block3-fixed COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-dspark-session>")
+set_tests_properties(ds41-gpu-paged-dspark-q4-block3-fixed PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77
+    ENVIRONMENT "DS41_DRAFT_BLOCK_VALIDATION=3;DS41_DRAFT_CONFIDENCE_VALIDATION=0;DS41_DRAFT_QCAP_VALIDATION=4")
 ds41_gpu_fixture(ds41-gpu-paged-mtp-engine tests/runtime/check_paged_mtp_engine.cpp)
 foreach(profile bulk lru lifecycle transition wide wmma completion)
     add_test(NAME ds41-gpu-paged-mtp-engine-${profile} COMMAND ${Python3_EXECUTABLE}
