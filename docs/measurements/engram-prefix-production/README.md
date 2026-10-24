@@ -90,3 +90,19 @@ its runner owns the shared lock itself, so do not nest an external flock.
 This is a two-layer D5120/H2304 random target at short context, not a real 64K
 performance measurement. No latency or TPS gain is claimed. Both per-round sizing
 walk cost and the real prefix overlap duration remain to be measured.
+
+
+## Integrated native validation
+
+The main native build at source `88be9cc` succeeded with 32 build threads after
+integration with the independently validated F16 mask assembly. Three real GPU
+CTest cases passed without skips: `ds41-gpu-paged-attention-batch` (11.39 s),
+`ds41-gpu-paged-engram-prefix` (3.24 s), and
+`ds41-gpu-paged-mtp-target-64k` (1.14 s). The prefix test log records actual
+q2/q3/q4/q5 prefix sizes 183/225/299/369 nodes, and its strict execution,
+suffix replay, independent q1 output and rollback assertions remained enabled.
+The integrated test log is retained at
+`~/.cache/ds41-runs/engram-prefix-integrated-tests.log`; the complete native
+CTest output is in `build/server/Testing/Temporary/LastTest.log` and may be
+replaced by later tests. These are correctness results, not throughput evidence.
+The build log is `~/.cache/ds41-runs/engram-prefix-integrated-build.log`.
