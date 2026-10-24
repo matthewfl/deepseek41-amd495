@@ -224,7 +224,6 @@ struct TargetWeights {
     float expert_weights_scale  = 1.0f;
     int expert_gating_func      = 1;    // 1=softmax, 2=sigmoid (llama.cpp enum values)
     bool is_moe                 = false;
-    bool is_bailingmoe3         = false;
     bool expert_weights_norm    = true;
     int n_layer_dense_lead      = 0;
 

@@ -3,7 +3,6 @@ set(DS41_RUNTIME_SOURCES
     src/errors.cpp
     src/qwen35/gguf_target_loader.cpp
     src/qwen35/qwen35_target_graph.cpp
-    src/bailingmoe3/bailingmoe3_graph.cpp
     src/pflash/pflash_selection.cpp
     src/pflash/pflash_fold.cpp
     src/pflash/pflash_request_probe.cpp

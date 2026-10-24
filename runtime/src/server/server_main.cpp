@@ -190,25 +190,6 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     if (sconfig.max_ctx <= 0) {
         sconfig.max_ctx = backend_placement.target.max_ctx;
     }
-    // ── Apply environment defaults ─────────────────────────────────────
-    // --freq / --collect-routing: enable routing stats via env vars that
-    // the backends already check. This ensures both laguna and qwen35moe
-    // allocate their routing_stats_ so we can print freq analysis at shutdown.
-    if (sconfig.freq_tracking || !sconfig.collect_routing_path.empty()) {
-        // Enable routing stats on all MoE backends. An explicit CLI flag must
-        // guarantee stats are allocated, but overwrite=false would leave a
-        // pre-existing EMPTY env var in place — and the backends treat an empty
-        // path as "disabled", so --freq/--collect-routing would silently no-op.
-        // Force the value when unset or empty; preserve a non-empty user path.
-        auto ensure_stats_env = [](const char *name, const char *val) {
-            const char *cur = std::getenv(name);
-            if (!cur || cur[0] == '\0')
-                set_environment_variable(name, val, true);
-        };
-        ensure_stats_env("LUCE_QWEN35MOE_RUNTIME_STATS_OUT", "/dev/null");
-        ensure_stats_env("LUCE_LAGUNA_NEXT_PLACEMENT_OUT", "/dev/null");
-    }
-
     // DS4.1 owns a fixed, family-specific KV representation.
     const std::string cache_type_k = "fixed (deepseek4)";
     const std::string cache_type_v = "fixed (deepseek4)";
@@ -519,9 +500,7 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
         (arch_is_deepseek4_family(arch) && participant &&
          participant->cluster_spec_decode_ready());
     sconfig.target_sharding = backend_placement.target.is_layer_split();
-    // KV type: report the operator's choice if set, else the family default
-    // the backend resolves (the tq3_0 auto policy was removed; laguna uses
-    // q8_0, base default q4_0). Matches the printed table above.
+    // Report the fixed DS4.1 representation selected above.
     sconfig.kv_cache_k = cache_type_k.empty() ? "family default" : cache_type_k;
     sconfig.kv_cache_v = cache_type_v.empty() ? "family default" : cache_type_v;
     sconfig.runtime_backend =
