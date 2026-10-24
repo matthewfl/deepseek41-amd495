@@ -1306,6 +1306,32 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
                 per_round_ms(t.full_graph_set_us),
                 per_round_ms(t.full_graph_set_us>=t.engram_wait_us?t.full_graph_set_us-t.engram_wait_us:0));
         }
+        // Owner-only, after the native summary timestamp. No allocating strings.
+        if (timing && initialized && request_state) {
+            const auto &r=*request_state;
+            const auto &controller=r.width_controller;
+            std::fprintf(stderr,"[ds4-spec-widths] request=%llu q1=%ld q2=%ld q3=%ld q4=%ld q5=%ld\n",
+                (unsigned long long)request_identity,
+                r.width_steps.size()>1?r.width_steps[1]:0L,r.width_steps.size()>2?r.width_steps[2]:0L,
+                r.width_steps.size()>3?r.width_steps[3]:0L,r.width_steps.size()>4?r.width_steps[4]:0L,
+                r.width_steps.size()>5?r.width_steps[5]:0L);
+            std::fprintf(stderr,"[ds4-spec-width-costs] request=%llu",(unsigned long long)request_identity);
+            const auto &costs=controller.measured_costs();
+            for(int width=1;width<=5;++width) {
+                if(size_t(width)<costs.size()&&std::isfinite(costs[size_t(width)]))
+                    std::fprintf(stderr," q%d_ms=%.6f",width,costs[size_t(width)]);
+                else std::fprintf(stderr," q%d_ms=unknown",width);
+            }
+            std::fputc('\n',stderr);
+            if(use_confidence_width) {
+                std::fprintf(stderr,"[ds4-spec-confidence] request=%llu",(unsigned long long)request_identity);
+                for(int depth=1;depth<q_cap;++depth)
+                    std::fprintf(stderr," d%d_pred=%.6f d%d_actual=%.6f d%d_scale=%.6f",depth,
+                        controller.confidence_predicted(depth),depth,controller.confidence_observed(depth),
+                        depth,controller.confidence_scale(depth));
+                std::fputc('\n',stderr);
+            }
+        }
         if(draft_block_requested && initialized)std::fprintf(stderr,
             "[ds4-draft-block-summary] checkpoint=%d effective=%d q_cap=%d forwards=%llu\n",
             drafter.block_size,block,q_cap,(unsigned long long)draft_block_forwards);
@@ -2555,7 +2581,6 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
     auto & accept_sum = request_state->accepted;
     auto & offered_sum = request_state->offered;
     auto & steps = request_state->steps;
-    auto & width_steps = request_state->width_steps;
     auto & ok = request_state->ok;
     auto & width_controller = request_state->width_controller;
     auto & tel = execution->telemetry;
@@ -2611,39 +2636,8 @@ bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState *
                  steps ? (double) offered_sum / steps : 0.0, q_cap,
                  (int) full_snap, sampling ? 1 : 0,
                  steps ? tm_sample / steps : 0.0);
-    if (width_controller.enabled()) {
-        std::fprintf(
-            stderr,
-            "[ds4-spec] adaptive widths q2=%ld q3=%ld q4=%ld q5=%ld\n",
-            q_cap >= 2 ? width_steps[2] : 0,
-            q_cap >= 3 ? width_steps[3] : 0,
-            q_cap >= 4 ? width_steps[4] : 0,
-            q_cap >= 5 ? width_steps[5] : 0);
-        save_width_costs();
-        std::string costs = "[ds4-spec] measured step ms";
-        for (int w = kDs4AdaptiveMinWidth; w <= q_cap; ++w) {
-            const float c = width_controller.measured_costs()[(size_t) w];
-            char buf[32];
-            if (std::isfinite(c)) std::snprintf(buf, sizeof(buf), " q%d=%.1f", w, c);
-            else std::snprintf(buf, sizeof(buf), " q%d=-", w);
-            costs += buf;
-        }
-        std::fprintf(stderr, "%s\n", costs.c_str());
-        if (use_confidence_width) {
-            // Recent predicted against observed acceptance per depth and
-            // the scale the controller applies to the head's scores.
-            std::string line = "[ds4-spec] confidence calibration";
-            char buf[64];
-            for (int d = 1; d < q_cap; ++d) {
-                std::snprintf(buf, sizeof(buf), " d%d pred=%.2f actual=%.2f scale=%.2f",
-                              d, width_controller.confidence_predicted(d),
-                              width_controller.confidence_observed(d),
-                              width_controller.confidence_scale(d));
-                line += buf;
-            }
-            std::fprintf(stderr, "%s\n", line.c_str());
-        }
-    }
+    // Preserve legacy cost publication; diagnostics are owned by retirement.
+    if (width_controller.enabled()) save_width_costs();
     if (steps > 0) {
         std::fprintf(stderr,
             "[ds4-spec-t] TOTAL %.1f ms, %ld steps (%.1f ms/step), %d tok (%.1f tok/s) | "

@@ -392,7 +392,7 @@ int main() {
             if(draft_block_test)check_effective_block_cache(backend,draft);
             for (bool fallback : {false, true}) check(backend, weights, draft, adaptive, reject, fallback, false);
             check(backend, weights, draft, adaptive, reject, true, true);
-            if (!reject) {
+            if (!reject) for(bool legacy_finish:{false,true}) {
                 // Normal HTTP retires without the legacy finish handoff.
                 // Capture the actual owner log and require one summary with
                 // the new dependency metrics, not merely a source pattern.
@@ -401,8 +401,15 @@ int main() {
                 assert(dup2(fileno(log),fileno(stderr))>=0);
                 {
                     Domain domain(backend,weights,draft,adaptive,true);
-                    auto &request=domain.add(403,0);domain.step(request,false,false);
-                    request.session.reset(); // deliberately no finish()
+                    auto &request=domain.add(legacy_finish?404:403,0);
+                    domain.step(request,false,false); // q2
+                    domain.step(request,false,false); // q1
+                    domain.step(request,false,false); // q3
+                    if(legacy_finish) {
+                        float rate=0.f;DSparkEndState state;
+                        assert(request.session->finish(&rate,&state));
+                    }
+                    request.session.reset(); // HTTP path deliberately omits finish()
                 }
                 std::fflush(stderr);assert(dup2(saved,fileno(stderr))>=0);close(saved);
                 assert(std::fseek(log,0,SEEK_END)==0);const auto bytes=std::ftell(log);assert(bytes>0);
@@ -410,6 +417,13 @@ int main() {
                 assert(std::fread(text.data(),1,text.size(),log)==text.size());std::fclose(log);
                 const auto summary=text.find("[ds4-spec-summary]");assert(summary!=std::string::npos);
                 assert(text.find("[ds4-spec-summary]",summary+1)==std::string::npos);
+                const auto widths=text.find("[ds4-spec-widths]");assert(widths>summary&&widths!=std::string::npos);
+                assert(text.find("[ds4-spec-widths]",widths+1)==std::string::npos);
+                assert(text.find("q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);
+                const auto costs=text.find("[ds4-spec-width-costs]",widths);assert(costs!=std::string::npos);
+                assert(text.find("[ds4-spec-width-costs]",costs+1)==std::string::npos);
+                assert(text.find("q4_ms=unknown q5_ms=unknown",costs)!=std::string::npos);
+                assert(text.find("adaptive widths")==std::string::npos); // retired finish-only report
                 assert(text.find("engram_wait_ms_per_round=",summary)!=std::string::npos);
                 assert(text.find("full_set_ex_wait_ms_per_round=",summary)!=std::string::npos);
                 if (draft_block_test && paired_confidence) {
@@ -420,7 +434,7 @@ int main() {
                     assert(text.find("confidence (acceptance fallback)")!=std::string::npos);
                 }
                 std::fputs(text.c_str(),stderr);
-                std::puts("PASS production bridge telemetry reset, exception merge and one no-finish retirement report");
+                std::puts("PASS production bridge telemetry and once-only width/cost retirement report (HTTP/legacy)");
             }
             deepseek4_release_runtime_graphs(draft.core);
             free_deepseek4_dspark_drafter(draft);
