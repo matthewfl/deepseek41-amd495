@@ -1,0 +1,383 @@
+{
+  "git_head": "7ab2655f8a713432a498e65651eabb05aa665d14",
+  "started_utc": "2026-10-24T21:01:02.569874+00:00",
+  "finished_utc": "2026-10-24T21:09:37.636968+00:00",
+  "passed": true,
+  "target_met": false,
+  "headline_eligible": true,
+  "gdb_exit": 0,
+  "sha256": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "d5b8f5f8ab2e1018d89f2e7e1cb7464ecdd7b36b45fcdb61eaf62038bb93b45b",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "fb578091be6b4e0456a788afa7ec3829497fa61932dc89e1fc27aca3f2db2260",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "63fd48394ea1164ced96516cb2c3d09cd2d59ca86c022419bac5af7eb9e50a9c"
+  },
+  "draft_block_evidence": {
+    "config": [
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      }
+    ],
+    "summary": [
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 3
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 74
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 33
+      }
+    ],
+    "configured": true,
+    "executed": true,
+    "requested_but_not_executed": false
+  },
+  "request_replay_snapshots": {
+    "scope": "cumulative backend snapshots; deltas include intervening work, no inferred phase",
+    "valid": true,
+    "errors": [],
+    "snapshots": [
+      {
+        "request": 1,
+        "available": true,
+        "native_summary": {
+          "request": "1",
+          "start_pos": "12",
+          "steps": "3",
+          "generated": "7",
+          "proposed": "4",
+          "accepted": "4",
+          "ok": "1",
+          "stop_requested": "0",
+          "cancellation": "unknown",
+          "begin_monotonic_ns": "440248149175161",
+          "end_monotonic_ns": "440248629799192",
+          "engram_read_ms_per_round": "0.393667",
+          "engram_wait_ms_per_round": "0.000333",
+          "full_set_ms_per_round": "2.054000",
+          "full_set_ex_wait_ms_per_round": "2.053667"
+        },
+        "delta_from_previous_snapshot": null,
+        "captures": 0,
+        "replays": 0,
+        "warmups": 15,
+        "evictions": 9,
+        "key_misses": 15,
+        "fallbacks": 0,
+        "scope_eligible": 15,
+        "graph_nodes": 3625,
+        "hip_nodes_current": 0,
+        "live_execs_current": 0,
+        "signature_bytes_current": 2372709,
+        "signature_capacity_current": 2372709,
+        "evicted_signatures_lru": 9,
+        "evicted_execs_lru": 0,
+        "evicted_signatures_range": 0,
+        "evicted_execs_range": 0,
+        "evicted_signatures_arena": 0,
+        "evicted_execs_arena": 0,
+        "evicted_signatures_provider": 0,
+        "evicted_execs_provider": 0,
+        "evicted_signatures_other": 0,
+        "evicted_execs_other": 0,
+        "last_fallback": "none",
+        "last_eviction": "signature_or_generation"
+      },
+      {
+        "request": 2,
+        "available": true,
+        "native_summary": {
+          "request": "2",
+          "start_pos": "65536",
+          "steps": "74",
+          "generated": "127",
+          "proposed": "92",
+          "accepted": "53",
+          "ok": "1",
+          "stop_requested": "0",
+          "cancellation": "unknown",
+          "begin_monotonic_ns": "440377157834566",
+          "end_monotonic_ns": "440385625007622",
+          "engram_read_ms_per_round": "6.713324",
+          "engram_wait_ms_per_round": "0.366270",
+          "full_set_ms_per_round": "1.817081",
+          "full_set_ex_wait_ms_per_round": "1.450811"
+        },
+        "delta_from_previous_snapshot": {
+          "captures": 4,
+          "replays": 64,
+          "warmups": 7,
+          "evictions": 7,
+          "key_misses": 7,
+          "fallbacks": 0,
+          "scope_eligible": 75,
+          "evicted_signatures_lru": 1,
+          "evicted_execs_lru": 0,
+          "evicted_signatures_range": 6,
+          "evicted_execs_range": 0,
+          "evicted_signatures_arena": 0,
+          "evicted_execs_arena": 0,
+          "evicted_signatures_provider": 0,
+          "evicted_execs_provider": 0,
+          "evicted_signatures_other": 0,
+          "evicted_execs_other": 0
+        },
+        "captures": 4,
+        "replays": 64,
+        "warmups": 22,
+        "evictions": 16,
+        "key_misses": 22,
+        "fallbacks": 0,
+        "scope_eligible": 90,
+        "graph_nodes": 3674,
+        "hip_nodes_current": 16231,
+        "live_execs_current": 4,
+        "signature_bytes_current": 2781521,
+        "signature_capacity_current": 2781521,
+        "evicted_signatures_lru": 10,
+        "evicted_execs_lru": 0,
+        "evicted_signatures_range": 6,
+        "evicted_execs_range": 0,
+        "evicted_signatures_arena": 0,
+        "evicted_execs_arena": 0,
+        "evicted_signatures_provider": 0,
+        "evicted_execs_provider": 0,
+        "evicted_signatures_other": 0,
+        "evicted_execs_other": 0,
+        "last_fallback": "none",
+        "last_eviction": "signature_or_generation",
+        "previous_request": 1
+      },
+      {
+        "request": 3,
+        "available": true,
+        "native_summary": {
+          "request": "3",
+          "start_pos": "65672",
+          "steps": "33",
+          "generated": "63",
+          "proposed": "43",
+          "accepted": "30",
+          "ok": "1",
+          "stop_requested": "0",
+          "cancellation": "unknown",
+          "begin_monotonic_ns": "440386429164582",
+          "end_monotonic_ns": "440390369621737",
+          "engram_read_ms_per_round": "6.414515",
+          "engram_wait_ms_per_round": "0.097303",
+          "full_set_ms_per_round": "1.503545",
+          "full_set_ex_wait_ms_per_round": "1.406242"
+        },
+        "delta_from_previous_snapshot": {
+          "captures": 6,
+          "replays": 29,
+          "warmups": 7,
+          "evictions": 7,
+          "key_misses": 7,
+          "fallbacks": 0,
+          "scope_eligible": 42,
+          "evicted_signatures_lru": 7,
+          "evicted_execs_lru": 5,
+          "evicted_signatures_range": 0,
+          "evicted_execs_range": 0,
+          "evicted_signatures_arena": 0,
+          "evicted_execs_arena": 0,
+          "evicted_signatures_provider": 0,
+          "evicted_execs_provider": 0,
+          "evicted_signatures_other": 0,
+          "evicted_execs_other": 0
+        },
+        "captures": 10,
+        "replays": 93,
+        "warmups": 29,
+        "evictions": 23,
+        "key_misses": 29,
+        "fallbacks": 0,
+        "scope_eligible": 132,
+        "graph_nodes": 3674,
+        "hip_nodes_current": 18789,
+        "live_execs_current": 5,
+        "signature_bytes_current": 2679011,
+        "signature_capacity_current": 2679011,
+        "evicted_signatures_lru": 17,
+        "evicted_execs_lru": 5,
+        "evicted_signatures_range": 6,
+        "evicted_execs_range": 0,
+        "evicted_signatures_arena": 0,
+        "evicted_execs_arena": 0,
+        "evicted_signatures_provider": 0,
+        "evicted_execs_provider": 0,
+        "evicted_signatures_other": 0,
+        "evicted_execs_other": 0,
+        "last_fallback": "none",
+        "last_eviction": "signature_or_generation",
+        "previous_request": 2
+      }
+    ]
+  },
+  "run": "/home/llm-server/.cache/ds41-runs/decode17-b2-qcap3-journal-vocab-normal-v1",
+  "power_policy": {
+    "scope": "Read-only startup/final observations, not launch-time proof",
+    "observations": [
+      {
+        "phase": "startup_observation",
+        "utc": "2026-10-24T21:01:14.458139+00:00",
+        "monotonic_ns": 439888466373240,
+        "chassis_mode": "unknown; untouched",
+        "observations": {
+          "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+          "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+          "powerprofilesctl get": {
+            "exit": 0,
+            "stdout": "balanced",
+            "stderr": ""
+          }
+        }
+      },
+      {
+        "phase": "final_observation",
+        "utc": "2026-10-24T21:10:36.432991+00:00",
+        "monotonic_ns": 440450441224936,
+        "chassis_mode": "unknown; untouched",
+        "observations": {
+          "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": "powersave",
+          "/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference": "balance_performance",
+          "powerprofilesctl get": {
+            "exit": 0,
+            "stdout": "balanced",
+            "stderr": ""
+          }
+        }
+      }
+    ]
+  },
+  "current_hashes_match": true,
+  "requests": [
+    {
+      "label": "warmup",
+      "prefill_s": 1.1753,
+      "prefill_tokens_per_s": 10.210159108312771,
+      "decode_s": 0.4803,
+      "post_prefill_decode_tokens_per_s": 14.574224443056423,
+      "cached_prefix_tokens": 0,
+      "prefilled_tokens": 12
+    },
+    {
+      "label": "cold64k",
+      "prefill_s": 128.1584,
+      "prefill_tokens_per_s": 511.36718311090027,
+      "decode_s": 8.463899999999999,
+      "post_prefill_decode_tokens_per_s": 15.004903177022415,
+      "cached_prefix_tokens": 0,
+      "prefilled_tokens": 65536
+    },
+    {
+      "label": "continued64k",
+      "prefill_s": 0.7867999999999999,
+      "prefill_tokens_per_s": 11.438739196746315,
+      "decode_s": 3.9366999999999996,
+      "post_prefill_decode_tokens_per_s": 16.003251454263726,
+      "cached_prefix_tokens": 65663,
+      "prefilled_tokens": 9
+    }
+  ],
+  "owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 17,
+    "compact_published": 0,
+    "hot_bytes": 1240842240,
+    "hot_versions": 66,
+    "load_failures": 0,
+    "native_replacement": {
+      "cancellations": 0,
+      "demotions": 0,
+      "intents": 0,
+      "loads": 0,
+      "publications": 0,
+      "refunds": 0
+    },
+    "optional_physical_bytes": 1240842240,
+    "published": 67,
+    "steps": 28691
+  },
+  "memory": {
+    "available_bytes": 17989328896,
+    "blocks_admitted_maintenance": false,
+    "cgroup_headroom_bytes": 18446744073709551615,
+    "effective_headroom_bytes": 17989328896,
+    "full_avg10": 0.0,
+    "future_mtp_reserved_bytes": 0,
+    "host_reserved_bytes": 8589934592,
+    "maintenance_paused": false,
+    "optional_headroom_bytes": 0,
+    "pause_promotions": true,
+    "process_swap_bytes": 0,
+    "reason": "moderate",
+    "reclaim_bytes": 0,
+    "required_unallocated_bytes": 18116849664,
+    "reserve_only": true,
+    "sample_additional_reserve_bytes": 9514029056,
+    "sample_age_ms": 258,
+    "sample_valid": true,
+    "severe": false,
+    "some_avg10": 0.0,
+    "workspace_bound": true,
+    "workspace_capacity_bytes": 12799954944,
+    "workspace_physical_bytes": 3273039872,
+    "workspace_unallocated_bytes": 9526915072
+  },
+  "logs": [
+    "[ds41-static-norm] mirrors=169 raw_payload_bytes=1955840 admitted_plan_delta_bytes=1955840 weight_plan_net_delta_bytes=1955724 metadata_charge=116200 original_payloads_retained=1",
+    "[ds41-vocab-batch] graph_build=1 q=3 independent_target_columns=1 candidates=1024 graph_owned_scratch=1",
+    "[ds41-paged-journal] capture_threads=1024 prefix_images=1",
+    "[ds4-spec-summary] request=1 start_pos=12 steps=3 generated=7 proposed=4 accepted=4 ok=1 stop_requested=0 cancellation=unknown begin_monotonic_ns=440248149175161 end_monotonic_ns=440248629799192 engram_read_ms_per_round=0.393667 engram_wait_ms_per_round=0.000333 full_set_ms_per_round=2.054000 full_set_ex_wait_ms_per_round=2.053667",
+    "[ds4-spec-widths] request=1 q1=1 q2=0 q3=2 q4=0 q5=0",
+    "[ds4-spec-width-costs] request=1 q1_ms=unknown q2_ms=unknown q3_ms=unknown q4_ms=unknown q5_ms=unknown",
+    "[ds41-vocab-batch] graph_build=1 q=2 independent_target_columns=1 candidates=1024 graph_owned_scratch=1",
+    "[ds4-spec-summary] request=2 start_pos=65536 steps=74 generated=127 proposed=92 accepted=53 ok=1 stop_requested=0 cancellation=unknown begin_monotonic_ns=440377157834566 end_monotonic_ns=440385625007622 engram_read_ms_per_round=6.713324 engram_wait_ms_per_round=0.366270 full_set_ms_per_round=1.817081 full_set_ex_wait_ms_per_round=1.450811",
+    "[ds4-spec-widths] request=2 q1=1 q2=54 q3=19 q4=0 q5=0",
+    "[ds4-spec-width-costs] request=2 q1_ms=unknown q2_ms=105.514069 q3_ms=130.948410 q4_ms=unknown q5_ms=unknown",
+    "[ds4-spec-summary] request=3 start_pos=65672 steps=33 generated=63 proposed=43 accepted=30 ok=1 stop_requested=0 cancellation=unknown begin_monotonic_ns=440386429164582 end_monotonic_ns=440390369621737 engram_read_ms_per_round=6.414515 engram_wait_ms_per_round=0.097303 full_set_ms_per_round=1.503545 full_set_ex_wait_ms_per_round=1.406242",
+    "[ds4-spec-widths] request=3 q1=1 q2=21 q3=11 q4=0 q5=0",
+    "[ds4-spec-width-costs] request=3 q1_ms=unknown q2_ms=107.386345 q3_ms=134.476028 q4_ms=unknown q5_ms=unknown",
+    "[cuda-eager-replay-summary] device=0 captures=10 replays=93 warmups=29 evictions=29 key_misses=29 fallbacks=0 scope_eligible=132 graph_nodes=3674 last_fallback=none last_eviction=arena_retired hip_nodes_last=3609 hip_nodes_max=4529 hip_nodes_current=0 hip_nodes_peak=21302 live_execs_current=0 live_execs_peak=6 signature_bytes_current=0 signature_bytes_peak=2788865 signature_capacity_current=0 signature_capacity_peak=2788865 evicted_signatures_lru=17 evicted_execs_lru=5 evicted_signatures_range=12 evicted_execs_range=5 evicted_signatures_arena=0 evicted_execs_arena=0 evicted_signatures_provider=0 evicted_execs_provider=0 evicted_signatures_other=0 evicted_execs_other=0"
+  ],
+  "two_case_weighted_decode_tps": 15.321839265841977
+}
