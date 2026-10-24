@@ -20,7 +20,10 @@ static void need(bool value, const char *message) {
     if (!value)
         throw std::runtime_error(message);
 }
+int ds41_dense_static_shadow(int argc, char **argv);
 int main(int argc, char **argv) {
+    if(argc==4 && std::strcmp(argv[3],"--static-shadow")==0)
+        return ds41_dense_static_shadow(3,argv);
     try {
         if (argc < 4 || argc > 6)
             throw std::invalid_argument("usage: ds41-dense-precision-probe MODEL.gguf TENSOR "
