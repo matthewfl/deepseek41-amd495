@@ -14,6 +14,9 @@ mkdir -p "$out"
 export LUCE_DS41_DSPARK_REFERENCE_LINEAR=1
 export LUCE_DS41_DSPARK_REFERENCE_QAT=0
 export LUCE_DS41_DSPARK_INPUT_RMS=0
+export LUCE_DS41_MTP_HOST_MAPPED=1
+export LUCE_DS4_DRAFT_SWAP=0
+export LUCE_HIP_NO_AUTO_UMA=1
 export OMP_NUM_THREADS=32
 # Four independent artifact/phase owners; each repeats the complete phase.
 flock "$lock" timeout 120 "$root/build/server/ds41-replay-draft" "$capture/drafts/cold/manifest.json" "$out/native-cold" --chronological --passes 3 >"$out/native-cold.stdout" 2>"$out/native-cold.stderr"
