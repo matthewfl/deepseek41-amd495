@@ -11,3 +11,7 @@ flock /home/llm-server/.cache/ds41-gpu.lock sh -c '/opt/rocm/bin/hipcc -O3 --off
 ```
 
 Default production path is unchanged by this proof. It does not establish whole-model speedup or quality beyond identical scan scores.
+
+Production integration adds an opt-in `--batched-vocab 1` target graph branch for independent q2/q3 columns only; any requested exact-logit lane retains the prior path. Draft Markov depths and q1/q4/q5 remain unchanged. Multi-query scratch resides in the operator tensor. Prepared sizing appends the actual binary producer beside its existing full-logit graph, with a separately ledger-priced external packed-weight descriptor, giving a conservative union rather than assuming full logits dominate scratch.
+
+Root's native integrated `ds41-check-vocab-batched` passed under GDB with assertions enabled: **20 cases** (q1–5 × bias off/on × candidate counts1024/4096), comparing IDs with independent original one-query operators and q2/q3 score planes bitwise. The original standalone proof remains a scan-only timing, not an end-to-end head timing. A once-per-width `graph_build=1` announcement proves topology construction only; normal qualification still needs successful execution and all performance gates.
