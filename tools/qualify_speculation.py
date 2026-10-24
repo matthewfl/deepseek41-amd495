@@ -112,7 +112,7 @@ def request_replay_snapshots(log):
 def draft_block_profile_supported(spec_width, adaptive_width, confidence_width, ratio, requested=0):
     return ratio == 1.0 and (
         (spec_width == 3 and adaptive_width == confidence_width) or
-        (spec_width == 4 and requested == 3 and adaptive_width == confidence_width == 1))
+        (spec_width == 4 and requested == 3 and adaptive_width == confidence_width))
 
 
 def draft_block_evidence(log, requested, expected_q_cap=3):
@@ -245,7 +245,7 @@ def main():
     if args.draft_block_size and not draft_block_profile_supported(
             args.spec_width, args.adaptive_width, args.confidence_width,
             args.minimum_probability_ratio, args.draft_block_size):
-        parser.error('--draft-block-size requires strict ratio1 and width3 with paired adaptive/confidence, or block3/width4 with both on')
+        parser.error('--draft-block-size requires strict ratio1 and width3 with paired adaptive/confidence, or block3/width4 with adaptive/confidence both off or both on')
     out = args.output.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out/'provenance.json').exists():

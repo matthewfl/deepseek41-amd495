@@ -19,12 +19,12 @@ class DraftBlockReporting(unittest.TestCase):
         for width in (2,4,5):
             self.assertFalse(draft_block_profile_supported(width,1,1,1.0))
         self.assertFalse(draft_block_profile_supported(3,1,1,0.99))
-    def test_only_paired_block_three_extends_to_width_four(self):
+    def test_only_fixed_or_paired_block_three_extends_to_width_four(self):
         for block in (2,3,4,5):
             for adaptive in (0,1):
                 for confidence in (0,1):
                     self.assertEqual(draft_block_profile_supported(4,adaptive,confidence,1.0,block),
-                                     block == 3 and adaptive == confidence == 1)
+                                     block == 3 and adaptive == confidence)
         self.assertFalse(draft_block_profile_supported(4,1,1,0.99,3))
         for width in (1,2,5):
             self.assertFalse(draft_block_profile_supported(width,1,1,1.0,3))
