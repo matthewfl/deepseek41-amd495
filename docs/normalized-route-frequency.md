@@ -53,3 +53,17 @@ quality/load factor scores. Tiny single-thread standalone compilation/test passe
 No production binary rebuild, GPU or file-payload screen ran during the live
 seed qualification. Native integration and real coverage/acceptance remain to
 be measured before any default promotion.
+
+## Integrated validation
+
+Root integrated the policy as`beabb96`, qualifier/provenance controls as`ec51e26`
+and actual registry assertions as`b5a7f9b`/`5c58755`. The full server build,
+route-frequency CPU test, receipt CPU test, and all six actual GPU registry
+cases passed. Separate registry lifetimes run normalization OFF and ON; real
+journal counts250/750 become exactly.25/.75 only in normalized mode. Empty
+windows preserve that state. Success, held-lease retirement and both severe
+pressure cancellation cases retain the same physical ceiling in both modes.
+Logs: `~/.cache/ds41-runs/normalized-frequency-build-final.log` and
+`normalized-frequency-registry.log`. Full-serving quality/throughput impact
+remains unverified; the next qualification enables normalization and same-cap
+replacement together, retaining exact seed reads and strict target verification.
