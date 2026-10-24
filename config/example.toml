@@ -5,9 +5,9 @@ checkpoint = "/path/to/DeepSeek-V4.1-Flash-1017"
 # Explicit imports remain available for previously prepared artifacts.
 prepared_model = ""
 hot_index = ""
-# Optional DSpark speculation; qualified with up to two serving slots.
+# Qualified fast profile: DSpark speculation with two serving slots.
 # The server prepares the draft from the same official checkpoint.
-mtp = false
+mtp = true
 # Experimental approximate greedy acceptance; 1.0 preserves exact greedy.
 # E.g. 0.95 accepts a draft with >=95% of the top token's probability.
 # Requires mtp=true; only applies to greedy requests, never sampled requests.
@@ -26,7 +26,7 @@ port = 8142
 context = 73728
 chunk = 8192
 threads = 32
-concurrency = 1 # Set 2 for the qualified concurrent configuration.
+concurrency = 2 # Throughput measurements use one active request in two slots.
 
 [adaptive]
 state = "../state"

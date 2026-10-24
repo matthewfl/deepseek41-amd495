@@ -96,7 +96,7 @@ class ServerConfigTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 self.load(base + f'mtp=true\nspeculation_min_probability_ratio={value}\n')
         with self.assertRaisesRegex(ValueError, "requires"):
-            self.load(base + 'speculation_min_probability_ratio=0.95\n')
+            self.load(base + 'mtp=false\nspeculation_min_probability_ratio=0.95\n')
 
     def test_checkpoint_catalog_is_derived_from_server_state(self):
         config = self.load('[model]\ncheckpoint="weights"\n[adaptive]\nstate="owned-state"\n')
@@ -121,7 +121,7 @@ class ServerConfigTests(unittest.TestCase):
             config.command(ROOT / "build/server/ds41-server")
 
     def test_explicit_import_uses_only_given_repository_binary(self):
-        config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\n')
+        config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\nmtp=false\n')
         binary = ROOT / "build/server/ds41-server"
         command = config.command(binary)
         self.assertEqual(command[:2], [str(binary), str(config.prepared_model)])
@@ -131,14 +131,16 @@ class ServerConfigTests(unittest.TestCase):
         # Two decoders need spare capture slots while their original prefix
         # checkpoints are still held; the native startup plan reserves four.
         for concurrency, slots in ((1, "1"), (2, "4"), (3, "4"), (4, "4")):
-            config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\n'
+            config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\nmtp=false\n'
                                f'[server]\nconcurrency={concurrency}\n')
             command = config.command(ROOT / "build/server/ds41-server")
             self.assertEqual(command[command.index("--prefix-cache-slots") + 1], slots)
 
-    def test_mtp_is_explicit_and_supports_bounded_concurrency(self):
+    def test_fast_mtp_is_default_and_supports_bounded_concurrency(self):
         base='[model]\ncheckpoint="weights"\n'
-        self.assertFalse(self.load(base).mtp)
+        self.assertTrue(self.load(base).mtp)
+        self.assertEqual(self.load(base).concurrency, 2)
+        self.assertFalse(self.load(base+'mtp=false\n').mtp)
         for value in ('1', '"true"', '[]'):
             with self.assertRaisesRegex(ValueError, "boolean"):
                 self.load(base+'mtp='+value+'\n')
@@ -158,7 +160,7 @@ class ServerConfigTests(unittest.TestCase):
     def test_paged_strict_mtp_matches_candidate_launch_environment(self):
         import json
         fixture = json.loads((ROOT / 'tests/fixtures/manual-mtp-profile.json').read_text())
-        config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n[server]\nconcurrency=2\n')
+        config = self.load('[model]\ncheckpoint="weights"\n')
         expected = fixture['environment']
         hostile = {key: 'hostile' for key in expected}
         hostile.update(PATH='/usr/bin', LUCE_DS41_DRAFT_CAPTURE_DIR='/untrusted',
@@ -242,7 +244,7 @@ class ServerConfigTests(unittest.TestCase):
         self.assertNotIn('LUCE_DS4_DRAFT_SWAP',ar)
 
     def test_ar_does_not_prepare_or_launch_draft(self):
-        config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\n')
+        config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=false\n')
         with patch('prepare_checkpoint.prepare_draft') as prepare:
             prepared=config.prepared(Path('/converter'))
         prepare.assert_not_called()

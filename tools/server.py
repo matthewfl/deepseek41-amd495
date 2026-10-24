@@ -28,8 +28,8 @@ class ServerConfig:
     context: int = 73728
     chunk: int = 8192
     threads: int = 32
-    concurrency: int = 1
-    mtp: bool = False
+    concurrency: int = 2
+    mtp: bool = True
     speculation_min_probability_ratio: float = 1.0
     vocab_lookup: str = "binary"
     indexer_lookup: str = "exact"
@@ -72,7 +72,7 @@ class ServerConfig:
                 raise ValueError(f"{key} must be an integer in {minimum}..{maximum}")
             return value
 
-        mtp = model.get("mtp", False)
+        mtp = model.get("mtp", True)
         if type(mtp) is not bool:
             raise ValueError("model.mtp must be a boolean")
 
@@ -105,7 +105,7 @@ class ServerConfig:
             context=integer(server, "context", 73728, 128, 1048576),
             chunk=integer(server, "chunk", 8192, 6, 8192),
             threads=integer(server, "threads", 32, 1, 32),
-            concurrency=integer(server, "concurrency", 1, 1, 4),
+            concurrency=integer(server, "concurrency", 2, 1, 4),
         )
         if config.chunk > config.context:
             raise ValueError("chunk must not exceed context")

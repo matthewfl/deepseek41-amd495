@@ -1,3 +1,6 @@
+DS4.1 adaptive runtime is distributed under the Apache License, Version 2.0.
+Third-party components retain the licenses and attribution listed below.
+
 DS4.1 adaptive runtime includes modified Lucebox and GGML code.
 Lucebox source origin and local integration revision: third_party/lucebox-origin.json.
 Lucebox license: third_party/licenses/Lucebox-Apache-2.0.txt.
