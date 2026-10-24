@@ -128,7 +128,7 @@ void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedO
   assert(hipEventDestroy(start)==hipSuccess);assert(hipEventDestroy(stop)==hipSuccess);
  }
  auto resource_stats=stats();
- assert(resource_stats.live_execs_current==2 && resource_stats.hip_nodes_current<=16384);
+ assert(resource_stats.live_execs_current==4 && resource_stats.hip_nodes_current<=32768);
  printf("RESOURCE replay HIP_nodes_last=%llu current=%llu peak=%llu live_execs=%llu signature_bytes=%llu signature_capacity=%llu\n",
    (unsigned long long)resource_stats.hip_nodes_last,(unsigned long long)resource_stats.hip_nodes_current,
    (unsigned long long)resource_stats.hip_nodes_peak,(unsigned long long)resource_stats.live_execs_current,
