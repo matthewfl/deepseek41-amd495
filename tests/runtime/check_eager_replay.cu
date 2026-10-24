@@ -3,6 +3,7 @@
 #include "common/mandatory_workspace_cuda_provider.h"
 #include "ggml-backend-impl.h"
 #include "ggml-cuda-eager-replay.h"
+#include "ggml-cuda-workspace.h"
 #include "ggml-cuda/ds41-sample-layout.h"
 #include <cassert>
 #include <chrono>
@@ -93,6 +94,29 @@ void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedO
   std::vector<float> read(){std::vector<float> v(width);ggml_backend_tensor_get(out,v.data(),0,v.size()*4);for(float f:v)assert(std::isfinite(f));return v;}
   ~Large(){ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(c),ggml_get_mem_size(c));ggml_backend_buffer_free(buffer);ggml_free(c);}
  } a(backend),b(backend),c(backend),d(backend),e(backend),f(backend);
+ // Optional host-only sizing measurement after descriptor/buffer setup. No
+ // kernel or graph submission occurs in this timed region. SCALE chains test
+ // the generic per-node walk, not a real DS41 layer mix or its critical path.
+ if(std::getenv("DS41_EAGER_POOL_SIZE_TIMING")) {
+  Large seven(backend,7000);
+  for(auto *candidate:{&a,&seven}) {
+   std::vector<double> elapsed;
+   ggml_cuda_graph_pool_estimate expected{};
+   assert(ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),candidate->g,&expected));
+   for(int trial=0;trial<101;++trial) {
+    const auto begin=std::chrono::steady_clock::now();
+    for(int repeat=0;repeat<20;++repeat) {
+     ggml_cuda_graph_pool_estimate bound{};
+     assert(ggml_backend_cuda_size_graph_pool(ggml_backend_get_default_buffer_type(backend),candidate->g,&bound));
+     assert(bound.complete && bound.total_charge==expected.total_charge && bound.retained_charge==expected.retained_charge);
+    }
+    elapsed.push_back(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()/20);
+   }
+   std::sort(elapsed.begin(),elapsed.end());
+   printf("TIMING graph_pool_size scale_nodes=%d median_ms=%.6f min_ms=%.6f max_ms=%.6f total_charge=%zu retained_charge=%zu host_only=1\n",
+    ggml_graph_n_nodes(candidate->g),elapsed[50],elapsed.front(),elapsed.back(),expected.total_charge,expected.retained_charge);
+  }
+ }
  Large *graphs[]{&a,&b,&c,&d,&e,&f};auto proof=std::make_shared<const int>(31);
  auto stats=[&](){ggml_cuda_eager_replay_stats v{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&v));return v;};
  std::vector<std::vector<float>> oracle[variants];setenv("GGML_CUDA_EAGER_REPLAY","0",1);
