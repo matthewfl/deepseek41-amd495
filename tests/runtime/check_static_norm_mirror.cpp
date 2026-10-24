@@ -148,6 +148,10 @@ static void check_loader(ggml_backend_t backend) {
               "planned buffer, exact payload, clean teardown");
 }
 int main() {
+    // This tiny synthetic GGUF tests ordinary loader mirrors, not catalog-backed
+    // adaptive residency. The maintained wrapper also serves adaptive fixtures.
+    setenv("LUCE_DS41_ADAPTIVE_MIXED_FFN", "0", 1);
+    setenv("LUCE_DS41_BASELINE_VMM", "0", 1);
     auto *backend = ggml_backend_cuda_init(0);
     assert(backend);
     auto *ctx = ggml_init({2u << 20, nullptr, true});
