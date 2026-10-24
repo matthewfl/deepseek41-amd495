@@ -481,6 +481,7 @@ std::unique_ptr<PreparedDSparkDescriptors> PreparedDSparkDescriptors::load(
         throw std::runtime_error("prepared DSpark source identity differs from official catalog");
     if (!read_dspark_metadata(raw, impl->draft))
         throw std::runtime_error(deepseek4_dspark_last_error());
+    impl->draft.fp8_activation_origins=load_dspark_fp8_origins(raw,metadata);
     if (impl->draft.core.arch != ARCH_V41)
         throw std::invalid_argument("official DSpark descriptors require deepseek41 draft");
     const uint64_t file_bytes = std::filesystem::file_size(path);
@@ -539,6 +540,8 @@ bool load_deepseek4_dspark_drafter(const std::string & path,
         out = DSparkDrafter{};
         return false;
     }
+    try {out.fp8_activation_origins=load_dspark_fp8_origins(g,meta);}
+    catch(const std::exception &error){set_err(error.what());gguf_free(g);ggml_free(meta);out=DSparkDrafter{};return false;}
     auto &w = out.core;
     const auto &arch = w.arch;
     w.backend = backend;
@@ -705,11 +708,11 @@ bool load_deepseek4_dspark_drafter(const std::string & path,
     std::fprintf(stderr,
         "[ds4-dspark] loaded %s: arch=%s n_layer=%d n_embd=%d vocab=%d block_size=%d "
         "experts=%d/%d n_target_layers=%d markov_rank=%d confidence_dim=%d mask_tok=%d "
-        "dspark=%d head_hc=%d\n",
+        "dspark=%d head_hc=%d fp8_activation_origins=%zu\n",
         path.c_str(), arch.c_str(), w.n_layer, w.n_embd, w.n_vocab, out.block_size,
         w.n_expert_used, w.n_expert,
         out.n_target_layers, out.markov_rank, out.confidence_dim, out.mask_token_id,
-        (int)out.dspark_enabled, (int)out.head_hc_enabled);
+        (int)out.dspark_enabled, (int)out.head_hc_enabled, out.fp8_activation_origins.size());
     return true;
 }
 

@@ -27,6 +27,7 @@
 // go through the DeepSeek4DFlashTarget adapter.
 
 #pragma once
+#include "dspark_fp8_origin.h"
 #include "dspark_host_scratch.h"
 
 #include "deepseek4_internal.h"
@@ -93,6 +94,7 @@ struct DSparkDrafter {
     // its Tensile kernels up by name across devices, so a GEMM on a second
     // architecture makes the target GPU's next GEMM of that name fail.
     bool flash_attention = false;
+    DSparkFp8Origins fp8_activation_origins; // validated converted dense source names
     std::vector<int> capture_layer_ids;  // [40,41,42]
 
     // Cluster split (LUCE_CLUSTER_DRAFT_SPLIT=1, two ranks): this rank drafts

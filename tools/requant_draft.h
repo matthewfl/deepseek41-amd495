@@ -2,6 +2,7 @@
 // Diagnostic only: stream native MTP dense MXFP8 into standard Q4_K or Q8_0.
 #include "ggml.h"
 #include "gguf.h"
+#include "../runtime/src/deepseek4/dspark_fp8_origin.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -25,17 +26,20 @@ inline std::vector<Error> convert(const std::filesystem::path &source,
  check(bool(in)&&bool(tensors),"invalid source GGUF");
  std::unique_ptr<gguf_context,decltype(&gguf_free)> out(gguf_init_empty(),gguf_free);
  check(bool(out),"GGUF metadata allocation failed");gguf_set_kv(out.get(),in.get());
- size_t selected=0;
+ check(gguf_find_key(in.get(),luce::common::dspark_fp8_origin_key)<0,"source already carries FP8 origin metadata");
+ size_t selected=0;std::vector<std::string> origins;
  for(int64_t i=0;i<gguf_get_n_tensors(in.get());++i) {
   const char *name=gguf_get_tensor_name(in.get(),i);auto *t=ggml_get_tensor(tensors.get(),name);
   check(t,"missing tensor metadata");gguf_add_tensor(out.get(),t);
   if(t->type==GGML_TYPE_MXFP8) {
-   check(t->ne[2]==1&&t->ne[3]==1,"refusing non-dense MXFP8 tensor");
+   check(t->ne[0]>1&&t->ne[1]>1&&t->ne[2]==1&&t->ne[3]==1,"refusing non-dense MXFP8 tensor");
    check(t->ne[0]%ggml_blck_size(destination_type)==0,"MXFP8 row is not a whole destination block");
-   gguf_set_tensor_type(out.get(),name,destination_type);++selected;
+   gguf_set_tensor_type(out.get(),name,destination_type);++selected;origins.emplace_back(name);
   }
  }
  check(selected!=0,"no native MXFP8 dense tensors");
+ std::vector<const char*> origin_names;for(const auto &name:origins)origin_names.push_back(name.c_str());
+ gguf_set_arr_str(out.get(),luce::common::dspark_fp8_origin_key,origin_names.data(),origin_names.size());
  ggml_quantize_init(destination_type);
  std::ifstream input(source,std::ios::binary);check(bool(input),"cannot open source");
  // A failed conversion leaves no misleading complete output.
