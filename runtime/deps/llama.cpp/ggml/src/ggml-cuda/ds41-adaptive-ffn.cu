@@ -66,6 +66,9 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
     // launch for other devices and captures without these snapshot owners.
     const int capture_threads=dst->src[9] &&
         ggml_cuda_info().devices[ctx.device].cc==GGML_CUDA_CC_OFFSET_AMD+0x1151?1024:256;
+    static std::atomic<bool> snapshot_announced{false};
+    if (capture_threads==1024 && !snapshot_announced.exchange(true,std::memory_order_relaxed))
+        std::fprintf(stderr,"[ds41-paged-journal] capture_threads=1024 prefix_images=1\n");
     if(dst->ne[1]>1){
         const int tokens=int(dst->ne[1]),total=routes*tokens;
         auto*base=static_cast<uint8_t*>(dst->src[5]->data);
