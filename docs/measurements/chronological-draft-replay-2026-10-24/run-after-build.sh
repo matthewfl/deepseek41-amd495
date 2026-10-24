@@ -25,3 +25,10 @@ flock "$lock" timeout 60 "$root/build/server/ds41-bench-draft-vocab" "$head" "$n
 flock "$lock" timeout 60 "$root/build/server/ds41-bench-draft-vocab" "$head" "$native" --stream-batch "$out/native-continued/manifest.json" 1024 >"$out/native-continued-head.jsonl" 2>"$out/native-continued-head.stderr"
 flock "$lock" timeout 60 "$root/build/server/ds41-bench-draft-vocab" "$head" "$q8" --stream-batch "$out/q8-cold/manifest.json" 1024 >"$out/q8-cold-head.jsonl" 2>"$out/q8-cold-head.stderr"
 flock "$lock" timeout 60 "$root/build/server/ds41-bench-draft-vocab" "$head" "$q8" --stream-batch "$out/q8-continued/manifest.json" 1024 >"$out/q8-continued-head.jsonl" 2>"$out/q8-continued-head.stderr"
+# Separate variant reports prevent duplicate same-mode cases from being pooled.
+for variant in native q8; do
+  python "$root/bench/draft_head_phase_compare.py" \
+    --screen /home/llm-server/.cache/ds41-runs/mtp-current-phase-screen.json \
+    --replay "$out/$variant-cold-head.jsonl" "$out/$variant-continued-head.jsonl" \
+    --allow-changed-chain --output "$out/$variant-original-target-bounds.json"
+done
