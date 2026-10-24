@@ -46,6 +46,11 @@ def run(binary, root):
         if seed not in ("0", "1"):
             raise ValueError("DS41_ENGRAM_SEED_VALIDATION must be 0 or 1")
         env["LUCE_DS41_ENGRAM_SEED_READ_AHEAD"] = seed
+    replacement = env.get("DS41_NATIVE_REPLACEMENT_VALIDATION")
+    if replacement is not None:
+        if replacement not in ("0", "1"):
+            raise ValueError("DS41_NATIVE_REPLACEMENT_VALIDATION must be 0 or 1")
+        env["LUCE_DS41_RESERVE_NATIVE_REPLACEMENT"] = replacement
     # Fixtures control their own synthetic data. Never load a model/server.
     return subprocess.run([str(binary)], env=env, cwd=root).returncode
 

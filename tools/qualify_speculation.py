@@ -64,6 +64,8 @@ def main():
                         help='within-round immutable map sharing for local speculative verification')
     parser.add_argument('--engram-seed-read-ahead', type=int, choices=[0,1], default=0,
                         help='overlap exact known-token Engram reads with MTP drafting')
+    parser.add_argument('--reserve-native-replacement', type=int, choices=[0,1], default=0,
+                        help='replace native expert overlays within a victim-funded physical ceiling')
     parser.add_argument('--map-buckets', type=int, choices=[0,1], default=0,
                         help='exact padded history maps for verifier topology reuse')
     parser.add_argument('--paged-attention-head-groups', type=int, choices=[0,1,2,4], default=0,
@@ -169,6 +171,7 @@ def main():
                LUCE_DS41_PAGED_MAP_BUCKETS=str(args.map_buckets),
                LUCE_DS41_SHARE_PAGED_MAP_INPUTS=str(args.shared_paged_maps),
                LUCE_DS41_ENGRAM_SEED_READ_AHEAD=str(args.engram_seed_read_ahead),
+               LUCE_DS41_RESERVE_NATIVE_REPLACEMENT=str(args.reserve_native_replacement),
                LUCE_DS41_INDEXER_DIRECT_PAGED_B=str(args.direct_paged_indexer),
                GGML_CUDA_MLA_STREAM_WMMA_SPLITS=str(args.paged_attention_splits),
                LUCE_DS41_DRAFT_VOCAB_CANDIDATES=str(args.draft_vocab_candidates),
@@ -217,6 +220,7 @@ def main():
               'map_buckets':args.map_buckets,
               'shared_paged_maps':args.shared_paged_maps,
               'engram_seed_read_ahead':args.engram_seed_read_ahead,
+              'reserve_native_replacement':args.reserve_native_replacement,
               'paged_attention_head_groups':args.paged_attention_head_groups,
               'paged_attention_splits':args.paged_attention_splits,
               'direct_paged_indexer':args.direct_paged_indexer,
