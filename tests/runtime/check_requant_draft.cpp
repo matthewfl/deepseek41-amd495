@@ -18,17 +18,31 @@ int main() {
  auto *g=gguf_init_empty();gguf_set_val_str(g,"general.architecture","fixture");gguf_set_val_u32(g,"test.identity",12345);const char *names[]={"first","second"};gguf_set_arr_str(g,"test.list",names,2);
  for(auto *t:{dense,skip,head})gguf_add_tensor(g,t);
  assert(gguf_write_to_file(g,(root/"in.gguf").c_str(),false));gguf_free(g);
- const auto errors=ds41_requant::convert(root/"in.gguf",root/"out.gguf",3);assert(errors.size()==1&&errors[0].name=="dense");assert(errors[0].before==5*264&&errors[0].after==5*144);
+ for(auto type:{GGML_TYPE_Q4_K,GGML_TYPE_Q8_0}) {
+ const auto output=root/(type==GGML_TYPE_Q4_K?"q4.gguf":"q8.gguf");
+ const auto errors=type==GGML_TYPE_Q4_K?ds41_requant::convert(root/"in.gguf",output,3):ds41_requant::convert(root/"in.gguf",output,3,type);assert(errors.size()==1&&errors[0].name=="dense");assert(errors[0].before==5*264&&errors[0].after==5*ggml_row_size(type,256));
  ggml_context *loaded=nullptr;gguf_init_params p{};p.ctx=&loaded;
- auto *out=gguf_init_from_file((root/"out.gguf").c_str(),p);assert(out&&loaded);
+ auto *out=gguf_init_from_file((output).c_str(),p);assert(out&&loaded);
  assert(gguf_get_n_tensors(out)==3&&gguf_get_n_kv(out)==3);assert(gguf_get_val_u32(out,gguf_find_key(out,"test.identity"))==12345);assert(std::string(gguf_get_arr_str(out,gguf_find_key(out,"test.list"),1))=="second");
- assert(gguf_get_tensor_type(out,0)==GGML_TYPE_Q4_K);assert(gguf_get_tensor_type(out,1)==GGML_TYPE_MXFP4);assert(gguf_get_tensor_type(out,2)==GGML_TYPE_BF16);
+ assert(gguf_get_tensor_type(out,0)==type);assert(gguf_get_tensor_type(out,1)==GGML_TYPE_MXFP4);assert(gguf_get_tensor_type(out,2)==GGML_TYPE_BF16);
  for(auto *t:{skip,head}){auto *copy=ggml_get_tensor(loaded,t->name);assert(copy&&ggml_nbytes(t)==ggml_nbytes(copy));assert(std::memcmp(t->data,copy->data,ggml_nbytes(t))==0);}
- std::vector<float> decoded(1280);dequantize_row_q4_K(static_cast<const block_q4_K*>(ggml_get_tensor(loaded,"dense")->data),decoded.data(),decoded.size());
+ std::vector<float> decoded(1280);if(type==GGML_TYPE_Q4_K)dequantize_row_q4_K(static_cast<const block_q4_K*>(ggml_get_tensor(loaded,"dense")->data),decoded.data(),decoded.size());
+ else dequantize_row_q8_0(static_cast<const block_q8_0*>(ggml_get_tensor(loaded,"dense")->data),decoded.data(),decoded.size());
  double err=0,energy=0;for(size_t i=0;i<decoded.size();++i){assert(std::isfinite(decoded[i]));double d=double(decoded[i])-independent[i];err+=d*d;energy+=double(independent[i])*independent[i];}
- assert(std::abs(err-errors[0].squared)<1e-12&&std::abs(energy-errors[0].energy)<1e-12);assert(err/energy<.02);
- bool refused=false;try{ds41_requant::convert(root/"in.gguf",root/"out.gguf",3);}catch(const std::exception&){refused=true;}assert(refused);
+ assert(std::abs(err-errors[0].squared)<1e-12&&std::abs(energy-errors[0].energy)<1e-12);assert(err/energy<(type==GGML_TYPE_Q4_K?.02:.0001));
+ std::cout<<ggml_type_name(type)<<" independent dequant NMSE="<<err/energy<<"\n";
+ bool refused=false;try{ds41_requant::convert(root/"in.gguf",output,3);}catch(const std::exception&){refused=true;}assert(refused);
  // Already-requantized input must refuse rather than invent a second conversion.
- refused=false;try{ds41_requant::convert(root/"out.gguf",root/"again.gguf",1);}catch(const std::exception&){refused=true;}assert(refused&&!fs::exists(root/"again.gguf"));
- gguf_free(out);ggml_free(loaded);ggml_free(ctx);fs::remove_all(root);std::cout<<"dense requant structural/untouched/numerical fixture PASS\n";
+ refused=false;try{ds41_requant::convert(output,root/"again.gguf",1);}catch(const std::exception&){refused=true;}assert(refused&&!fs::exists(root/"again.gguf"));
+ gguf_free(out);ggml_free(loaded);
+ }
+ bool refused=false;try{ds41_requant::convert(root/"in.gguf",root/"bad-type.gguf",1,GGML_TYPE_F32);}catch(const std::exception&){refused=true;}assert(refused&&!fs::exists(root/"bad-type.gguf"));
+ blocks[0].qs[0]=1;blocks[0].e[0]=247; // Invalid scale decodes to infinity; never publish an artifact.
+ auto *bad=gguf_init_empty();gguf_add_tensor(bad,dense);assert(gguf_write_to_file(bad,(root/"nan.gguf").c_str(),false));gguf_free(bad);
+ for(auto type:{GGML_TYPE_Q4_K,GGML_TYPE_Q8_0}) {
+  auto output=root/(type==GGML_TYPE_Q4_K?"nan-q4.gguf":"nan-q8.gguf");refused=false;
+  try{ds41_requant::convert(root/"nan.gguf",output,2,type);}catch(const std::exception&){refused=true;}
+  assert(refused&&!fs::exists(output)&&!fs::exists(output.string()+".partial"));
+ }
+ ggml_free(ctx);fs::remove_all(root);std::cout<<"dense requant structural/untouched/numerical fixture PASS\n";
 }

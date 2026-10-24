@@ -1,5 +1,5 @@
 #pragma once
-// Diagnostic only: stream native MTP dense MXFP8 into standard Q4_K.
+// Diagnostic only: stream native MTP dense MXFP8 into standard Q4_K or Q8_0.
 #include "ggml.h"
 #include "gguf.h"
 #include <algorithm>
@@ -15,7 +15,8 @@ namespace ds41_requant {
 struct Error { std::string name; uint64_t before=0,after=0; double squared=0,energy=0,max_abs=0; };
 inline void check(bool ok,const char *what) { if(!ok)throw std::runtime_error(what); }
 inline std::vector<Error> convert(const std::filesystem::path &source,
- const std::filesystem::path &destination,unsigned threads) {
+ const std::filesystem::path &destination,unsigned threads,ggml_type destination_type=GGML_TYPE_Q4_K) {
+ check(destination_type==GGML_TYPE_Q4_K||destination_type==GGML_TYPE_Q8_0,"destination type must be q4_k or q8_0");
  check(threads>=1&&threads<=32,"threads must be1..32");
  check(!std::filesystem::exists(destination),"destination already exists");
  ggml_context *raw=nullptr;gguf_init_params params{};params.no_alloc=true;params.ctx=&raw;
@@ -30,12 +31,12 @@ inline std::vector<Error> convert(const std::filesystem::path &source,
   check(t,"missing tensor metadata");gguf_add_tensor(out.get(),t);
   if(t->type==GGML_TYPE_MXFP8) {
    check(t->ne[2]==1&&t->ne[3]==1,"refusing non-dense MXFP8 tensor");
-   check(t->ne[0]%256==0,"MXFP8 row is not a whole Q4_K block");
-   gguf_set_tensor_type(out.get(),name,GGML_TYPE_Q4_K);++selected;
+   check(t->ne[0]%ggml_blck_size(destination_type)==0,"MXFP8 row is not a whole destination block");
+   gguf_set_tensor_type(out.get(),name,destination_type);++selected;
   }
  }
  check(selected!=0,"no native MXFP8 dense tensors");
- ggml_quantize_init(GGML_TYPE_Q4_K);
+ ggml_quantize_init(destination_type);
  std::ifstream input(source,std::ios::binary);check(bool(input),"cannot open source");
  // A failed conversion leaves no misleading complete output.
  const auto temporary=std::filesystem::path(destination.string()+".partial");
@@ -55,7 +56,7 @@ inline std::vector<Error> convert(const std::filesystem::path &source,
    } else {
     Error error;error.name=t->name;error.before=gguf_get_tensor_size(in.get(),i);error.after=gguf_get_tensor_size(out.get(),i);
     const size_t cols=t->ne[0],rows=ggml_nelements(t)/cols;
-    const size_t oldrow=ggml_row_size(GGML_TYPE_MXFP8,cols),newrow=ggml_row_size(GGML_TYPE_Q4_K,cols);
+    const size_t oldrow=ggml_row_size(GGML_TYPE_MXFP8,cols),newrow=ggml_row_size(destination_type,cols);
     constexpr size_t chunk_rows=64;
     std::vector<char> packed(oldrow*chunk_rows),quantized(newrow*chunk_rows);
     std::vector<float> decoded(cols*chunk_rows),restored(cols*chunk_rows);
@@ -69,9 +70,9 @@ inline std::vector<Error> convert(const std::filesystem::path &source,
        ggml_get_type_traits(GGML_TYPE_MXFP8)->to_float(packed.data()+r*oldrow,x,cols);
        bool finite=true;for(size_t k=0;k<cols;++k)finite=finite&&std::isfinite(x[k]);
        if(!finite) {valid=false;continue;}
-       const size_t n=ggml_quantize_chunk(GGML_TYPE_Q4_K,x,quantized.data()+r*newrow,0,1,cols,nullptr);
+       const size_t n=ggml_quantize_chunk(destination_type,x,quantized.data()+r*newrow,0,1,cols,nullptr);
        if(n!=newrow) {valid=false;continue;}
-       ggml_get_type_traits(GGML_TYPE_Q4_K)->to_float(quantized.data()+r*newrow,y,cols);
+       ggml_get_type_traits(destination_type)->to_float(quantized.data()+r*newrow,y,cols);
        for(size_t k=0;k<cols;++k)if(!std::isfinite(y[k]))valid=false;
       }
      };
