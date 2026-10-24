@@ -15,6 +15,9 @@
 #include "../common/canonical_expert_file.h"
 #include "adaptive_hot_policy.h"
 #include "expert_promotion_policy.h"
+#include "expert_route_frequency.h"
+#include <cstdlib>
+#include <cstring>
 #include "../common/reserve_only_replacement.h"
 #include "../common/native_replacement_receipt.h"
 #include "mtp_memory_admission.h"
@@ -312,6 +315,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::thread worker_;
     std::unique_ptr<common::LinuxPressureMonitor> monitor_;
     bool stopping_ = false, paused_ = false;
+    const bool normalized_route_frequency_=[] {
+        const char *value=std::getenv("LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY");
+        return value && std::strcmp(value,"1")==0;
+    }();
     common::ReserveOnlyReplacement reserve_only_replacement_;
     common::NativeReplacementReceipt native_replacement_;
     Key native_candidate_{-1,-1}, native_victim_{-1,-1};

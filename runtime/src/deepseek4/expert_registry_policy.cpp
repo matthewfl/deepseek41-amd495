@@ -45,22 +45,32 @@ void AdaptiveMixedRegistry::consume_journal() {
         std::lock_guard<std::mutex> lock(mutex_);
         for (auto &entry : layers_) {
             auto &layer = *entry.second;
+            double observed_routes=0;
+            bool layer_counter_reset=false;
+            if(normalized_route_frequency_)
+                for(int expert=0;expert<experts_;++expert) {
+                    const uint64_t current=snapshot_[size_t(entry.first)*journal_stride_+expert];
+                    layer_counter_reset=layer_counter_reset || current<layer.usage[expert].count;
+                    observed_routes+=double(observed_expert_routes(current,layer.usage[expert].count));
+                }
             for (int expert = 0; expert < experts_; ++expert) {
                 auto &usage = layer.usage[expert];
                 const uint64_t count = snapshot_[size_t(entry.first) * journal_stride_ + expert];
                 const uint64_t hot =
                     snapshot_[size_t(entry.first) * journal_stride_ + experts_ + expert];
-                const auto delta = count >= usage.count ? count - usage.count : 0;
+                const auto delta = observed_expert_routes(count,usage.count);
                 window_routes_ += delta;
                 window_hot_ += hot >= usage.hot_count ? hot - usage.hot_count : 0;
                 routed_total_ += count;
                 hot_total_ += hot;
                 usage.count = count;
                 usage.hot_count = hot;
-                usage.frequency = .8 * usage.frequency + double(delta);
-                if (delta)
+                usage.frequency = normalized_route_frequency_
+                    ? normalized_expert_route_frequency(usage.frequency,delta,observed_routes,layer_counter_reset)
+                    : .8 * usage.frequency + double(delta);
+                if (delta && !layer_counter_reset)
                     usage.last_window = snapshot_sequence_;
-                if (delta >= 2 && layer.active[expert].format != 4)
+                if (delta >= 2 && !layer_counter_reset && layer.active[expert].format != 4)
                     candidates.push_back(
                         {{entry.first, expert}, promotion_score_locked({entry.first, expert})});
             }
