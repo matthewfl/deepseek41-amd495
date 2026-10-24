@@ -1,0 +1,1049 @@
+{
+  "scope": "CPU conditional one-step heldout diagnostics, not trajectory simulation or measured TPS",
+  "cohorts": {
+    "current32": {
+      "source": "/home/llm-server/.cache/ds41-runs/decode17-normal-split5-draft1024-q3/captures/cases/manifest.json",
+      "rows": [
+        {
+          "case": "000",
+          "position": 65745,
+          "probabilities": [
+            0.3639527181481349,
+            0.26023574524565485
+          ],
+          "accepted": 1
+        },
+        {
+          "case": "001",
+          "position": 65763,
+          "probabilities": [
+            0.5163232448253733,
+            0.35061307309713446
+          ],
+          "accepted": 1
+        },
+        {
+          "case": "002",
+          "position": 65780,
+          "probabilities": [
+            0.6589462748331717,
+            0.4402555314612467
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "003",
+          "position": 65797,
+          "probabilities": [
+            0.5060083960669448,
+            0.26138801339139756
+          ],
+          "accepted": 0
+        },
+        {
+          "case": "004",
+          "position": 65816,
+          "probabilities": [
+            0.8451499209815975,
+            0.7454923882341923
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "005",
+          "position": 65835,
+          "probabilities": [
+            0.9177396893012615,
+            0.43152866315536464
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "006",
+          "position": 65854,
+          "probabilities": [
+            0.9112697592659554,
+            0.5618525418782355
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "007",
+          "position": 65872,
+          "probabilities": [
+            0.7878874752003534,
+            0.6959710557826522
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "008",
+          "position": 65889,
+          "probabilities": [
+            0.9872459636318043,
+            0.9309532800630693
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "009",
+          "position": 65906,
+          "probabilities": [
+            0.9199009436842456,
+            0.9856580601044762
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "010",
+          "position": 65925,
+          "probabilities": [
+            0.9917913289133822,
+            0.954383660737884
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "011",
+          "position": 65944,
+          "probabilities": [
+            0.9977431755855207,
+            0.9641327987760193
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "012",
+          "position": 65963,
+          "probabilities": [
+            0.9969695150864726,
+            0.9788461014584052
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "013",
+          "position": 65981,
+          "probabilities": [
+            0.9748511122017146,
+            0.9318050462805189
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "014",
+          "position": 65998,
+          "probabilities": [
+            0.9986592838433807,
+            0.9734645888851347
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "015",
+          "position": 66015,
+          "probabilities": [
+            0.9862116383404759,
+            0.9916941605878566
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "016",
+          "position": 66034,
+          "probabilities": [
+            0.9990836995171719,
+            0.9984157391890683
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "017",
+          "position": 66053,
+          "probabilities": [
+            0.9997342392101504,
+            0.9738253847545506
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "018",
+          "position": 66072,
+          "probabilities": [
+            0.9997089916586928,
+            0.9956288047440507
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "019",
+          "position": 66090,
+          "probabilities": [
+            0.9943752471863891,
+            0.9792128890353103
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "020",
+          "position": 66107,
+          "probabilities": [
+            0.9996368381910473,
+            0.9749350944883105
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "021",
+          "position": 66124,
+          "probabilities": [
+            0.9897552886783627,
+            0.9953773623693636
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "022",
+          "position": 66143,
+          "probabilities": [
+            0.9999444631477858,
+            0.9998509153963224
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "023",
+          "position": 66162,
+          "probabilities": [
+            0.9998290794638596,
+            0.9945949277128405
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "024",
+          "position": 66181,
+          "probabilities": [
+            0.9999175852368809,
+            0.9991837490204875
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "025",
+          "position": 66199,
+          "probabilities": [
+            0.9990116716477655,
+            0.9937226860274553
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "026",
+          "position": 66216,
+          "probabilities": [
+            0.9996610179147559,
+            0.9804270269172494
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "027",
+          "position": 66233,
+          "probabilities": [
+            0.9982401575921467,
+            0.998711635698387
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "028",
+          "position": 66252,
+          "probabilities": [
+            0.999960551352987,
+            0.9998612829269189
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "029",
+          "position": 66271,
+          "probabilities": [
+            0.9999229993142407,
+            0.9975776464618256
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "030",
+          "position": 66290,
+          "probabilities": [
+            0.9999279492562205,
+            0.9991240664386051
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "031",
+          "position": 66308,
+          "probabilities": [
+            0.9992304849214629,
+            0.994007951309168
+          ],
+          "accepted": 2
+        }
+      ],
+      "diagnostics": {
+        "0.0": {
+          "train_count": 16,
+          "test_count": 16,
+          "threshold": 0.43152866315536464,
+          "train": {
+            "outputs": 44,
+            "scenario_seconds": 2.303690872434326,
+            "conditional_rate": 19.09978483940638,
+            "widths": {
+              "2": 3,
+              "3": 13
+            }
+          },
+          "heldout": {
+            "outputs": 48,
+            "scenario_seconds": 2.384378435722449,
+            "conditional_rate": 20.131032591500666,
+            "widths": {
+              "3": 16
+            }
+          },
+          "fixed3": {
+            "outputs": 48,
+            "scenario_seconds": 2.384378435722449,
+            "conditional_rate": 20.131032591500666,
+            "widths": {
+              "3": 16
+            }
+          },
+          "conditional_gain": 0.0
+        },
+        "0.007": {
+          "train_count": 16,
+          "test_count": 16,
+          "threshold": 0.43152866315536464,
+          "train": {
+            "outputs": 44,
+            "scenario_seconds": 2.191690872434326,
+            "conditional_rate": 20.0758239008081,
+            "widths": {
+              "2": 3,
+              "3": 13
+            }
+          },
+          "heldout": {
+            "outputs": 48,
+            "scenario_seconds": 2.272378435722449,
+            "conditional_rate": 21.123242170153553,
+            "widths": {
+              "3": 16
+            }
+          },
+          "fixed3": {
+            "outputs": 48,
+            "scenario_seconds": 2.272378435722449,
+            "conditional_rate": 21.123242170153553,
+            "widths": {
+              "3": 16
+            }
+          },
+          "conditional_gain": 0.0
+        }
+      }
+    },
+    "reference64": {
+      "source": "/home/llm-server/.cache/ds41-runs/speculation64k-reference-screen/cases/manifest.json",
+      "rows": [
+        {
+          "case": "000",
+          "position": 65745,
+          "probabilities": [
+            0.47517350237846917,
+            0.5400436046373174
+          ],
+          "accepted": 0
+        },
+        {
+          "case": "001",
+          "position": 65763,
+          "probabilities": [
+            0.7112328192613117,
+            0.9484342350272466
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "002",
+          "position": 65780,
+          "probabilities": [
+            0.9323029038071782,
+            0.8716444366917768
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "003",
+          "position": 65797,
+          "probabilities": [
+            0.6146585241305161,
+            0.7922335942774871
+          ],
+          "accepted": 0
+        },
+        {
+          "case": "004",
+          "position": 65816,
+          "probabilities": [
+            0.8825522355490328,
+            0.9760140049970331
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "005",
+          "position": 65835,
+          "probabilities": [
+            0.9354164037746497,
+            0.619012916497598
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "006",
+          "position": 65854,
+          "probabilities": [
+            0.8825017798902465,
+            0.9812058363749935
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "007",
+          "position": 65872,
+          "probabilities": [
+            0.9089783845778465,
+            0.9586985416883332
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "008",
+          "position": 65889,
+          "probabilities": [
+            0.9906825984918204,
+            0.9796194600696247
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "009",
+          "position": 65906,
+          "probabilities": [
+            0.9472272167708488,
+            0.9858549149765474
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "010",
+          "position": 65925,
+          "probabilities": [
+            0.989528812169793,
+            0.996720488325394
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "011",
+          "position": 65944,
+          "probabilities": [
+            0.9955267729712078,
+            0.9892746691756321
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "012",
+          "position": 65963,
+          "probabilities": [
+            0.9898212367180772,
+            0.9988100643327384
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "013",
+          "position": 65981,
+          "probabilities": [
+            0.9945624659781286,
+            0.9936137029663684
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "014",
+          "position": 65998,
+          "probabilities": [
+            0.9982713591076626,
+            0.997054851698267
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "015",
+          "position": 66015,
+          "probabilities": [
+            0.9970090817003892,
+            0.9991557318410158
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "016",
+          "position": 66034,
+          "probabilities": [
+            0.9996317714254507,
+            0.9998017665193957
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "017",
+          "position": 66053,
+          "probabilities": [
+            0.9995430881662953,
+            0.9989752612513109
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "018",
+          "position": 66072,
+          "probabilities": [
+            0.9993463416493127,
+            0.9997271031885792
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "019",
+          "position": 66090,
+          "probabilities": [
+            0.997584061226515,
+            0.998284444517224
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "020",
+          "position": 66107,
+          "probabilities": [
+            0.9993835673642961,
+            0.9991572240998772
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "021",
+          "position": 66124,
+          "probabilities": [
+            0.9991894637007017,
+            0.9996991968318661
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "022",
+          "position": 66143,
+          "probabilities": [
+            0.9998114222476788,
+            0.9998076361690661
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "023",
+          "position": 66162,
+          "probabilities": [
+            0.9996314239358352,
+            0.9994496935228604
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "024",
+          "position": 66181,
+          "probabilities": [
+            0.9997926195065293,
+            0.9998834176100281
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "025",
+          "position": 66199,
+          "probabilities": [
+            0.998354898967127,
+            0.9975005403864448
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "026",
+          "position": 66216,
+          "probabilities": [
+            0.9996326195075285,
+            0.9993748358893355
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "027",
+          "position": 66233,
+          "probabilities": [
+            0.999591514692078,
+            0.9997996102876102
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "028",
+          "position": 66252,
+          "probabilities": [
+            0.9999669997806138,
+            0.9999084626958031
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "029",
+          "position": 66271,
+          "probabilities": [
+            0.9998768191459241,
+            0.9996805216007234
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "030",
+          "position": 66290,
+          "probabilities": [
+            0.999909454177532,
+            0.999935762140359
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "031",
+          "position": 66308,
+          "probabilities": [
+            0.9993707499727399,
+            0.9989262681481201
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "032",
+          "position": 66325,
+          "probabilities": [
+            0.9997896430028855,
+            0.9995991525352432
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "033",
+          "position": 66342,
+          "probabilities": [
+            0.9997242599679267,
+            0.9998680193075926
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "034",
+          "position": 66361,
+          "probabilities": [
+            0.9999678825036834,
+            0.9998363838143849
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "035",
+          "position": 66380,
+          "probabilities": [
+            0.9998841917610186,
+            0.9998421490176178
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "036",
+          "position": 66399,
+          "probabilities": [
+            0.9999016384819673,
+            0.9999367582489365
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "037",
+          "position": 66417,
+          "probabilities": [
+            0.9996053036785879,
+            0.999476798535209
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "038",
+          "position": 66434,
+          "probabilities": [
+            0.9998493440751929,
+            0.9997849841177383
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "039",
+          "position": 66451,
+          "probabilities": [
+            0.9999073918840705,
+            0.9999161876995009
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "040",
+          "position": 66470,
+          "probabilities": [
+            0.9999807319740205,
+            0.9998751757557858
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "041",
+          "position": 66489,
+          "probabilities": [
+            0.999919457670408,
+            0.9997843021768971
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "042",
+          "position": 66508,
+          "probabilities": [
+            0.9999220773825221,
+            0.9999450578481595
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "043",
+          "position": 66526,
+          "probabilities": [
+            0.9995296786317891,
+            0.999412898710368
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "044",
+          "position": 66543,
+          "probabilities": [
+            0.9998021561719254,
+            0.9996760456507934
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "045",
+          "position": 66560,
+          "probabilities": [
+            0.9999398580340952,
+            0.9999410312096259
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "046",
+          "position": 66579,
+          "probabilities": [
+            0.999969038716439,
+            0.9998841304714872
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "047",
+          "position": 66598,
+          "probabilities": [
+            0.9998978831952582,
+            0.9998599392030519
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "048",
+          "position": 66617,
+          "probabilities": [
+            0.9998892016066286,
+            0.9999352317515335
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "049",
+          "position": 66635,
+          "probabilities": [
+            0.9998563031757502,
+            0.9998438667284667
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "050",
+          "position": 66652,
+          "probabilities": [
+            0.9998408149811527,
+            0.9997586135992184
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "051",
+          "position": 66669,
+          "probabilities": [
+            0.9999697038938672,
+            0.9999769733380122
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "052",
+          "position": 66688,
+          "probabilities": [
+            0.9999776090575895,
+            0.9998913544810442
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "053",
+          "position": 66707,
+          "probabilities": [
+            0.9999345791458234,
+            0.999878311238704
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "054",
+          "position": 66726,
+          "probabilities": [
+            0.9999519734862227,
+            0.9999773680399859
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "055",
+          "position": 66744,
+          "probabilities": [
+            0.9999010343323532,
+            0.9999134848257482
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "056",
+          "position": 66761,
+          "probabilities": [
+            0.9999001672875428,
+            0.9998034906722719
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "057",
+          "position": 66778,
+          "probabilities": [
+            0.9999609668082591,
+            0.9999769244620045
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "058",
+          "position": 66797,
+          "probabilities": [
+            0.9999839993687887,
+            0.9998725405619905
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "059",
+          "position": 66816,
+          "probabilities": [
+            0.9999745109546493,
+            0.9999570426174698
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "060",
+          "position": 66835,
+          "probabilities": [
+            0.9999603795979306,
+            0.999984702384666
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "061",
+          "position": 66853,
+          "probabilities": [
+            0.9999748598886835,
+            0.9999447857215952
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "062",
+          "position": 66870,
+          "probabilities": [
+            0.9999039157195924,
+            0.9998248270727281
+          ],
+          "accepted": 2
+        },
+        {
+          "case": "063",
+          "position": 66887,
+          "probabilities": [
+            0.9999638295468545,
+            0.9999812712345726
+          ],
+          "accepted": 2
+        }
+      ],
+      "diagnostics": {
+        "0.0": {
+          "train_count": 32,
+          "test_count": 32,
+          "threshold": 0.8716444366917768,
+          "train": {
+            "outputs": 91,
+            "scenario_seconds": 4.688069308156775,
+            "conditional_rate": 19.410975823601632,
+            "widths": {
+              "2": 3,
+              "3": 29
+            }
+          },
+          "heldout": {
+            "outputs": 96,
+            "scenario_seconds": 4.768756871444898,
+            "conditional_rate": 20.131032591500666,
+            "widths": {
+              "3": 32
+            }
+          },
+          "fixed3": {
+            "outputs": 96,
+            "scenario_seconds": 4.768756871444898,
+            "conditional_rate": 20.131032591500666,
+            "widths": {
+              "3": 32
+            }
+          },
+          "conditional_gain": 0.0
+        },
+        "0.007": {
+          "train_count": 32,
+          "test_count": 32,
+          "threshold": 0.8716444366917768,
+          "train": {
+            "outputs": 91,
+            "scenario_seconds": 4.464069308156775,
+            "conditional_rate": 20.38498816174835,
+            "widths": {
+              "2": 3,
+              "3": 29
+            }
+          },
+          "heldout": {
+            "outputs": 96,
+            "scenario_seconds": 4.544756871444898,
+            "conditional_rate": 21.123242170153553,
+            "widths": {
+              "3": 32
+            }
+          },
+          "fixed3": {
+            "outputs": 96,
+            "scenario_seconds": 4.544756871444898,
+            "conditional_rate": 21.123242170153553,
+            "widths": {
+              "3": 32
+            }
+          },
+          "conditional_gain": 0.0
+        }
+      }
+    }
+  },
+  "feedback": {
+    "0.0": {
+      "training_rounds": 122,
+      "heldout_rounds": 123,
+      "training_costs": {
+        "2": 0.121080321875,
+        "3": 0.14872001426229509
+      },
+      "policy": {
+        "0": 2,
+        "2": 3,
+        "1": 3
+      },
+      "heldout_widths": {
+        "3": 82,
+        "2": 41
+      },
+      "outputs": 235,
+      "fixed3_outputs": 255,
+      "conditional_gain": -0.01756964061123667
+    },
+    "0.007": {
+      "training_rounds": 122,
+      "heldout_rounds": 123,
+      "training_costs": {
+        "2": 0.11408032187499999,
+        "3": 0.14172001426229508
+      },
+      "policy": {
+        "0": 2,
+        "2": 3,
+        "1": 3
+      },
+      "heldout_widths": {
+        "3": 82,
+        "2": 41
+      },
+      "outputs": 235,
+      "fixed3_outputs": 255,
+      "conditional_gain": -0.014354468433488421
+    }
+  }
+}
