@@ -17,3 +17,18 @@ The actual temporary-file Engram CPU fixture passed. It compares against indepen
 `deepseek4_dspark_spec.cpp`, the production public bridge and the public session test all pass independent C++ syntax checks. The public session fixture now wraps the real bridge to assert known-seed identity/position at verification and that every start is drained across reject-all, q1 fallback, interleaved slots and cancellation. That GPU fixture has not been executed on this leaf yet; it does not claim numerical Engram coverage absent from its small target. The temporary-file fixture supplies numerical Engram coverage separately.
 
 Build/test work used exclusive `/home/llm-server/.cache/ds41-gpu.lock`, linked root backend libraries read-only and did not load a model or run GPU kernels. Raw CPU log: `~/.cache/ds41-runs/engram-seed-overlap/fixture-final.log`; syntax log: `syntax.log` in that directory. Root should rebuild and run maintained targets `ds41-gpu-gathered_upload_retention` and `ds41-gpu-paged-dspark-session` before normal qualification.
+
+## Integrated validation
+
+Root integrated the implementation as `d29ae1b`. Full server build and both
+maintained fixtures passed with `DS41_ENGRAM_SEED_VALIDATION=1`. The actual
+Engram retention fixture reproduced104 starts/97 reuses/5 mismatches/1 failure/
+1 cancellation, exact serial keys and history, and final admission refund. The
+public serving-session fixture passed its seed-hook/drain assertions through
+real paged target verification, cancellation and reused slots.
+
+Logs: `~/.cache/ds41-runs/engram-seed-integrated-build.log`,
+`engram-seed-integrated-retention.log`, and`engram-seed-integrated-session.log`.
+These establish correctness/lifecycle coverage; the full-model throughput
+qualification remains outstanding. The next run enables seed reads with native
+replacement disabled to isolate the I/O-overlap change.
