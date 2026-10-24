@@ -16,4 +16,15 @@ inline std::optional<uint64_t> native_payload_limit(
         ? UINT64_MAX : admitted + sampled_headroom;
     return std::min(current_cap, sampled_limit);
 }
+// A queued replacement keeps its immutable receipt identity even if policy
+// becomes quiet before dequeue. Invalid typed work cannot become normal growth.
+inline std::optional<uint64_t> native_request_payload_limit(uint64_t receipt_id,
+    bool receipt_current, bool paused, bool stopping, uint64_t current_cap,
+    uint64_t admitted, uint64_t sampled_headroom, uint64_t receipt_ceiling) {
+    if (receipt_id) {
+        if (!receipt_current || stopping) return std::nullopt;
+        return std::min(current_cap, receipt_ceiling);
+    }
+    return native_payload_limit(paused, stopping, current_cap, admitted, sampled_headroom);
+}
 } // namespace luce::common

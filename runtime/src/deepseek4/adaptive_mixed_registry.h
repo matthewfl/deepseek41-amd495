@@ -300,7 +300,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::pmr::map<int, std::unique_ptr<Layer, LayerDelete>> layers_;
     mutable std::mutex mutex_;
     std::condition_variable wake_;
-    std::pmr::deque<Key> requests_;
+    struct NativeRequest {Key key;uint64_t replacement=0;};
+    std::pmr::deque<NativeRequest> requests_;
     std::pmr::deque<Ready> ready_;
     std::pmr::deque<std::shared_ptr<Storage>> releases_;
     std::pmr::set<Key> outstanding_, pending_demotions_, retry_pending_;

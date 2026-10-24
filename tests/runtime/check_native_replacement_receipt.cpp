@@ -1,5 +1,6 @@
 #include "common/native_replacement_receipt.h"
 #include "common/reserve_only_replacement.h"
+#include "common/native_payload_admission.h"
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
@@ -27,6 +28,14 @@ int main(){
  assert(!r.ready(id,generation,physical,false,true,false));assert(!r.ready(id,generation,physical,true,false,false));assert(!r.ready(id,generation,physical,true,true,true));
  episode.reset();episode.observe(100,reserve);assert(episode.generation()!=generation);assert(!r.ready(id,episode.generation(),physical,true,true,false));
  r.cancel();assert(!r.ready(id,generation,physical,true,true,false));
+ // The request was queued under a receipt, then the episode ended quiet before
+ // dequeue. This is the real worker admission helper, not a model of its logic.
+ // Ample new headroom must not reinterpret that old request as growth.
+ const uint64_t queued_receipt=id;
+ assert(!native_request_payload_limit(queued_receipt,false,false,false,1000,0,1000,100));
+ assert(native_request_payload_limit(0,false,false,false,1000,0,1000,100)==1000);
+ assert(native_request_payload_limit(queued_receipt,true,true,false,1000,80,0,100)==100);
+ assert(!native_request_payload_limit(queued_receipt,true,true,true,1000,80,0,100));
  // Cancellation before refund cannot leak credit to a new episode/target.
  assert(r.begin(episode.generation(),100,20,fence));auto next=r.id();assert(next!=id);r.cancel();assert(!r.loaded(next,episode.generation(),100,true,true,false));
  // Failure to physically free never signals credit.

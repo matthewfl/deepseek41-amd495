@@ -22,8 +22,8 @@ void AdaptiveMixedRegistry::release_on_worker(std::shared_ptr<Storage> value) {
 // keeps its reservation and retires the payload itself if pressure remains.
 void AdaptiveMixedRegistry::cancel_pending_upgrades_locked(bool preserve_compact) {
     for(auto it=requests_.begin();it!=requests_.end();) {
-        const auto key=*it;
-        if(preserve_compact && native_replacement_valid_locked(key,native_replacement_.id())) {++it;continue;}
+        const auto key=it->key;
+        if(preserve_compact && native_replacement_valid_locked(key,it->replacement)) {++it;continue;}
         retry_pending_.insert(key);
         it=requests_.erase(it);
         pending_reserved_-=version_bytes_;outstanding_.erase(key);
@@ -73,16 +73,16 @@ void AdaptiveMixedRegistry::work() {
         {
             std::unique_lock<std::mutex> lock(mutex_);
             wake_.wait_for(lock, std::chrono::milliseconds(100), [&] {
-                return stopping_ || !releases_.empty() || (!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front(),native_replacement_.id())));
+                return stopping_ || !releases_.empty() || (!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front().key,requests_.front().replacement)));
             });
             if (!releases_.empty()) {
                 release = std::move(releases_.front());
                 releases_.pop_front();
             } else if (stopping_)
                 return;
-            else if(!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front(),native_replacement_.id()))) {
-                key = requests_.front();
-                if(native_replacement_valid_locked(key,native_replacement_.id()))replacement_id=native_replacement_.id();
+            else if(!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front().key,requests_.front().replacement))) {
+                key = requests_.front().key;
+                replacement_id=requests_.front().replacement;
                 requests_.pop_front();
                 do_load = true;
                 promotion_loading_.store(true);
@@ -124,9 +124,9 @@ void AdaptiveMixedRegistry::work() {
                     pressure_sample_valid_ && common::native_replacement_sample_allowed(sample,pressure_sample_,host_reserve);
                 // The freed victim pays this allocation. Never subtract the
                 // mandatory reserve or treat sampled spare limits as credit.
-                const auto limit = replacement
-                    ? std::optional<uint64_t>(std::min<uint64_t>(hot_cap_.load(),native_replacement_.ceiling()))
-                    : common::native_payload_limit(paused_ || replacement_id!=0, stopping_, hot_cap_.load(), budget_.stats()[0], room);
+                const auto limit = common::native_request_payload_limit(replacement_id,
+                    replacement, paused_, stopping_, hot_cap_.load(), budget_.stats()[0],
+                    room, native_replacement_.ceiling());
                 if (!limit)
                     throw CapacityDeferred("native admission paused after physical sample");
                 budget_.set_limit(size_t(*limit));

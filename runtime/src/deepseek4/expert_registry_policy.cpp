@@ -125,7 +125,7 @@ void AdaptiveMixedRegistry::schedule_native_replacement() {
         if(!native_replacement_.claim(reserve_only_replacement_.generation(),budget_.stats()[0],0,version_bytes_,true,true,compact_capacity_.bytes!=0))return;
         try {
             outstanding_.insert(native_candidate_);
-            requests_.push_back(native_candidate_);
+            requests_.push_back({native_candidate_,native_replacement_.id()});
             pending_reserved_+=version_bytes_;
         } catch(...) {outstanding_.erase(native_candidate_);native_replacement_.cancel();throw;}
         wanted_.erase(native_candidate_);wake_.notify_one();return;
@@ -243,7 +243,7 @@ void AdaptiveMixedRegistry::schedule_wanted() {
         }
         std::lock_guard<std::mutex> lock(mutex_);
         if (outstanding_.insert(candidate.first).second) {
-            requests_.push_back(candidate.first);
+            requests_.push_back({candidate.first,0});
             pending_reserved_ += version_bytes_;
         }
         wanted_.erase(candidate.first);
