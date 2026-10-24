@@ -2096,6 +2096,12 @@ static bool ds4_build_fused_verify_graph(
             // Target columns are independent; Markov draft depths are not.
             auto *queries=ggml_cont(ctx,out_normed);
             ex.argmax=ggml_ds41_vocab_top1(ctx,w.output,deepseek4_binary_vocab_tensor(w),queries,DS41_BINARY_VOCAB_CANDIDATES);
+            if(!sizing) {
+                static std::atomic<unsigned> announced{0};
+                const unsigned bit=1u<<unsigned(q);
+                if(!(announced.fetch_or(bit,std::memory_order_relaxed)&bit))
+                    std::fprintf(stderr,"[ds41-vocab-batch] graph_build=1 q=%d independent_target_columns=1 candidates=%d graph_owned_scratch=1\n",q,DS41_BINARY_VOCAB_CANDIDATES);
+            }
         } else for (int lane=0;lane<q;++lane) {
             auto * query = ggml_view_2d(ctx, out_normed, w.n_embd, 1,
                 out_normed->nb[1], size_t(lane)*out_normed->nb[1]);
@@ -2641,6 +2647,7 @@ static int ds4_try_fused_verify_step(
     const bool approximate_greedy = !vocab_split && hooks->prefer_argmax_only &&
         hooks->argmax_out && !hooks->all_logits_out && deepseek4_binary_vocab_tensor(w);
     key.push_back(approximate_greedy);
+    key.push_back(ds4_env_flag("LUCE_DS41_BATCHED_VOCAB"));
     const int n_lanes = ds4_fused_attention_lanes(w, q);
     const int attn_lane_q = q / n_lanes;
     for (int il = 0; il < w.n_layer; ++il) {

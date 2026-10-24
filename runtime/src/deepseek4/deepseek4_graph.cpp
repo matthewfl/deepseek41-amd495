@@ -11474,6 +11474,7 @@ bool deepseek4_paged_gathered_step(
     key.push_back(mapped_buckets);
     key.push_back(share_paged_maps);
     key.push_back(binary_vocab);
+    key.push_back(ds4_env_flag("LUCE_DS41_BATCHED_VOCAB"));
     key.push_back(ffn_route_capture.active()); // Output lifetimes differ only for this armed graph.
     for (uint32_t lane = 0; lane < lanes; ++lane) {
         key.push_back(slots[lane]);
