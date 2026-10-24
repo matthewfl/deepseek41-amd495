@@ -22,6 +22,7 @@
 #include <unistd.h>
 using namespace luce::common;
 namespace {
+bool q4_fixture(){const char *raw=std::getenv("DS41_DRAFT_QCAP_VALIDATION");return raw&&std::string(raw)=="4";}
 using SampleKey = std::tuple<uint64_t, uint64_t, int>;
 using Samples = std::map<SampleKey, std::vector<unsigned char>>;
 struct Outcome {
@@ -226,7 +227,7 @@ struct Domain {
     void step(Request & request, bool fallback, bool cancel_first) {
         if (cancel_first && request.rounds == 1) request.cancelled = true;
         const int cap = std::min(8 - int(request.result.tokens.size()),
-                                 std::array<int, 3>{2, 1, 3}[request.rounds % 3]);
+                                 (q4_fixture()?std::array<int, 3>{4,1,3}:std::array<int, 3>{2,1,3})[request.rounds % 3]);
         assert(cap > 0);
         const bool allow = !fallback || request.rounds % 3 != 1;
         const auto before = counters();
@@ -370,7 +371,8 @@ int main() {
     setenv("LUCE_DS41_ENGRAM_SEED_READ_AHEAD", "1", 1);
     const bool draft_block_test=std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")!=nullptr;
     if(draft_block_test){
-        setenv("LUCE_DS4_SPEC_Q","3",1);
+        setenv("LUCE_DS4_SPEC_Q",q4_fixture()?"4":"3",1);
+        if(q4_fixture())assert(paired_confidence&&std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE"))=="3");
         setenv("LUCE_DS41_DSPARK_REFERENCE_LINEAR","1",1);
         setenv("LUCE_DS41_DSPARK_REFERENCE_QAT","0",1);
         setenv("LUCE_DS41_DSPARK_INPUT_RMS","0",1);
@@ -403,7 +405,7 @@ int main() {
                 {
                     Domain domain(backend,weights,draft,adaptive,true);
                     auto &request=domain.add(legacy_finish?404:403,0);
-                    domain.step(request,false,false); // q2
+                    domain.step(request,false,false); // q4 or q2; next step exercises append4/append2
                     domain.step(request,false,false); // q1
                     domain.step(request,false,false); // q3
                     if(legacy_finish) {
@@ -423,16 +425,17 @@ int main() {
                 assert(text.find("available=",replay)!=std::string::npos);
                 const auto widths=text.find("[ds4-spec-widths]");assert(widths>summary&&widths!=std::string::npos);
                 assert(text.find("[ds4-spec-widths]",widths+1)==std::string::npos);
-                assert(text.find("q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);
+                assert(text.find(q4_fixture()?"q1=1 q2=0 q3=1 q4=1 q5=0":"q1=1 q2=1 q3=1 q4=0 q5=0",widths)!=std::string::npos);
                 const auto costs=text.find("[ds4-spec-width-costs]",widths);assert(costs!=std::string::npos);
                 assert(text.find("[ds4-spec-width-costs]",costs+1)==std::string::npos);
-                assert(text.find("q4_ms=unknown q5_ms=unknown",costs)!=std::string::npos);
+                if(q4_fixture()){assert(text.find("q4_ms=unknown",costs)==std::string::npos);assert(text.find("q5_ms=unknown",costs)!=std::string::npos);}
+                else assert(text.find("q4_ms=unknown q5_ms=unknown",costs)!=std::string::npos);
                 assert(text.find("adaptive widths")==std::string::npos); // retired finish-only report
                 assert(text.find("engram_wait_ms_per_round=",summary)!=std::string::npos);
                 assert(text.find("full_set_ex_wait_ms_per_round=",summary)!=std::string::npos);
                 if (draft_block_test && paired_confidence) {
                     const std::string proof = "checkpoint=5 effective=" +
-                        std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")) + " q_cap=3 forwards=";
+                        std::string(std::getenv("LUCE_DS41_DRAFT_BLOCK_SIZE")) + " q_cap="+(q4_fixture()?"4":"3")+" forwards=";
                     const auto at=text.find(proof);assert(at!=std::string::npos);
                     assert(std::strtoull(text.c_str()+at+proof.size(),nullptr,10)>0);
                     assert(text.find("confidence (acceptance fallback)")!=std::string::npos);

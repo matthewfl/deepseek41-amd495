@@ -44,6 +44,10 @@ target_compile_definitions(ds41-gpu-paged-indexer PRIVATE
 ds41_gpu_fixture(ds41-gpu-dspark-session tests/runtime/check_dspark_session.cpp)
 ds41_gpu_fixture(ds41-gpu-draft-shortlist-confidence tests/runtime/check_draft_shortlist_confidence.cpp)
 ds41_gpu_fixture(ds41-gpu-paged-dspark-session tests/runtime/check_paged_dspark_session.cpp)
+add_test(NAME ds41-gpu-paged-dspark-q4-block3 COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-dspark-session>")
+set_tests_properties(ds41-gpu-paged-dspark-q4-block3 PROPERTIES LABELS gpu TIMEOUT 600
+    ENVIRONMENT "DS41_DRAFT_BLOCK_VALIDATION=3;DS41_DRAFT_CONFIDENCE_VALIDATION=1;DS41_DRAFT_QCAP_VALIDATION=4")
 ds41_gpu_fixture(ds41-gpu-paged-mtp-engine tests/runtime/check_paged_mtp_engine.cpp)
 foreach(profile bulk lru lifecycle transition wide wmma completion)
     add_test(NAME ds41-gpu-paged-mtp-engine-${profile} COMMAND ${Python3_EXECUTABLE}
