@@ -41,3 +41,14 @@ q2/q3 row positions advance chronologically across 33 cohorts at cadence32 (thre
 Values sum forty journal-only event intervals and are medians over thirty cohorts. Forty sweep intervals separately sum approximately 24 ms (64 MiB) or 45 ms (128 MiB), excluded above. Cache eviction makes the component meaningfully slower than the original cache-resident screen; a ~.45–.60 ms improvement is now plausible. External event nodes themselves add experimental overhead, and synthetic sweeping is not real FFN work, so this still does not establish serving gain. A narrowly scoped launch dispatch followed by maintained transaction tests and an ordinary qualification is needed before promotion.
 
 The bounded corrected run exited 0; all chronological journal/prefix comparisons and all original twenty q1–5 state cases passed. Raw output: `docs/evidence/journal-launch-width/cold-screen.log`. Compile and run use the same commands above; the screen now includes both resident and cold-cache phases. No production launch change was made in this evidence leaf.
+
+## Narrow production candidate and transaction validation
+
+On gfx1151 only, typed adaptive FFN paged journal capture launches 1024 threads **when the prefix-images input exists**. Both q1 and batched q2–5 paths use the same selector. Other devices, paged captures without prefix images, and contiguous prefill capture retain 256 threads. Device identity comes from existing cached backend information, with no per-launch HIP property query, environment parsing or new scratch owner. The journal kernel, row ordering, atomic updates, sample selection and wire layout are unchanged.
+
+An isolated `ds41-adaptive-ffn.cu` object was compiled with root native compile definitions and linked into an overlay backend; all other objects and the fixture binaries were used read-only from the root build. Compilation and tests held the shared GPU/build lock. The actual maintained paged target fixture passed under GDB in both modes:
+
+* `DS41_ENGRAM_PREFIX_TEST=1`: q1 unsplit plus q2–5 actual prefix submission, suffix capture/replay, accepted-state comparison, cancellation and injected I/O failure with exact journals/rollback; normal exit PID 1866808.
+* `DS41_PAGED_TARGET_64K=1`: position65,535, q3, retain0/1/3 and cancel, ratios2/128; normal exit PID 1867614.
+
+Both GDB commands returned 0. Logs and exact overlay build/run scripts are archived in the evidence directory. No model/server was loaded. This validates correctness of the candidate; the cold-cache component result remains a ~.45–.60 ms opportunity, not a serving throughput claim.

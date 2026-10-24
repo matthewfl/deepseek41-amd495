@@ -61,6 +61,11 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
         std::fprintf(stderr,"[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here\n");
     int32_t inter=0;float limit=0;memcpy(&inter,dst->op_params,4);memcpy(&limit,(const char*)dst->op_params+4,4);
     const int dim=int(dst->ne[0]),routes=int(dst->src[1]->ne[0]),experts=int(dst->src[3]->ne[0]);
+    // Prefix images copy the full bounded journal once per candidate row.
+    // More lanes improve cold snapshot stores on gfx1151; retain the existing
+    // launch for other devices and captures without these snapshot owners.
+    const int capture_threads=dst->src[9] &&
+        ggml_cuda_info().devices[ctx.device].cc==GGML_CUDA_CC_OFFSET_AMD+0x1151?1024:256;
     if(dst->ne[1]>1){
         const int tokens=int(dst->ne[1]),total=routes*tokens;
         auto*base=static_cast<uint8_t*>(dst->src[5]->data);
@@ -83,7 +88,7 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
         if(dst->src[8]) {
             auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
             auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
-            ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens,
+            ds41_capture_paged_rows<<<1,capture_threads,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,tokens,
                 dst->src[9]?static_cast<uint64_t*>(dst->src[9]->data):nullptr,
                 dst->src[9]?int(dst->src[9]->ne[1]):0,ggml_get_op_params_i32(dst,2));
             CUDA_CHECK(cudaGetLastError());
@@ -120,7 +125,7 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
     if(dst->src[8]) {
         auto *counts=static_cast<unsigned long long*>(dst->src[7]->data);
         auto *samples=ggml_nelements(dst->src[7])>2*experts?reinterpret_cast<ds41_sample_tail*>(counts+2*experts):nullptr;
-        ds41_capture_paged_rows<<<1,256,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,1,
+        ds41_capture_paged_rows<<<1,capture_threads,0,stream>>>(counts,samples,static_cast<const ds41_sample_row*>(dst->src[8]->data),static_cast<const float*>(dst->src[0]->data),static_cast<const int32_t*>(dst->src[1]->data),static_cast<const float*>(dst->src[2]->data),static_cast<const uint8_t*>(dst->src[4]->data),dim,routes,experts,1,
             dst->src[9]?static_cast<uint64_t*>(dst->src[9]->data):nullptr,
             dst->src[9]?int(dst->src[9]->ne[1]):0,ggml_get_op_params_i32(dst,2));
         CUDA_CHECK(cudaGetLastError());

@@ -1,0 +1,44 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa21ff6c0 (LWP 1867617) (id 2)]
+[New Thread 0x7fffa19fe6c0 (LWP 1867618) (id 3)]
+[New Thread 0x7fffa0eff6c0 (LWP 1867619) (id 4)]
+[Thread 0x7fffa0eff6c0 (LWP 1867619) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[New Thread 0x7ffe793ff6c0 (LWP 1867621) (id 5)]
+[New Thread 0x7ffe787ff6c0 (LWP 1867622) (id 6)]
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[New Thread 0x7ffe637ff6c0 (LWP 1867623) (id 7)]
+[Thread 0x7ffe637ff6c0 (LWP 1867623) (id 7) exited]
+[ds41-vocab] exact_lanes=3
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios2/128 retained0 cancel0 verify_ms79.074 commit_ms0.203 cache_bytes86952448 scratch_bytes4632576 rollback_bytes3980800 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios2/128 retained1 cancel0 verify_ms9.872 commit_ms0.126 cache_bytes86952448 scratch_bytes4632576 rollback_bytes3980800 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios2/128 retained3 cancel0 verify_ms9.755 commit_ms0.017 cache_bytes86952448 scratch_bytes4632576 rollback_bytes3980800 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios2/128 retained0 cancel1 verify_ms10.083 commit_ms0.162 cache_bytes86952448 scratch_bytes4632576 rollback_bytes3980800 (component only, no prompt prefill)
+[Thread 0x7ffe787ff6c0 (LWP 1867622) (id 6) exited]
+[Thread 0x7ffe793ff6c0 (LWP 1867621) (id 5) exited]
+[Thread 0x7fffa21ff6c0 (LWP 1867617) (id 2) exited]
+[Thread 0x7fffa19fe6c0 (LWP 1867618) (id 3) exited]
+[Inferior 1 (process 1867614) exited normally]
