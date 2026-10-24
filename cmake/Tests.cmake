@@ -23,6 +23,15 @@ foreach(test IN ITEMS catalog reader)
         ENVIRONMENT "DS41_PROBE=$<TARGET_FILE:ds41-expert-probe>;DS41_CONCURRENT_TEST=$<TARGET_FILE:ds41-store-concurrent-test>;DS41_TENSOR_PROBE=$<TARGET_FILE:ds41-tensor-probe>")
 endforeach()
 
+# Public launch policy, preparation transactions and benchmark accounting use
+# only the standard library here; first-time model preparation is not executed.
+foreach(test IN ITEMS server_config qualification_suite kernel_profile preparation)
+    add_test(NAME python-${test} COMMAND ${Python3_EXECUTABLE}
+        -m unittest discover -s tests -p test_${test}.py -v)
+    set_tests_properties(python-${test} PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 60)
+endforeach()
+
 ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_convergence.cpp)
 
 ds41_cpu_test(ds41-ffn-route-capture tests/runtime/check_ffn_route_capture.cpp)

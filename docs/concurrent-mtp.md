@@ -8,7 +8,7 @@ requests and bounded numerical execution. See [the design](design.md) and
 
 ## Configuration and qualified scope
 
-Set `model.mtp = true` and `server.concurrency = 2` for the measured configuration.
+The defaults `model.mtp = true` and `server.concurrency = 2` select the measured configuration.
 The runtime prepares the draft from the same official checkpoint, derives its
 memory requirements and admits it alongside expert coverage, execution workspaces
 and the host reserve. No second serving process or manually imported draft is
@@ -61,6 +61,6 @@ it is not a cold-prefill benchmark. See [the acceptance runbook](concurrent-serv
 for the behavioral contract and longer-context procedure. Tests and benchmarks
 use the shared GPU lock; do not overlap them with another GPU owner.
 
-The [original implementation plan](archive/concurrent-mtp-plan.md) preserves the
+The original implementation plan, preserved in the [development archive](archive/README.md), records the
 milestones and earlier failures. Its historical guards and pending statements do
 not describe the current implementation.

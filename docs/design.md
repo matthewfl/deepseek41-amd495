@@ -24,12 +24,12 @@ artifacts, retain reusable artifacts across restarts, and own the complete
 inference lifecycle. It must not depend on a second serving repository, an old
 experiment binary, or manually coordinated conversion scripts.
 
-The immediate performance priorities are at least **10 generated tokens per
-second with 64K tokens already in context**, then at least **500 prefill tokens per
-second for a 64K input**. Decode comes first. Results must identify the checkpoint,
+The qualified baseline targets **17 generated tokens per second pooled across
+four 64K sequences** and at least **500 prefill tokens per second for each 64K
+input**. Future 750/20 budgets are separate goals. Results must identify the checkpoint,
 precision policy, actual context length, speculative acceptance, and concurrency.
 A fast isolated kernel is useful evidence, but does not establish server throughput.
-For review, the proposed acceptance workload is one active sequence first, with
+The acceptance workload uses one active sequence at a time, with
 concurrency reported separately. Decode counts committed output tokens, never
 rejected speculative proposals. Report end-to-end prefill including Engram I/O
 and scheduling, alongside executor-only timing and client-observed latency.

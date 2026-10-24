@@ -1,7 +1,0 @@
-# CPU perf sampling for a diagnostic qualification
-
-`tools/qualify_speculation.py --perf-cpu ...` attaches `perf record -e cpu-clock:u -F 99 --call-graph dwarf,4096 --clockid mono -p <nativePID> -o <output>/cpu.perf.data` after native readiness and before warmup. It records command, PID, UTC start/finish, raw exit, interruption/forced-kill state, data size and readable-header/clean-flush status in `perf_cpu`. It can accompany kernel-only SDK tracing. This instrumentation always makes `headline_eligible=false`, including the initial provenance record; normal defaults are unchanged.
-
-A `finally` block stops/flushed perf before server retirement, including request and attachment failures. Shutdown sends the recorder's process group SIGINT, waits up to15seconds, then SIGKILL and a5second reap if needed. Perf versions may re-raise the intentional SIGINT after flushing (rawexit-2); this is accepted only when the interrupt was requested, no forced kill occurred and `perf report --header-only` reads the resulting file successfully. Unexpected exit, missing/invalid data or forced kill fails the diagnostic. `cpu.perf.log` retains perf output.
-
-`python tools/check_perf_cpu_profile.py` runs a tiny busy Python child under GDB, attaches the actual recorder and verifies decoded user samples, clean flush and reaped recorder/child. Executed2026-10-23: PASS,77cpu-clock samples,377540bytes, rawexit-2 after requestedSIGINT, no forcedkill. No model/GPU involved. Python compilation and qualifier `--help` checks also passed.

@@ -1,9 +1,0 @@
-q,formats,scale_extremes,baseline_ms,candidate_ms,speedup,baseline_candidate_nmse,max_abs,category_mismatch,bitdiff,baseline_f64_nmse,candidate_f64_nmse,baseline_f64_categories,candidate_f64_categories
-2,native,0,1.358681,2.527322,0.538,3.29717e-16,3.05176e-05,0,1,1.35093e-12,1.35061e-12,0,0
-2,mixed_one_native,0,0.767721,0.924934,0.830,0,0,0,0,0,0,0,0
-3,native,0,2.059108,3.876749,0.531,1.84027e-14,0.000244141,0,6,1.1796e-12,1.19066e-12,0,0
-3,mixed_one_native,0,1.082161,1.208654,0.895,4.28705e-11,0.00195312,0,1,0,1.66617e-10,0,0
-2,native,1,1.338641,3.570669,0.375,0,0,0,0,0,0,0,0
-2,mixed_one_native,1,0.767054,1.007707,0.761,0,0,0,0,0,0,0,0
-3,native,1,2.004535,5.364604,0.374,0,0,0,0,0,0,0,0
-3,mixed_one_native,1,1.082054,1.313294,0.824,0,0,0,0,0,0,0,0

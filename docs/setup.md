@@ -12,7 +12,7 @@ RAM admission depends on context, workspace and Linux pressure. Virtual address 
 
 ## Dependencies
 
-Tested software includes Arch Linux, ROCm 7.2.4, CMake, Ninja, a C++20 compiler and Python 3.11+. Native dependencies include HIP, rocBLAS, hipBLAS, hipBLASLt, SQLite3, OpenSSL Crypto and liburing development headers.
+Tested software includes Arch Linux, ROCm 7.2.4, CMake, Ninja, a C++20 compiler and Python 3.12+ for the pinned preparation dependencies. Native dependencies include HIP, rocBLAS, hipBLAS, hipBLASLt, SQLite3, OpenSSL Crypto and liburing development headers.
 
 On Arch Linux:
 
@@ -26,6 +26,11 @@ python3 -m venv .venv
 ```
 
 Other distributions need corresponding development packages and ROCm support for gfx1151; they have not been qualified by this result. Confirm user access to `/dev/kfd` and the render device, and that `rocminfo` reports gfx1151. Preparation dependencies are pinned in the repository.
+
+On systems using the usual device groups, an administrator can grant access with
+`sudo usermod -aG video,render "$USER"`. Start a new login session afterward and
+check `id -nG` and `ls -l /dev/kfd /dev/dri/renderD*`. Group names and device
+permissions are distribution policy; ordinary serving runs as a limited user.
 
 ## Memory locking
 

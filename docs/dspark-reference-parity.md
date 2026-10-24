@@ -1,5 +1,8 @@
 # DSpark reference parity audit and activation QAT ablation
 
+This is a historical numerical investigation. Current defaults and end-to-end
+measurements are documented in [benchmarks](benchmarks.md).
+
 Subsequent work adds [optional near-tie acceptance](speculation-near-tie-acceptance.md).
 It is disabled by default and deliberately relaxes greedy verification; the
 reference-parity results below describe exact acceptance.

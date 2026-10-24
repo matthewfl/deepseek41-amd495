@@ -1,6 +1,0 @@
-{
-  "scope": "72 deterministic file-wide random264-byte requests, buffered/direct ABBA32rounds; exact requested 8KiB ranges advised DONTNEED before each timed batch; independent buffered pread validates bytes; no fullmodel/GPU run",
-  "fixture_sha256": "0adb9c5b901414907b13a0f43a0f8daf5ee0310b5f7d0608e830df1b00efb7e5",
-  "binary_sha256": "53fae1d91558bbde579a9287ae9462d00494dafbbf917236fec3dd65a89dc6ca",
-  "read_bytes_delta_each_run": 9830400
-}

@@ -1,6 +1,0 @@
-ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
-  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-mask-screen q=2 ratio=1 old_event_ms=0.386555 new_event_ms=0.371388 old_wall_ms=0.386701 new_wall_ms=0.371445 exact=1
-mask-screen q=2 ratio=2 old_event_ms=0.382335 new_event_ms=0.372851 old_wall_ms=0.382446 new_wall_ms=0.372982 exact=1
-mask-screen q=3 ratio=1 old_event_ms=0.446958 new_event_ms=0.425877 old_wall_ms=0.447024 new_wall_ms=0.425936 exact=1
-mask-screen q=3 ratio=2 old_event_ms=0.427243 new_event_ms=0.411252 old_wall_ms=0.427353 new_wall_ms=0.411308 exact=1
