@@ -897,6 +897,11 @@ void free_deepseek4_paged_cache(DeepSeek4PagedCache & c);
 // the lanes that need full host logits. `out_logits` is empty when none do;
 // otherwise it is [n_vocab, lanes], with unrequested rows zeroed.
 class DeepSeek4PagedObservationTransaction;
+// Optional CPU-only seed read into one admitted per-runtime payload.
+bool deepseek4_paged_engram_prefetch_seed(ggml_backend_t,const DeepSeek4Weights&,
+    DeepSeek4PagedCache&,int32_t token,int position,int slot);
+void deepseek4_paged_engram_cancel_seed(DeepSeek4PagedCache&) noexcept;
+
 bool deepseek4_paged_gathered_step(
     ggml_backend_t backend, int device, const DeepSeek4Weights & w,
     DeepSeek4PagedCache & cache, const float * embeddings,

@@ -88,6 +88,73 @@ static void check_engram(const std::shared_ptr<PinnedOwnerPool> &pool,
   }
   {
     auto worker=pinned_shared_owner<PagedEngramWorker>(pool);
+    {
+    NumericUploadLayout seed_layout;
+    seed_layout.keys=2*runtime.key_floats();
+    seed_layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);
+    auto seed_ticket=binding.reserve(ggml_cuda_workspace_page_charge(seed_layout.bytes()),ggml_cuda_workspace_kind::HostGraphBuffer);
+    auto seed_owner=PinnedGraphMetadata::create(pool,seed_layout.bytes(),std::move(seed_ticket));
+    NumericUploadLayout::Views seed_views;seed_layout.bind(seed_owner->data(),&seed_views);
+    auto seed_reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,seed_owner,seed_views.reader,seed_layout.reader_bytes,1,2,24);
+    PagedEngramSeedRead seed(worker,seed_owner,seed_reader,seed_views.keys.data());
+    // Independent serial oracle across wraparound. The known seed is read
+    // first without publishing history, then the SAME worker merges the
+    // suffix into a separate admitted graph payload without re-reading seed.
+    for(int q:{1,2,3,5}) {
+      DeepSeek4EngramTokens actual[1],reference[1];
+      for(int round=0;round<24;++round) {
+        int32_t ids[5],slots[5]{};int64_t positions[5];
+        std::vector<float> expected(size_t(2*q)*runtime.key_floats());
+        for(int j=0;j<q;++j) {
+          ids[j]=(round*17+j)%w.n_vocab;positions[j]=round*q+j;
+          std::vector<float> one(2*runtime.key_floats());
+          assert(runtime.prepare(reference[0],ids+j,int(positions[j]),1,one.data(),&error));
+          for(int layer=0;layer<2;++layer)std::copy_n(one.data()+layer*runtime.key_floats(),runtime.key_floats(),expected.data()+(layer*q+j)*runtime.key_floats());
+        }
+        auto before=actual[0];
+        assert(seed.start(runtime_owner,actual[0],ids[0],int(positions[0]),0));
+        const float *first=seed.take(&runtime,actual[0],ids[0],int(positions[0]),0);
+        assert(first&&!std::memcmp(&before,actual,sizeof(before)));
+        assert(worker->completed_read_calls()==2);
+        assert(worker->start(runtime_owner,owner,reader,views.keys.data(),expected.size(),actual,1,ids,positions,slots,q,first));
+        assert(worker->finish(actual,1,nullptr,nullptr,&error));
+        assert(worker->completed_read_calls()==size_t(q==1?0:2));
+        assert(!std::memcmp(expected.data(),views.keys.data(),expected.size()*sizeof(float)));
+        assert(!std::memcmp(actual,reference,sizeof(actual)));
+      }
+    }
+    // Token, position, slot and full history mismatches all discard the read.
+    DeepSeek4EngramTokens mismatch;
+    for(int variant=0;variant<5;++variant) {
+      assert(seed.start(runtime_owner,mismatch,7,0,0));auto changed=mismatch;
+      if(variant==3)changed.put(63,9);
+      assert(!seed.take(variant==4?nullptr:&runtime,changed,variant==0?8:7,variant==1?1:0,variant==2?1:0));
+      for(int j=0;j<DeepSeek4EngramTokens::kSize;++j)assert(mismatch.token[j]==-1&&mismatch.pos[j]==-1);
+    }
+    assert(seed.start(runtime_owner,mismatch,7,0,0));seed.cancel();seed.cancel();
+    assert(!seed.take(&runtime,mismatch,7,0,0));
+    // Failed seed I/O cannot publish histories or poison a later full read.
+    uint8_t saved;assert(pread(corrupt_fd,&saved,1,0)==1);uint8_t bad=127;
+    for(int row=0;row<264;++row)assert(pwrite(corrupt_fd,&bad,1,off_t(row)*264)==1);
+    assert(seed.start(runtime_owner,mismatch,7,0,0));assert(!seed.take(&runtime,mismatch,7,0,0));
+    for(int row=0;row<264;++row){uint8_t code=uint8_t(row%120);assert(pwrite(corrupt_fd,&code,1,off_t(row)*264)==1);}
+    // A successful seed followed by failed suffix I/O remains transactional.
+    int32_t ids[3]{7,8,9},same_slot[3]{};int64_t pp[3]{0,1,2};
+    assert(seed.start(runtime_owner,mismatch,7,0,0));
+    const float *first=seed.take(&runtime,mismatch,7,0,0);assert(first);
+    for(int row=0;row<264;++row)assert(pwrite(corrupt_fd,&bad,1,off_t(row)*264)==1);
+    assert(worker->start(runtime_owner,owner,reader,views.keys.data(),6*runtime.key_floats(),&mismatch,1,ids,pp,same_slot,3,first));
+    assert(!worker->finish(&mismatch,1));
+    for(int j=0;j<DeepSeek4EngramTokens::kSize;++j)assert(mismatch.token[j]==-1&&mismatch.pos[j]==-1);
+    for(int row=0;row<264;++row){uint8_t code=uint8_t(row%120);assert(pwrite(corrupt_fd,&code,1,off_t(row)*264)==1);}
+    // The unchanged complete-read fallback still works after seed/suffix errors.
+    auto oracle=mismatch;std::vector<float> full(6*runtime.key_floats());
+    assert(runtime.prepare(oracle,ids,0,3,full.data(),&error));
+    assert(worker->start(runtime_owner,owner,reader,views.keys.data(),full.size(),&mismatch,1,ids,pp,same_slot,3));
+    assert(worker->finish(&mismatch,1));assert(!std::memcmp(full.data(),views.keys.data(),full.size()*sizeof(float)));
+    assert(!std::memcmp(&mismatch,&oracle,sizeof(oracle)));
+    assert(seed.reused()==97);
+    }
     // Independent serial prepare oracle: batching must preserve numerical
     // bytes and ring history across wraparound, not just return success.
     for (int q : {1,2,3,5}) {

@@ -1774,6 +1774,11 @@ void DSparkSerialSession::Impl::numerical_round() {
         // forced drafts instead of asking the drafter.
         const bool forcing = budget.injecting();
 
+        // Read only the already committed pending seed while the MTP block runs.
+        // Every exit joins the worker; target history remains transactional.
+        struct SeedReadDrain {DSparkTargetOperations *target;~SeedReadDrain(){if(target)target->cancel_seed();}} seed_drain{target_operations.get()};
+        if(target_operations && !forcing && q_cap>=2 && spec_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD"))
+            target_operations->prefetch_seed(lt,pos);
         // Noise block = [seed] + [MASK]*(block-1).
         SpecClock::time_point t0 = SpecClock::now();
         if (q_cap >= 2 && (draft_split || (!forcing && !worker_skips_draft))) {

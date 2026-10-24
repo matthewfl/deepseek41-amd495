@@ -8897,6 +8897,13 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         uploads.gather = add(uploads.gather, 262143) / 262144 * 262144;
         uploads.reader_bytes = uploads.keys ? DeepSeek4EngramReadScratch::required_bytes(5, 2, 24) : 0;
         result.upload = page(uploads.bytes());
+        // One optional seed payload/reader per serialized runtime, not per
+        // graph. Retained through the MTP/verify interval inside this budget.
+        if(uploads.keys && ds4_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD")) {
+            NumericUploadLayout seed;seed.keys=2*24*256;
+            seed.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);
+            result.mandatory_bytes=add(result.mandatory_bytes,page(seed.bytes()));
+        }
         result.upload_replacement_overlap = result.upload;
         result.optional_upload_cache = mul(23, result.upload);
         // The normal profile has at most two physical-owner arrays, two lane
@@ -11208,11 +11215,49 @@ bool deepseek4_validate_image_batch(
 struct Ds4PagedGatheredRuntime {
     DeepSeek4LayerRangeCache model;
     std::shared_ptr<PagedEngramWorker> engram_worker; // destroyed before graph/upload owners
+    std::shared_ptr<PagedEngramSeedRead> engram_seed; // drains before worker/model retirement
 
     const MoeHybridStorage * hybrid_identity = nullptr;
     ggml_backend_t hybrid_cpu_backend = nullptr;
     ggml_backend_t hybrid_cold_backend = nullptr;
 };
+
+void deepseek4_paged_engram_cancel_seed(DeepSeek4PagedCache &cache) noexcept {
+    auto *rt=static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
+    if(rt&&rt->engram_seed)rt->engram_seed->cancel();
+}
+bool deepseek4_paged_engram_prefetch_seed(ggml_backend_t backend,const DeepSeek4Weights &w,
+    DeepSeek4PagedCache &cache,int32_t token,int position,int slot) {
+#if defined(LUCE_BACKEND_HIP)
+    if(!ds4_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD")||!w.adaptive_runtime||
+       !w.engram_runtime||w.engram_runtime->n_layers()!=2||w.engram_runtime->hasher().cols()!=24||
+       slot<0||size_t(slot)>=cache.engram_tokens.size()||position<0||token<0||token>=w.n_vocab)return false;
+    try {
+        auto *rt=static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
+        if(!rt){auto owner=std::make_unique<Ds4PagedGatheredRuntime>();rt=owner.release();cache.gathered_runtime=rt;}
+        auto pool=w.adaptive_runtime->owner_metadata_pool();
+        if(!rt->engram_worker)rt->engram_worker=pinned_shared_owner<PagedEngramWorker>(pool);
+        if(!rt->engram_seed){
+            NumericUploadLayout layout;layout.keys=2*24*256;
+            layout.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(1,2,24);
+            const size_t bytes=layout.bytes();
+            auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
+            if(!ticket)return false;
+            auto owner=PinnedGraphMetadata::create(pool,bytes,std::move(ticket));
+            NumericUploadLayout::Views views;layout.bind(owner->data(),&views);
+            auto reader=pinned_shared_owner<DeepSeek4EngramReadScratch>(pool,owner,views.reader,layout.reader_bytes,1,2,24);
+            rt->engram_seed=pinned_shared_owner<PagedEngramSeedRead>(pool,rt->engram_worker,owner,reader,views.keys.data());
+        }
+        return rt->engram_seed->start(w.engram_runtime,cache.engram_tokens[size_t(slot)],token,position,slot);
+    }catch(const std::exception &error){
+        deepseek4_paged_engram_cancel_seed(cache);
+        std::fprintf(stderr,"[ds41-engram-seed] unavailable: %s; using full cohort read\n",error.what());
+    }
+#else
+    (void)backend;(void)w;(void)cache;(void)token;(void)position;(void)slot;
+#endif
+    return false;
+}
 
 void deepseek4_release_paged_gathered_runtime(DeepSeek4PagedCache & cache) {
     delete static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
@@ -11234,6 +11279,7 @@ bool deepseek4_evict_paged_gathered_graphs(DeepSeek4PagedCache &cache) {
                 return true;
         return false;
     };
+    if(runtime->engram_seed){runtime->engram_seed->cancel();runtime->engram_seed.reset();}
     auto &model = runtime->model;
     bool live = has_verify_owners(model.fused_verify_graph_cache) ||
                 has_verify_owners(model.fused_capture_graph_cache);
@@ -11628,9 +11674,19 @@ bool deepseek4_paged_gathered_step(
         try {
             if(!rt->engram_worker)rt->engram_worker=pinned_shared_owner<PagedEngramWorker>(w.adaptive_runtime->owner_metadata_pool());
             engram_job=rt->engram_worker.get();
+            const float *seed_keys=nullptr;
+            bool consecutive=slots[0]>=0;
+            for(uint32_t lane=1;lane<lanes;++lane)
+                consecutive=consecutive&&slots[lane]==slots[0]&&positions[lane]==positions[0]+lane;
+            if(rt->engram_seed) {
+                if(consecutive)seed_keys=rt->engram_seed->take(w.engram_runtime.get(),
+                    cache.engram_tokens[size_t(slots[0])],token_ids[0],int(positions[0]),slots[0],
+                    telemetry?&telemetry->engram_read_us:nullptr,telemetry?&telemetry->engram_wait_us:nullptr);
+                else rt->engram_seed->cancel();
+            }
             if(!engram_job->start(w.engram_runtime,ex->pinned_upload_owner,ex->pinned_upload_reader,
                 ex->pinned_upload.keys.data(),ex->pinned_upload.keys.size(),cache.engram_tokens.data(),cache.engram_tokens.size(),
-                token_ids,positions,slots,lanes))return false;
+                token_ids,positions,slots,lanes,seed_keys))return false;
         }catch(const std::exception&error){std::fprintf(stderr,"[ds41-paged-engram] worker admission failed: %s\n",error.what());return false;}
     }
     PagedEngramWorker::Drain engram_drain(engram_job);

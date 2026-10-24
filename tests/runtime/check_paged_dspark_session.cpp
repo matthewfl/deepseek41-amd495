@@ -33,6 +33,32 @@ struct Outcome {
     bool ready = false;
     float acceptance = -1;
 };
+// Observe the public hook around a real production bridge. The separate
+// temporary-file CPU fixture qualifies actual Engram byte/hash semantics.
+struct SeedHookTarget final:DSparkTargetOperations {
+    std::shared_ptr<DeepSeek4PagedDSparkTarget> target;
+    bool active=false;int32_t seed=-1;int seed_position=-1;
+    size_t starts=0,drains=0,used=0;
+    explicit SeedHookTarget(std::shared_ptr<DeepSeek4PagedDSparkTarget> t):target(std::move(t)){}
+    void prefetch_seed(int32_t token,int p)override {
+        assert(!active&&p==target->position());active=true;seed=token;seed_position=p;++starts;
+        target->prefetch_seed(token,p);
+    }
+    void cancel_seed()noexcept override {if(active){++drains;active=false;}target->cancel_seed();}
+    bool verify(const std::vector<int32_t>&tokens,int p,std::vector<int32_t>&ids,std::vector<float>*logits,std::vector<float>&features)override {
+        if(active){assert(!tokens.empty()&&tokens[0]==seed&&p==seed_position);++used;}
+        return target->verify(tokens,p,ids,logits,features);
+    }
+    bool verify_bounded(const std::vector<int32_t>&tokens,int p,std::vector<int32_t>&ids,DSparkSpan<float>logits,DSparkSpan<float>features)override {
+        if(active){assert(!tokens.empty()&&tokens[0]==seed&&p==seed_position);++used;}
+        return target->verify_bounded(tokens,p,ids,logits,features);
+    }
+    bool commit(int n)override{return target->commit(n);}
+    void cancel()noexcept override {cancel_seed();target->cancel();}
+    int position()const override{return target->position();}
+    int max_context()const override{return target->max_context();}
+    void set_telemetry(DeepSeek4StepTelemetry *value)override{target->set_telemetry(value);}
+};
 struct Request {
     uint64_t identity;
     int slot;
@@ -41,6 +67,7 @@ struct Request {
     ThinkingBudget budget;
     DeepSeek4PagedTargetFeatureWindow window;
     std::shared_ptr<DeepSeek4PagedDSparkTarget> target;
+    std::shared_ptr<SeedHookTarget> seed_hooks;
     std::unique_ptr<DSparkTargetSession> session;
     Outcome result;
 };
@@ -152,9 +179,10 @@ struct Domain {
             auto owner=allocate_paged_feature_owner(backend,adaptive.registry->owner_metadata_pool(),geometry.bytes());
             host_scratch=geometry.bind(owner->data(),owner->size(),owner);
         }
+        request->seed_hooks=std::make_shared<SeedHookTarget>(request->target);
         Request * stable = request.get();
         request->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
-            backend, 0, weights, draft, request->target, 4, 0, 8, request->budget,
+            backend, 0, weights, draft, request->seed_hooks, 4, 0, 8, request->budget,
             request->window, nullptr, [stable] { return stable->cancelled; }, std::move(host_scratch)});
         const DeepSeek4PagedTargetFeatures prefix{0, 4, request->window.columns,
                                                   request->window.data, request->window.owner};
@@ -237,6 +265,9 @@ struct Domain {
                 state.feature_view.data + state.feature_view.rows * state.feature_view.columns);
         request.result.cache = snapshot(request.slot);
         assert(request.cancelled || (request.result.tokens.size() == 8 && request.result.ready));
+        assert(!request.seed_hooks->active && request.seed_hooks->starts==request.seed_hooks->drains);
+        if(!request.seed_hooks->starts && !request.cancelled)assert(request.result.proposed==0);
+        assert(request.seed_hooks->used<=request.seed_hooks->starts);
         return request.result;
     }
 };
@@ -313,6 +344,7 @@ int main() {
     setenv("LUCE_DS4_FUSED_VERIFY", "1", 1);
     setenv("LUCE_DS4_ADAPTIVE_WIDTH", "0", 1);
     setenv("LUCE_DS4_DRAFT_CONTEXT_KV_CACHE", "1", 1);
+    setenv("LUCE_DS41_ENGRAM_SEED_READ_AHEAD", "1", 1);
     auto backend = ggml_backend_cuda_init(0);
     assert(backend);
     DeepSeek4Weights weights;

@@ -22,6 +22,8 @@ public:
         std::shared_ptr<PinnedGraphMetadata> admitted_scratch,
         std::function<void()> poison);
     ~DeepSeek4PagedDSparkTarget() override;
+    void prefetch_seed(int32_t token, int position) override;
+    void cancel_seed() noexcept override;
     void set_telemetry(DeepSeek4StepTelemetry *value) override { telemetry_ = value; }
     bool verify(const std::vector<int32_t> & tokens, int position,
                 std::vector<int32_t> & argmax, std::vector<float> * logits,

@@ -94,7 +94,15 @@ bool DeepSeek4PagedDSparkTarget::commit(int retained_rows) {
         throw;
     }
 }
+void DeepSeek4PagedDSparkTarget::prefetch_seed(int32_t token,int expected_position) {
+    if(!round_ && !poisoned_ && current_slot() && expected_position==position())
+        (void)deepseek4_paged_engram_prefetch_seed(backend_,weights_,cache_,token,expected_position,slot_);
+}
+void DeepSeek4PagedDSparkTarget::cancel_seed() noexcept {
+    deepseek4_paged_engram_cancel_seed(cache_);
+}
 void DeepSeek4PagedDSparkTarget::cancel() noexcept {
+    cancel_seed();
     if (round_ && !round_->cancel()) mark_poisoned();
     round_.reset();
 }
