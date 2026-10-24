@@ -24,3 +24,20 @@ timeout 60s /tmp/screen-journal-launch
 ```
 
 Terminal status was 0; all twenty exact-state cases passed. Raw results: `docs/evidence/journal-launch-width/screen.log`.
+
+## Cold-cache chronological follow-up
+
+Before each of forty ordered journal launches, a distinct kernel reads and writes a full 64 or 128 MiB allocation. Independent **external** captured HIP events bracket only the journal kernel; another interval measures only the sweep. Sweep times are not subtracted from a combined interval. Each launch-width graph owns separate events. Ordinary captured events initially returned `invalid resource handle` for elapsed-time queries; only the corrected external-event run completed and supplies the results below.
+
+q2/q3 row positions advance chronologically across 33 cohorts at cadence32 (three warmups, thirty measured). Each width starts each cohort from identical counts/records and the corresponding advanced sample counter, then full journal/prefix-image bytes are compared. This is chronological position/cadence coverage, not replay of real request activations or retained historical record contents. Width order rotates every cohort.
+
+| q | Sweep MiB/layer | 256 journal ms | 512 journal ms | 1024 journal ms | 256→1024 saving |
+|---|---:|---:|---:|---:|---:|
+|2|64|1.210920|.975721|.748440|.462480|
+|2|128|1.537361|1.317241|1.084643|.452718|
+|3|64|1.486921|1.216561|.894560|.592361|
+|3|128|1.816044|1.555681|1.217761|.598283|
+
+Values sum forty journal-only event intervals and are medians over thirty cohorts. Forty sweep intervals separately sum approximately 24 ms (64 MiB) or 45 ms (128 MiB), excluded above. Cache eviction makes the component meaningfully slower than the original cache-resident screen; a ~.45–.60 ms improvement is now plausible. External event nodes themselves add experimental overhead, and synthetic sweeping is not real FFN work, so this still does not establish serving gain. A narrowly scoped launch dispatch followed by maintained transaction tests and an ordinary qualification is needed before promotion.
+
+The bounded corrected run exited 0; all chronological journal/prefix comparisons and all original twenty q1–5 state cases passed. Raw output: `docs/evidence/journal-launch-width/cold-screen.log`. Compile and run use the same commands above; the screen now includes both resident and cold-cache phases. No production launch change was made in this evidence leaf.

@@ -1,0 +1,25 @@
+q=1 scenario=0 bytes_per_journal=47344 exact=1 width256_ms=0.289486 width512_ms=0.219784 width1024_ms=0.184766
+q=1 scenario=1 bytes_per_journal=47344 exact=1 width256_ms=0.371386 width512_ms=0.279294 width1024_ms=0.234216
+q=1 scenario=2 bytes_per_journal=47344 exact=1 width256_ms=0.267428 width512_ms=0.196626 width1024_ms=0.161922
+q=1 scenario=3 bytes_per_journal=47344 exact=1 width256_ms=0.083700 width512_ms=0.084304 width1024_ms=0.087280
+q=2 scenario=0 bytes_per_journal=47344 exact=1 width256_ms=0.395824 width512_ms=0.302196 width1024_ms=0.254028
+q=2 scenario=1 bytes_per_journal=47344 exact=1 width256_ms=0.610984 width512_ms=0.443110 width1024_ms=0.363392
+q=2 scenario=2 bytes_per_journal=47344 exact=1 width256_ms=0.365242 width512_ms=0.265828 width1024_ms=0.218064
+q=2 scenario=3 bytes_per_journal=47344 exact=1 width256_ms=0.395070 width512_ms=0.297352 width1024_ms=0.251044
+q=3 scenario=0 bytes_per_journal=47344 exact=1 width256_ms=0.515198 width512_ms=0.394220 width1024_ms=0.331002
+q=3 scenario=1 bytes_per_journal=47344 exact=1 width256_ms=0.831967 width512_ms=0.601812 width1024_ms=0.484712
+q=3 scenario=2 bytes_per_journal=47344 exact=1 width256_ms=0.457440 width512_ms=0.330528 width1024_ms=0.269250
+q=3 scenario=3 bytes_per_journal=47344 exact=1 width256_ms=0.614692 width512_ms=0.450724 width1024_ms=0.370260
+q=4 scenario=0 bytes_per_journal=47344 exact=1 width256_ms=0.624986 width512_ms=0.474926 width1024_ms=0.402036
+q=4 scenario=1 bytes_per_journal=47344 exact=1 width256_ms=1.055947 width512_ms=0.753515 width1024_ms=0.606842
+q=4 scenario=2 bytes_per_journal=47344 exact=1 width256_ms=0.546432 width512_ms=0.395352 width1024_ms=0.321082
+q=4 scenario=3 bytes_per_journal=47344 exact=1 width256_ms=0.840219 width512_ms=0.603768 width1024_ms=0.488614
+q=5 scenario=0 bytes_per_journal=47344 exact=1 width256_ms=0.728254 width512_ms=0.556356 width1024_ms=0.470616
+q=5 scenario=1 bytes_per_journal=47344 exact=1 width256_ms=1.276035 width512_ms=0.901707 width1024_ms=0.722843
+q=5 scenario=2 bytes_per_journal=47344 exact=1 width256_ms=0.644902 width512_ms=0.466874 width1024_ms=0.375522
+q=5 scenario=3 bytes_per_journal=47344 exact=1 width256_ms=1.037735 width512_ms=0.739354 width1024_ms=0.596878
+COLD chronological q=2 sweep_mib=64 exact=1 width256_journal_ms=1.210920 width256_sweep_ms=24.104618 width512_journal_ms=0.975721 width512_sweep_ms=23.979174 width1024_journal_ms=0.748440 width1024_sweep_ms=24.040297
+COLD chronological q=2 sweep_mib=128 exact=1 width256_journal_ms=1.537361 width256_sweep_ms=44.886154 width512_journal_ms=1.317241 width512_sweep_ms=44.981350 width1024_journal_ms=1.084643 width1024_sweep_ms=45.086075
+COLD chronological q=3 sweep_mib=64 exact=1 width256_journal_ms=1.486921 width256_sweep_ms=24.072296 width512_journal_ms=1.216561 width512_sweep_ms=24.065817 width1024_journal_ms=0.894560 width1024_sweep_ms=24.054535
+COLD chronological q=3 sweep_mib=128 exact=1 width256_journal_ms=1.816044 width256_sweep_ms=44.875629 width512_journal_ms=1.555681 width512_sweep_ms=45.149830 width1024_journal_ms=1.217761 width1024_sweep_ms=45.093468
+PASS exact journal and prefix images q1-5, four sampling/validity states, 40 ordered layer launches

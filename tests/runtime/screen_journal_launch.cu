@@ -15,6 +15,16 @@
     } while (0)
 constexpr int layers = 40, experts = 384, dim = 5120, routes = 6;
 constexpr size_t words = 2 * experts + sizeof(ds41_sample_tail) / 8;
+// Full coalesced read+write sweep; cannot be elided or reduced to a sink.
+__global__ void evict_cache(uint4 *memory, size_t count) {
+    const size_t at = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (at < count) {
+        auto v = memory[at];
+        v.x ^= 0x5a5a5a5a;
+        v.y ^= 0xa5a5a5a5;
+        memory[at] = v;
+    }
+}
 int main() {
     uint64_t *journal, *prefix;
     float *input, *weight;
@@ -123,6 +133,110 @@ int main() {
             }
             puts("");
         }
+    // Cold-cache follow-up. Events bracket ONLY each journal kernel;
+    // sweep timings have their own event intervals and are never subtracted.
+    uint4 *eviction = nullptr;
+    H(hipMalloc(&eviction, size_t(128) << 20));
+    H(hipMemset(eviction, 0x57, size_t(128) << 20));
+    hipEvent_t before_sweep[3][layers], before_journal[3][layers], after_journal[3][layers];
+    for (int v = 0; v < 3; ++v)
+        for (int l = 0; l < layers; ++l) {
+            H(hipEventCreate(&before_sweep[v][l]));
+            H(hipEventCreate(&before_journal[v][l]));
+            H(hipEventCreate(&after_journal[v][l]));
+        }
+    for (int q : {2, 3})
+        for (size_t sweep_mib : {size_t(64), size_t(128)}) {
+            const int widths[]{256, 512, 1024};
+            hipGraph_t graphs[3];
+            hipGraphExec_t execs[3];
+            for (int v = 0; v < 3; ++v) {
+                H(hipStreamBeginCapture(stream, hipStreamCaptureModeThreadLocal));
+                for (int l = 0; l < layers; ++l) {
+                    H(hipEventRecordWithFlags(before_sweep[v][l], stream, hipEventRecordExternal));
+                    evict_cache<<<unsigned(((sweep_mib << 20) / sizeof(uint4) + 255) / 256), 256, 0,
+                                  stream>>>(eviction, (sweep_mib << 20) / sizeof(uint4));
+                    H(hipEventRecordWithFlags(before_journal[v][l], stream, hipEventRecordExternal));
+                    ds41_capture_paged_rows<<<1, widths[v], 0, stream>>>(
+                        reinterpret_cast<unsigned long long *>(journal + l * words),
+                        reinterpret_cast<ds41_sample_tail *>(journal + l * words + 2 * experts),
+                        rows, input, ids, weight, format, dim, routes, experts, q,
+                        prefix + l * 5 * words, q, 0);
+                    H(hipEventRecordWithFlags(after_journal[v][l], stream, hipEventRecordExternal));
+                }
+                H(hipGetLastError());
+                H(hipStreamEndCapture(stream, &graphs[v]));
+                H(hipGraphInstantiate(&execs[v], graphs[v], nullptr, nullptr, 0));
+            }
+            std::vector<float> journal_times[3], sweep_times[3];
+            for (int trial = 0; trial < 33; ++trial) {
+                // Immutable request positions advance chronologically between cohorts.
+                // Replay each width from the same state, including both sample records.
+                std::vector<uint64_t> initial(layers * words, 0), reference_journal,
+                    reference_prefix;
+                for (int l = 0; l < layers; ++l) {
+                    auto *tail = reinterpret_cast<ds41_sample_tail *>(initial.data() + l * words +
+                                                                      2 * experts);
+                    tail->magic = DS41_SAMPLE_MAGIC;
+                    tail->enabled = 1;
+                    tail->cadence = 32;
+                    tail->counter = 31 + trial * q;
+                    tail->epoch = 19;
+                }
+                std::vector<ds41_sample_row> metadata(q);
+                for (int t = 0; t < q; ++t)
+                    metadata[t] = {991u, 65537u + unsigned(trial * q + t), 7u, 1u};
+                H(hipMemcpy(rows, metadata.data(), metadata.size() * sizeof(*rows),
+                            hipMemcpyHostToDevice));
+                for (int order = 0; order < 3; ++order) {
+                    const int v = (trial + order) % 3;
+                    H(hipMemcpy(journal, initial.data(), initial.size() * 8,
+                                hipMemcpyHostToDevice));
+                    H(hipMemset(prefix, 0xa5, layers * 5 * words * 8));
+                    H(hipGraphLaunch(execs[v], stream));
+                    H(hipStreamSynchronize(stream));
+                    std::vector<uint64_t> actual(initial.size()), images(layers * 5 * words);
+                    H(hipMemcpy(actual.data(), journal, actual.size() * 8, hipMemcpyDeviceToHost));
+                    H(hipMemcpy(images.data(), prefix, images.size() * 8, hipMemcpyDeviceToHost));
+                    if (!order) {
+                        reference_journal = actual;
+                        reference_prefix = images;
+                    } else {
+                        assert(actual == reference_journal);
+                        assert(images == reference_prefix);
+                    }
+                    float journal_ms = 0, sweep_ms = 0;
+                    for (int l = 0; l < layers; ++l) {
+                        float elapsed;
+                        H(hipEventElapsedTime(&elapsed, before_journal[v][l], after_journal[v][l]));
+                        journal_ms += elapsed;
+                        H(hipEventElapsedTime(&elapsed, before_sweep[v][l], before_journal[v][l]));
+                        sweep_ms += elapsed;
+                    }
+                    if (trial >= 3) {
+                        journal_times[v].push_back(journal_ms);
+                        sweep_times[v].push_back(sweep_ms);
+                    }
+                }
+            }
+            printf("COLD chronological q=%d sweep_mib=%zu exact=1", q, sweep_mib);
+            for (int v = 0; v < 3; ++v) {
+                std::sort(journal_times[v].begin(), journal_times[v].end());
+                std::sort(sweep_times[v].begin(), sweep_times[v].end());
+                printf(" width%d_journal_ms=%.6f width%d_sweep_ms=%.6f", widths[v],
+                       journal_times[v][15], widths[v], sweep_times[v][15]);
+                H(hipGraphExecDestroy(execs[v]));
+                H(hipGraphDestroy(graphs[v]));
+            }
+            puts("");
+        }
+    for (int v = 0; v < 3; ++v)
+        for (int l = 0; l < layers; ++l) {
+            H(hipEventDestroy(before_sweep[v][l]));
+            H(hipEventDestroy(before_journal[v][l]));
+            H(hipEventDestroy(after_journal[v][l]));
+        }
+    H(hipFree(eviction));
     H(hipEventDestroy(begin));
     H(hipEventDestroy(end));
     H(hipStreamDestroy(stream));
