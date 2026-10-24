@@ -1,0 +1,550 @@
+{
+  "git_head": "5dfcf04a7cbce3728f39dd638843407c42d44872",
+  "git_status": "",
+  "started_utc": "2026-10-24T17:31:18.137604+00:00",
+  "finished_utc": "2026-10-24T17:38:39.935619+00:00",
+  "passed": true,
+  "gdb_exit": 0,
+  "headline_eligible": true,
+  "target_met": false,
+  "cases": [
+    {
+      "name": "warmup",
+      "begin": {
+        "monotonic_ns": 427592479938961,
+        "monotonic_raw_ns": 427592189001719,
+        "unix_ns": 1792863378471721156
+      },
+      "end": {
+        "monotonic_ns": 427594001782450,
+        "monotonic_raw_ns": 427593710845649,
+        "unix_ns": 1792863379993564965
+      },
+      "exit": 0
+    },
+    {
+      "name": "cold64k",
+      "begin": {
+        "monotonic_ns": 427594333306416,
+        "monotonic_raw_ns": 427594042369204,
+        "unix_ns": 1792863380325088591
+      },
+      "end": {
+        "monotonic_ns": 427728210573354,
+        "monotonic_raw_ns": 427727919636882,
+        "unix_ns": 1792863514202356329
+      },
+      "exit": 0
+    },
+    {
+      "name": "continued64k",
+      "begin": {
+        "monotonic_ns": 427728212494785,
+        "monotonic_raw_ns": 427727921556534,
+        "unix_ns": 1792863514204275030
+      },
+      "end": {
+        "monotonic_ns": 427732563831512,
+        "monotonic_raw_ns": 427732272894890,
+        "unix_ns": 1792863518555614247
+      },
+      "exit": 0
+    }
+  ],
+  "perf_cpu": {
+    "enabled": false,
+    "scope": null,
+    "timed_requests_instrumented": false
+  },
+  "profile_sdk": null,
+  "decode_draft_capture": null,
+  "draft_block_evidence": {
+    "config": [
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      },
+      {
+        "requested": 2,
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "qualified": 1,
+        "immutable_weights": 1
+      }
+    ],
+    "summary": [
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 3
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 56
+      },
+      {
+        "checkpoint": 5,
+        "effective": 2,
+        "q_cap": 3,
+        "forwards": 25
+      }
+    ],
+    "configured": true,
+    "executed": true,
+    "requested_but_not_executed": false
+  },
+  "hip_wait_policy_startup": [
+    {
+      "device": 0,
+      "previous": 1,
+      "requested": 4,
+      "actual": 4
+    }
+  ],
+  "directory": "/home/llm-server/.cache/ds41-runs/decode17-q3-seed-block2-confidence-replay4-normal-v1",
+  "configuration": {
+    "mode": "exact",
+    "spec_width_cap": 3,
+    "adaptive_width": 1,
+    "confidence_width": 1,
+    "draft_block_size": 2,
+    "reference_qat": 0,
+    "reference_linear": 1,
+    "input_rms": 0,
+    "minimum_probability_ratio": 1.0,
+    "acceptance_audit": false,
+    "freeze_experts": false,
+    "shared_paged_maps": 1,
+    "map_buckets": 1,
+    "engram_seed_read_ahead": 1,
+    "reserve_native_replacement": 0,
+    "normalize_route_frequency": 0,
+    "paged_attention_head_groups": 1,
+    "paged_attention_splits": 5,
+    "direct_paged_indexer": 1,
+    "draft_vocab_candidates": 1024,
+    "admitted_arena": 1,
+    "eager_replay": 1,
+    "fused_router": 1,
+    "hip_wait_mode": "blocking"
+  },
+  "provenance_matches": true,
+  "artifact_hashes": {
+    "results.json": "879872f6436008a1b69e6d31d629398c6f16af26019944e069c0fc7085ea799b",
+    "provenance.json": "df2b2ffd48ab77a9342de3063a3aa360598522bd98a4e2277af8b65f039a4222",
+    "gdb.log": "b7979434a06427fe89ba8ea7c4c3b1e9f97f8472decb38a23e8f71994498e4a8",
+    "power-policy.json": "23a8402e65e0cd575ff26a9140f66b51612a9dd0979991c71a8f9bf5374ee2c8"
+  },
+  "sha256_recorded": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "facdcc3244a9fd6e441fb10e02c3c3b2a944c2bfc7d7ae7e89110c0753cb1ce0",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "a1178aa95f1de5f0ee69bf027580ebfe60080c49d2c8cc5641a886aaee1b6f7d",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "539d981cf0f51307c980c8de3692b103e18c5b63359d87de8a5fb22bc0146147"
+  },
+  "current_hash_matches": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": true,
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": true
+  },
+  "swap_kb": {
+    "ready_proc_status": 0,
+    "final_proc_status": 0
+  },
+  "requests": [
+    {
+      "label": "warmup",
+      "actual_prompt_tokens": 12,
+      "prefilled_tokens": 12,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 8,
+      "prefill_tokens_per_s": 11.270780501549732,
+      "post_prefill_decode_tokens_per_s": 15.548645046645936,
+      "speculation_accept_rate": 1.0
+    },
+    {
+      "label": "cold64k",
+      "actual_prompt_tokens": 65536,
+      "prefilled_tokens": 65536,
+      "cached_prefix_tokens": 0,
+      "committed_output_tokens": 128,
+      "prefill_tokens_per_s": 518.9798738502595,
+      "post_prefill_decode_tokens_per_s": 16.75483845433317,
+      "speculation_accept_rate": 0.7553191489361702
+    },
+    {
+      "label": "continued64k",
+      "actual_prompt_tokens": 65672,
+      "prefilled_tokens": 9,
+      "cached_prefix_tokens": 65663,
+      "committed_output_tokens": 64,
+      "prefill_tokens_per_s": 11.006481594716888,
+      "post_prefill_decode_tokens_per_s": 17.944116893104333,
+      "speculation_accept_rate": 0.8444444444444444
+    }
+  ],
+  "timed_owner": {
+    "baseline_reclaim_grant": {
+      "optional_booked": 0,
+      "optional_physical": 0,
+      "reclaimed_before": 0,
+      "requested_bytes": 0,
+      "sequence": 0
+    },
+    "capacity_deferrals": 1,
+    "compact_published": 0,
+    "hot_bytes": 733224960,
+    "hot_versions": 38,
+    "load_failures": 0,
+    "native_replacement": {
+      "cancellations": 0,
+      "demotions": 0,
+      "intents": 0,
+      "loads": 0,
+      "publications": 0,
+      "refunds": 0
+    },
+    "optional_physical_bytes": 733224960,
+    "published": 39,
+    "steps": 24595
+  },
+  "ready_owner_snapshot_valid": false,
+  "timed_owner_snapshot_valid": true,
+  "terminal_replay": [
+    {
+      "captures": 9,
+      "replays": 69,
+      "warmups": 13,
+      "evictions": 13,
+      "key_misses": 13,
+      "fallbacks": 15,
+      "scope_eligible": 91,
+      "graph_nodes": 3837,
+      "hip_nodes_last": 5077,
+      "hip_nodes_max": 5077,
+      "hip_nodes_current": 0,
+      "hip_nodes_peak": 18281,
+      "live_execs_current": 0,
+      "live_execs_peak": 4,
+      "signature_bytes_current": 0,
+      "signature_bytes_peak": 2097492,
+      "signature_capacity_current": 0,
+      "signature_capacity_peak": 2097492,
+      "evicted_signatures_lru": 9,
+      "evicted_execs_lru": 6,
+      "evicted_signatures_range": 4,
+      "evicted_execs_range": 3,
+      "evicted_signatures_arena": 0,
+      "evicted_execs_arena": 0,
+      "evicted_signatures_provider": 0,
+      "evicted_execs_provider": 0,
+      "evicted_signatures_other": 0,
+      "evicted_execs_other": 0,
+      "last_fallback": "missing_resident_lease",
+      "last_eviction": "arena_retired"
+    }
+  ],
+  "power_policy": {
+    "monotonic_ns": 427288962599818,
+    "command": [
+      "powerprofilesctl",
+      "get"
+    ],
+    "exit": 0,
+    "stdout": "balanced\n",
+    "stderr": "",
+    "chassis_p_mode": "unknown; user requested unchanged",
+    "policy_changes_performed": false,
+    "scaling_governor": "powersave",
+    "energy_performance_preference": "balance_performance"
+  },
+  "native_summaries": [
+    {
+      "request": "1",
+      "start_pos": "12",
+      "steps": "3",
+      "generated": "7",
+      "proposed": "4",
+      "accepted": "4",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "427593548385219",
+      "end_monotonic_ns": "427593998232338",
+      "engram_read_ms_per_round": "0.430000",
+      "engram_wait_ms_per_round": "0.456333",
+      "full_set_ms_per_round": "1.609000",
+      "full_set_ex_wait_ms_per_round": "1.152667"
+    },
+    {
+      "request": "2",
+      "start_pos": "65536",
+      "steps": "56",
+      "generated": "127",
+      "proposed": "94",
+      "accepted": "71",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "427720626854035",
+      "end_monotonic_ns": "427728209639853",
+      "engram_read_ms_per_round": "3.725018",
+      "engram_wait_ms_per_round": "2.503268",
+      "full_set_ms_per_round": "3.047161",
+      "full_set_ex_wait_ms_per_round": "0.543893"
+    },
+    {
+      "request": "3",
+      "start_pos": "65672",
+      "steps": "25",
+      "generated": "63",
+      "proposed": "45",
+      "accepted": "38",
+      "ok": "1",
+      "stop_requested": "0",
+      "cancellation": "unknown",
+      "begin_monotonic_ns": "427729048237598",
+      "end_monotonic_ns": "427732563223541",
+      "engram_read_ms_per_round": "4.615480",
+      "engram_wait_ms_per_round": "0.972760",
+      "full_set_ms_per_round": "1.624160",
+      "full_set_ex_wait_ms_per_round": "0.651400"
+    }
+  ],
+  "replay_request_snapshots": [
+    {
+      "request": "1",
+      "available": "1",
+      "captures": "0",
+      "replays": "0",
+      "warmups": "0",
+      "evictions": "0",
+      "key_misses": "0",
+      "fallbacks": "15",
+      "scope_eligible": "0",
+      "graph_nodes": "0",
+      "hip_nodes_current": "0",
+      "live_execs_current": "0",
+      "signature_bytes_current": "0",
+      "signature_capacity_current": "0",
+      "evicted_signatures_lru": "0",
+      "evicted_execs_lru": "0",
+      "evicted_signatures_range": "0",
+      "evicted_execs_range": "0",
+      "evicted_signatures_arena": "0",
+      "evicted_execs_arena": "0",
+      "evicted_signatures_provider": "0",
+      "evicted_execs_provider": "0",
+      "evicted_signatures_other": "0",
+      "evicted_execs_other": "0",
+      "last_fallback": "missing_resident_lease",
+      "last_eviction": "none"
+    },
+    {
+      "request": "2",
+      "available": "1",
+      "captures": "4",
+      "replays": "47",
+      "warmups": "6",
+      "evictions": "2",
+      "key_misses": "6",
+      "fallbacks": "15",
+      "scope_eligible": "57",
+      "graph_nodes": "5326",
+      "hip_nodes_current": "18281",
+      "live_execs_current": "4",
+      "signature_bytes_current": "2095131",
+      "signature_capacity_current": "2095131",
+      "evicted_signatures_lru": "2",
+      "evicted_execs_lru": "0",
+      "evicted_signatures_range": "0",
+      "evicted_execs_range": "0",
+      "evicted_signatures_arena": "0",
+      "evicted_execs_arena": "0",
+      "evicted_signatures_provider": "0",
+      "evicted_execs_provider": "0",
+      "evicted_signatures_other": "0",
+      "evicted_execs_other": "0",
+      "last_fallback": "missing_resident_lease",
+      "last_eviction": "signature_or_generation"
+    },
+    {
+      "request": "3",
+      "available": "1",
+      "captures": "9",
+      "replays": "69",
+      "warmups": "13",
+      "evictions": "9",
+      "key_misses": "13",
+      "fallbacks": "15",
+      "scope_eligible": "91",
+      "graph_nodes": "3837",
+      "hip_nodes_current": "14189",
+      "live_execs_current": "3",
+      "signature_bytes_current": "1976913",
+      "signature_capacity_current": "1976913",
+      "evicted_signatures_lru": "9",
+      "evicted_execs_lru": "6",
+      "evicted_signatures_range": "0",
+      "evicted_execs_range": "0",
+      "evicted_signatures_arena": "0",
+      "evicted_execs_arena": "0",
+      "evicted_signatures_provider": "0",
+      "evicted_execs_provider": "0",
+      "evicted_signatures_other": "0",
+      "evicted_execs_other": "0",
+      "last_fallback": "missing_resident_lease",
+      "last_eviction": "signature_or_generation"
+    }
+  ],
+  "width_counts": [
+    {
+      "request": "1",
+      "q1": "1",
+      "q2": "0",
+      "q3": "2",
+      "q4": "0",
+      "q5": "0"
+    },
+    {
+      "request": "2",
+      "q1": "0",
+      "q2": "18",
+      "q3": "38",
+      "q4": "0",
+      "q5": "0"
+    },
+    {
+      "request": "3",
+      "q1": "1",
+      "q2": "3",
+      "q3": "21",
+      "q4": "0",
+      "q5": "0"
+    }
+  ],
+  "width_cost_ema": [
+    {
+      "request": "1",
+      "q1_ms": "unknown",
+      "q2_ms": "unknown",
+      "q3_ms": "unknown",
+      "q4_ms": "unknown",
+      "q5_ms": "unknown"
+    },
+    {
+      "request": "2",
+      "q1_ms": "unknown",
+      "q2_ms": "119.422050",
+      "q3_ms": "139.920792",
+      "q4_ms": "unknown",
+      "q5_ms": "unknown"
+    },
+    {
+      "request": "3",
+      "q1_ms": "unknown",
+      "q2_ms": "121.048790",
+      "q3_ms": "141.592072",
+      "q4_ms": "unknown",
+      "q5_ms": "unknown"
+    }
+  ],
+  "seed_summaries": [
+    {
+      "started": "3",
+      "reused": "3",
+      "mismatches": "0",
+      "failed": "0",
+      "cancelled": "0"
+    },
+    {
+      "started": "81",
+      "reused": "81",
+      "mismatches": "0",
+      "failed": "0",
+      "cancelled": "0"
+    }
+  ],
+  "request_replay_counter_deltas_include_prefill": [
+    {
+      "request": 1,
+      "captures": 0,
+      "replays": 0,
+      "warmups": 0,
+      "evictions": 0,
+      "key_misses": 0,
+      "fallbacks": 15,
+      "scope_eligible": 0,
+      "evicted_signatures_lru": 0,
+      "evicted_execs_lru": 0,
+      "evicted_signatures_range": 0,
+      "evicted_execs_range": 0,
+      "evicted_signatures_arena": 0,
+      "evicted_execs_arena": 0,
+      "evicted_signatures_provider": 0,
+      "evicted_execs_provider": 0,
+      "evicted_signatures_other": 0,
+      "evicted_execs_other": 0
+    },
+    {
+      "request": 2,
+      "captures": 4,
+      "replays": 47,
+      "warmups": 6,
+      "evictions": 2,
+      "key_misses": 6,
+      "fallbacks": 0,
+      "scope_eligible": 57,
+      "evicted_signatures_lru": 2,
+      "evicted_execs_lru": 0,
+      "evicted_signatures_range": 0,
+      "evicted_execs_range": 0,
+      "evicted_signatures_arena": 0,
+      "evicted_execs_arena": 0,
+      "evicted_signatures_provider": 0,
+      "evicted_execs_provider": 0,
+      "evicted_signatures_other": 0,
+      "evicted_execs_other": 0
+    },
+    {
+      "request": 3,
+      "captures": 5,
+      "replays": 22,
+      "warmups": 7,
+      "evictions": 7,
+      "key_misses": 7,
+      "fallbacks": 0,
+      "scope_eligible": 34,
+      "evicted_signatures_lru": 7,
+      "evicted_execs_lru": 6,
+      "evicted_signatures_range": 0,
+      "evicted_execs_range": 0,
+      "evicted_signatures_arena": 0,
+      "evicted_execs_arena": 0,
+      "evicted_signatures_provider": 0,
+      "evicted_execs_provider": 0,
+      "evicted_signatures_other": 0,
+      "evicted_execs_other": 0
+    }
+  ],
+  "admission_lines": [
+    "[ds41-execution-plan] floor=12099760128 pool=467173376 prefill_rows=4096 prefill_native=7291781120 prefill_host=247406592 prefill_metadata=263688192 shared_hc=315265024 verifier=1821138944 mtp=350609408 engram=520192 opaque=1073741824 replay_opaque=268435456",
+    "[ds41-workspace] mandatory bank=12799676416B opaque_ordinary=1073741824B opaque_replay=268435456B opaque_total=1342177280B INSIDE bank; coverage=51/63; Stager/Decode audit pending; quality_parent=0 (default separate), session/MTP permanent buckets separate"
+  ]
+}
