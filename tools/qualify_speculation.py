@@ -109,11 +109,13 @@ def request_replay_snapshots(log):
             'valid':not errors,'errors':errors,'snapshots':rows}
 
 
-def draft_block_profile_supported(spec_width, adaptive_width, confidence_width, ratio):
-    return spec_width == 3 and adaptive_width == confidence_width and ratio == 1.0
+def draft_block_profile_supported(spec_width, adaptive_width, confidence_width, ratio, requested=0):
+    return ratio == 1.0 and (
+        (spec_width == 3 and adaptive_width == confidence_width) or
+        (spec_width == 4 and requested == 3 and adaptive_width == confidence_width == 1))
 
 
-def draft_block_evidence(log, requested):
+def draft_block_evidence(log, requested, expected_q_cap=3):
     """Parse complete config/terminal rows; a flag alone is not execution."""
     rows = {}
     for tag, fields in [('config', ('requested','checkpoint','effective','q_cap','qualified','immutable_weights')),
@@ -128,9 +130,9 @@ def draft_block_evidence(log, requested):
                 rows[tag].append({k:int(values[k]) for k in fields})
     configured = bool(requested and rows['config']) and all(
         r['requested']==requested and r['checkpoint']==5 and r['effective']==requested and
-        r['q_cap']==3 and r['qualified']==1 and r['immutable_weights']==1 for r in rows['config'])
+        r['q_cap']==expected_q_cap and r['qualified']==1 and r['immutable_weights']==1 for r in rows['config'])
     executed = bool(configured and rows['summary']) and all(
-        r['checkpoint']==5 and r['effective']==requested and r['q_cap']==3 for r in rows['summary']) and any(
+        r['checkpoint']==5 and r['effective']==requested and r['q_cap']==expected_q_cap for r in rows['summary']) and any(
         r['forwards']>0 for r in rows['summary'])
     return {'config':rows['config'], 'summary':rows['summary'], 'configured':configured,
             'executed':executed, 'requested_but_not_executed':bool(requested and not executed)}
@@ -242,8 +244,8 @@ def main():
         parser.error('--eager-replay requires --admitted-arena 1')
     if args.draft_block_size and not draft_block_profile_supported(
             args.spec_width, args.adaptive_width, args.confidence_width,
-            args.minimum_probability_ratio):
-        parser.error('--draft-block-size requires width3, adaptive/confidence both off or both on, and strict ratio1')
+            args.minimum_probability_ratio, args.draft_block_size):
+        parser.error('--draft-block-size requires strict ratio1 and width3 with paired adaptive/confidence, or block3/width4 with both on')
     out = args.output.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out/'provenance.json').exists():
@@ -477,7 +479,7 @@ def main():
                 warmup=[{'role':'user','content':'Explain why inference servers reuse cached state.'}]
                 run('warmup',warmup,8,1)
                 if args.draft_block_size and not draft_block_evidence(
-                        (out/'gdb.log').read_text(errors='replace'),args.draft_block_size)['configured']:
+                        (out/'gdb.log').read_text(errors='replace'),args.draft_block_size,args.spec_width)['configured']:
                     raise RuntimeError('requested draft block was not configured during warmup')
                 corpus = args.prompt_file.read_text() if args.prompt_file else (
                     'This is a systems engineering notebook. Memory ownership, asynchronous disk reads, '
@@ -655,7 +657,7 @@ def main():
                 record['executed_eager_replays_observed']=sum(row['replays'] for row in replay_rows)
                 record['replay_requested_but_not_executed']=bool(args.eager_replay and not record['executed_eager_replays_observed'])
                 record['draft_block_evidence']=draft_block_evidence(
-                    (out/'gdb.log').read_text(errors='replace'),args.draft_block_size)
+                    (out/'gdb.log').read_text(errors='replace'),args.draft_block_size,args.spec_width)
                 record['draft_block_requested_but_not_executed']=record['draft_block_evidence']['requested_but_not_executed']
                 if record['gdb_exit'] != 0 or record.get('forced_shutdown'):
                     raise RuntimeError('unclean server shutdown; inspect gdb.log')
