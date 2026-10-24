@@ -9,3 +9,30 @@ Executed standalone overlay fixture under the campaign flock, linking stable nat
 Artifacts: `/home/llm-server/.cache/ds41-runs/replay-stats17/{build.log,run.log,build.py}`. Initial compile succeeded; standalone link initially lacked direct HIPBLAS dependencies and was corrected before execution. No production binary was changed by the screen. Maintained reproduction: build `ds41-gpu-eager-replay`, then run it through `tools/run_gpu_test.py` under the shared flock. Three CPU optional-reporting tests also pass.
 
 No production full-model node/signature counts are established by this synthetic fixture. No cache-capacity increase or performance claim is made. Any larger cache must preserve existing aggregate bounds or explicitly price additional replay ownership before changing them.
+
+## Integrated validation
+
+The coordinated native build at `dc17d45` rebuilt the server and all selected
+statistics consumers. The maintained replay GPU fixture passed, including real
+7,000-node captures, exact resource counts, changed inputs, mixed codecs and
+journals, third-variant LRU eviction, range invalidation and clean teardown.
+The two-graph production-scale case held 11,895,488 metadata bytes and used
+12,894,096 of the 16,777,216-byte capacity. Peak captured HIP nodes were 14,000;
+terminal current nodes and signatures returned to zero. Deliberately denied
+fixture paths account for its two expected fallbacks. These are synthetic
+fixture figures, not actual full-model graph sizes.
+
+The maintained paged DSpark session also passed for both fixed B2 and paired
+confidence B2. It checks once-only width/cost reporting after both HTTP-style
+retirement and legacy finish, alongside acceptance/rejection, continuation,
+cancellation and slot isolation. No capacity, numerical policy or default
+serving profile changed in this diagnostics build.
+
+Logs are under `~/.cache/ds41-runs/`:
+`replay-stats-width-integrated-build.log`, `replay-stats-integrated.log`,
+`width-retirement-fixed-integrated.log` and
+`width-retirement-paired-integrated.log`.
+
+The next capacity experiment must explicitly price any larger replay quota.
+The existing 1 GiB platform opaque reservation is retained for its original
+consumers; it is not evidence of unused memory available to expand this cache.

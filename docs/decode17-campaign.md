@@ -26,8 +26,8 @@ All 78 captured rounds passed identity/shape checks. Head-only replay recovered
 proposals and scalar confidence without loading the target; independent CPU and
 production confidence differed by less than 1e-7. The [causal controller analysis](measurements/confidence-controller-captured-2026-10-24/README.md)
 suggests about 3% conditional continued gain but cost-sensitive cold behavior.
-These fixed-state scenarios are not trajectory TPS. The next bounded check
-compares block sizes on actual captured states before another full target load.
+These fixed-state scenarios are not trajectory TPS. The subsequent bounded block-size check favored block two for cold decode;
+see the [same-state comparison](mtp-current-phase-block-screen.md).
 The existing paired confidence controller has since completed normal
 qualification: **516.448 prefill / 15.805 cold / 18.579 continued TPS**.
 It did not improve the joint result. Cold rounds were about 5% faster but
