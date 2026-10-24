@@ -122,6 +122,12 @@ void check_large_signatures(ggml_backend_t backend,const std::shared_ptr<PinnedO
   }
   assert(hipEventDestroy(start)==hipSuccess);assert(hipEventDestroy(stop)==hipSuccess);
  }
+ auto resource_stats=stats();
+ assert(resource_stats.live_execs_current==2 && resource_stats.hip_nodes_current<=16384);
+ printf("RESOURCE replay HIP_nodes_last=%llu current=%llu peak=%llu live_execs=%llu signature_bytes=%llu signature_capacity=%llu\n",
+   (unsigned long long)resource_stats.hip_nodes_last,(unsigned long long)resource_stats.hip_nodes_current,
+   (unsigned long long)resource_stats.hip_nodes_peak,(unsigned long long)resource_stats.live_execs_current,
+   (unsigned long long)resource_stats.signature_bytes_current,(unsigned long long)resource_stats.signature_capacity_current);
  printf("PASS two production-scale graphs nodes=%d each held_metadata=%zu active_metadata=%zu capacity=%zu four exact replays without churn\n",nodes,held,metadata->upstream_used(),metadata->capacity());
 }
 
@@ -301,6 +307,28 @@ int main() {
   }
   auto after=stats();assert(after.captures==filled.captures && after.warmups==filled.warmups && after.evictions==filled.evictions && after.key_misses==filled.key_misses);
   puts("PASS two independent graph owners alternating inputs: two captures, eight exact replays, no cache churn");
+  assert(after.live_execs_current==2 && after.live_execs_peak==2);
+  assert(after.hip_nodes_current>0 && after.hip_nodes_current<=16384);
+  assert(after.hip_nodes_peak>=after.hip_nodes_current && after.hip_nodes_last>0);
+  assert(after.signature_bytes_current>0 && after.signature_bytes_current<=after.signature_capacity_current);
+  assert(after.signature_capacity_peak<=(size_t(8)<<20));
+  Graph third(backend,3);third.upload(17);
+  auto prior=stats();assert(compute(third,true));auto warmed=stats();
+  assert(warmed.evicted_signatures_lru==prior.evicted_signatures_lru+1);
+  assert(warmed.evicted_execs_lru==prior.evicted_execs_lru+1);
+  assert(compute(third,true));third.read(backend);auto captured=stats();
+  assert(captured.live_execs_current==2 && captured.hip_nodes_current>0);
+  assert(captured.signature_bytes_peak>=captured.signature_bytes_current);
+  a.invalidate(backend);auto cleared=stats();
+  assert(cleared.evicted_signatures_range==captured.evicted_signatures_range+2);
+  assert(cleared.evicted_execs_range==captured.evicted_execs_range+2);
+  assert(cleared.live_execs_current==0 && cleared.hip_nodes_current==0);
+  assert(cleared.signature_bytes_current==0 && cleared.signature_capacity_current==0);
+  assert(cleared.hip_nodes_peak==captured.hip_nodes_peak);
+  printf("PASS replay allocation stats HIP_nodes_last=%llu peak=%llu signature_bytes_peak=%llu signature_capacity_peak=%llu LRU/range distinguish signatures and execs\n",
+      (unsigned long long)cleared.hip_nodes_last,(unsigned long long)cleared.hip_nodes_peak,
+      (unsigned long long)cleared.signature_bytes_peak,(unsigned long long)cleared.signature_capacity_peak);
+
  }
  check_large_signatures(backend,metadata);
  check_dynamic_roster(backend);

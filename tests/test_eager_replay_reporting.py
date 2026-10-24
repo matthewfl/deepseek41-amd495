@@ -27,3 +27,15 @@ class ReplayEvidenceTest(unittest.TestCase):
                   'evictions=0 key_misses=1 fallbacks=0 scope_eligible=3 graph_nodes=2')
         rows = eager_replay_summaries(prefix.format(0) + '\n' + prefix.format(5))
         self.assertEqual([row['replays'] for row in rows], [0, 5])
+
+    def test_optional_resource_counters_preserve_old_required_contract(self):
+        line = ('[cuda-eager-replay-summary] captures=1 replays=2 warmups=1 '
+                'evictions=3 key_misses=4 fallbacks=0 scope_eligible=4 graph_nodes=5 '
+                'hip_nodes_current=9 signature_capacity_peak=100 evicted_execs_range=2 '
+                'live_execs_current=bad')
+        row=eager_replay_summaries(line)[0]
+        self.assertEqual(row['hip_nodes_current'],9)
+        self.assertEqual(row['signature_capacity_peak'],100)
+        self.assertEqual(row['evicted_execs_range'],2)
+        self.assertNotIn('live_execs_current',row)
+        self.assertEqual(eager_replay_summaries(line.replace('captures=1 ',' captures=bad ')),[])

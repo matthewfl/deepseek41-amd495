@@ -817,12 +817,52 @@ struct ggml_cuda_eager_replay_state {
     static constexpr size_t cache_entries=2, max_total_nodes=cache_entries*max_nodes;
     struct AtomicStats {
         std::atomic<uint64_t> captures{0},replays{0},warmups{0},evictions{0},key_misses{0},fallbacks{0},scope_eligible{0},graph_nodes{0};
+        std::atomic<uint64_t> hip_nodes_last{0};
+        std::atomic<uint64_t> hip_nodes_max{0};
+        std::atomic<uint64_t> hip_nodes_current{0};
+        std::atomic<uint64_t> hip_nodes_peak{0};
+        std::atomic<uint64_t> live_execs_current{0};
+        std::atomic<uint64_t> live_execs_peak{0};
+        std::atomic<uint64_t> signature_bytes_current{0};
+        std::atomic<uint64_t> signature_bytes_peak{0};
+        std::atomic<uint64_t> signature_capacity_current{0};
+        std::atomic<uint64_t> signature_capacity_peak{0};
+        std::atomic<uint64_t> evicted_signatures_lru{0};
+        std::atomic<uint64_t> evicted_execs_lru{0};
+        std::atomic<uint64_t> evicted_signatures_range{0};
+        std::atomic<uint64_t> evicted_execs_range{0};
+        std::atomic<uint64_t> evicted_signatures_arena{0};
+        std::atomic<uint64_t> evicted_execs_arena{0};
+        std::atomic<uint64_t> evicted_signatures_provider{0};
+        std::atomic<uint64_t> evicted_execs_provider{0};
+        std::atomic<uint64_t> evicted_signatures_other{0};
+        std::atomic<uint64_t> evicted_execs_other{0};
         std::atomic<const char *> last_fallback{"none"},last_eviction{"none"};
         ggml_cuda_eager_replay_stats snapshot() const {
             ggml_cuda_eager_replay_stats out;
             out.captures=captures.load();out.replays=replays.load();out.warmups=warmups.load();
             out.evictions=evictions.load();out.key_misses=key_misses.load();out.fallbacks=fallbacks.load();
             out.scope_eligible=scope_eligible.load();out.graph_nodes=graph_nodes.load();
+            out.hip_nodes_last=hip_nodes_last.load();
+            out.hip_nodes_max=hip_nodes_max.load();
+            out.hip_nodes_current=hip_nodes_current.load();
+            out.hip_nodes_peak=hip_nodes_peak.load();
+            out.live_execs_current=live_execs_current.load();
+            out.live_execs_peak=live_execs_peak.load();
+            out.signature_bytes_current=signature_bytes_current.load();
+            out.signature_bytes_peak=signature_bytes_peak.load();
+            out.signature_capacity_current=signature_capacity_current.load();
+            out.signature_capacity_peak=signature_capacity_peak.load();
+            out.evicted_signatures_lru=evicted_signatures_lru.load();
+            out.evicted_execs_lru=evicted_execs_lru.load();
+            out.evicted_signatures_range=evicted_signatures_range.load();
+            out.evicted_execs_range=evicted_execs_range.load();
+            out.evicted_signatures_arena=evicted_signatures_arena.load();
+            out.evicted_execs_arena=evicted_execs_arena.load();
+            out.evicted_signatures_provider=evicted_signatures_provider.load();
+            out.evicted_execs_provider=evicted_execs_provider.load();
+            out.evicted_signatures_other=evicted_signatures_other.load();
+            out.evicted_execs_other=evicted_execs_other.load();
             out.last_fallback=last_fallback.load();out.last_eviction=last_eviction.load();return out;
         }
     } stats;
@@ -847,19 +887,42 @@ struct ggml_cuda_eager_replay_state {
         for(const auto &entry:entries)if(entry.exec)return;
         opaque_permit.reset();
     }
-    size_t clear_entry(Entry &entry) {
+    enum class Eviction { lru, range, arena, provider, other };
+    void refresh_sizes() {
+        uint64_t nodes=0,execs=0,bytes=0,capacity=0;
+        for(const auto &entry:entries) {
+            nodes+=entry.captured_nodes;execs+=entry.exec!=nullptr;
+            bytes+=entry.signature.size();capacity+=entry.signature.capacity();
+        }
+        stats.hip_nodes_current=nodes;stats.live_execs_current=execs;
+        stats.signature_bytes_current=bytes;stats.signature_capacity_current=capacity;
+        // Mutations are serialized by the backend owner; readers only load atomics.
+        stats.hip_nodes_peak=std::max(stats.hip_nodes_peak.load(),nodes);
+        stats.live_execs_peak=std::max(stats.live_execs_peak.load(),execs);
+        stats.signature_bytes_peak=std::max(stats.signature_bytes_peak.load(),bytes);
+        stats.signature_capacity_peak=std::max(stats.signature_capacity_peak.load(),capacity);
+    }
+    size_t clear_entry(Entry &entry,Eviction reason=Eviction::other) {
+        const bool had_exec=entry.exec!=nullptr,occupied=!entry.signature.empty();
+        switch(reason) {
+            case Eviction::lru: stats.evicted_signatures_lru+=occupied;stats.evicted_execs_lru+=had_exec;break;
+            case Eviction::range: stats.evicted_signatures_range+=occupied;stats.evicted_execs_range+=had_exec;break;
+            case Eviction::arena: stats.evicted_signatures_arena+=occupied;stats.evicted_execs_arena+=had_exec;break;
+            case Eviction::provider: stats.evicted_signatures_provider+=occupied;stats.evicted_execs_provider+=had_exec;break;
+            case Eviction::other: stats.evicted_signatures_other+=occupied;stats.evicted_execs_other+=had_exec;break;
+        }
+
         if(entry.exec) {CUDA_CHECK(cudaGraphExecDestroy(entry.exec));entry.exec=nullptr;}
         if(entry.graph) {CUDA_CHECK(cudaGraphDestroy(entry.graph));entry.graph=nullptr;}
-        const bool occupied=!entry.signature.empty();
         if(occupied)++stats.evictions;
         // Release capacity too: total signature metadata is <=8MiB across
         // both slots, not 8MiB per previously largest resident variant.
         {decltype(entry.signature) empty(entry.signature.get_allocator());entry.signature.swap(empty);}
         entry.generation=entry.last_use=entry.captured_nodes=0;
-        release_unused_opaque();return occupied?1:0;
+        release_unused_opaque();refresh_sizes();return occupied?1:0;
     }
     bool empty() const {for(const auto &entry:entries)if(!entry.signature.empty())return false;return true;}
-    size_t clear() {size_t n=0;for(auto &entry:entries)n+=clear_entry(entry);return n;}
+    size_t clear(Eviction reason=Eviction::other) {size_t n=0;for(auto &entry:entries)n+=clear_entry(entry,reason);return n;}
     ~ggml_cuda_eager_replay_state(){clear();}
 };
 #endif
@@ -890,7 +953,7 @@ struct ggml_cuda_pool_leg : public ggml_cuda_pool {
     std::weak_ptr<ggml_cuda_eager_replay_state> replay_owner;
     void retire_replay() {
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
-        if(auto owner=replay_owner.lock()) {owner->clear();owner->stats.last_eviction="arena_retired";}
+        if(auto owner=replay_owner.lock()) {owner->clear(ggml_cuda_eager_replay_state::Eviction::arena);owner->stats.last_eviction="arena_retired";}
 #endif
         ++arena_generation;
     }
@@ -1375,12 +1438,33 @@ ggml_backend_cuda_context::~ggml_backend_cuda_context() {
     if(eager_replay) {
         ggml_cuda_set_device(device);CUDA_CHECK(cudaStreamSynchronize(stream()));
         const auto s=eager_replay->stats.snapshot();
-        std::fprintf(stderr,"[cuda-eager-replay-summary] device=%d captures=%llu replays=%llu warmups=%llu evictions=%llu key_misses=%llu fallbacks=%llu scope_eligible=%llu graph_nodes=%llu last_fallback=%s last_eviction=%s\n",
+        std::fprintf(stderr,"[cuda-eager-replay-summary] device=%d captures=%llu replays=%llu warmups=%llu evictions=%llu key_misses=%llu fallbacks=%llu scope_eligible=%llu graph_nodes=%llu last_fallback=%s last_eviction=%s",
             device,(unsigned long long)s.captures,(unsigned long long)s.replays,
             (unsigned long long)s.warmups,(unsigned long long)s.evictions,
             (unsigned long long)s.key_misses,(unsigned long long)s.fallbacks,
             (unsigned long long)s.scope_eligible,(unsigned long long)s.graph_nodes,
             s.last_fallback,s.last_eviction);
+        std::fprintf(stderr," hip_nodes_last=%llu",(unsigned long long)s.hip_nodes_last);
+        std::fprintf(stderr," hip_nodes_max=%llu",(unsigned long long)s.hip_nodes_max);
+        std::fprintf(stderr," hip_nodes_current=%llu",(unsigned long long)s.hip_nodes_current);
+        std::fprintf(stderr," hip_nodes_peak=%llu",(unsigned long long)s.hip_nodes_peak);
+        std::fprintf(stderr," live_execs_current=%llu",(unsigned long long)s.live_execs_current);
+        std::fprintf(stderr," live_execs_peak=%llu",(unsigned long long)s.live_execs_peak);
+        std::fprintf(stderr," signature_bytes_current=%llu",(unsigned long long)s.signature_bytes_current);
+        std::fprintf(stderr," signature_bytes_peak=%llu",(unsigned long long)s.signature_bytes_peak);
+        std::fprintf(stderr," signature_capacity_current=%llu",(unsigned long long)s.signature_capacity_current);
+        std::fprintf(stderr," signature_capacity_peak=%llu",(unsigned long long)s.signature_capacity_peak);
+        std::fprintf(stderr," evicted_signatures_lru=%llu",(unsigned long long)s.evicted_signatures_lru);
+        std::fprintf(stderr," evicted_execs_lru=%llu",(unsigned long long)s.evicted_execs_lru);
+        std::fprintf(stderr," evicted_signatures_range=%llu",(unsigned long long)s.evicted_signatures_range);
+        std::fprintf(stderr," evicted_execs_range=%llu",(unsigned long long)s.evicted_execs_range);
+        std::fprintf(stderr," evicted_signatures_arena=%llu",(unsigned long long)s.evicted_signatures_arena);
+        std::fprintf(stderr," evicted_execs_arena=%llu",(unsigned long long)s.evicted_execs_arena);
+        std::fprintf(stderr," evicted_signatures_provider=%llu",(unsigned long long)s.evicted_signatures_provider);
+        std::fprintf(stderr," evicted_execs_provider=%llu",(unsigned long long)s.evicted_execs_provider);
+        std::fprintf(stderr," evicted_signatures_other=%llu",(unsigned long long)s.evicted_signatures_other);
+        std::fprintf(stderr," evicted_execs_other=%llu",(unsigned long long)s.evicted_execs_other);
+        std::fputc('\n',stderr);
         std::atomic_store(&eager_replay,std::shared_ptr<ggml_cuda_eager_replay_state>{});
     }
 #endif
@@ -7335,7 +7419,7 @@ extern "C" size_t ggml_backend_cuda_graph_invalidate_range(
     auto *ctx=static_cast<ggml_backend_cuda_context *>(backend->context);
     if(!ctx->eager_replay || ctx->eager_replay->empty()) return 0;
     ggml_backend_synchronize(backend);
-    const size_t erased=ctx->eager_replay->clear(); // Conservative bounded-cache invalidation.
+    const size_t erased=ctx->eager_replay->clear(ggml_cuda_eager_replay_state::Eviction::range); // Conservative bounded-cache invalidation.
     ctx->eager_replay->stats.last_eviction="range_invalidated";
     return erased;
 #elif defined(USE_CUDA_GRAPH)
@@ -7423,7 +7507,7 @@ bool ggml_backend_cuda_set_expert_demand_provider(ggml_backend_t backend,
     auto *ctx = static_cast<ggml_backend_cuda_context *>(backend->context);
     ggml_backend_synchronize(backend);
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
-    if(ctx->eager_replay) ctx->eager_replay->clear();
+    if(ctx->eager_replay) ctx->eager_replay->clear(ggml_cuda_eager_replay_state::Eviction::provider);
 #endif
     ctx->expert_demand = std::move(provider);
     return true;
@@ -7993,7 +8077,7 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     }
     const auto provider=ggml_cuda_workspace_devices[ctx.device].provider_snapshot();
     if(!provider || provider!=state.provider || provider!=pool->eager_budget->provider()) {
-        state.clear();state.fallback("provider_changed");return false;
+        state.clear(ggml_cuda_eager_replay_state::Eviction::provider);state.fallback("provider_changed");return false;
     }
     cudaStreamCaptureStatus status;
     if(cudaStreamIsCapturing(ctx.stream(),&status)!=cudaSuccess || status!=cudaStreamCaptureStatusNone) {
@@ -8031,7 +8115,7 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
         if(other_capacity>state.max_signature || required>state.max_signature-other_capacity) {
             state.fallback("total_signature_limit");return false;
         }
-        state.clear_entry(*selected);state.stats.last_eviction="signature_or_generation";
+        state.clear_entry(*selected,ggml_cuda_eager_replay_state::Eviction::lru);state.stats.last_eviction="signature_or_generation";
         try {
             selected->signature.reserve(required);
             if(selected->signature.capacity()>state.max_signature-other_capacity) {
@@ -8043,6 +8127,7 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
             })) {state.clear_entry(*selected);state.fallback("signature_limit");return false;}
         } catch(...) {state.clear_entry(*selected);state.fallback("signature_admission");return false;}
     }
+    if(!hit)state.refresh_sizes();
     auto &entry=*selected;
     entry.last_use=++state.counter;
     if(!hit) {
@@ -8098,7 +8183,9 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     size_t nodes=0;
     size_t other_nodes=0;
     for(const auto &other:state.entries)if(&other!=&entry)other_nodes+=other.captured_nodes;
-    if(cudaGraphGetNodes(captured,nullptr,&nodes)!=cudaSuccess || nodes>state.max_nodes ||
+    const auto node_query=cudaGraphGetNodes(captured,nullptr,&nodes);
+    if(node_query==cudaSuccess) {state.stats.hip_nodes_last=nodes;state.stats.hip_nodes_max=std::max(state.stats.hip_nodes_max.load(),uint64_t(nodes));}
+    if(node_query!=cudaSuccess || nodes>state.max_nodes ||
        nodes>state.max_total_nodes-other_nodes) {
         CUDA_CHECK(cudaGraphDestroy(captured));state.release_unused_opaque();state.fallback("captured_node_limit");return false;
     }
@@ -8107,7 +8194,7 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
         if(exec)CUDA_CHECK(cudaGraphExecDestroy(exec));
         CUDA_CHECK(cudaGraphDestroy(captured));state.release_unused_opaque();state.fallback("instantiate_failed");return false;
     }
-    entry.graph=captured;entry.exec=exec;entry.captured_nodes=nodes;
+    entry.graph=captured;entry.exec=exec;entry.captured_nodes=nodes;state.refresh_sizes();
     ++state.stats.captures;
     CUDA_CHECK(cudaGraphLaunch(exec,ctx.stream()));
     return true;
@@ -8131,7 +8218,7 @@ bool ggml_backend_cuda_eager_replay_begin(ggml_backend_t backend,ggml_cgraph *gr
         }
         auto &state=*ctx->eager_replay;
         if(state.provider!=provider && !state.armed_graph) {
-            state.clear();state.provider=std::move(provider);state.stats.last_eviction="provider_changed";
+            state.clear(ggml_cuda_eager_replay_state::Eviction::provider);state.provider=std::move(provider);state.stats.last_eviction="provider_changed";
         }
         if(state.armed_graph || state.in_compute) {state.fallback("nested_scope");return false;}
         if(!resident_lease) {state.fallback("missing_resident_lease");return false;}

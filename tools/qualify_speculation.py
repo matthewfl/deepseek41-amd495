@@ -57,6 +57,10 @@ def eager_replay_summaries(log):
         if not all(fields.get(k, '').isdigit() for k in required):
             continue
         row = {k: int(fields[k]) for k in required}
+        # New resource/reason counters are optional for older native builds.
+        for key, value in fields.items():
+            if key.startswith(('hip_nodes_', 'live_execs_', 'signature_', 'evicted_')) and value.isdigit():
+                row[key] = int(value)
         for key in ('last_fallback', 'last_eviction'):
             if key in fields:
                 row[key] = fields[key][:128]
