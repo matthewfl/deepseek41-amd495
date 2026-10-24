@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build/run bounded map CPU and actual upload screens against an existing native build."""
-import argparse, fcntl, pathlib, subprocess
+from gpu_lock import exclusive_gpu
+import argparse, pathlib, subprocess
 p=argparse.ArgumentParser();p.add_argument('--build',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args()
 r=pathlib.Path(__file__).resolve().parents[1]; b=a.build.resolve();o=a.output.resolve();o.mkdir(parents=True,exist_ok=True)
 base=['g++','-std=c++17','-O3','-DLUCE_DS4_PLAN_ONLY','-I'+str(r/'runtime/src')]
 cache=str(r/'runtime/src/deepseek4/deepseek4_paged_cache.cpp')
-with open('/home/llm-server/.cache/ds41-gpu.lock','w') as lock:
- fcntl.flock(lock,fcntl.LOCK_EX)
+with exclusive_gpu():
  subprocess.run(base+[str(r/'tests/runtime/check_shared_map_ranges.cpp'),cache,'-o',str(o/'ranges')],check=True)
  subprocess.run([str(o/'ranges')],check=True)
  libs=b/'runtime/deps/llama.cpp/ggml/src'

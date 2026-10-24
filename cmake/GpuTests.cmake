@@ -46,7 +46,7 @@ ds41_gpu_fixture(ds41-gpu-draft-shortlist-confidence tests/runtime/check_draft_s
 ds41_gpu_fixture(ds41-gpu-paged-dspark-session tests/runtime/check_paged_dspark_session.cpp)
 add_test(NAME ds41-gpu-paged-dspark-q4-block3 COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-dspark-session>")
-set_tests_properties(ds41-gpu-paged-dspark-q4-block3 PROPERTIES LABELS gpu TIMEOUT 600
+set_tests_properties(ds41-gpu-paged-dspark-q4-block3 PROPERTIES LABELS gpu TIMEOUT 600 SKIP_RETURN_CODE 77
     ENVIRONMENT "DS41_DRAFT_BLOCK_VALIDATION=3;DS41_DRAFT_CONFIDENCE_VALIDATION=1;DS41_DRAFT_QCAP_VALIDATION=4")
 # Keep fixed and paired B3/qcap4 serving profiles independently runnable.
 add_test(NAME ds41-gpu-paged-dspark-q4-block3-fixed COMMAND ${Python3_EXECUTABLE}
@@ -65,7 +65,7 @@ endforeach()
 ds41_gpu_fixture(ds41-gpu-paged-mtp-target tests/runtime/check_paged_mtp_target.cpp)
 add_test(NAME ds41-gpu-paged-engram-prefix COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
-set_tests_properties(ds41-gpu-paged-engram-prefix PROPERTIES LABELS gpu TIMEOUT 600
+set_tests_properties(ds41-gpu-paged-engram-prefix PROPERTIES LABELS gpu TIMEOUT 600 SKIP_RETURN_CODE 77
     ENVIRONMENT "DS41_ENGRAM_PREFIX_TEST=1")
 add_test(NAME ds41-gpu-paged-mtp-target-64k COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
@@ -168,3 +168,7 @@ add_test(NAME ds41-gpu-verification-map-bucket-topology COMMAND ${Python3_EXECUT
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-verification-topology>")
 set_tests_properties(ds41-gpu-verification-map-bucket-topology PROPERTIES LABELS gpu TIMEOUT 600
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PAGED_MAP_BUCKET_TEST=1")
+
+# Correctness checks belong to the opt-in GPU test suite, not benchmark builds.
+ds41_gpu_fixture(ds41-gpu-static-norm-mirror tests/runtime/check_static_norm_mirror.cpp)
+ds41_gpu_fixture(ds41-check-vocab-batched tests/runtime/check_vocab_batched.cpp)

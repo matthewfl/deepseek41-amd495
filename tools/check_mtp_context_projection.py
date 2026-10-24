@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and run the selected-weight projection diagnostic under the GPU flock."""
 import argparse
+from gpu_lock import exclusive_gpu
 import pathlib
 import subprocess
 
@@ -19,7 +20,7 @@ for include in ["runtime/src/deepseek4", "third_party/nlohmann/include", "runtim
 for directory in [lib, lib / "ggml-hip"]:
     cmd.extend(["-L" + str(directory), "-Wl,-rpath," + str(directory)])
 cmd.extend(["-lggml", "-lggml-base", "-lggml-hip", "-o", str(a.output.resolve() / "screen")])
-lock = ["flock", "/home/llm-server/.cache/ds41-gpu.lock"]
-subprocess.run(lock + cmd, check=True)
-with (a.output / "result.json").open("w") as result, (a.output / "run.log").open("w") as log:
-    subprocess.run(lock + [str(a.output.resolve() / "screen"), str(a.model.resolve()), str(a.capture.resolve())], stdout=result, stderr=log, check=True)
+with exclusive_gpu():
+    subprocess.run(cmd, check=True)
+    with (a.output / "result.json").open("w") as result, (a.output / "run.log").open("w") as log:
+        subprocess.run([str(a.output.resolve() / "screen"), str(a.model.resolve()), str(a.capture.resolve())], stdout=result, stderr=log, check=True)

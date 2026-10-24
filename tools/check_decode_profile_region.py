@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Model-free SDK selected-region proof; no serving or headline qualification."""
+from gpu_lock import exclusive_gpu
 import argparse
 import csv
-import fcntl
 import hashlib
 import json
 import os
@@ -30,8 +30,7 @@ def call(cmd, name, env=None, expected=0):
     if (expected == 0 and result.returncode != 0) or (expected != 0 and result.returncode == 0):
         raise RuntimeError(f'{name}: unexpected exit {result.returncode}: {result.stdout[-2000:]}')
     return result
-with open('/home/llm-server/.cache/ds41-gpu.lock','w') as lock:
-    fcntl.flock(lock, fcntl.LOCK_EX)
+with exclusive_gpu():
     cpu = a.output/'cpu-test'
     call(['g++','-std=c++17','-O2',*includes,str(root/'tests/runtime/check_decode_profile_region.cpp'),common,'-o',str(cpu)], 'cpu-build.log')
     call([str(cpu)],'cpu-test.log')
