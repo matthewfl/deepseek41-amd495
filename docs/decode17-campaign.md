@@ -2,6 +2,17 @@
 
 ## Current decision (2026-10-24)
 
+The latest normal native B2/paired qcap3 profile with exact static norm mirrors
+and buffered replay signatures measured **517.262 prefill, 16.850 cold decode
+and 20.956 continued decode TPS**. It is the best observed joint candidate so
+far, but cold remains 0.89% short of 17. Strict target checks, zero swap, normal
+publication and GDB0 passed. No profile is promoted and no completion
+notification has been sent. See [the audit](performance/norm-signature-normal-evidence.md).
+Source weights are unchanged; actual 169 mirrors exclude four matrix-shaped
+Engram norms. Full results cannot be combined with other profiles.
+
+### Previous fixed B3 qualification
+
 The latest fixed native B3/qcap4 six-slot qualification measured **511.106 TPS
 prefill, 14.535 TPS cold decode and 16.698 TPS continued decode**. The joint goal
 remains unmet; see [the fixed-profile audit](performance/fixed-b3-qcap4-normal-evidence.md).
@@ -11,7 +22,7 @@ conditional offline yield estimate did not forecast the serving result. No
 profile is promoted; source weights remain unchanged and no completion
 notification has been sent.
 
-The older paired B2/four-entry profile remains the best observed joint
+Before the latest norm/signature run, the older paired B2/four-entry profile was the best observed joint
 candidate at 16.755/17.944 TPS, and still fails cold. Individual passing cold
 and continuation rates from different profiles cannot be combined. Further
 full-model trials are on hold pending bounded source/component investigation.
