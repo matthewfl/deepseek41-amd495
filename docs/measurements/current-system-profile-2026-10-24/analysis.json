@@ -1,0 +1,1318 @@
+{
+  "clock": "CLOCK_MONOTONIC independently bracketed",
+  "scope": "instrumented selected decode only; GPU uncovered is not removable CPU time",
+  "cases": [
+    {
+      "name": "warmup",
+      "summary": {
+        "request": 1,
+        "start_pos": 12,
+        "steps": 3,
+        "generated": 7,
+        "proposed": 4,
+        "accepted": 4,
+        "ok": 1,
+        "stop_requested": 0,
+        "cancellation": "unknown",
+        "begin_monotonic_ns": 444489377613062,
+        "end_monotonic_ns": 444489910660040,
+        "engram_read_ms_per_round": "0.545000",
+        "engram_wait_ms_per_round": "0.004000",
+        "full_set_ms_per_round": "1.926000",
+        "full_set_ex_wait_ms_per_round": "1.922000"
+      },
+      "kernel": {
+        "begin_ns": 444489377613062,
+        "end_ns": 444489910660040,
+        "wall_ns": 533046978,
+        "kernel_count": 0,
+        "kernel_summed_ns": 0,
+        "kernel_union_ns": 0,
+        "gpu_uncovered_wall_ns": 533046978,
+        "families": {},
+        "top_kernels": []
+      },
+      "api_union_ns": 0,
+      "api_duration_sum_ns": 0,
+      "top_api": [],
+      "kernel_dispatch_api_route": {}
+    },
+    {
+      "name": "cold64k",
+      "summary": {
+        "request": 2,
+        "start_pos": 65536,
+        "steps": 60,
+        "generated": 127,
+        "proposed": 89,
+        "accepted": 67,
+        "ok": 1,
+        "stop_requested": 0,
+        "cancellation": "unknown",
+        "begin_monotonic_ns": 444623992104323,
+        "end_monotonic_ns": 444632724782748,
+        "engram_read_ms_per_round": "6.713017",
+        "engram_wait_ms_per_round": "0.590817",
+        "full_set_ms_per_round": "3.185317",
+        "full_set_ex_wait_ms_per_round": "2.594500"
+      },
+      "kernel": {
+        "begin_ns": 444623992104323,
+        "end_ns": 444632724782748,
+        "wall_ns": 8732678425,
+        "kernel_count": 276529,
+        "kernel_summed_ns": 6962252838,
+        "kernel_union_ns": 6962252838,
+        "gpu_uncovered_wall_ns": 1770425587,
+        "families": {
+          "copy_fill": {
+            "count": 73234,
+            "summed_ns": 211316516,
+            "union_ns": 211316516
+          },
+          "unknown": {
+            "count": 98688,
+            "summed_ns": 831267411,
+            "union_ns": 831267411
+          },
+          "quantization": {
+            "count": 7564,
+            "summed_ns": 34559148,
+            "union_ns": 34559148
+          },
+          "elementwise": {
+            "count": 41188,
+            "summed_ns": 310471978,
+            "union_ns": 310471978
+          },
+          "other_linear": {
+            "count": 32771,
+            "summed_ns": 2637814354,
+            "union_ns": 2637814354
+          },
+          "attention": {
+            "count": 4740,
+            "summed_ns": 452776977,
+            "union_ns": 452776977
+          },
+          "routing_indexing": {
+            "count": 13004,
+            "summed_ns": 404195744,
+            "union_ns": 404195744
+          },
+          "moe_ffn": {
+            "count": 5340,
+            "summed_ns": 2079850710,
+            "union_ns": 2079850710
+          }
+        },
+        "top_kernels": [
+          {
+            "name": "void mul_mat_vec_mxfp8<3, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+            "count": 9748,
+            "summed_ns": 1151596467
+          },
+          {
+            "name": "void mul_mat_vec_mxfp8<2, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+            "count": 10870,
+            "summed_ns": 1149625181
+          },
+          {
+            "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+            "count": 2400,
+            "summed_ns": 1084584965
+          },
+          {
+            "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+            "count": 2400,
+            "summed_ns": 919449088
+          },
+          {
+            "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<1, false, true, 16, 5>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int)",
+            "count": 2280,
+            "summed_ns": 415073281
+          },
+          {
+            "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+            "count": 5940,
+            "summed_ns": 138737676
+          },
+          {
+            "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, false, true>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+            "count": 2280,
+            "summed_ns": 120261151
+          },
+          {
+            "name": "__amd_rocclr_copyBuffer",
+            "count": 41711,
+            "summed_ns": 115889198
+          },
+          {
+            "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+            "count": 2400,
+            "summed_ns": 105394271
+          },
+          {
+            "name": "void ds4_indexer_score_decode_wmma_kernel<false, true>(float*, float const*, float const*, __half const*, float const*, int, int, int, int, int const*, int, unsigned int const*, unsigned char const*)",
+            "count": 1192,
+            "summed_ns": 98518022
+          },
+          {
+            "name": "void (anonymous namespace)::routed<4, true>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+            "count": 2400,
+            "summed_ns": 92859587
+          },
+          {
+            "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+            "count": 2676,
+            "summed_ns": 82637104
+          },
+          {
+            "name": "void mul_mat_vec_q_moe<(ggml_type)39, 2, 1, false, false, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, bool, bool)",
+            "count": 540,
+            "summed_ns": 75816657
+          },
+          {
+            "name": "void mul_mat_vec_mxfp8<1, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+            "count": 1570,
+            "summed_ns": 68560889
+          },
+          {
+            "name": "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+            "count": 5160,
+            "summed_ns": 62973372
+          },
+          {
+            "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+            "count": 9848,
+            "summed_ns": 61439706
+          },
+          {
+            "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+            "count": 121,
+            "summed_ns": 61025962
+          },
+          {
+            "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+            "count": 7380,
+            "summed_ns": 60770275
+          },
+          {
+            "name": "void mul_mat_vec_f<float, float, 2, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 2680,
+            "summed_ns": 56691955
+          },
+          {
+            "name": "void mul_mat_vec_f<float, float, 3, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 2400,
+            "summed_ns": 53814173
+          },
+          {
+            "name": "void concat_dim0<__half>(__half const*, __half const*, __half*, int, int)",
+            "count": 12406,
+            "summed_ns": 48965358
+          },
+          {
+            "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+            "count": 2400,
+            "summed_ns": 48212478
+          },
+          {
+            "name": "void ds4_router_select_kernel<512, true>(float const*, unsigned long, float const*, float const*, int const*, int, int, int*, float, float, float*)",
+            "count": 2400,
+            "summed_ns": 47711747
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 1, 32, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 120,
+            "summed_ns": 43239025
+          },
+          {
+            "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+            "count": 1341,
+            "summed_ns": 41742831
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 1, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 2763,
+            "summed_ns": 39904438
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 3, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 1200,
+            "summed_ns": 39644680
+          },
+          {
+            "name": "scale_f32(float const*, float*, float, float, long)",
+            "count": 14284,
+            "summed_ns": 34291349
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 2, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 1340,
+            "summed_ns": 33489505
+          },
+          {
+            "name": "(anonymous namespace)::rerank(unsigned short const*, float const*, int const*, float*, int)",
+            "count": 269,
+            "summed_ns": 32352140
+          },
+          {
+            "name": "ds41_sum_batched_routes(float const*, float const*, float const*, float*, int, int, int)",
+            "count": 2360,
+            "summed_ns": 31994220
+          },
+          {
+            "name": "ds4_hc_post_kernel(float const*, float const*, float const*, float*, int, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "count": 5160,
+            "summed_ns": 30776817
+          },
+          {
+            "name": "ds41_mixed::prepare_native(unsigned long const*, unsigned char const*, int const*, unsigned long*, float const*, unsigned short*, int, int, int)",
+            "count": 2360,
+            "summed_ns": 27609907
+          },
+          {
+            "name": "void (anonymous namespace)::scan_batch<3, 4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+            "count": 30,
+            "summed_ns": 26683743
+          },
+          {
+            "name": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+            "count": 6558,
+            "summed_ns": 25662063
+          }
+        ]
+      },
+      "api_union_ns": 6715377178,
+      "api_duration_sum_ns": 6715377178,
+      "top_api": [
+        {
+          "count": 5605,
+          "sum_ns": 5158045810,
+          "gpu_uncovered_overlap_sum_ns": 748204915,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipStreamSynchronize"
+        },
+        {
+          "count": 234217,
+          "sum_ns": 1120826014,
+          "gpu_uncovered_overlap_sum_ns": 156683738,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipLaunchKernel"
+        },
+        {
+          "count": 54134,
+          "sum_ns": 375994639,
+          "gpu_uncovered_overlap_sum_ns": 190459003,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMemcpyAsync"
+        },
+        {
+          "count": 234217,
+          "sum_ns": 13653797,
+          "gpu_uncovered_overlap_sum_ns": 1820794,
+          "threads": [
+            "1879080"
+          ],
+          "name": "__hipPushCallConfiguration"
+        },
+        {
+          "count": 234217,
+          "sum_ns": 12022213,
+          "gpu_uncovered_overlap_sum_ns": 1589010,
+          "threads": [
+            "1879080"
+          ],
+          "name": "__hipPopCallConfiguration"
+        },
+        {
+          "count": 282090,
+          "sum_ns": 11727386,
+          "gpu_uncovered_overlap_sum_ns": 1485958,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipGetLastError"
+        },
+        {
+          "count": 10,
+          "sum_ns": 9247116,
+          "gpu_uncovered_overlap_sum_ns": 9247116,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMalloc"
+        },
+        {
+          "count": 97749,
+          "sum_ns": 4464273,
+          "gpu_uncovered_overlap_sum_ns": 901290,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipGetDevice"
+        },
+        {
+          "count": 600,
+          "sum_ns": 2941082,
+          "gpu_uncovered_overlap_sum_ns": 303960,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipExtModuleLaunchKernel"
+        },
+        {
+          "count": 98,
+          "sum_ns": 1724602,
+          "gpu_uncovered_overlap_sum_ns": 1724602,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventRecord"
+        },
+        {
+          "count": 1,
+          "sum_ns": 1496872,
+          "gpu_uncovered_overlap_sum_ns": 1496872,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMemsetAsync"
+        },
+        {
+          "count": 17207,
+          "sum_ns": 1483514,
+          "gpu_uncovered_overlap_sum_ns": 277136,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipStreamIsCapturing"
+        },
+        {
+          "count": 600,
+          "sum_ns": 435010,
+          "gpu_uncovered_overlap_sum_ns": 55636,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "count": 1,
+          "sum_ns": 376030,
+          "gpu_uncovered_overlap_sum_ns": 376030,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipHostFree"
+        },
+        {
+          "count": 1,
+          "sum_ns": 326420,
+          "gpu_uncovered_overlap_sum_ns": 326420,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipHostMalloc"
+        },
+        {
+          "count": 1,
+          "sum_ns": 127310,
+          "gpu_uncovered_overlap_sum_ns": 127310,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipHostRegister"
+        },
+        {
+          "count": 59,
+          "sum_ns": 103790,
+          "gpu_uncovered_overlap_sum_ns": 103790,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipStreamQuery"
+        },
+        {
+          "count": 60,
+          "sum_ns": 96850,
+          "gpu_uncovered_overlap_sum_ns": 96850,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventCreateWithFlags"
+        },
+        {
+          "count": 60,
+          "sum_ns": 92320,
+          "gpu_uncovered_overlap_sum_ns": 92320,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventDestroy"
+        },
+        {
+          "count": 10,
+          "sum_ns": 81350,
+          "gpu_uncovered_overlap_sum_ns": 81350,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMemGetInfo"
+        },
+        {
+          "count": 120,
+          "sum_ns": 66100,
+          "gpu_uncovered_overlap_sum_ns": 66100,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipSetDevice"
+        },
+        {
+          "count": 8,
+          "sum_ns": 28610,
+          "gpu_uncovered_overlap_sum_ns": 28610,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventQuery"
+        },
+        {
+          "count": 1,
+          "sum_ns": 14340,
+          "gpu_uncovered_overlap_sum_ns": 14340,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipFree"
+        },
+        {
+          "count": 1,
+          "sum_ns": 1730,
+          "gpu_uncovered_overlap_sum_ns": 1730,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipHostGetDevicePointer"
+        }
+      ],
+      "kernel_dispatch_api_route": {
+        "hipExtModuleLaunchKernel": {
+          "count": 600,
+          "summed_kernel_ns": 12525286
+        },
+        "hipLaunchKernel": {
+          "count": 234217,
+          "summed_kernel_ns": 6833819954
+        },
+        "hipMemcpyAsync": {
+          "count": 41711,
+          "summed_kernel_ns": 115889198
+        },
+        "hipMemsetAsync": {
+          "count": 1,
+          "summed_kernel_ns": 18400
+        }
+      },
+      "phase_partition": {
+        "scope": "target gathered-step marker vs outside; outside includes draft plus other host/rollback work, not pure MTP",
+        "target_marker_count": 60,
+        "target_marker_ms_per_round": 131.97126945,
+        "kernel": {
+          "target_gathered": [
+            243648,
+            6455432271
+          ],
+          "outside_target": [
+            32881,
+            506820567
+          ]
+        },
+        "apis": {
+          "hipGetDevice": [
+            84623,
+            3874943,
+            13126,
+            589330
+          ],
+          "hipMemGetInfo": [
+            6,
+            51690,
+            4,
+            29660
+          ],
+          "hipMalloc": [
+            6,
+            8886576,
+            4,
+            360540
+          ],
+          "hipMemsetAsync": [
+            0,
+            0,
+            1,
+            1496872
+          ],
+          "hipStreamSynchronize": [
+            780,
+            4757912648,
+            4825,
+            400133162
+          ],
+          "hipFree": [
+            0,
+            0,
+            1,
+            14340
+          ],
+          "hipHostFree": [
+            0,
+            0,
+            1,
+            376030
+          ],
+          "hipHostMalloc": [
+            0,
+            0,
+            1,
+            326420
+          ],
+          "hipMemcpyAsync": [
+            45078,
+            312305639,
+            9056,
+            63689000
+          ],
+          "hipStreamIsCapturing": [
+            16655,
+            1372054,
+            552,
+            111460
+          ],
+          "__hipPushCallConfiguration": [
+            206189,
+            12150615,
+            28028,
+            1503182
+          ],
+          "__hipPopCallConfiguration": [
+            206189,
+            10698562,
+            28028,
+            1323651
+          ],
+          "hipLaunchKernel": [
+            206189,
+            1003852159,
+            28028,
+            116973855
+          ],
+          "hipGetLastError": [
+            249510,
+            10471245,
+            32580,
+            1256141
+          ],
+          "hipGetDevicePropertiesR0600": [
+            596,
+            430770,
+            4,
+            4240
+          ],
+          "hipExtModuleLaunchKernel": [
+            596,
+            2913512,
+            4,
+            27570
+          ],
+          "hipHostRegister": [
+            0,
+            0,
+            1,
+            127310
+          ],
+          "hipHostGetDevicePointer": [
+            0,
+            0,
+            1,
+            1730
+          ],
+          "hipStreamQuery": [
+            59,
+            103790,
+            0,
+            0
+          ],
+          "hipEventRecord": [
+            30,
+            179820,
+            68,
+            1544782
+          ],
+          "hipSetDevice": [
+            0,
+            0,
+            120,
+            66100
+          ],
+          "hipEventCreateWithFlags": [
+            60,
+            96850,
+            0,
+            0
+          ],
+          "hipEventDestroy": [
+            60,
+            92320,
+            0,
+            0
+          ],
+          "hipEventQuery": [
+            8,
+            28610,
+            0,
+            0
+          ]
+        },
+        "explicit_hc_kernels": {
+          "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)": [
+            5160,
+            18227051
+          ],
+          "ds4_hc_post_kernel(float const*, float const*, float const*, float*, int, int, unsigned long, unsigned long, unsigned long, unsigned long)": [
+            5160,
+            30776817
+          ],
+          "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)": [
+            5160,
+            62973372
+          ]
+        }
+      }
+    },
+    {
+      "name": "continued64k",
+      "summary": {
+        "request": 3,
+        "start_pos": 65672,
+        "steps": 28,
+        "generated": 63,
+        "proposed": 45,
+        "accepted": 35,
+        "ok": 1,
+        "stop_requested": 0,
+        "cancellation": "unknown",
+        "begin_monotonic_ns": 444633500490578,
+        "end_monotonic_ns": 444637578995931,
+        "engram_read_ms_per_round": "8.408357",
+        "engram_wait_ms_per_round": "0.437143",
+        "full_set_ms_per_round": "3.127393",
+        "full_set_ex_wait_ms_per_round": "2.690250"
+      },
+      "kernel": {
+        "begin_ns": 444633500490578,
+        "end_ns": 444637578995931,
+        "wall_ns": 4078505353,
+        "kernel_count": 132137,
+        "kernel_summed_ns": 3298406501,
+        "kernel_union_ns": 3298406501,
+        "gpu_uncovered_wall_ns": 780098852,
+        "families": {
+          "copy_fill": {
+            "count": 35153,
+            "summed_ns": 99681834,
+            "union_ns": 99681834
+          },
+          "unknown": {
+            "count": 47556,
+            "summed_ns": 385519910,
+            "union_ns": 385519910
+          },
+          "quantization": {
+            "count": 3532,
+            "summed_ns": 17062333,
+            "union_ns": 17062333
+          },
+          "elementwise": {
+            "count": 19562,
+            "summed_ns": 144494460,
+            "union_ns": 144494460
+          },
+          "other_linear": {
+            "count": 15377,
+            "summed_ns": 1236600524,
+            "union_ns": 1236600524
+          },
+          "attention": {
+            "count": 2212,
+            "summed_ns": 207195225,
+            "union_ns": 207195225
+          },
+          "routing_indexing": {
+            "count": 6253,
+            "summed_ns": 189638944,
+            "union_ns": 189638944
+          },
+          "moe_ffn": {
+            "count": 2492,
+            "summed_ns": 1018213271,
+            "union_ns": 1018213271
+          }
+        },
+        "top_kernels": [
+          {
+            "name": "void mul_mat_vec_mxfp8<3, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+            "count": 5522,
+            "summed_ns": 646762489
+          },
+          {
+            "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+            "count": 1120,
+            "summed_ns": 533478850
+          },
+          {
+            "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+            "count": 1120,
+            "summed_ns": 449372154
+          },
+          {
+            "name": "void mul_mat_vec_mxfp8<2, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+            "count": 4254,
+            "summed_ns": 448030373
+          },
+          {
+            "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<1, false, true, 16, 5>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int)",
+            "count": 1064,
+            "summed_ns": 189127169
+          },
+          {
+            "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+            "count": 2772,
+            "summed_ns": 64323557
+          },
+          {
+            "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, false, true>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+            "count": 1064,
+            "summed_ns": 55061320
+          },
+          {
+            "name": "__amd_rocclr_copyBuffer",
+            "count": 20179,
+            "summed_ns": 54743283
+          },
+          {
+            "name": "void ds4_indexer_score_decode_wmma_kernel<false, true>(float*, float const*, float const*, __half const*, float const*, int, int, int, int, int const*, int, unsigned int const*, unsigned char const*)",
+            "count": 584,
+            "summed_ns": 47165272
+          },
+          {
+            "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+            "count": 1120,
+            "summed_ns": 46934672
+          },
+          {
+            "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+            "count": 1314,
+            "summed_ns": 39290706
+          },
+          {
+            "name": "void (anonymous namespace)::routed<4, true>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+            "count": 1120,
+            "summed_ns": 37998550
+          },
+          {
+            "name": "void mul_mat_vec_q_moe<(ggml_type)39, 2, 1, false, false, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, bool, bool)",
+            "count": 252,
+            "summed_ns": 35362267
+          },
+          {
+            "name": "void mul_mat_vec_f<float, float, 3, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 1360,
+            "summed_ns": 30220026
+          },
+          {
+            "name": "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+            "count": 2408,
+            "summed_ns": 29364733
+          },
+          {
+            "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+            "count": 4636,
+            "summed_ns": 29003905
+          },
+          {
+            "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+            "count": 56,
+            "summed_ns": 28163940
+          },
+          {
+            "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+            "count": 3444,
+            "summed_ns": 27836300
+          },
+          {
+            "name": "void concat_dim0<__half>(__half const*, __half const*, __half*, int, int)",
+            "count": 6194,
+            "summed_ns": 23740181
+          },
+          {
+            "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+            "count": 1120,
+            "summed_ns": 23230615
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 3, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 680,
+            "summed_ns": 22103174
+          },
+          {
+            "name": "void mul_mat_vec_f<float, float, 2, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 1048,
+            "summed_ns": 21886494
+          },
+          {
+            "name": "void ds4_router_select_kernel<512, true>(float const*, unsigned long, float const*, float const*, int const*, int, int, int*, float, float, float*)",
+            "count": 1120,
+            "summed_ns": 21636223
+          },
+          {
+            "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+            "count": 657,
+            "summed_ns": 19982696
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 1, 32, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 56,
+            "summed_ns": 19964292
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 1, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 1329,
+            "summed_ns": 18354651
+          },
+          {
+            "name": "void mul_mat_vec_mxfp8<1, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+            "count": 604,
+            "summed_ns": 16472936
+          },
+          {
+            "name": "scale_f32(float const*, float*, float, float, long)",
+            "count": 6954,
+            "summed_ns": 16350494
+          },
+          {
+            "name": "(anonymous namespace)::rerank(unsigned short const*, float const*, int const*, float*, int)",
+            "count": 129,
+            "summed_ns": 15486331
+          },
+          {
+            "name": "ds41_sum_batched_routes(float const*, float const*, float const*, float*, int, int, int)",
+            "count": 1120,
+            "summed_ns": 15348133
+          },
+          {
+            "name": "void (anonymous namespace)::scan_batch<3, 4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+            "count": 17,
+            "summed_ns": 14367046
+          },
+          {
+            "name": "ds4_hc_post_kernel(float const*, float const*, float const*, float*, int, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+            "count": 2408,
+            "summed_ns": 14171127
+          },
+          {
+            "name": "void mul_mat_vec_f<__hip_bfloat16, float, 2, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+            "count": 524,
+            "summed_ns": 12806089
+          },
+          {
+            "name": "ds41_mixed::prepare_native(unsigned long const*, unsigned char const*, int const*, unsigned long*, float const*, unsigned short*, int, int, int)",
+            "count": 1120,
+            "summed_ns": 12671889
+          },
+          {
+            "name": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+            "count": 3206,
+            "summed_ns": 12246844
+          }
+        ]
+      },
+      "api_union_ns": 3210721684,
+      "api_duration_sum_ns": 3210721684,
+      "top_api": [
+        {
+          "count": 2605,
+          "sum_ns": 2479241275,
+          "gpu_uncovered_overlap_sum_ns": 357293330,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipStreamSynchronize"
+        },
+        {
+          "count": 111661,
+          "sum_ns": 519448066,
+          "gpu_uncovered_overlap_sum_ns": 67549947,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipLaunchKernel"
+        },
+        {
+          "count": 26066,
+          "sum_ns": 182015654,
+          "gpu_uncovered_overlap_sum_ns": 90737210,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMemcpyAsync"
+        },
+        {
+          "count": 111661,
+          "sum_ns": 6476708,
+          "gpu_uncovered_overlap_sum_ns": 870281,
+          "threads": [
+            "1879080"
+          ],
+          "name": "__hipPushCallConfiguration"
+        },
+        {
+          "count": 5,
+          "sum_ns": 6432934,
+          "gpu_uncovered_overlap_sum_ns": 6432934,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMalloc"
+        },
+        {
+          "count": 111661,
+          "sum_ns": 5719262,
+          "gpu_uncovered_overlap_sum_ns": 752614,
+          "threads": [
+            "1879080"
+          ],
+          "name": "__hipPopCallConfiguration"
+        },
+        {
+          "count": 134565,
+          "sum_ns": 5556432,
+          "gpu_uncovered_overlap_sum_ns": 699644,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipGetLastError"
+        },
+        {
+          "count": 46082,
+          "sum_ns": 2103841,
+          "gpu_uncovered_overlap_sum_ns": 412762,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipGetDevice"
+        },
+        {
+          "count": 296,
+          "sum_ns": 1473111,
+          "gpu_uncovered_overlap_sum_ns": 171157,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipExtModuleLaunchKernel"
+        },
+        {
+          "count": 49,
+          "sum_ns": 886441,
+          "gpu_uncovered_overlap_sum_ns": 886441,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventRecord"
+        },
+        {
+          "count": 8102,
+          "sum_ns": 710650,
+          "gpu_uncovered_overlap_sum_ns": 143584,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipStreamIsCapturing"
+        },
+        {
+          "count": 296,
+          "sum_ns": 216650,
+          "gpu_uncovered_overlap_sum_ns": 30689,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "count": 1,
+          "sum_ns": 142830,
+          "gpu_uncovered_overlap_sum_ns": 142830,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipHostRegister"
+        },
+        {
+          "count": 34,
+          "sum_ns": 57600,
+          "gpu_uncovered_overlap_sum_ns": 57600,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventCreateWithFlags"
+        },
+        {
+          "count": 1,
+          "sum_ns": 52900,
+          "gpu_uncovered_overlap_sum_ns": 52900,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMemsetAsync"
+        },
+        {
+          "count": 34,
+          "sum_ns": 49740,
+          "gpu_uncovered_overlap_sum_ns": 49740,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventDestroy"
+        },
+        {
+          "count": 28,
+          "sum_ns": 47190,
+          "gpu_uncovered_overlap_sum_ns": 47190,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipStreamQuery"
+        },
+        {
+          "count": 5,
+          "sum_ns": 43770,
+          "gpu_uncovered_overlap_sum_ns": 43770,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipMemGetInfo"
+        },
+        {
+          "count": 56,
+          "sum_ns": 31290,
+          "gpu_uncovered_overlap_sum_ns": 31290,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipSetDevice"
+        },
+        {
+          "count": 4,
+          "sum_ns": 13180,
+          "gpu_uncovered_overlap_sum_ns": 13180,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipEventQuery"
+        },
+        {
+          "count": 1,
+          "sum_ns": 2160,
+          "gpu_uncovered_overlap_sum_ns": 2160,
+          "threads": [
+            "1879080"
+          ],
+          "name": "hipHostGetDevicePointer"
+        }
+      ],
+      "kernel_dispatch_api_route": {
+        "hipExtModuleLaunchKernel": {
+          "count": 296,
+          "summed_kernel_ns": 6920447
+        },
+        "hipLaunchKernel": {
+          "count": 111661,
+          "summed_kernel_ns": 3236729131
+        },
+        "hipMemcpyAsync": {
+          "count": 20179,
+          "summed_kernel_ns": 54743283
+        },
+        "hipMemsetAsync": {
+          "count": 1,
+          "summed_kernel_ns": 13640
+        }
+      },
+      "phase_partition": {
+        "scope": "target gathered-step marker vs outside; outside includes draft plus other host/rollback work, not pure MTP",
+        "target_marker_count": 28,
+        "target_marker_ms_per_round": 131.81317632142856,
+        "kernel": {
+          "target_gathered": [
+            116780,
+            3061618623
+          ],
+          "outside_target": [
+            15357,
+            236787878
+          ]
+        },
+        "apis": {
+          "hipGetDevice": [
+            39963,
+            1830081,
+            6119,
+            273760
+          ],
+          "hipMemGetInfo": [
+            4,
+            34040,
+            1,
+            9730
+          ],
+          "hipMalloc": [
+            4,
+            6405774,
+            1,
+            27160
+          ],
+          "hipMemsetAsync": [
+            0,
+            0,
+            1,
+            52900
+          ],
+          "hipStreamSynchronize": [
+            364,
+            2297066453,
+            2241,
+            182174822
+          ],
+          "hipMemcpyAsync": [
+            21866,
+            151156403,
+            4200,
+            30859251
+          ],
+          "hipStreamIsCapturing": [
+            7838,
+            654010,
+            264,
+            56640
+          ],
+          "__hipPushCallConfiguration": [
+            98577,
+            5774128,
+            13084,
+            702580
+          ],
+          "__hipPopCallConfiguration": [
+            98577,
+            5090712,
+            13084,
+            628550
+          ],
+          "hipLaunchKernel": [
+            98577,
+            462637798,
+            13084,
+            56810268
+          ],
+          "hipGetLastError": [
+            119361,
+            4978742,
+            15204,
+            577690
+          ],
+          "hipGetDevicePropertiesR0600": [
+            292,
+            211000,
+            4,
+            5650
+          ],
+          "hipExtModuleLaunchKernel": [
+            292,
+            1446441,
+            4,
+            26670
+          ],
+          "hipHostRegister": [
+            0,
+            0,
+            1,
+            142830
+          ],
+          "hipHostGetDevicePointer": [
+            0,
+            0,
+            1,
+            2160
+          ],
+          "hipStreamQuery": [
+            28,
+            47190,
+            0,
+            0
+          ],
+          "hipEventRecord": [
+            17,
+            96620,
+            32,
+            789821
+          ],
+          "hipSetDevice": [
+            0,
+            0,
+            56,
+            31290
+          ],
+          "hipEventCreateWithFlags": [
+            34,
+            57600,
+            0,
+            0
+          ],
+          "hipEventDestroy": [
+            34,
+            49740,
+            0,
+            0
+          ],
+          "hipEventQuery": [
+            4,
+            13180,
+            0,
+            0
+          ]
+        },
+        "explicit_hc_kernels": {
+          "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)": [
+            2408,
+            8404568
+          ],
+          "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)": [
+            2408,
+            29364733
+          ],
+          "ds4_hc_post_kernel(float const*, float const*, float const*, float*, int, int, unsigned long, unsigned long, unsigned long, unsigned long)": [
+            2408,
+            14171127
+          ]
+        }
+      }
+    }
+  ]
+}

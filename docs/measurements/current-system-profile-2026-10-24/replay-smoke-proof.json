@@ -1,0 +1,32 @@
+{
+  "exit": 0,
+  "roctx_observer": false,
+  "selected_resume_pause_wrapper": true,
+  "hip_graph_api_counts": {
+    "hipGraphGetNodes": 55,
+    "hipGraphInstantiate": 54,
+    "hipGraphLaunch": 165,
+    "hipGraphExecDestroy": 54,
+    "hipGraphDestroy": 55
+  },
+  "kernel_records": 363697,
+  "fixture_pass_lines": [
+    "PASS eager replay q1 dynamic uploads bitexact, actual capture/replay, op constant miss and graph-owner invalidation",
+    "PASS eager replay q2 dynamic uploads bitexact, actual capture/replay, op constant miss and graph-owner invalidation",
+    "PASS eager replay q3 dynamic uploads bitexact, actual capture/replay, op constant miss and graph-owner invalidation",
+    "PASS eager replay q4 dynamic uploads bitexact, actual capture/replay, op constant miss and graph-owner invalidation",
+    "PASS eager replay q5 dynamic uploads bitexact, actual capture/replay, op constant miss and graph-owner invalidation",
+    "PASS six independent graph owners alternating inputs: six captures, twenty-four exact replays, no cache churn",
+    "PASS replay allocation stats HIP_nodes_last=2 peak=12 signature_bytes_peak=1938 signature_capacity_peak=1938 LRU/range distinguish signatures and execs",
+    "PASS six large replay resources HIP_nodes_current=30000 per_graph_max=5000 signature_capacity=2131020 metadata_used=14040112",
+    "PASS six production-scale graphs nodes=5000 each held_metadata=11895488 active_metadata=14040112 capacity=16777216 twelve exact replays without churn",
+    "PASS aggregate HIP node limit: 40692 recorded rejected before instantiate, five accepted executables and exact eager fallback preserved",
+    "PASS adaptive FFN replay q1 compact/native roster promotion/demotion bitexact output and journals, actual replay per transition",
+    "PASS adaptive FFN replay q2 compact/native roster promotion/demotion bitexact output and journals, actual replay per transition",
+    "PASS adaptive FFN replay q3 compact/native roster promotion/demotion bitexact output and journals, actual replay per transition",
+    "PASS adaptive FFN replay q4 compact/native roster promotion/demotion bitexact output and journals, actual replay per transition",
+    "PASS adaptive FFN replay q5 compact/native roster promotion/demotion bitexact output and journals, actual replay per transition",
+    "PASS null resident proof, denied arena fallback and clean teardown"
+  ],
+  "main_build_unchanged": true
+}

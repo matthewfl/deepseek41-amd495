@@ -1,0 +1,9 @@
+{
+  "recorded": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server": "d5b8f5f8ab2e1018d89f2e7e1cb7464ecdd7b36b45fcdb61eaf62038bb93b45b",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so": "fb578091be6b4e0456a788afa7ec3829497fa61932dc89e1fc27aca3f2db2260",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "a40ae82cc6bba827ec6093cad6772dc77898268993c131b51d35a0d71e85742b"
+  },
+  "all_match": true
+}
