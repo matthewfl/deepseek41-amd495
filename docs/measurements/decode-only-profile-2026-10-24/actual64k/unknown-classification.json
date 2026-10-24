@@ -1,0 +1,218 @@
+[
+  {
+    "request": "2",
+    "rounds": 59,
+    "groups": {
+      "binary_vocab": {
+        "ms_per_round": 3.2142002711864404,
+        "count": 3752,
+        "names": [
+          "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+          "(anonymous namespace)::rerank(unsigned short const*, float const*, int const*, float*, int)",
+          "(anonymous namespace)::threshold(unsigned int*, unsigned int*, int)",
+          "(anonymous namespace)::histogram(float const*, unsigned int*, unsigned int*, int, int)",
+          "(anonymous namespace)::quant_query(float const*, unsigned int*, float*)",
+          "(anonymous namespace)::best_id(float const*, int const*, int, int*)",
+          "(anonymous namespace)::compact(float const*, int*, unsigned int*, int, int)",
+          "(anonymous namespace)::init(unsigned int*, unsigned int*, int)"
+        ]
+      },
+      "sampling_and_prefix_journal": {
+        "ms_per_round": 1.538754779661017,
+        "count": 2360,
+        "names": [
+          "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)"
+        ]
+      },
+      "mixed_ffn_native_and_plumbing": {
+        "ms_per_round": 3.0816909661016947,
+        "count": 14160,
+        "names": [
+          "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+          "ds41_sum_batched_routes(float const*, float const*, float const*, float*, int, int, int)",
+          "ds41_mixed::prepare_native(unsigned long const*, unsigned char const*, int const*, unsigned long*, float const*, unsigned short*, int, int, int)",
+          "void (anonymous namespace)::routed<4, true>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+          "ds41_mixed::initialize_output(float*, unsigned char const*, int const*, int, int, int, long)",
+          "ds41_expand_token_routes(float const*, float*, int, int, int)"
+        ]
+      },
+      "hyperconnection": {
+        "ms_per_round": 1.9046515423728814,
+        "count": 15222,
+        "names": [
+          "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+          "ds4_hc_post_kernel(float const*, float const*, float const*, float*, int, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+          "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)"
+        ]
+      },
+      "assembly_repeat_range": {
+        "ms_per_round": 2.079146440677966,
+        "count": 38348,
+        "names": [
+          "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+          "void concat_dim0<float>(float const*, float const*, float*, int, int)",
+          "arange_f32(float*, int, float, float)",
+          "void concat_dim1<float>(float const*, float const*, float*, int, int)",
+          "void concat_dim0<int>(int const*, int const*, int*, int, int)"
+        ]
+      },
+      "remaining_elementwise_and_misc": {
+        "ms_per_round": 1.1884103898305085,
+        "count": 21974,
+        "names": [
+          "void k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+          "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+          "void reduce_rows_f32<false>(float const*, float*, int)",
+          "void k_bin_bcast<&(op_sub(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+          "void unary_op_kernel<&(op_floor(float)), float>(float const*, float*, int)",
+          "void unary_op_kernel<&(op_step(float)), float>(float const*, float*, int)",
+          "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+          "void soft_max_f32<true, 0, 0, float>(float const*, float const*, float const*, float*, soft_max_params)",
+          "void pool2d_nchw_kernel<float, float>(int, int, int, int, int, int, int, int, int, int, int, float const*, float*, ggml_op_pool)",
+          "void unary_op_kernel<&(op_sigmoid(float)), float>(float const*, float*, int)",
+          "void unary_op_kernel<&(op_neg(float)), float>(float const*, float*, int)",
+          "void op_clamp_kernel<float>(float const*, float*, float, float, int)",
+          "void unary_op_kernel<&(op_sqrt(float)), float>(float const*, float*, int)",
+          "void unary_op_kernel<&(op_abs(float)), float>(float const*, float*, int)",
+          "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+          "convert_bf16_to_f32_vec(unsigned short const*, float*, long)"
+        ]
+      },
+      "row_gather_scatter": {
+        "ms_per_round": 0.7885965084745763,
+        "count": 10466,
+        "names": [
+          "void k_set_rows<float, long, __half>(float const*, long const*, __half*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+          "void k_get_rows_float<__half, float>(__half const*, int const*, float*, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+          "void k_set_rows<float, long, float>(float const*, long const*, float*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+          "void k_get_rows_float<__hip_bfloat16, float>(__hip_bfloat16 const*, int const*, float*, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+          "void k_set_rows<float, int, float>(float const*, int const*, float*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)"
+        ]
+      },
+      "vendor_matrix": {
+        "ms_per_round": 0.33121038983050843,
+        "count": 604,
+        "names": [
+          "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+          "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+          "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM1"
+        ]
+      },
+      "draft_activation_qat": {
+        "ms_per_round": 0.10852347457627118,
+        "count": 2183,
+        "names": [
+          "(anonymous namespace)::dspark_fp8_qat(float const*, float*, long)"
+        ]
+      }
+    }
+  },
+  {
+    "request": "3",
+    "rounds": 24,
+    "groups": {
+      "binary_vocab": {
+        "ms_per_round": 3.4961193750000006,
+        "count": 1638,
+        "names": [
+          "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+          "(anonymous namespace)::rerank(unsigned short const*, float const*, int const*, float*, int)",
+          "(anonymous namespace)::threshold(unsigned int*, unsigned int*, int)",
+          "(anonymous namespace)::histogram(float const*, unsigned int*, unsigned int*, int, int)",
+          "(anonymous namespace)::quant_query(float const*, unsigned int*, float*)",
+          "(anonymous namespace)::best_id(float const*, int const*, int, int*)",
+          "(anonymous namespace)::compact(float const*, int*, unsigned int*, int, int)",
+          "(anonymous namespace)::init(unsigned int*, unsigned int*, int)"
+        ]
+      },
+      "sampling_and_prefix_journal": {
+        "ms_per_round": 1.6603574166666668,
+        "count": 960,
+        "names": [
+          "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)"
+        ]
+      },
+      "mixed_ffn_native_and_plumbing": {
+        "ms_per_round": 3.383304041666667,
+        "count": 5760,
+        "names": [
+          "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+          "ds41_sum_batched_routes(float const*, float const*, float const*, float*, int, int, int)",
+          "ds41_mixed::prepare_native(unsigned long const*, unsigned char const*, int const*, unsigned long*, float const*, unsigned short*, int, int, int)",
+          "void (anonymous namespace)::routed<4, true>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+          "ds41_mixed::initialize_output(float*, unsigned char const*, int const*, int, int, int, long)",
+          "ds41_expand_token_routes(float const*, float*, int, int, int)"
+        ]
+      },
+      "hyperconnection": {
+        "ms_per_round": 2.029606375,
+        "count": 6192,
+        "names": [
+          "void ds4_hc_pre_kernel_t<4>(float const*, float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long, unsigned long)",
+          "ds4_hc_post_kernel(float const*, float const*, float const*, float*, int, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+          "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)"
+        ]
+      },
+      "assembly_repeat_range": {
+        "ms_per_round": 2.42636375,
+        "count": 18195,
+        "names": [
+          "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+          "void concat_dim0<float>(float const*, float const*, float*, int, int)",
+          "arange_f32(float*, int, float, float)",
+          "void concat_dim1<float>(float const*, float const*, float*, int, int)",
+          "void concat_dim0<int>(int const*, int const*, int*, int, int)"
+        ]
+      },
+      "remaining_elementwise_and_misc": {
+        "ms_per_round": 1.254652833333333,
+        "count": 9254,
+        "names": [
+          "void k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+          "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+          "void reduce_rows_f32<false>(float const*, float*, int)",
+          "void k_bin_bcast<&(op_sub(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+          "void unary_op_kernel<&(op_step(float)), float>(float const*, float*, int)",
+          "void unary_op_kernel<&(op_floor(float)), float>(float const*, float*, int)",
+          "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+          "void soft_max_f32<true, 0, 0, float>(float const*, float const*, float const*, float*, soft_max_params)",
+          "void pool2d_nchw_kernel<float, float>(int, int, int, int, int, int, int, int, int, int, int, float const*, float*, ggml_op_pool)",
+          "void unary_op_kernel<&(op_sigmoid(float)), float>(float const*, float*, int)",
+          "void unary_op_kernel<&(op_sqrt(float)), float>(float const*, float*, int)",
+          "void op_clamp_kernel<float>(float const*, float*, float, float, int)",
+          "void unary_op_kernel<&(op_neg(float)), float>(float const*, float*, int)",
+          "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+          "void unary_op_kernel<&(op_abs(float)), float>(float const*, float*, int)",
+          "convert_bf16_to_f32_vec(unsigned short const*, float*, long)"
+        ]
+      },
+      "row_gather_scatter": {
+        "ms_per_round": 0.8656557083333334,
+        "count": 4677,
+        "names": [
+          "void k_set_rows<float, long, __half>(float const*, long const*, __half*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+          "void k_get_rows_float<__half, float>(__half const*, int const*, float*, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+          "void k_set_rows<float, long, float>(float const*, long const*, float*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+          "void k_get_rows_float<__hip_bfloat16, float>(__hip_bfloat16 const*, int const*, float*, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+          "void k_set_rows<float, int, float>(float const*, int const*, float*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)"
+        ]
+      },
+      "vendor_matrix": {
+        "ms_per_round": 0.444947,
+        "count": 280,
+        "names": [
+          "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+          "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+          "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM1"
+        ]
+      },
+      "draft_activation_qat": {
+        "ms_per_round": 0.11496004166666667,
+        "count": 888,
+        "names": [
+          "(anonymous namespace)::dspark_fp8_qat(float const*, float*, long)"
+        ]
+      }
+    }
+  }
+]

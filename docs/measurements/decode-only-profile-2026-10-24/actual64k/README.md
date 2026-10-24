@@ -94,3 +94,47 @@ and 154.412 ms per continued round, versus measured 149.437/164.836 ms. Those
 as the required savings for normal serving. The authoritative uninstrumented
 same-profile gate remains the campaign table; neither this trace nor best rates
 from different profiles proves the goal.
+
+
+## Unclassified-kernel source audit
+
+The former 14.235/15.676 ms unknown family is mainly a naming-classifier gap,
+not newly discovered dispensable work. Adjacent `unknown-classification.json`
+preserves the exact names and conservative source groups; it does not split
+mixed target/draft roles.
+
+| Named work | Cold ms/round | Continued ms/round | Source/contract |
+| --- | ---: | ---: | --- |
+| Binary vocabulary scan / BF16 rerank | 2.335 / 0.555 | 2.533 / 0.613 | `ggml-cuda/ds41-vocab.cu:34,76`: existing scan and exact shortlisted-weight dot products; not a new conversion. |
+| Paged sampling and prefix journal | 1.539 | 1.660 | `ggml-cuda/ds41-sample-capture.cuh:38,98`: counts, cadence-selected sample, per-prefix counts/sample images for rollback. |
+| Native FP4 routed down / gate-up | 1.164 / 0.344 | 1.351 / 0.383 | `ggml-cuda/ds41-mixed-kernels/src/hip/routed_gemv.hip:53`: actual native matrix products, retaining BF16 boundaries and route weights. |
+| HC pre / post / collapse | 1.073 / 0.514 / 0.318 | 1.137 / 0.568 / 0.325 | `ggml-cuda/ds4-hc.cu`: trained hyperconnection operations. |
+| Broadcast repeat / concat / range | 0.731 / 0.976 / 0.372 | 0.864 / 1.155 / 0.407 | `binbcast.cu`, `concat.cu`, `arange.cu`: materialized graph assembly, not a precision conversion. |
+| Mixed FFN prepare / initialize / expand / combine | 0.488 / 0.245 / 0.223 / 0.618 | 0.513 / 0.261 / 0.240 / 0.634 | `ds41-adaptive-ffn.cu:54–81` and native mixed-FFN helpers; route input/output layout and ordered shared combine. |
+
+Paths above are relative to `runtime/deps/llama.cpp/ggml/src/`. Remaining names
+include row gather/scatter, vendor GEMM, elementwise operations and draft QAT.
+No large hidden dequantization or repeated full-weight packing appears in this
+family. The vocabulary scan is already the qualified binary candidate path;
+changing its numerical/scoring or shortlist policy is not a lossless removal.
+
+One concrete structural possibility is reusing identical combined mapped
+attention masks within a round. `deepseek4_graph.cpp:4106–4142` independently
+constructs padded lane masks with repeats and concatenations. A future cache
+would need exact source-mask identities, row geometry, padding and causal layout
+as its key, with no cross-round reuse or stale input ownership. However, **all**
+repeat+concat+range kernels together cost only 2.080/2.426 ms per round, and many
+have unrelated consumers. That upper ceiling does not justify implementing this
+as the next major optimization.
+
+Similarly, moving `ds41_capture_rows` into block zero of the existing batched
+route-sum kernel could remove a launch, but it must retain ordered counts,
+sampling cadence and every rollback prefix image. It does not eliminate the
+capture's underlying work and its plausible ceiling is below the separate
+0.618/0.634 ms combine cost. No implementation is proposed. Disabling sampling,
+removing prefix images, dropping native work or skipping trained HC operations
+would violate the maintained contracts rather than establish a valid saving.
+
+The source audit therefore rejects the unknown family as a hidden large-copy
+lever. The dominant measured matrices and separately tested prefix/capture
+reuse remain more substantial targets; no additional GPU experiment was run.
