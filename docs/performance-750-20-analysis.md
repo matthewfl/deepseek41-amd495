@@ -7,8 +7,9 @@ are unchanged and must not be scaled into a new kernel profile.
 ## Current assessment and measured server rates
 
 The latest candidate is
-`decode17-b2-cache4-prefix-f16mask-normal-v1`, with transaction-owned Engram
-prefix overlap and exactly preserved F16 masks. It measured a complete uncached 65,536-token prefill, 128 cold
+`decode17-b3-qcap4-confidence-prefix-normal-v1`, with native B3 proposals,
+paired adaptive/confidence qcap4, transaction-owned Engram prefix overlap and
+exactly preserved F16 masks. It measured a complete uncached 65,536-token prefill, 128 cold
 outputs and a 64-output continuation. Continuation reused 65,663 cached tokens
 and prefilled nine new tokens. Two slots were configured, with one active stream,
 32 CPU threads and a 73,728-token context capacity. Decode rates below exclude
@@ -20,36 +21,37 @@ the first output supplied by prefill.
 | Paired confidence q2/q3, two-entry cache | 516.448 TPS | 15.805 TPS | 18.579 TPS |
 | Paired confidence q2/q3, four-entry cache: best observed joint candidate, not promoted | 518.980 TPS | 16.755 TPS | 17.944 TPS |
 | Earlier: paired B2 / four-entry cache / early cohort prefetch | 515.093 TPS | 16.209 TPS | 14.350 TPS |
-| Latest: prefix overlap + F16 masks, not promoted | 510.603 TPS | 17.075 TPS | 16.093 TPS |
+| Earlier: B2 prefix overlap + F16 masks | 510.603 TPS | 17.075 TPS | 16.093 TPS |
+| Latest: native B3 / paired qcap4 / four-entry cache, not promoted | 515.260 TPS | 16.612 TPS | 21.638 TPS |
 
 The prior four-entry candidate remains the best observed joint candidate: its
 minimum sustained decode rate across both cases is higher. It still fails cold
-decode, and is not promoted. The latest prefix-overlap run passes prefill and cold decode but
-fails continued decode. These are whole-profile observations, not isolated
+decode, and is not promoted. The latest B3/qcap4 run passes prefill and continued decode but
+fails cold decode. These are whole-profile observations, not isolated
 cache or prefetch speedups: acceptance, selected widths and expert rosters differ.
 The gap tables below use the **latest** single configuration. See the
-[latest audit](performance/prefix-f16mask-normal-evidence.md) and
+[latest audit](performance/b3-qcap4-normal-evidence.md) and
 [prior four-entry audit](performance/replay4-normal-evidence.md).
 
-The active 500-prefill / 17-decode goal remains unmet. Latest cold decode passes; continued
-decode requires 5.64% more throughput. The best observed
+The active 500-prefill / 17-decode goal remains unmet. Latest continued decode passes; cold
+decode requires 2.34% more throughput. The best observed
 joint candidate needs 1.46% more cold throughput. Both decode cases must pass
 in the same configuration. The earlier normal block-3 run passed cold decode
 at 17.054 TPS but reached only 15.070 TPS on continuation; rates from separate
 configurations cannot be combined to claim completion.
 
 Target weights/codecs, exact indexer and strict greedy acceptance remain
-unchanged. The effective two-state block changes proposal generation only;
+unchanged. The effective three-state block changes proposal generation only;
 immutable checkpoint geometry remains five, and the target verifies every
 accepted proposal. Shared maps, seed read-ahead, admitted replay, fused routing,
 reference-linear arithmetic and the 1,024-candidate draft shortlist are enabled.
 Native replacement and route normalization remain disabled. The OS profile is
 balanced; no OS or chassis power setting was changed.
 
-The latest run passed functional checks, actual block-2 execution, replay, zero
+The latest run passed functional checks, actual block-3/qcap4 execution, replay, zero
 swap, normal expert publication and clean GDB shutdown, with no profiling or
-capture instrumentation. Cold decode emitted 127 subsequent outputs in 56 rounds;
-continuation emitted 63 in 29 rounds. Prior four-entry counts were 56 and 25.
+capture instrumentation. Cold decode emitted 127 subsequent outputs in 54 rounds;
+continuation emitted 63 in 19 rounds. Prior four-entry counts were 56 and 25.
 Different acceptance yields and native expert rosters limit attribution to an
 individual optimization. These are single-stream measurements on this workload,
 not a guarantee for every prompt or concurrent stream. See the
@@ -59,18 +61,18 @@ not a guarantee for every prompt or concurrent stream. See the
 
 | Phase | Measured rate | Target | Further throughput gain | Time reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Complete cold 64K prefill | 510.603 TPS | 750 TPS | 1.469× / +46.9% | 31.9% |
-| Post-prefill cold decode | 17.075 TPS | 20 TPS | 1.171× / +17.1% | 14.6% |
-| Post-prefill continued decode | 16.093 TPS | 20 TPS | 1.243× / +24.3% | 19.5% |
+| Complete cold 64K prefill | 515.260 TPS | 750 TPS | 1.456× / +45.6% | 31.3% |
+| Post-prefill cold decode | 16.612 TPS | 20 TPS | 1.204× / +20.4% | 16.9% |
+| Post-prefill continued decode | 21.638 TPS | 20 TPS | Already exceeds | None required |
 
 | Phase | Measured time | Target time | Time to remove |
 | --- | ---: | ---: | ---: |
-| 65,536-token cold prefill | 128.3502 s | 87.3813 s | 40.9689 s |
-| 127 subsequent cold outputs | 7.4376 s | 6.3500 s | 1.0876 s |
-| 63 subsequent continuation outputs | 3.9148 s | 3.1500 s | 0.7648 s |
+| 65,536-token cold prefill | 127.1902 s | 87.3813 s | 39.8089 s |
+| 127 subsequent cold outputs | 7.6453 s | 6.3500 s | 1.2953 s |
+| 63 subsequent continuation outputs | 2.9115 s | 3.1500 s | None; 0.2385 s margin |
 
-Latest decode costs **58.56 ms per subsequent cold output** and
-**62.14 ms per subsequent continuation output**, versus 50 ms for 20 TPS.
+Latest decode costs **60.20 ms per subsequent cold output** and
+**46.21 ms per subsequent continuation output**, versus 50 ms for 20 TPS.
 Times and gaps are calculated from the latest original `results.json`, using
 127/63 post-prefill outputs. These end-to-end rates do not establish new
 per-component budgets. The historical component evidence below remains unchanged.
