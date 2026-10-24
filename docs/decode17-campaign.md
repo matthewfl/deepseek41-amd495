@@ -2,12 +2,23 @@
 
 ## Current decision (2026-10-24)
 
-The goal is **not met**. Latest completed normal qualification:
-[blocking-wait q3 evidence](hip-blocking-q3-normal-evidence.md),
-`decode17-q3-exact-replay-router-pinned-blocking-v1`:
-**512.394 TPS cold prefill, 15.140 TPS cold decode and16.861 TPS continued
-decode**. Cold needs12.3% greater throughput; continued needs0.83%. Both decode
-cases must pass17TPS together, with full cold prefill>=500TPS.
+The goal is **not met**. Latest completed normal qualification is
+`decode17-q3-exact-replay-router-pinned-blocking-sharedmaps-v1`:
+**509.047 TPS cold prefill, 14.577 TPS cold decode and 17.412 TPS continued decode**.
+Cold needs about16.6% greater throughput. Both decode cases must pass17TPS
+in the same configuration, with full cold prefill>=500TPS.
+
+Within-round map sharing passed integrated bitexact 64K tests. In the full run,
+full-set preparation excluding Engram wait fell from4.816 to0.698ms/round cold
+and4.937 to0.647ms continued. Cold exposed Engram wait increased from6.033 to
+10.960ms, while worker read time also increased; these are overlapping stages,
+so component savings cannot simply be added. Cold output yield fell from
+127/53 to127/56 tokens per round. The new run therefore proves removal of
+metadata work, but does not establish an isolated cold-throughput gain.
+
+The prior blocking run remains **512.394 prefill /15.140 cold /16.861 continued
+TPS**; its evidence below describes that prior run rather than the new result.
+See [shared-map validation](performance/shared-paged-maps.md).
 
 Both timed cases had no SDK or perf attached. Perf sampled only the subsequent
 cached diagnostic; independent clock analysis found zero timed-case samples.

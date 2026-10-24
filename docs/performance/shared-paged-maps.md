@@ -27,3 +27,9 @@ This helper holds the campaign GPU flock and writes only its output directory. F
 Master `2841091` was built with 32 build threads under the shared GPU lock. The integrated CPU range test, maintained 64K paged-target fixture with sharing OFF and ON, and the public DSpark serving-session fixture with sharing ON all passed. Long-position logit and feature comparisons reported NMSE=0 and maximum absolute difference=0, including rollback and reused buckets. Logs are under `/home/llm-server/.cache/ds41-runs/shared-maps-master-validation/` (`ranges.log`, `target64k-off.log`, `target64k-on.log`, `session-on.log`).
 
 The full normal qualification is running under `/home/llm-server/.cache/ds41-runs/decode17-q3-exact-replay-router-pinned-blocking-sharedmaps-v1/`. It preserves the prior blocking-wait q3 configuration and adds only shared maps. Linux reports balanced mode; both OS policy and chassis mode are unchanged. Component gains remain unproven as serving throughput until that run completes.
+
+## Full normal serving result
+
+The run completed with GDB exit0 and headline eligibility: cold prefill509.0467TPS, sustained cold decode14.5768TPS (127 post-prefill outputs /8.7125s), continued decode17.4125TPS (63 outputs /3.6181s;65,663 cached tokens). The goal remains unmet because cold decode is below17TPS. This does not promote a component timing into a serving claim.
+
+Actual full-set time excluding Engram wait fell to0.6984ms/round cold and0.6474ms continued, versus4.8155/4.9372 in the prior blocking run. Exposed Engram waits were10.9595/4.7080ms, versus6.0330/1.8191; worker read time also increased. Cold rounds increased53→56 for the same127 outputs, so roster/proposal differences and reduced I/O overlap prevent an isolated throughput attribution. Sharing remains an exact, tested metadata reduction, not a demonstrated solution to the cold-decode gap.
