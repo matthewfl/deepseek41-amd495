@@ -124,29 +124,31 @@ int main(int argc, char **argv) {
                 const auto plan = size_startup_execution_working_set(*target, *owner, buft);
                 std::printf("Startup: complete=%d reason=%s floor=%llu pool=%llu prefill_rows=%d "
                             "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
-                            "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu\n",
+                            "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu replay_opaque=%llu\n",
                     plan.complete, plan.reason.c_str(), (unsigned long long)plan.execution_floor,
                     (unsigned long long)plan.kernel_pool_bytes, plan.maximum_prefill_rows,
                     (unsigned long long)plan.prefill_native, (unsigned long long)plan.prefill_host,
                     (unsigned long long)plan.prefill_metadata, (unsigned long long)plan.shared_hc,
                     (unsigned long long)plan.verifier, (unsigned long long)plan.mtp,
-                    (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform);
+                    (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform, (unsigned long long)plan.opaque_replay);
                 std::fflush(stdout);
                 assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 4096);
                 assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
-                    plan.mtp + plan.engram_immutable + plan.opaque_platform);
+                    plan.mtp + plan.engram_immutable + plan.opaque_platform + plan.opaque_replay);
                 assert(plan.opaque_platform == uint64_t(1) << 30);
+                assert(plan.opaque_replay == uint64_t(256) << 20);
                 uint64_t previous_floor = plan.execution_floor;
                 for (int rows : {3072, 2048}) {
                     const auto tier = size_startup_execution_working_set(*target, *owner, buft, rows);
                     assert(tier.complete && tier.reason.empty() && tier.maximum_prefill_rows == rows);
                     assert(tier.execution_floor == tier.kernel_pool_bytes + tier.prefill_native +
                         tier.prefill_host + tier.prefill_metadata + tier.shared_hc + tier.verifier +
-                        tier.mtp + tier.engram_immutable + tier.opaque_platform);
+                        tier.mtp + tier.engram_immutable + tier.opaque_platform + tier.opaque_replay);
                     assert(tier.execution_floor < previous_floor);
                     assert(tier.verifier == plan.verifier && tier.mtp == plan.mtp);
                     assert(tier.opaque_platform == plan.opaque_platform);
+                    assert(tier.opaque_replay == plan.opaque_replay);
                     assert(tier.engram_immutable == plan.engram_immutable);
                     assert(tier.shared_hc == plan.shared_hc);
                     previous_floor = tier.execution_floor;

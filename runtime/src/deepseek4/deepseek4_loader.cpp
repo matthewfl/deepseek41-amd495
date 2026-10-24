@@ -2887,7 +2887,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 std::fprintf(stderr,
                     "[ds41-execution-plan] floor=%llu pool=%llu prefill_rows=%d "
                     "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
-                    "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu\n",
+                    "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu replay_opaque=%llu\n",
                     (unsigned long long)execution.execution_floor,
                     (unsigned long long)execution.kernel_pool_bytes, execution.maximum_prefill_rows,
                     (unsigned long long)execution.prefill_native,
@@ -2897,7 +2897,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     (unsigned long long)execution.verifier,
                     (unsigned long long)execution.mtp,
                     (unsigned long long)execution.engram_immutable,
-                    (unsigned long long)execution.opaque_platform);
+                    (unsigned long long)execution.opaque_platform, (unsigned long long)execution.opaque_replay);
             }
             out.admitted_workspace_capacity = workspace.capacity;
             out.admitted_paged_mtp_workspace = workspace.mtp_workspace;

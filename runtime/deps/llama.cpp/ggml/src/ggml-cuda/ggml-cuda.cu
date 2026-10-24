@@ -813,8 +813,8 @@ static void ggml_cuda_pool_release_physical(ggml_cuda_workspace_records &records
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
 struct ggml_cuda_eager_replay_state {
     static constexpr size_t max_nodes=8192, max_signature=size_t(8)<<20;
-    static constexpr size_t opaque_admission=size_t(128)<<20;
-    static constexpr size_t cache_entries=2, max_total_nodes=cache_entries*max_nodes;
+    static constexpr size_t opaque_admission=size_t(256)<<20;
+    static constexpr size_t cache_entries=4, max_total_nodes=32768;
     struct AtomicStats {
         std::atomic<uint64_t> captures{0},replays{0},warmups{0},evictions{0},key_misses{0},fallbacks{0},scope_eligible{0},graph_nodes{0};
         std::atomic<uint64_t> hip_nodes_last{0};
@@ -916,7 +916,7 @@ struct ggml_cuda_eager_replay_state {
         if(entry.graph) {CUDA_CHECK(cudaGraphDestroy(entry.graph));entry.graph=nullptr;}
         if(occupied)++stats.evictions;
         // Release capacity too: total signature metadata is <=8MiB across
-        // both slots, not 8MiB per previously largest resident variant.
+        // all slots, not 8MiB per previously largest resident variant.
         {decltype(entry.signature) empty(entry.signature.get_allocator());entry.signature.swap(empty);}
         entry.generation=entry.last_use=entry.captured_nodes=0;
         release_unused_opaque();refresh_sizes();return occupied?1:0;
@@ -8112,12 +8112,32 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
         }
         size_t other_capacity=0;
         for(const auto &entry:state.entries)if(&entry!=selected)other_capacity+=entry.signature.capacity();
-        if(other_capacity>state.max_signature || required>state.max_signature-other_capacity) {
-            state.fallback("total_signature_limit");return false;
+        if(required>state.max_signature) {state.fallback("total_signature_limit");return false;}
+        // Keep the selected slot address stable while evicting additional LRU
+        // metadata if necessary. The aggregate capacity bound stays 8MiB.
+        while(other_capacity>state.max_signature-required) {
+            ggml_cuda_eager_replay_state::Entry *victim=nullptr;
+            for(auto &candidate:state.entries)if(&candidate!=selected && !candidate.signature.empty() &&
+                (!victim || candidate.last_use<victim->last_use))victim=&candidate;
+            if(!victim){state.fallback("total_signature_limit");return false;}
+            other_capacity-=victim->signature.capacity();
+            state.clear_entry(*victim,ggml_cuda_eager_replay_state::Eviction::lru);
         }
         state.clear_entry(*selected,ggml_cuda_eager_replay_state::Eviction::lru);state.stats.last_eviction="signature_or_generation";
         try {
-            selected->signature.reserve(required);
+            // The pinned metadata pool can be tighter than the signature cap.
+            // Retire optional LRU metadata and retry, never grow that pool.
+            for(;;) {
+                try {selected->signature.reserve(required);break;}
+                catch(const std::bad_alloc &) {
+                    ggml_cuda_eager_replay_state::Entry *victim=nullptr;
+                    for(auto &candidate:state.entries)if(&candidate!=selected && !candidate.signature.empty() &&
+                        (!victim || candidate.last_use<victim->last_use))victim=&candidate;
+                    if(!victim)throw;
+                    other_capacity-=victim->signature.capacity();
+                    state.clear_entry(*victim,ggml_cuda_eager_replay_state::Eviction::lru);
+                }
+            }
             if(selected->signature.capacity()>state.max_signature-other_capacity) {
                 state.clear_entry(*selected);state.fallback("total_signature_limit");return false;
             }

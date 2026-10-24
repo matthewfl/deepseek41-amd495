@@ -1392,7 +1392,7 @@ QualifiedWorkspaceProfile DeepSeek4Backend::qualified_workspace_profile()const {
     if(auto loans=w_.adaptive_runtime->optional_workspace_loans())input.optional_released_workspace=loans->requires_workspace_drain();
     if(auto loans=w_.adaptive_runtime->quality_workspace_loans())input.optional_released_workspace|=loans->requires_workspace_drain();
     if(auto loans=w_.adaptive_runtime->mtp_decode_workspace_loans())input.mtp_workspace_booked=loans->outstanding_bytes();
-    input.opaque_reserved=mandatory_workspace_provider_->bank()->snapshot().opaque;
+    input.opaque_reserved=mandatory_workspace_provider_->ordinary_opaque_bytes();
     return qualify_workspace_profile(input);
 }
 uint32_t DeepSeek4Backend::qualified_workspace_profile_bits() const {
@@ -1500,7 +1500,7 @@ bool DeepSeek4Backend::configure_mandatory_workspace() {
         if(!mandatory_workspace_provider_) {
             auto bank=MandatoryWorkspaceBank::create_pinned(w_.adaptive_runtime->owner_metadata_pool(),capacity);
             auto pool=w_.adaptive_runtime->owner_metadata_pool();
-            mandatory_workspace_provider_=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,bank,size_t(1)<<30,pool);
+            mandatory_workspace_provider_=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,bank,size_t(1)<<30,pool,size_t(256)<<20);
         }
         auto bank=mandatory_workspace_provider_->bank();
         if(bank->snapshot().capacity!=capacity || bank->snapshot().poisoned)
@@ -1542,7 +1542,7 @@ bool DeepSeek4Backend::configure_mandatory_workspace() {
         bank->set_coverage(MandatoryWorkspaceBank::PoolPhysical|MandatoryWorkspaceBank::GraphPhysical|scoped);
         w_.adaptive_runtime->bind_mandatory_workspace(bank);
         w_.adaptive_runtime->bind_demand_backend(backend_);
-        std::fprintf(stderr,"[ds41-workspace] mandatory bank=%zuB opaque_reserved=1GiB INSIDE bank; coverage=%u/63; Stager/Decode audit pending; quality_parent=%d (default separate), session/MTP permanent buckets separate\n",capacity,bank->snapshot().coverage,int(w_.admitted_quality_inside_mandatory_bank));
+        std::fprintf(stderr,"[ds41-workspace] mandatory bank=%zuB opaque_ordinary=%zuB opaque_replay=%zuB opaque_total=%zuB INSIDE bank; coverage=%u/63; Stager/Decode audit pending; quality_parent=%d (default separate), session/MTP permanent buckets separate\n",capacity,mandatory_workspace_provider_->ordinary_opaque_bytes(),mandatory_workspace_provider_->replay_opaque_bytes(),mandatory_workspace_provider_->total_opaque_bytes(),bank->snapshot().coverage,int(w_.admitted_quality_inside_mandatory_bank));
         return true;
     }catch(const std::exception&e){std::fprintf(stderr,"[ds41-workspace] configuration failed closed: %s\n",e.what());return false;}
 #else

@@ -31,8 +31,8 @@ struct Graph {
 int main(){
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
  auto b=ggml_backend_cuda_init(0);assert(b);auto metadata=PinnedOwnerPool::create();
- auto bank=MandatoryWorkspaceBank::create_pinned(metadata,256u<<20);
- auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,128u<<20,metadata);
+ auto bank=MandatoryWorkspaceBank::create_pinned(metadata,512u<<20);
+ auto provider=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(metadata,bank,128u<<20,metadata,256u<<20);
  assert(ggml_backend_cuda_set_workspace_provider(b,provider));
  auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(provider,8u<<20);assert(ggml_backend_cuda_set_eager_pool_budget(b,budget));
  {

@@ -155,6 +155,7 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
   private:
     std::shared_ptr<Bank> bank_;
     Bank::Ticket opaque_;
+    const size_t ordinary_opaque_bytes_, replay_opaque_bytes_;
     std::shared_ptr<PinnedOwnerPool> metadata_pool_;
     mutable std::mutex replay_mutex_;
     bool replay_opaque_live_=false;
@@ -199,11 +200,16 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     // 1GiB is a conservative RESERVED platform bound inside the startup promise,
     //  not measured private physical memory and NEVER an actual-free receipt.
     MandatoryWorkspaceCudaProvider(std::shared_ptr<Bank> bank, size_t opaque_bytes,
-                                   std::shared_ptr<PinnedOwnerPool> pool = {})
-        : bank_(std::move(bank)), metadata_pool_(std::move(pool)) {
+                                   std::shared_ptr<PinnedOwnerPool> pool = {}, size_t replay_bytes = 0)
+        : bank_(std::move(bank)), ordinary_opaque_bytes_(opaque_bytes),
+          replay_opaque_bytes_(replay_bytes), metadata_pool_(std::move(pool)) {
         if (!bank_ || !opaque_bytes)
             throw std::invalid_argument("workspace provider requires platform allowance");
-        opaque_ = bank_->try_reserve_opaque(opaque_bytes);
+        if (replay_bytes > SIZE_MAX - opaque_bytes)
+            throw std::overflow_error("workspace opaque allowance overflow");
+        // One atomic booking, two disjoint quotas. Replay never borrows the
+        // ordinary platform bound, and construction cannot orphan a half-booking.
+        opaque_ = bank_->try_reserve_opaque(opaque_bytes + replay_bytes);
         if (!opaque_)
             throw std::bad_alloc();
     }
@@ -211,15 +217,19 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     std::pmr::memory_resource *metadata_resource() const override {
         return metadata_pool_ ? metadata_pool_->resource() : nullptr;
     }
+    size_t ordinary_opaque_bytes() const noexcept { return ordinary_opaque_bytes_; }
+    size_t replay_opaque_bytes() const noexcept { return replay_opaque_bytes_; }
+    size_t total_opaque_bytes() const noexcept { return ordinary_opaque_bytes_ + replay_opaque_bytes_; }
     bool eager_replay_opaque_live() const override {
         std::lock_guard<std::mutex> lock(replay_mutex_);return replay_opaque_live_;
     }
     std::shared_ptr<const void> acquire_eager_replay_opaque(size_t bytes) override {
-        constexpr size_t cap=size_t(128)<<20;
+        constexpr size_t cap=size_t(256)<<20;
         std::lock_guard<std::mutex> lock(replay_mutex_);
-        if(!bytes || bytes>cap || !opaque_ || bytes>opaque_.bytes() || replay_opaque_live_ || bank_->snapshot().poisoned)
+        if(!bytes || bytes>cap || !opaque_ || bytes>replay_opaque_bytes_ || replay_opaque_live_ || bank_->snapshot().poisoned)
             return {};
-        // Allocation is metadata-only. The permit subdivides opaque_, never
+        // Allocation is metadata-only. The permit uses only the separately
+        // priced replay quota within opaque_, never
         // invokes try_acquire and never raises the existing bank capacity.
         auto permit=pinned_shared_owner<ReplayOpaquePermit>(metadata_pool_,shared_from_this());
         replay_opaque_live_=true;
@@ -277,7 +287,7 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     }
     std::shared_ptr<Bank> bank() const noexcept { return bank_; }
     bool validate_opaque_residual(size_t positive_unclassified) noexcept {
-        if (positive_unclassified <= opaque_.bytes() && !bank_->snapshot().poisoned)
+        if (opaque_ && positive_unclassified <= ordinary_opaque_bytes_ && !bank_->snapshot().poisoned)
             return true;
         bank_->poison();
         return false;
