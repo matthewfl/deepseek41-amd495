@@ -1,0 +1,15 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] arch=deepseek41 model: layers=1 embd=256 heads=4 head_dim=512 lora_q=256 lora_o=256 out_groups=1
+[deepseek4] moe: experts=6 used=6 shared=1 ff=256 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=2 hc=4
+[deepseek4] engram: layers=[0] heads=1 key_len=256 max_ngram=2 rows=[3], 1 table(s) embedded in the GGUF (not mapped)
+[deepseek4] loaded 35 tensors, 3.7 MB GPU buffer, 0.0 MB dense TP split
+[deepseek4] arch=deepseek41 model: layers=1 embd=256 heads=4 head_dim=512 lora_q=256 lora_o=256 out_groups=1
+[deepseek4] moe: experts=6 used=6 shared=1 ff=256 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=2 hc=4
+[deepseek4] engram: layers=[0] heads=1 key_len=256 max_ngram=2 rows=[3], 1 table(s) embedded in the GGUF (not mapped)
+[ds41-static-norm] mirrors=2 payload_bytes=2168 metadata_charge=6376 original_payloads_retained=1
+[deepseek4] loaded 37 tensors, 3.7 MB GPU buffer, 0.0 MB dense TP split
+PASS finite BF16 patterns/infinities/signed-zero exact GPU-cast widening; q3 RMS outputs bit-exact; constant cast removed, both dynamic casts retained
+PASS tiny GGUF loader OFF/ON: original BF16 retained, runtime mirror F32, same planned buffer, exact payload, clean teardown

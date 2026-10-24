@@ -1,3 +1,4 @@
+#include "static_norm_mirror.h"
 #include "../common/process_memory_pin.h"
 #include "deepseek4_vocab.h"
 #include <filesystem>
@@ -523,6 +524,7 @@ struct DS4TensorSlice {
 
 struct DS4TensorAlloc {
     ggml_tensor * tensor = nullptr;
+    ggml_tensor *norm_source = nullptr;
     size_t tensor_offset = 0;
     size_t file_offset = 0;
     size_t file_size = 0;
@@ -2782,6 +2784,36 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         }
     }
 
+    // Exact immutable norm mirrors share ordinary weight buffers and admission.
+    // Original tensors, type descriptors and checkpoint payloads remain intact.
+    const char *norm_env=std::getenv("LUCE_DS41_STATIC_NORM_MIRRORS");
+    size_t norm_count=0,norm_staging_bytes=0;
+    if(is_v41 && norm_env && !std::strcmp(norm_env,"1"))
+        for(const auto &a:allocs)if(a.upload_to_backend && !a.dense_split &&
+            ds41_static_norm_source(a.tensor)){++norm_count;norm_staging_bytes=std::max(norm_staging_bytes,size_t(a.tensor->ne[0])*sizeof(float));}
+    const size_t norm_payload_start=total_buf_size;
+    const size_t norm_context_bytes=norm_count?norm_count*ggml_tensor_overhead():0;
+    const size_t norm_header_charge=norm_count?norm_context_bytes+sizeof(ggml_context *)+
+        norm_count*sizeof(DS4TensorAlloc)+size_t(n_tensors)*sizeof(void*)+norm_staging_bytes+4096:0;
+    std::unique_ptr<ggml_context,decltype(&ggml_free)> norm_context(nullptr,ggml_free);
+    if(norm_count) {
+        norm_context.reset(ggml_init({norm_context_bytes,nullptr,true}));
+        if(!norm_context)return fail("static norm mirror metadata allocation failed");
+        const size_t original_count=allocs.size();
+        allocs.reserve(original_count+norm_count);
+        for(size_t i=0;i<original_count;++i) {
+            if(!allocs[i].upload_to_backend || allocs[i].dense_split || !ds41_static_norm_source(allocs[i].tensor))continue;
+            DS4TensorAlloc a;
+            a.norm_source=allocs[i].tensor;a.tensor_offset=allocs[i].tensor_offset;
+            a.tensor=ggml_new_tensor_1d(norm_context.get(),GGML_TYPE_F32,a.norm_source->ne[0]);
+            ggml_set_name(a.tensor,ggml_get_name(a.norm_source));
+            total_buf_size=align_up_size(total_buf_size,alignment);
+            a.buffer_offset=total_buf_size;
+            total_buf_size+=ggml_backend_buft_get_alloc_size(buft,a.tensor);
+            allocs.push_back(a);
+        }
+    }
+
     if (!slice_error.empty()) {
         set_last_error("cluster slice of " + slice_error + " is not aligned to its quant blocks; " +
                        "this model cannot be sliced over " + std::to_string(plan.slice_ranks) + " ranks");
@@ -2935,7 +2967,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             if (std::strcmp(ggml_get_name(allocation.tensor), "output.weight")==0)
                 admitted_output_head=allocation.tensor;
         const uint64_t binary_vocab_reserve=deepseek4_binary_vocab_reserve(admitted_output_head,backend);
-        const uint64_t weights = binary_vocab_reserve + uint64_t(total_buf_size)+uint64_t(split_total_buf_size)+uint64_t(baseline_vmm_bytes)+uint64_t(baseline_vmm_guards)+baseline_control+cpu_embedding+helper_reserve+owner_metadata+maintenance_reserve;
+        const uint64_t weights = norm_header_charge + binary_vocab_reserve + uint64_t(total_buf_size)+uint64_t(split_total_buf_size)+uint64_t(baseline_vmm_bytes)+uint64_t(baseline_vmm_guards)+baseline_control+cpu_embedding+helper_reserve+owner_metadata+maintenance_reserve;
         try {
             release_unused_host_heap();
             auto sample=LinuxPressureProbe{}.sample();
@@ -3203,6 +3235,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         return false;
     }
     for (auto & a : allocs) {
+        if(a.norm_source)continue;
         if (!gguf_tensor_in_file(data_offset, a.tensor_offset, a.file_size, mmap.len)) {
             set_last_error(gguf_bounds_error("deepseek4 GGUF",
                                              ggml_get_name(a.tensor),
@@ -3232,6 +3265,13 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
 #endif
     for (auto & a : allocs) {
         if (!a.upload_to_backend || a.vmm_layer>=0) continue;
+        if(a.norm_source) {
+            std::vector<float> widened(size_t(a.norm_source->ne[0]));
+            ds41_widen_norm(static_cast<const unsigned char *>(mmap.addr)+data_offset+a.tensor_offset,
+                widened.data(),widened.size());
+            ggml_backend_tensor_set(a.tensor,widened.data(),0,widened.size()*sizeof(float));
+            continue;
+        }
         if (a.slice.kind != DS4TensorSlice::None) {
             // A rank slice: its rows are one contiguous range of the file;
             // its columns are a range of every row, gathered on the host.
@@ -3389,6 +3429,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                      sliced_bytes_saved / 1073741824.0);
     }
 
+    // Bind originals first, then their appended exact norm mirrors. Original
+    // GGUF metadata/payloads remain in meta_ctx for authenticated descriptors.
     // Physical and metadata-only loading use identical tensor bindings.
     for (auto &allocation : allocs)
         bind_deepseek4_model_tensor(out,allocation.tensor,plan.load_ds4_image_bias);
@@ -3406,6 +3448,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             official_source_identity.find_first_not_of("0123456789abcdef") != std::string::npos)
             return fail("general.source.identity must be a SHA-256 checkpoint identity");
     }
+    out.static_norm_ctx=norm_context.release();
+    if(norm_count)std::fprintf(stderr,"[ds41-static-norm] mirrors=%zu payload_bytes=%zu metadata_charge=%zu original_payloads_retained=1\n",norm_count,norm_count?total_buf_size-norm_payload_start:0,norm_header_charge);
     out.ctx = meta_ctx;
     out.buf = buf;
     out.dense_split_buf = split_buf;
@@ -3853,6 +3897,7 @@ void free_deepseek4_weights(DeepSeek4Weights & w) {
     }
     if (w.adaptive_buf) { ggml_backend_buffer_free(w.adaptive_buf); w.adaptive_buf=nullptr; }
     if (w.adaptive_ctx) { ggml_free(w.adaptive_ctx); w.adaptive_ctx=nullptr; }
+    if(w.static_norm_ctx){ggml_free(w.static_norm_ctx);w.static_norm_ctx=nullptr;}
     if (w.ctx) { ggml_free(w.ctx); w.ctx = nullptr; }
     if (w.dense_split_buf) {
         ggml_backend_buffer_free(w.dense_split_buf);

@@ -294,6 +294,7 @@ struct DeepSeek4Weights {
     mutable std::shared_ptr<GraphWorkspaceStore> graph_workspaces;
     ggml_mixed_mmq_policy mixed_mmq_policy = GGML_MIXED_MMQ_DEFAULT;
     ggml_context *        ctx     = nullptr;
+    ggml_context *static_norm_ctx = nullptr; // Loader-owned exact mirrors; original GGUF ctx retained.
     ggml_backend_t        backend = nullptr;
     ggml_backend_buffer_t buf     = nullptr;
     // Optional row-split buffer for selected dense projections. The buffer
