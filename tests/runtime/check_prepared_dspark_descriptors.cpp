@@ -1,3 +1,6 @@
+#include "deepseek4/paged_mtp_cohort_memory_plan.h"
+#include "deepseek4/startup_workspace_plan.h"
+#include "deepseek4/deepseek4_engram.h"
 #include "deepseek4/dspark_startup_metadata.h"
 #include "ggml-cuda.h"
 #include "deepseek4/mtp_graph_working_set.h"
@@ -72,7 +75,9 @@ int main(int argc, char **argv) {
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
         if (argc >= 4) {
-            const bool four = argc == 5 && std::string(argv[4]) == "--startup-four-metadata";
+            const bool cohort128 = argc == 5 && std::string(argv[4]) == "--startup-four-cohort-128-metadata";
+            const bool four128 = cohort128 || (argc == 5 && std::string(argv[4]) == "--startup-four-128-metadata");
+            const bool four = four128 || (argc == 5 && std::string(argv[4]) == "--startup-four-metadata");
             const bool startup = four || (argc == 5 && std::string(argv[4]) == "--startup-hip");
             const bool hip = !four && argc == 5 && (std::string(argv[4]) == "--hip" || startup);
             // Device metadata only in four-stream sizing mode: no stream, payload,
@@ -142,8 +147,84 @@ int main(int argc, char **argv) {
                     (unsigned long long)plan.prefill_metadata, (unsigned long long)plan.shared_hc,
                     (unsigned long long)plan.verifier, (unsigned long long)plan.mtp,
                     (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform, (unsigned long long)plan.opaque_replay);
+                if (four128 && plan.complete) {
+                    const auto &w = target->weights();
+                    const auto &cache = target->cache().plan;
+                    const auto draft = inspect_dspark_startup_metadata(argv[1], buft);
+                    const auto layers = deepseek4_layer_geometries(w);
+                    const auto rollback = plan_paged_mtp_rollback(cache, layers, sizeof(DeepSeek4EngramTokens));
+                    const PagedMtpTargetMemoryLayout round(rollback, w.n_embd, w.n_vocab,
+                        draft.capture_layers.size(), cache.max_blocks_per_sequence, sizeof(ds41_sample_row),
+                        plan_paged_mtp_journal_images(w.n_layer, w.n_expert, sizeof(ds41_sample_tail)));
+                    luce::deepseek4::PagedMtpMemoryGeometry geometry;
+                    geometry.slots = cache.slots;
+                    geometry.capture_layers = draft.capture_layers.size();
+                    geometry.embedding = w.n_embd; geometry.verify_rows = 5; geometry.target_hc = w.n_hc;
+                    geometry.draft_block = draft.block; geometry.vocabulary = draft.vocabulary;
+                    geometry.max_context = cache.max_ctx;
+                    geometry.projected = {draft.head_dim, draft.window, draft.layers};
+                    geometry.shared_weight_bytes = draft.weight_bytes;
+                    geometry.shared_round_scratch_bytes = round.total - round.embeddings;
+                    geometry.shared_target_rollback_bytes = round.embeddings;
+                    const auto mtp = luce::deepseek4::plan_paged_mtp_memory(geometry);
+                    const auto workspace = luce::deepseek4::startup_workspace_plan(0, &cache, layers,
+                        w.n_vocab, w.n_embd, sizeof(DeepSeek4EngramTokens), &geometry);
+                    const auto total = luce::deepseek4::startup_workspace_fixed_bytes(workspace) + plan.execution_floor;
+                    std::printf("Fixed workspace: paged=%llu checkpoints=%llu transport=%llu mtp_workspace=%llu "
+                        "mtp_weights=%llu total_with_execution=%llu all_slots=%llu prefix_features=%llu cold_capture=%llu "
+                        "round=%llu rollback=%llu slot_scratch=%llu\n",
+                        (unsigned long long)workspace.paged_persistent, (unsigned long long)workspace.checkpoint_state,
+                        (unsigned long long)workspace.transport, (unsigned long long)workspace.mtp_workspace,
+                        (unsigned long long)workspace.shared_mtp_weights, (unsigned long long)total,
+                        (unsigned long long)mtp.all_slots, (unsigned long long)mtp.prefix_features,
+                        (unsigned long long)mtp.shared_cold_capture, (unsigned long long)mtp.shared_round,
+                        (unsigned long long)mtp.shared_rollback, (unsigned long long)mtp.slot_request_scratch);
+                    if (cohort128) {
+                        const auto journal = ggml_nbytes(w.adaptive_usage_counts);
+                        const size_t expected_journal = size_t(w.n_layer) *
+                            (2 * size_t(w.n_expert) * sizeof(uint64_t) + sizeof(ds41_sample_tail));
+                        if (journal != expected_journal)
+                            throw std::invalid_argument("cohort proof requires authenticated sample-tail journal");
+                        const auto owners = plan_paged_mtp_cohort_owners(target->cache(), w.n_embd,
+                            w.n_vocab, draft.capture_layers.size() * size_t(w.n_embd), journal);
+                        const auto cohort_workspace = replace_paged_mtp_serial_round(workspace, mtp, round.total, owners);
+                        // The legacy arena is one physical owner; verify that
+                        // its old split admission terms equal that exact charge.
+                        assert(luce::deepseek4::workspace_align(round.total, 4096) ==
+                               cohort_workspace.replaced_serial_round);
+                        const auto projection = luce::deepseek4::startup_workspace_fixed_bytes(cohort_workspace.workspace)
+                            + plan.execution_floor;
+                        uint64_t baseline = 0, minimum_layer = 0;
+                        for (const auto &layer : w.layers) {
+                            uint64_t bytes = 0;
+                            for (auto *tensor : {layer.ffn_gate_exps, layer.ffn_up_exps, layer.ffn_down_exps})
+                                bytes = luce::deepseek4::workspace_add(bytes, ggml_nbytes(tensor));
+                            baseline = luce::deepseek4::workspace_add(baseline, bytes);
+                            minimum_layer = std::max(minimum_layer, bytes);
+                        }
+                        std::printf("Cohort owners: slot_rollback_payload=%llu slot_rollback_charge=%llu "
+                            "all_rollback=%llu lane_payload=%llu lane_charge=%llu journal_payload=%llu "
+                            "journal_charge=%llu journal_backup=%llu total_charge=%llu replaced_serial_round=%llu "
+                            "serial_round_payload=%llu serial_round_reservation=%llu retained_serial_slack=%llu\n",
+                            (unsigned long long)owners.slot_rollback_payload, (unsigned long long)owners.slot_rollback_charge,
+                            (unsigned long long)owners.all_rollback_charge, (unsigned long long)owners.lane_payload,
+                            (unsigned long long)owners.lane_charge, (unsigned long long)owners.journal_payload,
+                            (unsigned long long)owners.journal_charge, (unsigned long long)owners.journal_backup_bytes,
+                            (unsigned long long)owners.total_charge, (unsigned long long)cohort_workspace.replaced_serial_round,
+                            (unsigned long long)round.total, (unsigned long long)cohort_workspace.serial_round_reservation,
+                            (unsigned long long)cohort_workspace.retained_serial_round_slack);
+                        std::printf("Cohort fixed: mtp_workspace=%llu legacy_execution=%llu "
+                            "projected_workspace_with_serial_verifier=%llu full_baseline=%llu minimum_layer=%llu "
+                            "owner_complete=1 wide_graph_complete=0 production_admission=0\n",
+                            (unsigned long long)cohort_workspace.workspace.mtp_workspace,
+                            (unsigned long long)cohort_workspace.workspace.execution,
+                            (unsigned long long)projection, (unsigned long long)baseline,
+                            (unsigned long long)minimum_layer);
+                        assert(!cohort_workspace.workspace.derived_execution_complete);
+                    }
+                }
                 std::fflush(stdout);
-                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == 4096);
+                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == (four128 ? 128u : 4096u));
                 assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
                     plan.mtp + plan.engram_immutable + plan.opaque_platform + plan.opaque_replay);

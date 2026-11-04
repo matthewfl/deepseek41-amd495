@@ -1,3 +1,4 @@
+#include "deepseek4/paged_mtp_cohort_memory_plan.h"
 #include "deepseek4/deepseek4_paged_mtp_cohort.h"
 #include "deepseek4/deepseek4_internal.h"
 #include "deepseek4/deepseek4_paged_mtp.h"
@@ -60,10 +61,11 @@ struct Fixture {
             for(int row=0;row<count;++row)for(int col=0;col<4;++col)output[row*4+col]=float(tokens[row]+col);
             return true;
         };
-        for(auto &a:o.rollback_arenas)a=arena(DeepSeek4PagedMtpRollback::required_bytes(cache,3));
-        o.lane_arena=arena(PagedMtpCohortLaneLayout(4,16,8,4).bytes);
+        const auto owner_plan=plan_paged_mtp_cohort_owners(cache,4,16,8,64);
+        for(auto &a:o.rollback_arenas)a=arena(owner_plan.slot_rollback_charge);
+        o.lane_arena=arena(owner_plan.lane_charge);
         o.journal_bytes=64;
-        o.journal_arena=arena(PagedMtpCohortJournalLayout(64).bytes);
+        o.journal_arena=arena(owner_plan.journal_charge);
         o.begin_observations=[this](const auto&,void *backup,size_t bytes,std::shared_ptr<void> owner) {
             assert(backup && bytes==64 && owner);
             return std::shared_ptr<void>(new int(1),[this](void *p){delete static_cast<int*>(p);++lease_retired;});
@@ -119,6 +121,47 @@ struct Fixture {
 };
 }
 int main() {
+    DeepSeek4Weights unadmitted;
+    assert(unadmitted.admitted_cohort_rows==0 && unadmitted.admitted_cohort_context==0);
+    { Fixture f;
+      const auto owners=plan_paged_mtp_cohort_owners(f.cache,4,16,8,64);
+      assert(owners.slot_rollback_payload==DeepSeek4PagedMtpRollback::required_bytes(f.cache,3));
+      assert(owners.slot_rollback_charge%4096==0 && owners.lane_charge%4096==0 && owners.journal_charge%4096==0);
+      assert(owners.slot_rollback_charge>=owners.slot_rollback_payload &&
+          owners.slot_rollback_charge<owners.slot_rollback_payload+4096);
+      assert(owners.all_rollback_charge==4*owners.slot_rollback_charge);
+      assert(owners.lane_payload==PagedMtpCohortLaneLayout(4,16,8,4).bytes);
+      assert(owners.journal_payload==PagedMtpCohortJournalLayout(64).bytes);
+      assert(owners.total_charge==owners.all_rollback_charge+owners.lane_charge+owners.journal_charge);
+      luce::deepseek4::PagedMtpMemoryPlan serial_mtp;
+      serial_mtp.shared_weights=4096;serial_mtp.shared_round=8192;serial_mtp.shared_rollback=12288;
+      serial_mtp.workspace_bytes=1048576;
+      luce::deepseek4::StartupWorkspacePlan serial;
+      serial.execution=serial.execution_floor=serial.preferred_execution=16ull<<30;
+      serial.paged_persistent=4096;serial.checkpoint_state=8192;serial.transport=4096;
+      serial.mtp_workspace=serial_mtp.workspace_bytes;serial.shared_mtp_weights=serial_mtp.shared_weights;
+      serial.capacity=serial.execution+luce::deepseek4::startup_workspace_fixed_bytes(serial);
+      const auto replacement=replace_paged_mtp_serial_round(serial,serial_mtp,20480,owners);
+      assert(replacement.workspace.execution==serial.execution && !replacement.workspace.derived_execution_complete);
+      assert(replacement.workspace.paged_persistent==serial.paged_persistent &&
+          replacement.workspace.checkpoint_state==serial.checkpoint_state &&
+          replacement.workspace.transport==serial.transport &&
+          replacement.workspace.shared_mtp_weights==serial.shared_mtp_weights);
+      assert(replacement.workspace.mtp_workspace-owners.total_charge==
+          serial.mtp_workspace-serial_mtp.shared_round-serial_mtp.shared_rollback);
+      const auto slack=replace_paged_mtp_serial_round(serial,serial_mtp,16384,owners);
+      assert(slack.retained_serial_round_slack==4096 &&
+          slack.workspace.mtp_workspace==replacement.workspace.mtp_workspace+4096);
+      auto corrupt=owners;corrupt.all_rollback_charge-=4096;
+      bool corrupt_rejected=false;
+      try { replace_paged_mtp_serial_round(serial,serial_mtp,20480,corrupt); }
+      catch(const std::invalid_argument&){corrupt_rejected=true;}
+      assert(corrupt_rejected);
+      bool rejected=false;serial.derived_execution_complete=true;
+      try { replace_paged_mtp_serial_round(serial,serial_mtp,20480,owners); }
+      catch(const std::invalid_argument&){rejected=true;}
+      assert(rejected);
+    }
     { Fixture f; auto c=f.cohort();
       assert(c->begin(f.manifest,f.proposals));
       assert(c->rows()==12 && c->table_stride()==4 && c->journal_images() && c->journal_merge_output());
