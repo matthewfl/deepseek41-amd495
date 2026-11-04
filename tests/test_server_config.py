@@ -196,6 +196,18 @@ class ServerConfigTests(unittest.TestCase):
         self.assertEqual(env['LUCE_DS41_INDEXER_BINARY_CANDIDATES'], '0')
         self.assertNotIn('LUCE_DS41_MTP_HOST_MAPPED', env)
 
+    def test_four_stream_mtp_selects_fast_target_and_bounded_draft_policy(self):
+        config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n'
+                           '[server]\ncontext=401408\nchunk=128\nconcurrency=4\n')
+        env = config.environment({'LUCE_DS4_SPEC_Q': '5', 'GGML_CUDA_EAGER_REPLAY': '0'})
+        self.assertEqual((config.context, config.concurrency), (401408, 4))
+        self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '1')
+        self.assertEqual(env['LUCE_DS41_STATIC_NORM_MIRRORS'], '1')
+        self.assertEqual(env['LUCE_DS41_PAGED_MAP_BUCKETS'], '1')
+        self.assertEqual(env['LUCE_DS41_MTP_HOST_MAPPED'], '1')
+        self.assertEqual(env['LUCE_DS4_SPEC_Q'], '3')
+        self.assertEqual(env['LUCE_DS41_DRAFT_BLOCK_SIZE'], '2')
+
     def test_paged_preset_preserves_other_serving_modes(self):
         config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n[server]\nconcurrency=2\n')
         for changed in (replace(config, mtp=False), replace(config, concurrency=1),

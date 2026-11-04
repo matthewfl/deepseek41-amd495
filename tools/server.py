@@ -172,7 +172,10 @@ class ServerConfig:
                       and self.indexer_lookup == "exact")
         batched_ar = (not self.mtp and self.concurrency == 4
                       and self.indexer_lookup == "exact")
-        if strict_mtp or batched_ar:
+        cohort_mtp = (self.mtp and self.concurrency == 4 and self.context == 401408
+                      and self.speculation_min_probability_ratio == 1
+                      and self.indexer_lookup == "exact")
+        if strict_mtp or batched_ar or cohort_mtp:
             # Target execution is independent of draft policy. The same exact
             # paged kernels and guarded resident replay support a four-row AR
             # cohort; omitting them because MTP is off defeats stream batching.
@@ -185,8 +188,10 @@ class ServerConfig:
                 GGML_CUDA_EAGER_POOL_ARENA="1", GGML_CUDA_EAGER_REPLAY="1",
                 LUCE_DS4_FUSE_ROUTER="1", LUCE_DS41_HIP_BLOCKING_WAIT="1",
                 LUCE_DS41_STATIC_NORM_MIRRORS="1", LUCE_DS41_BATCHED_VOCAB="1")
-        if strict_mtp:
+        if strict_mtp or cohort_mtp:
             # Preserve the separately qualified proposal/acceptance policy.
+            # Four-stream joint execution additionally requires native startup
+            # admission; these flags alone never authorize a wider graph.
             env.update(
                 LUCE_DS4_SPEC_Q="3", LUCE_DS4_ADAPTIVE_WIDTH="1",
                 LUCE_DS4_CONFIDENCE_WIDTH="1", LUCE_DS41_DRAFT_BLOCK_SIZE="2",
