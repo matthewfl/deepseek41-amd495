@@ -7,6 +7,9 @@
 #include "deepseek4/adaptive_paged_policy.h"
 #include "ggml-cuda.h"
 #include <algorithm>
+#include <cmath>
+#include <random>
+#include <set>
 #include <array>
 #include <memory>
 #include <stdexcept>
@@ -32,7 +35,7 @@ struct Request {
     uint64_t id, hash, generation;
     std::vector<int32_t> prompt;
     int pending = -1, prefilled = 0, decode_steps = 0, limit = 7;
-    bool active = true, prefilling = true;
+    bool active = true, prefilling = true, sampled = false;
     Outcome outcome;
 };
 std::vector<int32_t> prompt_for(int label, int count = 4) {
@@ -63,6 +66,8 @@ struct Domain {
     int stream_count = 2;
     bool exercise_wide_verify = false;
     uint32_t verified_widths = 0;
+    bool audit_cohort_stats = false;
+    size_t sampled_verify_rows = 0, greedy_verify_rows = 0, mixed_rounds = 0;
     Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false, int stream_count = 2)
         : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
           sampling_top_k(top_k), bulk(use_bulk), stream_count(stream_count) {
@@ -89,7 +94,7 @@ struct Domain {
         assert(admitted.status == SeqEngine::AdmitResult::Status::admitted && admitted.slot == 0);
         ++generations[0];
     }
-    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0, const std::vector<int32_t> *custom_prompt = nullptr) {
+    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0, const std::vector<int32_t> *custom_prompt = nullptr, int request_top_k = -1) {
         auto request = std::make_unique<Request>();
         request->label = label;
         request->prompt = custom_prompt ? *custom_prompt :
@@ -97,8 +102,9 @@ struct Domain {
         request->id = request_id(label, request->prompt);
         request->limit = limit;
         SamplerCfg sampler;
-        sampler.temp = sampling_top_k ? .8f : 0.f;
-        sampler.top_k = sampling_top_k;
+        sampler.top_k = request_top_k<0?sampling_top_k:request_top_k;
+        sampler.temp = sampler.top_k ? .8f : 0.f;
+        request->sampled = sampler.top_k != 0;
         sampler.seed = request->id;
         PrefixStorePlan prefix;
         if (restore) prefix.restore = checkpoint;
@@ -215,9 +221,18 @@ struct Domain {
                 request.outcome.tokens.push_back(output.token);
             }
         }
+        size_t retained_rows=0,sampled_rows=0,greedy_rows=0;
         for (const auto & output : result.decode) {
             auto & request = request_for(output.slot);
             assert(!output.failed);
+            if(audit_cohort_stats){
+                assert(output.spec_accepted<=output.spec_proposed);
+                assert(output.committed_tokens.size()==output.spec_accepted);
+                retained_rows+=output.committed_tokens.size()+1;
+                (request.sampled?sampled_rows:greedy_rows)+=output.spec_proposed+1;
+                for(auto token:output.committed_tokens)assert(token>=0&&token<weights.n_vocab);
+                assert(output.token>=0&&output.token<weights.n_vocab);
+            }
             const int cap = request.limit - int(request.outcome.tokens.size());
             assert(output.committed_tokens.size() + 1 <= size_t(cap));
             request.outcome.tokens.insert(request.outcome.tokens.end(), output.committed_tokens.begin(), output.committed_tokens.end());
@@ -234,6 +249,13 @@ struct Domain {
             }
             ++request.decode_steps;
             assert(sequence(request).kv_seq_len == request.prompt.size() + request.outcome.tokens.size() - 1);
+        }
+        if(audit_cohort_stats&&!result.decode.empty()&&result.prefills.empty()){
+            const auto after=journal();
+            for(size_t layer=0;layer<2;++layer)for(size_t expert=0;expert<6;++expert)
+                assert(after[layer*adaptive.stride+expert]-before[layer*adaptive.stride+expert]==retained_rows);
+            sampled_verify_rows+=sampled_rows;greedy_verify_rows+=greedy_rows;
+            mixed_rounds+=sampled_rows&&greedy_rows;
         }
         collect(before);
         adaptive.probe_arena();
@@ -285,6 +307,50 @@ void check_joint_cohort(DeepSeek4Backend &backend,
     weights.admitted_cohort_context=0;
     std::fprintf(stderr,"PASS production joint cohort four streams mixed widths/authority/drain/context fallback reject%d accepted%llu proposed%llu\n",
         reject,(unsigned long long)accepted,(unsigned long long)proposed);
+}
+void check_sampled_cohort(DeepSeek4Backend &backend,
+                          ds41_fixture::AdaptiveFixture &adaptive,ggml_backend_t gpu) {
+    auto &weights=Access::weights(backend);
+    weights.admitted_cohort_rows=12;weights.admitted_cohort_min_context=4;weights.admitted_cohort_context=64;
+    // The baseline lifecycle fixture zeros its head. Restore valid random Q8_0
+    // blocks here so sampling is driven by nonzero logits, not an all-zero tie.
+    assert(weights.output->type==GGML_TYPE_Q8_0);
+    std::mt19937 random(7741);std::vector<unsigned char> head(ggml_nbytes(weights.output));
+    for(auto &byte:head)byte=static_cast<unsigned char>(random());
+    const auto scale=ggml_fp32_to_fp16(.0002f);
+    for(size_t offset=0;offset<head.size();offset+=ggml_type_size(weights.output->type))std::memcpy(head.data()+offset,&scale,2);
+    ggml_backend_tensor_set(weights.output,head.data(),0,head.size());
+    {
+        Domain domain(backend,adaptive,gpu,0,false,4);domain.audit_cohort_stats=true;
+        std::array<Request*,4> requests{};
+        for(int i=0;i<4;++i)requests[i]=&domain.add(i,false,false,12+i,0,nullptr,i==1?8:0);
+        size_t rounds=0;
+        while(true){
+            domain.advance(true,true);
+            bool live=false;
+            for(auto *request:requests){
+                if(request->active&&request->outcome.tokens.size()==size_t(request->limit))domain.retire(*request);
+                live|=request->active;
+            }
+            if(!live)break;assert(++rounds<64);
+        }
+        assert(domain.mixed_rounds>0&&domain.sampled_verify_rows>0&&domain.greedy_verify_rows>0);
+        std::set<int32_t> sampled_tokens;
+        uint64_t accepted=0,proposed=0;
+        for(auto *request:requests){
+            assert(request->outcome.tokens.size()==size_t(request->limit));
+            assert(request->outcome.position==int(request->prompt.size())+request->limit-1);
+            assert(request->outcome.accepted<=request->outcome.proposed);
+            assert(std::all_of(request->outcome.features.begin(),request->outcome.features.end(),[](float x){return std::isfinite(x);}));
+            if(request->sampled)sampled_tokens.insert(request->outcome.tokens.begin(),request->outcome.tokens.end());
+            accepted+=request->outcome.accepted;proposed+=request->outcome.proposed;
+        }
+        assert(sampled_tokens.size()>1&&proposed>0);
+        std::fprintf(stderr,"PASS mixed sampled/greedy cohort random_nonzero_head mixed_rounds=%zu sampled_rows=%zu greedy_rows=%zu accepted=%llu proposed=%llu sampled_distinct=%zu exact_retained_journal=1\n",
+            domain.mixed_rounds,domain.sampled_verify_rows,domain.greedy_verify_rows,(unsigned long long)accepted,(unsigned long long)proposed,sampled_tokens.size());
+    }
+    std::fill(head.begin(),head.end(),0);ggml_backend_tensor_set(weights.output,head.data(),0,head.size());
+    weights.admitted_cohort_rows=0;weights.admitted_cohort_min_context=0;weights.admitted_cohort_context=0;
 }
 void check_completion_reuse(DeepSeek4Backend &backend,
                             ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
@@ -593,7 +659,7 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort");
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
     const bool wmma_only = selected == "wmma";
     if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
@@ -625,7 +691,7 @@ int main() {
     DeepSeek4BackendConfig config;
     config.device.gpu = 0;
     config.paged_attention = true;
-    config.max_concurrency = selected == "cohort" ? 4 : 2;
+    config.max_concurrency = (selected == "cohort"||selected == "cohort-sampling") ? 4 : 2;
     config.max_ctx = 512;
     DeepSeek4Backend backend(config);
     auto gpu = ggml_backend_cuda_init(0);
@@ -660,7 +726,8 @@ int main() {
             if (lifecycle_only && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if (selected == "cohort") check_joint_cohort(backend, adaptive, gpu, reject);
+            if (selected == "cohort-sampling") check_sampled_cohort(backend,adaptive,gpu);
+            else if (selected == "cohort") check_joint_cohort(backend, adaptive, gpu, reject);
             else if (selected == "completion") check_completion_reuse(backend, adaptive, gpu);
             else if (lifecycle_only) check_draft_reload(backend, adaptive, gpu);
             else if (!bulk_only) {

@@ -272,3 +272,14 @@ strict-equality assertion; the final production-topology run passes separately.
 ```sh
 DS41_COHORT_GRAPH_TEST=1 python3 tools/run_gpu_test.py build/server/ds41-gpu-paged-mtp-target
 ```
+
+
+The engine `cohort-sampling` selector mixes one top-k8 sampled request with
+three greedy requests, using a random nonzero 64-way Q8_0 head. It verifies
+valid tokens, finite features, consumed positions, accepted/proposed counts,
+and exact per-expert retained-row journal increments across mixed widths,
+authority resets and unequal drain. Both draft modes pass; the sampled stream
+uses ten distinct tokens. This exercises full-logit transport for the sampled
+request without requiring an exact stochastic sequence. The tiny head uses the
+exact vocabulary path, so this does not establish binary-head lane dispatch.
+[Compact evidence](evidence/four-stream-graph/cohort-mixed-sampling.txt).
