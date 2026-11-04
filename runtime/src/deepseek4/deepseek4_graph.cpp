@@ -16,6 +16,7 @@
 #include "deepseek4_prefill_sizing.h"
 #include "adaptive_prefill_layout.h"
 #include "packed_prefill_ffn_graph.h"
+#include "adaptive_prefill_layer_boundary.h"
 #include "adaptive_prefill_policy.h"
 #include "adaptive_paged_policy.h"
 #include "deepseek4_prefill_owners.h"
@@ -13112,7 +13113,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     return out;
 }
 
-bool deepseek4_step_layer_range(
+static bool ds4_step_layer_range_impl(
         ggml_backend_t backend,
         int device,
         const DeepSeek4Weights & w,
@@ -13131,7 +13132,27 @@ bool deepseek4_step_layer_range(
         MoeHybridStorage * moe_hybrid,
         MoeExpertComputeRuntime * expert_runtime,
         MoeHybridRoutingStats * routing_stats,
-        vision::ImageSpanView image_spans) {
+        vision::ImageSpanView image_spans, AdaptivePrefillLayerBoundary *phase) {
+    if (phase) {
+        const auto *band = cache.layer_major_band;
+        if (phase->state != AdaptivePrefillLayerBoundary::State::Empty ||
+            !adaptive_prefill_boundary_layout_valid(*phase) ||
+            !band || !band->tentative_layer_journal || band->kv_only_prefix ||
+            !band->device_residual || !band->device_only_boundary || band->pipeline ||
+            (!layer_begin && !band->device_initial_hc_valid) || !token_ids ||
+            !band->preferred_version_lease || !band->tentative_epoch_valid ||
+            phase->version_lease.get() != band->preferred_version_lease.get() ||
+            phase->journal != band->tentative_layer_journal ||
+            ggml_nelements(phase->journal) < 2*w.n_expert+int64_t(sizeof(ds41_sample_tail)/8) ||
+            layer_begin != phase->layer || layer_end != layer_begin+1 ||
+            n_tokens != phase->rows || kv_start != phase->position ||
+            layer_begin < 0 || layer_end > w.n_layer || w.n_embd != 5120 || w.n_hc != 4 ||
+            !w.hc_staggered_pre || w.moe_hybrid || cache.cluster_rt ||
+            cache.prefill_mode != PrefillAttentionMode::Dense || out_logits || verify_hooks ||
+            moe_hybrid || expert_runtime || routing_stats || image_spans.size ||
+            !ds4_backend_is_hip(backend))
+            throw std::invalid_argument("unsupported adaptive prefill prepare phase");
+    }
     Ds4ModelWorkspaceScope model_workspace_scope(w,cache);
     const auto step_t0 = Ds4TimingClock::now();
     if(cache.layer_major_band&&cache.layer_major_band->tentative_layer_journal){
@@ -13883,6 +13904,8 @@ bool deepseek4_step_layer_range(
         (heterogeneous_batched_prefill || monolithic_gpu_hc) &&
         (prefill_gpu_hc_env ? ds4_env_flag("LUCE_DS4_HYBRID_PREFILL_GPU_HC") : staggered_pre);
     if(stored_key_layer>=0 && (!use_backend_prefill_hc || !ds4_engram_on_device()))return false;
+    if (phase && (!use_backend_prefill_hc || !staggered_pre || !pinned_pre))
+        throw std::runtime_error("adaptive prepare cannot use CPU HC fallback");
     if(lean_boundary && !use_backend_prefill_hc) {
         std::fprintf(stderr,"[deepseek4] device-only boundary requires GPU HC\n");
         return false;
@@ -14983,6 +15006,36 @@ bool deepseek4_step_layer_range(
         }
         if (telemetry) telemetry->hc_pre_ffn_us += ds4_elapsed_us(hc_pre_ffn_t0, Ds4TimingClock::now());
 
+        if (phase) {
+            if (!ffn_in_backend || !ffn_split_backend || !hc_state_backend)
+                throw std::runtime_error("adaptive prepare missing device boundary");
+            const bool hash = il < w.n_hash_layer && L.ffn_gate_tid2eid;
+            if (bool(phase->hash_ids) != hash)
+                throw std::invalid_argument("adaptive prepare hash IDs do not match layer");
+            if (hash) {
+                if (!phase->hash_ids->data || !phase->hash_ids->buffer ||
+                    !hash_routing_tables_range[size_t(il)].loaded)
+                    throw std::runtime_error("adaptive prepare hash table/payload unavailable");
+                hash_expert_ids_host.resize(size_t(6)*n_tokens);
+                for (int row = 0; row < n_tokens; ++row) {
+                    const int32_t *selected = hash_routing_row(
+                        hash_routing_tables_range[size_t(il)],token_ids[row],6);
+                    if (!selected) throw std::invalid_argument("adaptive prepare token outside hash table");
+                    std::memcpy(hash_expert_ids_host.data()+size_t(row)*6,selected,6*sizeof(int32_t));
+                }
+                ggml_backend_tensor_set(phase->hash_ids,hash_expert_ids_host.data(),0,
+                    hash_expert_ids_host.size()*sizeof(int32_t));
+            }
+            ggml_backend_tensor_copy(ffn_in_backend, phase->collapsed);
+            if (hc_state_backend->data != phase->residual_hc->data)
+                ggml_backend_tensor_copy(hc_state_backend, phase->residual_hc);
+            ggml_backend_tensor_copy(const_cast<ggml_tensor *>(ffn_split_backend), phase->split);
+            phase->coefficients_owner = layer_major_band->pinned_hc_owner;
+            phase->pre_coefficients = pinned_pre; phase->pre_coefficient_count = pre_count;
+            phase->epoch = layer_major_band->tentative_epoch;
+            phase->canonical_residual = layer_major_band->device_residual;
+            phase->selection_first = layer_major_band->selection_first;
+        } else {
         // ── Build & run FFN graph ───────────────────────────────────
         {
             // Hash-routed layers: use pre-computed expert IDs from hash table
@@ -15260,6 +15313,7 @@ bool deepseek4_step_layer_range(
                 capture_hc_layer(il, hc_state.data());
             }
         }
+        } // Complete serial FFN/post versus retained prepare boundary.
         // Serial full-GPU prefill has consumed this layer's FFN output by
         // now (HC-post owns the next residual). Retaining one large batch
         // arena per layer can exhaust UMA next to the target and drafter.
@@ -15275,6 +15329,7 @@ bool deepseek4_step_layer_range(
         }
     }
 
+    if (!phase) {
     bool output_on_device = false;
     if (use_backend_prefill_hc && hc_state_backend && layer_major_band &&
         layer_major_band->device_residual && !out_logits) {
@@ -15426,6 +15481,7 @@ bool deepseek4_step_layer_range(
         memcpy(out_logits->data(), hc_state.data(), sizeof(float) * hc_dim * n_tokens);
     }
 
+    } // Prepared phase deliberately has no completed residual/logits publication.
     // Update compressor state.  Multi-token prefill may cross one or more
     // boundaries even when the chunk itself does not end on a boundary.
     const int next_pos = kv_start + n_tokens;
@@ -15434,7 +15490,93 @@ bool deepseek4_step_layer_range(
     }
 
     cache.cur_pos = next_pos;
+    if (phase) {
+        ggml_backend_synchronize(backend);
+        phase->weights = &w; phase->cache = &cache; phase->backend = backend;
+        phase->state = AdaptivePrefillLayerBoundary::State::Prepared;
+    }
+
     if (telemetry) telemetry->total_us += ds4_elapsed_us(step_t0, Ds4TimingClock::now());
+    return true;
+}
+
+bool deepseek4_step_layer_range(
+        ggml_backend_t backend, int device, const DeepSeek4Weights &w, DeepSeek4Cache &cache,
+        std::vector<float> &hc_state, const float *embed, int n_tokens, int kv_start,
+        int layer_begin, int layer_end, std::vector<float> *out_logits,
+        const int32_t *token_ids, DeepSeek4StepTelemetry *telemetry,
+        bool allow_decode_graph_reuse, Ds4VerifyHooks *verify_hooks, MoeHybridStorage *moe_hybrid,
+        MoeExpertComputeRuntime *expert_runtime, MoeHybridRoutingStats *routing_stats,
+        vision::ImageSpanView image_spans) {
+    return ds4_step_layer_range_impl(backend,device,w,cache,hc_state,embed,n_tokens,kv_start,
+        layer_begin,layer_end,out_logits,token_ids,telemetry,allow_decode_graph_reuse,
+        verify_hooks,moe_hybrid,expert_runtime,routing_stats,image_spans,nullptr);
+}
+
+bool deepseek4_prepare_adaptive_prefill_layer(
+        ggml_backend_t backend, int device, const DeepSeek4Weights &w, DeepSeek4Cache &cache,
+        const float *embedding, const int32_t *token_ids, AdaptivePrefillLayerBoundary &b,
+        DeepSeek4StepTelemetry *telemetry) {
+    if (b.state != AdaptivePrefillLayerBoundary::State::Empty)
+        throw std::logic_error("adaptive prepare boundary already consumed");
+    bool ok = false;
+    struct Failure { AdaptivePrefillLayerBoundary &b; bool &ok;
+        ~Failure() { if (!ok) b.state = AdaptivePrefillLayerBoundary::State::Failed; } } failure{b,ok};
+    for (auto *t : {b.collapsed,b.residual_hc,b.split,b.journal})
+        if (!t || !t->data || !t->buffer) throw std::invalid_argument("unallocated adaptive boundary");
+    if (cache.layer_major_band && cache.layer_major_band->device_output_written)
+        *cache.layer_major_band->device_output_written = false;
+    std::vector<float> unused;
+    const bool computed = ds4_step_layer_range_impl(backend,device,w,cache,unused,embedding,b.rows,b.position,
+        b.layer,b.layer+1,nullptr,token_ids,telemetry,true,nullptr,nullptr,nullptr,nullptr,{},&b);
+    if (!unused.empty()) throw std::runtime_error("adaptive prepare allocated host HC payload");
+    ok = computed;
+    return ok;
+}
+
+bool deepseek4_finish_adaptive_prefill_layer(
+        ggml_backend_t backend, const DeepSeek4Weights &w, DeepSeek4Cache &cache,
+        AdaptivePrefillLayerBoundary &b, ggml_tensor *ffn_output, ggml_tensor *completion,
+        DeepSeek4StepTelemetry *telemetry) {
+    const auto *band = cache.layer_major_band;
+    if (b.state != AdaptivePrefillLayerBoundary::State::Prepared || b.weights != &w ||
+        b.cache != &cache || b.backend != backend || !cache.layer_range_cache || !band ||
+        band->pipeline || !band->device_only_boundary || band->tentative_layer_journal != b.journal ||
+        !band->tentative_epoch_valid || band->tentative_epoch != b.epoch ||
+        band->preferred_version_lease.get() != b.version_lease.get() ||
+        !b.coefficients_owner || band->pinned_hc_owner != b.coefficients_owner ||
+        band->pinned_staggered_pre != b.pre_coefficients ||
+        band->pinned_staggered_pre_count != b.pre_coefficient_count ||
+        band->device_residual != b.canonical_residual || band->selection_first != b.selection_first ||
+        cache.cur_pos != b.position+b.rows ||
+        !packed_prefill_matrix(ffn_output,GGML_TYPE_F32,5120,b.rows) ||
+        !completion || completion->op != GGML_OP_DS41_PREFILL_CAPTURE ||
+        completion->src[0] != ffn_output || completion->src[4] != b.journal)
+        throw std::invalid_argument("adaptive finish boundary/capture mismatch");
+    bool ok = false;
+    struct Failure { AdaptivePrefillLayerBoundary &b; bool &ok;
+        ~Failure() { if (!ok) b.state = AdaptivePrefillLayerBoundary::State::Failed; } } failure{b,ok};
+    Ds4ModelWorkspaceScope workspace(w,cache);
+    ggml_backend_synchronize(backend); // all packed FFN + journal captures must have completed
+    auto &post = cache.layer_range_cache->prefill_hc_post_graph;
+    if (!build_prefill_hc_post_graph(post,backend,w,b.rows,false,nullptr,b.residual_hc)) return false;
+    if (b.residual_hc->data != post.residual_hc->data)
+        ggml_backend_tensor_copy(b.residual_hc,post.residual_hc);
+    ggml_backend_tensor_copy(ffn_output,post.block_out);
+    ggml_backend_tensor_copy(b.split,post.split);
+    const auto start = Ds4TimingClock::now();
+    if (ggml_backend_graph_compute(backend,post.sg.gf) != GGML_STATUS_SUCCESS) return false;
+    auto *result = post.inplace ? post.residual_hc : post.sg.hidden_states;
+    ggml_context *ctx = ds4_band_view_ctx();
+    ggml_tensor *dst = ctx ? ds4_band_residual_view(ctx,*band,result) : nullptr;
+    if (dst) ggml_backend_tensor_copy(result,dst);
+    if (ctx) quality_ggml_free(ctx);
+    if (!dst) return false;
+    ggml_backend_synchronize(backend);
+    if (band->device_output_written) *band->device_output_written = true;
+    if (telemetry) telemetry->hc_post_ffn_us += ds4_elapsed_us(start,Ds4TimingClock::now());
+    b.state = AdaptivePrefillLayerBoundary::State::Finished;
+    ok = true;
     return true;
 }
 

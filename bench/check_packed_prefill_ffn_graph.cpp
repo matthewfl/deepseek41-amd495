@@ -1,5 +1,7 @@
 // CPU metadata only: real GGML bulk/capture producers, no backend/device init.
 #include "deepseek4/packed_prefill_ffn_graph.h"
+#include "deepseek4/adaptive_prefill_layer_boundary.h"
+#include <type_traits>
 #include <cassert>
 #include <cstdio>
 #include <functional>
@@ -80,5 +82,18 @@ int main() {
     p=journals;
     auto retained=version;version.reset();rejects(attempt);version=retained;
     rejects([&]{define_packed_prefill_ffn_graph(ctx,ggml_new_graph_custom(ctx,2048,false),p.data(),0,pointers,formats,2304,7.f,version);});
+    static_assert(!std::is_copy_constructible_v<AdaptivePrefillLayerBoundary>);
+    AdaptivePrefillLayerBoundary boundary;
+    boundary.collapsed=p[0].segment.input;
+    boundary.residual_hc=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,20480,512);
+    boundary.split=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,24,512);
+    boundary.journal=p[0].segment.journal;boundary.layer=0;boundary.position=8192;boundary.rows=512;
+    boundary.request_hash=100;boundary.owner=owner;boundary.version_lease=version;
+    assert(adaptive_prefill_boundary_layout_valid(boundary));
+    bool wrong_state=false;try{boundary.segment();}catch(const std::logic_error &){wrong_state=true;}assert(wrong_state);
+    boundary.state=AdaptivePrefillLayerBoundary::State::Prepared;
+    assert(boundary.segment().input==boundary.collapsed && boundary.segment().first_position==8192);
+    boundary.split=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,23,512);
+    assert(!adaptive_prefill_boundary_layout_valid(boundary));
     ggml_free(ctx);puts("PASS malformed boundaries, journal isolation, snapshot retention");
 }
