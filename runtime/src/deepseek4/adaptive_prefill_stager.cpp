@@ -798,6 +798,11 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
             const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
+            // The admitted packed family is 6..512 rows. Production cone
+            // boundaries are 64-aligned; reject any future policy escaping it
+            // before preparing a member, rather than widening the producer.
+            if(slice.count && slice.count<6)
+                throw std::logic_error("prefill cohort slice is outside the admitted packed family");
             auto &b=boundaries[i].emplace();
             if(slice.count) {
                 b.collapsed=ggml_view_2d(graph.ctx,p.boundary->tensors.member_collapsed[i],5120,slice.count,
