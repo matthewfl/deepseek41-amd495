@@ -350,3 +350,27 @@ in V5. This validates the corrected stager owner in the real model; it does
 not yet establish completed contexts, captured decode replay, TPS or quality.
 Evidence is saved under `cohort-target-v6/prefill-live-metrics.json` in the
 benchmark artifact directory. The long prefill remains in progress.
+
+
+### Remaining batching boundary to measure
+
+Target verification is joint across streams, but draft preparation is still
+serial: `decode_cohort_mtp` calls each session's `prepare`, which executes its
+own `draft_forward` before proceeding to the next stream. Per-session projected
+context windows are already incremental; the issue is repeated forwards, not
+accidental recomputation of a full 128k history. Actual savings are unmeasured.
+
+A correct four-stream B2 draft batch would stage inputs, use eight columns for
+shared projections/FFN, and preserve four independent two-query attention
+groups with their own context windows, positions and masks. The scalar
+five-token guard must not simply be widened: concatenating eight tokens into
+one bidirectional attention block would mix requests. Proposal selection,
+confidence, adaptive width and RNG remain session-local. The complete q8
+arena/kernel allocation and output equivalence must be qualified before
+enabling this path. No new immutable weights are necessary, but the existing
+scalar draft workspace bound does not prove the batched allocation.
+
+This is a follow-up candidate only if the completed run's target-versus-total
+round timing identifies worthwhile draft overhead. It is not implemented or
+part of V6. The fixed-three-column FFN prototype is likewise private and only
+compiled, awaiting the exclusive GPU window; no speedup is claimed.
