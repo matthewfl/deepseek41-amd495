@@ -1,0 +1,32 @@
+{
+  "prefill_clock_scope": "earliest_request_start_to_latest_first_token_includes_queueing",
+  "prefill_shared_wall_s": 1900.2549539079992,
+  "prefill_fresh_tokens": 524288,
+  "prefill_cached_tokens": 0,
+  "aggregate_fresh_prefill_tokens_per_s": 275.9040300996281,
+  "all_prompts_fresh": true,
+  "scope": "V7 sequential512-row prefills, four concurrent131072-token requests; current activegoal baseline",
+  "target_tps": 1600,
+  "required_wall_s": 327.68,
+  "required_throughput_gain": 5.799117901330565,
+  "source_commit": "107016723b608b4f591c65130b429794968b367e",
+  "context_capacity": 401408,
+  "slots": 4,
+  "chunk": 512,
+  "mtp": true,
+  "baseline": {
+    "demand_loaded_bytes": 0,
+    "demand_loaded_groups": 0,
+    "demand_wait_count": 0,
+    "demand_wait_ns": 0,
+    "missing_groups": 0,
+    "ready": true,
+    "reason_code": 0,
+    "reclaimed_bytes": 0,
+    "reloaded_bytes": 0,
+    "total_groups": 7680
+  },
+  "process_swap_bytes": 0,
+  "artifacts": "/home/llm-server/ds41-benchmarks/four-stream-128k/cohort-target-v7",
+  "old_decode_goal_cleared": true
+}

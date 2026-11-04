@@ -182,3 +182,14 @@ whole-prompt scheduling limitation. A structured multi-stream prefill path must
 retain separate sequence state, causal masks, journals and request ownership.
 
 Send `~/notify-matthew.sh` only after the complete 1,600 TPS goal is verified.
+
+## Completed initial baseline
+
+V7 completed all four fresh 131,072-token prompts with **275.904 aggregate
+prefill TPS**, using a shared 1,900.255-second request-to-last-first-token
+window. The target needs **5.799× more throughput**. No prompt tokens came
+from cache; all7,680 compact baseline groups remained resident, with zero
+demand waits and process swap. Configuration was401,408 capacity, four slots,
+512-row chunks, MTP loaded, balanced power mode. The server was stopped after
+the cold run; the scheduled cached-decode phase was intentionally skipped when
+the user changed the goal. See [baseline receipt](evidence/four-stream-prefill/sequential512-baseline.json).
