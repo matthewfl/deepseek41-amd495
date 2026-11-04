@@ -182,9 +182,13 @@ alignment defect: external HIP buffer bases require 128-byte alignment.
 is being completed for the optimized steady-history band from 131,072 through
 139,264 tokens; the existing AR path preserves the full configured 401,408-token
 capacity outside that band. The complete metadata sweep covers 3,108 batch/map
-families. Production activation remains disabled until the complete physical
-workspace proof is published by the loader. Real HTTP validation is still
-required; an environment flag cannot substitute for that proof.
+families. The loader and materialized-workspace readmission now derive and publish this
+proof, with a 512-row prefill limit. The complete execution floor is
+11,202,691,072 bytes, including a 364,777,472-byte kernel pool; total mandatory
+workspace is 16,838,385,664 bytes, with draft weights accounted separately.
+The production proof is recomputed at startup and readmission. Full-model
+allocation, baseline residency and real HTTP throughput still require a serving
+trial; an environment flag cannot substitute for that evidence.
 
 Several alternatives have been rejected promptly in bounded tests. MXFP8
 reduction/row scheduling and grouped scalar expert kernels did not help. A naive
