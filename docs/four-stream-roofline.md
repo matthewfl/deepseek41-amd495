@@ -297,5 +297,7 @@ a feasible implementation with the current kernels.
 - [Grouped FFN evidence](evidence/grouped-ffn-backend-2026-11-04/): full pipeline
   timings and correctness scope.
 - [Wider HILO evidence](evidence/four-stream-graph/hilo-widths-8-12.json).
+- [FFN instruction and prepack audit](evidence/grouped-ffn-instruction-audit-2026-11-04/README.md):
+  why a full int8 decode cache is bandwidth-negative and what remains unmeasured.
 - Local V6 source artifact:
   `~/ds41-benchmarks/four-stream-128k/cohort-target-v6/cold-native-round-analysis.json`.
