@@ -286,7 +286,9 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
         proof.retained_boundary=cohort.retained_collapsed_and_split;
         proof.packed_graph_nodes=cohort.packed_ffn_nodes;
         proof.members=4;proof.history_ceiling=131072;proof.member_rows=512;
-        out.maximum_prefill_rows=512;out.complete=true;
+        out.maximum_prefill_rows=512;
+        out.prefill_cohort_members=4;out.prefill_cohort_history=131072;out.prefill_cohort_member_rows=512;
+        out.complete=true;
     }catch(const std::exception &e){out={};out.reason=e.what();}
     return proof;
 }

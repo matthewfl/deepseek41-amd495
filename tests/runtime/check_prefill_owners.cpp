@@ -107,6 +107,10 @@ int main(int argc, char **argv) {
             cohort.backend_capabilities=descriptor.backend_capabilities;
             const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
             assert(e.complete&&e.reason.empty()&&e.packed_ffn&&e.packed_ffn_arena&&e.packed_ffn_nodes);
+            assert(e.member_control_bytes&&e.coordinator_control_bytes);
+            std::printf("COHORT_CONTROL members=%zu coordinator=%zu packed_metadata=%zu boundary_metadata=%zu\n",
+                e.member_control_bytes,e.coordinator_control_bytes,adaptive_prefill_packed_metadata_bytes,
+                adaptive_prefill_cohort_boundary_metadata_bytes(false));
             assert(e.configured_context==401408&&e.history_ceiling==131072&&e.total_rows==2048);
             assert(e.histories_and_selections==2118877184ULL);
             assert(e.retained_collapsed_and_split==42139648ULL);
@@ -118,6 +122,8 @@ int main(int argc, char **argv) {
             const auto full=size_startup_prefill_cohort_working_set(*owner,buft);
             assert(full.execution.complete&&full.execution.execution_floor);
             assert(full.members==4&&full.history_ceiling==131072&&full.member_rows==512);
+            assert(full.execution.prefill_cohort_members==4&&full.execution.prefill_cohort_history==131072&&
+                full.execution.prefill_cohort_member_rows==512);
             assert(full.requires_generation_retirement_fence);
             assert(full.execution.prefill_native+full.execution.prefill_host+full.execution.prefill_metadata==
                 std::max(full.cohort_prefill_bytes,full.ordinary_prefill_bytes));

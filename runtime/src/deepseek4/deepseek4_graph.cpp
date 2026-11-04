@@ -1,3 +1,4 @@
+#include "adaptive_prefill_stager.h"
 #include "adaptive_prefill_boundary_layout.h"
 #include "mxfp8_hilo_projection.h"
 #include "column_projection.h"
@@ -13161,7 +13162,10 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
         out.native_bytes=prefill_owner_sum(out.native_bytes,n);
     // Conservative four-member pinned controls/keys/readers: sharing the
     // reader may reduce this later, but no unimplemented sharing is credited.
-    out.host_bytes=times(one.host_bytes,request.members);
+    out.member_control_bytes=times(page(AdaptivePrefillStager::control_payload_bytes()),request.members);
+    out.coordinator_control_bytes=page(AdaptivePrefillCohortCoordinator::control_payload_bytes());
+    out.host_bytes=prefill_owner_sum(times(one.host_bytes,request.members),
+        prefill_owner_sum(out.member_control_bytes,out.coordinator_control_bytes));
     out.metadata_bytes=prefill_owner_sum(times(one.metadata_bytes,request.members),
         page(ggml_get_mem_size(boundary.get())));
     out.metadata_bytes=prefill_owner_sum(out.metadata_bytes,page(packed.metadata_bytes));

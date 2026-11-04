@@ -93,6 +93,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     int configured_context = 0, history_ceiling = 0, total_rows = 0;
     size_t histories_and_selections = 0, member_transport = 0;
     size_t retained_collapsed_and_split = 0;
+    size_t member_control_bytes = 0, coordinator_control_bytes = 0;
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
     size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
