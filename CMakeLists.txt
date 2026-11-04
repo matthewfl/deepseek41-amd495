@@ -99,6 +99,15 @@ if(DS41_BUILD_BENCHMARKS)
     target_include_directories(ds41-bench-four-stream-graph-nodes PRIVATE
         runtime/src runtime/src/common runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
     target_link_libraries(ds41-bench-four-stream-graph-nodes PRIVATE luce_common ggml-cpu hip::host)
+    add_executable(ds41-bench-synthetic-decode bench/synthetic_decode.cpp)
+    set_target_properties(ds41-bench-synthetic-decode PROPERTIES CXX_STANDARD 17)
+    target_compile_options(ds41-bench-synthetic-decode PRIVATE -UNDEBUG)
+    target_compile_definitions(ds41-bench-synthetic-decode PRIVATE
+        $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
+    target_include_directories(ds41-bench-synthetic-decode BEFORE PRIVATE runtime/hip_compat)
+    target_include_directories(ds41-bench-synthetic-decode PRIVATE
+        runtime/src runtime/src/common runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
+    target_link_libraries(ds41-bench-synthetic-decode PRIVATE luce_common hip::host)
     add_executable(ds41-bench-bulk-tiles bench/bulk_tiles.cpp)
     set_target_properties(ds41-bench-bulk-tiles PROPERTIES CXX_STANDARD 17)
     target_compile_options(ds41-bench-bulk-tiles PRIVATE -UNDEBUG)

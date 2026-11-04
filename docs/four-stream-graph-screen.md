@@ -85,3 +85,49 @@ Build this optional harness with `DS41_BUILD_BENCHMARKS=ON`, then run:
 build/server/ds41-bench-four-stream-graph-nodes \
   /path/to/prepared-target/model.gguf /path/to/state/checkpoint.sqlite
 ```
+
+## Real weights with synthetic zero KV
+
+`ds41-bench-synthetic-decode` loads the actual model with the ordinary backend
+initializer and configured 401,408-token, four-slot cache. It replaces prompt
+prefill with an explicitly synthetic diagnostic seed: zero raw/compressed KV
+and compressor state, exclusive pool-owned pages, and the last 64 repeated
+per-slot tokens in the Engram history. The gathered graph derives compressed
+frontiers from each absolute position. HC is formed normally from each input
+embedding rather than stored in a separate persistent seed. The diagnostic
+does not create a model-produced prompt or certify generated-text quality.
+
+The harness reuses the existing test/benchmark friend seam without changing
+production visibility. It refuses a cache with active sequences, takes the
+normal execution-admission/foreground lease, obtains separately admitted pinned
+staging, and runs the production gathered begin/commit observation transactions.
+Pool handles and physical pages remain exclusive through completion; cleanup
+drains the backend before releasing them. No sequence-engine calls run alongside
+the direct gathered diagnostic. Allocation, readiness or execution failures end
+the diagnostic. The tiny `ds41-gpu-synthetic-paged-seed` fixture compares three
+short seeded q4 rounds against four independent q1 calls and requires exact
+logits and persistent state, correct Engram history, rejected active-cache
+reseeding, private pages and fully released pool ownership.
+The [recorded tiny fixture](evidence/four-stream-graph/synthetic-seed.txt) passes
+with zero error in the logits and exact persistent-state equality.
+
+Build the optional benchmark target, then use an existing prepared model and a
+four-stream AR config with capacity 401,408 and chunk 2,048:
+
+```sh
+python3 tools/profile_synthetic_decode.py --config /path/to/four-stream.toml \
+  --model /path/to/prepared-target/model.gguf \
+  --position 131072 --warmup 8 --rounds 16 \
+  --sdk /path/to/rocprof-sdk --output /path/to/new-diagnostic-directory
+```
+
+The launcher reuses the maintained production environment, starts under GDB,
+and holds `~/.cache/ds41-gpu.lock` through the application and SDK lifetime.
+With an SDK, selected regions include only measured decode rounds after warmup,
+with kernel, HIP and marker traces. Missing requested controls fail before model
+initialization. Each round reports diagnostic milliseconds, component timers,
+direct-paged dispatch and actual replay counters. The manifest records the
+scope and command. These timings are not synthetic serving TPS and are not
+comparable to a model-produced prompt's routing, state, token distribution or
+acceptance rate. Without `--sdk`, the same harness provides uninstrumented
+diagnostic timings with the same synthetic-history limitation.

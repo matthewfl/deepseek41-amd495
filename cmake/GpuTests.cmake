@@ -63,6 +63,10 @@ foreach(profile bulk lru lifecycle transition wide wmma completion)
 endforeach()
 
 ds41_gpu_fixture(ds41-gpu-paged-mtp-target tests/runtime/check_paged_mtp_target.cpp)
+add_test(NAME ds41-gpu-synthetic-paged-seed COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
+set_tests_properties(ds41-gpu-synthetic-paged-seed PROPERTIES LABELS gpu TIMEOUT 60
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_SYNTHETIC_SEED_TEST=1")
 add_test(NAME ds41-gpu-shared-paged-decode COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
 set_tests_properties(ds41-gpu-shared-paged-decode PROPERTIES LABELS gpu TIMEOUT 60

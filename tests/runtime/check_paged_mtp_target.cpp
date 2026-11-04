@@ -7,6 +7,7 @@
 #include "common/concurrency/paged_kv_pool.cpp"
 #include "prefill/random_dspark_fixture.h"
 #include "prefill/adaptive_target_fixture.h"
+#include "../../bench/synthetic_paged_seed.h"
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
@@ -441,6 +442,60 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
     std::fprintf(stderr,"PASS four-slot ordinary maps exact state/logits gather=%zu->%zu graphs=%zu->%zu\n",
         reference.gather,shared.gather,reference.graphs,bucketed.graphs);
 }
+void check_synthetic_seed(ggml_backend_t backend,DeepSeek4Weights &weights,
+                          ds41_fixture::AdaptiveFixture &adaptive) {
+    weights.n_indexer_top_k=2;weights.compress_ratios={2,2};
+    for(auto &layer:weights.layers)layer.attn_compressor_ape=nullptr;
+    auto ticket=ggml_backend_cuda_reserve_workspace(backend,4*weights.n_vocab*sizeof(float),
+        ggml_cuda_workspace_kind::HostGraphBuffer);
+    auto output=PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(),
+        4*weights.n_vocab*sizeof(float),std::move(ticket));
+    struct Result{std::vector<float> logits;std::vector<unsigned char> state;};
+    auto run=[&](bool batch){
+        DeepSeek4PagedCache cache;
+        assert(create_deepseek4_paged_cache(backend,weights,4,128,4,cache));
+        Result result;
+        {
+            ds41_bench::SyntheticPagedSeed seed(backend,cache,weights.n_vocab,6,3);
+            bool refused=false;
+            try{ds41_bench::SyntheticPagedSeed alias(backend,cache,weights.n_vocab,6,3);}
+            catch(const std::invalid_argument&){refused=true;}
+            assert(refused&&cache.pool->active_sequence_count()==4);
+            for(int lane=0;lane<4;++lane){assert(cache.engram_tokens[lane].at(5)==4+lane);
+                assert(seed.rows[lane].slot_generation>0);
+                for(int other=0;other<lane;++other)assert(seed.tables[lane]!=seed.tables[other]);}
+            for(int round=0;round<3;++round){
+                std::vector<int32_t> next(4);
+                for(int first=0;first<4;first+=batch?4:1){
+                    const int count=batch?4:1;
+                    for(int lane=first;lane<first+count;++lane)seed.append_lane(lane);
+                    std::vector<float> embedding(size_t(count)*weights.n_embd),unused;
+                    assert(weights.embedder.embed(seed.tokens.data()+first,count,embedding.data()));
+                    const uint8_t want[]{1,1,1,1};std::vector<int32_t> argmax;
+                    assert(deepseek4_paged_gathered_step(backend,0,weights,cache,embedding.data(),
+                        seed.tokens.data()+first,seed.positions.data()+first,seed.slots.data()+first,count,
+                        seed.tables.data()+first,1,false,want,unused,argmax,nullptr,nullptr,nullptr,
+                        reinterpret_cast<const uint64_t*>(seed.rows.data()+first),
+                        static_cast<float*>(output->data()),4*weights.n_vocab));
+                    const auto *data=static_cast<float*>(output->data());
+                    result.logits.insert(result.logits.end(),data,data+count*weights.n_vocab);
+                    std::copy(argmax.begin(),argmax.end(),next.begin()+first);
+                }
+                std::copy(next.begin(),next.end(),seed.tokens.begin());
+            }
+            for(const auto &layer:cache.layers)
+                for(auto *plane:{layer.raw_kv,layer.comp_kv,layer.index_comp_kv,
+                        layer.attn_compressor.state_kv,layer.attn_compressor.state_score})
+                    if(plane){size_t offset=result.state.size();result.state.resize(offset+ggml_nbytes(plane));
+                        ggml_backend_tensor_get(plane,result.state.data()+offset,0,ggml_nbytes(plane));}
+        }
+        assert(cache.pool->active_sequence_count()==0&&cache.pool->free_block_count()==4);
+        free_deepseek4_paged_cache(cache);return result;
+    };
+    const auto batch=run(true),serial=run(false);
+    compare(batch.logits,serial.logits,"synthetic seed q4 vs four q1");assert(batch.state==serial.state);
+    std::fprintf(stderr,"PASS synthetic seed exact q4/fourq1 logits/state, exclusive pool pages, valid Engram history, active-cache refusal, drained release\n");
+}
 int main() {
     if (std::getenv("DS41_PAGED_MAP_BUCKET_TEST"))
         setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
@@ -456,7 +511,8 @@ int main() {
     weights.layers[1] = weights.layers[0];
     weights.n_indexer_top_k = 512; // all compressed rows; indexed semantics tested separately.
     const bool shared_decode=std::getenv("DS41_SHARED_DECODE_TEST");
-    if (!long_position&&!shared_decode)
+    const bool synthetic_seed=std::getenv("DS41_SYNTHETIC_SEED_TEST");
+    if (!long_position&&!shared_decode&&!synthetic_seed)
         for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
@@ -471,7 +527,8 @@ int main() {
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30,
             (split||shared_decode)?size_t(256)<<20:0);
-        if(shared_decode)check_shared_decode(backend,weights,adaptive);
+        if(synthetic_seed)check_synthetic_seed(backend,weights,adaptive);
+        else if(shared_decode)check_shared_decode(backend,weights,adaptive);
         else if(split){
             split->bind(adaptive);
             check_adapter(backend,weights,adaptive,0,true,false,1,split.get()); // q1 stays unsplit
