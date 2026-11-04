@@ -12,7 +12,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--build',type=Path,required=True)
 p.add_argument('--baseline-lib',type=Path,required=True)
 p.add_argument('--output',type=Path,required=True)
-p.add_argument('--geometry',choices=['bn32','native-big'],default='bn32')
+p.add_argument('--geometry',choices=['bn32','native-big','native-split'],default='bn32')
 a=p.parse_args();build=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 commands=json.loads((build/'compile_commands.json').read_text())
 entry=next(c for c in commands if c['file'].endswith('/mmb.cu'))
@@ -25,7 +25,7 @@ if a.geometry=='bn32':
   ('mmb_routed_kernel<128,64,32,32,Q2>','mmb_routed_kernel<128,32,16,32,Q2>'),
   ('ds41_bulk_native_project<P,64,16,32>','ds41_bulk_native_project<P,32,16,16>'),
   ('ds41_bulk_native_gate_up<64,16,32>','ds41_bulk_native_gate_up<32,16,16>')]
-else:
+elif a.geometry=='native-big':
  changes=[('template <int BN, int WTM, int WTN>\n__global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_gate_up(',
            'template <int BM, int BN, int WTM, int WTN>\n__global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_gate_up('),
   ('int M, int K, int experts, float limit) {\n    constexpr int BM = 64;',
@@ -34,6 +34,35 @@ else:
    'const dim3 native_paired_big((inter + 127) / 128, w.big_tiles);\n    ds41_bulk_native_gate_up<128,128,32,64><<<native_paired_big'),
   ('ds41_bulk_native_gate_up<64,16,32><<<small_inter',
    'ds41_bulk_native_gate_up<64,64,16,32><<<small_inter')]
+else:
+ old_start=header.index('    ds41_bulk_native_gate_up<128,32,32><<<big_inter')
+ old_end=header.index('    ds41_bulk_native_hidden<<<',old_start)
+ original=header[old_start:old_end]
+ replacement="""    // Private diagnostic only: additional src5 storage is supplied by the fixture.
+    GGML_ASSERT(ggml_nbytes(op->src[5]) >= w.bytes + size_t(2)*rows*inter*sizeof(float));
+    auto *gate_tmp = reinterpret_cast<float *>(scratch + w.bytes);
+    auto *up_tmp = gate_tmp + size_t(rows)*inter;
+    DS41_NATIVE_PROJECT(0,native,gate_tmp,inter,dim,big_inter,small_inter,ids_src);
+    DS41_NATIVE_PROJECT(1,native,up_tmp,inter,dim,big_inter,small_inter,ids_src);
+    ds41_bulk_native_split_activation<<<(rows*inter+255)/256,256,0,stream>>>(
+        gate_tmp,up_tmp,hidden,routing,ids,formats,rows,inter,experts,limit);
+"""
+ activation="""__global__ void ds41_bulk_native_split_activation(const float *gate_input,
+        const float *up_input,uint16_t *hidden,const float *routing,const int32_t *ids,
+        const uint8_t *formats,int rows,int inter,int experts,float limit) {
+    const size_t i=size_t(blockIdx.x)*blockDim.x+threadIdx.x;
+    if(i>=size_t(rows)*inter)return;
+    const int row=i/inter,expert=ids[row];
+    if(expert<0||expert>=experts||formats[expert]!=4)return;
+    const float g=ds41_bulk_bf16(q4x_f2bf(gate_input[i]));
+    const float u=ds41_bulk_bf16(q4x_f2bf(up_input[i]));
+    const float gate=fminf(g,limit);
+    const float up=fminf(fmaxf(u,-limit),limit);
+    hidden[i]=q4x_f2bf((gate/(1.f+expf(-gate)))*up*routing[row]);
+}
+
+"""
+ changes=[(original,replacement),('__global__ void ds41_bulk_native_hidden(',activation+'__global__ void ds41_bulk_native_hidden(')]
 for old,new in changes:
  assert header.count(old)==1,(old,header.count(old))
  header=header.replace(old,new)

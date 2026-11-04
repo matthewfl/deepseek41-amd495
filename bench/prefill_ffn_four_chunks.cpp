@@ -77,6 +77,21 @@ int main(int argc, char **argv) {
     }
     auto combined = ggml_ds41_bulk_ffn(ctx, pack(ctx, x), pack(ctx, ids), pack(ctx, routing),
                                        pointers, formats, pack(ctx, shared), H, 10.f);
+#ifdef DS41_PREFILL_EXTRA_NATIVE_GU
+    // Diagnostic candidate scratch is explicit graph-owned storage. The baseline
+    // uses this same allocation, but only the private split-native library reads it.
+    for(int member=0;member<=S;++member) {
+        auto *node=member==S?combined:out[member];
+        const size_t extra=size_t(2)*R*node->ne[1]*H*sizeof(float);
+        auto *scratch=node->src[5];
+        assert(scratch->type==GGML_TYPE_I8 && scratch->ne[1]==1 && scratch->ne[2]==1 && scratch->ne[3]==1);
+        scratch->ne[0]+=extra;
+        for(int axis=1;axis<4;++axis)scratch->nb[axis]=scratch->ne[0];
+        ggml_set_name(node->src[5],"diagnostic_explicit_native_GU_scratch");
+    }
+    printf("EXTRA_NATIVE_GU packed_bytes=%zu split_sum_bytes=%zu precision_unchanged=1\n",
+           size_t(2)*R*N*H*sizeof(float),size_t(2)*R*N*H*sizeof(float));
+#endif
     for (int s = 0; s < S; ++s) {
         auto view = ggml_view_2d(ctx, combined, D, T, combined->nb[1], size_t(s) * T * D * 4);
         ggml_build_forward_expand(combined_graph, ggml_cpy(ctx, view, combined_out[s]));

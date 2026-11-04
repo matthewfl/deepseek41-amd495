@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--member-rows', type=int, choices=(512, 1024, 2048), default=512)
     parser.add_argument('--run', action='store_true')
+    parser.add_argument('--extra-native-gu', action='store_true', help='Explicit diagnostic split-nativeGU intermediate scratch')
     parser.add_argument('--native-experts',type=int,default=0)
     parser.add_argument('--native-payload-dir',type=Path)
     parser.add_argument('--output-dump',type=Path)
@@ -41,6 +42,8 @@ def main():
         '-Wl,-rpath,' + str(library), '-Wl,-rpath,' + str(hip),
         '-lggml', '-lggml-base', '-lggml-hip', '-o', str(binary),
     ]
+    if args.extra_native_gu:
+        compile_command.insert(1, '-DDS41_PREFILL_EXTRA_NATIVE_GU=1')
     # CPU compilation also competes for package power and bandwidth with GPU
     # timing. Hold the same lease over compilation and optional execution.
     with exclusive_gpu(inherit=True):
