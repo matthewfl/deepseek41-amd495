@@ -9,6 +9,21 @@ static int parse(std::vector<std::string> values, ModelOptions &options) {
     return parse_model_options(static_cast<int>(argv.size()), argv.data(), options);
 }
 int main() {
+    ModelOptions default_hilo;
+    assert(parse({"server", "unused.gguf"}, default_hilo) == 0);
+    assert(default_hilo.bargs.ds41_hilo_policy == Ds41HiloPolicy::NativeOnly);
+    ModelOptions experimental_hilo;
+    assert(parse({"server", "unused.gguf", "--max-concurrency", "4", "--draft", "draft.gguf",
+                  "--ds41-cohort-hilo", "experimental_q12_hilo"}, experimental_hilo) == 0);
+    assert(experimental_hilo.bargs.ds41_hilo_policy == Ds41HiloPolicy::ExperimentalQ12Hilo);
+    for (const auto &args : std::vector<std::vector<std::string>>{
+        {"server", "unused.gguf", "--ds41-cohort-hilo", "on"},
+        {"server", "unused.gguf", "--ds41-cohort-hilo", "experimental_q12_hilo"},
+        {"server", "unused.gguf", "--max-concurrency", "2", "--draft", "draft.gguf",
+         "--ds41-cohort-hilo", "experimental_q12_hilo"}}) {
+        ModelOptions invalid; assert(parse(args, invalid) == 2);
+    }
+
     for (const int slots : {0, 1, 2, 4, 8}) {
         ModelOptions options;
         assert(parse({"server", "unused.gguf", "--max-concurrency", "2",

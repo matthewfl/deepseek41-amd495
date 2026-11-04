@@ -2605,6 +2605,7 @@ bool DeepSeek4Backend::load_model() {
                      cfg_.fused_verify_f16_kv ? "on" : "off",
                      prefill_attention_mode_name(cfg_.prefill_mode));
         TargetLoadPlan full_plan;
+        full_plan.ds41_hilo_policy = cfg_.ds41_hilo_policy;
         if (const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG"))
             full_plan.ds41_checkpoint_catalog = catalog;
         full_plan.load_ds4_image_bias = !cfg_.mmproj_path.empty();
@@ -3216,6 +3217,11 @@ bool DeepSeek4Backend::supports_batched_spec_feature_capture(
 }
 
 bool DeepSeek4Backend::init() {
+    if (cfg_.ds41_hilo_policy == Ds41HiloPolicy::ExperimentalQ12Hilo &&
+        (!cfg_.paged_attention || cfg_.max_concurrency != 4 || cfg_.draft_path.empty())) {
+        std::fprintf(stderr,"[ds41-hilo] experimental_q12_hilo requires paged four-slot serving with an explicit draft\n");
+        return false;
+    }
     // Local paged DS41 uses per-slot target/draft state and bounded shared
     // execution scratch. Vision and distributed owners remain separate paths.
     const char * adaptive_mixed = std::getenv("LUCE_DS41_ADAPTIVE_MIXED_FFN");
@@ -5604,6 +5610,13 @@ luce::deepseek4::ExpertRollbackInfo DeepSeek4Backend::expert_rollback_info(int l
 
 std::string DeepSeek4Backend::serving_metrics_json() const {
     nlohmann::json out = nlohmann::json::object();
+    out["cohort_mxfp8_hilo"] = {
+        {"policy", ds41_hilo_policy_name(w_.ds41_hilo_policy)},
+        {"effective_admission", w_.admitted_cohort_mxfp8_hilo},
+        {"allocation_union_complete", w_.admitted_cohort_mxfp8_hilo_allocation},
+        {"payload_receipts", w_.mxfp8_hilo_receipts.size()},
+        {"rows", 12}, {"roles", "q_b,output_b,shared_down,whole_engram"},
+        {"model_quality", w_.admitted_cohort_mxfp8_hilo ? "experimental_unvalidated" : "native_baseline"}};
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     // Process totals include admission/startup fixtures. Qualification compares
     // ready/final samples to establish actual request-path usage.

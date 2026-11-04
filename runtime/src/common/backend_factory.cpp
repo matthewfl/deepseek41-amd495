@@ -34,6 +34,7 @@ std::unique_ptr<ModelBackend> construct_backend(const BackendPlan &plan) {
     cfg.max_ctx = placement.target.max_ctx;
     cfg.chunk = execution.chunk;
     cfg.expert_top_k = execution.expert_top_k;
+    cfg.ds41_hilo_policy = execution.ds41_hilo_policy;
     cfg.fused_decode = execution.fused_decode;
     cfg.fused_verify_f16_kv = execution.fused_verify_f16_kv;
     cfg.expert_placement_path = execution.expert_placement;

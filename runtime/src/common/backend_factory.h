@@ -87,6 +87,7 @@ public:
 
         PrefillAttentionMode prefill_mode = PrefillAttentionMode::Exact;
         int expert_top_k = 0;
+        Ds41HiloPolicy ds41_hilo_policy = Ds41HiloPolicy::NativeOnly;
         bool fused_decode = false;
         bool fused_verify_f16_kv = false;
         std::string expert_placement;

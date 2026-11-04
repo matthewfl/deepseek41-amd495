@@ -10,6 +10,7 @@
 #include <string>
 
 #include "ggml.h"
+#include "ds41_hilo_policy.h"
 
 #include "placement/draft_residency.h"
 #include "placement/placement_config.h"
@@ -83,6 +84,7 @@ struct BackendArgs {
 
     // deepseek4-specific decode options
     int             ds4_expert_top_k = 0;  // 0 = model default
+    Ds41HiloPolicy ds41_hilo_policy = Ds41HiloPolicy::NativeOnly;
     bool            ds4_fused_decode = false;
     bool            ds4_fused_verify_f16_kv = false;
     // Expert ownership and routing files (see docs/DS41.md); empty = unused.

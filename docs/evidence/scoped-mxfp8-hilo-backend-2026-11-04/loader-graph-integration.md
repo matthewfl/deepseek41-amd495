@@ -49,3 +49,13 @@ Production configured C++ flags were extracted from build/server Ninja commands
 and applied to the isolated loader.cpp and graph.cpp with `-fsyntax-only`; both
 passed. No full model load, GPU test, installed library rebuild or default enable
 was performed. Root's running snapshot remained untouched.
+
+Explicit experimental opt-in is now available without changing the default:
+`[model] cohort_mxfp8_hilo = "experimental_q12_hilo"` with `mtp=true` and
+`[server] concurrency=4`, or native CLI `--ds41-cohort-hilo experimental_q12_hilo`
+with `--max-concurrency 4 --draft PATH`. `native_only` remains the default.
+Requested experimental mode fails startup unless exact gfx1151, q12 allocation
+union and matching canonical receipt coverage all pass. Startup logs and serving
+metrics report policy/effective admission and `experimental_unvalidated` quality.
+Small projection evidence supports this controlled A/B; full-model logits,
+near-tie routing/topK decisions and speculative acceptance remain unvalidated.

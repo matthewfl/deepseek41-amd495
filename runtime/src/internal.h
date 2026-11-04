@@ -5,6 +5,7 @@
 #define LUCE_INTERNAL_H_INCLUDED
 
 #include <cstddef>
+#include "common/ds41_hilo_policy.h"
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -275,6 +276,7 @@ struct TargetLoadPlan {
     bool metadata_only = false;        // parse tensor descriptors/scales without GPU allocation
     bool expert_metadata_only = false; // keep only routed expert tensor metadata; upload nothing
     bool load_ds4_image_bias = false;
+    Ds41HiloPolicy ds41_hilo_policy = Ds41HiloPolicy::NativeOnly;
     bool ds41_startup_mtp = false; // Reserve only an explicitly planned startup draft.
     bool ds41_paged_workspace = false;
     std::string ds41_startup_draft_path;

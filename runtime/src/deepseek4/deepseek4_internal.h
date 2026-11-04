@@ -327,10 +327,12 @@ struct DeepSeek4Weights {
     // Set only by complete wide-graph owner/kernel startup admission. Zero
     // disables cohort execution; no environment override may grant authority.
     uint32_t admitted_cohort_rows = 0;
-    // Default OFF until model-level quality and native/HILO union allocation
-    // proof admission. Merely setting this field is not startup authorization. Receipts
+    // Default OFF. Explicit experimental policy may enable after payload,
+    // device and native/HILO union allocation admission; model quality remains
+    // unvalidated. Merely setting this field is not startup authorization. Receipts
     // are collected at completed upload; this model-lifetime nonce identifies
     // the canonical owner and is retired with the roster before device buffers.
+    Ds41HiloPolicy ds41_hilo_policy = Ds41HiloPolicy::NativeOnly;
     bool admitted_cohort_mxfp8_hilo = false;
     bool admitted_cohort_mxfp8_hilo_allocation = false;
     std::shared_ptr<const void> mxfp8_hilo_weight_owner;
@@ -747,6 +749,7 @@ struct DeepSeek4BackendConfig {
     PrefillAttentionMode prefill_mode = PrefillAttentionMode::Exact;
     int          max_ctx      = 0;     // 0 = auto from SWA + compression capacity
     int          expert_top_k = 0;     // 0 = use all model-routed experts
+    Ds41HiloPolicy ds41_hilo_policy = Ds41HiloPolicy::NativeOnly;
     bool         fused_decode = false; // single-graph GPU decode
     bool         fused_verify_f16_kv = false; // F16 KV in batched verifier attention
     bool         paged_attention = false;

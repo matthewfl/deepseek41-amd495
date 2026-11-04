@@ -13,6 +13,9 @@ mtp = true
 # Requires mtp=true; only applies to greedy requests, never sampled requests.
 # Uses full vocabulary logits; may cost more time than extra acceptance saves.
 speculation_min_probability_ratio = 1.0
+# Optional q12 dense candidate; requires mtp=true and concurrency=4.
+# experimental_q12_hilo has projection evidence, not full-model quality validation.
+cohort_mxfp8_hilo = "native_only"
 # Approximate binary shortlist + original BF16 rerank for eligible greedy verification.
 # Full-logit consumers remain exact. Set exact to disable the approximation.
 vocab_lookup = "binary"

@@ -20,6 +20,19 @@ class ServerConfigTests(unittest.TestCase):
             path.write_text(text)
             return server.ServerConfig.read(path)
 
+    def test_cohort_hilo_policy_is_explicit_and_transport_matches(self):
+        baseline = self.load('[model]\ncheckpoint="weights"\n')
+        self.assertEqual(baseline.cohort_mxfp8_hilo, "native_only")
+        experimental = self.load('[model]\ncheckpoint="weights"\nmtp=true\ncohort_mxfp8_hilo="experimental_q12_hilo"\n[server]\nconcurrency=4\n')
+        command = replace(experimental, prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf")).command(Path("server"))
+        self.assertEqual(command[command.index("--ds41-cohort-hilo") + 1], "experimental_q12_hilo")
+        for value in ('"on"', 'true', '""'):
+            with self.assertRaisesRegex(ValueError, "cohort_mxfp8_hilo"):
+                self.load(f'[model]\ncheckpoint="weights"\ncohort_mxfp8_hilo={value}\n')
+        for settings in ('mtp=false\n', ''):
+            with self.assertRaisesRegex(ValueError, "experimental_q12_hilo requires"):
+                self.load('[model]\ncheckpoint="weights"\ncohort_mxfp8_hilo="experimental_q12_hilo"\n' + settings)
+
     def test_official_checkpoint_is_required(self):
         with self.assertRaisesRegex(ValueError, "checkpoint"):
             self.load("[server]\nport=8142\n")

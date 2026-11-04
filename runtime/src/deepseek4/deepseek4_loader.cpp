@@ -2529,6 +2529,12 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         return false;
     }
     const bool is_v41 = out.arch == "deepseek41";
+    out.ds41_hilo_policy = plan_in.ds41_hilo_policy;
+    if (out.ds41_hilo_policy != Ds41HiloPolicy::NativeOnly &&
+        out.ds41_hilo_policy != Ds41HiloPolicy::ExperimentalQ12Hilo)
+        return fail("invalid DS41 cohort HILO policy");
+    if (out.ds41_hilo_policy == Ds41HiloPolicy::ExperimentalQ12Hilo && !is_v41)
+        return fail("experimental_q12_hilo requires DeepSeek4.1");
     try {
         (void)luce::deepseek4::diagnostic_workspace_bytes(plan_in.ds41_diagnostic_max_context);
         if(plan_in.ds41_diagnostic_max_context && !is_v41)
@@ -3697,6 +3703,43 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
 #endif
         std::fprintf(stderr,"[ds41-adaptive] complete typed bootstrap FFN descriptors: %zu layers, %d experts/layer; q1 only\n",out.layers.size(),out.n_expert);
     }
+
+    if (out.ds41_hilo_policy == Ds41HiloPolicy::ExperimentalQ12Hilo) {
+        bool gfx1151 = false;
+#if defined(LUCE_BACKEND_HIP)
+        int device = -1; hipDeviceProp_t properties{};
+        gfx1151 = ggml_backend_is_cuda(backend) && hipGetDevice(&device) == hipSuccess &&
+            hipGetDeviceProperties(&properties, device) == hipSuccess &&
+            ds41_hilo_exact_gfx1151(properties.gcnArchName);
+#endif
+        size_t expected = 0, matched = 0;
+        for (const auto &layer : out.layers) {
+            const std::array<std::pair<ggml_tensor *, int>, 4> roles{{
+                {layer.attn_q_b, GGML_DS41_MXFP8_HILO_Q_B},
+                {layer.attn_output_b, GGML_DS41_MXFP8_HILO_OUTPUT_B},
+                {layer.ffn_down_shexp, GGML_DS41_MXFP8_HILO_SHARED_DOWN},
+                {layer.engram_wkv, GGML_DS41_MXFP8_HILO_ENGRAM}}};
+            for (const auto &[tensor, role] : roles) {
+                if (!tensor || tensor->type != GGML_TYPE_MXFP8 ||
+                    !ggml_ds41_mxfp8_hilo_shape(role, tensor->ne[0], tensor->ne[1])) continue;
+                ++expected;
+                for (const auto &receipt : out.mxfp8_hilo_receipts)
+                    if (receipt.matches(tensor, out.mxfp8_hilo_weight_owner, role)) { ++matched; break; }
+            }
+        }
+        out.admitted_cohort_mxfp8_hilo = ds41_hilo_experimental_admitted(out.ds41_hilo_policy,
+            gfx1151, out.admitted_cohort_mxfp8_hilo_allocation, out.admitted_cohort_rows, expected, matched);
+        if (!out.admitted_cohort_mxfp8_hilo) {
+            set_last_error("experimental_q12_hilo admission failed: requires gfx1151, complete q12 allocation union and canonical payload receipts");
+            std::fprintf(stderr,"[ds41-hilo] admission failed gfx1151=%d union=%d rows=%u receipts=%zu/%zu\n",
+                int(gfx1151),int(out.admitted_cohort_mxfp8_hilo_allocation),out.admitted_cohort_rows,matched,expected);
+            free_deepseek4_weights(out); return false;
+        }
+    }
+    std::fprintf(stderr,"[ds41-hilo] policy=%s effective_admission=%d allocation_union=%d payload_receipts=%zu rows=12 roles=q_b,output_b,shared_down,whole_engram model_quality=%s\n",
+        ds41_hilo_policy_name(out.ds41_hilo_policy),int(out.admitted_cohort_mxfp8_hilo),
+        int(out.admitted_cohort_mxfp8_hilo_allocation),out.mxfp8_hilo_receipts.size(),
+        out.admitted_cohort_mxfp8_hilo ? "experimental_unvalidated" : "native_baseline");
 
     std::fprintf(stderr, "[deepseek4] loaded %zu tensors, %.1f MB GPU buffer, %.1f MB dense TP split%s\n",
                  allocs.size(), (double)(total_buf_size+baseline_vmm_bytes+baseline_vmm_guards) / (1024.0 * 1024.0),

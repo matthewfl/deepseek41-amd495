@@ -15,6 +15,7 @@ static void print_usage(const char *prog) {
                  "  --max-ctx N        Context capacity\n"
                  "  --chunk N          Prefill chunk size (6..8192)\n"
                  "  --max-concurrency N  Active sequences (1..4; qualification pending)\n"
+                 "  --ds41-cohort-hilo POLICY  native_only (default) or experimental_q12_hilo\n"
                  "  --draft PATH       Prepared MTP checkpoint (serial only)\n"
                  "  --prefix-cache-slots N  Live prefixes (serial 0..1; paged 0..8)\n"
                  "Use scripts/serve.sh with config/local.toml for the supported launch.\n",
@@ -73,6 +74,8 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
             valid = value == "hip:0";
         } else if (key == "--ds4-prefill") {
             valid = value == "dense";
+        } else if (key == "--ds41-cohort-hilo") {
+            valid = parse_ds41_hilo_policy(value, backend.ds41_hilo_policy);
         } else if (key == "--draft") {
             valid = !value.empty();
             if (valid) backend.draft_path = value;
@@ -96,6 +99,11 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
     backend.paged_attention = backend.max_concurrency > 1;
     if (!backend.paged_attention && server.prefix_cache_cap > 1) {
         std::fprintf(stderr, "[server] serial prefix reuse supports at most one live entry\n");
+        return 2;
+    }
+    if (backend.ds41_hilo_policy == Ds41HiloPolicy::ExperimentalQ12Hilo &&
+        (backend.max_concurrency != 4 || !backend.draft_path)) {
+        std::fprintf(stderr,"[server] experimental_q12_hilo requires --max-concurrency 4 and --draft\n");
         return 2;
     }
     server.agent_turn_cache = !backend.paged_attention && server.prefix_cache_cap > 0;

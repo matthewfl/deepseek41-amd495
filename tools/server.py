@@ -31,6 +31,7 @@ class ServerConfig:
     concurrency: int = 2
     mtp: bool = True
     speculation_min_probability_ratio: float = 1.0
+    cohort_mxfp8_hilo: str = "native_only"
     vocab_lookup: str = "binary"
     indexer_lookup: str = "exact"
     indexer_candidates: int = 16384
@@ -42,7 +43,7 @@ class ServerConfig:
         with path.open("rb") as stream:
             data = tomllib.load(stream)
         allowed = {
-            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "speculation_min_probability_ratio", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
+            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "cohort_mxfp8_hilo", "speculation_min_probability_ratio", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
         }
@@ -82,6 +83,10 @@ class ServerConfig:
         if ratio < 1 and not mtp:
             raise ValueError("speculation_min_probability_ratio < 1 requires model.mtp=true")
 
+        cohort_mxfp8_hilo = model.get("cohort_mxfp8_hilo", "native_only")
+        if cohort_mxfp8_hilo not in ("native_only", "experimental_q12_hilo"):
+            raise ValueError("model.cohort_mxfp8_hilo must be native_only or experimental_q12_hilo")
+
         vocab_lookup = model.get("vocab_lookup", "binary")
         if vocab_lookup not in ("binary", "exact"):
             raise ValueError("model.vocab_lookup must be binary or exact")
@@ -92,6 +97,7 @@ class ServerConfig:
 
         config = cls(
             mtp=mtp,
+            cohort_mxfp8_hilo=cohort_mxfp8_hilo,
             speculation_min_probability_ratio=float(ratio),
             vocab_lookup=vocab_lookup,
             indexer_lookup=indexer_lookup,
@@ -107,6 +113,8 @@ class ServerConfig:
             threads=integer(server, "threads", 32, 1, 32),
             concurrency=integer(server, "concurrency", 2, 1, 4),
         )
+        if config.cohort_mxfp8_hilo == "experimental_q12_hilo" and (not config.mtp or config.concurrency != 4):
+            raise ValueError("experimental_q12_hilo requires model.mtp=true and server.concurrency=4")
         if config.chunk > config.context:
             raise ValueError("chunk must not exceed context")
         return config
@@ -135,6 +143,7 @@ class ServerConfig:
             "--target-device", "hip:0", "--max-ctx", str(self.context),
             "--ds4-prefill", "dense", "--chunk", str(self.chunk),
             "--max-concurrency", str(self.concurrency),
+            "--ds41-cohort-hilo", self.cohort_mxfp8_hilo,
             # Paged admission already reserves eight retained checkpoints plus
             # active captures (common/paged_attention_config.h). A completion
             # must not evict the other conversation while its own source is held.
