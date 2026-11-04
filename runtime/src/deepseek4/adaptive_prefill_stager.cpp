@@ -755,12 +755,13 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
     auto &p=*impl_;
     try {
         if(!p.generation)throw std::logic_error("prefill cohort has no generation");
-        int layer=-1;
+        int layer=-1, position=-1, rows=-1;
         bool unfinished=false;
         for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_) {
             auto &m=*p.members[i];unfinished=true;
-            if(layer<0)layer=m.layer_;
-            if(m.layer_!=layer)throw std::logic_error("prefill cohort members lost layer synchronization");
+            if(layer<0){layer=m.layer_;position=m.position_;rows=m.rows_;}
+            if(m.layer_!=layer || m.position_!=position || m.rows_!=rows || rows<6 || rows>512)
+                throw std::logic_error("prefill cohort members left the admitted uniform band family");
             if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire))return Progress::Yielded;
         }
         if(!unfinished)return Progress::Complete;
