@@ -16,6 +16,7 @@
 #include "adaptive_prefill_stager.h"
 #include "common/sampler.h"
 #include "common/pinned_graph_metadata.h"
+#include "common/host_heap.h"
 #if defined(GGML_USE_HIP)
 #include "adaptive_mixed_registry.h"
 #include "ggml-cuda-eager-replay.h"
@@ -896,6 +897,54 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         prefill_seen[(size_t)slice.slot] = 1;
     }
     if (inputs.empty() && plan.prefills.empty()) return result;
+
+    if(b_.w_.admitted_cohort_phase_handoff && adaptive_stager_) {
+        const bool bulk_pending=adaptive_stager_slot_>=0 || adaptive_stager_->waiting_for_retired_payloads() ||
+            std::any_of(pending_images_.begin(),pending_images_.end(),[](const auto &pending) {
+                return pending.adaptive_bulk && pending.staged.error.empty() &&
+                    pending.staged.done<pending.staged.prefix;
+            });
+        if(bulk_pending) {
+            result.awaiting_owned_work=plan.prefills.empty();
+            if(!phase_prefill_active_) {
+                ggml_backend_synchronize(b_.backend_);
+                deepseek4_release_paged_gathered_runtime(b_.paged_cache_);
+                release_unused_host_heap();
+                phase_prefill_active_=true;++phase_prefill_entries_;
+                std::fprintf(stderr,"[ds41-phase-handoff] phase=prefill gathered_runtime_retired=1 decoders=%zu\n",plan.decode.size());
+            }
+            // Pending tokens, RNG, target feature tails and canonical paged
+            // state of decoders are untouched. Cancellation still reaches the
+            // scheduler after every bounded asynchronous prefill slice.
+            advance_pending_images(false,true);
+            for(const auto &input:plan.decode) {
+                DecodeOutput output;output.slot=input.slot;output.deferred=true;
+                result.decode.push_back(std::move(output));++phase_deferred_rows_;
+            }
+            for(const auto &slice:plan.prefills) {
+                auto *pending=pending_image(slice.slot);
+                if(pending && !pending->staged.error.empty()) {
+                    fail_prefill(slice.slot,result.prefills,pending->staged.error);
+                } else {
+                    PrefillOutput output;output.slot=slice.slot;
+                    output.prefix_store=std::move(prefix_events_.at(size_t(slice.slot)));
+                    prefix_events_[size_t(slice.slot)]={};
+                    result.prefills.push_back(std::move(output));
+                }
+            }
+            return result;
+        }
+        if(phase_prefill_active_) {
+            ggml_backend_synchronize(b_.backend_);
+            // reset() already retired all stager/cache owners. The shared
+            // model allocator/selection and layer-major graph owners need an
+            // explicit retirement as well before target graphs may rebuild.
+            deepseek4_release_runtime_graphs(b_.w_);
+            release_unused_host_heap();
+            phase_prefill_active_=false;++phase_decode_entries_;
+            std::fprintf(stderr,"[ds41-phase-handoff] phase=decode prefill_runtime_retired=1 stager_children=0\n");
+        }
+    }
 
     if (!pending_images_.empty()) {
         bool idle = inputs.empty();

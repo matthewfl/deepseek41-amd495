@@ -127,6 +127,14 @@ StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
         result.verifier=std::max(result.verifier,wide.mandatory_bytes-pool);
         result.kernel_pool_bytes=std::max(result.kernel_pool_bytes,pool);
         result.execution_floor=workspace_add(fixed,workspace_add(result.verifier,result.kernel_pool_bytes));
+        const auto prefill_phase=workspace_add(result.prefill_native,
+            workspace_add(result.prefill_host,result.prefill_metadata));
+        result.phase_exclusive_saved=std::min(prefill_phase,result.verifier);
+        // The engine retires the complete gathered runtime before bulk work,
+        // and the complete prefill runtime before resuming gathered execution.
+        // Canonical KV, features, HC mirrors, draft and opaque owners remain
+        // separate charges. A pending async stager child blocks the handoff.
+        result.execution_floor-=result.phase_exclusive_saved;
         result.cohort_rows=wide.maximum_rows;result.cohort_min_context=wide.minimum_context;
         result.cohort_max_context=wide.maximum_context;result.cohort_topology_families=wide.topology_families;
     } catch(const std::exception &error) {

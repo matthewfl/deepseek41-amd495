@@ -339,6 +339,7 @@ struct DeepSeek4Weights {
     // configured cache remains larger. Beyond this ceiling use qualified AR.
     uint32_t admitted_cohort_context = 0;
     uint32_t admitted_cohort_min_context = 0;
+    bool admitted_cohort_phase_handoff = false;
 
     // Global tensors
     ggml_tensor * tok_embd       = nullptr;  // [n_embd, n_vocab]

@@ -240,7 +240,8 @@ int main(int argc, char **argv) {
                 assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == selected_prefill_rows);
                 assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
-                    plan.mtp + plan.engram_immutable + plan.opaque_platform + plan.opaque_replay);
+                    plan.mtp + plan.engram_immutable + plan.opaque_platform + plan.opaque_replay -
+                    plan.phase_exclusive_saved);
                 assert(plan.opaque_platform == uint64_t(1) << 30);
                 assert(plan.opaque_replay == uint64_t(256) << 20);
                 uint64_t previous_floor = plan.execution_floor;

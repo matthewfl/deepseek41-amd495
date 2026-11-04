@@ -196,10 +196,21 @@ struct Domain {
             }
         }
         assert(engine->reserve_decode(plan));
+        std::map<int,std::vector<unsigned char>> cache_before;
+        std::map<int,std::vector<float>> features_before;
+        std::map<int,std::mt19937_64> rng_before;
+        if(weights.admitted_cohort_phase_handoff)for(const auto &ptr:requests)if(ptr->active&&!ptr->prefilling) {
+            cache_before[ptr->slot]=snapshot(*ptr);
+            const auto tail=engine->target_feature_tail(ptr->slot);
+            features_before[ptr->slot]=std::vector<float>(tail.data,tail.data+tail.rows*tail.columns);
+            rng_before[ptr->slot]=Access::decoder_rng(*engine,ptr->slot);
+        }
         const auto before = journal();
         auto result = engine->step(plan);
         if (!result.ok()) std::fprintf(stderr, "ENGINE ERROR %s\n", result.error.c_str());
         assert(result.ok());
+        if(weights.admitted_cohort_phase_handoff && Access::phase_prefill_live(*engine))
+            assert(cache.gathered_runtime==nullptr);
         observed_bulk_round |= bulk && Access::bulk_round_live(*engine);
         const auto error = validate_step_result(plan, result, stream_count);
         if (!error.empty()) std::fprintf(stderr, "PROTOCOL ERROR %s\n", error.c_str());
@@ -225,6 +236,16 @@ struct Domain {
         for (const auto & output : result.decode) {
             auto & request = request_for(output.slot);
             assert(!output.failed);
+            if(output.deferred) {
+                assert(weights.admitted_cohort_phase_handoff && Access::phase_prefill_live(*engine));
+                assert(output.token<0 && output.committed_tokens.empty() && !output.spec_accepted && !output.spec_proposed);
+                assert(sequence(request).kv_seq_len==request.prompt.size()+request.outcome.tokens.size()-1);
+                assert(snapshot(request)==cache_before.at(output.slot));
+                const auto tail=engine->target_feature_tail(output.slot);
+                assert(std::vector<float>(tail.data,tail.data+tail.rows*tail.columns)==features_before.at(output.slot));
+                assert(Access::decoder_rng(*engine,output.slot)==rng_before.at(output.slot));
+                continue;
+            }
             if(audit_cohort_stats){
                 assert(output.spec_accepted<=output.spec_proposed);
                 assert(output.committed_tokens.size()==output.spec_accepted);
@@ -436,6 +457,11 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
     }
     Domain domain(backend, adaptive, gpu, sampling_top_k, bulk);
     auto & a = domain.add(0, false, true, cancel ? 3 : 7);
+    if(Access::weights(backend).admitted_cohort_phase_handoff) {
+        int warm=0;
+        while(a.prefilling) {domain.advance(true,false);assert(++warm<300);}
+        assert(Access::cache(backend).gathered_runtime!=nullptr);
+    }
     auto & b = domain.add(1);
     Request * c = nullptr;
     int iterations = 0;
@@ -473,6 +499,13 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         assert(domain.observed_bulk_round);
         assert(adaptive.bank->snapshot().stager_generation == 0);
         assert(!Access::bulk_round_live(*domain.engine));
+        if(Access::weights(backend).admitted_cohort_phase_handoff) {
+            const auto phases=Access::phase_counts(*domain.engine);
+            assert(phases[0]>0 && phases[1]>0 && phases[2]>0);
+            assert(!Access::phase_prefill_live(*domain.engine));
+            std::fprintf(stderr,"PASS exclusive physical prefill/decode handoffs=%llu/%llu deferred_rows=%llu outputs/cache/features exact\n",
+                (unsigned long long)phases[0],(unsigned long long)phases[1],(unsigned long long)phases[2]);
+        }
     }
     domain.engine->discard_prefix_store(domain.checkpoint);
     std::fprintf(stderr,
@@ -659,7 +692,7 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
+    assert(selected == "baseline" || selected == "phase" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
     const bool wmma_only = selected == "wmma";
     if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
@@ -675,7 +708,7 @@ int main() {
     const size_t streaming_before = ggml_backend_cuda_get_mla_stream_topk_launch_count();
     const bool transition_only = selected == "transition";
     const bool wide_only = selected == "wide";
-    const bool bulk_only = selected == "bulk" || transition_only || wide_only, lru_only = selected == "lru";
+    const bool bulk_only = selected == "phase" || selected == "bulk" || transition_only || wide_only, lru_only = selected == "lru";
     const bool lifecycle_only = selected == "lifecycle";
     if (wide_only) setenv("LUCE_DS4_SPEC_Q", "5", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
@@ -698,6 +731,7 @@ int main() {
     assert(gpu);
     std::vector<uint64_t> pointers;
     Access::initialize(backend, gpu, pointers);
+    Access::weights(backend).admitted_cohort_phase_handoff=selected=="phase";
     if (bulk_only) {
         // A valid causal cone has a real late decoder after its last KV source.
         auto &weights = Access::weights(backend);

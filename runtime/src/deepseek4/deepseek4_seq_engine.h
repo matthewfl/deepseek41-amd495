@@ -158,6 +158,8 @@ public:
     bool adaptive_bulk_prefill_ = false;
     std::shared_ptr<AdaptivePrefillStager> adaptive_stager_;
     int adaptive_stager_slot_ = -1;
+    bool phase_prefill_active_ = false;
+    uint64_t phase_prefill_entries_ = 0, phase_decode_entries_ = 0, phase_deferred_rows_ = 0;
 
     DeepSeek4Backend & b_;
     PagedKvPool & pool_;

@@ -1453,6 +1453,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 const auto execution=size_startup_cohort_execution_working_set(*target,*draft,
                     ggml_backend_get_default_buffer_type(backend_));
                 if(!execution.complete || execution.cohort_rows!=w_.admitted_cohort_rows ||
+                    (execution.phase_exclusive_saved>0)!=w_.admitted_cohort_phase_handoff ||
                     execution.cohort_min_context!=w_.admitted_cohort_min_context ||
                     execution.cohort_max_context!=w_.admitted_cohort_context)
                     throw std::runtime_error("physical cohort re-admission proof mismatch: "+execution.reason);

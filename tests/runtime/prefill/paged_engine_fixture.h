@@ -42,6 +42,15 @@ struct PagedEngineFixtureAccess {
     static bool bulk_round_live(const luce::common::DeepSeek4SeqEngine &engine) {
         return engine.adaptive_stager_slot_ >= 0;
     }
+    static bool phase_prefill_live(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.phase_prefill_active_;
+    }
+    static std::array<uint64_t,3> phase_counts(const luce::common::DeepSeek4SeqEngine &engine) {
+        return {engine.phase_prefill_entries_,engine.phase_decode_entries_,engine.phase_deferred_rows_};
+    }
+    static std::mt19937_64 decoder_rng(const luce::common::DeepSeek4SeqEngine &engine,int slot) {
+        return engine.slots_.slot(slot).rng;
+    }
     static void bind_activity(luce::common::DeepSeek4Backend & b) {
         b.publish_foreground_handle();
     }

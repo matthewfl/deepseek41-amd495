@@ -2925,14 +2925,17 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
                 out.admitted_cohort_rows=execution.cohort_rows;
+                out.admitted_cohort_phase_handoff=execution.phase_exclusive_saved>0;
                 out.admitted_cohort_min_context=execution.cohort_min_context;
                 out.admitted_cohort_context=execution.cohort_max_context;
                 std::fprintf(stderr,"[ds41-cohort-startup-proof] rows=%u min_context=%u max_context=%u "
-                    "families=%zu floor=%llu pool=%llu owner_bytes=%llu prefill_rows=%d full_capacity=%u\n",
+                    "families=%zu floor=%llu pool=%llu owner_bytes=%llu prefill_rows=%d full_capacity=%u "
+                    "phase_handoff=%d phase_exclusive_saved=%llu\n",
                     execution.cohort_rows,execution.cohort_min_context,execution.cohort_max_context,
                     execution.cohort_topology_families,(unsigned long long)execution.execution_floor,
                     (unsigned long long)execution.kernel_pool_bytes,(unsigned long long)owners.total_charge,
-                    execution.maximum_prefill_rows,paged_workspace.max_ctx);
+                    execution.maximum_prefill_rows,paged_workspace.max_ctx,
+                    int(out.admitted_cohort_phase_handoff),(unsigned long long)execution.phase_exclusive_saved);
             }
             if (!plan.ds41_checkpoint_catalog.empty() && mtp_geometry &&
                 capabilities.hip_backend && paged_workspace.slots == 2 &&
