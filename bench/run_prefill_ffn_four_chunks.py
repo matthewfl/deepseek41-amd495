@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--lib-dir', type=Path, required=True)
     parser.add_argument('--output-dir', type=Path, required=True)
-    parser.add_argument('--member-rows', type=int, choices=(512, 1024, 2048), default=512)
+    parser.add_argument('--member-rows', type=int, choices=(512, 1024, 2048, 4096), default=512)
     parser.add_argument('--run', action='store_true')
     parser.add_argument('--extra-native-gu', action='store_true', help='Explicit diagnostic split-nativeGU intermediate scratch')
     parser.add_argument('--native-experts',type=int,default=0)

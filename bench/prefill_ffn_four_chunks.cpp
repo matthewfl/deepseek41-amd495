@@ -33,7 +33,7 @@ constexpr int T = DS41_PREFILL_MEMBER_ROWS, N = S * T;
 #endif
 constexpr int Native = DS41_PREFILL_NATIVE_EXPERTS;
 static_assert(Native >= 0 && Native <= E);
-static_assert(T == 512 || T == 1024 || T == 2048);
+static_assert(T == 512 || T == 1024 || T == 2048 || T == 4096);
 static ggml_tensor *pack(ggml_context *c, ggml_tensor *const *x) {
     return ggml_concat(c, ggml_concat(c, x[0], x[1], 1), ggml_concat(c, x[2], x[3], 1), 1);
 }
