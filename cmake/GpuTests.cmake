@@ -29,6 +29,8 @@ target_compile_definitions(ds41-gpu-eager-replay PRIVATE
     $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
 ds41_gpu_fixture(ds41-gpu-paged-gather-upload tests/runtime/check_paged_gather_upload_gpu.cpp)
 ds41_gpu_fixture(ds41-gpu-bulk-ffn tests/runtime/check_bulk_ffn_gpu.cpp)
+ds41_gpu_fixture(ds41-gpu-mxfp8-cohort-columns tests/runtime/check_mxfp8_cohort_columns.cu)
+ds41_gpu_fixture(ds41-gpu-wide-exact-ffn tests/runtime/check_wide_exact_ffn.cu)
 ds41_gpu_fixture(ds41-gpu-adaptive-ffn-batch tests/runtime/check_adaptive_ffn_batch.cpp)
 ds41_gpu_fixture(ds41-gpu-compact-gate-up tests/runtime/check_compact_gate_up.cu)
 ds41_gpu_fixture(ds41-gpu-compact-q2-down tests/runtime/check_compact_q2_down.cu)
