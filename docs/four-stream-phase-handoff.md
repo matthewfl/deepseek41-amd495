@@ -27,3 +27,13 @@ without increasing prefill host/metadata or changing the phase credit. Current
 derived floor is 7,011,528,704 bytes and total workspace 12,647,223,296 bytes;
 see [the union proof](four-stream-hilo-allocation-union.md). The historical
 JSON receipt remains unchanged rather than relabeling it as a newer GPU run.
+
+Writable feature windows have a separate cache admission watermark. The loader
+publishes the existing mandatory plan's per-slot feature bytes times the slot
+count (31457280 bytes for four slots). This does not add to the bank capacity
+or hold a duplicate reservation. Optional gathered graphs preserve that free
+slack, and consumers request selective derived-graph reclamation before prefix
+restoration, feature seeding/capture and a missing writable-window allocation.
+Prefix payloads and canonical pages are not eviction targets. Slot retirement
+already releases the writable feature and MTP session owners; restored prefix
+features remain immutable aliases until the writable window is created.

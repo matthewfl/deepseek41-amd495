@@ -94,6 +94,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
     const int slot = result.slot;
     try {
         if (payload) {
+            reclaim_feature_headroom();
             if (copy.required())
                 deepseek4_paged_prefix_copy_page(b_.paged_cache_, copy.source, copy.destination,
                                                  static_cast<char *>(payload->state->data()) +
@@ -146,6 +147,7 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
     try {
         if (position != ticket.checkpoint.tokens || position > sequence.cur_pos)
             throw std::logic_error("paged prefix capture missed its exact boundary");
+        reclaim_feature_headroom();
         auto pool = b_.w_.adaptive_runtime->owner_metadata_pool();
         auto payload = pinned_shared_owner<PrefixPayload>(pool, pool->resource());
         payload->state_bytes = deepseek4_paged_prefix_state_bytes(b_.paged_cache_);

@@ -104,6 +104,7 @@ public:
     // Stage a text prompt through the layer-major sparse path (only with
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
     bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);
+    void reclaim_feature_headroom(size_t allocation_bytes = 0);
     struct MtpSlot;
     bool mtp_configured() const;
     MtpSlot &ensure_mtp_slot(const StepInput &input, bool cohort);

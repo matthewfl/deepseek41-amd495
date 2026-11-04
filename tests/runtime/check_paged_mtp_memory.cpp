@@ -45,6 +45,12 @@ int main() {
         if (previous_shared)
             assert(shared == previous_shared);
         previous_shared = shared;
+        // Cache admission protects these existing mandatory owners; the
+        // watermark is not an additional allocation or capacity charge.
+        const auto feature_watermark=workspace_mul(plan.slot_features,slots);
+        assert(plan.slot_features==7864320);
+        assert(feature_watermark==uint64_t(slots)*7864320);
+        if(slots==4)assert(feature_watermark==31457280);
         assert(plan.prefix_features ==
                (DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + slots) * plan.slot_features);
         assert(plan.shared_cold_capture == 10485760);
