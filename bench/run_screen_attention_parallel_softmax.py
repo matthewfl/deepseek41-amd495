@@ -44,7 +44,9 @@ parallel='''        static_assert(HEAD_GROUPS == 2 && NWAVES == 16 && N_SPLITS =
 #pragma unroll
         for (int offset=8; offset; offset>>=1)
             next_max = fmaxf(next_max, __shfl_xor_sync(0xffffffffu,next_max,offset,16));
-        const float rescale = row_sum[state] == 0.0f ? 0.0f : __expf(row_max[state]-next_max);
+        float rescale = 0.0f;
+        if (key == 0) rescale = row_sum[state] == 0.0f ? 0.0f : __expf(row_max[state]-next_max);
+        rescale = __shfl_sync(0xffffffffu,rescale,0,16);
         const float weight = score <= -1.0e20f ? 0.0f : __expf(score-next_max);
         softmax_weights[state*KEYS+key] = __float2half(weight);
         float sum = weight;

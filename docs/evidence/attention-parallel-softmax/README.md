@@ -55,3 +55,19 @@ unbundle, llvm-readobj --notes and llvm-objdump -d --mcpu=gfx1151. Artifacts
 remain beside the corresponding executable in the output directory. Static
 scalar LDS load counts differ after padding (51→67); instruction counts are
 not runtime traffic/stall measurements. No production patch is justified.
+
+## Corrected rescale and measured occupancy
+
+A final bounded2048-query/131072-history test computes the online rescale
+exponential only at key0 and broadcasts within the16-key half-wave. The
+previous source redundantly computed it at every key. Corrected complete
+kernel time is58.148994ms vs paired reference44.950132ms (0.7730x), comparable
+to the earlier score-stride17 result. Output metrics are unchanged. Thus the
+redundant source work does not explain the remaining regression in this test.
+
+Actual hipOccupancyMaxActiveBlocksPerMultiprocessor reports one active block
+per multiprocessor for both kernels with512 threads and zero dynamic LDS.
+This measures API-predicted residency for these compiled kernels rather than
+assuming equivalent occupancy from LDS size alone. Session95697 exited0.
+Use DS41_ATTENTION_ONE_CASE=1 with the stride17 command above for this bounded
+case; the runner now contains the corrected rescale and prints occupancy.

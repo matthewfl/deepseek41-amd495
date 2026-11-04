@@ -20,8 +20,13 @@ static float random_value(size_t i,unsigned salt){uint32_t x=uint32_t(i)+salt*0x
 __global__ void evict_attention(unsigned*p,size_t n){for(size_t i=blockIdx.x*blockDim.x+threadIdx.x;i<n;i+=size_t(gridDim.x)*blockDim.x)p[i]=p[i]*1664525u+1013904223u;}
 int main(){
  checked(hipSetDevice(0));
+ int baseline_blocks=0,candidate_blocks=0;
+ checked(hipOccupancyMaxActiveBlocksPerMultiprocessor(&baseline_blocks,ds4_flash_attn_d512_streaming_wmma_kernel<2,true,true,16,1,8>,512,0));
+ checked(hipOccupancyMaxActiveBlocksPerMultiprocessor(&candidate_blocks,ds4_flash_attn_d512_parallel_softmax_kernel<2,true,true,16,1,8>,512,0));
+ std::printf("OCCUPANCY baseline_blocks_per_mp=%d candidate_blocks_per_mp=%d threads_per_block=512 dynamic_lds=0\n",baseline_blocks,candidate_blocks);
  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
  for(int queries:{512,2048})for(int history:{65536,131072}){
+  if(std::getenv("DS41_ATTENTION_ONE_CASE")&&(queries!=2048||history!=131072))continue;
   constexpr int D=512,H=64,keep=512;
   int raw=queries+127,nkv=raw+history;
   std::vector<float>q(size_t(queries)*H*D),sinks(H),coeff(size_t(queries)*64);

@@ -1,0 +1,56 @@
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:735:19: note: in instantiation of member function 'Device<unsigned int>::~Device' requested here
+  735 |  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
+      |                   ^
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:754:16: note: in instantiation of member function 'Device<float>::~Device' requested here
+  754 |   Device<float>dq(q.size()),ds(H),dc(coeff.size()),out0(q.size()),out8(q.size());
+      |                ^
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:755:15: note: in instantiation of member function 'Device<__half>::~Device' requested here
+  755 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |               ^
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:755:40: note: in instantiation of member function 'Device<int>::~Device' requested here
+  755 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |                                        ^
+4 warnings generated when compiling for gfx1151.
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:735:19: note: in instantiation of member function 'Device<unsigned int>::~Device' requested here
+  735 |  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
+      |                   ^
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:754:16: note: in instantiation of member function 'Device<float>::~Device' requested here
+  754 |   Device<float>dq(q.size()),ds(H),dc(coeff.size()),out0(q.size()),out8(q.size());
+      |                ^
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:755:15: note: in instantiation of member function 'Device<__half>::~Device' requested here
+  755 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |               ^
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:723:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  723 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-parallel-softmax-key0-v1/screen.hip.cpp:755:40: note: in instantiation of member function 'Device<int>::~Device' requested here
+  755 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |                                        ^
+4 warnings generated when compiling for host.
+OCCUPANCY baseline_blocks_per_mp=1 candidate_blocks_per_mp=1 threads_per_block=512 dynamic_lds=0
+DIFFERENCE rope_full nmse=1.53388572e-13 maxabs=4.09781933e-08
+FP64_SAMPLE rope_full n=32 candidate_nmse=1.57570843e-08 candidate_maxabs=1.76556899e-06 padded_nmse=1.57088337e-08 padded_maxabs=1.76254219e-06
+DIFFERENCE no_rope_partial nmse=4.48845145e-15 maxabs=4.47034836e-08
+FP64_SAMPLE no_rope_partial n=32 candidate_nmse=1.01236924e-08 candidate_maxabs=1.36828801e-05 padded_nmse=1.01207334e-08 padded_maxabs=1.36828801e-05
+ATTENTION_PARALLEL q=2048 history=131072 heads=64 raw=128 selected=512 finite=1 candidate_ms=58.148994 padded_ms=44.950132 speedup=0.7730
