@@ -322,6 +322,9 @@ struct DeepSeek4Weights {
     uint64_t admitted_future_nonworkspace_bytes = 0;
     // Internal startup-plan ceiling; never an independent user memory knob.
     int admitted_prefill_max_rows = 8192;
+    // Set only by complete wide-graph owner/kernel startup admission. Zero
+    // disables cohort execution; no environment override may grant authority.
+    uint32_t admitted_cohort_rows = 0;
 
     // Global tensors
     ggml_tensor * tok_embd       = nullptr;  // [n_embd, n_vocab]
