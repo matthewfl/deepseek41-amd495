@@ -1,0 +1,24 @@
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_graph.cpp:8752,
+                 from /home/llm-server/ds41-four-stream-ffn/bench/check_packed_prefill_ffn_numerics.cpp:3:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_fused_verify.inc: In function ‘bool luce::common::ds4_build_fused_verify_graph(DeepSeek4FusedDecodeCache&, DeepSeek4FusedDecodeGraph&, Ds4FusedVerifyCache::Extra&, ggml_backend_t, const DeepSeek4Weights&, DeepSeek4Cache*, const std::vector<HcLayerWeightsCpu>&, const HcWeightsCpu&, const std::vector<HashRoutingTableCpu>&, int, int, bool, const std::vector<int>&, MoeHybridStorage*, bool, std::vector<long int>&&, DeepSeek4PagedCache*, const std::vector<std::vector<DeepSeek4GatheredLaneRows> >*, bool, const std::function<void(long unsigned int)>&, const DeepSeek4PagedPrefixSnapshots*, Ds4VerificationSizingContext*, const uint8_t*, bool, bool, const std::vector<const std::vector<DeepSeek4GatheredLaneRows>*>*, const DeepSeek4PagedCohortGraphInputs*)’:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_fused_verify.inc:1048:19: warning: unused variable ‘lane_kv_start’ [-Wunused-variable]
+ 1048 |         const int lane_kv_start = kv_start + lane_start;
+      |                   ^~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/sequence_quality_ggml_allocation.h:2,
+                 from /home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_graph.cpp:36:
+In constructor ‘luce::common::ScopedPinnedGgmlEnvironment::ScopedPinnedGgmlEnvironment(ggml_backend_t, std::shared_ptr<luce::common::PinnedOwnerPool>)’,
+    inlined from ‘void std::_Construct(_Tp*, _Args&& ...) [with _Tp = luce::common::ScopedPinnedGgmlEnvironment; _Args = {ggml_backend*&, shared_ptr<luce::common::PinnedOwnerPool>}]’ at /usr/include/c++/16/bits/stl_construct.h:133:7,
+    inlined from ‘constexpr void std::_Optional_payload_base<_Tp>::_M_construct(_Args&& ...) [with _Args = {ggml_backend*&, std::shared_ptr<luce::common::PinnedOwnerPool>}; _Tp = luce::common::ScopedPinnedGgmlEnvironment]’ at /usr/include/c++/16/optional:316:19,
+    inlined from ‘constexpr void std::_Optional_base<_Tp, <anonymous>, <anonymous> >::_M_construct(_Args&& ...) [with _Args = {ggml_backend*&, std::shared_ptr<luce::common::PinnedOwnerPool>}; _Tp = luce::common::ScopedPinnedGgmlEnvironment; bool <anonymous> = false; bool <anonymous> = false]’ at /usr/include/c++/16/optional:573:27,
+    inlined from ‘std::enable_if_t<((bool)is_constructible_v<_Tp, _Args ...>), _Tp&> std::optional<_Tp>::emplace(_Args&& ...) [with _Args = {ggml_backend*&, std::shared_ptr<luce::common::PinnedOwnerPool>}; _Tp = luce::common::ScopedPinnedGgmlEnvironment]’ at /usr/include/c++/16/optional:1158:22,
+    inlined from ‘bool luce::common::create_deepseek4_cache(ggml_backend_t, const DeepSeek4Weights&, int, DeepSeek4Cache&, int)’ at /home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_graph.cpp:16202:61:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../common/pinned_ggml_context.h:23:33: warning: storing the address of local variable ‘pinned_context_environment’ in ‘luce::common::pinned_ggml_environment’ [-Wdangling-pointer=]
+   23 |         pinned_ggml_environment = &environment_;
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_graph.cpp: In function ‘bool luce::common::create_deepseek4_cache(ggml_backend_t, const DeepSeek4Weights&, int, DeepSeek4Cache&, int)’:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/deepseek4_graph.cpp:16201:48: note: ‘pinned_context_environment’ declared here
+16201 |     std::optional<ScopedPinnedGgmlEnvironment> pinned_context_environment;
+      |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../common/pinned_ggml_context.h:13:44: note: ‘luce::common::pinned_ggml_environment’ declared here
+   13 | inline thread_local PinnedGgmlEnvironment *pinned_ggml_environment = nullptr;
+      |                                            ^~~~~~~~~~~~~~~~~~~~~~~

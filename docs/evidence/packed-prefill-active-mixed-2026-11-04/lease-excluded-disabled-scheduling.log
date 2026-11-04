@@ -1,0 +1,2 @@
+check-active-prefill-lease: /home/llm-server/ds41-four-stream-ffn/bench/check_active_prefill_lease.cpp:10: void await(F) [with F = main(int, char**)::<lambda()>]: Assertion `std::chrono::steady_clock::now()<end' failed.
+timeout: the monitored command dumped core
