@@ -3139,6 +3139,16 @@ extern "C" {
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
         struct ggml_tensor * shared_out, int intermediate, float clamp);
 
+    // Explicit cohort constructor. Caller must first validate the typed cohort
+    // manifest and active owner transaction; ordinary FFN bounds stay unchanged.
+    GGML_API struct ggml_tensor * ggml_ds41_adaptive_ffn_cohort(
+        struct ggml_context * ctx, struct ggml_tensor * input,
+        struct ggml_tensor * ids, struct ggml_tensor * routing,
+        struct ggml_tensor * pointers, struct ggml_tensor * formats,
+        struct ggml_tensor * shared_out, int intermediate, float clamp,
+        struct ggml_tensor * journal, struct ggml_tensor * identities,
+        struct ggml_tensor * all_images, int first_row, int total_rows);
+
     // Grouped mixed-codec prefill, consuming current resident expert tables.
     GGML_API struct ggml_tensor * ggml_ds41_bulk_ffn(
         struct ggml_context * ctx, struct ggml_tensor * input,

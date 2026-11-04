@@ -43,6 +43,7 @@
 #include "deepseek4_paged_cache.h"
 #include "deepseek4_engram.h"
 #include "deepseek4_paged_prefix_snapshots.h"
+#include "paged_mtp_cohort_graph_inputs.h"
 
 namespace luce::deepseek4 { class AdaptiveMixedRegistry; }
 
@@ -929,6 +930,22 @@ bool deepseek4_paged_gathered_step(
     float * captured_features = nullptr, size_t captured_features_capacity = 0,
     DeepSeek4PagedObservationTransaction * deferred_observations = nullptr,
     const DeepSeek4PagedPrefixSnapshots * prefix_snapshots = nullptr);
+
+bool deepseek4_paged_cohort_step(
+        ggml_backend_t backend, int device, const DeepSeek4Weights & w,
+        DeepSeek4PagedCache & cache, const float * embeddings,
+        const int32_t * token_ids, const int64_t * positions,
+        const int32_t * slots, uint32_t lanes, const int32_t * block_tables,
+        uint32_t block_table_stride, bool bucket_history,
+        const uint8_t * logit_lanes,
+        std::vector<float> & out_logits, std::vector<int32_t> & out_argmax,
+        MoeHybridStorage * hybrid,
+        MoeHybridRoutingStats * routing_stats,
+        DeepSeek4StepTelemetry * telemetry,
+        float * pinned_logits, size_t pinned_logits_capacity,
+        const std::vector<int> * capture_layers,
+        float * captured_features, size_t captured_features_capacity,
+        const DeepSeek4PagedCohortGraphInputs &cohort);
 void log_deepseek4_step_telemetry(
     const char * phase, int tokens, int steps, double wall_s,
     const DeepSeek4StepTelemetry & telemetry);

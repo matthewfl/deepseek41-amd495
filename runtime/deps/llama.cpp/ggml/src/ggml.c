@@ -1,3 +1,4 @@
+#include "ggml-ds41-ffn-cohort.h"
 #include "ggml-ds41-vocab.h"
 #include "ggml-ds41-indexer.h"
 #include "ggml-ds41-bulk.h"
@@ -10016,17 +10017,17 @@ struct ggml_tensor * ggml_ds41_prefill_capture(
     return result;
 }
 
-struct ggml_tensor * ggml_ds41_adaptive_ffn(
+static struct ggml_tensor * ggml_ds41_adaptive_ffn_impl(
         struct ggml_context * ctx, struct ggml_tensor * input,
         struct ggml_tensor * ids, struct ggml_tensor * routing,
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
-        struct ggml_tensor * shared_out, int intermediate, float clamp) {
+        struct ggml_tensor * shared_out, int intermediate, float clamp, bool cohort) {
     GGML_ASSERT(input && ids && routing && pointers && formats && shared_out);
     GGML_ASSERT(input->type == GGML_TYPE_F32 && ggml_is_contiguous(input));
     GGML_ASSERT(input->ne[0] >= 256 && input->ne[0] <= 8192 && input->ne[0] % 256 == 0);
-    GGML_ASSERT(input->ne[1] >= 1 && input->ne[1] <= 5 && input->ne[2] == 1 && input->ne[3] == 1);
+    GGML_ASSERT(input->ne[1] >= 1 && input->ne[1] <= (cohort ? GGML_DS41_FFN_COHORT_MAX_ROWS : 5) && input->ne[2] == 1 && input->ne[3] == 1);
     GGML_ASSERT(ids->type == GGML_TYPE_I32 && ggml_is_contiguous(ids));
-    GGML_ASSERT(ids->ne[0] >= 1 && ids->ne[0]*input->ne[1] <= 32 && ids->ne[1] == input->ne[1] && ids->ne[2] == 1 && ids->ne[3] == 1);
+    GGML_ASSERT(ids->ne[0] >= 1 && ids->ne[0]*input->ne[1] <= (cohort ? GGML_DS41_FFN_COHORT_MAX_ROUTES : 32) && ids->ne[1] == input->ne[1] && ids->ne[2] == 1 && ids->ne[3] == 1);
     GGML_ASSERT(routing->type == GGML_TYPE_F32 && ggml_is_contiguous(routing));
     GGML_ASSERT(ggml_nelements(routing) == ggml_nelements(ids));
     GGML_ASSERT(pointers->type == GGML_TYPE_I64 && ggml_is_contiguous(pointers));
@@ -10047,11 +10048,45 @@ struct ggml_tensor * ggml_ds41_adaptive_ffn(
     result->src[4] = formats;
     // Bounded graph-owned scratch: no allocation/file IO in operator dispatch.
     const int64_t scratch_bytes = ggml_nelements(ids)*(intermediate*40 + input->ne[0]*(input->ne[1] == 1 ? 12 : 16)) + input->ne[0]*8 + 65536;
-    result->src[5] = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, (scratch_bytes+3)/4);
+    const size_t owned_scratch = cohort ? ggml_ds41_ffn_cohort_scratch_bytes(input->ne[0],intermediate,ids->ne[0],input->ne[1]) : (size_t)scratch_bytes;
+    GGML_ASSERT(owned_scratch);
+    result->src[5] = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, (owned_scratch+3)/4);
     result->src[6] = shared_out;
     struct { int32_t intermediate; float clamp; } params = { intermediate, clamp };
     ggml_set_op_params(result, &params, sizeof(params));
     return result;
+}
+
+struct ggml_tensor * ggml_ds41_adaptive_ffn(
+        struct ggml_context * ctx, struct ggml_tensor * input,
+        struct ggml_tensor * ids, struct ggml_tensor * routing,
+        struct ggml_tensor * pointers, struct ggml_tensor * formats,
+        struct ggml_tensor * shared_out, int intermediate, float clamp) {
+    return ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,false);
+}
+
+struct ggml_tensor * ggml_ds41_adaptive_ffn_cohort(
+        struct ggml_context * ctx, struct ggml_tensor * input,
+        struct ggml_tensor * ids, struct ggml_tensor * routing,
+        struct ggml_tensor * pointers, struct ggml_tensor * formats,
+        struct ggml_tensor * shared_out, int intermediate, float clamp,
+        struct ggml_tensor * journal, struct ggml_tensor * identities,
+        struct ggml_tensor * all_images, int first_row, int total_rows) {
+    GGML_ASSERT(input && input->ne[0]==5120 && ids && ids->ne[0]==6 && pointers);
+    GGML_ASSERT(total_rows>=1 && total_rows<=GGML_DS41_FFN_COHORT_MAX_ROWS);
+    GGML_ASSERT(first_row>=0 && first_row+input->ne[1]<=total_rows);
+    GGML_ASSERT(journal && journal->type==GGML_TYPE_I64 && ggml_is_contiguous(journal));
+    GGML_ASSERT(ggml_nelements(journal)==2*pointers->ne[0]+5150 /* sizeof(ds41_sample_tail)/8 */);
+    GGML_ASSERT(identities && identities->type==GGML_TYPE_I64 && ggml_is_contiguous(identities));
+    GGML_ASSERT(identities->ne[0]==4 && identities->ne[1]==input->ne[1] && identities->ne[2]==1 && identities->ne[3]==1);
+    GGML_ASSERT(all_images && all_images->type==GGML_TYPE_I64 && ggml_is_contiguous(all_images));
+    GGML_ASSERT(all_images->ne[0]==ggml_nelements(journal) && all_images->ne[1]==total_rows && all_images->ne[2]==1 && all_images->ne[3]==1);
+    struct ggml_tensor *op=ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,true);
+    op->src[7]=journal;op->src[8]=identities;op->src[9]=all_images;
+    ggml_set_op_params_i32(op,2,first_row);
+    ggml_set_op_params_i32(op,GGML_DS41_FFN_COHORT_TAG_PARAM,GGML_DS41_FFN_COHORT_TAG);
+    ggml_set_op_params_i32(op,GGML_DS41_FFN_COHORT_ROWS_PARAM,total_rows);
+    return op;
 }
 
 struct ggml_tensor * ggml_ds41_bulk_ffn(

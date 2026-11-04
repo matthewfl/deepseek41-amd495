@@ -10,6 +10,7 @@ namespace luce::common {
 struct DeepSeek4Weights;
 struct DeepSeek4PagedCache;
 struct DeepSeek4PagedPrefixSnapshots;
+struct DeepSeek4PagedCohortGraphInputs;
 // Non-executing geometry facts normally supplied by materialized runtime
 // owners. No payload pointer or checkpoint byte is read by the sizing call.
 struct DeepSeek4VerificationSizingInputs {
@@ -24,6 +25,7 @@ struct DeepSeek4VerificationSizingInputs {
     std::vector<bool> hash_routing_loaded;
     std::vector<int> capture_layers;
     const DeepSeek4PagedPrefixSnapshots *prefix_snapshots = nullptr;
+    const DeepSeek4PagedCohortGraphInputs *cohort = nullptr;
 };
 struct DeepSeek4VerificationArenaEstimate {
     GraphKernelScratchEstimate kernel_scratch;

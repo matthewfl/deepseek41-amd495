@@ -478,11 +478,12 @@ static ggml_tensor * build_clamped_swiglu(ggml_context * ctx,
 static ggml_tensor * build_shared_ffn(ggml_context * ctx,
                                        ggml_tensor * cur,
                                        const DeepSeek4Weights & w,
-                                       const DeepSeek4Layer & L);
+                                       const DeepSeek4Layer & L, int projection_columns = 0);
 static ggml_tensor * ds4_build_hash_routed_ffn(
         ggml_context *ctx, const DeepSeek4Weights &w, const DeepSeek4Layer &L,
         ggml_tensor *input, ggml_tensor *ids, int tokens,
-        ggml_tensor *adaptive_rows = nullptr, ggml_tensor **routing_out = nullptr);
+        ggml_tensor *adaptive_rows = nullptr, ggml_tensor **routing_out = nullptr,
+        const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding = nullptr);
 static ggml_tensor * build_moe_ffn(ggml_context * ctx,
                                     ggml_tensor * cur,
                                     const DeepSeek4Weights & w,
@@ -492,7 +493,8 @@ static ggml_tensor * build_moe_ffn(ggml_context * ctx,
                                     ggml_tensor * selection_bias = nullptr,
                                     ggml_tensor * adaptive_rows = nullptr,
                                     ggml_tensor * capture_journal = nullptr,
-                                    ggml_tensor ** capture_node = nullptr);
+                                    ggml_tensor ** capture_node = nullptr,
+                                    const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding = nullptr);
 
 // Every cached per-layer decode/prefill graph below owns a StepGraph whose
 // metadata arena holds the ggml nodes the CUDA/HIP backend keys its captured
@@ -2545,6 +2547,9 @@ static ggml_tensor * build_mla_output_projection(
         int n_tokens,
         bool allow_grouped, int projection_columns = 0,
         int head_begin = 0, int head_count = 0) {
+#if defined(DS41_COHORT_GRAPH_FIXTURE)
+    if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_set_name(attn_out,"cohort_debug_rotated");for(auto *base=attn_out;base;base=base->view_src)ggml_set_output(base);}
+#endif
     const int heads_per_group = w.n_head / w.n_out_group;
     const int group_dim = w.head_dim * heads_per_group;
     // Head split: this rank's heads are whole output groups, so the first
@@ -2570,6 +2575,9 @@ static ggml_tensor * build_mla_output_projection(
                                 (size_t) group_first * out_a_3d->nb[2]);
     }
     ggml_tensor * attn_low = ds4_mul_mat_columns(ctx, out_a_3d, attn_out, projection_columns);
+#if defined(DS41_COHORT_GRAPH_FIXTURE)
+    if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_set_name(attn_low,"cohort_debug_attnlow");ggml_set_output(attn_low);}
+#endif
     // attn_low is group-major over ne[0] (n_lora_o is the fast axis), so a
     // contiguous group range is a contiguous column range of wo_b; a sliced
     // load already holds just these columns.
@@ -5156,11 +5164,11 @@ static ggml_tensor * build_shared_ffn(
         ggml_context * ctx,
         ggml_tensor * cur,
         const DeepSeek4Weights & w,
-        const DeepSeek4Layer & L) {
-    ggml_tensor * gate_sh = ggml_mul_mat(ctx, L.ffn_gate_shexp, cur);
-    ggml_tensor * up_sh = ggml_mul_mat(ctx, L.ffn_up_shexp, cur);
+        const DeepSeek4Layer & L, int projection_columns) {
+    ggml_tensor * gate_sh = ds4_mul_mat_columns(ctx, L.ffn_gate_shexp, cur, projection_columns);
+    ggml_tensor * up_sh = ds4_mul_mat_columns(ctx, L.ffn_up_shexp, cur, projection_columns);
     ggml_tensor * mid_sh = build_clamped_swiglu(ctx, gate_sh, up_sh, w.swiglu_clamp_exp);
-    return ggml_mul_mat(ctx, L.ffn_down_shexp, mid_sh);
+    return ds4_mul_mat_columns(ctx, L.ffn_down_shexp, mid_sh, projection_columns);
 }
 
 // Cluster shared-expert sharding: build only the intermediate range
@@ -5615,13 +5623,13 @@ static Ds4MoeRouting build_moe_routing(
         const DeepSeek4Weights & w,
         const DeepSeek4Layer & L,
         int n_tokens,
-        ggml_tensor * selection_bias = nullptr) {
+        ggml_tensor * selection_bias = nullptr, int projection_columns = 0) {
     Ds4MoeRouting out;
     auto track = [&](ggml_tensor * tensor) {
         if (tensor) out.nodes.push_back(tensor);
         return tensor;
     };
-    ggml_tensor * logits = track(ggml_mul_mat(ctx, L.ffn_gate_inp, cur));
+    ggml_tensor * logits = track(ds4_mul_mat_columns(ctx, L.ffn_gate_inp, cur, projection_columns));
 
     static const bool fuse_router = ds4_env_flag("LUCE_DS4_FUSE_ROUTER");
     const int k_fused = ds4_effective_expert_count(w);
@@ -5681,7 +5689,8 @@ static ggml_tensor * build_moe_ffn(
         int n_tokens,
         ggml_tensor * selection_bias,
         ggml_tensor * adaptive_rows, ggml_tensor * capture_journal,
-        ggml_tensor ** capture_node) {
+        ggml_tensor ** capture_node,
+        const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
     auto captured=[&](ggml_tensor* result,ggml_tensor* ids,ggml_tensor* weights){
         if(capture_journal){
             if(!capture_node)throw std::logic_error("prefill capture requires graph completion root");
@@ -5695,14 +5704,16 @@ static ggml_tensor * build_moe_ffn(
     const int n_embd = w.n_embd;
     int n_used = w.n_expert_used;
     const int n_ff_exp = w.n_ff_exp;
-    ggml_tensor * shared_out = build_shared_ffn(ctx, cur, w, L);
+    ggml_tensor * shared_out = build_shared_ffn(ctx, cur, w, L,cohort_binding?4:0);
     ggml_tensor * routed_out = nullptr;
 
     if (!selection_bias && layer_idx < w.n_hash_layer && L.ffn_gate_tid2eid) {
         routed_out = ggml_scale(ctx, cur, 0.0f);
     } else {
-        Ds4MoeRouting routing = build_moe_routing(ctx, cur, w, L, n_tokens, selection_bias);
+        Ds4MoeRouting routing = build_moe_routing(ctx, cur, w, L, n_tokens, selection_bias,cohort_binding?4:0);
         n_used = (int) routing.selected->ne[0];
+        if (cohort_binding) return cohort_binding->build(ctx,cur,routing.selected,
+            routing.weights,shared_out,n_ff_exp,w.swiglu_clamp_exp);
         if (n_tokens<=5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
             return luce::deepseek4::AdaptiveFfnGraphBindings{
                 L.adaptive_expert_pointers, L.adaptive_expert_formats,
@@ -7570,6 +7581,7 @@ struct Ds4FusedVerifyCache {
         std::shared_ptr<void> prefix_snapshot_owner;
         std::shared_ptr<ggml_backend_buffer> prefix_snapshot_buffer;
         std::shared_ptr<ggml_backend_buffer> prefix_journal_buffer;
+        std::vector<std::shared_ptr<ggml_backend_buffer>> cohort_snapshot_buffers;
         ggml_tensor * capture = nullptr;  // f32 [n_embd*ncap,q], token-major
         std::vector<ggml_tensor *> exact_lane_logits; // Present only for explicitly requested lanes.
         ggml_tensor * argmax = nullptr;   // i32 [q], optional greedy output
@@ -8002,9 +8014,10 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
         const DeepSeek4Layer & L,
         ggml_tensor * ffn_normed,
         ggml_tensor * hash_ids,
-        int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out) {
-    ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L);
-    ggml_tensor * logits = ggml_mul_mat(ctx, L.ffn_gate_inp, ffn_normed);
+        int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out,
+        const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
+    ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L,cohort_binding?4:0);
+    ggml_tensor * logits = ds4_mul_mat_columns(ctx,L.ffn_gate_inp,ffn_normed,cohort_binding?4:0);
     ggml_tensor * probs = ggml_sqrt(ctx, ggml_softplus(ctx, logits));
 
     const int n_used = (int) hash_ids->ne[0];
@@ -8026,6 +8039,8 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
 
     if (routing_out) *routing_out = weights;
 
+    if (cohort_binding) return cohort_binding->build(ctx,ffn_normed,hash_ids,
+        weights,shared_out,n_ff_exp,w.swiglu_clamp_exp);
     if (n_tokens<=5 && L.adaptive_expert_pointers && L.adaptive_expert_formats) {
         return luce::deepseek4::AdaptiveFfnGraphBindings{
             L.adaptive_expert_pointers, L.adaptive_expert_formats,
@@ -8709,7 +8724,7 @@ ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &
                                 const DeepSeek4VerificationSizingInputs &inputs) {
     if (!inputs.backend_capabilities || !buft || !w.ctx || !cache.ctx || w.n_layer < 1 || rows.size() != size_t(w.n_layer) ||
         inputs.hash_routing_loaded.size() != size_t(w.n_layer) || rows.front().empty() ||
-        rows.front().size() > 5 || w.layers.size() != size_t(w.n_layer) ||
+        rows.front().size() > (inputs.cohort ? 12u : 5u) || w.layers.size() != size_t(w.n_layer) ||
         cache.layers.size() != size_t(w.n_layer))
         throw std::invalid_argument("invalid verification sizing descriptors");
     if (w.fused_verify_f16_kv)
@@ -8790,7 +8805,7 @@ ds4_build_metadata_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache &
     const bool ok = ds4_build_fused_verify_graph(
         mirrors, topology->graph, topology->extra, nullptr, w, nullptr, hc, output, hash, 0,
         int(rows.front().size()), inputs.have_token_ids, inputs.capture_layers, nullptr, false, {},
-        &cache, sizing_rows, inputs.bucket_history, {}, inputs.prefix_snapshots, &sizing);
+        &cache, sizing_rows, inputs.bucket_history, {}, inputs.prefix_snapshots, &sizing, nullptr, false, false, nullptr, inputs.cohort);
     if (!ok)
         throw std::runtime_error("unsupported verification sizing topology");
     return topology;
@@ -11379,7 +11394,7 @@ static void ds4_retire_peer_graphs(ggml_backend_t backend, const DeepSeek4LayerM
                  layer, before.used, after.used, before.physical, after.physical);
 }
 
-bool deepseek4_paged_gathered_step(
+static bool ds4_paged_gathered_step_impl(
         ggml_backend_t backend, int device, const DeepSeek4Weights & w,
         DeepSeek4PagedCache & cache, const float * embeddings,
         const int32_t * token_ids, const int64_t * positions,
@@ -11394,7 +11409,19 @@ bool deepseek4_paged_gathered_step(
         const std::vector<int> * capture_layers,
         float * captured_features, size_t captured_features_capacity,
         DeepSeek4PagedObservationTransaction * deferred_observations,
-        const DeepSeek4PagedPrefixSnapshots * prefix_snapshots) {
+        const DeepSeek4PagedPrefixSnapshots * prefix_snapshots,
+        const DeepSeek4PagedCohortGraphInputs *cohort) {
+    const uint32_t max_rows=cohort?uint32_t(PagedMtpCohortRows::max_rows):uint32_t(DEEPSEEK4_MAX_GATHERED_ROWS);
+    if(cohort) {
+        const auto &manifest=cohort->snapshots.manifest;
+        if(deferred_observations || prefix_snapshots || !w.adaptive_runtime || lanes!=manifest.rows ||
+           !positions || !slots || !adaptive_rows || hybrid || bucket_history)return false;
+        const auto canonical=PagedMtpCohortRows::make(manifest.sequences.data(),manifest.slots,cache.plan.max_ctx);
+        if(canonical.rows!=manifest.rows)return false;
+        for(size_t row=0;row<manifest.rows;++row)
+            if(slots[row]!=canonical.row_slots[row] || positions[row]!=int64_t(canonical.identities[row].position) ||
+               std::memcmp(&manifest.identities[row],&canonical.identities[row],sizeof(ds41_sample_row)))return false;
+    }
     const auto step_t0 = Ds4TimingClock::now();
     if (prefix_snapshots) {
         if (!slots || !positions || lanes < 2) return false;
@@ -11415,17 +11442,17 @@ bool deepseek4_paged_gathered_step(
     // Adaptive callers must never silently regain a pageable vocabulary
     // readback through the portable legacy vector transport.
     if(w.adaptive_runtime&&!pinned_logits)return false;
-    if(pinned_logits && (w.n_vocab<=0||lanes>DEEPSEEK4_MAX_GATHERED_ROWS||
+    if(pinned_logits && (w.n_vocab<=0||lanes>max_rows||
        pinned_logits_capacity<size_t(w.n_vocab)*lanes))return false;
     if (!backend || !embeddings || !positions || !slots || !block_tables ||
         !logit_lanes ||
-        lanes < 1 || lanes > (uint32_t) DEEPSEEK4_MAX_GATHERED_ROWS ||
+        lanes < 1 || lanes > max_rows ||
         cache.layers.size() != (size_t) w.n_layer ||
         block_table_stride < cache.plan.max_blocks_per_sequence) return false;
     // Bound opaque addressing/control vectors BEFORE their first resize.
     // These integer page maps are not KV/activation payloads, but must fit
     // the source-qualified platform allowance rather than arbitrary input.
-    if(w.adaptive_runtime && (lanes>5||hybrid||bucket_history||!token_ids||
+    if(w.adaptive_runtime && (lanes>max_rows||hybrid||bucket_history||!token_ids||
        cache.plan.slots<1||cache.plan.slots>5||!ds41_adaptive_context_supported(cache.plan.max_ctx)||
        block_table_stride!=cache.plan.max_blocks_per_sequence||
        uint64_t(cache.plan.physical_blocks)>uint64_t(cache.plan.slots)*((uint64_t(cache.plan.max_ctx)+127)/128)))return false;
@@ -11476,7 +11503,7 @@ bool deepseek4_paged_gathered_step(
     std::shared_ptr<void> adaptive_transaction;
     size_t adaptive_valid=0;
     if(adaptive_runtime) {
-        if(!adaptive_rows || lanes>DS41_SAMPLE_MAX_ROWS || hybrid)return false;
+        if(!adaptive_rows || lanes>max_rows || hybrid)return false;
         adaptive_stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
         auto *rows=reinterpret_cast<const ds41_sample_row*>(adaptive_rows);
         for(uint32_t i=0;i<lanes;++i) {
@@ -11484,7 +11511,10 @@ bool deepseek4_paged_gathered_step(
                (rows[i].valid && rows[i].position!=uint64_t(positions[i])))return false;
             adaptive_valid+=rows[i].valid==1;
         }
-        adaptive_transaction=adaptive_runtime->begin_paged_batch(adaptive_stream,rows,lanes);
+        if(cohort) {
+            if(!adaptive_runtime->validate_paged_cohort_execution(adaptive_stream,cohort->snapshots.manifest,cohort->active_transaction))return false;
+            adaptive_transaction=cohort->active_transaction;
+        } else adaptive_transaction=adaptive_runtime->begin_paged_batch(adaptive_stream,rows,lanes);
     }
 #endif
     auto * rt = static_cast<Ds4PagedGatheredRuntime *>(cache.gathered_runtime);
@@ -11516,7 +11546,7 @@ bool deepseek4_paged_gathered_step(
     std::vector<std::vector<DeepSeek4GatheredLaneRows>> prepared((size_t) w.n_layer);
     // Scope is one bounded gathered invocation, never bulk prefill. No identity
     // survives this invocation: page COW, rollback and slot reuse revalidate.
-    const bool share_paged_maps=lanes<=5 && !hybrid && !bucket_history &&
+    const bool share_paged_maps=lanes<=max_rows && !hybrid && !bucket_history &&
         ds4_env_flag("LUCE_DS41_SHARE_PAGED_MAP_INPUTS");
     struct SharedRowsOwner {uint32_t ratio,capacity;std::unique_ptr<std::vector<DeepSeek4GatheredLaneRows>> rows;};
     std::vector<SharedRowsOwner> shared_owners;
@@ -11622,6 +11652,16 @@ bool deepseek4_paged_gathered_step(
     }
     if (!ds4_fused_ensure_fn_mirrors(mc, backend, w,
             rt->model.hc_layer_weights, rt->model.hc_output_weights)) return false;
+    if(cohort) {
+        key.push_back(0x434f484f5254LL);
+        key.push_back(int64_t(reinterpret_cast<uintptr_t>(cohort->journal_device)));
+        for(size_t sequence=0;sequence<cohort->snapshots.manifest.slots;++sequence) {
+            const auto &snapshot=cohort->snapshots.slot_snapshots[sequence];
+            key.push_back(int64_t(reinterpret_cast<uintptr_t>(snapshot.device_data)));
+            key.push_back(int64_t(snapshot.stride));
+            key.push_back(cohort->snapshots.manifest.sequences[sequence].width);
+        }
+    }
     key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->data)) : 0);
     key.push_back(prefix_snapshots ? int64_t(prefix_snapshots->stride) : 0);
     key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->device_data)) : 0);
@@ -11674,7 +11714,7 @@ bool deepseek4_paged_gathered_step(
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
                 &cache, share_paged_maps ? nullptr : &prepared, bucket_history, admit_workspace, prefix_snapshots, nullptr,
-                logit_lanes, binary_vocab, ffn_route_capture.active(), share_paged_maps ? &prepared_views : nullptr)) {
+                logit_lanes, binary_vocab, ffn_route_capture.active(), share_paged_maps ? &prepared_views : nullptr,cohort)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
@@ -11697,12 +11737,12 @@ bool deepseek4_paged_gathered_step(
 #if defined(GGML_USE_HIP)
     if(adaptive_runtime) {
         if(!ex->adaptive_rows)return false;
-        ds4_fv_set(ex->adaptive_rows,adaptive_runtime->paged_rows(),lanes*sizeof(ds41_sample_row));
+        ds4_fv_set(ex->adaptive_rows,cohort?cohort->snapshots.manifest.identities.data():adaptive_runtime->paged_rows(),lanes*sizeof(ds41_sample_row));
     }
 #endif
     const bool pinned_upload=bool(w.adaptive_runtime);
     if(pinned_upload){
-        if(hybrid||bucket_history||lanes>5||!ds41_adaptive_context_supported(cache.plan.max_ctx)||!token_ids)return false;
+        if(hybrid||bucket_history||lanes>max_rows||!ds41_adaptive_context_supported(cache.plan.max_ctx)||!token_ids)return false;
         try {
         NumericUploadLayout layout;
         if(ex->paged_i32_n<0||ex->paged_i64_n<0||ex->paged_gather_n<0)return false;
@@ -11760,7 +11800,7 @@ bool deepseek4_paged_gathered_step(
             }
             if(!early_cohort && !engram_job->start(w.engram_runtime,ex->pinned_upload_owner,ex->pinned_upload_reader,
                 ex->pinned_upload.keys.data(),ex->pinned_upload.keys.size(),cache.engram_tokens.data(),cache.engram_tokens.size(),
-                token_ids,positions,slots,lanes,seed_keys))return false;
+                token_ids,positions,slots,lanes,seed_keys,cohort?&cohort->snapshots.manifest:nullptr))return false;
         }catch(const std::exception&error){std::fprintf(stderr,"[ds41-paged-engram] worker admission failed: %s\n",error.what());return false;}
     }
     PagedEngramWorker::Drain engram_drain(engram_job);
@@ -12090,7 +12130,9 @@ bool deepseek4_paged_gathered_step(
     }
 #if defined(GGML_USE_HIP)
     if (adaptive_runtime) {
-        if (deferred_observations) {
+        if(cohort) {
+            adaptive_runtime->after_paged_cohort_graph(adaptive_stream,cohort->snapshots.manifest);
+        } else if (deferred_observations) {
             deferred_observations->adopt(adaptive_runtime, backend,
                 std::move(adaptive_transaction), uint32_t(adaptive_valid));
         } else if (!adaptive_runtime->commit_paged_batch(adaptive_stream, adaptive_valid)) {
@@ -12099,6 +12141,43 @@ bool deepseek4_paged_gathered_step(
     }
 #endif
     return true;
+}
+
+bool deepseek4_paged_gathered_step(
+        ggml_backend_t backend, int device, const DeepSeek4Weights & w,
+        DeepSeek4PagedCache & cache, const float * embeddings,
+        const int32_t * token_ids, const int64_t * positions,
+        const int32_t * slots, uint32_t lanes, const int32_t * block_tables,
+        uint32_t block_table_stride, bool bucket_history,
+        const uint8_t * logit_lanes,
+        std::vector<float> & out_logits, std::vector<int32_t> & out_argmax,
+        MoeHybridStorage * hybrid,
+        MoeHybridRoutingStats * routing_stats,
+        DeepSeek4StepTelemetry * telemetry, const uint64_t * adaptive_rows,
+        float * pinned_logits, size_t pinned_logits_capacity,
+        const std::vector<int> * capture_layers,
+        float * captured_features, size_t captured_features_capacity,
+        DeepSeek4PagedObservationTransaction * deferred_observations,
+        const DeepSeek4PagedPrefixSnapshots * prefix_snapshots) {
+    return ds4_paged_gathered_step_impl(backend,device,w,cache,embeddings,token_ids,positions,slots,lanes,block_tables,block_table_stride,bucket_history,logit_lanes,out_logits,out_argmax,hybrid,routing_stats,telemetry,adaptive_rows,pinned_logits,pinned_logits_capacity,capture_layers,captured_features,captured_features_capacity,deferred_observations,prefix_snapshots,nullptr);
+}
+
+bool deepseek4_paged_cohort_step(
+        ggml_backend_t backend, int device, const DeepSeek4Weights & w,
+        DeepSeek4PagedCache & cache, const float * embeddings,
+        const int32_t * token_ids, const int64_t * positions,
+        const int32_t * slots, uint32_t lanes, const int32_t * block_tables,
+        uint32_t block_table_stride, bool bucket_history,
+        const uint8_t * logit_lanes,
+        std::vector<float> & out_logits, std::vector<int32_t> & out_argmax,
+        MoeHybridStorage * hybrid,
+        MoeHybridRoutingStats * routing_stats,
+        DeepSeek4StepTelemetry * telemetry,
+        float * pinned_logits, size_t pinned_logits_capacity,
+        const std::vector<int> * capture_layers,
+        float * captured_features, size_t captured_features_capacity,
+        const DeepSeek4PagedCohortGraphInputs &cohort) {
+    return ds4_paged_gathered_step_impl(backend,device,w,cache,embeddings,token_ids,positions,slots,lanes,block_tables,block_table_stride,bucket_history,logit_lanes,out_logits,out_argmax,hybrid,routing_stats,telemetry,reinterpret_cast<const uint64_t*>(cohort.snapshots.manifest.identities.data()),pinned_logits,pinned_logits_capacity,capture_layers,captured_features,captured_features_capacity,nullptr,nullptr,&cohort);
 }
 
 // The rows of a layer-major band in its device residual, laid out like `like`

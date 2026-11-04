@@ -2,6 +2,7 @@
 #include "deepseek4_cpu_roctx.h"
 #include "common/pinned_graph_metadata.h"
 #include "deepseek4_engram.h"
+#include "paged_mtp_cohort_journal.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -23,8 +24,8 @@ class PagedEngramWorker {
     std::shared_ptr<PinnedGraphMetadata> owner_;
     std::shared_ptr<DeepSeek4EngramReadScratch> reader_;
     std::array<DeepSeek4EngramTokens, 5> contexts_;
-    std::array<int32_t, 5> tokens_{}, slots_{};
-    std::array<int64_t, 5> positions_{};
+    std::array<int32_t, PagedMtpCohortRows::max_rows> tokens_{}, slots_{};
+    std::array<int64_t, PagedMtpCohortRows::max_rows> positions_{};
     size_t lanes_ = 0, context_count_ = 0, floats_ = 0;
     float *keys_ = nullptr;
     uint64_t read_us_ = 0;
@@ -120,13 +121,18 @@ class PagedEngramWorker {
                std::shared_ptr<DeepSeek4EngramReadScratch> reader, float *keys, size_t floats,
                const DeepSeek4EngramTokens *contexts, size_t context_count, const int32_t *tokens,
                const int64_t *positions, const int32_t *slots, size_t lanes,
-               const float *seed_keys = nullptr) {
+               const float *seed_keys = nullptr, const PagedMtpCohortRows *cohort = nullptr) {
         std::lock_guard<std::mutex> lock(mutex_);
         if (active_ || !runtime || !owner || !reader || !keys || !contexts || !tokens ||
-            !positions || !slots || runtime->n_layers() < 1 || !lanes || lanes > 5 ||
+            !positions || !slots || runtime->n_layers() < 1 || !lanes || lanes > (cohort?PagedMtpCohortRows::max_rows:5) ||
             !context_count || context_count > 5 ||
             floats != size_t(runtime->n_layers()) * lanes * runtime->key_floats())
             return false;
+        if(cohort) {
+            if(cohort->rows!=lanes || cohort->slots>4 || seed_keys)return false;
+            for(size_t row=0;row<lanes;++row)
+                if(slots[row]!=cohort->row_slots[row] || positions[row]!=int64_t(cohort->identities[row].position))return false;
+        }
         for (size_t lane = 0; lane < lanes; ++lane)
             if (slots[lane] >= 0 && (size_t(slots[lane]) >= context_count || positions[lane] < 0 ||
                                      positions[lane] > INT32_MAX))

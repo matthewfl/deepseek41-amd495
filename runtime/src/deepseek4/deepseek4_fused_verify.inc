@@ -532,7 +532,8 @@ static bool ds4_build_fused_verify_graph(
         const uint8_t * exact_logit_lanes = nullptr,
         bool approximate_greedy = false,
         bool capture_typed_routes = false,
-        const std::vector<const std::vector<DeepSeek4GatheredLaneRows> *> * shared_paged_rows = nullptr) {
+        const std::vector<const std::vector<DeepSeek4GatheredLaneRows> *> * shared_paged_rows = nullptr,
+        const DeepSeek4PagedCohortGraphInputs *cohort = nullptr) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
@@ -540,7 +541,7 @@ static bool ds4_build_fused_verify_graph(
     const auto layer_rows = [&](size_t layer) -> const std::vector<DeepSeek4GatheredLaneRows> & {
         return shared_paged_rows ? *shared_paged_rows->at(layer) : paged_rows->at(layer);
     };
-    if (sizing && (!paged_mode || hybrid || q < 1 || q > 5)) return false;
+    if (sizing && (!paged_mode || hybrid || q < 1 || q > (cohort ? 12 : 5))) return false;
     const bool adaptive_graph = sizing ? sizing->inputs.adaptive : bool(w.adaptive_runtime);
     const auto backend_capabilities = sizing ? *sizing->inputs.backend_capabilities :
         luce::deepseek4::graph_backend_capabilities(w.backend ? ggml_backend_name(w.backend) : "");
@@ -569,6 +570,37 @@ static bool ds4_build_fused_verify_graph(
         for (size_t il=0;il<size_t(w.n_layer);++il) {
             if (shared_paged_rows && !shared_paged_rows->at(il)) return false;
             if (layer_rows(il).size() != (size_t) q) return false;
+        }
+    }
+    if (cohort) {
+        if (!paged_mode || hybrid || prefix_snapshots || !adaptive_graph ||
+            q<1 || q>12 || cohort->snapshots.manifest.rows!=size_t(q) ||
+            cohort->journal_layer_bytes!=2*size_t(w.n_expert)*8+sizeof(ds41_sample_tail) ||
+            cohort->journal_bytes<size_t(w.n_layer)*q*cohort->journal_layer_bytes ||
+            (!sizing && (!cohort->active_transaction || !cohort->journal_owner ||
+                         !cohort->journal_host || !cohort->journal_device))) return false;
+        const auto &manifest=cohort->snapshots.manifest;
+        if(!manifest.slots || manifest.slots>PagedMtpCohortRows::max_slots)return false;
+        const auto canonical=PagedMtpCohortRows::make(manifest.sequences.data(),manifest.slots,paged_cache->plan.max_ctx);
+        if(canonical.rows!=manifest.rows)return false;
+        for(size_t sequence=0;sequence<manifest.slots;++sequence)
+            if(manifest.offsets[sequence]!=canonical.offsets[sequence])return false;
+        for(size_t row=0;row<manifest.rows;++row) {
+            if(manifest.row_slots[row]!=canonical.row_slots[row] || manifest.local_rows[row]!=canonical.local_rows[row] ||
+               std::memcmp(&manifest.identities[row],&canonical.identities[row],sizeof(ds41_sample_row)))return false;
+            for(size_t layer=0;layer<size_t(w.n_layer);++layer) {
+                const auto &source=layer_rows(layer)[row];
+                if(source.slot!=manifest.row_slots[row] || source.position!=int64_t(manifest.identities[row].position))return false;
+            }
+            if(manifest.state_prefix_image(row)) {
+                size_t sequence=0;while(sequence<manifest.slots && manifest.sequences[sequence].slot!=manifest.row_slots[row])++sequence;
+                if(sequence==manifest.slots)return false;
+                const auto &snapshot=cohort->snapshots.slot_snapshots[sequence];
+                if(snapshot.state_bytes!=deepseek4_paged_prefix_state_bytes(*paged_cache) ||
+                   snapshot.prefixes!=manifest.sequences[sequence].width-1 || snapshot.stride<snapshot.state_bytes ||
+                   snapshot.bytes/snapshot.stride<snapshot.prefixes)return false;
+                if(!sizing && !cohort->snapshots.destination(row))return false;
+            }
         }
     }
     // A step that packs chronological prompt rows keeps the established
@@ -601,8 +633,8 @@ static bool ds4_build_fused_verify_graph(
             // activation and per-row journal semantics; use it once per burst
             // instead of rebuilding the same FFN for each token. Differential
             // native/compact/mixed tests preserve the same q1 numerical oracle.
-            const bool adaptive_verify = adaptive_graph && active_rows <= 5;
-            moe_columns = active_slots.size() == 1 && !adaptive_verify
+            const bool adaptive_verify = adaptive_graph && (active_rows <= 5 || cohort);
+            moe_columns = cohort ? active_rows : active_slots.size() == 1 && !adaptive_verify
                 ? 1 : std::min(DEEPSEEK4_MAX_MOE_ROWS_PER_PART, active_rows);
         }
     }
@@ -622,6 +654,25 @@ static bool ds4_build_fused_verify_graph(
     step_graph_free(fg.sg);
     fg.reset_nodes();
     ex.reset(paged_mode&&bool(w.adaptive_runtime));
+    if (cohort && !sizing) {
+        auto wrap=[&](unsigned char *address,size_t bytes,const std::shared_ptr<void>& retained) {
+            auto *owner=new std::shared_ptr<void>(retained);
+            auto *buffer=ggml_backend_cuda_buffer_from_device_ptr(
+                ggml_backend_cuda_get_device_id(backend),address,bytes,owner,
+                [](void*p){delete static_cast<std::shared_ptr<void>*>(p);});
+            if(!buffer){delete owner;return std::shared_ptr<ggml_backend_buffer>{};}
+            return std::shared_ptr<ggml_backend_buffer>(buffer,[](ggml_backend_buffer_t p){ggml_backend_buffer_free(p);});
+        };
+        for(size_t sequence=0;sequence<cohort->snapshots.manifest.slots;++sequence) {
+            const auto &snapshot=cohort->snapshots.slot_snapshots[sequence];
+            if(!snapshot.prefixes){ex.cohort_snapshot_buffers.push_back({});continue;}
+            auto buffer=wrap(snapshot.device_data,snapshot.bytes,snapshot.owner);
+            if(!buffer)return false;
+            ex.cohort_snapshot_buffers.push_back(std::move(buffer));
+        }
+        ex.prefix_journal_buffer=wrap(cohort->journal_device,cohort->journal_bytes,cohort->journal_owner);
+        if(!ex.prefix_journal_buffer)return false;
+    }
     if (prefix_snapshots && !sizing) {
         ex.prefix_snapshot_owner = prefix_snapshots->owner;
         auto *owner = new std::shared_ptr<void>(prefix_snapshots->owner);
@@ -730,7 +781,7 @@ static bool ds4_build_fused_verify_graph(
     }
     ex.q = q;
     if(adaptive_graph && (paged_mode || q>1 || !capture_ids.empty())) {
-        if(q>5 || hybrid)return false;
+        if(q>(cohort?12:5) || hybrid)return false;
         ex.adaptive_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,q);
         ggml_set_input(ex.adaptive_rows);
     }
@@ -937,7 +988,26 @@ static bool ds4_build_fused_verify_graph(
             else if (ggml_backend_tensor_alloc(ex.prefix_journal_buffer.get(),prefix_journal,address)
                     != GGML_STATUS_SUCCESS) return false;
         }
+        if(cohort) {
+            prefix_journal=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,cohort->journal_layer_bytes/8,q);
+            if(sizing)sizing->external.push_back(prefix_journal);
+            else if(ggml_backend_tensor_alloc(ex.prefix_journal_buffer.get(),prefix_journal,
+                cohort->journal_device+size_t(il)*q*cohort->journal_layer_bytes)!=GGML_STATUS_SUCCESS)return false;
+        }
+        const auto cohort_binding=[&](int first,int count) {
+            luce::deepseek4::AdaptiveFfnGraphBindings binding{
+                L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage,
+                ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,count,
+                    ex.adaptive_rows->nb[1],size_t(first)*ex.adaptive_rows->nb[1]):nullptr};
+            if(cohort){binding.cohort=&cohort->snapshots.manifest;binding.cohort_images=prefix_journal;binding.cohort_first_row=first;}
+            return binding;
+        };
         const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {
+#if defined(DS41_COHORT_GRAPH_FIXTURE)
+            if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES") && op && op->op==GGML_OP_DS41_ADAPTIVE_FFN) {
+                ggml_set_output(op->src[0]);ggml_set_output(op->src[6]);ggml_set_output(op);
+            }
+#endif
             if (capture_typed_routes) {
                 if (!op || op->op != GGML_OP_DS41_ADAPTIVE_FFN) return false;
                 DeepSeek4FusedDecodeGraph::AuthoritativeRouteOutput route;
@@ -954,7 +1024,7 @@ static bool ds4_build_fused_verify_graph(
                 ggml_set_output(route.weights);
                 fg.authoritative_routes.push_back(route);
             }
-            if (!prefix_journal) return true;
+            if (cohort || !prefix_journal) return true;
             if (!op || op->op != GGML_OP_DS41_ADAPTIVE_FFN) return false;
             ggml_ds41_adaptive_ffn_set_prefix_journals(op,prefix_journal,first_row);
             return true;
@@ -1344,7 +1414,23 @@ static bool ds4_build_fused_verify_graph(
                     (size_t) t * contexts->nb[1]);
                 if (!consecutive_mapped && !independent_mapped)
                     ggml_build_forward_expand(gf, ggml_cpy(ctx, lane_context, destination));
-                if (prefix_snapshots && t < q-1) {
+                std::optional<DeepSeek4PagedCohortSnapshots::Destination> cohort_destination;
+                if(cohort && cohort->snapshots.manifest.state_prefix_image(size_t(t))) {
+                    if(!sizing)cohort_destination=cohort->snapshots.destination(size_t(t));
+                    else for(size_t sequence=0;sequence<cohort->snapshots.manifest.slots;++sequence)
+                        if(cohort->snapshots.manifest.sequences[sequence].slot==rows.slot)
+                            cohort_destination=DeepSeek4PagedCohortSnapshots::Destination{rows.slot,
+                                cohort->snapshots.manifest.local_rows[size_t(t)],nullptr,nullptr,
+                                cohort->snapshots.slot_snapshots[sequence].state_bytes,{}};
+                }
+                if ((prefix_snapshots && t < q-1) || cohort_destination) {
+                    const size_t state_bytes=cohort_destination?cohort_destination->state_bytes:prefix_snapshots->state_bytes;
+                    auto *state_base=sizing?nullptr:cohort_destination?cohort_destination->device:
+                        prefix_snapshots->device_data+size_t(t)*prefix_snapshots->stride;
+                    ggml_backend_buffer_t state_buffer=ex.prefix_snapshot_buffer.get();
+                    if(cohort && !sizing)for(size_t sequence=0;sequence<cohort->snapshots.manifest.slots;++sequence)
+                        if(cohort->snapshots.manifest.sequences[sequence].slot==rows.slot)
+                            state_buffer=ex.cohort_snapshot_buffers[sequence].get();
                     // These ordered graph nodes sit after every state write/rotation
                     // for this lane and before the next lane mutates the slot.
                     // Destinations are external admitted mappings, never allocator
@@ -1364,12 +1450,12 @@ static bool ds4_build_fused_verify_graph(
                         auto *source = ggml_view_2d(ctx,plane,plane->ne[0],plane->ne[1],
                             plane->nb[1],size_t(rows.slot)*plane->nb[2]);
                         auto *image = ggml_new_tensor_2d(ctx,plane->type,plane->ne[0],plane->ne[1]);
-                        if (offset > prefix_snapshots->state_bytes ||
-                            plane->nb[2] > prefix_snapshots->state_bytes-offset)
+                        if (offset > state_bytes ||
+                            plane->nb[2] > state_bytes-offset)
                             return false;
-                        auto *address = sizing ? nullptr : prefix_snapshots->device_data + size_t(t)*prefix_snapshots->stride + offset;
+                        auto *address = sizing ? nullptr : state_base + offset;
                         if (sizing) sizing->external.push_back(image);
-                        else if (ggml_backend_tensor_alloc(ex.prefix_snapshot_buffer.get(),image,address) != GGML_STATUS_SUCCESS)
+                        else if (ggml_backend_tensor_alloc(state_buffer,image,address) != GGML_STATUS_SUCCESS)
                             return false;
                         ggml_set_output(image);
                         ggml_build_forward_expand(gf,ggml_cpy(ctx,source,image));
@@ -1387,6 +1473,10 @@ static bool ds4_build_fused_verify_graph(
                 if(!combined)return false;
                 ggml_build_forward_expand(gf,ggml_cpy(ctx,combined,contexts));
             }
+
+#if defined(DS41_COHORT_GRAPH_FIXTURE)
+if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(contexts,"cohort_debug_context_%d",il);ggml_set_output(contexts);}
+#endif
             const auto rope = ds4_rope_params(w, ratio);
             attn_out = build_tail_rope_3d(
                 ctx, ggml_reshape_3d(ctx, contexts, w.head_dim, w.n_head, q),
@@ -1699,6 +1789,10 @@ static bool ds4_build_fused_verify_graph(
         // ── Batched HC post (attention) + HC pre (FFN) ──
         ggml_tensor * attn_batch = ggml_is_contiguous(attn_out)
             ? attn_out : ggml_cont(ctx, attn_out);
+
+#if defined(DS41_COHORT_GRAPH_FIXTURE)
+if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(attn_batch,"cohort_debug_attnout_%d",il);ggml_set_output(attn_batch);}
+#endif
         hc_cur = ggml_ds4_hc_post(
             ctx, hc_flat, attn_batch, split_attn, n_hc);
         hc_flat = hc_cur;
@@ -1743,10 +1837,12 @@ static bool ds4_build_fused_verify_graph(
                     ggml_tensor * hcol = ggml_view_2d(
                         ctx, selected, route_width, 1,
                         selected->nb[1], (size_t) t * selected->nb[1]);
+                    auto binding=cohort_binding(lane_start+t,1);
                     ggml_tensor * fo = ds4_build_hash_routed_ffn(
                         ctx, w, L, ggml_cont(ctx, fcol), hcol, 1,
                         ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,1,
-                            ex.adaptive_rows->nb[1],size_t(lane_start+t)*ex.adaptive_rows->nb[1]):nullptr);
+                            ex.adaptive_rows->nb[1],size_t(lane_start+t)*ex.adaptive_rows->nb[1]):nullptr,
+                        nullptr,cohort?&binding:nullptr);
                     if (!fo || !capture_prefix_journal(fo,lane_start+t)) { ffn_out = nullptr; break; }
                     ffn_out = ffn_out ? ggml_concat(ctx, ffn_out, fo, 1) : fo;
                 }
@@ -1782,9 +1878,11 @@ static bool ds4_build_fused_verify_graph(
                     ? ggml_cont(ctx, ggml_view_2d(ctx, ffn_normed, n_embd, count,
                         ffn_normed->nb[1], (size_t)first * ffn_normed->nb[1]))
                     : ffn_normed;
+                auto binding=cohort_binding(lane_start+first,count);
                 ggml_tensor * one = build_moe_ffn(ctx, part, w, L, il, count,nullptr,
                     ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,count,
-                        ex.adaptive_rows->nb[1],size_t(lane_start+first)*ex.adaptive_rows->nb[1]):nullptr);
+                        ex.adaptive_rows->nb[1],size_t(lane_start+first)*ex.adaptive_rows->nb[1]):nullptr,
+                    nullptr,nullptr,cohort?&binding:nullptr);
                 if (!capture_prefix_journal(one,lane_start+first)) return false;
                 ffn_out = ffn_out ? ggml_concat(ctx, ffn_out, one, 1) : one;
             }

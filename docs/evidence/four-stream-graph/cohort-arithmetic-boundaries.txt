@@ -1,0 +1,46 @@
+Historical strict-equality diagnostic; expected assertion at propagated cache difference. Final production-topology qualification is cohort-graph.txt.
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-vocab] exact_lanes=2
+[ds41-paged-journal] capture_threads=1024 prefix_images=1
+cohort inverseRoPE row0 mismatches505 maxabs2.98023224e-08
+cohort inverseRoPE row1 mismatches482 maxabs2.98023224e-08
+cohort inverseRoPE row2 mismatches424 maxabs1.49011612e-08
+cohort inverseRoPE row3 mismatches470 maxabs1.49011612e-08
+cohort inverseRoPE row4 mismatches430 maxabs1.49011612e-08
+cohort inverseRoPE row5 mismatches464 maxabs1.49011612e-08
+cohort inverseRoPE row6 mismatches451 maxabs2.98023224e-08
+cohort inverseRoPE row7 mismatches444 maxabs1.49011612e-08
+cohort outputA row0 mismatches0 maxabs0
+cohort outputA row1 mismatches0 maxabs0
+cohort outputA row2 mismatches0 maxabs0
+cohort outputA row3 mismatches0 maxabs0
+cohort outputA row4 mismatches0 maxabs0
+cohort outputA row5 mismatches0 maxabs0
+cohort outputA row6 mismatches1023 maxabs7.90134072e-06
+cohort outputA row7 mismatches0 maxabs0
+cohort attention kind0 row0 slot0 position13 mismatches0 maxabs0
+cohort attention kind0 row1 slot0 position14 mismatches0 maxabs0
+cohort attention kind0 row2 slot1 position16 mismatches0 maxabs0
+cohort attention kind0 row3 slot1 position17 mismatches0 maxabs0
+cohort attention kind0 row4 slot2 position19 mismatches0 maxabs0
+cohort attention kind0 row5 slot2 position20 mismatches0 maxabs0
+cohort attention kind0 row6 slot3 position22 mismatches0 maxabs0
+cohort attention kind0 row7 slot3 position23 mismatches0 maxabs0
+cohort attention kind1 row0 slot0 position13 mismatches0 maxabs0
+cohort attention kind1 row1 slot0 position14 mismatches0 maxabs0
+cohort attention kind1 row2 slot1 position16 mismatches0 maxabs0
+cohort attention kind1 row3 slot1 position17 mismatches0 maxabs0
+cohort attention kind1 row4 slot2 position19 mismatches0 maxabs0
+cohort attention kind1 row5 slot2 position20 mismatches0 maxabs0
+cohort attention kind1 row6 slot3 position22 mismatches5120 maxabs6.62952662e-05
+cohort attention kind1 row7 slot3 position23 mismatches0 maxabs0
+cohort debug layer0 kind0 mismatches=5119 maxabs=0.00107634068
+cohort debug layer1 kind0 mismatches=10240 maxabs=0.0256422758
+cohort debug layer0 kind1 mismatches=5120 maxabs=0.0126975179
+cohort debug layer1 kind1 mismatches=10240 maxabs=0.0290560126
+cohort debug layer0 kind2 mismatches=5120 maxabs=0.0122120976
+cohort debug layer1 kind2 mismatches=10240 maxabs=0.0288952589
+cohort mismatch layer=1 plane=leaf_42 bytes=524288
+ds41-cohort-target: /home/llm-server/ds41-four-stream-graph/tests/runtime/check_paged_mtp_target.cpp:479: void check_cohort_graph(ggml_backend_t, luce::common::DeepSeek4Weights&, ds41_fixture::AdaptiveFixture&): Assertion `x==y' failed.

@@ -1,4 +1,5 @@
 // Actual paged target verification and rollback, using bounded random weights.
+#define DS41_COHORT_GRAPH_FIXTURE 1
 #include "deepseek4/deepseek4_graph.cpp"
 #include "deepseek4/deepseek4_paged_mtp.cpp"
 #include "deepseek4/deepseek4_paged_observation.cpp"
@@ -362,6 +363,181 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
 #include "prefill/paged_target_long_fixture.h"
 // Ordinary multi-client decode has no deferred speculative transaction. Its
 // immutable maps can still share one upload per ratio/source capacity.
+void compare_cohort_payload(const unsigned char *left,const unsigned char *right,size_t bytes,
+                            ggml_type type,bool exact,const char *name,double limit=1.5e-3) {
+    if(exact){assert(!std::memcmp(left,right,bytes));return;}
+    assert(type==GGML_TYPE_F32||type==GGML_TYPE_F16);
+    double error=0,signal=0,maxabs=0;
+    const size_t step=ggml_type_size(type);
+    for(size_t offset=0;offset<bytes;offset+=step){float a,b;
+        if(type==GGML_TYPE_F32){std::memcpy(&a,left+offset,4);std::memcpy(&b,right+offset,4);}
+        else {ggml_fp16_t ah,bh;std::memcpy(&ah,left+offset,2);std::memcpy(&bh,right+offset,2);a=ggml_fp16_to_fp32(ah);b=ggml_fp16_to_fp32(bh);}
+        assert(std::isfinite(a)&&std::isfinite(b));error+=double(a-b)*(a-b);signal+=double(b)*b;maxabs=std::max(maxabs,double(std::abs(a-b)));
+    }
+    const double nmse=error/std::max(signal,1e-30);
+    if(error)std::fprintf(stderr,"cohort payload %s nmse%.9g maxabs%.9g\n",name,nmse,maxabs);
+    assert(nmse<=limit);
+}
+void check_cohort_graph(ggml_backend_t backend,DeepSeek4Weights &weights,
+                        ds41_fixture::AdaptiveFixture &adaptive) {
+    const bool capture_boundaries=std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES");
+    weights.compress_ratios={1,2};for(auto &layer:weights.layers)layer.attn_compressor_ape=nullptr;
+    const auto allocate=[&](size_t bytes){
+        auto ticket=ggml_backend_cuda_reserve_workspace(backend,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
+        return PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(),bytes,std::move(ticket));
+    };
+    const auto ffn_values=[&](DeepSeek4PagedCache& cache,int source) {
+        auto *runtime=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);
+        DeepSeek4FusedDecodeGraph *latest=nullptr;
+        for(auto &graph:runtime->model.fused_verify_graph_cache.slots)
+            if(graph.built()&&(!latest||graph.last_use>latest->last_use))latest=&graph;
+        std::vector<float> result;
+        for(int node=0;node<latest->sg.gf->n_nodes;++node) {
+            auto *op=latest->sg.gf->nodes[node];if(op->op!=GGML_OP_DS41_ADAPTIVE_FFN)continue;
+            auto *tensor=source<0?op:op->src[source];size_t offset=result.size();result.resize(offset+ggml_nelements(tensor));
+            ggml_backend_tensor_get(tensor,result.data()+offset,0,ggml_nbytes(tensor));
+        }
+        return result;
+    };
+    const auto named_values=[&](DeepSeek4PagedCache&cache,const char*name) {
+        auto *runtime=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);DeepSeek4FusedDecodeGraph *latest=nullptr;
+        for(auto &graph:runtime->model.fused_verify_graph_cache.slots)if(graph.built()&&(!latest||graph.last_use>latest->last_use))latest=&graph;
+        auto*tensor=ggml_get_tensor(latest->sg.ctx,name);assert(tensor);
+        std::vector<float>values(ggml_nelements(tensor));ggml_backend_tensor_get(tensor,values.data(),0,ggml_nbytes(tensor));return values;
+    };
+    for(const auto widths: {std::array<uint32_t,4>{2,2,2,2},std::array<uint32_t,4>{3,3,3,3},std::array<uint32_t,4>{3,2,1,3}}) {
+        std::array<PagedMtpCohortSlot,4> sequences;
+        for(int slot=0;slot<4;++slot)sequences[slot]={slot,1,uint64_t(700+slot),uint64_t(13+slot*3),widths[slot]};
+        const auto manifest=PagedMtpCohortRows::make(sequences.data(),4,256);const size_t n=manifest.rows;
+        DeepSeek4PagedCache reference,candidate;
+        assert(create_deepseek4_paged_cache(backend,weights,4,256,8,reference));
+        assert(create_deepseek4_paged_cache(backend,weights,4,256,8,candidate));
+        std::vector<int32_t> tokens(n),slots(n),tables(n*2);std::vector<int64_t> positions(n);
+        std::vector<float> embeddings(n*weights.n_embd),features(n*weights.n_embd*2),expected_features(features.size());
+        std::vector<int32_t> expected_argmax;std::vector<float> expected_logits;
+        std::array<std::vector<float>,3>expected_ffn;for(auto&v:expected_ffn)v.resize(2*n*weights.n_embd);
+        std::array<std::vector<float>,4>expected_attention;expected_attention[0].resize(n*32768);expected_attention[1].resize(n*weights.n_embd);expected_attention[2].resize(n*8192);expected_attention[3].resize(n*32768);
+        for(size_t row=0;row<n;++row){slots[row]=manifest.row_slots[row];positions[row]=manifest.identities[row].position;
+            tokens[row]=int(row%8);tables[row*2]=(slots[row]*3)%8;tables[row*2+1]=(slots[row]*3+1)%8;
+            for(int d=0;d<weights.n_embd;++d)embeddings[row*weights.n_embd+d]=float(int((row*17+d*13)%59)-29)*.002f;}
+        // Explicit non-overlapping fragmented pages, including unused second pages.
+        const int32_t pages[4][2]={{6,1},{3,7},{0,4},{5,2}};
+        for(size_t row=0;row<n;++row)std::copy_n(pages[slots[row]],2,tables.data()+row*2);
+        auto output=allocate(n*weights.n_vocab*sizeof(float));
+        std::vector<uint64_t> initial_journal(ggml_nelements(adaptive.journal));
+        ggml_backend_tensor_get(adaptive.journal,initial_journal.data(),0,initial_journal.size()*8);
+        std::vector<int> captures{0,1};
+        std::array<std::shared_ptr<PinnedGraphMetadata>,4> reference_owners,candidate_owners;
+        std::array<DeepSeek4PagedMtpRollback,4> reference_rollbacks,candidate_rollbacks;
+        DeepSeek4PagedCohortGraphInputs input;input.snapshots.manifest=manifest;
+        std::array<DeepSeek4PagedPrefixSnapshots,4> reference_snapshots;
+        for(size_t sequence=0;sequence<4;++sequence){
+            const size_t first=manifest.offsets[sequence],width=widths[sequence];
+            const size_t bytes=DeepSeek4PagedMtpRollback::required_bytes(candidate,width);
+            for(int mode=0;mode<2;++mode){
+                auto &owner=mode?candidate_owners[sequence]:reference_owners[sequence];owner=allocate(bytes);
+                auto &rollback=mode?candidate_rollbacks[sequence]:reference_rollbacks[sequence];
+                auto &cache=mode?candidate:reference;
+                rollback.save(cache,sequence,positions[first],width,pages[sequence],2,owner->data(),owner->size());
+                auto snapshot=rollback.snapshots(cache,width,owner);
+                snapshot.device_data=static_cast<unsigned char*>(owner->mapped_device_data())+(snapshot.data-static_cast<unsigned char*>(owner->data()));
+                if(mode)input.snapshots.slot_snapshots[sequence]=snapshot;else reference_snapshots[sequence]=snapshot;
+            }
+            std::vector<float> unused;std::vector<int32_t> argmax;std::vector<uint8_t>want(width,1);
+            assert(deepseek4_paged_gathered_step(backend,0,weights,reference,embeddings.data()+first*weights.n_embd,
+                tokens.data()+first,positions.data()+first,slots.data()+first,width,tables.data()+first*2,2,false,want.data(),
+                unused,argmax,nullptr,nullptr,nullptr,reinterpret_cast<const uint64_t*>(manifest.identities.data()+first),
+                static_cast<float*>(output->data())+first*weights.n_vocab,(n-first)*weights.n_vocab,
+                &captures,expected_features.data()+first*weights.n_embd*2,(n-first)*weights.n_embd*2,
+                nullptr,width>1?&reference_snapshots[sequence]:nullptr));
+            if(capture_boundaries){auto values=named_values(reference,"cohort_debug_rotated");assert(values.size()==width*32768);std::copy_n(values.data(),width*32768,expected_attention[3].data()+first*32768);}
+            if(capture_boundaries){auto values=named_values(reference,"cohort_debug_attnlow");for(size_t group=0;group<8;++group)for(size_t row=0;row<width;++row)
+                std::copy_n(values.data()+(group*width+row)*1024,1024,expected_attention[2].data()+(first+row)*8192+group*1024);}
+            if(capture_boundaries)for(int kind=0;kind<2;++kind){size_t dim=kind?weights.n_embd:32768;auto values=named_values(reference,kind?"cohort_debug_attnout_0":"cohort_debug_context_0");
+                std::copy_n(values.data(),width*dim,expected_attention[kind].data()+first*dim);}
+            if(capture_boundaries)for(int kind=0;kind<3;++kind){auto values=ffn_values(reference,kind==0?0:kind==1?6:-1);
+                for(int layer=0;layer<2;++layer)std::copy_n(values.data()+layer*width*weights.n_embd,width*weights.n_embd,
+                    expected_ffn[kind].data()+(layer*n+first)*weights.n_embd);}
+            auto *logits=static_cast<float*>(output->data())+first*weights.n_vocab;
+            expected_logits.insert(expected_logits.end(),logits,logits+width*weights.n_vocab);
+            expected_argmax.insert(expected_argmax.end(),argmax.begin(),argmax.end());
+        }
+        ggml_backend_tensor_set(adaptive.journal,initial_journal.data(),0,initial_journal.size()*8);
+        input.journal_layer_bytes=adaptive.stride*8;input.journal_bytes=2*n*input.journal_layer_bytes;
+        auto images=allocate(input.journal_bytes);input.journal_owner=images;
+        input.journal_host=static_cast<unsigned char*>(images->data());input.journal_device=static_cast<unsigned char*>(images->mapped_device_data());
+        auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+        input.active_transaction=adaptive.registry->begin_paged_cohort(stream,manifest,adaptive.journal_backup,
+            adaptive.journal_backup->data(),adaptive.journal_backup->size());
+        std::vector<float> unused;std::vector<int32_t> argmax;std::vector<uint8_t>want(n,1);
+        auto forged=input;forged.active_transaction=std::make_shared<int>(1);
+        assert(!deepseek4_paged_cohort_step(backend,0,weights,candidate,embeddings.data(),tokens.data(),positions.data(),slots.data(),n,
+            tables.data(),2,false,want.data(),unused,argmax,nullptr,nullptr,nullptr,static_cast<float*>(output->data()),n*weights.n_vocab,
+            &captures,features.data(),features.size(),forged));
+        assert(deepseek4_paged_cohort_step(backend,0,weights,candidate,embeddings.data(),tokens.data(),positions.data(),slots.data(),n,
+            tables.data(),2,false,want.data(),unused,argmax,nullptr,nullptr,nullptr,static_cast<float*>(output->data()),n*weights.n_vocab,
+            &captures,features.data(),features.size(),input));
+        if(capture_boundaries){auto values=named_values(candidate,"cohort_debug_rotated");assert(values.size()==n*32768);for(size_t row=0;row<n;++row){size_t count=0;double maxabs=0;for(size_t k=row*32768;k<(row+1)*32768;++k){count+=values[k]!=expected_attention[3][k];maxabs=std::max(maxabs,double(std::abs(values[k]-expected_attention[3][k])));}std::fprintf(stderr,"cohort inverseRoPE row%zu mismatches%zu maxabs%.9g\n",row,count,maxabs);}}
+        if(capture_boundaries){auto values=named_values(candidate,"cohort_debug_attnlow");for(size_t row=0;row<n;++row){size_t count=0;double maxabs=0;
+            for(size_t group=0;group<8;++group)for(size_t d=0;d<1024;++d){float a=values[(group*n+row)*1024+d],b=expected_attention[2][row*8192+group*1024+d];count+=a!=b;maxabs=std::max(maxabs,double(std::abs(a-b)));}
+            std::fprintf(stderr,"cohort outputA row%zu mismatches%zu maxabs%.9g\n",row,count,maxabs);}}
+        if(capture_boundaries)for(int kind=0;kind<2;++kind){size_t dim=kind?weights.n_embd:32768;auto values=named_values(candidate,kind?"cohort_debug_attnout_0":"cohort_debug_context_0");
+            for(size_t row=0;row<n;++row){size_t count=0;double maxabs=0;for(size_t k=row*dim;k<(row+1)*dim;++k){count+=values[k]!=expected_attention[kind][k];maxabs=std::max(maxabs,double(std::abs(values[k]-expected_attention[kind][k])));}
+                std::fprintf(stderr,"cohort attention kind%d row%zu slot%d position%lld mismatches%zu maxabs%.9g\n",kind,row,slots[row],(long long)positions[row],count,maxabs);}}
+        if(capture_boundaries)for(int kind=0;kind<3;++kind){auto values=ffn_values(candidate,kind==0?0:kind==1?6:-1);
+            for(int layer=0;layer<2;++layer){double maxabs=0;size_t count=0;
+                for(size_t k=layer*n*weights.n_embd;k<(layer+1)*n*weights.n_embd;++k){maxabs=std::max(maxabs,double(std::abs(values[k]-expected_ffn[kind][k])));count+=values[k]!=expected_ffn[kind][k];}
+                std::fprintf(stderr,"cohort debug layer%d kind%d mismatches=%zu maxabs=%.9g\n",layer,kind,count,maxabs);}}
+        for(size_t layer=0;layer<candidate.layers.size();++layer){
+            auto &a=candidate.layers[layer],&b=reference.layers[layer];
+            const std::initializer_list<ggml_tensor*> left{a.raw_kv,a.comp_kv,a.index_comp_kv,a.attn_compressor.state_kv,a.attn_compressor.state_score,a.indexer_compressor.state_kv,a.indexer_compressor.state_score};
+            const std::initializer_list<ggml_tensor*> right{b.raw_kv,b.comp_kv,b.index_comp_kv,b.attn_compressor.state_kv,b.attn_compressor.state_score,b.indexer_compressor.state_kv,b.indexer_compressor.state_score};
+            auto ri=right.begin();for(auto *plane:left){auto *peer=*ri++;if(!plane){assert(!peer);continue;}
+                std::vector<unsigned char>x(ggml_nbytes(plane)),y(x.size());ggml_backend_tensor_get(plane,x.data(),0,x.size());ggml_backend_tensor_get(peer,y.data(),0,y.size());compare_cohort_payload(x.data(),y.data(),x.size(),plane->type,n==12,"cache");
+                // Addressing is exact even when propagated floating payloads differ:
+                // every untouched physical/state row must remain byte-identical.
+                const size_t row_bytes=ggml_row_size(plane->type,plane->ne[0]);
+                for(size_t offset=0;offset<y.size();offset+=row_bytes)
+                    if(std::all_of(y.begin()+offset,y.begin()+offset+row_bytes,[](unsigned char v){return v==0;}))
+                        assert(!std::memcmp(x.data()+offset,y.data()+offset,row_bytes));}
+        }
+        for(size_t sequence=0;sequence<4;++sequence){const auto&a=input.snapshots.slot_snapshots[sequence],&b=reference_snapshots[sequence];
+            for(size_t prefix=0;prefix<a.prefixes;++prefix){
+                assert(!std::memcmp(a.data+prefix*a.stride,b.data+prefix*b.stride,sizeof(DeepSeek4EngramTokens)));
+                size_t offset=sizeof(DeepSeek4EngramTokens);
+                for(const auto&layer:candidate.layers)for(auto*plane:{layer.raw_kv,layer.attn_compressor.state_kv,layer.attn_compressor.state_score,layer.indexer_compressor.state_kv,layer.indexer_compressor.state_score})
+                    if(plane){compare_cohort_payload(a.data+prefix*a.stride+offset,b.data+prefix*b.stride+offset,plane->nb[2],plane->type,n==12,"snapshot");offset+=plane->nb[2];}
+                assert(offset==a.state_bytes);
+            }
+        }
+        compare(std::vector<float>(static_cast<float*>(output->data()),static_cast<float*>(output->data())+n*weights.n_vocab),expected_logits,"cohort logits",n==12);
+        compare(features,expected_features,"cohort features",n==12);
+        compare_cohort_payload(reinterpret_cast<const unsigned char*>(output->data()),reinterpret_cast<const unsigned char*>(expected_logits.data()),n*weights.n_vocab*4,GGML_TYPE_F32,n==12,"logits",1e-4);
+        compare_cohort_payload(reinterpret_cast<const unsigned char*>(features.data()),reinterpret_cast<const unsigned char*>(expected_features.data()),features.size()*4,GGML_TYPE_F32,n==12,"features",5e-5);size_t argmax_mismatches=0;for(size_t row=0;row<n;++row)argmax_mismatches+=argmax[row]!=expected_argmax[row];
+        std::fprintf(stderr,"cohort q%zu argmax mismatches=%zu\n",n,argmax_mismatches);assert(!argmax_mismatches);
+        // Random nonzero Q8_0 vocabulary matrix: argmax evidence is not a zero-head tie.
+        assert(*std::max_element(expected_logits.begin(),expected_logits.end())-*std::min_element(expected_logits.begin(),expected_logits.end())>.01f);
+        std::vector<std::vector<DeepSeek4GatheredLaneRows>> prepared(weights.n_layer);
+        for(int layer=0;layer<weights.n_layer;++layer)assert(prepare_deepseek4_gathered_lane_rows(slots.data(),positions.data(),n,tables.data(),2,8,weights.compress_ratios[layer],prepared[layer]));
+        DeepSeek4VerificationSizingInputs sizing;sizing.backend_capabilities=luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend));
+        sizing.adaptive=true;sizing.bucket_history=false;sizing.hash_routing_loaded={false,false};sizing.capture_layers=captures;sizing.cohort=&input;
+        const auto metadata=ds4_build_metadata_verification(weights,candidate,prepared,ggml_backend_get_default_buffer_type(backend),sizing);
+        const auto &estimate=metadata->sizing.result;
+        if(!estimate.kernel_scratch.complete){auto *node=metadata->graph.sg.gf->nodes[estimate.kernel_scratch.first_unsupported_node];
+            std::fprintf(stderr,"cohort unsupported op=%s a=%s[%lld,%lld,%lld] b=%s[%lld,%lld,%lld]\n",ggml_op_name(node->op),ggml_type_name(node->src[0]->type),(long long)node->src[0]->ne[0],(long long)node->src[0]->ne[1],(long long)node->src[0]->ne[2],ggml_type_name(node->src[1]->type),(long long)node->src[1]->ne[0],(long long)node->src[1]->ne[1],(long long)node->src[1]->ne[2]);}
+        std::fprintf(stderr,"cohort sizing q%zu arena=%zu metadata=%zu nodes=%zu kernel_complete=%d kernel_total=%zu largest=%zu reason=%s\n",n,estimate.arena_bytes,estimate.metadata_bytes,estimate.graph_nodes,estimate.kernel_scratch.complete,estimate.kernel_scratch.total_charge,estimate.kernel_scratch.largest_request,estimate.kernel_scratch.reason.c_str());
+        // F16 HC matrices in this fixture remain diagnostic until backend pool coverage qualifies them.
+        assert(estimate.adaptive_ffn_nodes==size_t(weights.n_layer));
+        auto merged=allocate(initial_journal.size()*8);
+        assert(adaptive.registry->commit_paged_cohort_journal(stream,manifest,widths.data(),4,
+            reinterpret_cast<const uint64_t*>(input.journal_host),input.journal_bytes,
+            static_cast<uint64_t*>(merged->data()),merged->size(),merged));
+        input.active_transaction.reset(); // all images passed the production merge validator.
+        free_deepseek4_paged_cache(reference);free_deepseek4_paged_cache(candidate);
+        std::fprintf(stderr,"PASS typed cohort q%zu exact_q12_or_bounded_q2_RoPE_drift; random_head_argmax_exact; forged freeze rejected; ALLN journal merge validated\n",n);
+    }
+}
+
 void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
                          ds41_fixture::AdaptiveFixture &adaptive) {
     constexpr int q=4, context=1152, stride=context/128;
@@ -530,8 +706,9 @@ int main() {
     weights.layers[1] = weights.layers[0];
     weights.n_indexer_top_k = 512; // all compressed rows; indexed semantics tested separately.
     const bool shared_decode=std::getenv("DS41_SHARED_DECODE_TEST")||std::getenv("DS41_INDEPENDENT_ATTENTION_TEST");
+    const bool cohort_test=std::getenv("DS41_COHORT_GRAPH_TEST");
     const bool synthetic_seed=std::getenv("DS41_SYNTHETIC_SEED_TEST");
-    if (!long_position&&!shared_decode&&!synthetic_seed)
+    if (!long_position&&!shared_decode&&!synthetic_seed&&!cohort_test)
         for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
@@ -546,7 +723,8 @@ int main() {
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30,
             (split||shared_decode)?size_t(256)<<20:0);
-        if(synthetic_seed)check_synthetic_seed(backend,weights,adaptive);
+        if(cohort_test)check_cohort_graph(backend,weights,adaptive);
+        else if(synthetic_seed)check_synthetic_seed(backend,weights,adaptive);
         else if(shared_decode)check_shared_decode(backend,weights,adaptive);
         else if(split){
             split->bind(adaptive);

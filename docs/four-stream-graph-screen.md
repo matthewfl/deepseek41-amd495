@@ -213,3 +213,62 @@ ratio-one/two retained/cancel/continuation suite remains exact with this backend
 These tiny tests qualify graph selection, isolation, state and replay, rather
 than whole-model performance; the component timing above remains the available
 speed measurement.
+
+## Externally frozen MTP cohort graph
+
+`deepseek4_paged_cohort_step` is a separate typed entry. Its caller supplies the
+canonical manifest, current authenticated registry freeze, admitted per-slot
+rollback mappings and distinct layer-major journal image region. The ordinary
+gathered entry and constructor retain their five-row limits. The cohort branch
+uploads explicit identities into its own graph input; it never reads the legacy
+five-row array, begins another transaction, or commits the caller's transaction.
+Completion is recorded once after compute and readback. Cached graphs retain
+mapping owners but never retain the active freeze lease.
+
+State copies use `snapshots.destination(global_row)` for physical slot/local
+prefix addressing, including mixed widths. The typed FFN constructor uses its
+separate 12-row scratch layout, six routes per row, complete sampling tail and
+ALL N cumulative journal images. Ordinary FFN/prefix bounds stay unchanged.
+Existing mixed-codec arithmetic is reused; shared/router projections use bounded
+column parts. Attention remains chronological q1 for repeated slots.
+
+`ds41-gpu-paged-mtp-cohort-graph` uses random production embedding/FFN geometry,
+two layers, fragmented page tables, unequal positions, ratios one/two and a
+random nonzero 64-way Q8_0 vocabulary matrix. It compares the actual cohort graph
+with independent per-slot q1–q3 executions: logits, features, argmax, complete
+cache planes and intermediate per-slot state images. It rejects a forged freeze,
+requires untouched physical/state rows to remain byte-identical and validates
+ALL N images through the production journal merger.
+
+Q12 matches all payloads exactly. Q8 and mixed widths (3,2,1,3) retain identical
+argmax with logits NMSE 5.32e-5/6.90e-5 and features 2.16e-5/2.53e-5 respectively.
+Maximum observed cache-plane NMSE is 1.10e-3; snapshot NMSE is below 1e-4. Test
+limits are 1e-4 for logits, 5e-5 for features and 1.5e-3 for floating state. These
+limits do not relax identity, freeze, page ownership, untouched rows, image
+layout or journal counters. This is tiny synthetic-weight qualification, not a
+model-quality or serving-throughput claim.
+
+Optional fixture-only captures localized the first difference: layer-zero
+attention contexts agree, then inverse tail RoPE differs by at most 2.98e-8.
+One Q8_0 output-A group amplifies this to 7.90e-6 and output-B to 6.63e-5,
+consistent with a quantization boundary. Packing grouped inputs did not change
+the result and was removed. Retaining debug boundaries changes allocator/fusion
+choices, so final qualification disables them. Reproduce that diagnostic with
+`DS41_COHORT_CAPTURE_BOUNDARIES=1`; production does not compile its instrumentation.
+
+The metadata estimator accepts explicit `inputs.cohort` and builds the same
+typed topology without payload execution. The fixture's F16 HC matrix
+`[20480,24] x F32[20480,8]` lacks existing dense kernel-pool coverage and correctly
+reports an incomplete proof. Admission must reject that estimate; a complete
+production envelope and owner admission remain separate requirements.
+
+
+[Final cohort evidence](evidence/four-stream-graph/cohort-graph.txt),
+[arithmetic boundary diagnostic](evidence/four-stream-graph/cohort-arithmetic-boundaries.txt)
+and [ordinary q4 regression](evidence/four-stream-graph/cohort-q4-regression.txt)
+retain the outcomes. The boundary diagnostic intentionally stopped at its old
+strict-equality assertion; the final production-topology run passes separately.
+
+```sh
+DS41_COHORT_GRAPH_TEST=1 python3 tools/run_gpu_test.py build/server/ds41-gpu-paged-mtp-target
+```
