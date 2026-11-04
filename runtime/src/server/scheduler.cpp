@@ -1448,6 +1448,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             if (out.slot < 0 || out.slot >= n_slots) continue;
             SchedSlot & s = slots[(size_t)out.slot];
             if (!s.job) continue;
+            if (out.deferred) continue;
             if (out.failed) {
                 s.error = to_response_error(
                     {GenerateErrorCode::DecodeFailed, out.error});

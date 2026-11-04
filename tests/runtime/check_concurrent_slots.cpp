@@ -36,6 +36,36 @@ int main() {
         assert(validate_step_result(plan, result, 1).empty());
     }
 
+    { // Deferral preserves the pending decode while another slot prefills.
+        SeqEngine::StepPlan plan;
+        plan.decode.push_back({0,7,true,3});
+        plan.prefills.push_back({1,8});
+        SeqEngine::StepResult result;
+        SeqEngine::DecodeOutput output;
+        output.slot=0;output.deferred=true;
+        result.decode.push_back(output);
+        SeqEngine::PrefillOutput progress;
+        progress.slot=1;
+        result.prefills.push_back(progress);
+        assert(validate_step_result(plan,result,2).empty());
+        int advances=0;
+        assert(!consume_decode_output_tokens(output,[&](int32_t){++advances;return true;}));
+        assert(advances==0);
+        const auto clean=output;
+        auto rejects=[&](auto mutate) {
+            result.decode[0]=clean;mutate(result.decode[0]);
+            assert(!validate_step_result(plan,result,2).empty());
+        };
+        rejects([](auto &o){o.token=9;});
+        rejects([](auto &o){o.failed=true;});
+        rejects([](auto &o){o.error="unexpected";});
+        rejects([](auto &o){o.committed_tokens={8};});
+        rejects([](auto &o){o.spec_accepted=1;});
+        rejects([](auto &o){o.spec_proposed=1;});
+        result.decode[0]=clean;plan.prefills.clear();result.prefills.clear();
+        assert(!validate_step_result(plan,result,2).empty());
+    }
+
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,true));
     assert(!ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,false));
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Exact,false));

@@ -258,6 +258,9 @@ public:
         std::string error;
         std::vector<int32_t> committed_tokens;
         uint64_t spec_accepted = 0, spec_proposed = 0;
+        // Explicitly yield this slot while selected prefill work advances.
+        // Pending token, KV, sampler history and RNG remain unchanged.
+        bool deferred = false;
     };
 
     struct PrefillOutput {
@@ -309,7 +312,8 @@ public:
     // idle, mixed, or larger decode buckets.
     virtual StepPlanLimits step_plan_limits(int decode_rows) const = 0;
 
-    // A successful result returns one decode output for every decode input and
+    // A successful result returns one decode output (possibly deferred while
+    // selected prefill work advances) for every decode input and
     // one explicit advanced/completed/failed result for every selected
     // prefill. Invalid plans return a fatal error without advancing state.
     // Runtime failures are terminal for the live cohort and may follow partial
@@ -381,7 +385,7 @@ public:
 template <typename Advance>
 inline bool consume_decode_output_tokens(
         const SeqEngine::DecodeOutput & output, Advance advance) {
-    if (output.failed) return false;
+    if (output.failed || output.deferred) return false;
     for (int32_t token : output.committed_tokens) {
         if (!advance(token)) return false;
     }
@@ -433,7 +437,13 @@ inline std::string validate_step_result(
             return "decode output names an unplanned slot";
         if (decode_seen[(size_t)output.slot])
             return "step returned duplicate decode outputs";
-        if (output.failed) {
+        if (output.deferred) {
+            if (output.failed || output.token != -1 || !output.error.empty() ||
+                !output.committed_tokens.empty() || output.spec_accepted || output.spec_proposed)
+                return "deferred decode carries mutation payload";
+            if (plan.prefills.empty())
+                return "deferred decode requires selected prefill work";
+        } else if (output.failed) {
             if (output.token >= 0 || !output.committed_tokens.empty() ||
                 output.error.empty() || output.spec_accepted || output.spec_proposed)
                 return "failed decode has invalid payload";
