@@ -20,6 +20,14 @@ class CohortTimingTests(unittest.TestCase):
         self.assertEqual(result['per_stream_post_prefill_decode_tokens_per_s'], [10]*4)
         self.assertEqual(result['client_batch_wall_s'], 14)
         self.assertEqual(result['post_prefill_output_tokens'], 400)
+        self.assertTrue(result['all_streams_decode_overlap'])
+        self.assertEqual(result['all_stream_decode_overlap_s'], 8)
+
+    def test_disjoint_decode_intervals_do_not_prove_concurrent_decode(self):
+        samples = [self.sample(2, 104, 2), self.sample(5, 107, 2)]
+        result = summarize_cohort(samples, 101)
+        self.assertFalse(result['all_streams_decode_overlap'])
+        self.assertEqual(result['all_stream_decode_overlap_s'], 0)
 
     def test_short_output_cannot_qualify_full_sample(self):
         sample = self.sample(2, 112, 10)

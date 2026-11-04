@@ -113,6 +113,8 @@ def summarize_cohort(results, requested_outputs):
         'client_batch_wall_s': max(finishes) - min(starts),
         'aggregate_output_per_batch_wall_s': sum(r['committed_output_tokens'] for r in results) / (max(finishes)-min(starts)),
         'post_prefill_output_tokens': sum(r['committed_output_tokens']-1 for r in results),
+        'all_stream_decode_overlap_s': max(0.0, min(finishes)-max(firsts)),
+        'all_streams_decode_overlap': min(finishes) > max(firsts),
         'cohort_post_first_output_window_s': window,
         'aggregate_post_prefill_decode_tokens_per_s': sum(r['committed_output_tokens']-1 for r in results) / window,
         'per_stream_post_prefill_decode_tokens_per_s': [(r['committed_output_tokens']-1)/r['decode_s'] for r in results],
