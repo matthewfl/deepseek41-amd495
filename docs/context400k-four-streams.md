@@ -123,5 +123,9 @@ and zero process swap recorded.
 The adaptive stager was also ignoring the configured `--chunk` limit and using
 its admitted 8,192-row ceiling. It now takes the smaller of those bounds. A
 retry uses `server.chunk = 2048`, reducing temporary workspace rather than
-increasing the bank or changing kernels. That fresh four-by-400K retry is queued
-behind startup. The final 400K capacity and throughput remain unverified.
+increasing the bank or changing kernels. The first stream of that retry has completed a fresh 400,000-token prefill and
+returned all 128 requested output tokens: 1,014.774 seconds prefill (394.176
+prompt tokens/s) and 24.039 seconds decode (5.325 output tokens/s). Its prompt
+accounting reports 400,000 newly computed tokens and zero cached tokens. The
+other three streams remain in progress; full four-stream capacity and concurrent
+decode throughput are not yet qualified.
