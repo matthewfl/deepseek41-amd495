@@ -138,3 +138,18 @@ Source anchors: `deepseek4_roctx.cpp` decode controls/configured callbacks;
 `ggml-cuda.cu` eager replay host-diagnostic guard;
 `expert_registry_policy.cpp` committed counter deltas;
 `expert_sample_journal.h` accepted/sampled-record consumption.
+
+## Committed route observations in subsequent builds
+
+`backend.owner.route_observations` now exposes existing owner-snapshot counters:
+`total`, `native`, `window_total` and `window_native`, with scope
+`committed_journal_snapshot`. This serialization adds no GPU counters or journal
+reads. The window belongs to the owner's last policy observation; it is not the
+HTTP polling interval. Across resets or checkpoint/sequence changes, totals
+must not be treated as monotonic process-lifetime counters. These fields help
+separate native route use from the number of loaded native versions, but do
+not reveal rejected verifier work or per-round expert multiplicity.
+
+The backend translation unit passed its production compiler's syntax check.
+This change is absent from frozen V7; live validation requires a subsequent
+build and run. Do not expect these fields in V7 artifacts.

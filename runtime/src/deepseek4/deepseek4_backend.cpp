@@ -5707,6 +5707,13 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         out["owner"] = {{"steps", owner.steps}, {"published", owner.published},
             {"compact_published", owner.compact_published},
             {"hot_bytes", owner.hot_bytes}, {"hot_versions", owner.hot_versions},
+            // These are committed journal observations, not all speculative
+            // verifier routes. Version counts alone cannot measure traffic.
+            {"route_observations", {
+                {"scope", "committed_journal_snapshot"},
+                {"total", owner.routed_total}, {"native", owner.hot_total},
+                {"window_total", owner.window_routes},
+                {"window_native", owner.window_hot}}},
             {"optional_physical_bytes", owner.optional_physical_bytes},
             {"native_replacement", {
                 {"intents", owner.native_replacement.intents},
