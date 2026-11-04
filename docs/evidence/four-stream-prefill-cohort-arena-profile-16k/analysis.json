@@ -1,0 +1,316 @@
+{
+  "scope": "Actual four fresh16k prompts, instrumented synchronized2048 shared-arena serving path; not128kqualification",
+  "clock": "CLOCK_MONOTONIC assumed from SDK platform convention; not freshly calibrated in this run",
+  "begin_ns": 72882771559950,
+  "end_ns": 73056151168533,
+  "wall_s": 173.379608583,
+  "aggregate_fresh_tps": 377.99139434913775,
+  "kernel_count": 297141,
+  "gpu_interval_union_s": 151.805859369,
+  "gpu_uncovered_wall_s": 21.573749214,
+  "families": {
+    "copy_fill": {
+      "count": 215651,
+      "sum_s": 3.828072941,
+      "union_s": 3.828072941
+    },
+    "conversion": {
+      "count": 38565,
+      "sum_s": 8.477150766,
+      "union_s": 8.477150766
+    },
+    "hyperconnections": {
+      "count": 6232,
+      "sum_s": 5.331715235,
+      "union_s": 5.331715235
+    },
+    "normalization": {
+      "count": 5173,
+      "sum_s": 3.695636178,
+      "union_s": 3.695636178
+    },
+    "dense_GEMM": {
+      "count": 14048,
+      "sum_s": 36.649299408,
+      "union_s": 36.649299408
+    },
+    "rope": {
+      "count": 2808,
+      "sum_s": 0.502317309,
+      "union_s": 0.502317309
+    },
+    "other_unclassified": {
+      "count": 10001,
+      "sum_s": 0.682317655,
+      "union_s": 0.682317655
+    },
+    "attention": {
+      "count": 816,
+      "sum_s": 25.864828456,
+      "union_s": 25.864828456
+    },
+    "expert_prep_combine": {
+      "count": 740,
+      "sum_s": 3.327282156,
+      "union_s": 3.327282156
+    },
+    "expert_GU": {
+      "count": 370,
+      "sum_s": 30.305500711,
+      "union_s": 30.305500711
+    },
+    "native_FFN": {
+      "count": 925,
+      "sum_s": 12.024394121,
+      "union_s": 12.024394121
+    },
+    "expert_down": {
+      "count": 370,
+      "sum_s": 18.918454582,
+      "union_s": 18.918454582
+    },
+    "indexer": {
+      "count": 488,
+      "sum_s": 1.342636806,
+      "union_s": 1.342636806
+    },
+    "selection": {
+      "count": 954,
+      "sum_s": 0.856253465,
+      "union_s": 0.856253465
+    }
+  },
+  "top_kernels": [
+    {
+      "name": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "count": 185,
+      "sum_s": 24.298902855
+    },
+    {
+      "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, true, 16, 1, 8>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+      "count": 512,
+      "sum_s": 18.480178288
+    },
+    {
+      "name": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "count": 185,
+      "sum_s": 14.833856093
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+      "count": 7436,
+      "sum_s": 9.601172225
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+      "count": 744,
+      "sum_s": 9.244192359
+    },
+    {
+      "name": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+      "count": 185,
+      "sum_s": 7.614726952
+    },
+    {
+      "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, true, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+      "count": 160,
+      "sum_s": 6.570906853
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+      "count": 2768,
+      "sum_s": 6.083337229
+    },
+    {
+      "name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "count": 185,
+      "sum_s": 6.006597856
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+      "count": 724,
+      "sum_s": 5.75949623
+    },
+    {
+      "name": "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+      "count": 1520,
+      "sum_s": 4.710443184
+    },
+    {
+      "name": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "count": 185,
+      "sum_s": 4.084598489
+    },
+    {
+      "name": "void (anonymous namespace)::ds41_bulk_native_project<2, 128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+      "count": 185,
+      "sum_s": 3.785558382
+    },
+    {
+      "name": "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+      "count": 12528,
+      "sum_s": 3.090050014
+    },
+    {
+      "name": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "count": 11312,
+      "sum_s": 2.950479529
+    },
+    {
+      "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "count": 1650,
+      "sum_s": 2.651153828
+    },
+    {
+      "name": "ds4_hc_post_vec4_kernel(float const*, float const*, float const*, float*, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+      "count": 1480,
+      "sum_s": 2.289308938
+    },
+    {
+      "name": "(anonymous namespace)::ds41_bulk_combine(float const*, float const*, float const*, int const*, unsigned char const*, float*, int, int, int, int)",
+      "count": 185,
+      "sum_s": 2.13195628
+    },
+    {
+      "name": "__amd_rocclr_copyBuffer",
+      "count": 112482,
+      "sum_s": 2.039851162
+    },
+    {
+      "name": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+      "count": 12404,
+      "sum_s": 1.947539346
+    },
+    {
+      "name": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+      "count": 2417,
+      "sum_s": 1.44501394
+    },
+    {
+      "name": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "count": 1584,
+      "sum_s": 1.413605773
+    },
+    {
+      "name": "void ds4_hc_pre_mix_kernel_t<4>(float const*, float*, int, unsigned long, unsigned long)",
+      "count": 1504,
+      "sum_s": 1.287031476
+    },
+    {
+      "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, false, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+      "count": 120,
+      "sum_s": 1.24075504
+    },
+    {
+      "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "count": 2431,
+      "sum_s": 1.016390034
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BSS_BH_MT64x32x8_SE_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS2_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA000_IU1_K1_KLS_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW2_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFSC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT4_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+      "count": 124,
+      "sum_s": 0.867519718
+    },
+    {
+      "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, false, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+      "count": 64,
+      "sum_s": 0.765104475
+    },
+    {
+      "name": "void mm_ids_helper<6>(int const*, int*, int*, int*, int, int, int, int, int)",
+      "count": 185,
+      "sum_s": 0.636876096
+    },
+    {
+      "name": "(anonymous namespace)::ds41_bulk_native_hidden(unsigned short const*, unsigned short*, int const*, unsigned char const*, int, int, int)",
+      "count": 185,
+      "sum_s": 0.568548789
+    },
+    {
+      "name": "(anonymous namespace)::ds41_bulk_input(float const*, unsigned short*, unsigned short*, int)",
+      "count": 185,
+      "sum_s": 0.556493032
+    },
+    {
+      "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, true, false>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+      "count": 672,
+      "sum_s": 0.54752591
+    },
+    {
+      "name": "void ds4_hc_pre_split_kernel_t<4>(float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long)",
+      "count": 1504,
+      "sum_s": 0.33918277
+    },
+    {
+      "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+      "count": 1328,
+      "sum_s": 0.338565405
+    },
+    {
+      "name": "void k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+      "count": 372,
+      "sum_s": 0.197689318
+    },
+    {
+      "name": "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+      "count": 780,
+      "sum_s": 0.197106583
+    },
+    {
+      "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+      "count": 96,
+      "sum_s": 0.195101676
+    },
+    {
+      "name": "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+      "count": 806,
+      "sum_s": 0.165472919
+    },
+    {
+      "name": "void k_argsort_f32_i32<(ggml_sort_order)1>(float const*, int*, int, int, int const*, int)",
+      "count": 752,
+      "sum_s": 0.155837941
+    },
+    {
+      "name": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "count": 98748,
+      "sum_s": 0.141153411
+    },
+    {
+      "name": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "count": 251,
+      "sum_s": 0.12137712
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+      "count": 216,
+      "sum_s": 0.120765391
+    },
+    {
+      "name": "void reduce_rows_f32<false>(float const*, float*, int)",
+      "count": 914,
+      "sum_s": 0.099248439
+    },
+    {
+      "name": "ds4_forward_rope_coefficients_kernel(float*, int, ds4_inverse_rope_params)",
+      "count": 740,
+      "sum_s": 0.083099598
+    },
+    {
+      "name": "void cpy_scalar<&(void cpy_1_scalar<int, int>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+      "count": 676,
+      "sum_s": 0.081944997
+    },
+    {
+      "name": "ds4_inverse_rope_coefficients_kernel(float*, int, ds4_inverse_rope_params)",
+      "count": 740,
+      "sum_s": 0.080652306
+    }
+  ],
+  "limitations": [
+    "Kernel interval occupancy is not hardware utilization or critical path.",
+    "Family sums may overlap; GPU union is the occupied wall measure.",
+    "Name-only dense attribution may include Engram and shared-expert projections.",
+    "Profile perturbation not yet quantified with matching unprofiled16k control."
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "demand_loaded_bytes": 0,
+    "demand_loaded_groups": 0,
+    "demand_wait_count": 0,
+    "demand_wait_ns": 0,
+    "missing_groups": 0,
+    "ready": true,
+    "reason_code": 0,
+    "reclaimed_bytes": 0,
+    "reloaded_bytes": 0,
+    "total_groups": 7680
+  },
+  "swap_bytes": 0,
+  "hot_bytes": 2556887040,
+  "hot_versions": 136,
+  "route_observations": {
+    "native": 1261254,
+    "scope": "committed_journal_snapshot",
+    "total": 8604621,
+    "window_native": 155255,
+    "window_total": 1232829
+  },
+  "scope": "end snapshot; committed journal observations not a precision-matched guarantee across separate adaptive runs"
+}

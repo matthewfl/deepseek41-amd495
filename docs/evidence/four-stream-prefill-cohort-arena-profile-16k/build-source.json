@@ -1,0 +1,7 @@
+{
+  "runtime_code_commit": "99a90b1",
+  "snapshot_checkout": "2171e55c21fe687c8f1fa84e75e153a43dff4a27",
+  "build_exitcode": 0,
+  "build_log": "/home/llm-server/.cache/ds41-runs/prefill-arena-reuse-build.log",
+  "scope": "matching graph/Band ABI complete build; later commits evidence or bench-only"
+}
