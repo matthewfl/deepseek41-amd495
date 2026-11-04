@@ -1449,8 +1449,18 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 ggml_backend_name(backend_));
             request.capture_layers = draft->drafter().capture_layer_ids;
             auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
-            tiers = size_startup_execution_tiers(*target, *draft,
-                ggml_backend_get_default_buffer_type(backend_));
+            if(w_.admitted_cohort_rows) {
+                const auto execution=size_startup_cohort_execution_working_set(*target,*draft,
+                    ggml_backend_get_default_buffer_type(backend_));
+                if(!execution.complete || execution.cohort_rows!=w_.admitted_cohort_rows ||
+                    execution.cohort_min_context!=w_.admitted_cohort_min_context ||
+                    execution.cohort_max_context!=w_.admitted_cohort_context)
+                    throw std::runtime_error("physical cohort re-admission proof mismatch: "+execution.reason);
+                tiers.fill(execution);
+            } else {
+                tiers = size_startup_execution_tiers(*target, *draft,
+                    ggml_backend_get_default_buffer_type(backend_));
+            }
         }
         // All sizing descriptors and arenas are gone before authorization.
         // A fresh sample may permit growth or require a smaller physical owner.

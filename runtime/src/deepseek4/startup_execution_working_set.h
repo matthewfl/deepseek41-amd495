@@ -1,6 +1,7 @@
 #pragma once
 #include "ggml-backend.h"
 #include <cstdint>
+#include <cstddef>
 #include <array>
 #include <string>
 namespace luce::common {
@@ -14,6 +15,8 @@ struct StartupExecutionWorkingSet {
     uint64_t prefill_native = 0, prefill_host = 0, prefill_metadata = 0;
     uint64_t shared_hc = 0, verifier = 0, mtp = 0;
     uint64_t engram_immutable = 0, opaque_platform = 0, opaque_replay = 0;
+    uint32_t cohort_rows = 0, cohort_min_context = 0, cohort_max_context = 0;
+    size_t cohort_topology_families = 0;
 };
 // Authenticated, payload-free normal DS4.1/DSpark execution ownership.
 // Canonical paged KV, checkpoints, session windows/target rollback and immutable
@@ -22,6 +25,9 @@ struct StartupExecutionWorkingSet {
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t, int maximum_prefill_rows = 4096);
+StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
+    PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
+    ggml_backend_buffer_type_t);
 // Kernel-only policy inside the existing execution bank. No execution floor,
 // baseline credit, draft artifact, or MTP owner is introduced by this result.
 struct ArKernelPoolWorkingSet {

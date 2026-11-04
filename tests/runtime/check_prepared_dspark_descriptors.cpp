@@ -137,7 +137,8 @@ int main(int argc, char **argv) {
             report("fallback head", estimate.fallback_head.kernel_scratch);
             report("hidden logits", estimate.hidden_logits.kernel_scratch);
             if (startup) {
-                const auto plan = size_startup_execution_working_set(*target, *owner, buft);
+                const auto plan = cohort128 ? size_startup_cohort_execution_working_set(*target,*owner,buft) :
+                    size_startup_execution_working_set(*target, *owner, buft, four128 ? 128 : 4096);
                 std::printf("Startup: complete=%d reason=%s floor=%llu pool=%llu prefill_rows=%d "
                             "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
                             "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu replay_opaque=%llu\n",
@@ -147,6 +148,9 @@ int main(int argc, char **argv) {
                     (unsigned long long)plan.prefill_metadata, (unsigned long long)plan.shared_hc,
                     (unsigned long long)plan.verifier, (unsigned long long)plan.mtp,
                     (unsigned long long)plan.engram_immutable, (unsigned long long)plan.opaque_platform, (unsigned long long)plan.opaque_replay);
+                if(cohort128)std::printf("Cohort execution proof: complete=%d rows=%u min_context=%u "
+                    "max_context=%u families=%zu reason=%s\n",plan.complete,plan.cohort_rows,
+                    plan.cohort_min_context,plan.cohort_max_context,plan.cohort_topology_families,plan.reason.c_str());
                 if (four128 && plan.complete) {
                     const auto &w = target->weights();
                     const auto &cache = target->cache().plan;

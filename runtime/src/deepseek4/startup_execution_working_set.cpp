@@ -9,6 +9,7 @@
 #include "mtp_graph_working_set.h"
 #include "mtp_kernel_scratch_accumulator.h"
 #include "startup_workspace_plan.h"
+#include "paged_mtp_cohort_working_set.h"
 #include <algorithm>
 #include <stdexcept>
 namespace luce::common {
@@ -96,6 +97,35 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         result.complete = false;
         result.reason = error.what();
         result.execution_floor = 0;
+    }
+    return result;
+}
+StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
+        PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
+        ggml_backend_buffer_type_t buft) {
+    auto result=size_startup_execution_working_set(target,draft,buft,128);
+    if(!result.complete)return result;
+    try {
+        using luce::deepseek4::workspace_add;
+        const auto wide=size_paged_mtp_cohort_working_set(target,buft,131072,139264);
+        if(!wide.supported || !wide.kernel_scratch.complete)
+            throw std::runtime_error("cohort execution envelope: "+wide.reason);
+        const uint64_t pool=luce::deepseek4::workspace_align(wide.kernel_scratch.total_charge,4096);
+        if(wide.mandatory_bytes<pool || result.execution_floor<result.verifier ||
+            result.execution_floor-result.verifier<result.kernel_pool_bytes)
+            throw std::runtime_error("cohort execution ownership inconsistent");
+        // Only one target graph evaluates at a time. Older cached graphs are
+        // optional evictable owners. Full-capacity legacy verification remains
+        // charged to cover AR fallback at401408, independently of this band.
+        const uint64_t fixed=result.execution_floor-result.verifier-result.kernel_pool_bytes;
+        result.verifier=std::max(result.verifier,wide.mandatory_bytes-pool);
+        result.kernel_pool_bytes=std::max(result.kernel_pool_bytes,pool);
+        result.execution_floor=workspace_add(fixed,workspace_add(result.verifier,result.kernel_pool_bytes));
+        result.cohort_rows=wide.maximum_rows;result.cohort_min_context=wide.minimum_context;
+        result.cohort_max_context=wide.maximum_context;result.cohort_topology_families=wide.topology_families;
+    } catch(const std::exception &error) {
+        result.complete=false;result.reason=error.what();result.execution_floor=0;
+        result.cohort_rows=0;result.cohort_min_context=0;result.cohort_max_context=0;
     }
     return result;
 }

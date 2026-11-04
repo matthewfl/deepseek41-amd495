@@ -7,6 +7,7 @@
 #include "ds41/catalog_identity.hpp"
 #include "dspark_startup_metadata.h"
 #include "paged_mtp_target_memory.h"
+#include "paged_mtp_cohort_memory_plan.h"
 #include "startup_workspace_plan.h"
 #include "startup_execution_working_set.h"
 #include "startup_physical_readmission.h"
@@ -2897,6 +2898,42 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             // Other profiles retain their existing execution allowance.
             const auto capabilities = luce::deepseek4::graph_backend_capabilities(
                 ggml_backend_name(backend));
+            if (!plan.ds41_checkpoint_catalog.empty() && mtp_geometry && capabilities.hip_backend &&
+                paged_workspace.slots==4 && paged_workspace.max_ctx==401408) {
+                auto draft=PreparedDSparkDescriptors::load(plan.ds41_startup_draft_path,
+                    plan.ds41_checkpoint_catalog,PlacementBackend::Hip);
+                PreparedModelDescriptorRequest request;
+                request.slots=paged_workspace.slots;request.max_context=paged_workspace.max_ctx;
+                request.physical_blocks=paged_workspace.physical_blocks;request.backend_capabilities=capabilities;
+                request.capture_layers=mtp_capture_layers;
+                auto target=PreparedModelDescriptors::load(path,plan.ds41_checkpoint_catalog,request);
+                const auto execution=size_startup_cohort_execution_working_set(*target,*draft,buft);
+                if(!execution.complete || execution.cohort_rows!=12)
+                    throw std::runtime_error("cohort startup proof incomplete: "+execution.reason);
+                const auto journal=paged_mtp_multiply(out.n_layer,
+                    paged_mtp_add(paged_mtp_multiply(16,out.n_expert),sizeof(ds41_sample_tail)));
+                const auto owners=plan_paged_mtp_cohort_owners(target->cache(),out.n_embd,out.n_vocab,
+                    paged_mtp_multiply(mtp_capture_layers.size(),out.n_embd),journal);
+                const auto serial=luce::deepseek4::plan_paged_mtp_memory(*mtp_geometry);
+                workspace=replace_paged_mtp_serial_round(workspace,serial,
+                    luce::deepseek4::workspace_add(mtp_geometry->shared_round_scratch_bytes,
+                        mtp_geometry->shared_target_rollback_bytes),owners).workspace;
+                execution_tiers.fill(execution);
+                workspace=luce::deepseek4::with_derived_execution_workspace(workspace,{true,
+                    luce::deepseek4::workspace_add(execution.execution_floor,
+                        quality.inside_mandatory_bank?quality.workspace_bytes:0)});
+                out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
+                out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
+                out.admitted_cohort_rows=execution.cohort_rows;
+                out.admitted_cohort_min_context=execution.cohort_min_context;
+                out.admitted_cohort_context=execution.cohort_max_context;
+                std::fprintf(stderr,"[ds41-cohort-startup-proof] rows=%u min_context=%u max_context=%u "
+                    "families=%zu floor=%llu pool=%llu owner_bytes=%llu prefill_rows=%d full_capacity=%u\n",
+                    execution.cohort_rows,execution.cohort_min_context,execution.cohort_max_context,
+                    execution.cohort_topology_families,(unsigned long long)execution.execution_floor,
+                    (unsigned long long)execution.kernel_pool_bytes,(unsigned long long)owners.total_charge,
+                    execution.maximum_prefill_rows,paged_workspace.max_ctx);
+            }
             if (!plan.ds41_checkpoint_catalog.empty() && mtp_geometry &&
                 capabilities.hip_backend && paged_workspace.slots == 2 &&
                 paged_workspace.max_ctx >= 4096 && paged_workspace.max_ctx <= 73728) {
