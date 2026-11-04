@@ -42,6 +42,31 @@
   ],
   "artifacts": {
     "compact.log": "7edfec4f5de793becdc2fbffe418ec13cad836d5f2f1d52686208b0fd486db0a",
-    "mixed.log": "04c62901250221ee2393f717c0464014255fa8fd9fda3de87cd88d911a2c768b"
+    "mixed.log": "04c62901250221ee2393f717c0464014255fa8fd9fda3de87cd88d911a2c768b",
+    "engram.log": "1b782ed6018be0d5a794cd557862b21b89938931424278a48580a4cbb5346bb9"
+  },
+  "engram_run": {
+    "source_commit": "bedfdc3",
+    "source_note": "Parent loader admission wiring was uncommitted during linked-common build; fixture supplies isolated admission fields and does not call production loader.",
+    "environment": {
+      "DS41_COHORT_FIXTURE": "1",
+      "DS41_COHORT_ENGRAM": "1",
+      "LUCE_DS4_ENGRAM_DEVICE": "1"
+    },
+    "arguments": [
+      "2",
+      "0"
+    ],
+    "result": "PASS; normal GDB exit; all compared numeric arrays exact",
+    "coverage": [
+      "Actual tiny Engram file and production hasher, nonzero MXFP8 WKV apply",
+      "Four independent async member readers and token-history comparisons",
+      "Cancel one member after actual first prepared layer; three survivors equal serial",
+      "Cancel all immediately after begin; ordinary full mode remains excluded until async child generation tickets retire"
+    ],
+    "limitations": [
+      "Synthetic two-layer model, no full-model quality or throughput claim",
+      "Separate compact authority case; mixed authority already qualified independently without Engram"
+    ]
   }
 }
