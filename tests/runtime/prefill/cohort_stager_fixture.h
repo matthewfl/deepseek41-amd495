@@ -121,8 +121,11 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  for(int steps=0;;++steps){auto p=cohort.step(error);
   if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
   for(int i=0;i<4;++i){int position=0;std::vector<uint64_t>j;
-   if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*cohort.member(i),position,j))
-    need(journals[i].at(position)==j,"perrequestbandjournalexact");}
+   if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*cohort.member(i),position,j)){
+    const auto &g=journals[i].at(position);
+    if(g!=j){int printed=0;for(size_t k=0;k<j.size()&&printed<8;++k)if(g[k]!=j[k]){
+     printf("COHORT journal mismatch member%d position%d word%zu gold%016llx actual%016llx\n",i,position,k,(unsigned long long)g[k],(unsigned long long)j[k]);++printed;}}
+    need(g==j,"perrequestbandjournalexact");}}
   if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"cohortboundedsteps");}
  for(int i=0;i<4;++i){need(cohort.member(i)->completed_cache(),"cohortmembercomplete");compare(gold[i],collect(*cohort.member(i)));}
  auto journal=[&]{std::vector<uint64_t>v(2*stride);ggml_backend_tensor_get(global,v.data(),0,v.size()*8);return v;};
