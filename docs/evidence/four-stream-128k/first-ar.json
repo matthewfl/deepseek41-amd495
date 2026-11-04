@@ -92,5 +92,16 @@
     "stream-0.json": "c1771357aa13d790e523f29435c71b2197fd64bb787d92aa6b51540ec00984c9",
     "stream-2.json": "ff286356f22e287ed3c532052ae3e2620919e06edecd5c78e83c3710b9efbe6f"
   },
-  "continued_conversation_cohort_aggregate_tokens_per_s": 18.064986866755454
+  "continued_conversation_cohort_aggregate_tokens_per_s": 18.064986866755454,
+  "shutdown": "native exited normally underGDB after savedmeasurement",
+  "native_replay_final": {
+    "captures": 32,
+    "replays": 897,
+    "warmups": 252,
+    "fallbacks": 0,
+    "hip_nodes_max": 4528,
+    "live_execs_peak": 6,
+    "signature_capacity_peak": 3423567
+  },
+  "server_log_sha256": "881a413a24027683b3062eee31440230447bdbbe86cc4dfaa5295717b0c3f3c8"
 }
