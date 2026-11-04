@@ -15675,7 +15675,15 @@ void deepseek4_retire_adaptive_prefill_layer_graphs(
     } else if (!band->kv_only_prefix) {
         throw std::invalid_argument("boundary-free retirement requires KV-only member work");
     }
-    Ds4ModelWorkspaceScope workspace(w,cache);
+    // This is a quiescent retirement boundary, not graph execution. Acquiring
+    // Ds4ModelWorkspaceScope here would itself hold an in-flight Operation and
+    // make release_retry_scratch's visit_quiescent reject its own retirement.
+    if (ds4_model_workspace_operation)
+        throw std::logic_error("adaptive phase retirement overlaps a graph workspace borrower");
+    const auto store=cache.graph_workspaces.lock();
+    if (store && (!store->matches(&w,w.ctx) || store!=std::atomic_load(&w.graph_workspaces)))
+        throw std::invalid_argument("adaptive retirement model workspace identity changed");
+    ScopedPinnedGgmlEnvironment environment(backend,w.adaptive_runtime->owner_metadata_pool());
     ggml_backend_synchronize(backend);
     // Existing retirement frees attention/HC/FFN arenas and metadata, but not
     // the layer-range object, index selection, HC mirrors, hash tables or KV.
