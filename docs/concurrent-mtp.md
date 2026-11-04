@@ -14,8 +14,11 @@ memory requirements and admits it alongside expert coverage, execution workspace
 and the host reserve. No second serving process or manually imported draft is
 required. Launch manually with `scripts/serve.sh` from the repository root.
 
-The schema accepts up to four slots; full-model qualification covers two.
-Four-slot component tests do not establish four-slot model throughput. Current
+The schema accepts up to four slots. MTP qualification covers two slots; a
+separate [four-stream 400K qualification](context400k-four-streams.md) passes with
+MTP disabled to retain the full expert baseline. That run witnesses actual
+four-row target decode batches at 10.264 aggregate tokens/s. It does not qualify
+four-slot MTP or a per-stream throughput floor for arbitrary prompts. Current
 64K TPS figures are for one active request with two slots configured. Concurrent
 cold/continued HTTP screens, two actual decoders, cancellation followed by a new
 request and strict shutdown have separate passing evidence in [STATUS.md](STATUS.md).

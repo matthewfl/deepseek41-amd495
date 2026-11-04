@@ -21,6 +21,18 @@ A separate KV-reusing follow-up was checked but excluded from these aggregates. 
 
 The 17 tokens/s margin is just **0.14%**. This is one reproducible workload suite, not a broad throughput or quality guarantee. It does not establish the same rates under concurrent traffic. Full details, binary hashes, per-request clock joins, widths, publication and resource counters are in the [independent audit](performance/blockwalk-diverse64k-qualified-evidence.md) and its adjacent JSON.
 
+## Four concurrent 400K conversations
+
+A separate MTP-off capacity run completed four fresh 400,000-token prompts with
+128 outputs each, followed by four simultaneous cache-reusing continuations with
+256 outputs each. Continued aggregate sustained decode was **10.2635 tokens/s**,
+about **2.567 tokens/s per stream**; all four active decoders were witnessed.
+Cold prefill was serialized: the first prompt measured **400.609 tokens/s**, and
+the full cold cohort took **68.19 minutes**. No swap or expert demand loads/waits
+were recorded. This used 2,048-token chunks, eight checkpoint slots and unchanged
+balanced power policy. MTP was disabled to keep the full expert baseline resident.
+See [method, per-stream tables and evidence](context400k-four-streams.md).
+
 ## Precision and quality
 
 The runtime prepares a quantized target baseline: IQ2_XXS gate/up and Q2_K down experts, with optional better native expert versions. Supported nonexpert BF16 values and FP8 codes/scales retain their source semantics. Exact static norm widening and map/scan optimizations are checked against their original arithmetic.

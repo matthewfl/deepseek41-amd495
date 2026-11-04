@@ -12,6 +12,11 @@ Compact experts provide baseline coverage. Spare admitted memory holds better ex
 
 Each sequence had 65,536 freshly prefilled tokens and 256 outputs. Decode pools 1,020 post-prefill outputs over 59.9136 seconds. Two slots were configured, with one active request. The margin above 17 is only 0.14%; this is a workload result, not a guarantee for every prompt or concurrent stream. [Benchmark details](docs/benchmarks.md).
 
+A separate **four-stream 400K-context test** passed with MTP disabled: **10.264
+aggregate sustained decode tokens/s** (about **2.567 per stream**), with retained
+KV and no swap or expert-load waits. Fresh cold prefill was serialized and took
+68.19 minutes for all four prompts. [Configuration, results and limits](docs/context400k-four-streams.md).
+
 ## Quick start
 
 Read [setup](docs/setup.md) first for ROCm, memory locking, storage and the official checkpoint download. From the repository root:

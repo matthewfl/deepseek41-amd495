@@ -1,175 +1,174 @@
-# Four streams with contexts up to 400,000 tokens
+# Four streams with 400,000-token contexts
 
-Qualification is in progress. The 64K single-stream benchmark in
-[the benchmark report](benchmarks.md) does not establish these larger-context or
-concurrent rates. No performance tuning is part of this investigation.
+**Verified:** four independent conversations each completed a fresh 400,000-token
+prompt and then decoded together from their retained caches. The continued run
+returned all 256 requested output tokens per stream at **10.264 tokens/s
+aggregate**, approximately **2.567 tokens/s per stream**. All four were observed
+actively decoding with no parked requests. Both phases recorded zero process
+swap, zero host swap-page transfers and zero expert demand loads or waits.
 
-## Configuration and method
+This is a functional capacity qualification with measured throughput, not a
+performance optimization project or a long-context answer-quality evaluation.
+The test uses MTP **off** to fit the resident expert baseline. The existing
+[64K MTP benchmark](benchmarks.md) uses a different configuration and workload;
+its 17 tokens/s result must not be assumed for four 400K streams.
 
-The manual launch uses the existing prepared official DeepSeek-V4.1-Flash-1017
-artifacts and standard runtime defaults, changing `server.context` to `401408`
-and `server.concurrency` to `4`. The initial screen used MTP and strict
-speculative acceptance. A second launch disables MTP to retain the complete
-expert baseline in RAM; the power profile remains balanced in both cases. The extra context space
-allows output after a 400,000-token prompt. The machine was rebooted before the
-measured run, clearing the previous swap occupancy.
+## Configuration and workload
 
-Each stream has a different private prompt marker. The client sizes complete
-prompts with the server tokenizer, releases four independent HTTP clients
-together, saves complete responses and native token/timing accounting, and samples
-server metrics, Linux memory pressure and swap counters. Request identities must
-be distinct and each response must contain usage and terminate successfully.
-This is a capacity and performance screen, not a general answer-quality test.
+The test ran on the AMD gfx1151 / advertised 192 GB unified-memory machine with
+32 CPU threads. OS power policy remained **balanced**; chassis mode, clocks and
+power limits were not changed. The native server ran under GDB for diagnostics;
+no live binary patch was applied. Ordinary runtime timing logs were enabled,
+but no GPU profiler was attached. Treat these as the measured capacity baseline,
+not a claim about the fastest uninstrumented configuration.
 
-The current full-capacity test submits four fresh 400,000-token prompts,
-requesting 128 output tokens each. A short-suffix continued run follows the cold
-batch to examine decode overlap. Each completed assistant turn becomes part of
-its own continuation. The client reports cached prefix tokens separately from
-newly computed prompt tokens. Shorter responses must be disclosed rather than
-treated as full-length throughput samples.
+| Setting | Value |
+| --- | --- |
+| Source checkpoint | Official DeepSeek-V4.1-Flash-1017, existing server-prepared artifacts |
+| Target precision | Existing IQ2_XXS gate/up and Q2_K down baseline; standard nonexpert path |
+| Vocabulary / history indexing | Binary vocabulary shortlist + BF16 rerank / exact indexer |
+| MTP | Disabled |
+| Configured context limit | 401,408 tokens per stream |
+| Fresh prompt size | 400,000 tokens per stream |
+| Concurrent request slots | 4 |
+| Prefix checkpoint slots | 8, provisioned by the launcher |
+| Prefill chunk ceiling | 2,048 tokens |
+| Disk prefix cache | Off; continued state retained in memory |
 
-The preliminary 1,024-token smoke and bounded 32K/64K experiments are reported
-separately below. The staged growth procedure was stopped after discovering that
-restored prefixes force large new suffixes through token-wise gathered execution.
-The user then allowed a long fresh prefill instead of the previous ten-minute
-benchmark limit. No suffix-prefill optimization was introduced.
+Here **400K means 400,000 tokens**, not 409,600. The configured limit leaves room
+for outputs. The test reuses the existing quantized target; it does not compare
+against full-checkpoint numerical inference.
 
-The client records per-stream native prefill/decode times, time to first token,
-and wall time. Aggregate output divided by the whole batch wall time includes
-prefill and scheduling; it is not a decode-only rate. Native per-stream decode
-intervals overlap, so summing their durations does not yield aggregate GPU time.
+Four HTTP clients start together. Each has a different engineering-notebook
+marker near the beginning of its prompt; a repeated engineering corpus is sized
+with the serving tokenizer to exactly 400,000 tokens. All responses have distinct
+IDs, contain their own marker, terminate successfully with usage accounting and
+return the entire requested output budget. This synthetic repeated workload tests
+capacity and state isolation, not retrieval quality over diverse 400K documents.
 
-## Execution limits found during qualification
+The second phase sends the previous assistant output back in each conversation
+with a short request to continue the notes. It retains the same server process,
+weights and caches. Metrics and Linux memory/swap counters are sampled once per
+second. The [qualification receipt](evidence/context400k/qualification.json)
+records source/binary hashes, executor settings, response hashes and telemetry
+summaries; [the CSV](evidence/context400k/streams.csv) contains per-stream timing.
 
-The initial server admitted four short requests at the 401,408-token configured
-capacity, but its gathered graph rejected all four before producing output.
-Three internal checks still capped adaptive execution at 131,072 tokens. The
-startup check also silently disabled bulk staging above that limit.
+## Cold prefill and initial output
 
-A shared bounded context policy now covers bulk staging and gathered upload/
-execution up to 524,288 tokens. Allocation sizes continue to use actual context
-and slot geometry and retain memory admission and checked upload-size arithmetic.
-The CPU slot test covers 401,408, the upper boundary and rejected values. This
-policy change enables qualification; the upper bound itself is not a claim that
-524,288-token model inference has been tested.
+Each stream computed **400,000 fresh tokens**, restored **zero cached tokens**
+and returned **128 outputs**. Bulk cold prefill is serialized; earlier responses
+decode while later prompts prefill. Four requests being admitted therefore does
+not mean four simultaneous cold-prefill kernels or four active decoders.
 
-Four admitted sequences are not automatically a fused four-stream speculative
-batch. The current MTP scheduler advances each slot's bounded speculative round
-in turn. This investigation records that limitation without changing scheduling
-or introducing new kernels. The previously qualified two-slot fast preset is
-conditional on that configuration; its measured TPS cannot be assumed for four
-slots.
+| Stream | Request prefill interval (s) | Native decode interval (s) | Sustained decode tokens/s |
+| --- | ---: | ---: | ---: |
+| 0 | 4073.896 | 17.4752 | 7.267 |
+| 1 | 2025.402 | 23.8913 | 5.316 |
+| 2 | 3049.542 | 23.8928 | 5.315 |
+| 3 | 998.480 | 23.9036 | 5.313 |
 
-## Memory feasibility
+The request prefill interval **includes scheduler waiting**. Stream 3 ran first:
+its 998.480-second prefill corresponds to **400.609 fresh tokens/s**. Dividing
+400,000 by the later queued intervals would understate actual prefill execution
+speed. Across the full cohort, 1.6 million fresh tokens reached first output in
+4,074.012 seconds: **392.733 prompt tokens/s**, including intervening decoding
+and scheduling. This is a cohort completion rate, not isolated kernel throughput.
 
-At startup after reboot, MTP-on admitted 147.846 GiB of total weights but limited
-baseline expert payload residency to about 138.1 GiB, below the 142.383 GiB full
-payload. The short four-stream smoke consequently incurred repeated expert
-reloads: one captured metrics sample recorded approximately 52.5 GB demand-loaded
-and 140.2 seconds of accumulated demand wait. These waits are distinct from
-Linux swap: swap use remained zero. The run was deliberately stopped after
-confirming that bottleneck, rather than waiting for long contexts to time out.
-One stream completed 64 outputs; the others received shutdown errors, so the
-run did not qualify four-stream serving.
+The full cold cohort took **4,091.501 seconds (68.19 minutes)**. Stream 0 decoded
+last with no competing prefill and was faster than the earlier responses.
+No four-active-decoder sample occurred during this phase; the continuation below
+provides that evidence instead.
 
-With MTP disabled, initial admission retains the full 142.383 GiB baseline
-payload, reserves no draft weights, and estimates 180.976 GiB total required
-against 184.353 GiB available. This is an existing configuration option, not a
-new kernel or memory-policy optimization. The completed cold batch below verifies four full-size requests. Continued
-four-way decode remains a separate qualification step.
+## Four-way continued decode
 
-## Results
+Every continuation had **400,146 prompt tokens**: **400,127 cached + 19 fresh**.
+Every stream returned **256 outputs**. Native timing excludes the output token
+produced by prefill, leaving 255 subsequent outputs per stream.
 
-The MTP-off 1,024-token smoke passed with four distinct complete responses and
-64 output tokens per stream. The 32,768-token cold stage also passed: all four
-streams returned 128 output tokens, with four admitted requests witnessed and
-zero expert demand loads or process swap. The complete 32K batch took
-342.074 seconds. Per-stream results are below; native prefill intervals include
-scheduler waiting, and are not isolated kernel measurements.
+| Stream | Cached tokens | Fresh tokens | First-output latency (s) | Native decode interval (s) | Sustained decode tokens/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 400127 | 19 | 7.748 | 99.3256 | 2.5673 |
+| 1 | 400127 | 19 | 7.748 | 99.3531 | 2.5666 |
+| 2 | 400127 | 19 | 7.748 | 99.3398 | 2.5669 |
+| 3 | 400127 | 19 | 7.747 | 99.3669 | 2.5662 |
 
-| Stream | Prompt tokens | Output tokens | Prefill seconds | Decode tokens/s |
-| --- | ---: | ---: | ---: | ---: |
-| 0 | 32768 | 128 | 329.402 | 10.120 |
-| 1 | 32768 | 128 | 155.537 | 6.652 |
-| 2 | 32768 | 128 | 242.429 | 6.596 |
-| 3 | 32768 | 128 | 68.738 | 6.580 |
+The shared post-first-output window was **99.3809 seconds**, giving
+**1,020 / 99.3809 = 10.2635 aggregate sustained tokens/s**. The whole HTTP batch,
+including the short-suffix prefill, took **107.1289 seconds**. Dividing all 1,024
+outputs by that wall time gives **9.559 aggregate tokens/s**; this includes
+first-output latency and is a different metric.
 
-The cold stage did not witness all four streams decoding together: earlier
-responses finished while other prompts were still prefilling. A short-suffix
-continued phase at the final context size is needed to examine that overlap.
-In the attempted 64K growth stage, one stream missed the prefix cache and
-successfully computed a fresh 65,536-token prompt, then returned 128 outputs.
-Its prefill took 205.365 seconds and its reported decode rate was 4.007 tokens/s.
-The other three restored 32,895-token prefixes but processed their large suffixes
-in the token-wise path; the run was stopped rather than waiting for an unhelpful
-result. It did not qualify all four 64K continuations.
+There were **99 telemetry samples** with four active requests, decode phase and
+zero parked requests, spanning **98.278 seconds**. The native log independently
+records **255 decode rounds with four token rows each**. Their rounded logged
+wall times sum to 99.299 seconds, consistent with the HTTP measurement. This
+proves the continued target path batches the four streams; it does not imply
+that every operator is fused or that host work is absent.
 
-The launcher now provisions two checkpoint slots per concurrent stream (eight
-for four streams). Native parser bounds and workspace planning include the extra
-retained owners. The added checkpoint reservation at this geometry is 21,610,496
-bytes, and initial admission still retains the full baseline without MTP. Startup
-workspace, MTP memory-plan, full four-by-400K slot bookkeeping and 24 launcher
-configuration tests pass. The bookkeeping test populates distinct logical rows
-and commits a decode step for each stream; it does not execute model kernels.
+Sustained per-stream rates use `(outputs - 1) / native_decode_seconds` throughout.
+Raw API `decode_tokens_per_s` includes the prefill-produced first token and is
+slightly higher. Overlapping per-stream decode intervals must not be added as
+if they were sequential GPU time. The aggregate uses one shared monotonic-clock
+window. No EOS-shortened or incomplete case was discarded.
 
-The fresh four-by-400K run with 8,192-row chunks failed at position 303,104:
-a temporary graph reservation plus a further 669,413,376-byte allocation exceeded
-the 22,406,545,408-byte mandatory workspace bank. The first request returned
-`prefill_failed: std::bad_alloc` after 701.2 seconds, with no output. The remaining
-identical attempts were stopped. Available RAM and swap were not the failure:
-the bank enforced its admitted execution budget, with zero expert demand waits
-and zero process swap recorded.
+## Memory and practical limits
 
-The adaptive stager was also ignoring the configured `--chunk` limit and using
-its admitted 8,192-row ceiling. It now takes the smaller of those bounds. A
-retry uses `server.chunk = 2048`, reducing temporary workspace rather than
-increasing the bank or changing kernels. The first stream of that retry has completed a fresh 400,000-token prefill and
-returned all 128 requested output tokens: 1,014.774 seconds prefill (394.176
-prompt tokens/s) and 24.039 seconds decode (5.325 output tokens/s). Its prompt
-accounting reports 400,000 newly computed tokens and zero cached tokens. The
-other three requests were stopped after a fast cache-policy test showed that
-the automatic quota would retain only three of the four long conversations.
+The cold phase sampled at least **13.81 GiB** host `MemAvailable`; continuation
+sampled at least **9.21 GiB**. These are OS available-memory observations, not
+unused allocations inside the admitted workspace. Both phases had zero process
+swap, unchanged host `pswpin`/`pswpout`, and zero expert demand-loaded bytes or
+accumulated demand wait. Engram remains disk-backed and still performs normal
+reads; zero expert demand loads does not mean zero NVMe traffic.
 
-The native prefix policy now distinguishes logical shared-pool views from
-checkpoints that allocate new full-context payloads. The adaptive DS4.1 engine's
-KV pool and bounded snapshot state already participate in physical admission;
-its logical retention quota therefore covers the configured conversations
-without applying a second available-RAM fraction. Other engines retain their
-previous memory cap. A model-free fixture using the real prefix-cache policy
-reproduced three retained conversations under the old quota and all four under
-the admitted-view quota. Five focused CPU tests, including native CLI and memory
-planning, pass.
+MTP-on at this geometry left only about 138.1 GiB for the 142.383 GiB full expert
+baseline. A preliminary short smoke accumulated roughly 52.5 GB of demand reads
+and 140.2 seconds of expert wait, so it was stopped. Disabling MTP retained the
+full baseline within the admitted budget. **Four 400K streams with MTP are not
+qualified**, and restoring MTP is not expected to be free at this memory size.
+Normal adaptive residency policy remains enabled; the benchmark does not prove
+behavior under competing host workloads or extreme memory pressure.
 
-### Completed four-stream cold batch
+The server returned healthy and idle after all eight requests. The result
+qualifies this configuration and workload, including in-memory continuation;
+it is not a guarantee for arbitrary prompts, longer contexts, endless turns or
+throughput targets. Large uncached suffixes on restored conversations still use
+the existing token-wise path and can be slow. No optimization was attempted.
 
-With the 2,048-row cap and shared-view quota fix, all four requests completed:
-each computed 400,000 fresh prompt tokens, used zero cached tokens and returned
-all 128 requested outputs. The cohort took approximately 69.1 minutes. All eight
-checkpoint slots were retained, with no expert demand loads/waits or process swap.
+## Functional fixes needed to run the test
 
-| Stream | Fresh prompt tokens | Output tokens | Request prefill interval (s) | Sustained decode tokens/s |
-| --- | ---: | ---: | ---: | ---: |
-| 0 | 400000 | 128 | 2054.028 | 5.274 |
-| 1 | 400000 | 128 | 3090.795 | 5.278 |
-| 2 | 400000 | 128 | 4129.366 | 7.254 |
-| 3 | 400000 | 128 | 1015.320 | 5.266 |
+These changes address capacity and accounting; no numerical GPU kernel was
+optimized during qualification.
 
-The request prefill interval includes waiting behind other prompts. Stream 3 ran
-first and prefilling its prompt took 1,015.3 seconds, approximately 394 fresh
-prompt tokens/s. These are sequential cold prefills with overlapping decode,
-not four simultaneous decode measurements. Sustained decode excludes the first
-output token produced by prefill: `(output_tokens - 1) / native_decode_seconds`.
-The API's raw output/decode rate includes that first token and is slightly higher.
+- **Context guards:** three adaptive checks still rejected contexts above
+  131,072 tokens. A shared bounded policy now admits up to 524,288 with checked
+  sizes and physical admission preserved. Only the sizes actually tested here
+  are qualified; the policy ceiling is not an inference benchmark.
+- **Retained checkpoints:** the launcher provisions two checkpoint slots per
+  stream (eight for four streams), and native parser/workspace planning agree.
+- **Configured chunk size:** the adaptive stager ignored `--chunk` and used an
+  8,192-row ceiling. That run exhausted its mandatory workspace at position
+  303,104. Honoring the configured 2,048-row cap lets full prefills complete.
+- **Shared-pool cache quota:** the old available-RAM fraction double-counted
+  physically admitted KV views and retained only three long conversations. The
+  adaptive engine now budgets logical shared views without that second cap;
+  other engines retain their prior physical-memory cap. The allocator still
+  enforces the admitted KV/workspace bounds.
+- **Numerical upload bound:** the first completed cold cohort's continuation
+  exceeded an old 64 MiB transport guard. A bounded 256 MiB limit accommodates
+  four long-history gathers with overflow and physical-admission checks intact.
+  The final cold and continued runs both used the rebuilt source fix.
 
-The subsequent four-way continuation failed the old numerical-upload bound,
-as described below. A source-fixed process is repeating the cold batch before
-retrying continuation; the earlier cold result alone does not qualify concurrent
-decode at this size.
+A model-free CPU fixture covers representative long-history upload sizes, exact
+boundary, over-bound rejection and arithmetic overflow. Other fixtures cover
+context policy, four-by-400K slot bookkeeping, checkpoint retention, CLI bounds
+and launch configuration. The final CPU regression suite passed **97/97 tests**
+in 37.53 seconds. These support the fixes; the full-model HTTP runs establish
+actual serving capacity.
 
-## Repeating the capacity test
+## Reproduce
 
-Use a local configuration pointing to your existing checkpoint and adaptive
-state directory. Set the following fields; keep the other normal setup settings:
+Follow [setup](setup.md), then use a local config pointing to the existing official
+checkpoint and adaptive state. Keep the normal setup fields and set:
 
 ```toml
 [model]
@@ -183,12 +182,8 @@ threads = 32
 concurrency = 4
 ```
 
-Launch with `scripts/serve.sh --config /path/to/local.toml`. This is a manual
-launch. The launcher provisions eight checkpoint slots; the native scheduler
-sizes their logical retention quota while the allocator continues to enforce the
-physically admitted KV and workspace bounds.
-
-Submit the cold batch after the server is ready:
+Launch manually with `scripts/serve.sh --config /path/to/local.toml`. Eight prefix
+checkpoint slots are automatic. Once healthy, submit the cold batch:
 
 ```sh
 python3 tools/benchmark_concurrent.py --streams 4 \
@@ -196,13 +191,9 @@ python3 tools/benchmark_concurrent.py --streams 4 \
   --output /path/to/results/cold-400k
 ```
 
-The long deadline permits startup-independent cold prefill; it is a safety
-bound, not an expectation that a stalled run should be left for twelve hours.
-Monitor the server log and metrics for progress and errors. All four prompts
-have distinct private markers and are independently sized by the server tokenizer.
-
-After the cold batch passes, retain the same running process and submit short
-continuations:
+The long deadline is a safety bound, not permission to leave a stalled run for
+twelve hours. Check source-chunk positions and error/memory metrics for progress.
+After the cold batch passes, keep the same process running and submit:
 
 ```sh
 python3 tools/benchmark_concurrent.py --streams 4 \
@@ -212,20 +203,9 @@ python3 tools/benchmark_concurrent.py --streams 4 \
   --output /path/to/results/continued-400k
 ```
 
-Check actual context/output counts, cached prefix hits and the
-`saw_all_decoding` witness in the reports. Admission of four requests alone is
-insufficient evidence of four active decoders. The client batch wall-time rate
-includes any remaining suffix prefill and scheduling delays.
-
-## Four-stream transport bound found after cold completion
-
-All four independent cold requests completed 400,000 fresh prompt tokens and
-128 outputs. The first continued cohort restored its prefixes but failed before
-output because its packed numerical upload exceeded an old 64 MiB limit. The
-source now permits a bounded 256 MiB transport, with the same physical workspace
-admission. A fast CPU test covers representative four-stream long-history
-gathers, the exact upper boundary, over-bound rejection and size overflow.
-
-Live debugger attachment was denied by Linux ptrace policy. The original four
-cold results are preserved; a new process under GDB is repeating cold prefill and
-will then verify the actual four-stream continued decode with the source fix.
+Inspect complete output counts, distinct response IDs, cached/fresh accounting,
+`saw_all_decoding`, parked requests and native four-row rounds. The client's
+`accepted` admission/completion result alone is weaker than all these checks.
+On the test host, full prompts, responses, logs and telemetry are retained under
+`/home/llm-server/ds41-benchmarks/context400k-four-streams/`, with the final run
+named `cold-400000-upload256` and `continued-400k-upload256`.

@@ -3,6 +3,7 @@
 - [Setup](setup.md): supported platform, packages, official checkpoint download, memory locking and manual launch.
 - [Configuration](configuration.md): public settings and defaults.
 - [Benchmarks](benchmarks.md): qualified results, measurement formula and precision/workload limits.
+- [Four-stream 400K capacity](context400k-four-streams.md): cold prefill, concurrent continued decode, memory observations and reproduction.
 - [Design](design.md): adaptive model, component responsibilities and memory policy.
 - [Architecture](ARCHITECTURE.md): source map, ownership boundaries and preparation.
 - [Optimizations](optimizations.md): maintained execution paths and correctness boundaries.
@@ -11,4 +12,4 @@
 - [Qualified four-sequence audit](performance/blockwalk-diverse64k-qualified-evidence.md): original evidence and hashes.
 - [License](../LICENSE) and [notices](../NOTICE).
 
-The benchmark is a fixed four-sequence workload, not a guarantee for every prompt, concurrent stream or full-precision model quality. Model weights and generated artifacts are local data, not source dependencies. Experimental diagnostics are not required for ordinary startup.
+Benchmarks cover fixed workloads and configurations, not guarantees for every prompt, concurrent stream or full-precision model quality. Model weights and generated artifacts are local data, not source dependencies. Experimental diagnostics are not required for ordinary startup.

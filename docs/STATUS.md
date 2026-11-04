@@ -7,6 +7,13 @@ and **506.34 prefill tokens/s**, with every prefill above **503.01**. One reques
 was active at a time. The decode margin is narrow; see [benchmarks](benchmarks.md)
 for the complete measurement and quality boundaries.
 
+Four simultaneous **400,000-token conversations** are now also qualified with
+MTP **off**, 2,048-token prefill chunks and eight retained checkpoint slots.
+The continued run measured **10.264 aggregate decode tokens/s**, about **2.567
+per stream**, restoring each conversation's own cache. Both phases completed
+without swap or expert demand waits. This is a separate capacity configuration;
+it does not extend the 64K MTP rate to four streams. [Full results](context400k-four-streams.md).
+
 Implemented components include:
 
 - Server-owned, resumable preparation from the official checkpoint and durable
