@@ -1,0 +1,10 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+CHECK MMQ16_vs_current_full_token_outputs NMSE=7.89852088e-05 maxabs=0.263841629 maxabs_over_maxref=0.008576622
+CHECK MMQ16_vs_CPU_FP64_unquantized_sample NMSE=8.13753867e-05 maxabs=0.169381294 maxabs_over_maxref=0.00778593535
+CHECK current_vs_CPU_FP64_unquantized_sample NMSE=8.45794825e-05 maxabs=0.230386734 maxabs_over_maxref=0.0105901671
+ORACLE cpu_seconds=1.524 queries=4 routes=24 hidden_full=2304 sampled_output=17
+TOTAL current_ms=4.243920 MMQ16_ms=6.195960 speedup=0.685 topology=24experts_x3 streams=4 width=3 payload_MB=238.879
+MMQ_COMPONENT grouping=0.007920 quant_input=0.010680 gate=1.265080 up=1.297880 activation=0.009840 quant_hidden=0.009400 down=3.630800 combine=0.010840
+CURRENT_COMPONENT quant_input=0.017320 fused_GU_activation=2.092480 quant_hidden=0.018000 down=1.707320 combine=0.016080 native_compat_overhead_in_TOTAL=1
+NATIVE_FALLBACK existing_path_ms=8.209240 experts=4 routes=72 bitexact_q1=1 candidate_compact_only=1
