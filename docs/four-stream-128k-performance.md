@@ -384,8 +384,9 @@ All four real 131,072-token prompts completed prefill and generated their full
 The subsequent 256-token cached replay failed all four requests with
 `engine_step_failed: std::bad_alloc`; it is not a throughput result. Capacity
 remained 401,408 and slots four. No missing expert groups, demand-load waits or
-process swap were recorded. The native server is retained temporarily for
-inspection; no completion notification has been sent.
+process swap were recorded. The native server was retained for inspection, then intentionally stopped
+to release the GPU for bounded regression tests. No completion notification
+has been sent.
 
 | Four-active native rounds (29 samples) | Measured mean |
 |---|---:|
