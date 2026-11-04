@@ -1,0 +1,2888 @@
+{
+  "index": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/official-experts.json",
+  "index_sha256": "ae805ada083e94aff4269f58a8bb29562f374c7e1444af3b5df67f69ddaa5d9a",
+  "layer": 0,
+  "native_experts": 48,
+  "components": [
+    {
+      "expert": 0,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.0.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 594986552,
+      "bytes": 5898240,
+      "output": "expert-0-0.bin",
+      "sha256": "9a0cf041a3068d6d85b96e1913b3f5e32372fec11e5dd7e7bf7cb75476879e07"
+    },
+    {
+      "expert": 0,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.0.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 606783032,
+      "bytes": 5898240,
+      "output": "expert-0-1.bin",
+      "sha256": "2304ee0b6dfd6c864b05bdc0d33d925e600fc211616a630749dae329b1314c98"
+    },
+    {
+      "expert": 0,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.0.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 600884792,
+      "bytes": 5898240,
+      "output": "expert-0-2.bin",
+      "sha256": "137fd794efef66a53e6ff3619ce8ea161631114cdd6e33488c940d61caa9ef3f"
+    },
+    {
+      "expert": 0,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.0.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 8273720,
+      "bytes": 368640,
+      "output": "expert-0-3.bin",
+      "sha256": "ee0272b2df85c11f4988eb2364d40564793fdac74685b4ee9f0abd34007e215b"
+    },
+    {
+      "expert": 0,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.0.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 9011000,
+      "bytes": 368640,
+      "output": "expert-0-4.bin",
+      "sha256": "ff2f72958fb8cb1f23b3b14762b26ced3b760e2b6705ee26e0f3adfbb674c796"
+    },
+    {
+      "expert": 0,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.0.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 8642360,
+      "bytes": 368640,
+      "output": "expert-0-5.bin",
+      "sha256": "555d4898fada4b35b9dbc40eb6c40d4a81f21a9a51c64c3132abb66116b05b93"
+    },
+    {
+      "expert": 1,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.1.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 612681272,
+      "bytes": 5898240,
+      "output": "expert-1-0.bin",
+      "sha256": "cabbde95a44118f9f816d6b17dbef23c92de9de911a0635fae424053ec9cf7f9"
+    },
+    {
+      "expert": 1,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.1.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 624477752,
+      "bytes": 5898240,
+      "output": "expert-1-1.bin",
+      "sha256": "0a3030ba9c6ee6386592be9e5f68595b65f9f9bdb6380f81d68db791e4cf126d"
+    },
+    {
+      "expert": 1,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.1.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 618579512,
+      "bytes": 5898240,
+      "output": "expert-1-2.bin",
+      "sha256": "472e0ad6743ccf3840c57dd985446bd4429a682ccdacd56f86ca24238629bf2f"
+    },
+    {
+      "expert": 1,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.1.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 9379640,
+      "bytes": 368640,
+      "output": "expert-1-3.bin",
+      "sha256": "7166a060edff9c99ec2f48e1bd45142e91204afa733b3476248fa61435649096"
+    },
+    {
+      "expert": 1,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.1.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 10116920,
+      "bytes": 368640,
+      "output": "expert-1-4.bin",
+      "sha256": "0790c38d36d4f87fef811678aad0f6bca69b6db5f39a26ba78ab637ad86f5081"
+    },
+    {
+      "expert": 1,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.1.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 9748280,
+      "bytes": 368640,
+      "output": "expert-1-5.bin",
+      "sha256": "e808400be1c52c9f353409be4d0b45b2c833beab9a2d6870d37ae382394000e9"
+    },
+    {
+      "expert": 2,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.2.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2576795192,
+      "bytes": 5898240,
+      "output": "expert-2-0.bin",
+      "sha256": "415990895329a567f8ca8a817c59506681b70fa9779fef6596f7a2187fe99f0e"
+    },
+    {
+      "expert": 2,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.2.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2588591672,
+      "bytes": 5898240,
+      "output": "expert-2-1.bin",
+      "sha256": "9fbc7f63400e1ff95d07774871d039264b7d8bd402e82e7e8eb1496b9c75a2d6"
+    },
+    {
+      "expert": 2,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.2.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2582693432,
+      "bytes": 5898240,
+      "output": "expert-2-2.bin",
+      "sha256": "88caf7f19ea74d84a5896083c96f8f01dff825d7ad8c68e203309e819f64593a"
+    },
+    {
+      "expert": 2,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.2.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 132136760,
+      "bytes": 368640,
+      "output": "expert-2-3.bin",
+      "sha256": "8819747090690240b7e1859c35f0fbd6ac431ad9fb7869d0a0e23f0493cad067"
+    },
+    {
+      "expert": 2,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.2.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 132874040,
+      "bytes": 368640,
+      "output": "expert-2-4.bin",
+      "sha256": "440920dc8e32efea67d815df0e2144fe30093b6d99460c48172660c3d964df76"
+    },
+    {
+      "expert": 2,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.2.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 132505400,
+      "bytes": 368640,
+      "output": "expert-2-5.bin",
+      "sha256": "f111a7553a06bbd2e301581f47a4612ec4741db4149b3e640b66f4b23e317326"
+    },
+    {
+      "expert": 3,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.3.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4540909112,
+      "bytes": 5898240,
+      "output": "expert-3-0.bin",
+      "sha256": "60a96499012ab41e7e3d32427efff040a338223efd32e1275980eb79f7e7b810"
+    },
+    {
+      "expert": 3,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.3.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4552705592,
+      "bytes": 5898240,
+      "output": "expert-3-1.bin",
+      "sha256": "b88b6dd429b1ba39dbe87d427cccdc061b6d2687e0dc7c1c94f172c88594df19"
+    },
+    {
+      "expert": 3,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.3.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4546807352,
+      "bytes": 5898240,
+      "output": "expert-3-2.bin",
+      "sha256": "f071b6aa2c051615f79df54a20b151753bcded9984ec8709c136554b1e5c2098"
+    },
+    {
+      "expert": 3,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.3.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 254893880,
+      "bytes": 368640,
+      "output": "expert-3-3.bin",
+      "sha256": "d72d42fad8604c0a256b1b3af2dda964d2af4ad0cb6c13b3a1db906e3639513d"
+    },
+    {
+      "expert": 3,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.3.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 255631160,
+      "bytes": 368640,
+      "output": "expert-3-4.bin",
+      "sha256": "326855586dd06f04fd4499873a3753c0ebd731e1cdb08edbc24ce2f82146be8c"
+    },
+    {
+      "expert": 3,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.3.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 255262520,
+      "bytes": 368640,
+      "output": "expert-3-5.bin",
+      "sha256": "b5859af3358ca0e725593fb40ef6551ff9f3e1777a12c13dc313a631e3aa8ecf"
+    },
+    {
+      "expert": 4,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.4.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6221907512,
+      "bytes": 5898240,
+      "output": "expert-4-0.bin",
+      "sha256": "dedcc9fcfa41dd919c102f91d2834f893822c89a13c9e1dbf7fb5c6bb8de861f"
+    },
+    {
+      "expert": 4,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.4.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6233703992,
+      "bytes": 5898240,
+      "output": "expert-4-1.bin",
+      "sha256": "a601dcb373f41a3501ae1572e9a0b605edd98d7d9167c2500ba4707abd8b977a"
+    },
+    {
+      "expert": 4,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.4.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6227805752,
+      "bytes": 5898240,
+      "output": "expert-4-2.bin",
+      "sha256": "b274e4ac30bf10b8d2be8376817f309b5a31eabad9800d095ce2d21e84cd9d89"
+    },
+    {
+      "expert": 4,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.4.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 359956280,
+      "bytes": 368640,
+      "output": "expert-4-3.bin",
+      "sha256": "8e82987a4dc89781881d771888097cedb30bd20b6d78a6de65e2a96782841293"
+    },
+    {
+      "expert": 4,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.4.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 360693560,
+      "bytes": 368640,
+      "output": "expert-4-4.bin",
+      "sha256": "3a3414cb4df4f18efef1ea31a2aded5dd74cde18de3209ddedf1fbcc5653ce35"
+    },
+    {
+      "expert": 4,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.4.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 360324920,
+      "bytes": 368640,
+      "output": "expert-4-5.bin",
+      "sha256": "adbb8143b476d35a0e1274cff8dc2687654126512cdddcd3674ba7705d0258c6"
+    },
+    {
+      "expert": 5,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.5.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6416549432,
+      "bytes": 5898240,
+      "output": "expert-5-0.bin",
+      "sha256": "6a0ce6557d6fd781d07f9f600b5092e0c8b8000c12621a0cff8f2e823f8aaabd"
+    },
+    {
+      "expert": 5,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.5.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6428345912,
+      "bytes": 5898240,
+      "output": "expert-5-1.bin",
+      "sha256": "c2301045974678c3c71299874afce1f62061d9523f081f45d2dc13ec24ec44de"
+    },
+    {
+      "expert": 5,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.5.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6422447672,
+      "bytes": 5898240,
+      "output": "expert-5-2.bin",
+      "sha256": "05db5aa85333cb377936f505d87451a3cfd9ffd0c8d8037946b99a87d75f0840"
+    },
+    {
+      "expert": 5,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.5.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 372121400,
+      "bytes": 368640,
+      "output": "expert-5-3.bin",
+      "sha256": "0bca8b757cd3fc29e3c0da7af34501841f8860ded0d05185bd118b37e61d175a"
+    },
+    {
+      "expert": 5,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.5.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 372858680,
+      "bytes": 368640,
+      "output": "expert-5-4.bin",
+      "sha256": "3f05ec20c2ebede9e09fd4d086a639d0e1f83789d02a5d41f3ee6fd2441a9375"
+    },
+    {
+      "expert": 5,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.5.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 372490040,
+      "bytes": 368640,
+      "output": "expert-5-5.bin",
+      "sha256": "b8496a2c9071a28e01d42a934e865df5dec50a35d503d9be19bce4c40b7f961d"
+    },
+    {
+      "expert": 6,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.6.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6611191352,
+      "bytes": 5898240,
+      "output": "expert-6-0.bin",
+      "sha256": "87e56b01ff213dc5bcc9f8777d70d3232c01e575884a15274718716683ad2431"
+    },
+    {
+      "expert": 6,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.6.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6622987832,
+      "bytes": 5898240,
+      "output": "expert-6-1.bin",
+      "sha256": "8be9968545371e07737869933fae5a58dd632bc436cb8981a02dcfdca63e675c"
+    },
+    {
+      "expert": 6,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.6.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6617089592,
+      "bytes": 5898240,
+      "output": "expert-6-2.bin",
+      "sha256": "7d511d12632133c9b296c16a0758ad205d048b2561c889af8aabc4a34d93d1ed"
+    },
+    {
+      "expert": 6,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.6.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 384286520,
+      "bytes": 368640,
+      "output": "expert-6-3.bin",
+      "sha256": "84be2924f44566183aff0985d8f8932f159b7b6d2f2584ac8e74f1e3c0ce53e0"
+    },
+    {
+      "expert": 6,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.6.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 385023800,
+      "bytes": 368640,
+      "output": "expert-6-4.bin",
+      "sha256": "dea49c90f7619526346c60e70e1e051d5a61a0b87d20d261b8f6168b25627682"
+    },
+    {
+      "expert": 6,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.6.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 384655160,
+      "bytes": 368640,
+      "output": "expert-6-5.bin",
+      "sha256": "e1ec7b0124f116d5aa254638599d7d56019b866ac749c957f4dc461794cd49ab"
+    },
+    {
+      "expert": 7,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.7.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6805833272,
+      "bytes": 5898240,
+      "output": "expert-7-0.bin",
+      "sha256": "e38b0709718523cc5b57ac9807c54bb6446f9e142fe724ac15c2c2ef2ee668f7"
+    },
+    {
+      "expert": 7,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.7.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6817629752,
+      "bytes": 5898240,
+      "output": "expert-7-1.bin",
+      "sha256": "b914a9c8a0abbefa4fdcca3001c688b914c4c05ba090b896db8e4376829ef7d6"
+    },
+    {
+      "expert": 7,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.7.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6811731512,
+      "bytes": 5898240,
+      "output": "expert-7-2.bin",
+      "sha256": "b71d25f73088bf3d9959ca2cdf1f1061753eb7c2380a017c1960ab34eae84212"
+    },
+    {
+      "expert": 7,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.7.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 396451640,
+      "bytes": 368640,
+      "output": "expert-7-3.bin",
+      "sha256": "bdea91f7c7a10e58b7d97a68f21fa5f33d61ac6348f31a323203cbcd1cb9f8b8"
+    },
+    {
+      "expert": 7,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.7.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 397188920,
+      "bytes": 368640,
+      "output": "expert-7-4.bin",
+      "sha256": "cc22e277dbed4ea23a00e903ca8a116e1951c3b2001ffc198061de5c2066f33c"
+    },
+    {
+      "expert": 7,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.7.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 396820280,
+      "bytes": 368640,
+      "output": "expert-7-5.bin",
+      "sha256": "ad63ca01bc951d421ed50606349347cf7d863cc0faa3b6da41a6b3f70839d1a2"
+    },
+    {
+      "expert": 8,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.8.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 7000475192,
+      "bytes": 5898240,
+      "output": "expert-8-0.bin",
+      "sha256": "7cb03b88eba99e0d867d05680f162128130ec67697e010ef8b1898321b0dca4b"
+    },
+    {
+      "expert": 8,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.8.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 7012271672,
+      "bytes": 5898240,
+      "output": "expert-8-1.bin",
+      "sha256": "51d43c9cbb02c3d1f0caa88b6b0b1ec14da7dab2f96d0f96d2aac5be11ec347f"
+    },
+    {
+      "expert": 8,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.8.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 7006373432,
+      "bytes": 5898240,
+      "output": "expert-8-2.bin",
+      "sha256": "443b4c3e7af3e15674844315865038c3a60fbd5a1ef52e559d2b36abdbd5f754"
+    },
+    {
+      "expert": 8,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.8.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 408616760,
+      "bytes": 368640,
+      "output": "expert-8-3.bin",
+      "sha256": "05306a8893e65a39b882744af81404f5b12068db1d3467b991648c58379c4217"
+    },
+    {
+      "expert": 8,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.8.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 409354040,
+      "bytes": 368640,
+      "output": "expert-8-4.bin",
+      "sha256": "26e29f440715f5d6555de3987123ac03316ec964c5302f20a880682011cdfcc5"
+    },
+    {
+      "expert": 8,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.8.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 408985400,
+      "bytes": 368640,
+      "output": "expert-8-5.bin",
+      "sha256": "a87679e65364a2fdbd695086af4c260fa67436aa97e62a1bb24bdec425565542"
+    },
+    {
+      "expert": 9,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.9.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 7195117112,
+      "bytes": 5898240,
+      "output": "expert-9-0.bin",
+      "sha256": "86e2b1959df9fc1808d2c72886ddde6aa72d43ef39d707c427e19bd63bca2869"
+    },
+    {
+      "expert": 9,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.9.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 7206913592,
+      "bytes": 5898240,
+      "output": "expert-9-1.bin",
+      "sha256": "69dcb1a8110f408f295cd432f1cd317b9e070589f1787a7f97fd2862301c3ec3"
+    },
+    {
+      "expert": 9,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.9.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 7201015352,
+      "bytes": 5898240,
+      "output": "expert-9-2.bin",
+      "sha256": "ebf3ec83487b7c23601ff13aa8e0acca1586a57b42f9da479130968ba879fbd7"
+    },
+    {
+      "expert": 9,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.9.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 420781880,
+      "bytes": 368640,
+      "output": "expert-9-3.bin",
+      "sha256": "3a9c0ee945e984a5f9ae7181483372839633c60755bba654b24d285ac60b40e5"
+    },
+    {
+      "expert": 9,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.9.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 421519160,
+      "bytes": 368640,
+      "output": "expert-9-4.bin",
+      "sha256": "7e7e8d5aac3bf33a53adbd99f21cb713a68bd094399695353e7fcea015060ab5"
+    },
+    {
+      "expert": 9,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.9.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 421150520,
+      "bytes": 368640,
+      "output": "expert-9-5.bin",
+      "sha256": "83c366ed7184e44a5d499f1d124d615dcb270432d725bc21c5c4e10e3eb10af9"
+    },
+    {
+      "expert": 10,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.10.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 630375992,
+      "bytes": 5898240,
+      "output": "expert-10-0.bin",
+      "sha256": "389c8017f81b3bd872b9845140e989fd23cb4daa648bb716e182ac203dfbee20"
+    },
+    {
+      "expert": 10,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.10.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 642172472,
+      "bytes": 5898240,
+      "output": "expert-10-1.bin",
+      "sha256": "113acd05e3cf97dd65096403692c48e7cc1e95d615c0baff8c9265ee55c02733"
+    },
+    {
+      "expert": 10,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.10.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 636274232,
+      "bytes": 5898240,
+      "output": "expert-10-2.bin",
+      "sha256": "93bfb26f0a300f825a8fa0593ab7d75910b87079c20eb8feeea0243d0c4a7b91"
+    },
+    {
+      "expert": 10,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.10.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 10485560,
+      "bytes": 368640,
+      "output": "expert-10-3.bin",
+      "sha256": "1c2133d8e12419d08e92c25bc3468fabe43864bc88b7708006f6761a2f5e82ad"
+    },
+    {
+      "expert": 10,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.10.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 11222840,
+      "bytes": 368640,
+      "output": "expert-10-4.bin",
+      "sha256": "d9d4daa7480989bc46de8ace3dd2a429ee96b74b0fb9ce4faa704949c084bac5"
+    },
+    {
+      "expert": 10,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.10.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 10854200,
+      "bytes": 368640,
+      "output": "expert-10-5.bin",
+      "sha256": "a19aa7a270c04bc57443ed3f678350b1aabde555b440821602b5b4c31e8fc211"
+    },
+    {
+      "expert": 11,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.11.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 825017912,
+      "bytes": 5898240,
+      "output": "expert-11-0.bin",
+      "sha256": "bad54ba2d7ef2da427377d7ad1900f2010e9fa574a5799c3f7bf1e468dec57d5"
+    },
+    {
+      "expert": 11,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.11.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 836814392,
+      "bytes": 5898240,
+      "output": "expert-11-1.bin",
+      "sha256": "289f3ff4839bf5a09688fb4d08d270f3601936bd75a23934e750337cea962aa1"
+    },
+    {
+      "expert": 11,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.11.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 830916152,
+      "bytes": 5898240,
+      "output": "expert-11-2.bin",
+      "sha256": "fe74317ccdb8ea0ae778a415989f73c91571ef338ab14e8dff2958353fb955ae"
+    },
+    {
+      "expert": 11,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.11.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 22650680,
+      "bytes": 368640,
+      "output": "expert-11-3.bin",
+      "sha256": "4c9d2c31cc2b1a44427a2451e5917597d7030c18a883bde977e2c0bee4287c89"
+    },
+    {
+      "expert": 11,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.11.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 23387960,
+      "bytes": 368640,
+      "output": "expert-11-4.bin",
+      "sha256": "5158eae3843a846adca4b21539f9cf63731cdb6b326e9a81768dddb270f77ab3"
+    },
+    {
+      "expert": 11,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.11.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 23019320,
+      "bytes": 368640,
+      "output": "expert-11-5.bin",
+      "sha256": "c169ef70127372c5791823123885ce1046e2e7958f00be1da0b91319c4166593"
+    },
+    {
+      "expert": 12,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.12.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1019659832,
+      "bytes": 5898240,
+      "output": "expert-12-0.bin",
+      "sha256": "4537ed6cf0c54f0a76c807d55137ca66c6fa5ebb24f5532ef9562b88210cc8e7"
+    },
+    {
+      "expert": 12,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.12.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1031456312,
+      "bytes": 5898240,
+      "output": "expert-12-1.bin",
+      "sha256": "3ab3c760e75d00b39689bae82b48353151326acc4597d6c04350121e021e3cb5"
+    },
+    {
+      "expert": 12,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.12.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1025558072,
+      "bytes": 5898240,
+      "output": "expert-12-2.bin",
+      "sha256": "2777c0456fd252c35dc4a455e8982030359a955de6d690f7777ae2d03ca4437a"
+    },
+    {
+      "expert": 12,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.12.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 34815800,
+      "bytes": 368640,
+      "output": "expert-12-3.bin",
+      "sha256": "24a706340c09de7d3fbeb3421b7cba839c589c31540ed1ec46bd86c0b0ebfb03"
+    },
+    {
+      "expert": 12,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.12.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 35553080,
+      "bytes": 368640,
+      "output": "expert-12-4.bin",
+      "sha256": "87ed8e64e0bb5b1a4d772f19b8339aef35c4bcb94d75b6146400e8f86f63f55b"
+    },
+    {
+      "expert": 12,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.12.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 35184440,
+      "bytes": 368640,
+      "output": "expert-12-5.bin",
+      "sha256": "b18e26aa18b08053cee95776ae9d581ac039bad437e7845a7769b362b16a74d5"
+    },
+    {
+      "expert": 13,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.13.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1214301752,
+      "bytes": 5898240,
+      "output": "expert-13-0.bin",
+      "sha256": "4eef3e03eb44a868396ba7663fcda8939ca5faf2678310806c76ebf038ee636b"
+    },
+    {
+      "expert": 13,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.13.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1226098232,
+      "bytes": 5898240,
+      "output": "expert-13-1.bin",
+      "sha256": "dc7d7284268232562d838d332125920b62c5755f00e6bffa8b6c09d4a26f41ba"
+    },
+    {
+      "expert": 13,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.13.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1220199992,
+      "bytes": 5898240,
+      "output": "expert-13-2.bin",
+      "sha256": "c826f29324dc236734f971012173d491326e294aff40ebe0f9ccb6dbde029dfd"
+    },
+    {
+      "expert": 13,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.13.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 46980920,
+      "bytes": 368640,
+      "output": "expert-13-3.bin",
+      "sha256": "a50aeaf4f41291e10dbe6350771a4b1c99dd9de94175bd31b245735e348da5a0"
+    },
+    {
+      "expert": 13,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.13.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 47718200,
+      "bytes": 368640,
+      "output": "expert-13-4.bin",
+      "sha256": "ca12c8e8ddc408cf774659770aafee04dd6d97ce07c8e0cd9304b78c7bc8cd9f"
+    },
+    {
+      "expert": 13,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.13.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 47349560,
+      "bytes": 368640,
+      "output": "expert-13-5.bin",
+      "sha256": "fec171a0d5aaeeb2094f3fbe8208d7c8ce3630ce8a13f1d4ac9cb8cba424568e"
+    },
+    {
+      "expert": 14,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.14.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1408943672,
+      "bytes": 5898240,
+      "output": "expert-14-0.bin",
+      "sha256": "969c278f99a832f4917544d8a8178109bd7ffbddd578f643e117f6c4f6cd026b"
+    },
+    {
+      "expert": 14,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.14.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1420740152,
+      "bytes": 5898240,
+      "output": "expert-14-1.bin",
+      "sha256": "9eb01374c6dd4ca1811036f131989e96e3b9220291245d237f10b9878ac3d1b7"
+    },
+    {
+      "expert": 14,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.14.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1414841912,
+      "bytes": 5898240,
+      "output": "expert-14-2.bin",
+      "sha256": "7d814be4c74066bc9ab7c38c064bdae7fe2004b226d1462763439beb6a9cba94"
+    },
+    {
+      "expert": 14,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.14.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 59146040,
+      "bytes": 368640,
+      "output": "expert-14-3.bin",
+      "sha256": "907837a969a1371b61a8ffbd6283c47934ce2f0b69535f57caab881f100c0a99"
+    },
+    {
+      "expert": 14,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.14.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 59883320,
+      "bytes": 368640,
+      "output": "expert-14-4.bin",
+      "sha256": "4a00d07ecc1a268748109f8b475059395784bde31f4e3caee5ac01332774b075"
+    },
+    {
+      "expert": 14,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.14.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 59514680,
+      "bytes": 368640,
+      "output": "expert-14-5.bin",
+      "sha256": "967179d02ba549fc943c57ff54dbffedac09f5a9d6f3781ff98a47a24e3bb992"
+    },
+    {
+      "expert": 15,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.15.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1603585592,
+      "bytes": 5898240,
+      "output": "expert-15-0.bin",
+      "sha256": "3242dd3fc9fcaade63f85b768f5442001e4f42a6366d739e44ba01b18f357c6c"
+    },
+    {
+      "expert": 15,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.15.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1615382072,
+      "bytes": 5898240,
+      "output": "expert-15-1.bin",
+      "sha256": "5b7ac8ff36c2aba0eb86ab4f6dc2860b671f0761259c6316c47dee63d8251c1a"
+    },
+    {
+      "expert": 15,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.15.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1609483832,
+      "bytes": 5898240,
+      "output": "expert-15-2.bin",
+      "sha256": "93db1d0c169ccf1f4e45b199282c478c660fb6cbaeb440450f5da09c3df8fe18"
+    },
+    {
+      "expert": 15,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.15.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 71311160,
+      "bytes": 368640,
+      "output": "expert-15-3.bin",
+      "sha256": "0650c414e36832d94d47890c0bb0fa3d7ab3ba9a45e637c166f4001481fbd3ab"
+    },
+    {
+      "expert": 15,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.15.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 72048440,
+      "bytes": 368640,
+      "output": "expert-15-4.bin",
+      "sha256": "1194e25d78fff08ce0287c6f857906e242141b6ef2aa23ee0f3ea17f7bdcddaf"
+    },
+    {
+      "expert": 15,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.15.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 71679800,
+      "bytes": 368640,
+      "output": "expert-15-5.bin",
+      "sha256": "96eba245489832c896eeec90306867bee54a86b27a80614d7fc46dd92c3b63a6"
+    },
+    {
+      "expert": 16,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.16.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1798227512,
+      "bytes": 5898240,
+      "output": "expert-16-0.bin",
+      "sha256": "2064d080970c1fa3bb33a198585677e382cef358dc6caf0e15af2d464343edcd"
+    },
+    {
+      "expert": 16,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.16.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1810023992,
+      "bytes": 5898240,
+      "output": "expert-16-1.bin",
+      "sha256": "d9f9ffa0cc44824813f976a9a7fd072f00781809281109fc4f50440e3373d480"
+    },
+    {
+      "expert": 16,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.16.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1804125752,
+      "bytes": 5898240,
+      "output": "expert-16-2.bin",
+      "sha256": "4b17c6369bf7f3a86632884afd651609e35e238eea579cfe66de3cb817d05ce2"
+    },
+    {
+      "expert": 16,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.16.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 83476280,
+      "bytes": 368640,
+      "output": "expert-16-3.bin",
+      "sha256": "eab67c2e3f4e272542916bda3cb3081f2b0848eccfe735e9bd97a8a7f81036c1"
+    },
+    {
+      "expert": 16,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.16.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 84213560,
+      "bytes": 368640,
+      "output": "expert-16-4.bin",
+      "sha256": "7f3ccb38f7001e749905e852cc7ff71db5657f841d2e9dbfe212ed04a8ec48ba"
+    },
+    {
+      "expert": 16,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.16.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 83844920,
+      "bytes": 368640,
+      "output": "expert-16-5.bin",
+      "sha256": "e691ce8241bac3bee4b38bf71005b8d1202bf561bec1ed1558c02e45383193b9"
+    },
+    {
+      "expert": 17,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.17.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1992869432,
+      "bytes": 5898240,
+      "output": "expert-17-0.bin",
+      "sha256": "7fb776d5065c0f74bf2ddf7781d058f767068f403986ebde2c525b3943026bf2"
+    },
+    {
+      "expert": 17,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.17.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2004665912,
+      "bytes": 5898240,
+      "output": "expert-17-1.bin",
+      "sha256": "eabe8f19e5e2a0169a8bd2553f7aa868bb86eb28f302a53c37d4051991c94647"
+    },
+    {
+      "expert": 17,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.17.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 1998767672,
+      "bytes": 5898240,
+      "output": "expert-17-2.bin",
+      "sha256": "493be26d616ca42b8361e9eb058e3076de3cde89b84056557d2afeaa33a12f0f"
+    },
+    {
+      "expert": 17,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.17.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 95641400,
+      "bytes": 368640,
+      "output": "expert-17-3.bin",
+      "sha256": "4237db2e70a2c1052c35bdc5106ac3faa5f67a4208abc1148edaf1df0c2ef534"
+    },
+    {
+      "expert": 17,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.17.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 96378680,
+      "bytes": 368640,
+      "output": "expert-17-4.bin",
+      "sha256": "a112ee185fcf968f812982d9fc026e8285ce7171f9b9d3a869376c89e25d0baa"
+    },
+    {
+      "expert": 17,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.17.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 96010040,
+      "bytes": 368640,
+      "output": "expert-17-5.bin",
+      "sha256": "0c26091704032fdb50acad9ac90bcac7c4fef9a3749071c234f07a88058cfbec"
+    },
+    {
+      "expert": 18,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.18.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2187511352,
+      "bytes": 5898240,
+      "output": "expert-18-0.bin",
+      "sha256": "0c426366f1f8cdba600409e4bec17f10ba046ce1ba615ea311cd32b2f61c091b"
+    },
+    {
+      "expert": 18,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.18.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2199307832,
+      "bytes": 5898240,
+      "output": "expert-18-1.bin",
+      "sha256": "9532f6999605f26400d9fcfd65568bb13580d1b74e8d621e3970457705f659a6"
+    },
+    {
+      "expert": 18,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.18.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2193409592,
+      "bytes": 5898240,
+      "output": "expert-18-2.bin",
+      "sha256": "fd3bcfea2421969ad43a1936f84de1a8b9e15d51dc8b1f8d2cd965132c7d331a"
+    },
+    {
+      "expert": 18,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.18.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 107806520,
+      "bytes": 368640,
+      "output": "expert-18-3.bin",
+      "sha256": "c6cfe073b54b6e389673d1eeb32741b401c7114fe3520cf2ca7985ab3e922267"
+    },
+    {
+      "expert": 18,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.18.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 108543800,
+      "bytes": 368640,
+      "output": "expert-18-4.bin",
+      "sha256": "14f0715e6b0a22d840de63d6c0c6e131f8a0aa37189faa0ddb0c71bfc465ba73"
+    },
+    {
+      "expert": 18,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.18.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 108175160,
+      "bytes": 368640,
+      "output": "expert-18-5.bin",
+      "sha256": "fc9f3b0f993fdb508f6eb757a2ace217ff27e894b0f675f06b89c966378ccc75"
+    },
+    {
+      "expert": 19,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.19.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2382153272,
+      "bytes": 5898240,
+      "output": "expert-19-0.bin",
+      "sha256": "88713f634976df9c3594bd1c22f4df63ee89088cd1d511e153ce72f849ee0d46"
+    },
+    {
+      "expert": 19,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.19.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2393949752,
+      "bytes": 5898240,
+      "output": "expert-19-1.bin",
+      "sha256": "9afdc76e2623d17234c3b8814f7791fb517a3a8298eb51918051fe478560708b"
+    },
+    {
+      "expert": 19,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.19.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2388051512,
+      "bytes": 5898240,
+      "output": "expert-19-2.bin",
+      "sha256": "cd41b4272ff13470df0b768ba1aa3075f5c42644c5013cb7b72ef7616212c0a0"
+    },
+    {
+      "expert": 19,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.19.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 119971640,
+      "bytes": 368640,
+      "output": "expert-19-3.bin",
+      "sha256": "6a234b19d060b7d1aa10027ee1d09e3e10172c6be4ed1a6590239f97bc1d5c63"
+    },
+    {
+      "expert": 19,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.19.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 120708920,
+      "bytes": 368640,
+      "output": "expert-19-4.bin",
+      "sha256": "ff10aa386f905e5bcce3382c3b914f01e584be096694f792ad47d92876f3f3fc"
+    },
+    {
+      "expert": 19,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.19.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 120340280,
+      "bytes": 368640,
+      "output": "expert-19-5.bin",
+      "sha256": "64eee0c602805c800831015803e873f0c18afaf0b89660d7be617ec648c5c18b"
+    },
+    {
+      "expert": 20,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.20.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2594489912,
+      "bytes": 5898240,
+      "output": "expert-20-0.bin",
+      "sha256": "82c30658bddafa64240100604b129d5ee57de0494dd57559670e27b8a3ef045a"
+    },
+    {
+      "expert": 20,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.20.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2606286392,
+      "bytes": 5898240,
+      "output": "expert-20-1.bin",
+      "sha256": "a04d0b6732e73d8b0d507ebb298d40d8cb1c0bb352a620a71a23aef4e16742f9"
+    },
+    {
+      "expert": 20,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.20.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2600388152,
+      "bytes": 5898240,
+      "output": "expert-20-2.bin",
+      "sha256": "7352c8f7e9973d441819e818e963cff5b703583b676df10daf9a382ee5bd47a0"
+    },
+    {
+      "expert": 20,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.20.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 133242680,
+      "bytes": 368640,
+      "output": "expert-20-3.bin",
+      "sha256": "7269dd4070d38e43ebcd2eca5e9db959d68d5526de153349f858d0538b22238d"
+    },
+    {
+      "expert": 20,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.20.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 133979960,
+      "bytes": 368640,
+      "output": "expert-20-4.bin",
+      "sha256": "12962e35c498c5ca73aaa159ce044ab313ac6b809c0287ef21d94838371f5e03"
+    },
+    {
+      "expert": 20,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.20.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 133611320,
+      "bytes": 368640,
+      "output": "expert-20-5.bin",
+      "sha256": "4ad7a2d8ccbc43f4ffbdfaf47728d4303a0fb2ddc2832446c159f2ee635d43fa"
+    },
+    {
+      "expert": 21,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.21.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2789131832,
+      "bytes": 5898240,
+      "output": "expert-21-0.bin",
+      "sha256": "e922bac164ea9def02e37e30635001b6ac485c420e8a1ced9e79d2dfa681772e"
+    },
+    {
+      "expert": 21,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.21.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2800928312,
+      "bytes": 5898240,
+      "output": "expert-21-1.bin",
+      "sha256": "ce9d419866e6fd811210a36d96eb761cbf74a96c6e38a25029395cd258c88aef"
+    },
+    {
+      "expert": 21,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.21.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2795030072,
+      "bytes": 5898240,
+      "output": "expert-21-2.bin",
+      "sha256": "1a4b015a57d185940309b4c5ca1678703c2747e16aa619139977bb3cb9036492"
+    },
+    {
+      "expert": 21,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.21.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 145407800,
+      "bytes": 368640,
+      "output": "expert-21-3.bin",
+      "sha256": "4b8a7ee410aec6a196b84b5ea2ae630970a6274cc263a258b2d1bc10224f7dba"
+    },
+    {
+      "expert": 21,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.21.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 146145080,
+      "bytes": 368640,
+      "output": "expert-21-4.bin",
+      "sha256": "3b67c91bb0f2b4f71f597ccdce6b5efa78c006843c5801698e81633f676c65db"
+    },
+    {
+      "expert": 21,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.21.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 145776440,
+      "bytes": 368640,
+      "output": "expert-21-5.bin",
+      "sha256": "9b01de15330836d8958b9ce56cfcd679f01291bbb8d5a8d113bfeaaaa673dc21"
+    },
+    {
+      "expert": 22,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.22.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2983773752,
+      "bytes": 5898240,
+      "output": "expert-22-0.bin",
+      "sha256": "b58a8fb5d10c7b4bf1d66e82a7e9ee1e8c371b8df1024c7817816e855483f8eb"
+    },
+    {
+      "expert": 22,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.22.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2995570232,
+      "bytes": 5898240,
+      "output": "expert-22-1.bin",
+      "sha256": "0b410f1c063d8c41711fe17b8659c0cf6b6c5a4adac750e0dd864cef344d9fd9"
+    },
+    {
+      "expert": 22,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.22.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 2989671992,
+      "bytes": 5898240,
+      "output": "expert-22-2.bin",
+      "sha256": "721c017ef91c4e8b810e9caad79259217d0074133ea25ba0f9059203129db4df"
+    },
+    {
+      "expert": 22,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.22.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 157572920,
+      "bytes": 368640,
+      "output": "expert-22-3.bin",
+      "sha256": "d5cc79eef2e33f79f5b7a8762195f6d12151893637eafa73197effc6ab19c28f"
+    },
+    {
+      "expert": 22,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.22.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 158310200,
+      "bytes": 368640,
+      "output": "expert-22-4.bin",
+      "sha256": "8b636832156492f04296f5deec04323c67dff97762dec7c9f3d759107057ae43"
+    },
+    {
+      "expert": 22,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.22.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 157941560,
+      "bytes": 368640,
+      "output": "expert-22-5.bin",
+      "sha256": "fac5e618dbfcfe340f46dafc9c54190cb5b38d6169363f90122517d7a1a63869"
+    },
+    {
+      "expert": 23,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.23.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3178415672,
+      "bytes": 5898240,
+      "output": "expert-23-0.bin",
+      "sha256": "a8230ae39015260b264a918cdb01b9165b02219cac25d61109c5d654b856a2bd"
+    },
+    {
+      "expert": 23,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.23.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3190212152,
+      "bytes": 5898240,
+      "output": "expert-23-1.bin",
+      "sha256": "4e4ce2292daa34a3f22b8020aacefb0f962b36953233a4ee8319b378e814e9cc"
+    },
+    {
+      "expert": 23,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.23.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3184313912,
+      "bytes": 5898240,
+      "output": "expert-23-2.bin",
+      "sha256": "f46169d3cbf64bd1ec31d9f449140b8b2e6ebfacd89ca13c06cd0c3e694885f1"
+    },
+    {
+      "expert": 23,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.23.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 169738040,
+      "bytes": 368640,
+      "output": "expert-23-3.bin",
+      "sha256": "887f41633271b5b2774de114a2c84f627f08d1f1ae0807659b730b1eed114b4d"
+    },
+    {
+      "expert": 23,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.23.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 170475320,
+      "bytes": 368640,
+      "output": "expert-23-4.bin",
+      "sha256": "b7f796d318d8c74557f3c5f792dc5ee41e2a56a22e48a32b869eb431bb787784"
+    },
+    {
+      "expert": 23,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.23.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 170106680,
+      "bytes": 368640,
+      "output": "expert-23-5.bin",
+      "sha256": "8df2319fc74612d668b34988186bee663c87ee3899bcbd0b75a32a262d7767f6"
+    },
+    {
+      "expert": 24,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.24.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3373057592,
+      "bytes": 5898240,
+      "output": "expert-24-0.bin",
+      "sha256": "2fe13370991ae05d12dc05fd663efef66087ad15863033518b98842f3937ab11"
+    },
+    {
+      "expert": 24,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.24.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3384854072,
+      "bytes": 5898240,
+      "output": "expert-24-1.bin",
+      "sha256": "23e5e9f8b8fcea662cd7b0870143279c38eb050f37b1c10b31ceb3b4edbf0d45"
+    },
+    {
+      "expert": 24,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.24.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3378955832,
+      "bytes": 5898240,
+      "output": "expert-24-2.bin",
+      "sha256": "0d20e571f4330402942e24c439b47b89a2e7748ef2fa5fe55a0a70fad56113ea"
+    },
+    {
+      "expert": 24,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.24.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 181903160,
+      "bytes": 368640,
+      "output": "expert-24-3.bin",
+      "sha256": "de805dd825afc1d3f04bb38c4409e049d1d3040d019531c06a2d914a134776cb"
+    },
+    {
+      "expert": 24,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.24.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 182640440,
+      "bytes": 368640,
+      "output": "expert-24-4.bin",
+      "sha256": "f2487a5a64acfd13a6cd40a031d560827edaee5ef44df1b9b05c873ae23e8579"
+    },
+    {
+      "expert": 24,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.24.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 182271800,
+      "bytes": 368640,
+      "output": "expert-24-5.bin",
+      "sha256": "b8bdfee1f66f9df1e56d3fdd6879ca5525d8c6f664ed89149d55c91b55298f4f"
+    },
+    {
+      "expert": 25,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.25.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3567699512,
+      "bytes": 5898240,
+      "output": "expert-25-0.bin",
+      "sha256": "0e55f757942668395bdbe01f2d80ebae3056c0ebfdbf76e148d434b34907fa19"
+    },
+    {
+      "expert": 25,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.25.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3579495992,
+      "bytes": 5898240,
+      "output": "expert-25-1.bin",
+      "sha256": "7e329a32c2e467f1c1930522da00a5b9f8ca2f5a63c9ed445c0e014886d15223"
+    },
+    {
+      "expert": 25,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.25.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3573597752,
+      "bytes": 5898240,
+      "output": "expert-25-2.bin",
+      "sha256": "c83acae62415d110163c7ed7c981ac779c1ed41f8e5439fa80541b6a03111fa2"
+    },
+    {
+      "expert": 25,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.25.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 194068280,
+      "bytes": 368640,
+      "output": "expert-25-3.bin",
+      "sha256": "92d473b0d2ff788145a8ac7bd379dec6c76bb1561ae41f392b07fa8864723a29"
+    },
+    {
+      "expert": 25,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.25.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 194805560,
+      "bytes": 368640,
+      "output": "expert-25-4.bin",
+      "sha256": "5e5ae3e998c00695841aeda34a673a537b0b2b7c0fc2370c81dccc3b24e62f38"
+    },
+    {
+      "expert": 25,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.25.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 194436920,
+      "bytes": 368640,
+      "output": "expert-25-5.bin",
+      "sha256": "139940df91b5e76c928a223f968404b6efd1d793662a0eb35011e7d5d9f861b4"
+    },
+    {
+      "expert": 26,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.26.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3762341432,
+      "bytes": 5898240,
+      "output": "expert-26-0.bin",
+      "sha256": "042954147b672492ffc0cdb65b212d7afbdcc245c36b0b60552c33a4c7e5e706"
+    },
+    {
+      "expert": 26,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.26.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3774137912,
+      "bytes": 5898240,
+      "output": "expert-26-1.bin",
+      "sha256": "f41490bc53ec0339c28568ff2089632b24e197a51262fc050749931a53f59c99"
+    },
+    {
+      "expert": 26,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.26.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3768239672,
+      "bytes": 5898240,
+      "output": "expert-26-2.bin",
+      "sha256": "6fb3d1de709a3cd69fb8f31b4bbacf884dbe9b8e18bb84a982b56ac1002e1e7b"
+    },
+    {
+      "expert": 26,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.26.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 206233400,
+      "bytes": 368640,
+      "output": "expert-26-3.bin",
+      "sha256": "782d3873f402f7f36f0c7db1f2d8169d51e4ba515225ecc30077b522151122a7"
+    },
+    {
+      "expert": 26,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.26.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 206970680,
+      "bytes": 368640,
+      "output": "expert-26-4.bin",
+      "sha256": "5b2594ddf6d133acfde388d36d4af701e96a2881361c65ae8e31a4fc82f33daa"
+    },
+    {
+      "expert": 26,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.26.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 206602040,
+      "bytes": 368640,
+      "output": "expert-26-5.bin",
+      "sha256": "a3e4d104e7c71d9ca74f75141b839fc051d3e30d57defb1f716dee6bc81f30d0"
+    },
+    {
+      "expert": 27,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.27.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3956983352,
+      "bytes": 5898240,
+      "output": "expert-27-0.bin",
+      "sha256": "25695c631d880b1035400b643de3272d47df7145e72443610f3b004ec48a1b27"
+    },
+    {
+      "expert": 27,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.27.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3968779832,
+      "bytes": 5898240,
+      "output": "expert-27-1.bin",
+      "sha256": "ce109e399ce3e96e900f8759abc7a0737781ad14ab7c5f1d3fab3ae58cea10d8"
+    },
+    {
+      "expert": 27,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.27.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 3962881592,
+      "bytes": 5898240,
+      "output": "expert-27-2.bin",
+      "sha256": "3dbfeefc457167e653edd14aaf93a554afb86c5f8fcf0e24648480cb306d240d"
+    },
+    {
+      "expert": 27,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.27.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 218398520,
+      "bytes": 368640,
+      "output": "expert-27-3.bin",
+      "sha256": "36233cc0e066ff338ab3123acce496d2eecc2eddf22afb9882abcde6ae564076"
+    },
+    {
+      "expert": 27,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.27.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 219135800,
+      "bytes": 368640,
+      "output": "expert-27-4.bin",
+      "sha256": "73043c1a5b97fdb701ac9dd0268bd7925ee3e48f1456496b1fafd2ebd165170a"
+    },
+    {
+      "expert": 27,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.27.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 218767160,
+      "bytes": 368640,
+      "output": "expert-27-5.bin",
+      "sha256": "5b7a84bbfc234c536d977159eca7fde26cfd4ce601c6d9e977645054e028c9a7"
+    },
+    {
+      "expert": 28,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.28.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4151625272,
+      "bytes": 5898240,
+      "output": "expert-28-0.bin",
+      "sha256": "2638509554fd3128701724c5a96d88cc3b0cbc6b92612ae94a67c84cf7eb4c3b"
+    },
+    {
+      "expert": 28,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.28.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4163421752,
+      "bytes": 5898240,
+      "output": "expert-28-1.bin",
+      "sha256": "04c01dc8efcd4691b876a72d0326edd37fbb7e178a82eb72a6d770d2d7fa9719"
+    },
+    {
+      "expert": 28,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.28.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4157523512,
+      "bytes": 5898240,
+      "output": "expert-28-2.bin",
+      "sha256": "5464c1f8430988baed9a69d13fa4e8e3d473f039039edd1797fe15836bec924d"
+    },
+    {
+      "expert": 28,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.28.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 230563640,
+      "bytes": 368640,
+      "output": "expert-28-3.bin",
+      "sha256": "87595aa1690a0e7277be2c0980240e29dd24dafbaa99e11ac5844cea634c6a8f"
+    },
+    {
+      "expert": 28,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.28.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 231300920,
+      "bytes": 368640,
+      "output": "expert-28-4.bin",
+      "sha256": "b2245a3e730e6b778a1408e9e1ab34dcad871298e01319a06e417eef5d00324e"
+    },
+    {
+      "expert": 28,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.28.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 230932280,
+      "bytes": 368640,
+      "output": "expert-28-5.bin",
+      "sha256": "4ffb07e1006b4330a59a4f1c26e42b9ddec4103af7033ea7f05247c2c03dffc5"
+    },
+    {
+      "expert": 29,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.29.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4346267192,
+      "bytes": 5898240,
+      "output": "expert-29-0.bin",
+      "sha256": "bdf2df21eca1b2ddd25e8e67a912eba26f9a91ae53c8b9fb0c56f7bb22e0bfe4"
+    },
+    {
+      "expert": 29,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.29.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4358063672,
+      "bytes": 5898240,
+      "output": "expert-29-1.bin",
+      "sha256": "07fe4a18a3c91afd717b39149f25362c4d280e9062e9f4c6c0a4b84f0b0fc0a3"
+    },
+    {
+      "expert": 29,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.29.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4352165432,
+      "bytes": 5898240,
+      "output": "expert-29-2.bin",
+      "sha256": "e2f7a9a8435644721c9734a0f3b7272a35d1fb65f3ec9fbbfe9b48b17d4f831a"
+    },
+    {
+      "expert": 29,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.29.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 242728760,
+      "bytes": 368640,
+      "output": "expert-29-3.bin",
+      "sha256": "916f966c86047a40ebafd1676d0531708188086f3a64a5e14cdf9ac47b096b19"
+    },
+    {
+      "expert": 29,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.29.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 243466040,
+      "bytes": 368640,
+      "output": "expert-29-4.bin",
+      "sha256": "ff5029293be77e5013a54d042e38bdd93a164bcdead454731d6ecfab8d327322"
+    },
+    {
+      "expert": 29,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.29.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 243097400,
+      "bytes": 368640,
+      "output": "expert-29-5.bin",
+      "sha256": "5a78d6960fa17c47e6c52e9c27c1556de2416f4898571d79f26b89dc6b17dd65"
+    },
+    {
+      "expert": 30,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.30.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4558603832,
+      "bytes": 5898240,
+      "output": "expert-30-0.bin",
+      "sha256": "2b50b86674cd4acf40641cfb6321257bfd144259e4c6bf86aa5cd40b77bab520"
+    },
+    {
+      "expert": 30,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.30.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4570400312,
+      "bytes": 5898240,
+      "output": "expert-30-1.bin",
+      "sha256": "59d75cbbbd47752f95a839e166201baae4782e304a91687436c435f5b02aa3b1"
+    },
+    {
+      "expert": 30,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.30.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4564502072,
+      "bytes": 5898240,
+      "output": "expert-30-2.bin",
+      "sha256": "bffdd262989e75f6b8387a929f2c643aa4cc118f38726f40d94dafacf95eb119"
+    },
+    {
+      "expert": 30,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.30.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 255999800,
+      "bytes": 368640,
+      "output": "expert-30-3.bin",
+      "sha256": "510e01fd89118a2cf70b11cc71e74b8858e9809fb7a7d5a892cbaaf66c28de45"
+    },
+    {
+      "expert": 30,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.30.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 256737080,
+      "bytes": 368640,
+      "output": "expert-30-4.bin",
+      "sha256": "d9b619a0169b95c19cb204a805865e60f9e9699e393cac1a8cabfffc29d3e2b1"
+    },
+    {
+      "expert": 30,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.30.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 256368440,
+      "bytes": 368640,
+      "output": "expert-30-5.bin",
+      "sha256": "6945aa68137ac5845e98598a73cdf84e7ababdc1b618dd51045845f5aafc4312"
+    },
+    {
+      "expert": 31,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.31.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4753245752,
+      "bytes": 5898240,
+      "output": "expert-31-0.bin",
+      "sha256": "d3ee6dffeab283b747e0dec67e153679f2e41ed232c9aeb060f4ef8e9f4e0f6b"
+    },
+    {
+      "expert": 31,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.31.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4765042232,
+      "bytes": 5898240,
+      "output": "expert-31-1.bin",
+      "sha256": "fa51c3bb25f22c64dfb997ff4eeb8564d46f1771b9de99a1f2caeb5b1ff3a12f"
+    },
+    {
+      "expert": 31,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.31.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4759143992,
+      "bytes": 5898240,
+      "output": "expert-31-2.bin",
+      "sha256": "434f726498dd5157e5cd0efbb27fe4a09b9a302f360094a28ab0ed95cbebc68d"
+    },
+    {
+      "expert": 31,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.31.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 268164920,
+      "bytes": 368640,
+      "output": "expert-31-3.bin",
+      "sha256": "1b5484748c316920c0d721dbc4fbdc44fd3ebc71ce6231872799752c07ebb302"
+    },
+    {
+      "expert": 31,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.31.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 268902200,
+      "bytes": 368640,
+      "output": "expert-31-4.bin",
+      "sha256": "94bc6aab99a361786863b5f503e11f1f611a6df495436a52d4f1431a0a88ea9f"
+    },
+    {
+      "expert": 31,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.31.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 268533560,
+      "bytes": 368640,
+      "output": "expert-31-5.bin",
+      "sha256": "bd092658e1252a31dab1ce2085ab4f8def88a658877e94652c8ec735160d35e8"
+    },
+    {
+      "expert": 32,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.32.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4947887672,
+      "bytes": 5898240,
+      "output": "expert-32-0.bin",
+      "sha256": "94d3b1d7a95b8f18788c63007dbdad262a1c57cc64a9e01c665a8aec7468e02c"
+    },
+    {
+      "expert": 32,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.32.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4959684152,
+      "bytes": 5898240,
+      "output": "expert-32-1.bin",
+      "sha256": "2a6dbfe95f4b33a84e8e63e12d4603803022196642bd37e6206c96dd834cb15f"
+    },
+    {
+      "expert": 32,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.32.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 4953785912,
+      "bytes": 5898240,
+      "output": "expert-32-2.bin",
+      "sha256": "bd64836ae75a26f78dc0ab49e406bcbdf109a1fdc7a2c99862ce267fb0072f93"
+    },
+    {
+      "expert": 32,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.32.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 280330040,
+      "bytes": 368640,
+      "output": "expert-32-3.bin",
+      "sha256": "bcdd147644ee00c138f7fda9c48326eeabe48a57cd8bd4a7bf8672c42c5b6fde"
+    },
+    {
+      "expert": 32,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.32.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 281067320,
+      "bytes": 368640,
+      "output": "expert-32-4.bin",
+      "sha256": "835744cdf2b95fe84d6e9ed08105b7ea59a6d871387e55607c2861a739681cec"
+    },
+    {
+      "expert": 32,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.32.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 280698680,
+      "bytes": 368640,
+      "output": "expert-32-5.bin",
+      "sha256": "3da4050c17799586db2f6f001010d7bab18536bb69a8353ec9dcb2b938f12641"
+    },
+    {
+      "expert": 33,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.33.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5142529592,
+      "bytes": 5898240,
+      "output": "expert-33-0.bin",
+      "sha256": "719b2f82997ae8e8e7fc6bd764ab6d96ad0788a69dfd498c34390410ff32f613"
+    },
+    {
+      "expert": 33,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.33.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5154326072,
+      "bytes": 5898240,
+      "output": "expert-33-1.bin",
+      "sha256": "1a9e535730b14f0a3cd34d4b9394782b6ac3c8afdc74f9af8405de81be8159e1"
+    },
+    {
+      "expert": 33,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.33.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5148427832,
+      "bytes": 5898240,
+      "output": "expert-33-2.bin",
+      "sha256": "93a46a3223627565f60cfa6f36005b0d3e7ed077b9e97ad1297d6c61bf40f434"
+    },
+    {
+      "expert": 33,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.33.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 292495160,
+      "bytes": 368640,
+      "output": "expert-33-3.bin",
+      "sha256": "6cd13bdee402f1809def390b52d55d13eb1e9f150eff221c07e9c02bed61919b"
+    },
+    {
+      "expert": 33,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.33.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 293232440,
+      "bytes": 368640,
+      "output": "expert-33-4.bin",
+      "sha256": "167086929c363d8cfa5664e82409649ebf7dbdc3803c029d21588afd6831973c"
+    },
+    {
+      "expert": 33,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.33.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 292863800,
+      "bytes": 368640,
+      "output": "expert-33-5.bin",
+      "sha256": "863338342d0eeddc7e3f9d7356a728f142afe8b45f9ade40e9fa6c2be48248ed"
+    },
+    {
+      "expert": 34,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.34.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5337171512,
+      "bytes": 5898240,
+      "output": "expert-34-0.bin",
+      "sha256": "5873ee365adae73f3918fb97afc8b680514a796b8a1b16e1abc8b8ea730dfde1"
+    },
+    {
+      "expert": 34,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.34.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5348967992,
+      "bytes": 5898240,
+      "output": "expert-34-1.bin",
+      "sha256": "d805eee45e8d240fbb92248522c021772cace2dc47bd1318b522a7844ce3e967"
+    },
+    {
+      "expert": 34,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.34.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5343069752,
+      "bytes": 5898240,
+      "output": "expert-34-2.bin",
+      "sha256": "f675e25347afb9a484dbf147674b3bd311b188dc7eb4d8dbc23fd8be9fd72870"
+    },
+    {
+      "expert": 34,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.34.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 304660280,
+      "bytes": 368640,
+      "output": "expert-34-3.bin",
+      "sha256": "07403b6d2be48fbdc340e45abf896bc13f22d71b2055603305d57b91254aadb3"
+    },
+    {
+      "expert": 34,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.34.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 305397560,
+      "bytes": 368640,
+      "output": "expert-34-4.bin",
+      "sha256": "5f35b15a3c61d93bd67c29b74a7cb7b9ad9d9374fbf569d0ef5a7387c7eb807e"
+    },
+    {
+      "expert": 34,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.34.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 305028920,
+      "bytes": 368640,
+      "output": "expert-34-5.bin",
+      "sha256": "ef99cc3bc9dac0d4b3cd0ca6388ca63df30148731e8a3e14b27876b4cf5832d7"
+    },
+    {
+      "expert": 35,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.35.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5531813432,
+      "bytes": 5898240,
+      "output": "expert-35-0.bin",
+      "sha256": "bcf6825df4445f3805ad89ac36bb25b786beaad02efc9aaf0e556212e31c59a3"
+    },
+    {
+      "expert": 35,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.35.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5543609912,
+      "bytes": 5898240,
+      "output": "expert-35-1.bin",
+      "sha256": "0bc88e0e7615d554ea060d3b28f4cecd130871789a9efc9b62bee37f17933fb2"
+    },
+    {
+      "expert": 35,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.35.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5537711672,
+      "bytes": 5898240,
+      "output": "expert-35-2.bin",
+      "sha256": "02af984fd3e888cea7edbb6516d12d74b53ce4393c05cfdfe7c9669040958834"
+    },
+    {
+      "expert": 35,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.35.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 316825400,
+      "bytes": 368640,
+      "output": "expert-35-3.bin",
+      "sha256": "4f9828c8344fd6cc09876a1d6929ab759454eeb22eba4e3f45734d5b4b845a67"
+    },
+    {
+      "expert": 35,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.35.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 317562680,
+      "bytes": 368640,
+      "output": "expert-35-4.bin",
+      "sha256": "726c02c4f6430bdedcebdd2a3e2f6b84036403b596b1f2a7bbc0de6d0d978284"
+    },
+    {
+      "expert": 35,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.35.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 317194040,
+      "bytes": 368640,
+      "output": "expert-35-5.bin",
+      "sha256": "edd47c376d4e255ff46c517b56c25350865e09382897472ed8ca96a840078be5"
+    },
+    {
+      "expert": 36,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.36.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5726455352,
+      "bytes": 5898240,
+      "output": "expert-36-0.bin",
+      "sha256": "cef8d47234cbc824dccdef525b00b2e58f874e1108a03f83211a5b00eac268f9"
+    },
+    {
+      "expert": 36,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.36.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5738251832,
+      "bytes": 5898240,
+      "output": "expert-36-1.bin",
+      "sha256": "47821bf3a186ee6d49984d61cc971f4e568a1d691f48403b1c0aab670dc343fd"
+    },
+    {
+      "expert": 36,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.36.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5732353592,
+      "bytes": 5898240,
+      "output": "expert-36-2.bin",
+      "sha256": "dbe20dc0074a8c009d3166998f3252a8b7553aab3a3dc33e70196a8371c0cba0"
+    },
+    {
+      "expert": 36,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.36.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 328990520,
+      "bytes": 368640,
+      "output": "expert-36-3.bin",
+      "sha256": "4048a4dc2125d05da6999459eccc0409065376bbc51f53ed508702d33815e914"
+    },
+    {
+      "expert": 36,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.36.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 329727800,
+      "bytes": 368640,
+      "output": "expert-36-4.bin",
+      "sha256": "e701ebb91726796e90642118735cd1d467dc2064723546637240aea96df535f9"
+    },
+    {
+      "expert": 36,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.36.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 329359160,
+      "bytes": 368640,
+      "output": "expert-36-5.bin",
+      "sha256": "5767a2ef75456be7ff6636f9b23ede85a087da482abfbfac0345f1e2a5cc34b9"
+    },
+    {
+      "expert": 37,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.37.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5921097272,
+      "bytes": 5898240,
+      "output": "expert-37-0.bin",
+      "sha256": "75cabdfd28ac2c29125864a44d9ae30ed0630c44a9cb201a6027163fff470d5d"
+    },
+    {
+      "expert": 37,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.37.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5932893752,
+      "bytes": 5898240,
+      "output": "expert-37-1.bin",
+      "sha256": "9ed57541de2ee0371bd611e4af024caa6df71a5752c8860d63b88b054d66a30b"
+    },
+    {
+      "expert": 37,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.37.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 5926995512,
+      "bytes": 5898240,
+      "output": "expert-37-2.bin",
+      "sha256": "3ab458102b2d3e9a72d5b56f96c6e08b765aa90c0f772dead1fe6e7c9e458af8"
+    },
+    {
+      "expert": 37,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.37.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 341155640,
+      "bytes": 368640,
+      "output": "expert-37-3.bin",
+      "sha256": "7731df9e360f84f1425ddfe94fb6947f4d9e9f33a50207db56b8972fe06c8cac"
+    },
+    {
+      "expert": 37,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.37.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 341892920,
+      "bytes": 368640,
+      "output": "expert-37-4.bin",
+      "sha256": "21f1876e41f5823bb0866d93c5017c319585dd15cac55e7f99e3aaf475238ebe"
+    },
+    {
+      "expert": 37,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.37.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 341524280,
+      "bytes": 368640,
+      "output": "expert-37-5.bin",
+      "sha256": "5b99c149a57069c3fca982d87cfd2074b0305e02d93f263fb08fb8f53e4a3f99"
+    },
+    {
+      "expert": 38,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.38.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6115739192,
+      "bytes": 5898240,
+      "output": "expert-38-0.bin",
+      "sha256": "6f4fcfa3b628606a88a6caaab4d4be070b359e517b0390becb41ca41bd190321"
+    },
+    {
+      "expert": 38,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.38.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6127535672,
+      "bytes": 5898240,
+      "output": "expert-38-1.bin",
+      "sha256": "9ce1333942f2bbf434b9d6ae0520937249759782f26aa166d017fedc389fc54c"
+    },
+    {
+      "expert": 38,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.38.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6121637432,
+      "bytes": 5898240,
+      "output": "expert-38-2.bin",
+      "sha256": "5b5fc598c4022b0943c4fc33bd06e74505e27a0c68082e066cfe066ecff21a0c"
+    },
+    {
+      "expert": 38,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.38.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 353320760,
+      "bytes": 368640,
+      "output": "expert-38-3.bin",
+      "sha256": "ff462884a0df9cbd39279c077723bcc1d53441c1e159f56a9ec1e2600e9de684"
+    },
+    {
+      "expert": 38,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.38.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 354058040,
+      "bytes": 368640,
+      "output": "expert-38-4.bin",
+      "sha256": "56acf1d2db9860c808d6788984f5050bc324808e0cbda6f018dea6ae8dfe9a55"
+    },
+    {
+      "expert": 38,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.38.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 353689400,
+      "bytes": 368640,
+      "output": "expert-38-5.bin",
+      "sha256": "0aa944836e38599a57cb87349cdd632e411e1be27512298dcbd447aa8d55abf0"
+    },
+    {
+      "expert": 39,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.39.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6204212792,
+      "bytes": 5898240,
+      "output": "expert-39-0.bin",
+      "sha256": "acb940174865bc14bdad12fa13b834e2cc50398322fb406f95fa310264e106b6"
+    },
+    {
+      "expert": 39,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.39.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6216009272,
+      "bytes": 5898240,
+      "output": "expert-39-1.bin",
+      "sha256": "e13d7a7ab0cc7f6116daab8ab1b6d1b47256434e87785a544995db344312389d"
+    },
+    {
+      "expert": 39,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.39.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6210111032,
+      "bytes": 5898240,
+      "output": "expert-39-2.bin",
+      "sha256": "6c9581f044f170984300d9516785fb25e7f8972e9ed018ada021ec547ff6727e"
+    },
+    {
+      "expert": 39,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.39.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 358850360,
+      "bytes": 368640,
+      "output": "expert-39-3.bin",
+      "sha256": "e0f98e5c36853686ea64b9a6905846077d008bcacaea2ee49ce32cefcb299dd7"
+    },
+    {
+      "expert": 39,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.39.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 359587640,
+      "bytes": 368640,
+      "output": "expert-39-4.bin",
+      "sha256": "ffba873da5fd9a1aed0fd0e663e8fef00c810dd8ae399d730af5f52782398913"
+    },
+    {
+      "expert": 39,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.39.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 359219000,
+      "bytes": 368640,
+      "output": "expert-39-5.bin",
+      "sha256": "e3d777ee1b7d67dc02ab7d4f622e6672de4f4d714e8b2cc5d7e5b681a9d1878e"
+    },
+    {
+      "expert": 40,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.40.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6239602232,
+      "bytes": 5898240,
+      "output": "expert-40-0.bin",
+      "sha256": "488dc41cbac97958a9e00c13aaa9acfb3fc897ee5e096a4ca0d37addfbeccdee"
+    },
+    {
+      "expert": 40,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.40.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6251398712,
+      "bytes": 5898240,
+      "output": "expert-40-1.bin",
+      "sha256": "42b228ba9541710f05940b2b56256ce4d90bd6e3412425d35b112da0adbcbff1"
+    },
+    {
+      "expert": 40,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.40.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6245500472,
+      "bytes": 5898240,
+      "output": "expert-40-2.bin",
+      "sha256": "1f65dae5633d5df79f92a769ab76a71aaf38bfffb4745bcdbc2eaae57e8ca91a"
+    },
+    {
+      "expert": 40,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.40.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 361062200,
+      "bytes": 368640,
+      "output": "expert-40-3.bin",
+      "sha256": "67fd5944424f4058225dd8deb715516190f15ea4d2f037d57f634369ea822021"
+    },
+    {
+      "expert": 40,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.40.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 361799480,
+      "bytes": 368640,
+      "output": "expert-40-4.bin",
+      "sha256": "809780ddbefc1d77e005a6ebfa520fd90d37c8ea3c33c788b0ec90a5b8fc37f0"
+    },
+    {
+      "expert": 40,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.40.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 361430840,
+      "bytes": 368640,
+      "output": "expert-40-5.bin",
+      "sha256": "40301024b447035dbb87eeb7ce2c69334bbf027be74e7f38d5faba4d4a023bad"
+    },
+    {
+      "expert": 41,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.41.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6257296952,
+      "bytes": 5898240,
+      "output": "expert-41-0.bin",
+      "sha256": "2309e5e3f3439edbdaf5623d36bbf588ea047e32a77c7484d3cff0cd67b1862d"
+    },
+    {
+      "expert": 41,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.41.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6269093432,
+      "bytes": 5898240,
+      "output": "expert-41-1.bin",
+      "sha256": "adf86705aeabb05814e1f5fb115d57881afb2c7ca17c2b1ea42d9c4222c90465"
+    },
+    {
+      "expert": 41,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.41.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6263195192,
+      "bytes": 5898240,
+      "output": "expert-41-2.bin",
+      "sha256": "f0317f370b3f2d3621acd428a5bae5f862aa67e2f79e10bd1d8574f510626ba1"
+    },
+    {
+      "expert": 41,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.41.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 362168120,
+      "bytes": 368640,
+      "output": "expert-41-3.bin",
+      "sha256": "53aa1b16c2d3495071a44ea5a6277cefc03d0d7f0998021a70f153da1b6eeec8"
+    },
+    {
+      "expert": 41,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.41.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 362905400,
+      "bytes": 368640,
+      "output": "expert-41-4.bin",
+      "sha256": "61644b7c8019b075e84861f0eb1c839344e81ed438e133ebe5bba9fe8e5fc58d"
+    },
+    {
+      "expert": 41,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.41.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 362536760,
+      "bytes": 368640,
+      "output": "expert-41-5.bin",
+      "sha256": "ccfd7afb88695882acd6910b59f96d7cf484e9bb6456e64989f79201a6656797"
+    },
+    {
+      "expert": 42,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.42.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6274991672,
+      "bytes": 5898240,
+      "output": "expert-42-0.bin",
+      "sha256": "13f129257d714f179ccc78ea2f0dff6602a8978c75ea21382cea00aa6ba2460d"
+    },
+    {
+      "expert": 42,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.42.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6286788152,
+      "bytes": 5898240,
+      "output": "expert-42-1.bin",
+      "sha256": "18654c5800ec66da43f9a92b86eee811e6507b9daf228434d66339f631022c0a"
+    },
+    {
+      "expert": 42,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.42.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6280889912,
+      "bytes": 5898240,
+      "output": "expert-42-2.bin",
+      "sha256": "c8384c2c7e334dfb5c5387346273d295d921a123a113638b9fe470d8c96d954e"
+    },
+    {
+      "expert": 42,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.42.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 363274040,
+      "bytes": 368640,
+      "output": "expert-42-3.bin",
+      "sha256": "40a91b520f5e8dbf7789d837a1496f2a70ba8a66784bdf1768a6b87d7b3b13a9"
+    },
+    {
+      "expert": 42,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.42.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 364011320,
+      "bytes": 368640,
+      "output": "expert-42-4.bin",
+      "sha256": "2ccff26144f5da5723cb4911acd7a93896584787fb3945099dd4ced2b05fa2b4"
+    },
+    {
+      "expert": 42,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.42.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 363642680,
+      "bytes": 368640,
+      "output": "expert-42-5.bin",
+      "sha256": "175f37aa5e8ff763d215148ccd8b37e7cb8e356249d8c442cb9afbad1077d391"
+    },
+    {
+      "expert": 43,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.43.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6292686392,
+      "bytes": 5898240,
+      "output": "expert-43-0.bin",
+      "sha256": "0eeb2f7ff8106a553d653816c14527d80154011f4f27a4d5ab1c007473892ef6"
+    },
+    {
+      "expert": 43,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.43.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6304482872,
+      "bytes": 5898240,
+      "output": "expert-43-1.bin",
+      "sha256": "c315a8bbbb0be76aafd5dd14304c353877d4e799b47555c7a3d8896cf28050b4"
+    },
+    {
+      "expert": 43,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.43.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6298584632,
+      "bytes": 5898240,
+      "output": "expert-43-2.bin",
+      "sha256": "451262965383d853bfa7a435eda8896ddfc9785e9773526526d24a8bec82f10b"
+    },
+    {
+      "expert": 43,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.43.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 364379960,
+      "bytes": 368640,
+      "output": "expert-43-3.bin",
+      "sha256": "7c8ae0fc3e3151b2c68cd5f7170f4f29ef18e3535d589f062882b61d592eb601"
+    },
+    {
+      "expert": 43,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.43.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 365117240,
+      "bytes": 368640,
+      "output": "expert-43-4.bin",
+      "sha256": "89f2a546297977d2ad2a88eacccbb3f828ba519f497e2f9d4882a9f8c6400fe0"
+    },
+    {
+      "expert": 43,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.43.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 364748600,
+      "bytes": 368640,
+      "output": "expert-43-5.bin",
+      "sha256": "0433ad3b9b967ec234952d5451b25617ad7dbc8fc546092b83191736d81ed939"
+    },
+    {
+      "expert": 44,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.44.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6310381112,
+      "bytes": 5898240,
+      "output": "expert-44-0.bin",
+      "sha256": "847ce722ecec4098375439d629f744fd570245f02117ef9d6d4f2f42922f009b"
+    },
+    {
+      "expert": 44,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.44.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6322177592,
+      "bytes": 5898240,
+      "output": "expert-44-1.bin",
+      "sha256": "f1715f4bdc0ee5aa294e3153270525d76746db4d29afde085868db4010705ac6"
+    },
+    {
+      "expert": 44,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.44.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6316279352,
+      "bytes": 5898240,
+      "output": "expert-44-2.bin",
+      "sha256": "38aa272455945003cc5311bdd2a60273a69a49a5f96ae8dedcbf4e548b8505b5"
+    },
+    {
+      "expert": 44,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.44.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 365485880,
+      "bytes": 368640,
+      "output": "expert-44-3.bin",
+      "sha256": "25a565ef22a7bf30559e2e0b82a1af387beb4922cd5847fdf2ecd7a14cbee4a9"
+    },
+    {
+      "expert": 44,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.44.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 366223160,
+      "bytes": 368640,
+      "output": "expert-44-4.bin",
+      "sha256": "269ab7300cfd10b9ae70d1fa59fc191c35d2cec233763abf08d9d63b1a1c163a"
+    },
+    {
+      "expert": 44,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.44.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 365854520,
+      "bytes": 368640,
+      "output": "expert-44-5.bin",
+      "sha256": "bdacb532150e43e298e030463b8afae145bc1ffd915f7d7d40c5f9d66fa19185"
+    },
+    {
+      "expert": 45,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.45.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6328075832,
+      "bytes": 5898240,
+      "output": "expert-45-0.bin",
+      "sha256": "9624dc0ad0e37d28a2d9c8ae0e6c11c34b45b0bc86d72bf259bfb26ffdbf7eba"
+    },
+    {
+      "expert": 45,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.45.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6339872312,
+      "bytes": 5898240,
+      "output": "expert-45-1.bin",
+      "sha256": "e60499ab5c241e8b837f2c5c50bf77ecab5c00274cd65964f1a365b81ace9da8"
+    },
+    {
+      "expert": 45,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.45.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6333974072,
+      "bytes": 5898240,
+      "output": "expert-45-2.bin",
+      "sha256": "f08cdf8cb3c25d712951d2025f91b78fb9643fe9778d856b3886764043d69a18"
+    },
+    {
+      "expert": 45,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.45.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 366591800,
+      "bytes": 368640,
+      "output": "expert-45-3.bin",
+      "sha256": "63bcc627f73b7a82bd8aa96488938f5b8f0f6079c899f403fd287f096eb66cdb"
+    },
+    {
+      "expert": 45,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.45.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 367329080,
+      "bytes": 368640,
+      "output": "expert-45-4.bin",
+      "sha256": "45b554c49d7cdf0ca94a35589631294b0bc0b187b713238fd4c4a42c3250078e"
+    },
+    {
+      "expert": 45,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.45.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 366960440,
+      "bytes": 368640,
+      "output": "expert-45-5.bin",
+      "sha256": "fc747796144d4d688534904a62fa87b6b9198c80f63d61aeab2cac504e4cc832"
+    },
+    {
+      "expert": 46,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.46.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6345770552,
+      "bytes": 5898240,
+      "output": "expert-46-0.bin",
+      "sha256": "011d868707686b34b413c153883f00cd11243ce249ed0b4f51aa0c5ca1af726a"
+    },
+    {
+      "expert": 46,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.46.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6357567032,
+      "bytes": 5898240,
+      "output": "expert-46-1.bin",
+      "sha256": "cff9c9e4f1e395b9301b5cdb4815accd048286b7e3108f0488851023a8cd69f0"
+    },
+    {
+      "expert": 46,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.46.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6351668792,
+      "bytes": 5898240,
+      "output": "expert-46-2.bin",
+      "sha256": "517d0c6283161bb1057d9985375b4e6d7232955c4e7972d6c5ab7ee83b31bcee"
+    },
+    {
+      "expert": 46,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.46.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 367697720,
+      "bytes": 368640,
+      "output": "expert-46-3.bin",
+      "sha256": "e1fc487ba6de0aa894eeb851ac753d5e8aed59b5fb3af9890fa1ac84669917a0"
+    },
+    {
+      "expert": 46,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.46.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 368435000,
+      "bytes": 368640,
+      "output": "expert-46-4.bin",
+      "sha256": "184a23c1bae810761410d0444a77d666a1215e0f505e7c96c2533d62c0209f3f"
+    },
+    {
+      "expert": 46,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.46.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 368066360,
+      "bytes": 368640,
+      "output": "expert-46-5.bin",
+      "sha256": "d32c87d5a53c4c48ef9e0025aa4e69421463cf5354572159952224163c4c2da0"
+    },
+    {
+      "expert": 47,
+      "slot": 0,
+      "tensor": "layers.0.ffn.experts.47.w1.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6363465272,
+      "bytes": 5898240,
+      "output": "expert-47-0.bin",
+      "sha256": "adbaf3a0e061c4b77980db617aca26af1f3fa4618649756c4961a45ff694bda3"
+    },
+    {
+      "expert": 47,
+      "slot": 1,
+      "tensor": "layers.0.ffn.experts.47.w3.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6375261752,
+      "bytes": 5898240,
+      "output": "expert-47-1.bin",
+      "sha256": "c3e5fd1c960eb9ae7b646db501ad28108ae0babd596cac0f288c36d54bec33e2"
+    },
+    {
+      "expert": 47,
+      "slot": 2,
+      "tensor": "layers.0.ffn.experts.47.w2.weight",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 6369363512,
+      "bytes": 5898240,
+      "output": "expert-47-2.bin",
+      "sha256": "1e9f1affb3b761066e0121aed9d9ab48a637a939caa51485a9e5e80bb9e87ae1"
+    },
+    {
+      "expert": 47,
+      "slot": 3,
+      "tensor": "layers.0.ffn.experts.47.w1.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 368803640,
+      "bytes": 368640,
+      "output": "expert-47-3.bin",
+      "sha256": "dae0bec596288d6b028dcb53c1908c19f910b0cbc90746b6f028541592792a8a"
+    },
+    {
+      "expert": 47,
+      "slot": 4,
+      "tensor": "layers.0.ffn.experts.47.w3.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 369540920,
+      "bytes": 368640,
+      "output": "expert-47-4.bin",
+      "sha256": "5980e7e63cc1b75c28d55b42dfcadfb4a2a85eda6fed102e4879a1df38676a94"
+    },
+    {
+      "expert": 47,
+      "slot": 5,
+      "tensor": "layers.0.ffn.experts.47.w2.scale",
+      "source": "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017/model-00003-of-00048.safetensors",
+      "offset": 369172280,
+      "bytes": 368640,
+      "output": "expert-47-5.bin",
+      "sha256": "cb5aa9134f26cc5fba18304f71a796ba0cb21ee06df8fb169ca2e083faa19574"
+    }
+  ]
+}
