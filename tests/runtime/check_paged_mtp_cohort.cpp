@@ -127,7 +127,8 @@ int main() {
         assert(layout.merged>=layout.images+12*bytes);
     }
     DeepSeek4Weights unadmitted;
-    assert(unadmitted.admitted_cohort_rows==0 && unadmitted.admitted_cohort_context==0);
+    assert(unadmitted.admitted_cohort_rows==0 && unadmitted.admitted_cohort_context==0 &&
+        unadmitted.admitted_cohort_min_context==0);
     { Fixture f;
       const auto owners=plan_paged_mtp_cohort_owners(f.cache,4,16,8,64);
       assert(owners.slot_rollback_payload==DeepSeek4PagedMtpRollback::required_bytes(f.cache,3));

@@ -26,4 +26,7 @@ struct PagedVerifierWorkingSet {
 };
 PagedVerifierWorkingSet size_paged_verifier_working_set(PreparedModelDescriptors &,
                                                        ggml_backend_buffer_type_t);
+PagedVerifierWorkingSet size_paged_verifier_working_set(PreparedModelDescriptors &,
+                                                       ggml_backend_buffer_type_t,
+                                                       bool preserve_concurrent_captures);
 } // namespace luce::common

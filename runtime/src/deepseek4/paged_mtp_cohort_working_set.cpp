@@ -3,6 +3,7 @@
 #include "deepseek4_internal.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_mtp_cohort_graph_inputs.h"
+#include "paged_mtp_target_memory.h"
 #include "paged_engram_worker.h"
 #include "mtp_kernel_scratch_accumulator.h"
 #include "startup_workspace_plan.h"
@@ -105,6 +106,8 @@ PagedMtpCohortWorkingSet size_paged_mtp_cohort_working_set(
             }
         };
         for(size_t count=1;count<=4;++count)enumerate(0,count);
+        if(result.topology_families!=3108)
+            throw std::logic_error("incomplete cohort width/phase/policy enumeration");
         size_t layer_history=0,ratio_history=0;std::set<uint32_t> ratios;
         for(auto ratio:w.compress_ratios) {
             const size_t history=ratio?(maximum_context-1)/ratio:0;
@@ -116,12 +119,15 @@ PagedMtpCohortWorkingSet size_paged_mtp_cohort_working_set(
         result.local_history_capacity=mul(8*12,add(mul(2,layer_history),ratio_history));
         result.graph_temporaries=add(result.graph_temporaries,mul(2*sizeof(int32_t)*12,mul(layers,w.n_indexer_top_k)));
         upload.gather=luce::deepseek4::workspace_align(upload.gather,262144);
-        upload.reader_bytes=upload.keys?DeepSeek4EngramReadScratch::required_bytes(12,2,24):0;
+        // The actual worker uses its existing five-token reader. A cohort
+        // performs independent chronological one-row reads across slots; a
+        // same-slot whole read has at most three rows.
+        upload.reader_bytes=upload.keys?DeepSeek4EngramReadScratch::required_bytes(5,2,24):0;
         result.upload=page(upload.bytes());result.upload_replacement_overlap=result.upload;
         // Charge the optional early seed even when disabled: the runtime can
         // retain this independent owner while a complete cohort reader exists.
         if(upload.keys) {NumericUploadLayout seed;seed.keys=2*6*24*256;
-            seed.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(12,2,24);
+            seed.reader_bytes=DeepSeek4EngramReadScratch::required_bytes(5,2,24);
             result.mandatory_bytes=page(seed.bytes());}
         const size_t controls=add(mul(2,max_nodes),add(mul(16*12,layers),128));
         result.control_capacity=add(mul(controls,64),mul(12,cache.plan.physical_blocks));

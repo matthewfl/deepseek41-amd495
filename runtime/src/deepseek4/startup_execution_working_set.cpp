@@ -14,8 +14,14 @@
 #include <stdexcept>
 namespace luce::common {
 StartupExecutionWorkingSet size_startup_execution_working_set(
-        PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
+        PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
         ggml_backend_buffer_type_t buft, int maximum_prefill_rows) {
+    return size_startup_execution_working_set(target,draft,buft,maximum_prefill_rows,false);
+}
+StartupExecutionWorkingSet size_startup_execution_working_set(
+        PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
+        ggml_backend_buffer_type_t buft, int maximum_prefill_rows,
+        bool preserve_concurrent_captures) {
     StartupExecutionWorkingSet result;
     try {
         using luce::deepseek4::workspace_add;
@@ -50,7 +56,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
-        const auto verifier = size_paged_verifier_working_set(target, buft);
+        const auto verifier = size_paged_verifier_working_set(target, buft,preserve_concurrent_captures);
         if (!verifier.supported)
             throw std::runtime_error("verifier working set: " + verifier.reason);
         const auto mtp = size_mtp_graph_working_set(prepared_draft, w.output, buft,
@@ -103,7 +109,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
         ggml_backend_buffer_type_t buft) {
-    auto result=size_startup_execution_working_set(target,draft,buft,128);
+    auto result=size_startup_execution_working_set(target,draft,buft,512,true);
     if(!result.complete)return result;
     try {
         using luce::deepseek4::workspace_add;

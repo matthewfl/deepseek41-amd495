@@ -8821,6 +8821,11 @@ deepseek4_size_paged_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache
 
 PagedVerifierWorkingSet size_paged_verifier_working_set(
         PreparedModelDescriptors &descriptors, ggml_backend_buffer_type_t buft) {
+    return size_paged_verifier_working_set(descriptors,buft,false);
+}
+PagedVerifierWorkingSet size_paged_verifier_working_set(
+        PreparedModelDescriptors &descriptors, ggml_backend_buffer_type_t buft,
+        bool preserve_concurrent_captures) {
     PagedVerifierWorkingSet result;
     try {
 #if !defined(__GLIBCXX__) || !defined(__GLIBC__) || _GLIBCXX_RELEASE != 16 || __GLIBC__ != 2 || __GLIBC_MINOR__ != 44
@@ -8884,7 +8889,7 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
                     for (int max_history = 0; max_history != 2; ++max_history) {
                         auto inputs = base;
                         inputs.bucket_history = false;
-                        if (concurrent) inputs.capture_layers.clear();
+                        if (concurrent && !preserve_concurrent_captures) inputs.capture_layers.clear();
                         std::vector<int32_t> slots(size_t(q), 0);
                         std::vector<int64_t> positions(static_cast<size_t>(q), static_cast<int64_t>(start));
                         std::vector<int32_t> tables(size_t(q) * cache.plan.max_blocks_per_sequence);

@@ -75,8 +75,14 @@ int main(int argc, char **argv) {
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
         if (argc >= 4) {
-            const bool cohort128 = argc == 5 && std::string(argv[4]) == "--startup-four-cohort-128-metadata";
-            const bool four128 = cohort128 || (argc == 5 && std::string(argv[4]) == "--startup-four-128-metadata");
+            const bool cohort128 = argc == 5 && (std::string(argv[4]) == "--startup-four-cohort-metadata" ||
+                std::string(argv[4]) == "--startup-four-cohort-128-metadata");
+            const bool capture256 = argc == 5 && std::string(argv[4]) == "--startup-four-capture256-metadata";
+            const bool capture512 = argc == 5 && std::string(argv[4]) == "--startup-four-capture512-metadata";
+            const bool ar_capture128 = capture256 || capture512 ||
+                (argc == 5 && std::string(argv[4]) == "--startup-four-capture128-metadata");
+            const bool four128 = cohort128 || ar_capture128 || (argc == 5 && std::string(argv[4]) == "--startup-four-128-metadata");
+            const int selected_prefill_rows = cohort128 || capture512 ? 512 : capture256 ? 256 : four128 ? 128 : 4096;
             const bool four = four128 || (argc == 5 && std::string(argv[4]) == "--startup-four-metadata");
             const bool startup = four || (argc == 5 && std::string(argv[4]) == "--startup-hip");
             const bool hip = !four && argc == 5 && (std::string(argv[4]) == "--hip" || startup);
@@ -138,7 +144,7 @@ int main(int argc, char **argv) {
             report("hidden logits", estimate.hidden_logits.kernel_scratch);
             if (startup) {
                 const auto plan = cohort128 ? size_startup_cohort_execution_working_set(*target,*owner,buft) :
-                    size_startup_execution_working_set(*target, *owner, buft, four128 ? 128 : 4096);
+                    size_startup_execution_working_set(*target, *owner, buft, selected_prefill_rows,ar_capture128);
                 std::printf("Startup: complete=%d reason=%s floor=%llu pool=%llu prefill_rows=%d "
                             "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
                             "shared_hc=%llu verifier=%llu mtp=%llu engram=%llu opaque=%llu replay_opaque=%llu\n",
@@ -219,16 +225,19 @@ int main(int argc, char **argv) {
                             (unsigned long long)cohort_workspace.retained_serial_round_slack);
                         std::printf("Cohort fixed: mtp_workspace=%llu legacy_execution=%llu "
                             "projected_workspace_with_serial_verifier=%llu full_baseline=%llu minimum_layer=%llu "
-                            "owner_complete=1 wide_graph_complete=0 production_admission=0\n",
+                            "owner_complete=1 wide_graph_complete=%d production_admission=0\n",
                             (unsigned long long)cohort_workspace.workspace.mtp_workspace,
                             (unsigned long long)cohort_workspace.workspace.execution,
                             (unsigned long long)projection, (unsigned long long)baseline,
-                            (unsigned long long)minimum_layer);
+                            (unsigned long long)minimum_layer,int(plan.cohort_rows==12));
                         assert(!cohort_workspace.workspace.derived_execution_complete);
                     }
                 }
                 std::fflush(stdout);
-                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == (four128 ? 128u : 4096u));
+                if(cohort128 && plan.complete)assert(plan.cohort_rows==12 &&
+                    plan.cohort_min_context==131072 && plan.cohort_max_context==139264 &&
+                    plan.cohort_topology_families==3108);
+                assert(plan.complete && plan.reason.empty() && plan.maximum_prefill_rows == selected_prefill_rows);
                 assert(plan.execution_floor == plan.kernel_pool_bytes + plan.prefill_native +
                     plan.prefill_host + plan.prefill_metadata + plan.shared_hc + plan.verifier +
                     plan.mtp + plan.engram_immutable + plan.opaque_platform + plan.opaque_replay);

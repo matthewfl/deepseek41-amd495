@@ -25,6 +25,9 @@ struct StartupExecutionWorkingSet {
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t, int maximum_prefill_rows = 4096);
+StartupExecutionWorkingSet size_startup_execution_working_set(
+    PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
+    ggml_backend_buffer_type_t, int maximum_prefill_rows, bool preserve_concurrent_captures);
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t);
