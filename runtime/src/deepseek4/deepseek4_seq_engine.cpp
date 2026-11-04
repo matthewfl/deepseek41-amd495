@@ -56,9 +56,8 @@ struct DeepSeek4SeqEngine::MtpSlot {
 void DeepSeek4SeqEngine::reclaim_feature_headroom(size_t allocation_bytes) {
     const auto watermark=b_.w_.admitted_paged_feature_headroom;
     if (!adaptive_paged_ || !watermark) return;
-    const auto required=std::max<uint64_t>(watermark,allocation_bytes);
-    if(required>SIZE_MAX || !deepseek4_make_room_paged_gathered(
-            b_.w_,b_.paged_cache_,size_t(required))) throw std::bad_alloc();
+    if(!deepseek4_make_room_paged_gathered(
+            b_.w_,b_.paged_cache_,allocation_bytes)) throw std::bad_alloc();
 }
 
 bool DeepSeek4SeqEngine::mtp_configured() const {
@@ -70,7 +69,8 @@ DeepSeek4SeqEngine::MtpSlot &DeepSeek4SeqEngine::ensure_mtp_slot(const StepInput
     auto & slot = slots_.slot(input.slot);
     const auto capture = paged_target_capture_plan();
     if (!state) {
-        reclaim_feature_headroom();
+        reclaim_feature_headroom(paged_feature_product(paged_feature_product(
+            capture.window_rows,capture.layer_ids.size()*size_t(b_.w_.n_embd)),sizeof(float)));
         if (!cohort && !mtp_round_scratch_)
             mtp_round_scratch_ = allocate_paged_feature_owner(b_.backend_,
                 b_.w_.adaptive_runtime->owner_metadata_pool(),
@@ -1195,7 +1195,8 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             auto &tail = target_features_.at(size_t(slot));
             auto &window = target_windows_.at(size_t(slot));
             if (!window.owner) {
-                reclaim_feature_headroom();
+                reclaim_feature_headroom(paged_feature_product(paged_feature_product(
+                    feature_plan.window_rows,captured.columns),sizeof(float)));
                 window = allocate_paged_target_feature_window(
                     b_.backend_, b_.w_.adaptive_runtime->owner_metadata_pool(),
                     feature_plan.window_rows, captured.columns);

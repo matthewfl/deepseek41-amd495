@@ -147,7 +147,11 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
     try {
         if (position != ticket.checkpoint.tokens || position > sequence.cur_pos)
             throw std::logic_error("paged prefix capture missed its exact boundary");
-        reclaim_feature_headroom();
+        const auto capture_plan=paged_target_capture_plan();
+        const auto capture_bytes=capture_plan.layer_ids.empty()?0:paged_feature_product(
+            paged_feature_product(capture_plan.window_rows,
+                capture_plan.layer_ids.size()*size_t(b_.w_.n_embd)),sizeof(float));
+        reclaim_feature_headroom(capture_bytes);
         auto pool = b_.w_.adaptive_runtime->owner_metadata_pool();
         auto payload = pinned_shared_owner<PrefixPayload>(pool, pool->resource());
         payload->state_bytes = deepseek4_paged_prefix_state_bytes(b_.paged_cache_);
