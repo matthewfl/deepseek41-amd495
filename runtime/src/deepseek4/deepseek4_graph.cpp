@@ -1,4 +1,5 @@
 #include "mxfp8_hilo_projection.h"
+#include "column_projection.h"
 #include "startup_execution_profile.h"
 #include "paged_attention_mask.h"
 #include "paged_indexer_mask.h"
@@ -2445,42 +2446,17 @@ static Ds4RopeParams ds4_rope_params(const DeepSeek4Weights & w, int ratio) {
 // column up to sixteen columns and reads the weights once, and narrow F16
 // weights stay exact on MMVF through eight columns. Higher tensor axes
 // (output-projection groups) stay intact.
-static int ds4_projection_part_columns(const ggml_tensor * weights, int columns) {
-    if (columns <= 0) return 0;
-    if (weights->type == GGML_TYPE_Q4_0_ROCMFP4_FAST) return std::max(columns, 16);
-    // Native MXFP8 reuses each decoded weight across up to eight F32 input
-    // columns with the same per-column FMA/reduction order as q1. Splitting
-    // q5 into 4+1 rereads the complete matrix and bypasses its tuned q5 path.
-    if (weights->type == GGML_TYPE_F16 || weights->type == GGML_TYPE_MXFP8)
-        return std::max(columns, 8);
-    return columns;
-}
-
 static ggml_tensor * ds4_mul_mat_columns(
         ggml_context * ctx, ggml_tensor * weights, ggml_tensor * input,
         int columns) {
-    columns = ds4_projection_part_columns(weights, columns);
-    if (columns <= 0 || input->ne[1] <= columns) {
-        return ggml_mul_mat(ctx, weights, input);
-    }
-    ggml_tensor * result = nullptr;
-    for (int64_t first = 0; first < input->ne[1]; first += columns) {
-        const int64_t count = std::min<int64_t>(columns, input->ne[1] - first);
-        ggml_tensor * part = ggml_view_4d(
-            ctx, input, input->ne[0], count, input->ne[2], input->ne[3],
-            input->nb[1], input->nb[2], input->nb[3],
-            (size_t)first * input->nb[1]);
-        ggml_tensor * projected = ggml_mul_mat(ctx, weights, part);
-        result = result ? ggml_concat(ctx, result, projected, 1) : projected;
-    }
-    return result;
+    return build_column_projection(ctx,weights,input,columns);
 }
 
 static ggml_tensor *ds4_try_cohort_hilo(ggml_context *ctx, const DeepSeek4Weights &w,
         ggml_tensor *weight, ggml_tensor *input, int role, bool typed_cohort) {
     return luce::deepseek4::build_admitted_mxfp8_hilo_projection(ctx, weight, input, role,
         w.mxfp8_hilo_weight_owner, w.mxfp8_hilo_receipts, typed_cohort,
-        w.admitted_cohort_mxfp8_hilo);
+        w.admitted_cohort_mxfp8_hilo && w.admitted_cohort_mxfp8_hilo_allocation);
 }
 
 // Q/KV projections and their tail RoPE are independent per token. A paged
@@ -11674,6 +11650,7 @@ static bool ds4_paged_gathered_step_impl(
     if(cohort) {
         key.push_back(0x434f484f5254LL);
         key.push_back(w.admitted_cohort_mxfp8_hilo);
+        key.push_back(w.admitted_cohort_mxfp8_hilo_allocation);
         key.push_back(int64_t(reinterpret_cast<uintptr_t>(w.mxfp8_hilo_weight_owner.get())));
         key.push_back(int64_t(w.mxfp8_hilo_receipts.size()));
         key.push_back(int64_t(reinterpret_cast<uintptr_t>(cohort->journal_device)));

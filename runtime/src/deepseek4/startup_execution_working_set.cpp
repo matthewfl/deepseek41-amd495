@@ -10,8 +10,10 @@
 #include "mtp_kernel_scratch_accumulator.h"
 #include "startup_workspace_plan.h"
 #include "paged_mtp_cohort_working_set.h"
+#include "mxfp8_hilo_allocation_proof.h"
 #include <algorithm>
 #include <stdexcept>
+#include <cstdio>
 namespace luce::common {
 StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
@@ -135,6 +137,21 @@ StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
         // Canonical KV, features, HC mirrors, draft and opaque owners remain
         // separate charges. A pending async stager child blocks the handoff.
         result.execution_floor-=result.phase_exclusive_saved;
+        const auto hilo=luce::deepseek4::prove_mxfp8_hilo_allocation_profile(buft,
+            luce::deepseek4::Mxfp8HiloSizingPolicy::native_and_hilo_allocation_union);
+        if(hilo.complete) {
+            // A scalar native pool receipt does not expose its transient/memo
+            // decomposition. Retain it in full and add only the largest NEW
+            // cold request class, not a sum across roles, layers or receipts.
+            result.kernel_pool_bytes=workspace_add(result.kernel_pool_bytes,hilo.largest_pool_charge);
+            result.execution_floor=workspace_add(result.execution_floor,hilo.largest_pool_charge);
+            result.cohort_hilo_allocation_complete=true;
+            result.cohort_hilo_pool_request=hilo.largest_raw_request;
+            result.cohort_hilo_pool_charge=hilo.largest_pool_charge;
+        }
+        std::fprintf(stderr,"[ds41-hilo-allocation] complete=%d raw_request=%zu cold_charge=%zu "
+            "numerical_enable=0 reason=%s\n",hilo.complete,hilo.largest_raw_request,
+            hilo.largest_pool_charge,hilo.reason.c_str());
         result.cohort_rows=wide.maximum_rows;result.cohort_min_context=wide.minimum_context;
         result.cohort_max_context=wide.maximum_context;result.cohort_topology_families=wide.topology_families;
     } catch(const std::exception &error) {

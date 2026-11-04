@@ -27,6 +27,7 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_paged_mtp_cohort.cpp
     src/deepseek4/paged_mtp_cohort_memory_plan.cpp
     src/deepseek4/paged_mtp_cohort_working_set.cpp
+    src/deepseek4/mxfp8_hilo_allocation_proof.cpp
     src/deepseek4/deepseek4_paged_observation.cpp
     src/deepseek4/deepseek4_paged_target.cpp
     src/deepseek4/deepseek4_paged_dspark_target.cpp

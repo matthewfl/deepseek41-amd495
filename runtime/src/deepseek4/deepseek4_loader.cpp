@@ -2926,6 +2926,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
                 out.admitted_cohort_rows=execution.cohort_rows;
                 out.admitted_cohort_phase_handoff=execution.phase_exclusive_saved>0;
+                out.admitted_cohort_mxfp8_hilo_allocation=execution.cohort_hilo_allocation_complete;
                 out.admitted_cohort_min_context=execution.cohort_min_context;
                 out.admitted_cohort_context=execution.cohort_max_context;
                 std::fprintf(stderr,"[ds41-cohort-startup-proof] rows=%u min_context=%u max_context=%u "

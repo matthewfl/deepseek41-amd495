@@ -332,6 +332,7 @@ struct DeepSeek4Weights {
     // are collected at completed upload; this model-lifetime nonce identifies
     // the canonical owner and is retired with the roster before device buffers.
     bool admitted_cohort_mxfp8_hilo = false;
+    bool admitted_cohort_mxfp8_hilo_allocation = false;
     std::shared_ptr<const void> mxfp8_hilo_weight_owner;
     std::vector<luce::deepseek4::Mxfp8HiloAdmissionReceipt> mxfp8_hilo_receipts;
 
