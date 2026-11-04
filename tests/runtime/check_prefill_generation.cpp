@@ -39,6 +39,11 @@ int main() {
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),1));
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),3));
     assert(adaptive_prefill_cohort_eligible(weights,requests.data(),4));
+    for(uint32_t rows:{512u,1024u,2048u}){weights.admitted_prefill_cohort_member_rows=rows;
+        assert(adaptive_prefill_cohort_eligible(weights,requests.data(),4));}
+    for(uint32_t rows:{0u,511u,768u,1025u,4096u}){weights.admitted_prefill_cohort_member_rows=rows;
+        assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));}
+    weights.admitted_prefill_cohort_member_rows=512;
     requests[3].prefix=65535;
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));
     requests[3].prefix=131071;weights.admitted_prefill_cohort_members=0;

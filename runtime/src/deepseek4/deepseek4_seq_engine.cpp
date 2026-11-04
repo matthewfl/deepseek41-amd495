@@ -390,7 +390,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
                 [this] { deepseek4_evict_paged_gathered_graphs(b_.paged_cache_); });
             if (b_.w_.admitted_prefill_cohort_members >= 4 &&
                 b_.w_.admitted_prefill_cohort_history >= 131072 &&
-                b_.w_.admitted_prefill_cohort_member_rows >= 512 && max_ctx == 401408) {
+                adaptive_prefill_cohort_rows_supported(b_.w_.admitted_prefill_cohort_member_rows) && max_ctx == 401408) {
                 auto metadata=b_.w_.adaptive_runtime->owner_metadata_pool();
                 adaptive_prefill_cohort_=pinned_shared_owner<AdaptivePrefillCohortCoordinator>(
                     metadata,metadata,bank,b_.backend_,b_.cfg_.device.gpu,b_.w_,
@@ -880,8 +880,8 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
             for(const auto &r:requests)if(auto *pending=pending_image(r.slot))pending->staged.error=error;
             return true;
         }
-        std::fprintf(stderr,"[ds41-prefill-cohort] formed=1 members=4 prefixes=%d,%d,%d,%d member_rows=512 history=131072\n",
-            requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix);
+        std::fprintf(stderr,"[ds41-prefill-cohort] formed=1 members=4 prefixes=%d,%d,%d,%d member_rows=%u history=131072\n",
+            requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix,b_.w_.admitted_prefill_cohort_member_rows);
     }
     // Cancellation and slot reuse never bind old payloads to a new request.
     for(size_t i=0;i<4 && cohort.active();++i) {

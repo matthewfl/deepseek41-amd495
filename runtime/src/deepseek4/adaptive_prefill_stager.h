@@ -124,10 +124,13 @@ struct AdaptivePrefillCohortAdmission {
              admitted_prefill_cohort_member_rows=0;
     int n_hash_layer=0;
 };
+inline bool adaptive_prefill_cohort_rows_supported(uint32_t rows) {
+    return rows==512 || rows==1024 || rows==2048;
+}
 inline bool adaptive_prefill_cohort_eligible(const AdaptivePrefillCohortAdmission &w,
         const AdaptivePrefillCohortRequest *r,size_t count) {
     if(!r || count!=4 || w.admitted_prefill_cohort_members<4 ||
-       w.admitted_prefill_cohort_history<131072 || w.admitted_prefill_cohort_member_rows<512 || w.n_hash_layer)
+       w.admitted_prefill_cohort_history<131072 || !adaptive_prefill_cohort_rows_supported(w.admitted_prefill_cohort_member_rows) || w.n_hash_layer)
         return false;
     for(size_t i=0;i<count;++i) {
         if(!r[i].request_hash || !r[i].slot_generation || r[i].slot<0 || !r[i].tokens ||

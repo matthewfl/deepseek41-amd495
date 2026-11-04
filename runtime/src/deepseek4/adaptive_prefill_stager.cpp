@@ -157,7 +157,9 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         if (!hash || !tokens || prefix < 6 || prefix > max_context_ || w_.n_layer < 1 ||
             w_.n_layer > 128 || w_.n_embd != 5120 || w_.n_hc != 4 || w_.n_expert_used != 6)
             throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
-        maximum_chunk_rows_ = generation ? std::min<int>(512,w_.admitted_prefill_cohort_member_rows)
+        if(generation && !adaptive_prefill_cohort_rows_supported(w_.admitted_prefill_cohort_member_rows))
+            throw std::invalid_argument("unsupported admitted cohort member row profile");
+        maximum_chunk_rows_ = generation ? int(w_.admitted_prefill_cohort_member_rows)
                                          : w_.admitted_prefill_max_rows;
         // Validate the admitted ceiling before acquiring physical ownership.
         (void)ds41_stager_chunk_rows(0, prefix, checkpoint, decoders,
@@ -687,6 +689,7 @@ struct AdaptivePrefillCohortCoordinator::Impl {
     std::array<std::shared_ptr<AdaptivePrefillStager>,4> members;
     std::array<AdaptivePrefillCohortRequest,4> requests{};
     std::array<bool,4> cancelled{};
+    int member_rows=0;
     struct BoundaryOwner {
         std::shared_ptr<AdaptivePrefillGeneration> generation;
         ggml_backend_t backend = nullptr;
@@ -722,6 +725,7 @@ bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCoh
     // generation guard excludes ordinary full-capacity staging and stale IO.
     if(!p.bank->ready_for_staging() || p.bank->snapshot().stager_generation){error=p.bank->staging_block_reason();return false;}
     try {
+        p.member_rows=int(p.weights.admitted_prefill_cohort_member_rows);
         auto permit=p.bank->try_begin_stager();
         if(!permit)throw std::runtime_error("another prefill generation owns physical payloads");
         p.generation=pinned_shared_owner<AdaptivePrefillGeneration>(p.metadata,p.bank,std::move(permit));
@@ -740,7 +744,7 @@ bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCoh
         p.boundary->members=p.members;
         p.boundary->ctx=quality_ggml_init({adaptive_prefill_cohort_boundary_metadata_bytes(p.weights.n_hash_layer>0),nullptr,true});
         if(!p.boundary->ctx)throw std::bad_alloc();
-        const int rows[4]={512,512,512,512};
+        const int rows[4]={p.member_rows,p.member_rows,p.member_rows,p.member_rows};
         p.boundary->tensors=define_adaptive_prefill_cohort_boundary(p.boundary->ctx,p.weights,rows,4);
         p.boundary->buffer=ggml_backend_alloc_ctx_tensors(p.boundary->ctx,p.backend);
         if(!p.boundary->buffer)throw std::bad_alloc();
@@ -760,13 +764,13 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
         for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_) {
             auto &m=*p.members[i];unfinished=true;
             if(layer<0){layer=m.layer_;position=m.position_;rows=m.rows_;}
-            if(m.layer_!=layer || m.position_!=position || m.rows_!=rows || rows<6 || rows>512)
+            if(m.layer_!=layer || m.position_!=position || m.rows_!=rows || rows<6 || rows>p.member_rows || m.maximum_chunk_rows_!=p.member_rows)
                 throw std::logic_error("prefill cohort members left the admitted uniform band family");
             const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
             const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
             if(effective_rows<0)effective_rows=slice.count;
-            if(slice.count!=effective_rows || (slice.count && slice.count<6))
+            if(slice.count!=effective_rows || (slice.count && (slice.count<6 || slice.count>p.member_rows)))
                 throw std::logic_error("prefill cohort members left the admitted uniform FFN family");
             if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire))return Progress::Yielded;
         }
@@ -804,10 +808,10 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
             const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
-            // The admitted packed family is 6..512 rows. Production cone
+            // The admitted packed family is 6..member_rows. Production cone
             // boundaries are 64-aligned; reject any future policy escaping it
             // before preparing a member, rather than widening the producer.
-            if(slice.count && slice.count<6)
+            if(slice.count && (slice.count<6 || slice.count>p.member_rows))
                 throw std::logic_error("prefill cohort slice is outside the admitted packed family");
             auto &b=boundaries[i].emplace();
             if(slice.count) {
