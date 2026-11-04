@@ -738,7 +738,7 @@ bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCoh
         p.boundary=pinned_shared_owner<Impl::BoundaryOwner>(p.metadata);
         p.boundary->generation=p.generation;p.boundary->backend=p.backend;
         p.boundary->members=p.members;
-        p.boundary->ctx=quality_ggml_init({10*ggml_tensor_overhead()+4096,nullptr,true});
+        p.boundary->ctx=quality_ggml_init({adaptive_prefill_cohort_boundary_metadata_bytes(p.weights.n_hash_layer>0),nullptr,true});
         if(!p.boundary->ctx)throw std::bad_alloc();
         const int rows[4]={512,512,512,512};
         p.boundary->tensors=define_adaptive_prefill_cohort_boundary(p.boundary->ctx,p.weights,rows,4);
@@ -786,8 +786,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
         } graph;
         graph.backend=p.backend;
         // Shared with the actual packed producer's metadata receipt.
-        graph.ctx=quality_ggml_init({32u*1024*1024,nullptr,true});if(!graph.ctx)throw std::bad_alloc();
-        auto *gf=ggml_new_graph_custom(graph.ctx,65536,false);
+        graph.ctx=quality_ggml_init({adaptive_prefill_packed_metadata_bytes,nullptr,true});if(!graph.ctx)throw std::bad_alloc();
+        auto *gf=ggml_new_graph_custom(graph.ctx,adaptive_prefill_packed_graph_nodes,false);
         std::array<std::optional<AdaptivePrefillLayerBoundary>,4> boundaries;
         std::array<PackedPrefillFfnSegment,4> segments;
         std::array<size_t,4> packed_members{};size_t count=0;
