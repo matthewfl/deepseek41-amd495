@@ -40,6 +40,20 @@ struct CompactPayload {
             }
         }
     }
+    std::vector<uint64_t> native_table(int hot,std::mt19937 &rng) {
+        auto table=pointers;
+        for(int expert=0;expert<hot;++expert)for(int projection=0;projection<3;++projection) {
+            const int k=projection==2?H:D,m=projection==2?D:H;
+            for(int scale=0;scale<2;++scale) {
+                std::vector<uint8_t> bytes(size_t(k)*m/(scale?32:2),116);
+                if(!scale)for(auto &v:bytes)v=uint8_t(rng());
+                void *device=nullptr;HIP_CHECK(hipMalloc(&device,bytes.size()));
+                HIP_CHECK(hipMemcpy(device,bytes.data(),bytes.size(),hipMemcpyHostToDevice));
+                allocations.push_back(device);table[(projection+3*scale)*E+expert]=uint64_t(device);
+            }
+        }
+        return table;
+    }
     ~CompactPayload(){for(auto *p:allocations)HIP_CHECK(hipFree(p));}
 };
 std::vector<uint64_t> journal(uint64_t hash,uint64_t position) {
@@ -61,7 +75,7 @@ void equal_floats(const std::vector<float>&a,const std::vector<float>&b,const ch
 }
 void check_journal(const std::vector<uint64_t> &words,int rows,
                    const std::vector<int32_t> &ids,const std::vector<float> &routing,
-                   const std::vector<float> &normalized,uint64_t hash,uint64_t position) {
+                   const std::vector<float> &normalized,const std::vector<uint8_t> &formats,uint64_t hash,uint64_t position) {
     const auto *tail=reinterpret_cast<const ds41_sample_tail*>(words.data()+2*E);
     need(tail->magic==DS41_SAMPLE_MAGIC&&tail->enabled==1&&tail->counter==uint64_t(rows)&&
          tail->request_hash==hash&&tail->base_position==position&&tail->epoch==37&&tail->cadence==32,"journal header");
@@ -71,7 +85,7 @@ void check_journal(const std::vector<uint64_t> &words,int rows,
         for(int j=0;j<route;++j)need(ids[row*R+j]!=ids[i],"unique routes");
         if(routing[i]!=0.f)++histogram[size_t(ids[i])];
     }
-    for(int expert=0;expert<E;++expert)need(words[expert]==histogram[expert]&&words[E+expert]==0,"independent route histogram/native count");
+    for(int expert=0;expert<E;++expert)need(words[expert]==histogram[expert]&&words[E+expert]==(formats[expert]==4?histogram[expert]:0),"independent route histogram/native count");
     const uint64_t first=(hash%32+32-position%32)%32;
     const uint64_t due=first<uint64_t(rows)?1+(uint64_t(rows)-1-first)/32:0;
     need(tail->dropped==(due>2?due-2:0),"journal due/drop count");
@@ -80,7 +94,7 @@ void check_journal(const std::vector<uint64_t> &words,int rows,
         const size_t row=size_t(record.position-position);
         need(record.sequence==row+1&&record.position%32==hash%32,"sample sequence/cadence");
         need(!std::memcmp(record.values,normalized.data()+row*D,D*sizeof(float)),"sample normalized values");
-        for(int r=0;r<R;++r)need(record.ids[r]==ids[row*R+r]&&record.routing[r]==routing[row*R+r]&&record.formats[r]==16,"sample routes/formats");
+        for(int r=0;r<R;++r)need(record.ids[r]==ids[row*R+r]&&record.routing[r]==routing[row*R+r]&&record.formats[r]==formats[size_t(record.ids[r])],"sample routes/formats");
     }
 }
 }
@@ -113,7 +127,17 @@ int main(int argc,char **argv) {
     }
     std::vector<uint8_t> formats(E,16);ggml_backend_tensor_set(L.adaptive_expert_pointers,payload.pointers.data(),0,payload.pointers.size()*8);
     ggml_backend_tensor_set(L.adaptive_expert_formats,formats.data(),0,formats.size());
-    for(bool hash:{false,true}) {
+    const auto native_pointers=payload.native_table(3,rng);
+    const auto original_bias=read<float>(L.ffn_exp_probs_b);
+    for(int scenario=0;scenario<4;++scenario) {
+        const bool hash=scenario%2,mixed=scenario>=2;
+        std::fill(formats.begin(),formats.end(),16);
+        if(mixed)for(int e=0;e<3;++e)formats[e]=4;
+        const auto &table=mixed?native_pointers:payload.pointers;
+        ggml_backend_tensor_set(L.adaptive_expert_pointers,table.data(),0,table.size()*8);
+        ggml_backend_tensor_set(L.adaptive_expert_formats,formats.data(),0,formats.size());
+        auto bias=original_bias;if(mixed)for(int e=0;e<3;++e)bias[e]+=2.f;
+        ggml_backend_tensor_set(L.ffn_exp_probs_b,bias.data(),0,bias.size()*4);
         w.n_hash_layer=hash?1:0;L.ffn_gate_tid2eid=hash?hash_marker:nullptr;
         auto *ctx=ggml_init({16u<<20,nullptr,true});need(ctx,"packed metadata");
         auto *graph=ggml_new_graph_custom(ctx,4096,false);
@@ -130,7 +154,7 @@ int main(int argc,char **argv) {
             reference_journals[s]=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*E+sizeof(ds41_sample_tail)/8);
             inputs[s].resize(size_t(D)*rows);for(auto &v:inputs[s])v=float(int(rng()%2001)-1000)*.0005f;
             if(hash){selected[s].resize(R*rows);for(int t=0;t<rows;++t)for(int r=0;r<R;++r)
-                selected[s][t*R+r]=(t*R+r+s*17)%E;}
+                selected[s][t*R+r]=mixed?(r<3?r:3+(t*3+r-3+s*17)%(E-3)):(t*R+r+s*17)%E;}
         }
         auto packed=deepseek4_define_packed_prefill_ffn(ctx,graph,w,0,segments.data(),S,version);
         auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);need(buffer,"packed graph allocation");
@@ -155,7 +179,7 @@ int main(int argc,char **argv) {
         need(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS,"packed compute");ggml_backend_synchronize(backend);
         auto validate=[&](const char *phase) {
             for(int s=0;s<S;++s) {
-                char label[128];std::snprintf(label,sizeof(label),"%s routing=%s member=%d",phase,hash?"hash":"learned",s);
+                char label[128];std::snprintf(label,sizeof(label),"%s routing=%s formats=%s member=%d",phase,hash?"hash":"learned",mixed?"mixed4_16":"compact16",s);
                 equal_floats(read<float>(packed.outputs[s]),read<float>(reference[s].sg.hidden_states),label);
                 auto *ref_capture=reference[s].capture_completion;
                 equal_floats(read<float>(packed.normalized[s]),read<float>(ref_capture->src[1]),"normalized input");
@@ -163,8 +187,10 @@ int main(int argc,char **argv) {
                 equal_floats(read<float>(packed.routing[s]),read<float>(ref_capture->src[3]),"routing weights");
                 const auto actual=read<uint64_t>(segments[s].journal),expected=read<uint64_t>(reference_journals[s]);
                 need(actual==expected,"entire per-member journal bitwise");
+                uint64_t native=0;for(int e=0;e<E;++e)native+=actual[E+e];
+                need(mixed?native>0:native==0,"observed native precision coverage");
                 check_journal(actual,96+s,read<int32_t>(packed.ids[s]),read<float>(packed.routing[s]),
-                    read<float>(packed.normalized[s]),segments[s].request_hash,segments[s].first_position);
+                    read<float>(packed.normalized[s]),formats,segments[s].request_hash,segments[s].first_position);
                 need(read<int32_t>(packed.completions[s])[0]==1,"capture completion status");
             }
         };validate("eager");
@@ -177,8 +203,9 @@ int main(int argc,char **argv) {
             ggml_backend_tensor_set(segments[s].journal,init.data(),0,init.size()*8);}
         HIP_CHECK(hipGraphLaunch(executable,stream));HIP_CHECK(hipStreamSynchronize(stream));validate("captured replay");
         HIP_CHECK(hipGraphExecDestroy(executable));HIP_CHECK(hipGraphDestroy(captured));
-        for(auto &r:reference)r.free();ggml_backend_buffer_free(buffer);ggml_free(ctx);
-        std::printf("PASS original_cached_FFN_vs_packed routing=%s members4 unequal_rows96_97_98_99 journals4 independent_histograms capture_replay\n",hash?"hash":"learned");
+        for(auto &r:reference)r.free();
+        ggml_backend_buffer_free(buffer);ggml_free(ctx);
+        std::printf("PASS original_cached_FFN_vs_packed routing=%s formats=%s members4 unequal_rows96_97_98_99 journals4 independent_histograms capture_replay\n",hash?"hash":"learned",mixed?"mixed4_16":"compact16");
     }
     ggml_backend_buffer_free(weights_buffer);ggml_free(w.ctx);w.ctx=nullptr;
     ggml_backend_free(backend);

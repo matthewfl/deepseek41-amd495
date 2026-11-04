@@ -23,3 +23,11 @@ python3 bench/run_check_packed_prefill_ffn_numerics.py \
 ```
 
 Source-only validation: Python runner `py_compile` and `git diff --check` pass. Two-phase attention/HC equivalence, coordinator cache/journal commit, physical workspace admission, long-context behavior and whole-model quality are separate gates.
+
+## Active mixed4/16 follow-up (prepared, not yet executed)
+
+The maintained graph fixture now adds learned/hash cases with three native4 experts and381compact16 experts. Native weights use the existing six-address FP4+scale layout, distinct owned allocations, valid finite scales116; no target policy switch. Learned routing bias and explicit hash IDs ensure every member actually uses native experts. Full journals must match the original reference, native histograms are independently reconstructed using the actual format table, sampled formats must equal the selected expert's4/16 format, and native observations must be nonzero. The compact cases remain.
+
+`--case lease` selects the small `check_active_prefill_lease.cpp` companion using the same runner. This exercises real registry native loading/publication (request_upgrade), not a manually forged mixed device table: active snapshot epoch diverges from preferred epoch0, all six published native addresses match immutable storage, demotion advances the active epoch while the historical active snapshot retains physical storage, and releasing that lease permits the physical refund. It loads only a256×256 single-layer/six-expert synthetic fixture and executes no model FFN.
+
+Both follow-ups need the paired active-format constructor/backend build. Source/Python checks pass; mixed graph, direct journal kernel, and active lease execution are still pending. The previous committed compact-only PASS evidence remains scoped to its original binary and constructor contract.
