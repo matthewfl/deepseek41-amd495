@@ -1238,6 +1238,9 @@ public:
     bool can_yield() const;
     DeepSeek4PagedTargetFeatures feature_tail() const;
     DSparkTargetSessionRound target_step(int remaining_outputs, bool allow_speculation);
+    bool prepare_target_step(int remaining_outputs, bool allow_speculation, DSparkTargetProposal &proposal);
+    DSparkTargetSessionRound complete_target_step();
+    void cancel_target_step() noexcept;
     DSparkRoundProgress step();
     const std::vector<int32_t> & last_emitted_tokens() const;
     bool finish(float * accept_rate_out, DSparkEndState * end_state);
@@ -1293,6 +1296,8 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
     static WidthCosts & width_cost_memory() { static WidthCosts costs; return costs; }
     explicit Impl(DSparkSessionBindings bindings) : DSparkSessionBindings(std::move(bindings)) {}
     ~Impl() {
+        if (prepared_round && target_operations) target_operations->cancel();
+        prepared_round.reset();
         save_width_costs();
         if (timing && initialized && request_state) {
             const auto &r = *request_state;
@@ -1400,6 +1405,26 @@ struct DSparkSerialSession::Impl : DSparkSessionBindings {
         else sampler_distribution(logits,target_w.n_vocab,sampling->cfg,
             spec_hist[row].legacy(),spec_rows[row].legacy());
     }
+    struct PreparedRound {
+        SpecClock::time_point step_t0;
+        bool forcing = false;
+        int q = 0, first_boundary = 0;
+        bool boundary_crossed = false, multiple_boundaries_crossed = false;
+        DSparkDraftProbeLease probe;
+        std::shared_ptr<void> adaptive_transaction;
+        DSparkTargetOperations *seed_target = nullptr;
+        explicit PreparedRound(ggml_backend_t backend) : probe{backend} {}
+        ~PreparedRound() { if (seed_target) seed_target->cancel_seed(); }
+    };
+    std::unique_ptr<PreparedRound> prepared_round;
+    int prepared_old_width = 0, prepared_old_limit = 0;
+    long prepared_accepted = 0, prepared_offered = 0;
+    void restore_prepared_limits() noexcept {
+        q_cap = prepared_old_width;
+        n_gen = prepared_old_limit;
+    }
+    bool prepare_round(PreparedRound &round);
+    void complete_round(PreparedRound &round);
     void numerical_round();
     bool finish(float * accept_rate_out, DSparkEndState * end_state);
 };
@@ -1841,7 +1866,8 @@ bool DSparkSerialSession::Impl::run_split_head(const float * hidden, bool read,
 
 }
 
-void DSparkSerialSession::Impl::numerical_round() {
+
+bool DSparkSerialSession::Impl::prepare_round(PreparedRound &round) {
     auto & target = execution->target;
     auto & dw = execution->draft;
     auto & rollback = execution->rollback;
@@ -1850,8 +1876,6 @@ void DSparkSerialSession::Impl::numerical_round() {
     auto & lt = request_state->pending_token;
     auto & pos = request_state->position;
     auto & n_generated = request_state->generated;
-    auto & accept_sum = request_state->accepted;
-    auto & offered_sum = request_state->offered;
     auto & steps = request_state->steps;
     auto & width_steps = request_state->width_steps;
     auto & ok = request_state->ok;
@@ -1859,15 +1883,15 @@ void DSparkSerialSession::Impl::numerical_round() {
     auto & width_controller = request_state->width_controller;
     do {
         if (is_cancelled && is_cancelled()) break;
-        const SpecClock::time_point step_t0 = SpecClock::now();
+        round.step_t0 = SpecClock::now();
         const int ctx_len = feat_count < n_swa ? feat_count : n_swa;
         // The close sequence is under way: verify its remaining tokens as
         // forced drafts instead of asking the drafter.
-        const bool forcing = budget.injecting();
+        const bool forcing = round.forcing = budget.injecting();
 
         // Read only the already committed pending seed while the MTP block runs.
         // Every exit joins the worker; target history remains transactional.
-        struct SeedReadDrain {DSparkTargetOperations *target;~SeedReadDrain(){if(target)target->cancel_seed();}} seed_drain{target_operations.get()};
+        round.seed_target = target_operations.get();
         if(target_operations && !forcing && q_cap>=2 && spec_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD"))
             target_operations->prefetch_seed(lt,pos);
         // Noise block = [seed] + [MASK]*(block-1).
@@ -2115,7 +2139,7 @@ void DSparkSerialSession::Impl::numerical_round() {
         // Engram reads with target checkpoint/embedding/graph preparation.
         if(target_operations && !forcing && spec_env_flag("LUCE_DS41_ENGRAM_SEED_READ_AHEAD"))
             target_operations->prefetch_cohort(draft_tok.data(),draft_tok.size(),pos);
-        const int q = (int) draft_tok.size();   // seed + candidates
+        const int q = round.q = (int) draft_tok.size();   // seed + candidates
         if (q >= 0 && q <= q_cap) width_steps[(size_t) q]++;
         tm_head += spec_ms_since(t0);
         if (debug && wide_verify && steps == 0) {
@@ -2130,7 +2154,7 @@ void DSparkSerialSession::Impl::numerical_round() {
         }
 
         // Feasibility-only control: duplicate the current draft and discard it.
-        DSparkDraftProbeLease probe{drafter_backend};
+        auto &probe = round.probe;
         if (draft_overlap_probe_enabled && q_cap >= 2 && !forcing) {   // no fresh draft on forced steps
             const SpecClock::time_point probe_t0 = SpecClock::now();
             probe.active = draft_overlap_reuse_context
@@ -2148,7 +2172,7 @@ void DSparkSerialSession::Impl::numerical_round() {
         }
 
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
-        std::shared_ptr<void> adaptive_transaction;
+        auto &adaptive_transaction = round.adaptive_transaction;
         if(target_w.adaptive_runtime && !target_operations) {
             try {
                 auto runtime=target_w.adaptive_runtime;
@@ -2190,11 +2214,39 @@ void DSparkSerialSession::Impl::numerical_round() {
         }
 
         // First ratio-4 boundary position at or after the seed (p % 4 == 3).
-        const int first_boundary = deepseek4_first_ratio4_boundary(pos);
-        const bool boundary_crossed = first_boundary <= pos + q - 1;
-        const bool multiple_boundaries_crossed =
+        const int first_boundary = round.first_boundary = deepseek4_first_ratio4_boundary(pos);
+        round.boundary_crossed = first_boundary <= pos + q - 1;
+        round.multiple_boundaries_crossed =
             deepseek4_verify_crosses_multiple_ratio4_boundaries(pos, q);
 
+        return true;
+    } while (false);
+    return false;
+}
+
+void DSparkSerialSession::Impl::complete_round(PreparedRound &round) {
+    auto & target = execution->target;
+    auto & rollback = execution->rollback;
+    const auto feature_data = [&] { return request_state->feature_data(); };
+    auto & feat_count = request_state->feature_count;
+    auto & lt = request_state->pending_token;
+    auto & pos = request_state->position;
+    auto & n_generated = request_state->generated;
+    auto & accept_sum = request_state->accepted;
+    auto & offered_sum = request_state->offered;
+    auto & steps = request_state->steps;
+    auto & ok = request_state->ok;
+    auto & stop_requested = request_state->stop_requested;
+    auto & width_controller = request_state->width_controller;
+    const auto step_t0 = round.step_t0;
+    const bool forcing = round.forcing;
+    const int q = round.q, first_boundary = round.first_boundary;
+    const bool boundary_crossed = round.boundary_crossed;
+    const bool multiple_boundaries_crossed = round.multiple_boundaries_crossed;
+    auto &probe = round.probe;
+    auto &adaptive_transaction = round.adaptive_transaction;
+    auto t0 = SpecClock::now();
+    do {
         // ── ONE batched verify (writes cache + captures features for all q) ──
         t0 = SpecClock::now();
         int verify_last = -1;
@@ -2602,8 +2654,13 @@ void DSparkSerialSession::Impl::numerical_round() {
     } while (false);
 }
 
+void DSparkSerialSession::Impl::numerical_round() {
+    PreparedRound round(drafter_backend);
+    if (prepare_round(round)) complete_round(round);
+}
+
 bool DSparkSerialSession::Impl::finish(float * accept_rate_out, DSparkEndState * end_state) {
-    if (!initialized || finished) throw std::logic_error("DSpark session cannot finish");
+    if (!initialized || finished || prepared_round) throw std::logic_error("DSpark session cannot finish");
     std::unique_lock<std::mutex> round_lease;
     if (!whole_call_lease.owns_lock()) {
         round_lease = std::unique_lock<std::mutex>(execution_domain(), std::try_to_lock);
@@ -2727,19 +2784,19 @@ DSparkSerialSession::DSparkSerialSession(DSparkSessionBindings bindings)
 DSparkSerialSession::~DSparkSerialSession() = default;
 bool DSparkSerialSession::initialize(const float * features, int count) { return impl_->initialize(features, count); }
 bool DSparkSerialSession::can_step() const {
-    return impl_->initialized && !impl_->finished && impl_->request_state->can_advance();
+    return impl_->initialized && !impl_->finished && !impl_->prepared_round && impl_->request_state->can_advance();
 }
 DeepSeek4PagedTargetFeatures DSparkSerialSession::feature_tail() const {
     return impl_->request_state ? impl_->request_state->feature_view() : DeepSeek4PagedTargetFeatures{};
 }
 bool DSparkSerialSession::can_yield() const {
-    if (!impl_->initialized || impl_->full_snap || impl_->cluster_spec) return false;
+    if (!impl_->initialized || impl_->full_snap || impl_->cluster_spec || impl_->prepared_round) return false;
     if (!impl_->execution) return true;
     const auto & rollback = impl_->execution->rollback;
     return !rollback.pinned_buf && !rollback.device_buf && !impl_->whole_call_lease.owns_lock();
 }
 DSparkRoundProgress DSparkSerialSession::step() {
-    if (!impl_->initialized || impl_->finished) throw std::logic_error("DSpark session cannot step");
+    if (!impl_->initialized || impl_->finished || impl_->prepared_round) throw std::logic_error("DSpark session cannot step");
     std::unique_lock<std::mutex> round_lease;
     if (!impl_->whole_call_lease.owns_lock()) {
         round_lease = std::unique_lock<std::mutex>(Impl::execution_domain(), std::try_to_lock);
@@ -2765,7 +2822,7 @@ DSparkRoundProgress DSparkSerialSession::step() {
 
 DSparkTargetSessionRound DSparkSerialSession::target_step(int remaining_outputs, bool allow_speculation) {
     if (remaining_outputs < 1) throw std::invalid_argument("DSpark round output budget must be positive");
-    if (!impl_->initialized || impl_->finished) throw std::logic_error("DSpark session cannot step");
+    if (!impl_->initialized || impl_->finished || impl_->prepared_round) throw std::logic_error("DSpark session cannot step");
     const int old_width = impl_->q_cap, old_limit = impl_->n_gen;
     struct RestoreLimits {
         Impl & impl; int width, limit;
@@ -2783,6 +2840,78 @@ DSparkTargetSessionRound DSparkSerialSession::target_step(int remaining_outputs,
     output.position = impl_->request_state->position;
     output.pending_token = impl_->request_state->pending_token;
     return output;
+}
+
+// Two-phase paged execution keeps proposals in request-owned host storage.
+// The coordinator may run a joint target evaluation between these calls; the
+// injected TargetOperations then supplies that request's verified result.
+// No backend/global draft scratch is borrowed across the phase boundary.
+bool DSparkSerialSession::prepare_target_step(int remaining, bool allow, DSparkTargetProposal &proposal) {
+    proposal = {};
+    auto &p = *impl_;
+    if (remaining < 1) throw std::invalid_argument("DSpark round output budget must be positive");
+    if (!p.initialized || p.finished || p.prepared_round || !p.target_operations ||
+        p.full_snap || p.cluster_spec || p.draft_overlap_probe_enabled)
+        throw std::logic_error("DSpark staged round requires an idle local paged session");
+    std::unique_lock<std::mutex> lease(Impl::execution_domain(), std::try_to_lock);
+    if (!lease.owns_lock()) throw std::logic_error("DSpark execution domain is busy");
+    auto frame = std::make_unique<Impl::PreparedRound>(p.drafter_backend);
+    if (!p.request_state->begin_round()) return false;
+    p.prepared_old_width = p.q_cap;
+    p.prepared_old_limit = p.n_gen;
+    p.prepared_accepted = p.request_state->accepted;
+    p.prepared_offered = p.request_state->offered;
+    if (!allow) p.q_cap = 1;
+    p.n_gen = p.request_state->generated + std::min(remaining,
+        std::max(0, p.prepared_old_limit - p.request_state->generated));
+    try {
+        p.prepared_round = std::move(frame);
+        p.bind_request();
+        p.round_tokens.clear();
+        if (!p.prepare_round(*p.prepared_round)) {
+            cancel_target_step();
+            return false;
+        }
+        proposal.position = p.request_state->position;
+        proposal.tokens = p.draft_tok;
+        return true;
+    } catch (...) {
+        cancel_target_step();
+        throw;
+    }
+}
+DSparkTargetSessionRound DSparkSerialSession::complete_target_step() {
+    auto &p = *impl_;
+    if (!p.prepared_round) throw std::logic_error("DSpark has no prepared round");
+    std::unique_lock<std::mutex> lease(Impl::execution_domain(), std::try_to_lock);
+    if (!lease.owns_lock()) throw std::logic_error("DSpark execution domain is busy");
+    try {
+        p.bind_request();
+        p.complete_round(*p.prepared_round);
+        DSparkTargetSessionRound output;
+        output.progress = p.request_state->complete_round();
+        if (output.progress.ok) output.emitted_tokens = p.round_tokens;
+        output.accepted = uint64_t(p.request_state->accepted - p.prepared_accepted);
+        output.proposed = uint64_t(p.request_state->offered - p.prepared_offered);
+        output.position = p.request_state->position;
+        output.pending_token = p.request_state->pending_token;
+        p.target_operations->cancel();
+        p.prepared_round.reset();
+        p.restore_prepared_limits();
+        p.flush_observations();
+        return output;
+    } catch (...) {
+        cancel_target_step();
+        throw;
+    }
+}
+void DSparkSerialSession::cancel_target_step() noexcept {
+    auto &p = *impl_;
+    if (!p.prepared_round) return;
+    p.target_operations->cancel();
+    p.prepared_round.reset();
+    p.restore_prepared_limits();
+    p.request_state->fail_round();
 }
 
 const std::vector<int32_t> & DSparkSerialSession::last_emitted_tokens() const { return impl_->round_tokens; }
@@ -2819,6 +2948,11 @@ bool DSparkTargetSession::initialize(const DeepSeek4PagedTargetFeatures & featur
 bool DSparkTargetSession::can_step() const { return impl_->session.can_step(); }
 DeepSeek4PagedTargetFeatures DSparkTargetSession::feature_tail() const { return impl_->session.feature_tail(); }
 DSparkTargetSessionRound DSparkTargetSession::step(int remaining, bool allow) { return impl_->session.target_step(remaining, allow); }
+bool DSparkTargetSession::prepare(int remaining, bool allow, DSparkTargetProposal &proposal) {
+    return impl_->session.prepare_target_step(remaining, allow, proposal);
+}
+DSparkTargetSessionRound DSparkTargetSession::complete() { return impl_->session.complete_target_step(); }
+void DSparkTargetSession::cancel_prepared() noexcept { impl_->session.cancel_target_step(); }
 bool DSparkTargetSession::finish(float * acceptance, DSparkEndState * state) { return impl_->session.finish(acceptance, state); }
 
 bool run_deepseek4_dspark_spec_decode(

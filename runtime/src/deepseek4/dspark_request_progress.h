@@ -39,6 +39,8 @@ class DSparkRequestProgress {
     int feature_rows_ = 0, feature_capacity_ = 0;
     bool in_round_ = false, terminal_ = false, finalization_attempted_ = false;
     DeepSeek4PagedTargetFeatureWindow feature_window_;
+    int round_generated_ = 0, round_position_ = 0;
+    long round_steps_ = 0;
 
   public:
     int pending_token;
@@ -167,29 +169,41 @@ class DSparkRequestProgress {
         return offered > 0 ? float(accepted) / float(offered) : 0.f;
     }
 
-    // Exactly one existing draft/verify/rollback/commit round. All mutation
-    // still occurs in the serial numerical implementation; this boundary owns
-    // re-entry, terminal transitions and the before/after progress result.
-    template<class Round> DSparkRoundProgress advance_round(Round && numerical_round) {
+    // A staged round retains only request CPU accounting between proposal and
+    // acceptance. Numerical/cache ownership belongs to the enclosing executor.
+    // No output or KV is published merely by beginning a round.
+    bool begin_round() {
         if (in_round_) throw std::logic_error("DSpark round re-entry");
-        if (!can_advance()) return {0, 0, true, ok};
-        const int previous_generated = generated, previous_position = position;
-        const long previous_steps = steps;
+        if (!can_advance()) return false;
+        round_generated_ = generated;
+        round_position_ = position;
+        round_steps_ = steps;
         in_round_ = true;
+        return true;
+    }
+    DSparkRoundProgress complete_round() {
+        if (!in_round_) throw std::logic_error("DSpark round was not begun");
+        in_round_ = false;
+        if (!ok || stop_requested || generated >= output_limit_ || steps == round_steps_)
+            terminal_ = true;
+        return {generated - round_generated_, position - round_position_, !can_advance(), ok};
+    }
+    void fail_round() noexcept {
+        in_round_ = false;
+        ok = false;
+        terminal_ = true;
+    }
+
+    // Compatibility execution uses the same accounting boundary in one call.
+    template<class Round> DSparkRoundProgress advance_round(Round && numerical_round) {
+        if (!begin_round()) return {0, 0, true, ok};
         try {
             numerical_round();
         } catch (...) {
-            in_round_ = false;
-            ok = false;
-            terminal_ = true;
+            fail_round();
             throw;
         }
-        in_round_ = false;
-        // Cancellation before work and an empty cluster end marker end the
-        // serial loop without manufacturing a completed numerical step.
-        if (!ok || stop_requested || generated >= output_limit_ || steps == previous_steps)
-            terminal_ = true;
-        return {generated - previous_generated, position - previous_position, !can_advance(), ok};
+        return complete_round();
     }
 };
 } // namespace luce::common

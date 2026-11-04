@@ -20,6 +20,10 @@ struct DSparkTargetSessionOptions {
     std::function<bool()> cancelled;
     DSparkHostScratch host_scratch;
 };
+struct DSparkTargetProposal {
+    int position = -1;
+    std::vector<int32_t> tokens; // seed first, followed by request-owned proposals
+};
 struct DSparkTargetSessionRound {
     DSparkRoundProgress progress;
     std::vector<int32_t> emitted_tokens;
@@ -39,6 +43,13 @@ public:
     bool can_step() const;
     DeepSeek4PagedTargetFeatures feature_tail() const;
     DSparkTargetSessionRound step(int remaining_outputs, bool allow_speculation = true);
+    // Local paged two-phase round. prepare emits nothing and leaves KV alone.
+    // An executor may evaluate a cohort before complete consumes its injected
+    // TargetOperations result. Until then step/finish/re-entry are rejected.
+    // Failure/cancellation retires the request; no proposal is returned as output.
+    bool prepare(int remaining_outputs, bool allow_speculation, DSparkTargetProposal &proposal);
+    DSparkTargetSessionRound complete();
+    void cancel_prepared() noexcept;
     bool finish(float * acceptance = nullptr, DSparkEndState * state = nullptr);
 };
 } // namespace luce::common

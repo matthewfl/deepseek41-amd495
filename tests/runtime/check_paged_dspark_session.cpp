@@ -66,6 +66,7 @@ struct Request {
     uint64_t identity;
     int slot;
     bool cancelled = false;
+    bool prepared = false;
     size_t rounds = 0;
     int output_budget = 8;
     ThinkingBudget budget;
@@ -86,6 +87,7 @@ struct Domain {
     std::vector<std::unique_ptr<Request>> requests;
     bool poisoned = false;
     bool bounded_request_scratch = false;
+    bool staged_rounds = false;
     Domain(ggml_backend_t b, DeepSeek4Weights & w, DSparkDrafter & d,
            ds41_fixture::AdaptiveFixture & a, bool bounded = false)
         : backend(b), weights(w), draft(d), adaptive(a), bounded_request_scratch(bounded) {
@@ -232,7 +234,25 @@ struct Domain {
         assert(cap > 0);
         const bool allow = !fallback || request.rounds % 3 != 1;
         const auto before = counters();
-        const auto round = request.session->step(cap, allow);
+        DSparkTargetSessionRound round;
+        if (request.prepared) {
+            request.prepared = false;
+            round = request.session->complete();
+        } else if (staged_rounds && !request.cancelled) {
+            const auto state_before = snapshot(request.slot);
+            const int position_before = slots->slot(request.slot).cur_pos;
+            DSparkTargetProposal proposal;
+            assert(request.session->prepare(cap, allow, proposal));
+            assert(!proposal.tokens.empty() && proposal.tokens.size() <= size_t(cap));
+            assert(proposal.position == position_before);
+            assert(snapshot(request.slot) == state_before); // draft has not run target
+            assert(slots->slot(request.slot).cur_pos == position_before);
+            assert(!request.session->can_step());
+            bool refused = false;
+            try { request.session->step(cap, allow); } catch (const std::logic_error &) { refused = true; }
+            assert(refused);
+            round = request.session->complete();
+        } else round = request.session->step(cap, allow);
         assert(round.progress.ok && round.emitted_tokens.size() <= size_t(cap));
         assert(!request.cancelled || round.emitted_tokens.empty());
         if (!allow) assert(round.proposed == 0);
@@ -291,10 +311,11 @@ Outcome isolated(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDraft
     return domain.finish(request);
 }
 void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & draft,
-           ds41_fixture::AdaptiveFixture & adaptive, bool reject, bool fallback, bool cancel) {
+           ds41_fixture::AdaptiveFixture & adaptive, bool reject, bool fallback, bool cancel, bool staged = false) {
     const auto a_reference = isolated(backend, weights, draft, adaptive, 69, 0, fallback, cancel);
     const auto b_reference = isolated(backend, weights, draft, adaptive, 102, 8, fallback, false);
     Domain domain(backend, weights, draft, adaptive, true);
+    domain.staged_rounds = staged;
     auto & a = domain.add(69, 0);
     auto & b = domain.add(102, 8);
     assert(!std::equal(a.window.data, a.window.data + 4 * a.window.columns, b.window.data));
@@ -332,7 +353,47 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & d
 } // namespace
 // Same immutable drafter identity across A/B/A cache shapes. Explicit output
 // lengths prove the effective graph executed, rather than checking a flag only.
-static void check_effective_block_cache(ggml_backend_t backend,DSparkDrafter &draft) {
+static void check_prepared_pair(ggml_backend_t backend, DeepSeek4Weights &weights,
+                         DSparkDrafter &draft, ds41_fixture::AdaptiveFixture &adaptive) {
+    const auto ar = isolated(backend, weights, draft, adaptive, 501, 0, false, false);
+    const auto br = isolated(backend, weights, draft, adaptive, 502, 8, false, false);
+    Domain domain(backend, weights, draft, adaptive, true);
+    domain.staged_rounds = true;
+    auto &a = domain.add(501, 0);
+    auto &b = domain.add(502, 8);
+    const auto a_before = domain.snapshot(a.slot), b_before = domain.snapshot(b.slot);
+    DSparkTargetProposal pa, pb;
+    assert(a.session->prepare(2, true, pa));
+    assert(b.session->prepare(2, true, pb)); // overwrites common draft graph scratch
+    assert(pa.position == 4 && pb.position == 4 && !pa.tokens.empty() && !pb.tokens.empty());
+    assert(domain.snapshot(a.slot) == a_before && domain.snapshot(b.slot) == b_before);
+    a.prepared = b.prepared = true;
+    while (a.prepared || b.prepared || a.session->can_step() || b.session->can_step()) {
+        if (a.prepared || a.session->can_step()) domain.step(a, false, false);
+        if (b.prepared || b.session->can_step()) domain.step(b, false, false);
+    }
+    compare(ar, domain.finish(a));
+    compare(br, domain.finish(b));
+    std::puts("PASS two proposals coexist across shared draft scratch; outputs/cache/features/journal exact");
+}
+void check_prepared_cancel(ggml_backend_t backend, DeepSeek4Weights &weights,
+                           DSparkDrafter &draft, ds41_fixture::AdaptiveFixture &adaptive) {
+    Domain domain(backend, weights, draft, adaptive, true);
+    auto &request = domain.add(503, 0);
+    const auto before = domain.snapshot(request.slot);
+    DSparkTargetProposal proposal;
+    assert(request.session->prepare(2, true, proposal));
+    request.session->cancel_prepared();
+    request.session->cancel_prepared();
+    assert(!request.session->can_step() && request.result.tokens.empty());
+    assert(domain.snapshot(request.slot) == before && domain.slots->slot(request.slot).cur_pos == 4);
+    bool refused = false;
+    try { request.session->complete(); } catch (const std::logic_error &) { refused = true; }
+    assert(refused && !request.seed_hooks->active);
+    std::puts("PASS prepared cancellation is idempotent, emits nothing and leaves KV unchanged");
+}
+
+void check_effective_block_cache(ggml_backend_t backend,DSparkDrafter &draft) {
     const int checkpoint=draft.block_size,dim=draft.core.n_embd;
     std::vector<float> noise(size_t(checkpoint)*dim,.01f);
     std::vector<float> features(size_t(4)*draft.n_target_layers*dim,.02f),first;
@@ -394,8 +455,13 @@ int main() {
             ds41_fixture::initialize_random_drafter(draft, weights, backend, reject);
             adaptive.attach(draft);
             if(draft_block_test)check_effective_block_cache(backend,draft);
+            check_prepared_pair(backend, weights, draft, adaptive);
+            check_prepared_cancel(backend, weights, draft, adaptive);
             for (bool fallback : {false, true}) check(backend, weights, draft, adaptive, reject, fallback, false);
             check(backend, weights, draft, adaptive, reject, true, true);
+            // Identical serial reference versus two-phase proposal/acceptance.
+            for (bool fallback : {false, true})
+                check(backend, weights, draft, adaptive, reject, fallback, false, true);
             if (!reject) for(bool legacy_finish:{false,true}) {
                 // Normal HTTP retires without the legacy finish handoff.
                 // Capture the actual owner log and require one summary with

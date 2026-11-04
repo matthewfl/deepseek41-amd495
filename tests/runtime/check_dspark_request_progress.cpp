@@ -101,7 +101,33 @@ static void end_state_handoff() {
     }
 }
 
+static void staged_rounds() {
+    DSparkRequestProgress a(64, 11, 6, 3, 2, true), b(128, 22, 6, 3, 2, true);
+    assert(a.begin_round() && b.begin_round());
+    // Proposal may be interleaved without publishing either request's output.
+    assert(a.position == 64 && b.position == 128 && !a.generated && !b.generated);
+    bool rejected = false;
+    try { a.begin_round(); } catch (const std::logic_error &) { rejected = true; }
+    assert(rejected);
+    a.position += 2; a.generated += 2; ++a.steps;
+    auto done = a.complete_round();
+    assert(done.ok && !done.terminal && done.emitted == 2 && done.committed == 2);
+    b.position += 1; b.generated += 1; ++b.steps;
+    auto other = b.complete_round();
+    assert(other.ok && other.emitted == 1 && other.committed == 1);
+    rejected = false;
+    try { a.complete_round(); } catch (const std::logic_error &) { rejected = true; }
+    assert(rejected);
+    assert(a.begin_round());
+    a.fail_round();
+    assert(!a.can_advance() && !a.ok && !a.begin_round());
+    assert(b.begin_round());
+    auto empty = b.complete_round();
+    assert(empty.ok && empty.terminal && !empty.emitted && !empty.committed);
+}
+
 int main() {
+    staged_rounds();
     admitted_feature_window();
     end_state_handoff();
     DSparkRequestProgress a(64, 11, 6, 5, 2, true);
