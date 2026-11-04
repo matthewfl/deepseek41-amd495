@@ -1,0 +1,47 @@
+{
+  "source_commit": "3b6dda7",
+  "component_only": true,
+  "production_admission_enabled": false,
+  "fixture_environment": {
+    "DS41_COHORT_FIXTURE": "1"
+  },
+  "commands": [
+    "gdb -q -batch -ex \"set auto-solib-add off\" -ex run -ex \"thread apply all bt 4\" --args build/server/ds41-gpu-stager_executor 2 0",
+    "gdb -q -batch -ex \"set auto-solib-add off\" -ex run -ex \"thread apply all bt 4\" --args build/server/ds41-gpu-stager_executor 2 3"
+  ],
+  "geometry": {
+    "layers": 2,
+    "experts": 6,
+    "routes": 6,
+    "requests": 4,
+    "prefix_tokens": 1030,
+    "bands": [
+      512,
+      512,
+      6
+    ],
+    "history_capacity": 131072,
+    "ordinary_fallback_capacity": 401408,
+    "isolated_component_bank_bytes": 17179869184
+  },
+  "qualified": [
+    "Actual prepare/packed FFN/finish coordinator against four serial production stagers",
+    "All compared valid cache and retained128-row target-feature values exact; NMSE0 andmaxabs0",
+    "Per-request first-layer device journal exact for everyband",
+    "Finalboth-layer global route,row,andnativecounter totals",
+    "Realregistry ownednative4 publication for3experts perlayer; compact16 retained forother3",
+    "Cancelmember1 after firstlayer: tentativejournals private,3survivor states exact",
+    "Ordinary401408 stager begin denies without allocation whilecohortlive, succeeds afterretirement",
+    "Generationandworkspace tickets refunded at testexit"
+  ],
+  "limitations": [
+    "Syntheticrandomweights; notfull-model quality or throughput",
+    "NoEngram,hashFFN,causalcone or restoredprefix cases",
+    "Per-request exactjournal comparison covers firstlayer; bothlayers covered byglobalcommit counters",
+    "Isolated16GiB componentbank is NOT productionallocation/admission proof"
+  ],
+  "artifacts": {
+    "compact.log": "7edfec4f5de793becdc2fbffe418ec13cad836d5f2f1d52686208b0fd486db0a",
+    "mixed.log": "04c62901250221ee2393f717c0464014255fa8fd9fda3de87cd88d911a2c768b"
+  }
+}
