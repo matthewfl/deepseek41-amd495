@@ -13051,11 +13051,11 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
 // Actual maintained packed producer, metadata only. Boundary and journal
 // storage are external admitted owners; a descriptor token is NOT a runtime
 // version lease and cannot authorize numerical execution.
-DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
+DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft) {
     if(!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
         throw std::invalid_argument("unsupported packed prefill metadata family");
-    DeepSeek4PrefillPhaseEstimate peak;
+    DeepSeek4PackedPrefillPhaseEstimate peak;
     const auto add_context=[](ggml_context *ctx,std::vector<ggml_tensor*> &v){
         if(ctx)for(auto*t=ggml_get_first_tensor(ctx);t;t=ggml_get_next_tensor(ctx,t))v.push_back(t);
     };
@@ -13072,23 +13072,29 @@ DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     const int64_t stride=2*w.n_expert+sizeof(ds41_sample_tail)/8;
     auto *journals=ggml_new_tensor_2d(descriptors.get(),GGML_TYPE_I64,stride*w.n_layer,4);
     auto descriptor_owner=std::make_shared<int>(0);
-    for(int layer=0;layer<w.n_layer;++layer){
+    std::unordered_map<std::string,int> classes;
+    const auto measure=[&](int layer,int member_rows,int members,bool schema) {
+
         const size_t meta=adaptive_prefill_packed_metadata_bytes;
         std::unique_ptr<ggml_context,decltype(&quality_ggml_free)> ctx(
             quality_ggml_init({meta,nullptr,true}),&quality_ggml_free);
         if(!ctx)throw std::bad_alloc();
         auto *graph=ggml_new_graph_custom(ctx.get(),adaptive_prefill_packed_graph_nodes,false);
         PackedPrefillFfnSegment segments[4];
-        for(int i=0;i<4;++i){
-            auto &seg=segments[i];seg.input=boundary.member_collapsed[size_t(i)];
+        for(int i=0;i<members;++i){
+            auto &seg=segments[i];
+            seg.input=ggml_view_2d(ctx.get(),boundary.member_collapsed[size_t(i)],w.n_embd,member_rows,
+                boundary.collapsed->nb[1],0);
             seg.journal=ggml_view_1d(ctx.get(),journals,stride,
-                size_t(i*w.n_layer+layer)*size_t(stride)*sizeof(int64_t));
+                // Layer journal offsets affect addressing, not allocation: use
+                // the first real layer image in each independent member plane.
+                size_t(i*w.n_layer)*size_t(stride)*sizeof(int64_t));
             seg.request_hash=uint64_t(i+1);seg.first_position=131072-512;
             seg.owner=descriptor_owner;
         }
         const auto packed=deepseek4_define_packed_prefill_ffn(ctx.get(),graph,w,layer,
-            segments,4,descriptor_owner);
-        if(!packed.producer||packed.count!=4)throw std::runtime_error("incomplete packed FFN graph");
+            segments,size_t(members),descriptor_owner);
+        if(!packed.producer||packed.count!=size_t(members))throw std::runtime_error("incomplete packed FFN graph");
         std::vector<ggml_tensor*> external;
         for(auto*c:{w.ctx,w.routing_ctx,w.adaptive_ctx,descriptors.get()})add_context(c,external);
         for(const auto &L:w.layers)for(auto*t:{L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage})
@@ -13111,7 +13117,60 @@ DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
         peak.kernel_scratch.retained_charge=std::max(peak.kernel_scratch.retained_charge,kernel.retained_charge);
         peak.kernel_scratch.largest_request=std::max(peak.kernel_scratch.largest_request,kernel.largest_request);
         if(!kernel.complete){peak.kernel_scratch.complete=false;peak.kernel_scratch.reason=kernel.reason;}
+        ++peak.topology_cases;
+        std::string key;
+        if(schema) {
+            // Exact allocation metadata identity, including source DAG aliases,
+            // views, flags, params and external owner classes. Exclude payload
+            // addresses/names/values; the pool sizing interface does likewise.
+            std::unordered_map<const ggml_tensor*,uint32_t> ids;
+            std::vector<const ggml_tensor*> tensors;
+            std::function<void(const ggml_tensor*)> visit=[&](const ggml_tensor*t){
+                if(!t||ids.count(t))return;
+                ids.emplace(t,uint32_t(tensors.size()+1));tensors.push_back(t);
+                visit(t->view_src);for(auto*src:t->src)visit(src);
+            };
+            for(auto*t=ggml_get_first_tensor(ctx.get());t;t=ggml_get_next_tensor(ctx.get(),t))visit(t);
+            // Include every builder-consumed weight even if a row-specific
+            // fused branch omits its standalone node at the schema endpoint.
+            const auto &L=w.layers[size_t(layer)];
+            for(auto*t:{L.ffn_norm,L.ffn_gate_inp,L.ffn_exp_probs_b,L.ffn_gate_shexp,
+                        L.ffn_up_shexp,L.ffn_down_shexp,L.native_selection_bias,L.protected_mask,
+                        L.adaptive_expert_pointers,L.adaptive_expert_formats})visit(t);
+            const auto append=[&](const void*p,size_t n){key.append(static_cast<const char*>(p),n);};
+            const auto scalar=[&](auto value){append(&value,sizeof(value));};
+            scalar(tensors.size());
+            for(const auto*t:tensors){
+                const bool ext=std::find(external.begin(),external.end(),t)!=external.end();
+                int owner=ext?1:0;
+                for(auto*d=ggml_get_first_tensor(descriptors.get());d;d=ggml_get_next_tensor(descriptors.get(),d))
+                    if(d==t){owner=2;break;}
+                scalar(owner);scalar(t->type);scalar(t->op);scalar(t->flags);
+                append(t->ne,sizeof(t->ne));append(t->nb,sizeof(t->nb));
+                append(t->op_params,sizeof(t->op_params));scalar(t->view_offs);
+                scalar(t->view_src?ids.at(t->view_src):0u);
+                for(auto*src:t->src)scalar(src?ids.at(src):0u);
+            }
+            scalar(ggml_graph_n_nodes(graph));
+            for(int i=0;i<ggml_graph_n_nodes(graph);++i)scalar(ids.at(ggml_graph_node(graph,i)));
+        }
+        return key;
+    };
+    // Forty actual weight bindings establish allocation-equivalent model
+    // classes. Data is never read. Refuse unexpected architecture diversity.
+    for(int layer=0;layer<w.n_layer;++layer){
+        auto key=measure(layer,512,4,true);
+        classes.emplace(std::move(key),layer);
+        if(classes.size()>4)throw std::runtime_error("packed FFN exceeds four metadata classes");
     }
+    peak.metadata_classes=classes.size();
+    // Runtime enforces UNIFORM live-member row counts; cancellation only
+    // changes count. Exhaust this finite family, not a heterogeneous Cartesian
+    // product, and query actual gallocr and backend pool for EVERY width.
+    for(const auto &entry:classes)
+        for(int members=1;members<=4;++members)
+            for(int rows=6;rows<=512;++rows)
+                if(members!=4||rows!=512)(void)measure(entry.second,rows,members,false);
     peak.kernel_scratch.total_charge=prefill_owner_sum(peak.kernel_scratch.transient_charge,
                                                      peak.kernel_scratch.retained_charge);
     return peak;
@@ -13152,6 +13211,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     const auto packed=deepseek4_size_packed_prefill_ffn(w,buft);
     out.packed_ffn=page(packed.all_temporaries_bytes);
     out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;
+    out.packed_metadata_classes=packed.metadata_classes;out.packed_topology_cases=packed.topology_cases;
     // Engram may borrow the attention owner in the serial producer; retaining
     // its original combined bound avoids claiming unproved overlap savings.
     out.shared_phase=std::max({out.serial_attention,out.packed_ffn,one.engram_only_bytes,

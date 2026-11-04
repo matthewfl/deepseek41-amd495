@@ -108,6 +108,10 @@ int main(int argc, char **argv) {
             const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
             assert(e.complete&&e.reason.empty()&&e.packed_ffn&&e.packed_ffn_arena&&e.packed_ffn_nodes);
             assert(e.member_control_bytes&&e.coordinator_control_bytes);
+            assert(e.packed_metadata_classes>=1&&e.packed_metadata_classes<=4);
+            assert(e.packed_topology_cases==40+e.packed_metadata_classes*2027);
+            std::printf("COHORT_PACKED_FAMILY uniform_rows_min=6 uniform_rows_max=512 member_count_min=1 member_count_max=4 metadata_classes=%zu measured_graphs=%zu\n",
+                e.packed_metadata_classes,e.packed_topology_cases);
             std::printf("COHORT_CONTROL members=%zu coordinator=%zu packed_metadata=%zu boundary_metadata=%zu\n",
                 e.member_control_bytes,e.coordinator_control_bytes,adaptive_prefill_packed_metadata_bytes,
                 adaptive_prefill_cohort_boundary_metadata_bytes(false));

@@ -128,3 +128,35 @@ packed graphs. Those additional packed shapes require a source-derived bound
 or further metadata qualification before enabling that runtime family. A
 serial fallback must reuse bounded member histories, not create a full-size
 ordinary cache while other cohort histories remain live.
+
+
+## Exhaustive uniform active-member qualification
+
+The initial uniform512-only limitation above is superseded by the receipt in
+`cohort-owner-uniform-family.log` and JSON. The actual forty layer bindings
+form one identical allocation metadata class. The identity includes tensor
+owner/external classification, operation/type/flags/dimensions/strides/params,
+view offsets, source DAG aliases and every FFN weight used by any row branch.
+Names, payload addresses and contents are excluded. Capture journals use the
+first real image within each independent full-member plane: changing the
+external image offset changes neither its I64 view shape nor its allocation-
+free capture operator. No runtime journal addressing is changed.
+
+For each model metadata class, the producer queries the actual GGML allocator
+and backend pool for EVERY uniform width6..512 and active-member count1..4.
+There are2028 family members per class; the forty initial endpoint bindings
+plus2027 remaining cases produce2067 measured graphs for this model. More
+than four metadata classes fails closed. This is finite exhaustive sizing,
+not a claim that a library's workspace is monotonic in query width.
+
+All maxima and the bank floor remain unchanged. Maximum graph nodes are109,
+including the actual additional boundary views. Private source objects and
+the metadata runner were compiled/linked under the shared lock against the
+paired main52187 common archive and GGML libraries. Session17085 passed; it
+allocated no weight or tensor payload and executed no numerical kernel.
+
+The coordinator must enforce uniform EFFECTIVE nonzero FFN slices before GPU
+work. Zero slices are KV-only/empty and create no packed operator. Widths1..5
+and heterogeneous slices remain excluded. These metadata results qualify
+allocation bounds only; actual numerical coordinator fixtures and fresh
+physical baseline admission are still separate requirements.

@@ -96,6 +96,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     size_t member_control_bytes = 0, coordinator_control_bytes = 0;
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
     size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
+    size_t packed_metadata_classes = 0, packed_topology_cases = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
     size_t shared_hc_native_bytes = 0, shared_hc_host_bytes = 0;
     size_t shared_hc_metadata_bytes = 0;
@@ -104,7 +105,10 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     // arena, and every member HC-post finished before packed-FFN arena reuse.
     bool requires_fenced_phase_reuse = true;
 };
-DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
+struct DeepSeek4PackedPrefillPhaseEstimate : DeepSeek4PrefillPhaseEstimate {
+    size_t metadata_classes = 0, topology_cases = 0;
+};
+DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t);
 DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
