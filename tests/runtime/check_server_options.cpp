@@ -9,7 +9,7 @@ static int parse(std::vector<std::string> values, ModelOptions &options) {
     return parse_model_options(static_cast<int>(argv.size()), argv.data(), options);
 }
 int main() {
-    for (const int slots : {0, 1, 2, 4}) {
+    for (const int slots : {0, 1, 2, 4, 8}) {
         ModelOptions options;
         assert(parse({"server", "unused.gguf", "--max-concurrency", "2",
                       "--ds4-prefill", "dense", "--prefix-cache-slots", std::to_string(slots)}, options) == 0);
@@ -36,7 +36,7 @@ int main() {
              {"server", "unused.gguf", "--draft", ""},
              {"server", "unused.gguf", "--prefill-compression", "always"},
              {"server", "unused.gguf", "--remote-draft", "worker"},
-             {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "5"},
+             {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "9"},
              {"server", "unused.gguf", "--max-concurrency", "2", "--prefix-cache-slots", "-1"}}) {
         ModelOptions invalid;
         assert(parse(args, invalid) == 2);
