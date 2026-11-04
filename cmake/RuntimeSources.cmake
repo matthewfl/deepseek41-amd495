@@ -24,6 +24,7 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_snapshot.cpp
     src/deepseek4/deepseek4_paged_prefix.cpp
     src/deepseek4/deepseek4_paged_mtp.cpp
+    src/deepseek4/deepseek4_paged_mtp_cohort.cpp
     src/deepseek4/deepseek4_paged_observation.cpp
     src/deepseek4/deepseek4_paged_target.cpp
     src/deepseek4/deepseek4_paged_dspark_target.cpp
