@@ -328,6 +328,7 @@ struct DeepSeek4Weights {
     // Numerical cohort ownership may cover a bounded active history while the
     // configured cache remains larger. Beyond this ceiling use qualified AR.
     uint32_t admitted_cohort_context = 0;
+    uint32_t admitted_cohort_min_context = 0;
 
     // Global tensors
     ggml_tensor * tok_embd       = nullptr;  // [n_embd, n_vocab]
