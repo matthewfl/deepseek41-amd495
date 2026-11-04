@@ -755,13 +755,19 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
     auto &p=*impl_;
     try {
         if(!p.generation)throw std::logic_error("prefill cohort has no generation");
-        int layer=-1, position=-1, rows=-1;
+        int layer=-1, position=-1, rows=-1, effective_rows=-1;
         bool unfinished=false;
         for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_) {
             auto &m=*p.members[i];unfinished=true;
             if(layer<0){layer=m.layer_;position=m.position_;rows=m.rows_;}
             if(m.layer_!=layer || m.position_!=position || m.rows_!=rows || rows<6 || rows>512)
                 throw std::logic_error("prefill cohort members left the admitted uniform band family");
+            const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
+            const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
+            const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
+            if(effective_rows<0)effective_rows=slice.count;
+            if(slice.count!=effective_rows || (slice.count && slice.count<6))
+                throw std::logic_error("prefill cohort members left the admitted uniform FFN family");
             if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire))return Progress::Yielded;
         }
         if(!unfinished)return Progress::Complete;
