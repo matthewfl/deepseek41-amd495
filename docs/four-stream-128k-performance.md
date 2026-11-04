@@ -10,6 +10,9 @@ The starting four-by-400K qualification measured 10.264 aggregate tokens/s with
 MTP off. It is not a 128K baseline. [That report](context400k-four-streams.md)
 remains the capacity evidence until the changed executor is rechecked.
 
+The [four-stream roofline analysis](four-stream-roofline.md) separates existing
+weight sharing from independent KV work and assesses the remaining 40 TPS budget.
+
 ## Initial findings
 
 The old launcher applied its fast target flags only to the two-slot strict MTP
